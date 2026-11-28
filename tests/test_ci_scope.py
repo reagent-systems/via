@@ -23,6 +23,12 @@ WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
 UNKNOWN = "no rule names this path, so it needs the full gate"
 WWW = ROOT / "verify" / "www.txt"
 SAME = "a document; its shown runs are as they were"
+# The bookkeeping a site change carries (tools/ci/scope.py, the owner's word of 2026-11-28: "count
+# bookkeeping files as site-only"), named here a second time on purpose, as the desktop scope is.
+BOOK = "bookkeeping: site beside the site's paths, fast alone"
+BOOK_SAME = f"{BOOK}; its shown runs are as they were"
+BOOKKEEPING_FILES = ("ee-agent-kit/DEVLOG.md", "ee-agent-kit/ROADMAP.md", "ee-agent-kit/STATUS.md")
+BOOKKEEPING_FOLDER = "ee-agent-kit/changes/"
 DESKTOP = "install or platform code, so the Windows and macOS legs run"
 # The paths of the desktop scope, named here a second time on purpose: a path dropped from scope.py, or
 # one added there, fails this test until the list below and ee-agent-kit/CI.md say the same.
@@ -230,7 +236,7 @@ def test_one_path_an_engine_reads_makes_the_whole_change_full(repo):
     _, lines = scope("--repo", repo, "--base", base, "--head", head)
     assert lines == [
         "site  site/site.css: the site",
-        f"fast  ee-agent-kit/ROADMAP.md: {SAME}",
+        f"fast  ee-agent-kit/ROADMAP.md: {BOOK_SAME}",
         f"full  tools/workcenter: {UNKNOWN}",
         "full",
     ]
@@ -259,7 +265,7 @@ def test_a_list_of_paths_is_judged_by_folder_and_kind_alone():
     assert lines == [
         "site  site/build.sh: the site",
         "site  site/media/README.md: the site",
-        "fast  ee-agent-kit/STATUS.md: a document",
+        f"fast  ee-agent-kit/STATUS.md: {BOOK}",
         "full  .claude/skills/ratings/SKILL.md: a command reads the files under .claude/",
         f"full  .github/workflows/ci.yml: {UNKNOWN}",
         f"full  LICENSE: {UNKNOWN}",
@@ -297,7 +303,7 @@ def test_without_a_head_the_working_tree_is_the_change_with_its_new_files(repo):
     (repo / "notes.md").write_text("# Notes\n", encoding="utf-8")
     _, lines = scope("--repo", repo, "--base", base)
     assert lines == [
-        f"fast  ee-agent-kit/ROADMAP.md: {SAME}",
+        f"fast  ee-agent-kit/ROADMAP.md: {BOOK_SAME}",
         f"fast  notes.md: {SAME}",
         "fast",
     ]
@@ -435,7 +441,7 @@ def test_a_diff_that_touches_an_installer_asks_the_desktop_legs(repo, tmp_path):
         "--repo", repo, "--base", base, "--head", head, "--github-output", env={"GITHUB_OUTPUT": str(out)}
     )
     assert lines == [
-        f"fast  ee-agent-kit/ROADMAP.md: {SAME}",
+        f"fast  ee-agent-kit/ROADMAP.md: {BOOK_SAME}",
         f"full  install.ps1: {UNKNOWN}",
         f"desktop  install.ps1: {DESKTOP}",
         "full",
@@ -461,7 +467,7 @@ def test_a_run_that_asks_the_desktop_legs_gets_them_whatever_its_paths(repo, tmp
         env={"GITHUB_OUTPUT": str(out)},
     )
     assert lines == [
-        f"fast  ee-agent-kit/ROADMAP.md: {SAME}",
+        f"fast  ee-agent-kit/ROADMAP.md: {BOOK_SAME}",
         "desktop  (asked): the run asks the Windows and macOS legs whatever its paths",
         "fast",
     ]
@@ -499,23 +505,9 @@ def test_a_change_whose_every_path_is_the_sites_is_site(repo, tmp_path):
 
 
 def test_a_change_with_1_path_beside_the_site_keeps_the_lanes_of_today(repo):
-    """Mixed is never site: a change file beside the site is fast, the CLI beside it is full, and a
+    """Mixed with a path that is not bookkeeping is never site: the CLI beside the site is full, and a
     page whose shown run changed is full on its own."""
     base = git(repo, "rev-parse", "HEAD")
-    head = commit(
-        repo,
-        {
-            "site/site.css": "a { color: blue; }\n",
-            "ee-agent-kit/changes/2026-11-28-a.md": "### Added\n- A.\n",
-        },
-        "the site and a change file",
-    )
-    _, lines = scope("--repo", repo, "--base", base, "--head", head)
-    assert lines == [
-        "site  site/site.css: the site",
-        f"fast  ee-agent-kit/changes/2026-11-28-a.md: {SAME}",
-        "fast",
-    ]
     head = commit(repo, {"site/site.css": "a { color: red; }\n", "tools/workcenter": "print(2)\n"}, "cli")
     _, lines = scope("--repo", repo, "--base", base, "--head", head)
     assert lines[-1] == "full" and f"full  tools/workcenter: {UNKNOWN}" in lines
@@ -524,6 +516,160 @@ def test_a_change_with_1_path_beside_the_site_keeps_the_lanes_of_today(repo):
     )
     _, lines = scope("--repo", repo, "--base", head, "--head", run)
     assert lines[-1] == "full", lines
+
+
+# ---------------------------------------------------------------- the bookkeeping beside the site
+
+
+def test_the_bookkeeping_is_the_3_logs_and_the_change_files_and_no_other():
+    """scope.py's list is the list here. The change folder's README states the form, and CHANGELOG.md,
+    MISTAKES.md, PROCESSES.md and CI.md are the process and the contract: none is bookkeeping, nor a
+    file in a folder under the change folder."""
+    sys.path.insert(0, str(SCOPE.parent))
+    try:
+        import scope as module
+    finally:
+        sys.path.remove(str(SCOPE.parent))
+    assert module.BOOKKEEPING_FILES == BOOKKEEPING_FILES
+    assert module.BOOKKEEPING_FOLDER == BOOKKEEPING_FOLDER
+    assert module.BOOKKEEPING_WHY == BOOK
+    held = [*BOOKKEEPING_FILES, "ee-agent-kit/changes/2026-11-28-a.md"]
+    assert [p for p in held if not module.is_bookkeeping(p)] == []
+    others = (
+        "ee-agent-kit/changes/README.md",
+        "ee-agent-kit/changes/old/2026-11-28-a.md",
+        "ee-agent-kit/changes/",
+        "ee-agent-kit/CHANGELOG.md",
+        "ee-agent-kit/MISTAKES.md",
+        "ee-agent-kit/PROCESSES.md",
+        "ee-agent-kit/CI.md",
+        "ee-agent-kit/docs/STATUS.md",
+        "STATUS.md",
+        "ROADMAP.md",
+    )
+    assert [p for p in others if module.is_bookkeeping(p)] == []
+
+
+def test_a_site_change_with_its_change_file_and_its_logs_is_site(repo, tmp_path):
+    """The owner's word (2026-11-28): "count bookkeeping files as site-only". A page of the site, its
+    change file, STATUS.md, ROADMAP.md and DEVLOG.md: site, and a push of it to main does not ask the
+    desktop legs."""
+    base = git(repo, "rev-parse", "HEAD")
+    head = commit(
+        repo,
+        {
+            "site/site.css": "a { color: blue; }\n",
+            "ee-agent-kit/changes/2026-11-28-a.md": "### Added\n- A.\n",
+            "ee-agent-kit/STATUS.md": "# Status\n\nThe site has a page for a Mac.\n",
+            "ee-agent-kit/ROADMAP.md": "# Roadmap\n\n### 1. An item, renamed\n",
+            "ee-agent-kit/DEVLOG.md": "# Devlog\n\n## 2026-11-28\n\nThe site.\n",
+        },
+        "the site and its bookkeeping",
+    )
+    out = tmp_path / "out"
+    code, lines = scope(
+        "--repo",
+        repo,
+        "--base",
+        base,
+        "--head",
+        head,
+        "--desktop",
+        "--github-output",
+        env={"GITHUB_OUTPUT": str(out)},
+    )
+    assert code == 0, lines
+    assert lines == [
+        f"site  ee-agent-kit/DEVLOG.md: {BOOK_SAME}",
+        f"site  ee-agent-kit/ROADMAP.md: {BOOK_SAME}",
+        f"site  ee-agent-kit/STATUS.md: {BOOK_SAME}",
+        f"site  ee-agent-kit/changes/2026-11-28-a.md: {BOOK_SAME}",
+        "site  site/site.css: the site",
+        "site",
+    ]
+    assert out.read_text(encoding="utf-8") == "scope=site\ndesktop=no\n"
+
+
+def test_a_list_of_the_sites_paths_and_status_is_site(repo):
+    """A list carries no text: STATUS.md shows no run in this checkout, so beside the site it is site."""
+    _, lines = scope("--repo", ROOT, "--paths", "site/build.sh", "ee-agent-kit/STATUS.md")
+    assert lines == [f"site  ee-agent-kit/STATUS.md: {BOOK}", "site  site/build.sh: the site", "site"]
+
+
+def test_bookkeeping_alone_is_not_site_but_fast(repo):
+    """A change of the logs and a change file alone is not work on the website: fast, as before."""
+    base = git(repo, "rev-parse", "HEAD")
+    head = commit(
+        repo,
+        {
+            "ee-agent-kit/changes/2026-11-28-b.md": "### Fixed\n- B.\n",
+            "ee-agent-kit/STATUS.md": "# Status\n",
+        },
+        "bookkeeping alone",
+    )
+    _, lines = scope("--repo", repo, "--base", base, "--head", head)
+    assert lines == [
+        f"fast  ee-agent-kit/STATUS.md: {BOOK_SAME}",
+        f"fast  ee-agent-kit/changes/2026-11-28-b.md: {BOOK_SAME}",
+        "fast",
+    ]
+
+
+@pytest.mark.parametrize(
+    "path, text, answer",
+    [
+        ("tests/test_site.py", "def test_x():\n    pass\n", "full"),
+        ("tools/new.py", "x = 1\n", "full"),
+        ("ee-agent-kit/CI.md", "# CI\n", "fast"),
+        ("ee-agent-kit/CHANGELOG.md", "# Changelog\n", "fast"),
+        ("ee-agent-kit/MISTAKES.md", "# Mistakes\n", "fast"),
+        ("ee-agent-kit/PROCESSES.md", "# Processes\n", "fast"),
+        ("ee-agent-kit/changes/README.md", "# Change files\n", "fast"),
+    ],
+)
+def test_the_site_beside_a_path_that_is_not_bookkeeping_is_not_site(repo, path, text, answer):
+    """A test file, a tool, the CI document and the other process and contract files keep their own
+    answer beside the site, and the change takes it."""
+    base = git(repo, "rev-parse", "HEAD")
+    head = commit(
+        repo, {"site/site.css": "b { margin: 0; }\n", "ee-agent-kit/STATUS.md": "# S\n", path: text}, "x"
+    )
+    _, lines = scope("--repo", repo, "--base", base, "--head", head)
+    assert lines[-1] == answer, lines
+    assert f"fast  ee-agent-kit/STATUS.md: {BOOK_SAME}" in lines, lines
+
+
+def test_a_deleted_change_file_beside_the_site_is_a_document_and_fast(repo):
+    """A change file is deleted when a release folds it into CHANGELOG.md: that is not bookkeeping of
+    the site's, so it stays a document and the change is fast."""
+    commit(repo, {"ee-agent-kit/changes/2026-11-28-c.md": "### Added\n- C.\n"}, "a change file")
+    base = git(repo, "rev-parse", "HEAD")
+    head = commit(repo, {"ee-agent-kit/changes/2026-11-28-c.md": None, "site/site.css": "i {}\n"}, "fold")
+    _, lines = scope("--repo", repo, "--base", base, "--head", head)
+    assert lines == [
+        "site  site/site.css: the site",
+        f"fast  ee-agent-kit/changes/2026-11-28-c.md: {SAME}",
+        "fast",
+    ]
+
+
+def test_bookkeeping_whose_shown_run_changed_is_full_beside_the_site(repo):
+    """The document rule holds for the bookkeeping too: a shown `$ workcenter` run in STATUS.md that
+    changes is run by the document tests with the engines, so the change is full."""
+    status = "# Status\n\n```\n$ workcenter gates tests/boards/pass-rc-divider\nGREEN: rc_divider\n```\n"
+    commit(repo, {"ee-agent-kit/STATUS.md": status}, "a run")
+    base = git(repo, "rev-parse", "HEAD")
+    head = commit(
+        repo,
+        {"ee-agent-kit/STATUS.md": status.replace("GREEN", "RED"), "site/site.css": "u {}\n"},
+        "the run changed",
+    )
+    _, lines = scope("--repo", repo, "--base", base, "--head", head)
+    assert lines == [
+        "site  site/site.css: the site",
+        "full  ee-agent-kit/STATUS.md: a shown run changed: workcenter gates tests/boards/pass-rc-divider",
+        "full",
+    ]
 
 
 def test_a_list_of_the_sites_paths_is_site_and_a_page_that_shows_a_run_is_full(repo):
@@ -818,7 +964,8 @@ def test_the_site_gate_runs_the_sites_checks_and_its_tests_alone(tmp_path):
     assert not re.search(r"\stests/?(\s|$)", pytest_line), pytest_line
     for generator in ("examples", "blog", "forms", "guide", "made"):
         assert generator in www, generator
-    assert "kit_checks" not in www
+    # The kit checks come first: they check the change files a site change carries.
+    assert "\n  kit_checks\n" in www
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     report = tmp_path / "report"
@@ -829,13 +976,14 @@ def test_the_site_gate_runs_the_sites_checks_and_its_tests_alone(tmp_path):
     py.write_text(f'#!/bin/bash\necho "py $*" >> {report}\n', encoding="utf-8")
     py.chmod(0o755)
     script = tmp_path / "www.sh"
-    script.write_text(f"set -euo pipefail\nstep() {{ :; }}\nPY={py}\n{www}\n", encoding="utf-8")
+    kit = f'kit_checks() {{ echo "kit checks" >> {report}; }}'
+    script.write_text(f"set -euo pipefail\nstep() {{ :; }}\n{kit}\nPY={py}\n{www}\n", encoding="utf-8")
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"}
     ran = subprocess.run(["bash", str(script)], env=env, capture_output=True, text=True, cwd=ROOT)
     assert ran.returncode == 0, ran.stderr
     assert "VERIFY-WWW GREEN" in ran.stdout
     said = report.read_text(encoding="utf-8").splitlines()
-    assert said[0] == "shellcheck site/build.sh"
+    assert said[:2] == ["kit checks", "shellcheck site/build.sh"]
     checks = [line for line in said if line.endswith(" --check")]
     assert checks == [f"py site/{g}.py --check" for g in ("examples", "blog", "forms", "guide", "made")]
     assert any(line.startswith("sh site/build.sh ") for line in said)
@@ -875,3 +1023,73 @@ def test_each_test_the_site_gate_names_exists_and_every_site_test_of_the_docs_is
     # The site's own test files, whole: the forms, the gallery and the product's name on the pages.
     for whole in ("tests/test_forms.py", "tests/test_made.py", "tests/test_product_name.py"):
         assert whole in named, whole
+
+
+# The tests that read each bookkeeping file and the gate's own checks of it: a site change that breaks
+# 1 of them fails the site's gate. Named here on purpose, file by file.
+BOOKKEEPING_CHECKS = {
+    "ee-agent-kit/STATUS.md": (
+        "tests/test_docs.py::test_a_count_of_tests_in_the_status_file_is_what_pytest_collects",
+        "tests/test_docs.py::test_a_pointer_to_a_roadmap_item_gives_its_number_and_its_title",
+        "tests/test_gate_rule.py::test_no_document_that_is_not_history_keeps_the_old_rule",
+        "tests/test_docs.py::test_no_file_names_the_repository_by_its_old_name",
+        "tests/test_docs.py::test_no_file_read_today_links_the_repository_at_its_old_home",
+        "tests/test_product_name.py",
+    ),
+    "ee-agent-kit/ROADMAP.md": (
+        "tests/test_docs.py::test_a_pointer_to_a_roadmap_item_gives_its_number_and_its_title",
+        "tests/test_harvest.py::test_the_roadmaps_own_candidates_are_rated_and_in_order",
+        "tests/test_routers.py::test_the_routers_files_point_at_item_5_by_its_roadmap_title",
+        "tests/test_docs.py::test_no_file_names_the_repository_by_its_old_name",
+        "tests/test_docs.py::test_no_file_read_today_links_the_repository_at_its_old_home",
+        "tests/test_product_name.py",
+    ),
+    "ee-agent-kit/DEVLOG.md": (
+        "tests/test_docs.py::test_no_file_names_the_repository_by_its_old_name",
+        "tests/test_product_name.py",
+    ),
+    "ee-agent-kit/changes/": (
+        "tests/test_docs.py::test_a_pointer_to_a_roadmap_item_gives_its_number_and_its_title",
+        "tests/test_gate_rule.py::test_no_document_that_is_not_history_keeps_the_old_rule",
+        "tests/test_docs.py::test_no_file_names_the_repository_by_its_old_name",
+        "tests/test_product_name.py",
+    ),
+}
+
+
+def test_the_site_gate_runs_the_checks_of_each_bookkeeping_file():
+    """Each bookkeeping file's tests are named in verify/www.txt, and the site's gate runs the kit
+    checks, which check each change file's form (tools/ci/changes.py check). A test of tests/ that
+    reads a bookkeeping file of this checkout by its name, starts no engine and makes no tree of its
+    own is 1 of them, so a new reader cannot be left out."""
+    import ast
+
+    assert set(BOOKKEEPING_CHECKS) == {*BOOKKEEPING_FILES, BOOKKEEPING_FOLDER}
+    named = www_tests()
+    assert {f: [t for t in tests if t not in named] for f, tests in BOOKKEEPING_CHECKS.items()} == {
+        f: [] for f in BOOKKEEPING_CHECKS
+    }
+    text = (ROOT / "verify" / "verify.sh").read_text(encoding="utf-8")
+    www = text.split('if [[ "$mode" == www ]]; then', 1)[1].split("\nfi\n", 1)[0]
+    kit = text.split("kit_checks() {", 1)[1].split("\n}\n", 1)[0]
+    assert "\n  kit_checks\n" in www and "tools/ci/changes.py check" in kit
+    # The readers by name: `"STATUS.md").read_text`, `kit / "ROADMAP.md"` and the change files.
+    reads = re.compile(
+        r'"(?:STATUS|ROADMAP|DEVLOG)\.md"\)\.read_text|\(kit / "(?:STATUS|ROADMAP|DEVLOG)\.md"\)'
+        r'|glob\("ee-agent-kit/changes/|unreleased_texts\(ROOT\)'
+    )
+    found = []
+    for path in sorted((ROOT / "tests").glob("test_*.py")):
+        if path.name == "test_ci_scope.py":  # this file names the readers' words in the pattern above
+            continue
+        source = path.read_text(encoding="utf-8")
+        for node in ast.parse(source).body:
+            if not isinstance(node, ast.FunctionDef) or not node.name.startswith("test_"):
+                continue
+            own_tree = "tmp_path" in {a.arg for a in node.args.args}
+            engine = any("engine" in ast.unparse(d) for d in node.decorator_list)
+            if not own_tree and not engine and reads.search(ast.get_source_segment(source, node) or ""):
+                found.append(f"tests/{path.name}::{node.name}")
+    assert len(found) >= 4, found
+    checks = {t for tests in BOOKKEEPING_CHECKS.values() for t in tests}
+    assert [t for t in found if t not in checks and t.split("::")[0] not in checks] == []

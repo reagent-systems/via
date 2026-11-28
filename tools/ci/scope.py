@@ -4,7 +4,10 @@ what no engine reads, `full` otherwise.
 
 A path is judged by its folder and its kind (`rule_of`). A path under site/ is `site`: a change whose
 every path is the site's runs the site's gate alone, `make verify-www`, and none of Via's own tests (the
-owner's word, 2026-11-28). 1 path beside the site makes the change `fast` or `full`, as before. A
+owner's word, 2026-11-28). The bookkeeping a site change carries keeps it `site` (BOOKKEEPING_FILES,
+and a new or changed file of BOOKKEEPING_FOLDER, its README aside; the owner's word, 2026-11-28): the
+site's gate runs the checks that read those files too. Bookkeeping alone, with no path of the site, is
+`fast`, as before. 1 other path beside the site makes the change `fast` or `full`, as before. A
 document is judged by its text too: the runs it shows and the README's quick start are run by
 tests/test_docs.py with the engines, so a change inside one makes the change full. `runs_in`,
 `document_text` and `quick_start` are the readers that tests/test_docs.py uses; it imports them from
@@ -99,6 +102,25 @@ DESKTOP = "desktop"
 DESKTOP_WHY = "install or platform code, so the Windows and macOS legs run"
 
 
+# The bookkeeping a site change carries, which keeps it `site` (the owner's word, 2026-11-28: "count
+# bookkeeping files as site-only"): the 3 logs of state, work and history, and a change's changelog line
+# in a file of its own. The changes folder's README states the form, and CHANGELOG.md, MISTAKES.md,
+# PROCESSES.md and CI.md are the process and the contract: they are left out. verify/www.txt names the
+# tests that read each of these; `verify.sh www` runs the kit checks, which check the change files.
+BOOKKEEPING_FILES = ("ee-agent-kit/DEVLOG.md", "ee-agent-kit/ROADMAP.md", "ee-agent-kit/STATUS.md")
+BOOKKEEPING_FOLDER = "ee-agent-kit/changes/"
+BOOKKEEPING_WHY = "bookkeeping: site beside the site's paths, fast alone"
+
+
+def is_bookkeeping(path: str) -> bool:
+    """Whether a path is bookkeeping: 1 of BOOKKEEPING_FILES, or a file directly in BOOKKEEPING_FOLDER
+    but its README."""
+    if path in BOOKKEEPING_FILES:
+        return True
+    name = path.removeprefix(BOOKKEEPING_FOLDER)
+    return name != path and "/" not in name and name not in ("", "README.md")
+
+
 # ---------------------------------------------------------------- the readers test_docs.py uses
 
 
@@ -154,6 +176,9 @@ def judge(path: str, old: str | None, new: str | None, texts: bool) -> tuple[str
     """The answer for 1 changed path. With `texts`, `old` and `new` are its text before and after (None
     where the file is absent); without, `new` is the text on disk and nothing is compared."""
     answer, why = rule_of(path)
+    if answer == FAST and is_bookkeeping(path) and (new is not None or not texts):
+        # A deleted change file is a release's fold, not bookkeeping: it stays a document.
+        why = BOOKKEEPING_WHY
     if answer == FULL or not path.endswith(DOCUMENT_SUFFIXES):
         return answer, why
     before = document_text(path, old or "")
@@ -244,6 +269,11 @@ def decide(
             lines = [(*judge(p, text_at(repo, base, p), text_at(repo, ref, p), texts=True), p) for p in found]
             asks = [(p, DESKTOP_WHY) for p in found if is_desktop(p)]
     answer = max((a for a, _, _ in lines), key=WIDTH.__getitem__)
+    fast = [why for a, why, _ in lines if a == FAST]
+    if answer == FAST and len(fast) < len(lines) and all(why.startswith(BOOKKEEPING_WHY) for why in fast):
+        # The site's paths and their bookkeeping alone: the site's gate judges both.
+        answer = SITE
+        lines = [(SITE, why, p) for _, why, p in lines]
     if desktop and not asks and answer != SITE:
         asks = [("(asked)", "the run asks the Windows and macOS legs whatever its paths")]
     judged = [

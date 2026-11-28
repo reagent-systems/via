@@ -13,9 +13,10 @@ cd "$(dirname "$0")/.."
 # is refused (WORKCENTER_NO_ENGINES=1) and fails (tools/ci/engine_marker.py).
 # `verify.sh kit` runs the kit checks alone (make kit, inside make check): it reads a few files,
 # takes no lock and leaves no gate record.
-# `verify.sh www` is the site's gate (make verify-www), for a change whose every path is under site/
-# (tools/ci/scope.py's `site`): the site's pages, its build and the tests verify/www.txt names, and none
-# of Via's own tests (the owner's word, 2026-11-28).
+# `verify.sh www` is the site's gate (make verify-www), for a change whose every path is under site/ or
+# is the bookkeeping beside it (tools/ci/scope.py's `site`): the kit checks, which check the change files,
+# the site's pages, its build and the tests verify/www.txt names, and none of Via's own tests (the
+# owner's word, 2026-11-28).
 mode=${1:-full}
 case "$mode" in
   full | site | www | kit) ;;
@@ -87,20 +88,23 @@ if [[ "$mode" == kit ]]; then
 fi
 
 # The site's gate leaves no gate record either. Its tests run as the fast gate's do: KiCad's libraries
-# hidden, no engine started, the tests marked `engine` left out.
+# hidden, no engine started, the tests marked `engine` left out. The kit checks come first: a site
+# change's bookkeeping (a change file, STATUS.md) is judged by them as on every other change.
 if [[ "$mode" == www ]]; then
-  step "1/4 shellcheck site/build.sh"
+  step "1/5 kit checks (the change files among them)"
+  kit_checks
+  step "2/5 shellcheck site/build.sh"
   shellcheck site/build.sh
-  step "2/4 each page is what its script writes"
+  step "3/5 each page is what its script writes"
   for script in examples blog forms guide made; do
     "$PY" "site/$script.py" --check
   done
-  step "3/4 site build"
+  step "4/5 site build"
   built=$(mktemp -d)
   trap 'rm -rf "$built"' EXIT
   sh site/build.sh "$built/site"
   echo "site built: $(find "$built/site" -type f | wc -l) files"
-  step "4/4 the site's tests"
+  step "5/5 the site's tests"
   nokicad="$built/no-kicad"
   mkdir -p "$nokicad/symbols" "$nokicad/footprints"
   tests=()

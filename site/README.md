@@ -40,12 +40,15 @@ make verify-www                                  # the site's gate: all of the a
 ```
 
 A change whose every path is under `site/` runs `make verify-www` and none of
-Via's own tests (the owner's word, 2026-11-28): shellcheck on `build.sh`, each
-script above with `--check`, the build, and the tests `verify/www.txt` names,
-each a test that reads the site's files. `make scope` calls such a change
-`site`, and CI runs its `site` job in place of `fast`. 1 path outside `site/`
-makes it `fast` or `full`, as is a page whose shown `$ workcenter` run
-changed (`ee-agent-kit/CI.md`, "The site's gate").
+Via's own tests (the owner's word, 2026-11-28): the kit checks, shellcheck on
+`build.sh`, each script above with `--check`, the build, and the tests
+`verify/www.txt` names, each a test that reads the site's files or its
+bookkeeping. The bookkeeping beside the site keeps it so: its change file
+under `ee-agent-kit/changes/`, and `ee-agent-kit/STATUS.md`, `ROADMAP.md` and
+`DEVLOG.md`. `make scope` calls such a change `site`, and CI runs its `site`
+job in place of `fast`. 1 other path outside `site/` makes it `fast` or
+`full`, as is a page whose shown `$ workcenter` run changed
+(`ee-agent-kit/CI.md`, "The site's gate").
 
 `site/build.sh OUT [ORIGIN [GALLERY]]` copies what the site serves into `OUT`.
 `ORIGIN` is the address the site is served at. The canonical links, the Open
