@@ -1,7 +1,7 @@
 # The tests of the site's gate, `make verify-www` (verify.sh www): 1 test file, or 1 test of a file, a line.
-# A change whose every path is under site/ runs these and no other test (tools/ci/scope.py's `site`,
-# the owner's word of 2026-11-28: Via's package tests do not run for the website). Each reads the
-# site's files. tests/test_ci_scope.py holds that each is there, and that every test of test_docs.py
+# A change whose every path is under site/, or is the bookkeeping beside it, runs these and no other test
+# (tools/ci/scope.py's `site`, the owner's word of 2026-11-28: Via's package tests do not run for the
+# website, and bookkeeping files count as site-only). Each reads the site's files or the bookkeeping's. tests/test_ci_scope.py holds that each is there, and that every test of test_docs.py
 # that reads site/ and starts no engine is named here.
 
 # The site's own test files: the forms' functions, the gallery's API and its check, the product's
@@ -36,3 +36,17 @@ tests/test_docs.py::test_no_commit_names_an_assistant_as_its_author
 
 # No script of site/ reads the clock but through tools/clock.py.
 tests/test_clock.py::test_only_the_clock_module_reads_the_clock
+
+# The tests that read the bookkeeping a site change carries (tools/ci/scope.py's BOOKKEEPING_FILES and
+# the change files). test_product_name.py and the 2 tests of the repository's old name and old home,
+# above, read them too; the kit checks (verify.sh www's step 1) check each change file's form.
+# STATUS.md: each test file's count is what pytest collects (it collects the tests and runs none), and
+# its last mistake and process.
+tests/test_docs.py::test_a_count_of_tests_in_the_status_file_is_what_pytest_collects
+# STATUS.md, ROADMAP.md and the change files: a pointer to a roadmap item names its heading.
+tests/test_docs.py::test_a_pointer_to_a_roadmap_item_gives_its_number_and_its_title
+# STATUS.md and the change files: no document but history keeps the old rule of the gate.
+tests/test_gate_rule.py::test_no_document_that_is_not_history_keeps_the_old_rule
+# ROADMAP.md: the candidates under "Later" are rated and in order (P35), and the router's pointers.
+tests/test_harvest.py::test_the_roadmaps_own_candidates_are_rated_and_in_order
+tests/test_routers.py::test_the_routers_files_point_at_item_5_by_its_roadmap_title

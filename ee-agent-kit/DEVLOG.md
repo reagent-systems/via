@@ -39,6 +39,22 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-11-28 — A site change keeps its site lane when it carries its bookkeeping
+
+Almost every site commit also writes its change file, STATUS.md, the
+roadmap or this devlog, and 1 such path made the change `fast`, so site
+work still ran the whole suite. The owner said: "yes count bookkeeping
+files as site-only." `tools/ci/scope.py` now keeps a change `site` when
+every path is under `site/` or is that bookkeeping: STATUS.md,
+ROADMAP.md, DEVLOG.md, and a new or changed file in
+`ee-agent-kit/changes/` but its README. CHANGELOG.md, MISTAKES.md,
+PROCESSES.md and CI.md are the process and the contract and stay out.
+Bookkeeping alone is still `fast`, and a shown run that changed is still
+`full`. `make verify-www` now runs the kit checks first, and 5 more tests
+that read those files, so nothing they could break goes unjudged.
+
+Evidence: `tests/test_ci_scope.py` (46 tests) on this branch.
+
 ## 2026-11-28 — Install pages for a Mac and for Windows, and a site change runs only the site's checks
 
 The owner asked for a macOS and a Windows install guide on the site, and

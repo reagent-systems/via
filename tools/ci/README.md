@@ -1,7 +1,7 @@
 # tools/ci: what a change needs, site, fast or full
 
-A change whose every path is under `site/` gets the site's gate alone, with
-none of Via's own tests. A change that touches only what no engine reads gets
+A change whose every path is under `site/`, or is the bookkeeping beside it,
+gets the site's gate alone, with none of Via's own tests. A change that touches only what no engine reads gets
 the fast gate: no toolchain, no engine. Any other change gets the full health gate. CI and a
 developer's machine ask the same script. The fast gate's time on this
 workcenter's shared machine is in `ee-agent-kit/STATUS.md`; it is not yet
@@ -23,6 +23,13 @@ the minute the roadmap asks for.
 
 1. A path under `site/` is site. A change whose every path is site is
    `site`; the widest answer of its paths wins (site, then fast, then full).
+   The bookkeeping (`BOOKKEEPING_FILES`: `ee-agent-kit/STATUS.md`,
+   `ROADMAP.md`, `DEVLOG.md`; and a new or changed file directly in
+   `ee-agent-kit/changes/` but its README) is fast, and site beside a path
+   of the site when every other path is site: `make verify-www` runs the
+   kit checks and the tests that read it. Bookkeeping alone is fast. A
+   deleted change file is a document, as are CHANGELOG.md, MISTAKES.md,
+   PROCESSES.md and CI.md.
 2. A `.md` file is fast, unless it is under `tests/`, `examples/`,
    `templates/`, `third_party/` or `.claude/`: a command reads the files there.
 3. Any other path is full. A path no rule names is full.
