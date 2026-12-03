@@ -162,7 +162,7 @@ jobs:
     steps:
       - name: The Gerbers the check made
         continue-on-error: true
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: gerbers
           path: files
