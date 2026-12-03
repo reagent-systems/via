@@ -303,8 +303,22 @@ Each form posts to a function in `api/`:
 Each file holds the fields, the page of the form and the time. The files
 are in the project's Blob store, `via-forms`, which is private: only the
 members of the Vercel team can read it. To read the files, open the
-project on Vercel, then Storage, `via-forms`, Browser. The site does not
-send email.
+project on Vercel, then Storage, `via-forms`, Browser.
+
+Each submission also sends email, from `api/_email.js`, as reagent-expo
+does: Gmail's SMTP with the account in `GMAIL_USER` and its app password
+in `GMAIL_APP_PASSWORD`. The team is that account and each address in
+`NOTIFY_TO`, separated by spaces or commas.
+
+| Submission | Email |
+|---|---|
+| Feedback | To the team, with the message, the address if given (as Reply-To), the page and the time |
+| A new subscriber | To the team, with the address, the page and the time; and "You're subscribed to Via" to the subscriber. The same address again sends nothing |
+| A board added on made.via.computer | To the team, with the board's name, maker, repository folder and page |
+
+The emails go after the answer, with `waitUntil`. A failed email goes to
+the function's log and never fails the form, since the file is already
+kept. With no `GMAIL_USER` or `GMAIL_APP_PASSWORD`, nothing is sent.
 
 `api/_forms.js` holds the rules of both functions. A form that fills the
 hidden field `website` is dropped, because a person does not see that
@@ -316,8 +330,8 @@ heading's place and size, and the heading and the form go, both ways
 (the owner's word, 2026-11-19). `forms.py` writes the forms with the
 field names that `_forms.js` reads.
 
-`package.json` pins the functions' only dependency, `@vercel/blob`, and
-`package-lock.json` locks it. Vercel installs it and builds `api/` from
+`package.json` pins the functions' dependencies, `@vercel/blob`,
+`@vercel/functions` and `nodemailer`, and `package-lock.json` locks them. Vercel installs it and builds `api/` from
 the project's folder. `build.sh` does not copy `api/`.
 `tests/test_forms.py` runs the rules in Node with a store of its own.
 
@@ -332,6 +346,8 @@ production, and a push to any other branch a preview. The project skips
 a push that leaves `site/` unchanged. The Blob store `via-forms` is
 connected to the project. It gives the functions 1 variable,
 `BLOB_READ_WRITE_TOKEN`, in production, preview and development.
+`GMAIL_USER`, `GMAIL_APP_PASSWORD` and `NOTIFY_TO` are set in production
+only, so a preview sends no email.
 
 Vercel's Web Analytics is on. Each page a reader opens queues its events
 in `window.va` and loads `/_vercel/insights/script.js`, an address the

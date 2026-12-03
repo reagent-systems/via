@@ -582,6 +582,7 @@ export async function made(request, ctx) {
       hidden: false,
     };
     await store.put(boardPath(user.id, id), board);
+    ctx.added?.(board);
     return json({ board: shown(board, true) }, 201);
   }
 

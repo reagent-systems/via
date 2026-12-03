@@ -112,11 +112,12 @@ def test_each_form_posts_the_fields_its_function_reads():
 
 
 def test_the_functions_pin_their_dependencies():
-    """The forms' functions take `@vercel/blob`, and the gallery's middleware `@vercel/functions`
-    (site/middleware.js): each at 1 version, the one the lock file holds."""
+    """The forms' functions take `@vercel/blob`, the gallery's middleware `@vercel/functions`
+    (site/middleware.js), and the emails a submission sends `nodemailer` (site/api/_email.js): each
+    at 1 version, the one the lock file holds."""
     package = json.loads((SITE / "package.json").read_text(encoding="utf-8"))
     lock = json.loads((SITE / "package-lock.json").read_text(encoding="utf-8"))
-    assert set(package["dependencies"]) == {"@vercel/blob", "@vercel/functions"}
+    assert set(package["dependencies"]) == {"@vercel/blob", "@vercel/functions", "nodemailer"}
     for name, version in package["dependencies"].items():
         assert re.fullmatch(r"\d+\.\d+\.\d+", version), (
             f"{name}: a range lets a build take a version no test ran"
