@@ -39,6 +39,40 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-11-28 — A site change keeps its site lane when it carries its bookkeeping
+
+Almost every site commit also writes its change file, STATUS.md, the
+roadmap or this devlog, and 1 such path made the change `fast`, so site
+work still ran the whole suite. The owner said: "yes count bookkeeping
+files as site-only." `tools/ci/scope.py` now keeps a change `site` when
+every path is under `site/` or is that bookkeeping: STATUS.md,
+ROADMAP.md, DEVLOG.md, and a new or changed file in
+`ee-agent-kit/changes/` but its README. CHANGELOG.md, MISTAKES.md,
+PROCESSES.md and CI.md are the process and the contract and stay out.
+Bookkeeping alone is still `fast`, and a shown run that changed is still
+`full`. `make verify-www` now runs the kit checks first, and 5 more tests
+that read those files, so nothing they could break goes unjudged.
+
+Evidence: `tests/test_ci_scope.py` (46 tests) on this branch.
+
+## 2026-11-28 — Install pages for a Mac and for Windows, and a site change runs only the site's checks
+
+The owner asked for a macOS and a Windows install guide on the site, and
+for the website's changes not to run Via's package tests. The guide now
+has 2 pages, /guide/macos and /guide/windows. `site/guide.py` writes them
+from INSTALL.md, the README's prompt for a coding agent, the 2 installers
+and the pinned versions, and stops when 1 of those files no longer holds
+a line it reads. A test holds every command they show to a line of
+INSTALL.md. The guide's first step said a Mac or a Windows PC needed the
+cloud environment; it now links the 2 pages. `tools/ci/scope.py` has a
+third answer, `site`, for a change whose every path is under `site/`.
+CI then runs only `make verify-www`: each page's script with `--check`,
+the build, and 53 tests that read the site. A change with 1 path outside
+`site/` keeps the lanes it had.
+
+Evidence: `tests/test_ci_scope.py` and the site's tests on this branch;
+screenshots of both pages at 390 and 1280 px in both themes.
+
 ## 2026-11-28 — Windows is proven, and its tests now look for KiCad where Via does
 
 The fourth run of the desktop legs was green everywhere, Windows native
