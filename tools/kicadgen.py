@@ -30,6 +30,7 @@ from __future__ import annotations
 import copy
 import csv
 import dataclasses
+import hashlib
 import importlib.util
 import json
 import math
@@ -1166,7 +1167,8 @@ class Design:
     # Inner layers given whole to pours (a ground plane): no track goes there and the router never sees
     # them; its through vias still pass, and KiCad clears each other-net via when it fills the plane.
     plane_layers: tuple[str, ...] = ()
-    # name -> {"width", "clearance", "via", "via_drill", "nets": [...]} for nets that need more copper
+    # name -> {"width", "clearance", "via", "via_drill", "nets": [...], "route"?} for nets that need more
+    # copper or more room, or that the design routes by hand (net_class())
     net_classes: dict[str, dict] = field(default_factory=dict)
     title: str = ""
     segments: list[tuple[str, tuple[float, float], tuple[float, float], float, str]] = field(
@@ -2324,6 +2326,187 @@ class Design:
                 "thermal_bridge": thermal_bridge,
             }
         )
+
+    def net_class(
+        self,
+        name: str,
+        nets: list[str],
+        width: float | None = None,
+        clearance: float | None = None,
+        via: float | None = None,
+        via_drill: float | None = None,
+        route: str = "router",
+    ) -> None:
+        """A net class: its nets' track width, clearance and via, each the board's own where not given.
+        The DSN hands the router each class's rule, and the project file KiCad's DRC the same. `route`
+        is "router" (the router routes the nets to the class's rule) or "hand" (the router leaves them
+        alone: the design draws them with track() and via(), and the router routes round that copper).
+        A net is in 1 class; a class of 1 net is a rule for that net."""
+        if not re.fullmatch(r"[A-Za-z0-9_.+-]+", name) or name.lower() in ("default", "kicad_default"):
+            raise ValueError(
+                f"net class {name!r}: letters, digits and _ . + - only, and not Default (the board's own)"
+            )
+        if route not in ("router", "hand"):
+            raise ValueError(f"net class {name}: route={route!r}; write route='router' or route='hand'")
+        if isinstance(nets, str) or not nets or not all(isinstance(n, str) and n for n in nets):
+            raise ValueError(f"net class {name}: nets is a list of net names, as the parts name them")
+        spec = {
+            "width": self.track_width if width is None else float(width),
+            "clearance": self.clearance if clearance is None else float(clearance),
+            "via": self.via_size if via is None else float(via),
+            "via_drill": self.via_drill if via_drill is None else float(via_drill),
+        }
+        for key, value in spec.items():
+            if not value > 0:
+                raise ValueError(f"net class {name}: {key} {value:g} is not above 0")
+        if spec["via_drill"] >= spec["via"]:
+            raise ValueError(
+                f"net class {name}: via drill {spec['via_drill']:g} is not below via {spec['via']:g}"
+            )
+        for other, s in self.net_classes.items():
+            twice = [n for n in nets if n in s["nets"] and other != name]
+            if twice:
+                raise ValueError(
+                    f"net class {name}: {', '.join(twice)} already in class {other}; a net is in 1 class"
+                )
+        self.net_classes[name] = {
+            **spec,
+            "nets": list(nets),
+            **({"route": "hand"} if route == "hand" else {}),
+        }
+
+    def hand_classes(self) -> tuple[str, ...]:
+        """The net classes the router leaves alone (net_class(..., route="hand"))."""
+        return tuple(name for name, s in self.net_classes.items() if s.get("route") == "hand")
+
+    def class_notes(self) -> list[str]:
+        """1 line for each net a class names and no part carries: a misspelt net is routed by the
+        board's own rule, and a misspelt hand net by the router."""
+        have = set(self.net_names())
+        return [
+            f"class {name} names {net}, which no part has"
+            for name, s in self.net_classes.items()
+            for net in s["nets"]
+            if net not in have
+        ]
+
+    def why_open(self, report: dict) -> list[dict]:
+        """What a route left open, 1 row per net with a likely cause the design can change: the net's
+        class is routed by hand; its class's track is too wide to reach an end pad; an end pad is walled
+        in (every way out within EXIT_REACH mm meets another net's copper on every layer it is on); or
+        no lane (the straight line between the ends meets other nets' copper on every routing layer,
+        and those nets are named). Else the router gave up with room left. Read after a route, from the
+        DRC report of the board written with the route's copper. A class too wide for an end pad is
+        named last: FreeRouting 1.9.0 necks a track down at the pad, so it is the cause only where no
+        other is seen."""
+        rows: dict[str, dict] = {}
+        boxes = self.pad_boxes()
+        layers = self.routing_layers()
+        for item in open_items(report):
+            net = item["net"]
+            row = rows.setdefault(net, {"net": net.removeprefix("/"), "open": 0, "ends": [], "cause": ""})
+            row["open"] += 1
+            names = [
+                f"{e['ref']}.{e['pad']}" if e["ref"] else e["what"].split(" on ")[0] for e in item["ends"]
+            ]
+            if len(item["ends"]) == 2 and not row["ends"]:
+                (ax, ay), (bx, by) = item["ends"][0]["at"], item["ends"][1]["at"]
+                row["ends"] = names
+                row["mm"] = round(math.hypot(bx - ax, by - ay), 2)
+            if not row["cause"]:
+                row["cause"] = self._open_cause(net, item["ends"], boxes, layers)
+        return list(rows.values())
+
+    def _open_cause(self, net: str, ends: list[dict], boxes: list[PadBox], layers: list[str]) -> str:
+        spec = self.class_of(net)
+        if spec.get("route") == "hand":
+            return f"class {spec['name']} is routed by hand: draw it with d.track and d.via"
+        width, clear = spec["width"], spec["clearance"]
+        tracks = [(n, a, b, w, ly) for n, a, b, w, ly in self.segments if n != net]
+        vias = [(n, at, size) for n, at, size, _ in self.vias if n != net]
+        others = [b for b in boxes if b.net != net]
+
+        def corners(b: PadBox) -> list[tuple[float, float]]:
+            return [(b.x1, b.y1), (b.x2, b.y1), (b.x2, b.y2), (b.x1, b.y2)]
+
+        def hits(a, b, layer: str, room: float, past: tuple[str, ...] = ()) -> set[str]:
+            """The nets whose copper on `layer` comes within `room` of the segment a-b; the pads of the
+            parts `past` names are left out (a track goes round its own part's pads)."""
+            found = {n for n, s, e, w, ly in tracks if ly == layer and _segs_dist(a, b, s, e) < room + w / 2}
+            found |= {n for n, at, size in vias if _seg_dist(at, a, b) < room + size / 2}
+            found |= {
+                o.net or "no net"
+                for o in others
+                if o.layer == layer and o.ref not in past and _seg_polygon_dist(a, b, corners(o)) < room
+            }
+            return found
+
+        edge = self.outline_polygon(self.edge_clearance)
+        wide = ""
+        for end in ends:
+            if not end["ref"]:
+                continue
+            mine = [b for b in boxes if b.ref == end["ref"] and b.number == end["pad"] and b.layer in layers]
+            if not mine:
+                continue
+            pad = mine[0]
+            cx, cy = (pad.x1 + pad.x2) / 2, (pad.y1 + pad.y2) / 2
+            # A track ends on the pad. The widest that can: twice the room from the point of the pad
+            # farthest from its part's other pads (its corners, edge middles and centre), less the
+            # clearance.
+            neighbours = [corners(o) for o in others if o.layer == pad.layer and o.ref == pad.ref]
+            spots = [(x, y) for x in (pad.x1, cx, pad.x2) for y in (pad.y1, cy, pad.y2)]
+            room = max(
+                (min((_seg_polygon_dist(s, s, n) for n in neighbours), default=math.inf) for s in spots),
+                default=math.inf,
+            )
+            if width / 2 + clear > room + 1e-9 and not wide:
+                fits = max(0.0, 2 * (room - clear))
+                wide = (
+                    f"class {spec['name']}'s {fmt(width)} mm track does not fit at {pad.ref}.{pad.number}: "
+                    f"{fmt(fits)} mm fits beside its neighbours; narrow the class or give the pad its own"
+                )
+            # FreeRouting 1.9.0 necks a track down to the pad's own width at the pad (a 2 mm class
+            # left a 0402 at 0.54 mm), so the way out is looked for at that width.
+            neck = min(width, pad.x2 - pad.x1, pad.y2 - pad.y1)
+            reach = max(pad.x2 - pad.x1, pad.y2 - pad.y1) / 2 + EXIT_REACH
+            walls: set[str] = set()
+            free = False
+            for layer in [b.layer for b in mine]:
+                for k in range(EXIT_RAYS):
+                    a = 2 * math.pi * k / EXIT_RAYS
+                    far = (cx + reach * math.cos(a), cy + reach * math.sin(a))
+                    start = (
+                        cx + 0.5 * min(pad.x2 - pad.x1, pad.y2 - pad.y1) * math.cos(a),
+                        cy + 0.5 * min(pad.x2 - pad.x1, pad.y2 - pad.y1) * math.sin(a),
+                    )
+                    met = hits(start, far, layer, neck / 2 + clear)
+                    if not _inside_polygon(far[0], far[1], edge):
+                        met.add("the board edge")
+                    if met:
+                        walls |= met
+                    else:
+                        free = True
+                        break
+                if free:
+                    break
+            if not free:
+                return (
+                    f"{pad.ref}.{pad.number} is walled in: every way out within {fmt(EXIT_REACH)} mm meets "
+                    f"{', '.join(sorted(n.removeprefix('/') for n in walls))}; move a part or that copper"
+                )
+        if len(ends) == 2:
+            a, b = ends[0]["at"], ends[1]["at"]
+            past = (ends[0]["ref"], ends[1]["ref"])
+            met = {layer: hits(a, b, layer, width / 2 + clear, past) for layer in layers}
+            if all(met.values()):
+                crossed = sorted({n.removeprefix("/") for found in met.values() for n in found})
+                shown = ", ".join(crossed[:4]) + (f" and {len(crossed) - 4} more" if len(crossed) > 4 else "")
+                return (
+                    f"no lane: the line between the ends meets other nets' copper on every layer ({shown}); "
+                    "place the parts nearer or leave a lane"
+                )
+        return wide or "the router gave up with room left: route again with --seed, or draw it with d.track"
 
     def class_of(self, pcb_net: str) -> dict:
         for name, spec in self.net_classes.items():
@@ -4558,6 +4741,35 @@ def open_connections(report: dict) -> tuple[int, dict | None]:
     return len(items), {"net": net, "ends": said}
 
 
+PAD_IN_ITEM_RE = re.compile(r"^Pad (\S+) (?:\[[^\]]*\] )?of (\S+) on")
+# How far out from a pad the report looks for a way in or out, mm: a lane through a part's neighbours.
+EXIT_REACH = 1.0
+EXIT_RAYS = 16
+
+
+def open_items(report: dict) -> list[dict]:
+    """Every unconnected item of a DRC report: its net as KiCad writes it (/NAME for a local net), and
+    its 2 ends, each with KiCad's description, its place, and its part and pad when it is a pad."""
+    out = []
+    for item in report.get("unconnected_items", []):
+        ends = []
+        for e in item.get("items", []):
+            said = e.get("description", "")
+            m = PAD_IN_ITEM_RE.match(said)
+            pos = e.get("pos", {})
+            ends.append(
+                {
+                    "what": said,
+                    "at": (float(pos.get("x", 0)), float(pos.get("y", 0))),
+                    "ref": m.group(2) if m else "",
+                    "pad": m.group(1) if m else "",
+                }
+            )
+        m = next((NET_IN_ITEM_RE.search(e["what"]) for e in ends if NET_IN_ITEM_RE.search(e["what"])), None)
+        out.append({"net": m.group(1) if m else "?", "ends": ends})
+    return out
+
+
 # ------------------------------------------------------- design files, routing
 
 
@@ -4697,8 +4909,16 @@ def route(
         build_dir / "freerouting.log",
     )
 
+    # What the router was handed and what it gave back, hashed: 2 routes with 1 `input` and a repeatable
+    # router give 1 `session`, so a changed session says the input changed.
+    given, got = hashlib.sha256(), hashlib.sha256()
+    given.update(f"{engine.version()} passes {passes} threads {threads} {design.hand_classes()}".encode())
+
     def freerouting(dsn: Path, ses: Path, log: Path) -> str:
-        return engine.run(dsn, ses, log, passes, threads, timeout, build_dir)
+        given.update(dsn.read_bytes())
+        text = engine.run(dsn, ses, log, passes, threads, timeout, build_dir, design.hand_classes())
+        got.update(ses.read_bytes())
+        return text
 
     stages = []
     if order and seed:
@@ -4737,6 +4957,9 @@ def route(
     unrouted = count if count is not None else design.bare_connections() or None
     return {
         "router": engine.name,
+        "repeatable": engine.repeatable(),
+        "input": given.hexdigest()[:12],
+        "session": got.hexdigest()[:12],
         "dsn": str(dsn),
         "ses": str(ses),
         "log": str(log),

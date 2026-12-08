@@ -49,6 +49,23 @@ session (`.ses`). There are 2 ways in:
      other copper, a keepout or the edge) and how many seed tracks the
      new route kept. Without `--seed` the router starts from nothing and
      can move nets far from the change (M89).
+   - `repeat: input <hash>, session <hash> (the same input gives the same
+     session)`: the hash of what the router was handed and of what it gave
+     back. FreeRouting 1.9.0's choices are fixed on its command line (see
+     "A repeatable route"), so 2 runs with 1 input give 1 session and 1
+     board, byte for byte. A changed session with the same input is a bug.
+   - `open: <net> (<n> open, <ref.pad> to <ref.pad>, <mm> mm): <cause>`:
+     1 line for each net the route left open (12 at most; `--json` lists
+     each under `open_nets`), with the likely cause, to be fixed in the
+     design, not with typed coordinates:
+     - `class <C> is routed by hand: draw it with d.track and d.via`
+     - `class <C>'s <w> mm track cannot reach <ref.pad>: <f> mm fits beside
+       its neighbours; ...`: narrow the class, or give that net its own.
+     - `<ref.pad> is walled in: every way out within 1 mm meets <nets>; ...`:
+       move the part or the copper of those nets.
+     - `no lane: the line between the ends meets other nets' copper on
+       every layer (<nets>); ...`: place the parts nearer, or leave a lane.
+     - `the router gave up with room left: ...`: no cause found here.
 3. `workcenter drc .` reports what stayed unrouted. Unrouted nets mean a
    track width that cannot enter a pad, a crowded region, or a part
    placed where the net cannot reach it. Change the design, run again.
@@ -135,6 +152,40 @@ The board file is written in place. Commit it, or work on a copy, first.
 --dsn <file>` runs the router on a DSN exported from KiCad (File, Export,
 Specctra DSN) and writes only `build/route/<name>.ses`, which KiCad
 imports (File, Import, Specctra Session).
+
+## Steps, a repeatable route and net classes
+
+Route first, draw by hand last. A design states its rules as classes, a
+few lines, in place of tracks:
+
+```python
+d.net_class("Power", ["VBUS", "VBAT", "GND"], width=0.5, via=0.8, via_drill=0.4)
+d.net_class("Sense", ["ISENSE"], width=0.15, clearance=0.15)
+d.net_class("RF", ["ANT"], route="hand")  # drawn with d.track, the router leaves it alone
+```
+
+1. `Design.net_class(name, nets, width=, clearance=, via=, via_drill=,
+   route="router")`. A value not given is the board's own. A net is in 1
+   class; a class of 1 net is that net's rule. The DSN hands the router
+   the class (`(class <name> ... (circuit (use_via ...)) (rule (width)
+   (clearance)))`), and the project file KiCad's DRC the same. The dict
+   form `d.net_classes = {...}` still works.
+2. `route="hand"`: FreeRouting 1.9.0 is run with `-inc <classes>` and
+   routes none of those nets; their `d.track` and `d.via` copper stays as
+   drawn, and other nets route round it. A hand net with no copper is an
+   `open:` line naming its class. `--router freerouting2` refuses a hand
+   class (its option is not proven here).
+3. A `class <C> names <net>, which no part has` line is a misspelt net:
+   the router would route it by the board's own rule.
+4. A route is repeatable. FreeRouting 1.9.0 reads `freerouting.json` from
+   `java.io.tmpdir` (`/tmp`, shared by every run on the machine) before its
+   arguments; the file holds its threads, its item order (`random` is an
+   unseeded shuffle) and its update strategy. Via runs it with
+   `-Djava.io.tmpdir=build/route/freerouting-settings` (emptied before
+   each run), `-us greedy -is prioritized`, and `-mt 1` unless `--threads`
+   names more. More threads may differ from run to run: 1.9.0's
+   multi-threaded optimiser keeps whichever thread ends first, and 1.9.0
+   warns that it makes clearance violations.
 
 ## Steps, the routing benchmark
 
@@ -263,8 +314,10 @@ What the router is handed (the DSN):
    classes' widths and vias, and the vias reserved beside island pads.
 
 The run:
-10. Passes (`--passes`, `-mp`, default 60), threads (`--threads`, `-mt`
-    only above 0) and `-dct 0` (no 20 s dialog wait) are Via's.
+10. Passes (`--passes`, `-mp`, default 60), threads (`--threads`, `-mt`;
+    `-mt 1` for FreeRouting 1.9.0 when none is named), `-dct 0` (no 20 s
+    dialog wait), `-us greedy -is prioritized`, the settings folder of the
+    route's own and `-inc` for the hand classes are Via's.
 11. The time limit (`--timeout`, default 900 s) stops the router and every
     process it started; nothing is read, since a session is written only
     at the end (M128). 1 line, exit 1, no board written. On Linux and
