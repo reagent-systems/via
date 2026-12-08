@@ -119,6 +119,7 @@ SHORT = (
     "standards",
     "new",
     "image",  # reads 3 files at a commit with git and starts no engine: 0.22 s on 2026-11-18
+    "timings",  # reads the timing logs under 1 folder (tools/timings.py)
     "mcp",  # a server that runs for a whole session; each command it starts takes the lock itself
 )
 

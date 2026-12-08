@@ -33,6 +33,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 
 import clock
+import timings
 
 VERSION_RE = re.compile(r"^v\d+(?:\.\d+)*$")
 # A version named in prose: `v0.16`, `v0.16/`, `v0.16.` at a sentence's end; never part of v0.161.
@@ -878,7 +879,8 @@ def cmd_pictures(args, cli) -> int:
         name, prefix = b.get("name", project.name), b.get("prefix", "")
         build = project.dir / "build"
         if not args.frames:
-            r = cli.gate_render(project, build, strict=b.get("strict", True))
+            with timings.stage(f"render {name}"):
+                r = cli.gate_render(project, build, strict=b.get("strict", True))
             if r.status != "pass":
                 failures.append(f"{name}: render {r.status}: {r.summary}")
             else:
@@ -892,15 +894,16 @@ def cmd_pictures(args, cli) -> int:
         for s in b.get("spins", []):
             stem = Path(s["as"]).stem
             out = build / "pictures" / ("check" if args.frames else "spin") / stem
-            r = cli.gate_render(
-                project,
-                out,
-                views=("spin",),
-                spin_frames=args.frames or s.get("frames", 36),
-                spin_tilt=float(s.get("tilt", SPIN_TOP)),
-                spin_zoom=float(s.get("zoom", 1.0)),
-                spin_pivot=s.get("pivot"),
-            )
+            with timings.stage(f"spin {s['as']}"):
+                r = cli.gate_render(
+                    project,
+                    out,
+                    views=("spin",),
+                    spin_frames=args.frames or s.get("frames", 36),
+                    spin_tilt=float(s.get("tilt", SPIN_TOP)),
+                    spin_zoom=float(s.get("zoom", 1.0)),
+                    spin_pivot=s.get("pivot"),
+                )
             gif = out / "render" / "board-spin.gif"
             if r.status != "pass":
                 failures.append(f"{s['as']}: render {r.status}: {r.summary}")
@@ -910,14 +913,15 @@ def cmd_pictures(args, cli) -> int:
             else:
                 keep(gif, s["as"])
     for s in manifest.get("scenes", []):
-        proc = subprocess.run(
-            [cli.venv_python(), str(vdir / s["script"])],
-            cwd=vdir,
-            env=scene_env(cli, args.frames),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        with timings.stage(f"scene {s['script']}"):
+            proc = subprocess.run(
+                [cli.venv_python(), str(vdir / s["script"])],
+                cwd=vdir,
+                env=scene_env(cli, args.frames),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
         if proc.returncode != 0:
             tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
             failures.append(f"{s['script']}: exit {proc.returncode}: {tail[0]}")

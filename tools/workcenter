@@ -41,6 +41,7 @@ SRC_DIR = Path(__file__).resolve().parent.parent
 # tools/hostos.py holds every difference between Linux, macOS and Windows; on Linux each value is today's.
 sys.path.insert(0, str(SRC_DIR / "tools"))
 import hostos  # noqa: E402
+import timings  # noqa: E402
 
 
 def find_program(candidates: list[str]) -> str:
@@ -4504,7 +4505,8 @@ def cmd_design(args) -> int:
     out_dir = Path(args.out).resolve() if args.out else design_path.parent
     t0 = time.monotonic()
     try:
-        design = kicadgen.load_design(design_path)
+        with timings.stage("load"):
+            design = kicadgen.load_design(design_path)
     except (TypeError, ValueError) as exc:
         # A design file the generator refuses (a namespace that is no UUID, power_nets that is no dict)
         # is 1 line and exit 1, as every other refusal of this step is: the message says what to write,
@@ -4562,16 +4564,17 @@ def cmd_design(args) -> int:
             for round_no in range(1, args.rounds + 1):
                 # Each round sifts the seed again: a reserved via can stand on a seed track.
                 seed = design.seed_wiring(copper) if copper else None
-                summary["route"] = kicadgen.route(
-                    design,
-                    out_dir / "build" / "route",
-                    passes=args.passes,
-                    timeout=args.timeout,
-                    seed=seed,
-                    threads=args.threads,
-                    order=args.order,
-                    router=args.router,
-                )
+                with timings.stage("route"):
+                    summary["route"] = kicadgen.route(
+                        design,
+                        out_dir / "build" / "route",
+                        passes=args.passes,
+                        timeout=args.timeout,
+                        seed=seed,
+                        threads=args.threads,
+                        order=args.order,
+                        router=args.router,
+                    )
                 if seed:
                     summary["seed"] = {
                         "board": str(Path(args.seed).resolve()),
@@ -4582,7 +4585,8 @@ def cmd_design(args) -> int:
                         "left": seed["left"],
                         "kept": design.seed_kept(seed),
                     }
-                summary["files"] = [str(p) for p in design.write(out_dir)]
+                with timings.stage("write"):
+                    summary["files"] = [str(p) for p in design.write(out_dir)]
                 summary["rounds"] = round_no
                 if not design.islands or round_no == args.rounds:
                     break
@@ -4598,7 +4602,8 @@ def cmd_design(args) -> int:
             # the zone fill's own report when there is a pour, else 1 DRC run.
             pcb = out_dir / f"{design.name}.kicad_pcb"
             try:
-                drc = design.filled if design.zones else kicadgen.drc_report(pcb)
+                with timings.stage("count"):
+                    drc = design.filled if design.zones else kicadgen.drc_report(pcb)
             except FileNotFoundError:  # no kicad-cli: the route stands, its open connections are not counted
                 drc = None
             n, first = kicadgen.open_connections(drc) if drc is not None else (None, None)
@@ -4618,7 +4623,8 @@ def cmd_design(args) -> int:
             summary.setdefault("files", [])  # a round before the failed one may have written them
             code = EXIT_FAIL
     if "files" not in summary:
-        summary["files"] = [str(p) for p in design.write(out_dir)]
+        with timings.stage("write"):
+            summary["files"] = [str(p) for p in design.write(out_dir)]
     summary["islands"] = design.islands
     summary["legend"] = design.legend_notes  # each designator the placer kept on the Fab layer
     summary["stitches"] = [{**s, "at": list(s["at"])} for s in design.stitches]
@@ -6449,13 +6455,15 @@ def cmd_gates(args) -> int:
             kwargs["step"] = args.step
         if gate == "drc":
             kwargs["fab"] = args.fab
-        result = fn(project, out, **kwargs)
+        with timings.stage(gate):
+            result = fn(project, out, **kwargs)
         results.append(result)
         if result.status in ("fail", "error"):
             break
     # Done is 1 definition: the gates GREEN and, for a project with a ratings.json, its ratings held.
     # The gates do not run `ratings`; they read its record, as `next` does.
-    rated = guide().ratings_state(sys.modules[__name__], project)
+    with timings.stage("ratings"):
+        rated = guide().ratings_state(sys.modules[__name__], project)
     said, code = gates_verdict(results, rated.asked and not rated.held, args.strict)
     named = hostos.shell_word(str(args.project))
     emit(results, args, out)
@@ -6467,14 +6475,15 @@ def cmd_gates(args) -> int:
                     print(line)
     if args.report:
         # The one file a gate run writes outside `out`: named by the user, only between its markers.
-        blocks = doctools().gates_report(
-            Path(args.report).resolve(),
-            project,
-            results,
-            sys.modules[__name__],
-            verdict=said,
-            ratings=rated.line(named),
-        )
+        with timings.stage("report"):
+            blocks = doctools().gates_report(
+                Path(args.report).resolve(),
+                project,
+                results,
+                sys.modules[__name__],
+                verdict=said,
+                ratings=rated.line(named),
+            )
         if not args.json:
             print(f"wrote {', '.join(blocks)} into {args.report}")
     # The verdict is the last line, whatever else the run wrote: a reader and a script take it from there.
@@ -6959,6 +6968,7 @@ def command(argv: list[str] | None = None) -> int:
     import now
 
     now.register(sub, sys.modules[__name__])
+    timings.register(sub, sys.modules[__name__])
     import standards
 
     standards.register(sub, sys.modules[__name__])
@@ -6981,10 +6991,22 @@ def command(argv: list[str] | None = None) -> int:
         )
 
     args = parser.parse_args(argv)
+    words = sys.argv[1:] if argv is None else list(argv)
+    # Each command's line in its project's timing log, written when it ends, whatever it ends with.
+    with timings.run(args, words) as run:
+        run.code = locked_dispatch(parser, args, words)
+        return run.code
+
+
+def locked_dispatch(parser: argparse.ArgumentParser, args, words: list[str]) -> int:
     # A long command waits its turn on the machine's engine lock and holds it to the end (enginelock.py).
     lock = enginelock()
     try:
-        with lock.for_command(args, sys.argv[1:] if argv is None else list(argv)):
+        with contextlib.ExitStack() as held:
+            # The wait for its turn is a stage of a long command's run.
+            waits = lock.is_long(args) and lock.enabled()
+            with timings.stage("lock") if waits else contextlib.nullcontext():
+                held.enter_context(lock.for_command(args, words))
             return dispatch(parser, args)
     except lock.Refused as exc:
         print(f"workcenter: {exc}", file=sys.stderr)

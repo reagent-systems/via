@@ -255,6 +255,9 @@ def no_home(script, *args, env: dict | None = None, **kwargs) -> subprocess.Comp
 
 def pytest_configure(config):
     engine_marker.pytest_configure(config)
+    # A test's run times nothing about a board: no command of the session writes a timing log
+    # (tools/timings.py); tests/test_timings.py turns it back on for its own runs.
+    os.environ["WORKCENTER_TIMINGS"] = "off"
     if not os.environ.get(LOCK_LOG):
         handle, log = tempfile.mkstemp(prefix="engine-lock-", suffix=".log")
         os.close(handle)

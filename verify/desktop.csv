@@ -113,5 +113,6 @@ tests/test_thermal_asked.py,posix,not on the desktop list; not run on Windows ye
 tests/test_thermal_asked_boards.py,posix,not on the desktop list; not run on Windows yet
 tests/test_thermal_boards.py,posix,not on the desktop list; not run on Windows yet
 tests/test_thermal_model.py,posix,not on the desktop list; not run on Windows yet
+tests/test_timings.py,posix,not on the desktop list; not run on Windows yet
 tests/test_verify.py,posix,not on the desktop list; not run on Windows yet
 tests/test_xsection.py,posix,not on the desktop list; not run on Windows yet

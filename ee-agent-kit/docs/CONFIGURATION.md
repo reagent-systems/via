@@ -92,6 +92,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `WORKCENTER_LOCK` | `off` or empty | empty (on) | `off` (or `0`, `no`, `false`): no command takes the lock or waits on it. |
 | `WORKCENTER_LOCK_EVERY` | seconds | `30` | How often a waiting run repeats its line (at least 0.05). |
 | `WORKCENTER_LOCK_LOG` | path (absolute) | unset: stderr | Where a waiting run writes its 2 lines (`waiting on the engine lock`, `took the engine lock after`): appended to this file. A test session names 1 (`tests/conftest.py`), so another session's run adds no line to the stderr a test compares. A file that cannot be written loses no line: they go to stderr. Every other line, and the line of a run stopped by a signal, stays on stderr. |
+| `WORKCENTER_TIMINGS` | `off`, a path, or empty | empty: `<project>/build/timings.jsonl` (`<out>/timings.jsonl` with `--out`; `design --out DIR`: `DIR/build/timings.jsonl`) | The timing log (`tools/timings.py`): 1 JSON line per command, written when it ends. `off` (or `0`, `no`, `false`) writes none; a path takes every command's line, those of commands that name no project folder (`doctor`, `fetch`) too, which are otherwise not logged. A firmware folder logs beside the board above it. A test session sets `off` (`tests/conftest.py`). A line that cannot be written is lost; the command's output and exit code are not changed. `workcenter timings <folder>` sums the logs. |
 
 | Flag | Commands | Default | Use |
 |---|---|---|---|
