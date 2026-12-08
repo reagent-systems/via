@@ -212,6 +212,18 @@ prints `route: 0 unconnected`. The `--json` summary's `route` holds
 `unconnected`, `open` and `board`. Without kicad-cli the route stands, its
 exit code is its own, and the line reads
 `route: unconnected not counted: kicad-cli is not installed`.
+Each net left open then gets 1 line, `open: <net> (<n> open, <ref.pad> to
+<ref.pad>, <mm> mm): <cause>` (12 at most; `route.open_nets` in `--json`
+lists each), with a likely cause the design can change: a class routed by
+hand, a pad walled in by other nets' copper, no lane between the ends on any
+layer, or a class too wide for a pad. A `repeat: input <hash>, session
+<hash>` line hashes what the router was handed and what it wrote: FreeRouting
+1.9.0's choices are named on its command line (`-mt 1` unless `--threads`,
+`-us greedy`, `-is prioritized`) and its settings file is the route's own
+(`build/route/freerouting-settings`), so 1 input routes to 1 board.
+`Design.net_class(name, nets, width=, clearance=, via=, via_drill=,
+route="router"|"hand")` states a class in 1 line; a hand class goes to
+FreeRouting with `-inc` and is not routed by it.
 
 `workcenter design --route --seed <board>` starts the router from a previous
 routed board, usually the version the design was copied from: its router

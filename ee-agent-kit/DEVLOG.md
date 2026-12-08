@@ -60,6 +60,27 @@ is now the board's clearance.
 Evidence: `tests/test_placer.py` (15 tests); the routes of
 `tests/boards/placed_boards.py`'s 3 boards, on branch wip/speed-placer.
 
+## 2026-12-08 — A route that repeats, net classes in a line, and the open nets named
+
+Agents drew links by hand as typed coordinates when the router left them
+open, and each slip cost a regenerate and a DRC. We looked for what makes
+2 routes of 1 board differ. FreeRouting 1.9.0 reads a settings file from
+`/tmp`, shared by every run on the machine, before its arguments, and
+the file holds its thread count and its item order. With 4 threads in
+that file, 2 runs of 1 board wrote 2 different sessions. Via now names
+each of those choices on the command line and gives the router a
+settings folder of its own; 3 example boards routed twice each to the
+same bytes. A design states a net class in 1 line with
+`d.net_class(...)`, and a class can be kept from the router for the few
+nets a person draws. When nets stay open, `design --route` names each with
+a likely cause: a pad walled in, no lane between the ends, a hand class
+with no copper. On the fan-bulb driver with its hand routes taken out it
+named 12 nets; the causes are a first guess, from straight lines and
+nearby copper.
+
+Evidence: `tests/test_routerepeat.py` (18 tests) on wip/speed-routeseed;
+2 runs each of ring-mouse v0.5 radio and motion and fan-bulb v0.1 driver.
+
 ## 2026-11-28 — A site change keeps its site lane when it carries its bookkeeping
 
 Almost every site commit also writes its change file, STATUS.md, the

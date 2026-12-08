@@ -196,6 +196,14 @@ class Router:
     display: bool
     args: tuple[str, ...] = field(default=())
     user_data: bool = False
+    # What fixes the router's own choices, so 1 DSN gives 1 session (`repeatable()`): its threads when Via
+    # names none (`threads_default`), the arguments that name each choice its settings file would
+    # otherwise make (`pinned`), and a settings folder of the route's own (`own_settings`).
+    threads_default: int = 0
+    pinned: tuple[str, ...] = field(default=())
+    own_settings: bool = False
+    # The option that names net classes the router leaves alone (a class routed by hand), "" for none.
+    ignore_flag: str = ""
 
     def jar(self) -> Path:
         return Path(os.environ.get(self.jar_env) or self.jar_default)
@@ -243,22 +251,66 @@ class Router:
             pass
         return jar.resolve().stem + (f" ({build})" if build else "")
 
-    def command(self, dsn: Path, ses: Path, passes: int, threads: int, workdir: Path) -> list[str]:
-        """The command line that routes `dsn` into `ses`."""
+    def repeatable(self) -> bool:
+        """Whether every choice the router would read from its settings is fixed here: then 1 DSN routes
+        to 1 session, byte for byte (tests/test_routerepeat.py)."""
+        return self.own_settings and bool(self.pinned) and self.threads_default == 1
+
+    def settings_dir(self, workdir: Path) -> Path:
+        """The folder of the router's settings file when the route keeps its own (`own_settings`)."""
+        return workdir / f"{self.name}-settings"
+
+    def command(
+        self, dsn: Path, ses: Path, passes: int, threads: int, workdir: Path, ignore: tuple[str, ...] = ()
+    ) -> list[str]:
+        """The command line that routes `dsn` into `ses`; `ignore` names the net classes it leaves alone."""
+        # FreeRouting 1.9.0 reads freerouting.json from java.io.tmpdir (/tmp, shared by every run on the
+        # machine) before its arguments, and it holds the threads, the item order and the update
+        # strategy (StartupOptions.load, read with `javap -c -p`). A folder of the route's own holds the
+        # file it writes with its defaults, and `pinned` names each choice on the command line.
+        jvm = [f"-Djava.io.tmpdir={self.settings_dir(workdir)}"] if self.own_settings else []
         # -de, -do, -mp and -dct are FreeRouting's from 1.9.0 to 2.5.0. Without `-dct 0` it waits 20 s for
         # a click on a dialog that asks to confirm the start, and nobody sees a dialog here.
-        cmd = [self.java(), "-jar", str(self.jar()), "-de", str(dsn), "-do", str(ses), "-mp", str(passes)]
-        cmd += ["-dct", "0", *self.args]
+        cmd = [
+            self.java(),
+            *jvm,
+            "-jar",
+            str(self.jar()),
+            "-de",
+            str(dsn),
+            "-do",
+            str(ses),
+            "-mp",
+            str(passes),
+        ]
+        cmd += ["-dct", "0", *self.args, *self.pinned]
         if self.user_data:
             # Its settings file and its log in the route's own folder, not in the home folder.
             cmd.append(f"--user_data_path={workdir / self.name}")
+        threads = threads if threads > 0 else self.threads_default
         if threads > 0:
             cmd += ["-mt", str(threads)]
+        if ignore:
+            if not self.ignore_flag:
+                raise ValueError(
+                    f"{self.label} cannot leave a net class alone; route the class by the router"
+                )
+            cmd += [self.ignore_flag, ",".join(ignore)]
         if self.display and not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
             cmd = ["xvfb-run", "-a", *cmd]
         return cmd
 
-    def run(self, dsn: Path, ses: Path, log: Path, passes: int, threads: int, timeout: int, cwd: Path) -> str:
+    def run(
+        self,
+        dsn: Path,
+        ses: Path,
+        log: Path,
+        passes: int,
+        threads: int,
+        timeout: int,
+        cwd: Path,
+        ignore: tuple[str, ...] = (),
+    ) -> str:
         """Route `dsn` into `ses`; the router's output goes to `log` and is returned. A session left by an
         earlier run is removed first, so it is never read as this run's. Raises FileNotFoundError when the
         router is absent, RouterTimeout past `timeout` seconds (the router and every process it started
@@ -272,7 +324,11 @@ class Router:
         # clearances, net classes and vias over the DSN's (its command_line_arguments.md, `-de`): the DSN
         # alone carries the rules.
         dsn.with_suffix(".rules").unlink(missing_ok=True)
-        cmd = self.command(dsn, ses, passes, threads, cwd)
+        if self.own_settings:
+            # An empty folder each run: the settings file is written from the router's defaults.
+            shutil.rmtree(self.settings_dir(cwd), ignore_errors=True)
+            self.settings_dir(cwd).mkdir(parents=True)
+        cmd = self.command(dsn, ses, passes, threads, cwd, ignore)
         # A group of its own: a new session on Linux and macOS, CREATE_NEW_PROCESS_GROUP on Windows.
         proc = subprocess.Popen(
             cmd,
@@ -337,6 +393,13 @@ ROUTERS = {
         java_default="",
         java_min=None,  # held to its jar alone, as before this interface
         display=True,
+        # 1 thread: its multi-threaded optimiser commits whichever thread ends first, and 1.9.0 itself
+        # warns that it makes clearance violations. Greedy updates and prioritized items are its own
+        # defaults; `-is random` shuffles with an unseeded Collections.shuffle (BatchOptRoute).
+        threads_default=1,
+        pinned=("-us", "greedy", "-is", "prioritized"),
+        own_settings=True,
+        ignore_flag="-inc",
     ),
     # FreeRouting 2.5.0: its classes are of version 69, which Java 25 reads and Java 21 (65) does not.
     # `--gui.enabled=false` routes with no window, so it needs no display; `-da` sends no usage data. No

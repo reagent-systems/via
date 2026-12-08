@@ -342,22 +342,38 @@ def test_an_ordered_route_runs_the_router_once_per_stage_with_the_nets_so_far(tm
 @routes
 def test_the_passes_threads_and_dialog_wait_are_the_workcenters(tmp_path):
     """Rule 10. `--passes 7 --threads 3`: the router gets -mp 7, -mt 3 and -dct 0 (no 20 s wait on a
-    dialog). Without --threads it gets no -mt and picks its own."""
+    dialog). Without --threads it gets -mt 1: FreeRouting 1.9.0's own default, named so that no
+    settings file changes it."""
     env = standin(tmp_path, ses=session(["A", "B", "C"]))
     assert route(tmp_path, env, "--passes", 7, "--threads", 3)[0] == 0
     assert route(tmp_path, env, "--passes", 7)[0] == 0
     first, second = (c["argv"] for c in calls(tmp_path))
     assert first[first.index("-mp") + 1] == "7" and first[first.index("-dct") + 1] == "0"
     assert first[first.index("-mt") + 1] == "3"
-    assert "-mt" not in second
+    assert second[second.index("-mt") + 1] == "1"
 
 
 def old_command(java: str, jar: Path, dsn: Path, ses: Path, passes: int, threads: int, display: bool) -> list:
     """FreeRouting 1.9.0's command line as `kicadgen.route` built it before tools/routers.py (trunk
-    2c34a15, its inner `freerouting()`), copied line for line."""
-    cmd = [java, "-jar", str(jar), "-de", str(dsn), "-do", str(ses), "-mp", str(passes), "-dct", "0"]
-    if threads > 0:
-        cmd += ["-mt", str(threads)]
+    2c34a15, its inner `freerouting()`), copied line for line, with what fixes its choices since
+    (tests/test_routerepeat.py): its settings folder beside the session, `-us greedy -is
+    prioritized`, and `-mt 1` where Via names no threads."""
+    settings = f"-Djava.io.tmpdir={ses.parent / 'freerouting-settings'}"
+    cmd = [
+        java,
+        settings,
+        "-jar",
+        str(jar),
+        "-de",
+        str(dsn),
+        "-do",
+        str(ses),
+        "-mp",
+        str(passes),
+        "-dct",
+        "0",
+    ]
+    cmd += ["-us", "greedy", "-is", "prioritized", "-mt", str(threads or 1)]
     if not display:
         cmd = ["xvfb-run", "-a", *cmd]
     return cmd
@@ -369,7 +385,8 @@ def test_the_default_routers_command_line_is_the_one_before_the_interface(
     tmp_path, monkeypatch, threads, display
 ):
     """The default router keeps its command line: FreeRouting 1.9.0 gets, word for word, what it got
-    before the interface, with and without threads, with a display and under xvfb-run. Only the Java
+    before the interface and the words that fix its choices, with and without threads, with a display
+    and under xvfb-run. Only the Java
     is now the workcenter's (routers.workcenter_java, which the CLI's `autoroute` reads too): with no
     `JAVA` and no record of install.sh's (an install root of the test's own), `java` from PATH."""
     jar = tmp_path / "freerouting.jar"
@@ -390,7 +407,8 @@ def test_the_default_routers_command_line_is_the_one_before_the_interface(
 @routes
 def test_the_default_route_hands_the_router_the_command_line_of_before(tmp_path):
     """The same through `workcenter design --route` with no --router: the stand-in records, after
-    `java`, exactly -jar, -de, -do, -mp 60 and -dct 0, the DSN and the session in build/route."""
+    `java`, exactly its settings folder, -jar, -de, -do, -mp 60, -dct 0 and the words that fix its
+    choices, the DSN and the session in build/route."""
     env = standin(tmp_path, ses=session(["A", "B", "C"]))
     assert route(tmp_path, env)[0] == 0
     [call] = calls(tmp_path)

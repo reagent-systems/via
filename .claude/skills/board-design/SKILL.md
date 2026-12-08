@@ -123,6 +123,12 @@ project and routes it with FreeRouting. No GUI at any step.
      `library/` (the `simulate` skill, "A vendor's model"). A deck that
      stands in for such a part with a source of its own proves another
      part.
+   - Net classes before any hand track: `d.net_class("Power", ["VBUS",
+     "GND"], width=0.5, via=0.8, via_drill=0.4)`, a value not given is the
+     board's own; `route="hand"` keeps a class from the router for the few
+     nets the design draws itself (the autoroute skill, "A repeatable route
+     and net classes"). 10 lines of classes, then the router; a `d.track`
+     only for what the `open:` lines of the route say no placement fixes.
    - `d.net_classes` for heavy nets. The widest track that enters a pad is
      the pad pitch minus the pad width minus 2 x clearance: 0.6 mm for
      SOT-23 and 0603, 0.5 mm for 0402, 0.4 mm for TSSOP. Put the ADC sense
@@ -331,7 +337,11 @@ project and routes it with FreeRouting. No GUI at any step.
    (M89). With `d.fab` set, router vias and the generator's own vias keep
    each layer's hole clearance (Sierra's 13 mil on the inner layers, M79).
    FreeRouting stops early when it decides a connection cannot be made;
-   more passes do not help. For each one left:
+   more passes do not help. The `open:` lines name each net left open and
+   its likely cause (a class too wide for a pad, a pad walled in, no lane
+   between the ends, a hand class with no copper); fix the placement or the
+   class first. The `repeat:` line's hashes say whether 2 runs had 1 input:
+   the same input routes to the same board. For each one left:
    - A width that cannot enter a pad, a crowded region, or a board too
      small: change the design, not the router settings.
    - A link the router could not find but a person can: draw it with

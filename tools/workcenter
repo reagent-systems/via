@@ -4496,6 +4496,10 @@ def cmd_curve(args) -> int:
 # --------------------------------------------------------------- commands
 
 
+# The open nets `design --route` names, 1 line each; --json lists every one.
+OPEN_NETS_SHOWN = 12
+
+
 def cmd_design(args) -> int:
     """Build a kicadgen design file into a KiCad project, routing it when asked."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
@@ -4556,6 +4560,7 @@ def cmd_design(args) -> int:
     # What the design says about simulation, held to its symbols and its model files: a pin map KiCad
     # would complete by position is refused here, since KiCad says nothing about it.
     summary["sim_problems"] = design.sim_problems(design_path.parent)
+    summary["class_notes"] = design.class_notes()
     if summary["sim_problems"]:
         code = EXIT_FAIL
     if summary["via_problems"]:
@@ -4613,6 +4618,9 @@ def cmd_design(args) -> int:
                 drc = None
             n, first = kicadgen.open_connections(drc) if drc is not None else (None, None)
             summary["route"].update(unconnected=n, open=first, board=str(pcb))
+            # Each net left open with a likely cause the design can change (placement, a class), so a
+            # fix is made in the design file, not by typing coordinates.
+            summary["route"]["open_nets"] = design.why_open(drc) if n else []
             if n:
                 code = EXIT_FAIL
         except FileNotFoundError as exc:
@@ -4675,6 +4683,12 @@ def cmd_design(args) -> int:
             unrouted = "DRC decides" if r["unrouted"] is None else f"{r['unrouted']} unrouted"
             rounds = f"{summary.get('rounds', 1)} round(s)"
             print(f"  routed: {r['segments']} segments, {r['vias']} vias, {unrouted}, {rounds}  ({r['log']})")
+            same = (
+                "the same input gives the same session"
+                if r.get("repeatable")
+                else "this router's choices are not pinned: a second run may differ"
+            )
+            print(f"  repeat: input {r['input']}, session {r['session']} ({same})")
             if r.get("violations") is not None:
                 label = routers().get(r["router"]).label
                 print(
@@ -4696,6 +4710,12 @@ def cmd_design(args) -> int:
                     net = hostos.shell_word(first["net"])
                     print(f"  route: {r['unconnected']} unconnected; first {first['net']}: {ends}")
                     print(f"  inspect: workcenter inspect net {hostos.shell_word(r['board'])} {net}")
+                    shown = r.get("open_nets", [])[:OPEN_NETS_SHOWN]
+                    for row in shown:
+                        ends = " to ".join(row["ends"]) + f", {row['mm']:g} mm" if row["ends"] else "?"
+                        print(f"  open: {row['net']} ({row['open']} open, {ends}): {row['cause']}")
+                    if len(r.get("open_nets", [])) > len(shown):
+                        print(f"  open: {len(r['open_nets']) - len(shown)} more nets; --json lists each")
                 else:
                     print("  route: 0 unconnected")
         s = summary.get("seed")
@@ -4709,6 +4729,8 @@ def cmd_design(args) -> int:
             )
         for line in summary["pulls"]:
             print(f"  pull: {line}")
+        for line in summary["class_notes"]:
+            print(f"  {line}")
         for problem in summary["sim_problems"]:
             print(f"  sim: {problem}")
         for problem in summary["via_problems"]:
