@@ -1189,6 +1189,9 @@ class Design:
     place_designators: bool = False
     designators: dict[str, tuple[float, float, float]] = field(default_factory=dict)
     legend_notes: list[str] = field(default_factory=list)
+    # The report of tools/placer.py's place(), for a design that places its parts by rules: the count
+    # placed, each rule that does not hold (`problems`), the airwire and the time. Empty for every other.
+    placement: dict = field(default_factory=dict)
     zones: list[dict] = field(default_factory=list)  # copper pours, see zone()
     keepouts: list[dict] = field(default_factory=list)  # areas no track, via or part enters, see keepout()
     islands: list[list[str]] = field(default_factory=list)  # pads cut off from their pour, set by write()

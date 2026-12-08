@@ -55,6 +55,9 @@ CI's `full` job the build had taken about 669 s of the file's 674.6 s
 `tests/test_no_home.py`'s 1.5 s were measured alone on 2026-11-19, 1 run,
 with no lock (it starts no engine): `6 passed in 1.53s`.
 
+`tests/test_placer.py`'s 24.6 s were measured alone on 2026-12-08, 1 run,
+with no lock (it starts no engine): `15 passed in 24.55s`.
+
 ## Only the files a list names
 
 `run --only <list>` runs the files a list names: a CSV with a `file` column, and with a `runs`

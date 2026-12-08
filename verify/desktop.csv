@@ -85,6 +85,7 @@ tests/test_no_home.py,posix,no home folder is a container's case (M299); Windows
 tests/test_now.py,posix,its scratch git trees use shell scripts and file modes
 tests/test_partdata.py,posix,not on the desktop list; not run on Windows yet
 tests/test_placement.py,posix,not on the desktop list; not run on Windows yet
+tests/test_placer.py,posix,not on the desktop list; not run on Windows yet
 tests/test_procure_rows.py,posix,not on the desktop list; not run on Windows yet
 tests/test_product_name.py,posix,not on the desktop list; not run on Windows yet
 tests/test_pulls.py,posix,not on the desktop list; not run on Windows yet

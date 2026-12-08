@@ -39,6 +39,27 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-08 — A design file can place its parts by rules
+
+A board took about 8 hours with Via, and much of it went on typed
+coordinates: each wrong one cost a regenerate and a DRC. `tools/placer.py`
+now places every part a design adds without a place: the design names
+what holds (a connector on an edge, a capacitor within 1 mm of a pin, the
+parts on the back) and the placer finds where, with no courtyard overlap
+and the shortest airwire, the same board on every run, in under 1 s for
+Via's boards and 8 to 9 s for 61 parts. A rule it cannot hold is printed
+by name with its measure, and `workcenter design` exits 1. 3 of Via's
+boards were placed by rules and routed. The buffer board routed whole
+where its hand placement left 1 connection open; the radio tile routed
+whole with 113.4 mm of track and 14 vias against 130.9 mm and 16. The
+MSP430 block left 1 connection open where its hand placement routed
+whole. Courtyards that touch were the first lesson: at no spacing the
+router left 1 and 8 connections open on 2 boards, so the default spacing
+is now the board's clearance.
+
+Evidence: `tests/test_placer.py` (15 tests); the routes of
+`tests/boards/placed_boards.py`'s 3 boards, on branch wip/speed-placer.
+
 ## 2026-11-28 — A site change keeps its site lane when it carries its bookkeeping
 
 Almost every site commit also writes its change file, STATUS.md, the
