@@ -197,14 +197,16 @@ def summary(runs: list[dict]) -> list[dict]:
 
 
 def table(rows: list[dict]) -> list[str]:
+    # The stage column is as wide as its longest name: a picture's stage names its file.
+    w = max([len("(whole)"), *(len(r["stage"]) for r in rows)])
     lines = [
-        f"{'command':<12} {'stage':<28} {'runs':>5} {'failed':>6} {'total s':>9} {'mean s':>8} {'max s':>8}"
+        f"{'command':<12} {'stage':<{w}} {'runs':>5} {'failed':>6} {'total s':>9} {'mean s':>8} {'max s':>8}"
     ]
     for r in rows:
         name = r["stage"] or "(whole)"
         failed = str(r["failed"]) if not r["stage"] else ""
         lines.append(
-            f"{r['command']:<12} {name:<28} {r['runs']:>5} {failed:>6} {r['total']:>9.2f} {r['mean']:>8.2f} "
+            f"{r['command']:<12} {name:<{w}} {r['runs']:>5} {failed:>6} {r['total']:>9.2f} {r['mean']:>8.2f} "
             f"{r['max']:>8.2f}"
         )
     return lines

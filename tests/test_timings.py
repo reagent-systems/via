@@ -218,7 +218,11 @@ def test_the_summary_totals_each_command_and_stage(tmp_path):
             "command": "design",
             "seconds": 9,
             "exit": 0,
-            "stages": [{"name": "route", "seconds": 3}, {"name": "route", "seconds": 5}],
+            "stages": [
+                {"name": "route", "seconds": 3},
+                {"name": "route", "seconds": 5},
+                {"name": "spin display-board-spin-back.gif", "seconds": 1},
+            ],
         },
     ]
     log.write_text("".join(json.dumps(r) + "\n" for r in runs[:2]) + "not json\n", encoding="utf-8")
@@ -245,3 +249,6 @@ def test_the_summary_totals_each_command_and_stage(tmp_path):
     assert "3 runs, 39.0 s in all, from 2 log(s)" in proc.stdout
     assert "1 line(s) not read" in proc.stdout
     assert any(line.split()[:3] == ["gates", "drc", "2"] for line in proc.stdout.splitlines())
+    # 1 column for every stage, however long its name.
+    widths = {len(line) for line in proc.stdout.splitlines()[:-1]}
+    assert len(widths) == 1, proc.stdout
