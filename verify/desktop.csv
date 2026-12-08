@@ -100,6 +100,7 @@ tests/test_references_pages.py,posix,not on the desktop list; not run on Windows
 tests/test_route_open.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routebench.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routeorder.py,posix,not on the desktop list; not run on Windows yet
+tests/test_routerepeat.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routers.py,linux,"FreeRouting 1.9.0 under xvfb-run; its Windows time-limit test is a stand-in on Linux"
 tests/test_routing.py,posix,not on the desktop list; not run on Windows yet
 tests/test_simfields.py,posix,not on the desktop list; not run on Windows yet
