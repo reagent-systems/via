@@ -252,7 +252,43 @@ project and routes it with FreeRouting. No GUI at any step.
      bottom island needs one via, and a face pour can be cut freely. The
      other inner layer routes like a face. Say in the README that the fab
      order is four layers; it costs more than two.
-3. **Place.** Keep courtyards apart; read them with the `footprint`
+3. **Place by rules** where a part's place follows from what it is for:
+   state the rule, not the coordinate (`tools/placer.py`). A part added
+   with `pcb_at` is fixed (a connector, a cell, a hole where the mechanics
+   put it); every part added without one is placed. In `build()`, after
+   every `d.add` and before any `d.track`:
+
+   ```python
+   import placer
+
+   r = placer.Rules()
+   r.edge("J2", "right")                    # its courtyard on the right edge
+   r.group("U1", "L1", "C1", "R1", "R2")    # the regulator's parts together
+   r.decouple("U2", "C4", within=1.0)       # C4 by a supply pin of U2
+   r.near("R3", "U2", pin="4", within=1.5)  # R3's pad on pin 4's net, 1.5 mm from it
+   r.side("TP1", "B.Cu")
+   placer.place(d, r)
+   ```
+
+   Areas no part enters are the design's: `d.keepout(..., parts=True)` and
+   `d.cutouts`. The placer keeps courtyards apart by the board's
+   clearance (`Rules(spacing=)` for another), every courtyard inside the
+   outline and every pad `edge_clearance` inside it, and among the places
+   that hold every rule takes the shortest airwire; the same input gives
+   the same board. A `near` gap is copper to copper. A part whose place
+   holds no rule of the board's function can stay unnamed: its nets pull
+   it. `workcenter design` prints `placed:` with the airwire and 1 `place:`
+   line for each rule that does not hold, and exits 1: loosen the rule, give
+   the board room, or fix the part by hand. A block that places its own
+   parts (`blocks.mcu`) is let go with `r.free("U1", ...)`. Courtyards
+   that touch leave the router no way between them; `r.margin("U1", 0.5)` keeps room round a
+   fine-pitch part for its escape. Set `d.place_designators = True`: packed
+   parts leave the library's designators on pads. Read the result
+   with `workcenter render` and kistack's `placement_audit` as for a hand
+   placement; hand tracks (`d.pad_at`) follow the parts wherever they land.
+   The rules versions of 3 of Via's boards are `tests/boards/placed_boards.py`.
+
+   **Place by hand** what no rule says. Keep courtyards apart; read them with the `footprint`
    command. Group by current: heater copper short, connectors at edges,
    decoupling beside the IC on the same face as its pins. Rotate with
    `pcb_rot`, 90 degrees at a time. Leave the router room: 0402 columns

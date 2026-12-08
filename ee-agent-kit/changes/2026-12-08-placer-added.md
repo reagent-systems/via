@@ -1,0 +1,2 @@
+### Added
+- A design file can place its parts by rules instead of typed coordinates: `placer.place(d, rules)` (`tools/placer.py`) places every part added without `pcb_at` by its edge, side, group, `near` and decoupling rules and the design's parts keep-outs, with no courtyard overlap, inside the outline, on the shortest airwire, and the same board on every run. `workcenter design` prints the airwire and 1 `place:` line for each rule the placement does not hold, and exits 1 on one.

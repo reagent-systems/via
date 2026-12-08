@@ -4543,6 +4543,11 @@ def cmd_design(args) -> int:
     summary["part_problems"] = design.check_parts()
     if summary["part_problems"]:
         code = EXIT_FAIL
+    # A design placed by rules (tools/placer.py): each rule the placement does not hold, by name.
+    if design.placement:
+        summary["placement"] = design.placement
+        if design.placement["problems"]:
+            code = EXIT_FAIL
     # Control inputs that can float (a gate, an enable, a switch, an I2C line with nothing holding it):
     # listed for every design, and a failure for one that sets check_pulls.
     summary["pulls"] = design.undefined_inputs()
@@ -4635,6 +4640,8 @@ def cmd_design(args) -> int:
         red.append(f"{len(summary['via_problems'])} via problem(s)")
     if summary["part_problems"]:
         red.append(f"{len(summary['part_problems'])} part(s) in a keep-out or off the board")
+    if summary.get("placement", {}).get("problems"):
+        red.append(f"{len(summary['placement']['problems'])} placement rule(s) not held")
     if summary["pulls"] and design.check_pulls:
         red.append(f"{len(summary['pulls'])} floating input(s)")
     if summary["sim_problems"]:
@@ -4653,6 +4660,12 @@ def cmd_design(args) -> int:
         print(
             f"design {design.name}: {summary['parts']} parts, {summary['nets']} nets  [{summary['seconds']}s]"
         )
+        pl = summary.get("placement")
+        if pl:
+            wire = f"{pl['airwire_mm']} mm of airwire"
+            print(f"  placed: {pl['placed']} parts by rules, {wire}  [{pl['seconds']}s]")
+            for problem in pl["problems"]:
+                print(f"  place: {problem}")
         r = summary.get("route")
         if r and "skip" in r:
             print(f"  route skipped: {r['skip']}")
