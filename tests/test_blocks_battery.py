@@ -293,6 +293,32 @@ def test_shunt_refuses_a_least_current_the_offset_hides():
 
 
 @needs_libs
+def test_a_thermistor_in_the_stock_is_never_taken_as_a_fixed_resistor():
+    """NTCS0603E3103FLT's facts are a resistor's: listed before the 10k, it was the divider's own top
+    resistor (R1 and TH1 both the NTC), and with only 330 ohm beside it the switch's pull-down."""
+    import block_battery
+
+    ntc = next(s for s in block_battery.STOCK if s.mpn == "NTCS0603E3103FLT")
+    first = [ntc, *[s for s in block_battery.STOCK if s is not ntc]]
+    block = blocks.ntc(block_battery.board("t"), vref=block_battery.RAIL, bits=12, celsius=(0, 25, 50),
+                       nets=("+3V3", "TEMP", "GND"), stock=first, facts=block_battery.FACTS,
+                       sch_at=(50.8, 50.8))  # fmt: skip
+    # 2 rows: the NTC's Value names it, so parts.csv does not buy it as the 10k
+    assert [(r.value, r.mpn, r.qty) for r in block.rows] == [
+        ("10k", "CRCW060310K0FKEA", 1), ("10k NTC", "NTCS0603E3103FLT", 1),
+    ]  # fmt: skip
+    few = [ntc, *[s for s in block_battery.STOCK if not s.mpn.startswith("CRCW") or s.value == "330"]]
+    with pytest.raises(blocks.Refused) as exc:
+        blocks.switch(block_battery.board("t"), vin=block_battery.RAIL, amps=0.5, ambient=60,
+                      nets=("+3V3", "MOTOR", "MOTOR_ON", "GND"), stock=few, facts=block_battery.FACTS,
+                      sch_at=(50.8, 50.8))  # fmt: skip
+    assert str(exc.value).startswith(
+        "switch U1: the stock's nearest fixed resistor to 100 kohm for R1 is CRCW0603330RFKEA, 330, not "
+        "within a factor of 2 of it"
+    ), str(exc.value)
+
+
+@needs_libs
 def test_switch_sizes_its_slew_capacitor_by_the_inrush_and_adds_the_diode():
     d = build("switch")
     text = "\n".join(d.block.sums)
@@ -347,7 +373,7 @@ def test_ntc_takes_the_resistor_nearest_the_middle_and_writes_the_table():
     assert "TH1: it dissipates 250 uW at the most" in text and "which warms it 0.083 K at 3 mW/K" in text
     parts = refs_of(d)
     assert parts["R1"] == ("12k", {"1": "+3V3", "2": "TEMP"})
-    assert parts["TH1"] == ("10k", {"1": "TEMP", "2": "GND"})
+    assert parts["TH1"] == ("10k NTC", {"1": "TEMP", "2": "GND"})
     assert parts["C1"] == ("100n", {"1": "TEMP", "2": "GND"})
     rows = [line.split(",") for line in d.block.files["ntc.csv"].splitlines()]
     assert rows[0] == ["celsius", "ohms", "share", "code"]

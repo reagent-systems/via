@@ -127,11 +127,27 @@ class _Stock:
         )
 
     def resistor(self, ref: str, ohms: float, where: str, nearest: bool = False):
-        """The stocked resistor of `ohms`; with `nearest`, the stock's nearest to it."""
+        """The stocked fixed resistor of `ohms`; with `nearest`, the stock's nearest to it within a factor
+        of 2. A sense resistor (its facts hold `ohms`) and a thermistor (an NTC of the ntc
+        rules, or facts with a `beta`) is no fixed resistor."""
+        thermistors = blocks.load_rules(RULES)["ntc"]["parts"]
         held = [(s, f, ratings.part_value(s.value)) for s, f in self.of("resistor")]
-        held = [(s, f, r) for s, f, r in held if r is not None and "ohms" not in f.data]
+        held = [
+            (s, f, r)
+            for s, f, r in held
+            if r is not None
+            and "ohms" not in f.data
+            and "beta" not in f.data
+            and s.mpn not in thermistors
+        ]
         if nearest and held:
-            return min(held, key=lambda one: abs(one[2] - ohms))[:2]
+            s, f, r = min(held, key=lambda one: abs(one[2] - ohms))
+            if not ohms / 2 <= r <= ohms * 2:
+                raise Refused(
+                    f"{self.block} {self.u}: the stock's nearest fixed resistor to {si(ohms, 'ohm')} for {ref} "
+                    f"is {s.mpn}, {s.value}, not within a factor of 2 of it [{where}]"
+                )
+            return s, f
         for s, f, r in held:
             if abs(r - ohms) <= ratings.EPS * ohms:
                 return s, f
@@ -790,8 +806,11 @@ def ntc(  # noqa: PLR0913
     used = {"ntc": th, "fixed": refs["fixed"]} | ({"filter": refs["filter"]} if filter_farads else {})
     _free("ntc", d, used)
     a.add(refs["fixed"], "Device:R", fixed.value, fixed.footprint, {"1": ref_net, "2": out})
-    a.add(th, "Device:Thermistor_NTC", t["value"], data["footprint"], {"1": out, "2": gnd})
-    parts = [(fixed, 1), (Stock("Vishay", part.mpn, t["value"], data["footprint"]), 1)]
+    # The NTC's Value names it an NTC: a fixed resistor of its resistance on its footprint would share
+    # its parts.csv row, and the thermistor would be bought as the resistor.
+    value = f"{t['value']} NTC"
+    a.add(th, "Device:Thermistor_NTC", value, data["footprint"], {"1": out, "2": gnd})
+    parts = [(fixed, 1), (Stock("Vishay", part.mpn, value, data["footprint"]), 1)]
     if filter_farads:
         c, line = have.capacitor(refs["filter"], filter_farads, vref[1], "the design's filter_farads")
         a.add(refs["filter"], "Device:C", c.value, c.footprint, {"1": out, "2": gnd})

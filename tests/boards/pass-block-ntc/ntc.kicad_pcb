@@ -466,7 +466,7 @@
 				)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "10k NTC"
 			(uuid "694e5c5e-7b36-5474-942b-01142516ed90")
 			(at 0 1.43 270)
 			(layer "F.Fab")

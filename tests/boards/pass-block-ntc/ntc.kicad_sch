@@ -1484,7 +1484,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10k"
+		(property "Value" "10k NTC"
 			(at 102.87 77.47 0)
 			(effects
 				(font

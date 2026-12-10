@@ -145,10 +145,17 @@ def _g(x: float) -> str:
 
 
 def rows_of(parts: list[tuple[Stock, int]]) -> list[Row]:
-    """Rows of parts.csv, 1 for each Value and footprint, in the order the parts came."""
+    """Rows of parts.csv, 1 for each Value and footprint, in the order the parts came. `ratings`,
+    `sources` and `procure` find a part's row by its Value and footprint: 2 part numbers of 1 Value on 1
+    footprint are refused, as the second would be bought as the first."""
     out: dict[tuple[str, str], Row] = {}
     for stock, qty in parts:
         key = (stock.value, stock.footprint)
+        if key in out and out[key].mpn != stock.mpn:
+            raise Refused(
+                f"parts.csv: {out[key].mpn} and {stock.mpn} are both {stock.value} on {stock.footprint}: a "
+                "part's row is found by its Value and footprint, so 2 part numbers need 2 Values"
+            )
         if key in out:
             out[key].qty += qty
         else:
