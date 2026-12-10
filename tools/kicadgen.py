@@ -4783,8 +4783,17 @@ class Design:
                 *((c["via"], c["via_drill"]) for c in self.net_classes.values()),
             ]
         )
+        # The texts are read from the board without its tracks and vias: they do not move the texts,
+        # and hand copper on a net no pad carries cannot be written (dsn() of a board the route guard
+        # refuses raised a KeyError here).
+        copper = self.segments, self.vias
+        self.segments, self.vias = [], []
+        try:
+            texts = legend.read_board(parse(self.board())).texts
+        finally:
+            self.segments, self.vias = copper
         out = []
-        for t in legend.read_board(parse(self.board())).texts:
+        for t in texts:
             if t.unmeasured:
                 continue
             if t.kind == "designator" and self.place_designators and t.owner not in self.designators:

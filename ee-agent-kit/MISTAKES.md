@@ -2080,3 +2080,9 @@ What happened: A figure that came from a private board's run was written into a 
 Cost: Not measured; the figure was removed before the commit that held it was built on.
 Root cause: No step before a commit looked for a figure of a private board's run. P14 step 13 now greps the diff for one before each commit.
 Process: P14
+
+## M346 — 2026-12-10 — The DSN writer read the legend from a board the guard's own fixture cannot write
+What happened: After the merge of the board router, `Design.dsn()` adds a via keep-out under each text of the legend, and `legend_keepoffs` read the texts from `board()`, which writes every hand track and via. The route guard's fixture with a via on a net no pad carries (`via_on_no_net`) then raised a KeyError in `dsn()`, and the engine test that hands that DSN to FreeRouting 1.9.0 failed. The merge's own checks ran without the engines and did not reach it.
+Cost: 1 engine test red on the merged tree; 1 fix and 6 tests (`test_the_dsn_of_each_board_the_guard_refuses_is_still_written`).
+Root cause: The 2 branches each tested the DSN writer on their own boards: the board router's on boards it routes, the guard's on boards it refuses. P11 asked for no run of a change to the DSN writer on the guard's fixtures; step 7 now does.
+Process: P11

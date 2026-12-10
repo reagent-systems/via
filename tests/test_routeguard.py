@@ -250,6 +250,17 @@ def test_copper_that_stops_the_router_is_refused_by_net_item_and_fix(name):
 
 
 @needs_libs
+@pytest.mark.parametrize("name", sorted(STOPPERS))
+def test_the_dsn_of_each_board_the_guard_refuses_is_still_written(name):
+    """The engine test below hands each such board's DSN to FreeRouting 1.9.0 itself. The DSN's via
+    keep-offs under the legend are read from the board without its copper: a via on a net no pad
+    carries raised a KeyError in dsn() once the board router's keep-offs were merged (2026-12-10)."""
+    d = STOPPERS[name][0]()
+    assert d.dsn().startswith('(pcb "rows.dsn"')
+    assert d.legend_keepoffs() == board().legend_keepoffs()
+
+
+@needs_libs
 def test_a_track_on_a_net_no_pad_carries_is_refused_too():
     """The router reads it (4 s, no warning), and the board cannot be written: board() has no such net."""
     (problem,) = track_on_no_net().route_problems()

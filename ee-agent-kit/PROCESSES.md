@@ -638,6 +638,11 @@ reservations, or part spacing in a design to help the router.
    goes. A pin side worked out from the footprint's rotation in the head
    was wrong for a SOT-223 and cost a route that left 30 links open
    against 20 (M209).
+7. A new piece of the DSN writer runs on every fixture of the route
+   guard (`STOPPERS` in `tests/test_routeguard.py`): the engine tests
+   hand those DSNs to FreeRouting 1.9.0 with copper on a net no pad
+   carries, which the board file cannot hold. Read what the piece needs
+   from the board without the hand copper (M346).
 
 Done when: the commit says what was measured and the number went down.
 
