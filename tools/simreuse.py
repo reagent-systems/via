@@ -17,8 +17,14 @@ The key is a SHA256 over:
   .spiceinit;
 - every file the deck's text names that lies elsewhere, and every file those name: an include made
   absolute, a maker's model in the library.
-A deck that draws random numbers (agauss, sunif, rndseed) has no key: ngspice seeds them from its
-process number, so each run is another answer.
+A deck that draws random numbers (agauss, sunif, rndseed, a source's trnoise or trrandom) has no key:
+ngspice seeds them from its process number, so each run is another answer.
+
+A deck whose files cannot all be named has no key either. ngspice finds a file through folders the text
+names elsewhere (`set sourcepath`) and through variables (`source $d/meas.sp`), and nothing here follows
+those: a text that sets `sourcepath`, a statement that opens a file (`.include`, `.lib`, `source`,
+`load`, `codemodel`, `file=`) by a name with `$` in it, or by a name that is no file of the naming
+file's folder, of the folder the deck runs in or by its own whole path, leaves the run without a key.
 
 A run is kept only when it left its folder as it found it, the log aside: a deck that writes a file
 (`wrdata`) writes it for a later reader, and a run taken from the store would write nothing.
@@ -38,7 +44,14 @@ from pathlib import Path
 
 FOLDER = "reuse"
 # A word of a deck that draws a random number, or seeds one.
-RANDOM_RE = re.compile(r"\b((a?gauss|a?unif|sgauss|sunif|limit|rnd)\s*\(|rndseed\b)", re.IGNORECASE)
+# `trnoise(` and `trrandom(` are a source's arguments: 3 runs of 1 deck gave 3 maxima (ngspice 42).
+RANDOM_RE = re.compile(
+    r"\b((a?gauss|a?unif|sgauss|sunif|limit|rnd|trnoise|trrandom)\s*\(|rndseed\b)", re.IGNORECASE
+)
+# A statement that opens a file by the name that follows it, and an argument that names one.
+OPENS_RE = re.compile(r"^\s*(\.inc(?:lude)?|\.lib|source|load|codemodel)\s+(\S.*)$", re.IGNORECASE)
+FILE_ARG_RE = re.compile(r"""(?<![\w.])(?:input_file|file)\s*=\s*("[^"]*"|'[^']*'|[^\s,)]+)""", re.IGNORECASE)
+SOURCEPATH_RE = re.compile(r"\bsourcepath\b", re.IGNORECASE)
 # A word that may name a file: split at blanks, quotes, brackets, commas, semicolons and `=`.
 WORD_RE = re.compile(r"""[^\s"'=,;()\[\]{}]+""")
 QUOTED_RE = re.compile(r"""["']([^"'\n]+)["']""")
@@ -93,11 +106,29 @@ def listing(folder: Path, log: Path) -> dict[str, tuple[int, int]]:
     return out
 
 
-def words_of(path: Path) -> tuple[list[Path], list[str], bool]:
+def opened(line: str) -> list[str]:
+    """The names 1 line opens a file by. `.lib name` with nothing after it starts a section of the
+    file it stands in, and opens none."""
+    out = []
+    found = OPENS_RE.match(line)
+    if found:
+        rest = found.group(2).strip()
+        if rest[0] in "\"'" and rest.find(rest[0], 1) > 0:
+            end = rest.find(rest[0], 1)
+            first, more = rest[1:end], rest[end + 1 :].split()
+        else:
+            first, *more = rest.split()
+        if more or found.group(1).lower() != ".lib":
+            out.append(first.strip("\"'"))
+    return out + [word.strip("\"'") for word in FILE_ARG_RE.findall(line)]
+
+
+def words_of(path: Path) -> tuple[list[Path], list[str], bool, list[str]]:
     """What a deck's or a model's text names: the files its words name by a whole path or from its own
     folder; the words that may name a file of the folder the deck runs in, where ngspice looks too;
-    and whether a line of it draws a random number. Read once for 1 size and time of change: a maker's
-    model is named by every corner of a deck. A file too large, or no text, names nothing."""
+    whether a run of it cannot be keyed (a line draws a random number, or sets `sourcepath`); and the
+    names its statements open a file by. Read once for 1 size and time of change: a maker's model is
+    named by every corner of a deck. A file too large, or no text, names nothing."""
     st = path.stat()
     key = (str(path), st.st_size, st.st_mtime_ns)
     with _lock:
@@ -106,11 +137,13 @@ def words_of(path: Path) -> tuple[list[Path], list[str], bool]:
         return held
     found: list[Path] = []
     beside: list[str] = []
+    asked: list[str] = []
     random = False
     text = path.read_text(encoding="utf-8", errors="replace") if st.st_size <= SCAN_BYTES else ""
     if "\0" not in text:
         lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith("*")]
-        random = any(RANDOM_RE.search(ln) for ln in lines)
+        random = any(RANDOM_RE.search(ln) or SOURCEPATH_RE.search(ln) for ln in lines)
+        asked = [name for ln in lines for name in opened(ln)]
         # A quoted path may hold a blank: the text between 2 quotes is a word too.
         for word in sorted({*WORD_RE.findall(text), *QUOTED_RE.findall(text)}):
             if "/" not in word and "\\" not in word and "." not in word:
@@ -123,15 +156,49 @@ def words_of(path: Path) -> tuple[list[Path], list[str], bool]:
                 pass
             if not os.path.isabs(word):
                 beside.append(word)
-    held = (sorted(set(found)), beside, random)
+    held = (sorted(set(found)), beside, random, asked)
     with _lock:
         _words[key] = held
     return held
 
 
+def named(deck: Path, folder: Path, also: tuple[Path, ...] = ()) -> dict[str, str] | None:
+    """The files outside `folder` that a run of `deck` in it reads, each with its SHA256: what the
+    deck's text names, what those files name, and the same for each file of `also` (an init file).
+    None when the files cannot all be named: a text draws a random number or sets `sourcepath`, or a
+    statement opens a file by a variable or by a name that is no file here. Raises OSError for a file
+    that cannot be read."""
+    inside = folder_files(folder)
+    # One inside the folder is hashed by its reader already, and is still read for the files it names.
+    held = {p.resolve() for p in inside}
+    names = {str(p.relative_to(folder)) for p in inside}
+    read, todo, outside = set(), [deck.resolve(), *(p.resolve() for p in also)], {}
+    while todo:
+        path = todo.pop()
+        if path in read:
+            continue
+        read.add(path)
+        if path not in held:
+            outside[str(path)] = file_sha(path)
+        found, beside, unkeyed, asked = words_of(path)
+        if unkeyed:
+            return None
+        for word in asked:
+            if "$" in word:
+                return None
+            whole = os.path.isabs(word)
+            here = Path(word) if whole else path.parent / word
+            if not here.is_file() and (whole or os.path.normpath(word) not in names):
+                return None
+        todo += found
+        todo += [(folder / w).resolve() for w in beside if os.path.normpath(w) in names]
+    return dict(sorted(outside.items()))
+
+
 def key(deck: Path, home: Path, ngspice: str) -> str | None:
     """The hash of everything a run of `deck` reads, or None when the run cannot be kept: no engine,
-    a file that cannot be read, or a deck that draws random numbers."""
+    a file that cannot be read, a deck that draws random numbers, or one whose files cannot all be
+    named (`named`)."""
     program = shutil.which(ngspice)
     if not program:
         return None
@@ -144,26 +211,13 @@ def key(deck: Path, home: Path, ngspice: str) -> str | None:
             "deck": deck.name,
         }
         folder = deck.parent
-        inside = folder_files(folder)
-        said["folder"] = {str(p.relative_to(folder)): file_sha(p) for p in inside}
-        # The files named from the deck outward. One inside the folder is hashed already, and is still
-        # read for the files it names.
-        held = {p.resolve() for p in inside}
-        names = {str(p.relative_to(folder)) for p in inside}
-        read, todo, outside = set(), [deck.resolve()], {}
-        while todo:
-            path = todo.pop()
-            if path in read:
-                continue
-            read.add(path)
-            if path not in held:
-                outside[str(path)] = file_sha(path)
-            found, beside, random = words_of(path)
-            if random:
-                return None
-            todo += found
-            todo += [(folder / w).resolve() for w in beside if os.path.normpath(w) in names]
-        said["named"] = dict(sorted(outside.items()))
+        said["folder"] = {str(p.relative_to(folder)): file_sha(p) for p in folder_files(folder)}
+        # The files named from the deck outward, and from the init files ngspice reads before it.
+        inits = [d / n for d in (home, folder) for n in INIT_FILES if (d / n).is_file()]
+        outside = named(deck, folder, tuple(inits))
+        if outside is None:
+            return None
+        said["named"] = outside
     except (OSError, ValueError):  # a file gone or unreadable, a name no path can hold: not kept
         return None
     return hashlib.sha256(json.dumps(said, sort_keys=True).encode()).hexdigest()

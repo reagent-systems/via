@@ -1,7 +1,7 @@
 {
   "Errors": [],
   "SearchResults": {
-    "NumberOfResult": 2,
+    "NumberOfResult": 3,
     "Parts": [
       {
         "Availability": "1,234 In Stock",
@@ -38,6 +38,23 @@
         "MouserPartNumber": "187-CL10B104KB8NNND",
         "PriceBreaks": [],
         "ProductDetailUrl": "https://www.mouser.com/ProductDetail/187-CL10B104KB8NNND",
+        "SuggestedReplacement": "",
+        "AvailabilityOnOrder": []
+      },
+      {
+        "Availability": "2500 On Order",
+        "AvailabilityInStock": null,
+        "FactoryStock": "0",
+        "LeadTime": "84 Days",
+        "LifecycleStatus": null,
+        "IsDiscontinued": "false",
+        "Manufacturer": "Samsung Electro-Mechanics",
+        "ManufacturerPartNumber": "CL10B104KB8NNNE",
+        "Min": "1",
+        "Mult": "1",
+        "MouserPartNumber": "187-CL10B104KB8NNNE",
+        "PriceBreaks": [],
+        "ProductDetailUrl": "https://www.mouser.com/ProductDetail/187-CL10B104KB8NNNE",
         "SuggestedReplacement": "",
         "AvailabilityOnOrder": []
       }

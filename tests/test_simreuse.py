@@ -332,3 +332,117 @@ def test_ngspice_itself_draws_a_number_for_a_limit_of_3_arguments_so_such_a_deck
             seen.add(float(line.split("=")[1]))
         assert seen == {4.0, 6.0}, (folder.name, seen)
         assert simreuse.key(folder / "limit.cir", folder, engine_program("ngspice")) is None
+
+
+# ------------------------------------------------------------------ files ngspice finds by a folder's name
+
+
+def keyed(tmp_path: Path, deck_text: str, **files: str) -> str | None:
+    """The key of a deck in a folder of its own with the files given beside it, and an empty home."""
+    engine_file = stand_in(tmp_path / "bin" / "ngspice", "pass\n")
+    home, folder = tmp_path / "home", tmp_path / "run"
+    for p in (home, folder):
+        p.mkdir(exist_ok=True)
+    for name, text in files.items():
+        (home / name[5:] if name.startswith("home/") else folder / name).write_text(text, encoding="utf-8")
+    (folder / "d.cir").write_text(deck_text, encoding="utf-8")
+    return simreuse.key(folder / "d.cir", home, str(engine_file))
+
+
+def test_a_deck_whose_files_cannot_all_be_named_has_no_key(tmp_path):
+    """ngspice finds `source meas.sp` through `sourcepath`, and `$d/meas.sp` through a variable: the
+    key cannot hold a file it cannot name, so such a run is never taken for another."""
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    (lib / "meas.sp").write_text("*ng_script\nop\n", encoding="utf-8")
+    plain = "* deck\nv1 a 0 1\n.control\nsource meas.sp\n.endc\n.end\n"
+    n = iter(range(100))
+
+    def case(deck_text: str, **files: str) -> str | None:
+        return keyed(tmp_path / str(next(n)), deck_text, **files)
+
+    assert case(plain, **{"meas.sp": "op\n"})  # beside the deck: named, and in the key
+    assert case(plain) is None  # found by a folder nobody named here
+    assert case(plain, **{".spiceinit": f"set sourcepath = ( {lib} )\n", "meas.sp": "op\n"}) is None
+    assert case(plain, **{"home/.spiceinit": f"set sourcepath = ( {lib} )\n", "meas.sp": "op\n"}) is None
+    assert case(f"* deck\n.control\nset d = {lib}\nsource $d/meas.sp\n.endc\n.end\n") is None
+    assert case(f"* deck\n.control\nsource {lib / 'meas.sp'}\n.endc\n.end\n")  # by its whole path
+    assert case("* deck\n.include scale.lib\n.end\n") is None
+    assert case("* deck\n.inc 'scale.lib'\n.end\n", **{"scale.lib": ".param s=1\n"})
+    # `.lib name` alone starts a section; `.lib file name` opens a file
+    assert case("* deck\n.lib typical\n.param s=1\n.endl\n.end\n")
+    assert case("* deck\n.lib models.lib typical\n.end\n") is None
+    assert case("* deck\n.lib models.lib typical\n.end\n", **{"models.lib": ".lib typical\n.endl\n"})
+    assert case('* deck\n.model stim filesource (file="stim.txt")\n.end\n') is None
+    assert case('* deck\n.model stim filesource (file="stim.txt")\n.end\n', **{"stim.txt": "0 0\n"})
+    assert case("* deck\n* source nowhere.sp, in a comment\n.end\n")
+    for word in ("trnoise(0.5 1n 0 0)", "TRRANDOM (2 1n 0 1 0)"):
+        assert case(f"* deck\nV1 in 0 DC 5 {word}\n.end\n") is None, word
+
+
+def measured(project: Path) -> str:
+    log = (project / "build" / "sim" / "rc_divider.log").read_text(encoding="utf-8")
+    return next(ln for ln in log.splitlines() if ln.startswith("vout"))
+
+
+@needs_ngspice
+@pytest.mark.parametrize("how", ["sourcepath", "variable"])
+def test_with_ngspice_itself_a_script_found_by_a_folders_name_is_run_again_and_judged_as_fresh(tmp_path, how):
+    """The measuring script lies outside sim/, and ngspice finds it by `sourcepath` or by a variable
+    of the deck. The script changes after `sim`: verify starts ngspice again and fails as `--fresh`
+    does, where a kept run said the old 2.5 V."""
+    project = project_with_package(tmp_path)
+    lib = tmp_path / "lib"
+    lib.mkdir()
+    (lib / "meas.sp").write_text("*ng_script\nop\nlet vout = v(out)\nprint vout\n", encoding="utf-8")
+    deck = project / "sim" / "rc_divider.cir"
+    control = "op\nlet vout = v(out)\nprint vout\n"
+    text = deck.read_text(encoding="utf-8")
+    assert control in text
+    if how == "sourcepath":
+        deck.write_text(text.replace(control, "source meas.sp\n"), encoding="utf-8")
+        (project / "sim" / ".spiceinit").write_text(f"set sourcepath = ( {lib} )\n", encoding="utf-8")
+    else:
+        deck.write_text(text.replace(control, f"set d = {lib}\nsource $d/meas.sp\n"), encoding="utf-8")
+    code, sim = run("sim", project)
+    assert code == 0, sim
+    assert measured(project).split()[-1] == "2.500000e+00"
+    (lib / "meas.sp").write_text("*ng_script\nop\nlet vout = v(out)*1.2\nprint vout\n", encoding="utf-8")
+    code, verify = run("verify", project)
+    code_fresh, fresh = run("verify", project, "--fresh")
+    assert (code, code_fresh) == (1, 1), verify
+    assert verify["details"].get("sim_runs", {}).get("taken", 0) == 0
+    assert judged(verify) == judged(fresh)
+    assert any("rc_divider:vout=3.0 not in [2.45, 2.55]" in f for f in verify["details"]["failures"])
+
+
+TRNOISE = """* a source with noise in the time domain
+V1 in 0 DC 5 trnoise(0.5 1n 0 0)
+R1 in out 10k
+R2 out 0 10k
+.control
+tran 1n 20n
+meas tran vmax max v(in)
+.endc
+.end
+"""
+
+
+@needs_ngspice
+def test_ngspice_itself_draws_a_new_trnoise_at_each_run_so_such_a_deck_has_no_key(tmp_path):
+    (tmp_path / "noise.cir").write_text(TRNOISE, encoding="utf-8")
+    env = {**os.environ, "HOME": str(tmp_path), "USERPROFILE": str(tmp_path)}
+    seen = set()
+    for _ in range(4):
+        proc = subprocess.run(
+            [engine_program("ngspice"), "-b", "noise.cir"],
+            cwd=tmp_path,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        (line,) = [ln for ln in proc.stdout.splitlines() if ln.startswith("vmax")]
+        seen.add(line.split()[2])
+    assert len(seen) > 1, seen
+    assert simreuse.key(tmp_path / "noise.cir", tmp_path, engine_program("ngspice")) is None

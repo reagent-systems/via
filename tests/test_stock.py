@@ -623,10 +623,14 @@ def test_a_snapshot_older_than_the_age_asked_or_of_other_files_judges_nothing(tm
     monkeypatch.setattr(stock, "now", lambda: NOON + datetime.timedelta(days=2))
     assert judged(proj).verdict == "STOCK HELD, 3 NOT JUDGED"
     made = judged(proj, 1)  # an order asks for a day
-    assert made.verdict == "NOTHING JUDGED (the record is 2.0 days old, and 1 at the most are asked)"
-    assert made.lines == [] and made.unjudged == [made.why] and made.expired
+    was = "; it did not say STOCK HELD: 3 not judged"
+    assert made.verdict == f"NOTHING JUDGED (the record is 2.0 days old, and 1 at the most are asked{was})"
+    # 3 lines were not judged: the record was never held, so its age is not all that is open
+    assert made.lines == [] and made.unjudged == [made.why] and not made.expired
     monkeypatch.setattr(stock, "now", lambda: NOON + datetime.timedelta(days=7, minutes=1))
-    assert judged(proj).verdict == "NOTHING JUDGED (the record is 7.0 days old, and 7 at the most are asked)"
+    assert judged(proj).verdict == (
+        f"NOTHING JUDGED (the record is 7.0 days old, and 7 at the most are asked{was})"
+    )
     monkeypatch.setattr(stock, "now", lambda: NOON - datetime.timedelta(hours=1))
     assert judged(proj).why == "the record was read at 2026-12-10T12:00:00+00:00, after now"
     assert not judged(proj).expired
@@ -706,8 +710,8 @@ def test_an_alternate_counts_only_when_its_facts_make_it_a_drop_in(tmp_path):
     assert said["VJ0603Y104KXJCW1BC"][1] == f"the facts of VJ0603Y104KXJCW1BC {no_value}"
     assert said["NO-FACTS-1"][1] == "no facts entry names it: write one from its datasheet"
     assert said["ALT-100N-16V"][1] == (
-        "its kind, pins and value are the primary's, and ratings holds with it what it holds with "
-        "VJ0603Y104KXJAC"
+        "its kind, pins, value, tolerance and dielectric are the primary's or tighter, and ratings holds "
+        "with it what it holds with VJ0603Y104KXJAC; its body was not read: check the land pattern"
     )
     # only the approved one is asked for: the stock of the others cannot count, 9000 pieces or not
     assert [mpn for mpn in source.seen if mpn in have] == ["ALT-100N-16V"]
@@ -1053,5 +1057,320 @@ def test_the_fixture_fail_stock_short_has_1_line_out_of_stock(tmp_path, capsys, 
     assert (
         capsys.readouterr()
         .out.splitlines()[-1]
-        .startswith("NOTHING JUDGED (the record is 30.5 days old, and 7 at the most are asked): rc_divider")
+        .startswith(
+            "NOTHING JUDGED (the record is 30.5 days old, and 7 at the most are asked; it did not say "
+            "STOCK HELD: 1 short, 1 not judged): rc_divider"
+        )
     )
+
+
+# ------------------------------------------------------------- what a review of 2026-12-10 found
+
+
+def mouser_part(mpn: str, **more) -> dict:
+    part = {"ManufacturerPartNumber": mpn, "MouserPartNumber": f"595-{mpn}", "Manufacturer": "made up"}
+    part |= {"PriceBreaks": [], "ProductDetailUrl": f"https://www.mouser.com/ProductDetail/595-{mpn}"}
+    return part | more
+
+
+def test_the_timing_log_of_a_live_run_holds_no_count_status_word_number_or_address_of_a_vendor(
+    tmp_path, capsys, monkeypatch
+):
+    """The command through `main`, as a person runs it: its line of the timing log is written to a
+    file, so it takes the texts a file may hold. Mouser has 37 of U1 where 50 are needed, and calls U2
+    obsolete with 9871 on the shelf. The parts file names the 3 ICs only: a log's line takes 5 reasons."""
+    proj = node(tmp_path)
+    rows = [ROWS[key] for key in ("u1", "u2", "u3")]
+    (proj / "parts.csv").write_text("\n".join([HEAD, *rows]) + "\n", encoding="utf-8")
+    cli = cli_with_netlist()
+    monkeypatch.setenv("MOUSER_API_KEY", "key")
+    monkeypatch.delenv("WORKCENTER_TIMINGS", raising=False)
+    known = {
+        "TLV62569DBVR": mouser_part("TLV62569DBVR", AvailabilityInStock="37", Min="100"),
+        "SN74AUP1G17DBVR": mouser_part(
+            "SN74AUP1G17DBVR", AvailabilityInStock="9871", LifecycleStatus="Obsolete"
+        ),
+        "SN74LVC1G17DBVR": mouser_part("SN74LVC1G17DBVR", AvailabilityInStock="6543", Min="3000"),
+    }
+
+    def mouser(url, body):
+        asked = json.loads(body)["SearchByPartRequest"]["mouserPartNumber"]
+        parts = [known[asked]] if asked in known else []
+        return (200, {}, json.dumps({"Errors": [], "SearchResults": {"Parts": parts}}).encode())
+
+    monkeypatch.setattr(stock, "send", Wire({"api.mouser.com": mouser}))
+    other = tmp_path / "all.jsonl"
+    for flags, where in (([], ""), (["--strict"], ""), (["--json"], ""), (["--strict"], str(other))):
+        if where:
+            monkeypatch.setenv("WORKCENTER_TIMINGS", where)
+        argv = [*(f for f in flags if f == "--json"), "stock", str(proj), "--boards", "50"]
+        assert cli.main(argv + [f for f in flags if f != "--json"]) == 1
+    out = capsys.readouterr().out
+    assert "U1: 50 needed of TLV62569DBVR, and mouser has 37" in out  # the terminal takes the answers
+    assert "U2: SN74AUP1G17DBVR is obsolete at mouser, which has 9871" in out
+    assert "U3: mouser sells 3000 at the least, and 50 are needed" in out
+    log = [json.loads(row) for row in (proj / "build" / "timings.jsonl").read_text("utf-8").splitlines()]
+    log += [json.loads(row) for row in other.read_text("utf-8").splitlines()]
+    assert len(log) == 4 and {row["command"] for row in log} == {"stock"}
+    for row in log:
+        assert row["result"] == "STOCK NOT HELD (2 short, 9 not judged)" and row["exit"] == 1
+        assert "stock: U1: 50 needed of TLV62569DBVR, and no source that answered has them (mouser)" in (
+            why[: why.find("; digikey")] for why in row["why"]
+        )
+        assert "stock: U2: SN74AUP1G17DBVR is on its way out at mouser, the only source that has it" in (
+            why.partition(";")[0] for why in row["why"]
+        )
+    # every file the 4 runs wrote; the schematic's netlist is kicad-cli's and names no vendor
+    words = ("9871", "has 37", "6543", "3000", "bsolete", "595-", "mouser.com/ProductDetail")
+    written = [proj / "stock.json", other, *(proj / "build").rglob("*")]
+    files = [p for p in written if p.is_file() and p.name != "netlist.xml"]
+    assert proj / "build" / "timings.jsonl" in files and proj / "build" / "stock" / "report.json" in files
+    for path in files:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        assert not [word for word in words if word in text], path
+
+
+SECRET = "S3CR3T-9f2c"
+
+
+@pytest.mark.parametrize("name", EVERY_KEY)
+def test_a_key_with_a_line_break_is_refused_by_its_variables_name_and_never_shown(
+    tmp_path, capsys, monkeypatch, name
+):
+    """A key pasted with its line break. http.client refuses such a header with the value in its
+    message, before any connection; the value is in no output and no file, the timing log included."""
+    import socket
+
+    def closed(*_a, **_k):
+        raise OSError("the test's sockets are closed")
+
+    monkeypatch.setattr(socket, "create_connection", closed)
+    monkeypatch.setattr(socket.socket, "connect", closed)
+    real = stock.send
+
+    def token_only(method, url, headers, body, agent):
+        if url.endswith("/token"):  # so the question after the token is written with the key in a header
+            return 200, {}, sample("digikey-token.json")
+        return real(method, url, headers, body, agent)
+
+    monkeypatch.setattr(stock, "send", token_only)
+    proj = node(tmp_path)
+    cli = cli_with_netlist()
+    for key in EVERY_KEY:
+        monkeypatch.setenv(key, "good")
+    monkeypatch.delenv("WORKCENTER_TIMINGS", raising=False)
+    source = next(n for n, s in stock.sources().items() if name in s.needs)
+    for ending in ("\n", "\r\n", " ", "\x7fx"):
+        monkeypatch.setenv(name, SECRET + ending)
+        cli.main(["stock", str(proj), "--sources", source])
+        said = capsys.readouterr()
+        assert SECRET not in said.out + said.err
+        assert f"{source}: no key ({name} holds a line break, a space or a control character)" in said.out
+    files = [p for p in proj.rglob("*") if p.is_file()]
+    assert proj / "build" / "timings.jsonl" in files
+    for path in files:
+        assert SECRET not in path.read_text(encoding="utf-8", errors="replace"), path
+
+
+def test_send_names_a_request_http_refuses_to_write_without_its_words_and_a_reason_never_holds_a_key(
+    monkeypatch,
+):
+    with pytest.raises(stock.Trouble) as told:
+        stock.send("GET", "https://api.example.invalid/x", {"key": SECRET + "\n"}, None, AGENT)
+    assert told.value.state == "network error" and SECRET not in told.value.why
+    assert told.value.why == stock.UNSENT
+    assert stock.UNSENT.startswith("the request was not sent: a header or the address holds a character")
+
+    class Leaky(stock.Source):
+        name, needs = "leaky", ("LEAKY_KEY", "LEAKY_SECRET")
+
+        def read(self, mpn, env, call):
+            if mpn == "RAISES":
+                raise ValueError(f"no number: {env['LEAKY_KEY']}")
+            raise stock.Trouble("bad answer", f"the source said {env['LEAKY_KEY']} and {env['LEAKY_SECRET']}")
+
+    keys = {"LEAKY_KEY": SECRET, "LEAKY_SECRET": "0ther-s3cret"}
+    got = Leaky().ask("X", keys, never, AGENT)
+    assert got["why"] == "the source said <LEAKY_KEY> and <LEAKY_SECRET>"
+    # `ask` never raises, and an exception's own words are not a reason: they may quote the answer
+    got = Leaky().ask("RAISES", keys, never, AGENT)
+    assert got["state"] == "bad answer"
+    assert got["why"] == "the answer is not as its schema writes it (ValueError)"
+
+
+def short_and_held(tmp_path: Path) -> tuple[Path, Path]:
+    """2 projects with a record of today: `short` has 1 line no source has, `held` says STOCK HELD."""
+    out = []
+    for name, table in (("short", {**PLENTY, "XAL4020-222MEC": 4}), ("held", PLENTY)):
+        proj = node(tmp_path / name)
+        (proj / "ratings.json").unlink()
+        rows = (proj / "parts.csv").read_text(encoding="utf-8")
+        pins = "Connector_PinHeader_2.54mm:PinHeader_1x0{n}_P2.54mm_Vertical"
+        for value, n in (("5V IN", 2), ("LOAD", 2), ("SIGNAL", 3)):
+            rows += f"{value},{pins.format(n=n)},1,Sullins,HEADER-{n},,,,,\n"
+        (proj / "parts.csv").write_text(rows, encoding="utf-8")
+        snapshot(proj, run_of(Fixed("a", {**table, "HEADER-2": 80, "HEADER-3": 80})))
+        out.append(proj)
+    return out[0], out[1]
+
+
+def test_age_softens_only_a_record_that_was_held_and_a_short_line_stays_red_and_named(
+    tmp_path, capsys, monkeypatch
+):
+    """A record 8 days old judges nothing. One that said STOCK HELD is then 1 warning; one that recorded
+    a short line stays what it was: `gates --strict` RED, and the line `next` names."""
+    short, held = short_and_held(tmp_path)
+    cli = load_cli()
+    assert gates(short, capsys, strict=True)[1][-1].startswith("RED (stock not held): node")
+    assert gates(held, capsys, strict=True)[1][-1].startswith("GREEN: node")
+    for days in (8, 700):
+        monkeypatch.setattr(stock, "now", lambda d=days: NOON + datetime.timedelta(days=d))
+        state = stock.state(cli, cli.find_project(str(short)))
+        assert not state.held and not state.expired
+        assert state.short == ["L1: 10 needed of XAL4020-222MEC, and no source that answered has them (a)"]
+        assert state.why == (
+            f"nothing judged (the record is {days}.0 days old, and 7 at the most are asked; it did not "
+            "say STOCK HELD: 1 short)"
+        )
+        code, lines = gates(short, capsys, strict=True)
+        assert code == 1 and lines[-1].startswith("RED (stock not held): node"), lines
+        code, lines = gates(short, capsys)
+        assert code == 0 and lines[-1].startswith("GREEN with 1 warning: node")
+        state = stock.state(cli, cli.find_project(str(held)))
+        assert not state.held and state.expired and state.short == []
+        code, lines = gates(held, capsys, strict=True)
+        assert code == 0 and lines[-1].startswith("GREEN with 1 warning: node"), lines
+    # the command itself judges nothing of an old record, short or held
+    made = judged(short)
+    assert made.lines == [] and made.verdict.startswith("NOTHING JUDGED (the record is 700.0 days old")
+    assert stock.result_of(cli, made, False, None).status == "fail"
+
+
+def test_next_still_names_the_short_line_of_a_record_that_is_too_old(tmp_path, monkeypatch):
+    import guide
+
+    monkeypatch.setenv("KICAD_CLI", sys.executable)
+    monkeypatch.setenv("NGSPICE", sys.executable)
+    short, _held = short_and_held(tmp_path)
+    cli = load_cli()
+    monkeypatch.setattr(stock, "now", lambda: NOON + datetime.timedelta(days=8))
+    step = guide.next_step(cli, str(short), run_check=False)
+    assert step.next.startswith("Choose a part a supplier has")
+    assert step.why == (
+        "STOCK short: L1: 10 needed of XAL4020-222MEC, and no source that answered has them (a)"
+    )
+
+
+def test_a_part_a_source_calls_obsolete_is_a_warning_on_a_line_another_source_holds():
+    """Digi-Key calls the part obsolete and has none, or thousands; LCSC, which names no lifecycle, has
+    it. The line passes on LCSC's shelf, and says what Digi-Key said: `--strict` fails on it."""
+
+    def ok(count, life=""):
+        offer = {"sku": "S", "mpn": "PART-1", "stock": count, "breaks": [], "lifecycle": life, "moq": 1}
+        return {"state": "ok", "stock": count, "offers": [offer]}
+
+    for count in (0, 9000):
+        answers = {"digikey": ok(count, "obsolete"), "lcsc": ok(5000)}
+        for assembler in (None, stock.ASSEMBLERS["jlcpcb"]):
+            got = stock.judge_line(line_of(100, answers), ["digikey", "lcsc"], assembler)
+            assert got.state == "pass" and got.text.startswith("U1: 100 needed, 5000 at lcsc (PART-1)")
+            assert "U1: PART-1 is obsolete at digikey" in got.warnings
+            assert "U1: PART-1 is on its way out at digikey" in got.kept_warnings
+            assert not [w for w in got.kept_warnings if "obsolete" in w or "5000" in w]
+    got = stock.judge_line(line_of(100, {"digikey": ok(9000, "active"), "lcsc": ok(5000)}), ["digikey"], None)
+    assert got.warnings == ["U1: no approved alternate is named for PART-1"]
+    # an approved alternate that is on its way out says so too
+    line = line_of(100, {"a": ok(0)})
+    line["parts"].append(
+        {"mpn": "ALT-1", "role": "alternate", "approved": "yes", "why": "", "answers": {"a": ok(500, "nrnd")}}
+    )
+    got = stock.judge_line(line, ["a"], None)
+    assert got.state == "fail" and got.text.startswith("U1: ALT-1 is nrnd at a, which has 500")
+
+
+def test_mouser_reads_its_availability_text_as_stock_only_when_it_says_in_stock():
+    def asked(**fields):
+        body = json.dumps({"Errors": [], "SearchResults": {"Parts": [mouser_part("PART-1", **fields)]}})
+        return stock.Mouser().ask("PART-1", KEYS, Wire({"api.mouser.com": (200, {}, body.encode())}), AGENT)
+
+    for text, count in (
+        ("2500 On Order", 0),
+        ("2,500 Expected 12/24/2026", 0),
+        ("None", 0),
+        ("Non-Stocked", 0),
+        ("1,234 In Stock", 1234),
+        (" 40 in stock", 40),
+        ("9 In Stock: ships today", 9),
+    ):
+        got = asked(AvailabilityInStock=None, Availability=text)
+        assert (got["state"], got["stock"]) == ("ok", count), text
+    assert asked(AvailabilityInStock="77", Availability="2500 On Order")["stock"] == 77
+    assert asked(AvailabilityInStock="0", Availability="900 In Stock")["stock"] == 0
+    on_order = [p for p in json.loads(sample("mouser-partnumber.json"))["SearchResults"]["Parts"]]
+    assert on_order[2]["Availability"] == "2500 On Order" and on_order[2]["AvailabilityInStock"] is None
+    wire = Wire({"api.mouser.com": (200, {}, sample("mouser-partnumber.json"))})
+    assert stock.Mouser().ask("CL10B104KB8NNNE", KEYS, wire, AGENT)["stock"] == 0
+
+
+def test_an_alternate_of_a_wider_tolerance_or_another_dielectric_is_no_drop_in_and_its_body_is_a_warning(
+    tmp_path,
+):
+    """The facts hold no body size, so no approval speaks of the land pattern: a line that passes by an
+    alternate says so in a warning a file keeps, and `--strict` fails on it."""
+    names = "CAP-TOL80 CAP-Y5V CAP-TIGHT CAP-NO-TOL"
+    proj = node(tmp_path, c100n=names)
+    wide = capacitor(16, mpn="CAP-TOL80") | {"tolerance": 0.8}
+    y5v = capacitor(16, mpn="CAP-Y5V") | {"dielectric": "Y5V"}
+    tight = capacitor(16, mpn="CAP-TIGHT") | {"tolerance": 0.05}
+    bare = capacitor(16, mpn="CAP-NO-TOL")
+    del bare["tolerance"]
+    parts = [capacitor(16, mpn="VJ0603Y104KXJAC"), wide, y5v, tight, bare]
+    (tmp_path / "library" / "facts" / "alternates.json").write_text(json.dumps({"parts": parts}), "utf-8")
+    have = dict.fromkeys(names.split(), 9000)
+    made = snapshot(proj, run_of(Fixed("a", {**PLENTY, **have, "VJ0603Y104KXJAC": 0})))
+    caps = next(line for line in made["lines"] if line["refs"] == ["C4", "C5"])
+    said = {p["mpn"]: (p["approved"], p["why"]) for p in caps["parts"][1:]}
+    assert said["CAP-TOL80"] == ("no", "its tolerance is 0.8, wider than the primary's 0.1")
+    assert said["CAP-Y5V"] == ("no", "its dielectric is Y5V, the primary's X7R")
+    assert said["CAP-NO-TOL"] == (
+        "not judged",
+        "the facts of CAP-NO-TOL state no tolerance, so nothing holds it to the primary's 0.1",
+    )
+    assert said["CAP-TIGHT"] == (
+        "yes",
+        "its kind, pins, value, tolerance and dielectric are the primary's or tighter, and ratings holds "
+        "with it what it holds with VJ0603Y104KXJAC; its body was not read: check the land pattern",
+    )
+    made_now = stock.judge_live(made)
+    line = next(line for line in made_now.lines if line.text.startswith("C4, C5"))
+    assert line.state == "pass" and line.text.startswith(
+        "C4, C5: 20 needed, 9000 at a (CAP-TIGHT, the approved alternate of VJ0603Y104KXJAC)"
+    )
+    warning = (
+        "C4, C5: CAP-TIGHT stands in for VJ0603Y104KXJAC, and Via read no package drawing: check its "
+        "land pattern"
+    )
+    assert warning in line.warnings and warning in line.kept_warnings
+    cli = load_cli()
+    assert warning in stock.result_of(cli, made_now, True, None).details["failures"]
+    assert warning in record(proj)["warnings"]
+
+
+def test_a_record_with_an_alternate_judges_the_same_in_another_checkout(tmp_path):
+    """The record names the pack of Via it read by its name, never by a path into the install: the
+    project and its library, copied to another depth of folders, are judged as they were."""
+    proj = with_alternates(tmp_path / "a", c100n="ALT-100N-16V")
+    snapshot(proj, run_of(Fixed("a", {**PLENTY, "ALT-100N-16V": 800})))
+    files = record(proj)["inputs"]["files"]
+    assert "pack:nasa-eee-inst-002" in files and not [rel for rel in files if "rules" in rel], files
+    assert all(not Path(rel).is_absolute() for rel in files)
+    here = judged(proj).verdict
+    assert here == "STOCK HELD, 3 NOT JUDGED"
+    there = tmp_path / "b" / "one" / "deeper"
+    shutil.copytree(tmp_path / "a", there)
+    assert judged(there / "node").verdict == here
+    # the pack is still held to its bytes
+    data = record(there / "node")
+    data["inputs"]["files"]["pack:nasa-eee-inst-002"] = "0" * 64
+    (there / "node" / stock.SNAPSHOT).write_text(json.dumps(data), encoding="utf-8")
+    assert judged(there / "node").why == "pack:nasa-eee-inst-002 changed after the record"

@@ -5290,6 +5290,43 @@ def mutation_run(
     }
 
 
+# A line that takes another file in by its name: C's `#include`, an assembler's `.include`, a linker
+# script's `INCLUDE`, Verilog's `` `include ``.
+INCLUDE_LINE_RE = re.compile(r"^.*\binclude\b.*$", re.IGNORECASE | re.MULTILINE)
+
+
+def included_files(folder: Path, names: set[str]) -> set[str]:
+    """Which of `names` (paths from `folder`) another file of the folder includes by its file name.
+    Such a file is read by more targets than its own: a build that names it for some and not for
+    others builds 2 halves that disagree, and a test fails for the build's sake. build/ and files
+    that are no text of 1 MB at most are not read."""
+    found: set[str] = set()
+    for path in walk_files(folder, {"build"}):
+        try:
+            if path.stat().st_size > 1 << 20:
+                continue
+            text = path.read_bytes().decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = INCLUDE_LINE_RE.findall(text)
+        if not lines:
+            continue
+        mine = path.relative_to(folder).as_posix()
+        for name in names - found - {mine}:
+            word = re.compile(rf"(?<![\w.-]){re.escape(PurePosixPath(name).name)}(?![\w-])")
+            if any(word.search(line) for line in lines):
+                found.add(name)
+    return found
+
+
+def walk_files(folder: Path, skip_dirs: set[str]) -> list[Path]:
+    out = []
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = sorted(d for d in dirs if d not in skip_dirs)
+        out += [Path(root) / name for name in sorted(files)]
+    return out
+
+
 def mutate_jobs(asked: int) -> int:
     """How many mutations run at once: what --jobs says, else 1 for each processor."""
     return asked or os.cpu_count() or 1
@@ -5332,6 +5369,7 @@ def cmd_mutate(args) -> int:
     work = Path(args.work).resolve() if args.work else Path(tempfile.mkdtemp(prefix="workcenter-mutate-"))
     keep = bool(args.keep_build or listed_keep)
     note = ""
+    shared: set[str] = set()
     try:
         unmutated = work / "unmutated"
         with timings.stage("build"):
@@ -5360,20 +5398,26 @@ def cmd_mutate(args) -> int:
                 keep = False
                 say(f"mutate: {note}")
             else:
+                # The control touches a file and changes none, so it cannot see a build whose targets
+                # would disagree about a changed header: such a file never takes the kept build.
+                shared = included_files(unmutated, {m["file"] for m in mutations})
                 say(
                     "mutate: each copy keeps the unmutated copy's build; a mutation that passes there "
-                    "runs again from a clean copy"
+                    "runs again from a clean copy, and a mutation of a file another file includes runs "
+                    "from a clean copy alone"
                 )
 
         def one(item: tuple[int, dict]) -> dict:
             folder = work / f"m{item[0]:03d}"
             result, how = None, "clean copy"
             with timings.stage(f"mutation {item[1]['name']}"):
-                if keep:
+                if keep and item[1]["file"] not in shared:
                     result = mutation_run(src, folder, item[1], test, args.timeout, kept=unmutated)
                     how = "kept build"
                 # Only a clean copy calls a mutation survived: a kept build whose Makefile does not name
-                # all that reads the changed file runs the old binary, which passes.
+                # all that reads the changed file runs the old binary, which passes. And only a clean
+                # copy judges a file other files include (`shared`): there the same Makefile builds 1
+                # reader again and not the other, and the test fails for that alone.
                 if result is None or result["exit"] == 0:
                     result = mutation_run(src, folder, item[1], test, args.timeout, copy)
                     how = "clean copy"
@@ -5387,7 +5431,8 @@ def cmd_mutate(args) -> int:
             for m, r in zip(mutations, pool.map(one, enumerate(mutations)), strict=True):
                 state = "no build" if r.get("build_error") else "caught" if r["exit"] != 0 else "survived"
                 results.append({"name": m["name"], "file": m["file"], "state": state, **r})
-                say(f"{marks[state]} {m['name']}: {r.get('build_error') or r['line']}")
+                which = f"  [{r['judged']}]" if keep else ""
+                say(f"{marks[state]} {m['name']}: {r.get('build_error') or r['line']}{which}")
     finally:
         if not args.work:
             shutil.rmtree(work, ignore_errors=True)
@@ -6607,7 +6652,8 @@ def gates_verdict(
     project has a ratings.json that its ratings record does not hold (guide.ratings_state). That is 1
     warning of a GREEN run, and a strict run is `RED (ratings not held)`. `stock_open`: the project has a
     stock.json that does not say STOCK HELD (stock.state): 1 warning too, and `RED (stock not held)`
-    for a strict run. `stock_expired`: the record is only too old; that is 1 warning and never RED."""
+    for a strict run. `stock_expired`: the record said STOCK HELD and is only too old; that is 1
+    warning and never RED. A record that was not held stays `stock_open` at any age."""
     statuses = {r.status for r in results}
     absent = [r.gate.upper() for r in results if r.status == "skip" and r.details.get("engine_missing")]
     if statuses & {"fail", "error"}:
@@ -6645,9 +6691,12 @@ def note_results(results: list[Result], said: str | None = None) -> None:
 NOTED_REASONS = 5
 
 
-def emit(results: list[Result], args, out: Path | None = None) -> int:
+def emit(results: list[Result], args, out: Path | None = None, note: bool = True) -> int:
+    """Print the results and hand back the exit code. `note`: also write them into the run's line of
+    the timing log; a command whose printed words no file may hold (`stock`) notes its own."""
     _, worst = gates_verdict(results)
-    note_results(results)
+    if note:
+        note_results(results)
     if out is not None:
         (out / "gates.json").write_text(json.dumps([asdict(r) for r in results], indent=2), encoding="utf-8")
     if args.json:

@@ -3,7 +3,12 @@
 `workcenter check <design.py or project>` generates the KiCad project from its design file (which places
 the parts when the design uses tools/placer.py), routes it, and runs the quick judgments: ERC, DRC with
 the legend, and SIM as written, with no corner. A stage whose files are the ones its last pass read is
-not run again: `<project>/build/check/state.json` holds a hash of what each stage read. It prints 1 line
+not run again: `<project>/build/check/state.json` holds a hash of what each stage read. The design
+step's hash is taken before the step starts, of the folder's files, the modules the design imported and
+every file the step opened elsewhere (a facts file of the library a folder above, a model, a KiCad
+library); a file of it that changed while the step ran leaves the step without a record. SIM's hash
+holds what each deck's text names outside sim/ (tools/simreuse.py); a deck whose files cannot all be
+named, or that draws random numbers, runs at every check. It prints 1 line
 per stage and, for a failed one, its first problems with the net or the part and the place. It is no
 gate: it writes no `gates.json`, its last line says so, and `workcenter gates` stays the only verdict.
 Its reports are in `build/check/`, apart from the gates' own.
@@ -140,30 +145,70 @@ def via_key(cli) -> str:
     return fingerprint(files, " ".join(engines))
 
 
-def judgment_keys(cli, folder: Path, via: str) -> dict[str, str]:
+def named_packs(folder: Path) -> list[Path]:
+    """The rule packs ratings.json and board-rules.json name by a path from the project's folder. A
+    pack of Via is named by its name and lies under rules/, which `via_key` holds."""
+    found = []
+    for name in ("ratings.json", "board-rules.json"):
+        try:
+            data = json.loads((folder / name).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        said = [data.get("pack"), *(data.get("layout") or [])] if isinstance(data, dict) else []
+        found += [folder / word for word in said if isinstance(word, str) and (folder / word).is_file()]
+    return found
+
+
+def deck_reads(cli, folder: Path) -> list[Path] | None:
+    """The files outside sim/ that the decks' texts name, and the files those name: a model made
+    absolute, a library a folder above. None when a deck's files cannot all be named or it draws a
+    random number (simreuse.named): no hash then says what a run of it would read or print."""
+    reuse = cli.simreuse()
+    found: list[Path] = []
+    for deck in sorted((folder / "sim").glob("*.cir")):
+        try:
+            outside = reuse.named(deck, deck.parent)
+        except (OSError, ValueError):
+            return None
+        if outside is None:
+            return None
+        found += [Path(name) for name in outside]
+    return found
+
+
+def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
     """The hash of what each judgment reads. The schematic is in each: DRC holds the board to it, and
-    SIM asks it which circuits need a deck."""
+    SIM asks it which circuits need a deck. SIM also reads the parts file and the library's facts (a
+    deck's parts on their makers' curves, the junction temperatures) and whatever a deck's text names;
+    its hash is None, and it runs every time, when that cannot be told (`deck_reads`)."""
 
     def of(*patterns: str) -> list[Path]:
         return [p for pattern in patterns for p in sorted(folder.glob(pattern))]
 
     library = cli.find_sources(folder)
-    sim = walk(folder / "sim") + of("*.kicad_sch", "ratings.json")
+    packs = named_packs(folder)
+    facts = cli.ratings().find_facts(folder)
+    sim = walk(folder / "sim") + of("*.kicad_sch", "ratings.json", "parts.csv") + packs
+    sim += walk(facts) if facts else []
     shelf = walk(library.parent) if library else []
+    named = deck_reads(cli, folder)
     return {
         "erc": fingerprint(of("*.kicad_sch", "*.kicad_pro", "sym-lib-table"), via),
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
-            + of("board-rules.json", "ratings.json"),
+            + of("board-rules.json", "ratings.json")
+            + packs,
             via,
         ),
-        "sim": fingerprint(sim, via, by_time=shelf),
+        "sim": None if named is None else fingerprint(sim + named, via, by_time=shelf),
     }
 
 
 def own_modules(cli, folder: Path) -> list[str]:
-    """The files of the modules a design file imported from outside its folder, Via and Python: a
-    project's shared code a folder above. The next run's hash of the design step holds them."""
+    """The files of the modules a design file imported from outside its folder, Via's tools and
+    Python: a project's shared code a folder above, in Via's own checkout too (an example's shared
+    module, a fixture's block). The next run's hash of the design step holds them. Via's tools are in
+    `via_key`."""
     outside = []
     stdlib = Path(os.__file__).resolve().parent
     for module in list(sys.modules.values()):
@@ -171,10 +216,81 @@ def own_modules(cli, folder: Path) -> list[str]:
         if not file or not file.endswith(".py"):
             continue
         path = Path(file).resolve()
-        if any(base in path.parents for base in (folder, cli.SRC_DIR, stdlib)) or "-packages" in file:
+        if any(base in path.parents for base in (folder, cli.SRC_DIR / "tools", stdlib)):
+            continue
+        if "-packages" in file:
             continue
         outside.append(str(path))
     return sorted(outside)
+
+
+# The files a design step opens, while one runs: ([for reading], [for writing]). An audit hook cannot be
+# taken out again, so 1 is added at the first step and does nothing between steps.
+_watch: list[tuple[set, set]] = []
+_hooked: list[bool] = []
+WRITES = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
+
+
+def _audit(event: str, args: tuple) -> None:
+    if not _watch or event != "open":
+        return
+    try:
+        path, mode, flags = args
+        if not isinstance(path, (str, bytes, os.PathLike)):
+            return
+        name = os.path.abspath(os.fsdecode(path))
+        writes = bool(flags & WRITES) if isinstance(flags, int) else any(c in str(mode) for c in "wax+")
+        _watch[-1][1 if writes else 0].add(name)
+    except Exception:  # what cannot be told of 1 open never fails the step
+        pass
+
+
+@contextlib.contextmanager
+def watching():
+    """The files this process opens inside the block: what the design step read, by what Python
+    itself saw, where a pattern over the design file would miss a path the code builds."""
+    if not _hooked:
+        sys.addaudithook(_audit)
+        _hooked.append(True)
+    seen: tuple[set, set] = (set(), set())
+    _watch.append(seen)
+    try:
+        yield seen
+    finally:
+        _watch.remove(seen)
+
+
+def outside_reads(cli, folder: Path, seen: tuple[set, set]) -> list[str]:
+    """The files the design step read that its hash holds by no other way: a facts file of the library
+    a folder above, a model a `d.sim` names, a KiCad library. Left out: what the step itself wrote,
+    the project's own files (`design_inputs`) and outputs, Python's and Via's code (`own_modules`,
+    `via_key`), the system's own files, and a file that is gone when the step ends (a temporary one).
+    Only an open is seen: a file new in a folder the step lists is not."""
+    reads, writes = seen
+    stdlib = Path(os.__file__).resolve().parent
+    apart = [cli.SRC_DIR / "tools", cli.SRC_DIR / "rules", stdlib, *map(Path, ("/proc", "/sys", "/dev"))]
+    kept = []
+    for name in sorted(reads - writes):
+        path = Path(name)
+        if path.suffix in (".py", ".pyc") or "-packages" in name or not path.is_file():
+            continue
+        if any(base in path.parents for base in apart):
+            continue
+        if folder in path.parents:
+            # Of the project's own folder, only what `design_inputs` leaves to other stages.
+            top = path.relative_to(folder).parts[0]
+            if top not in WRITTEN_DIRS or top in ("build", "__pycache__", "node_modules"):
+                continue
+            if path.suffix in WRITTEN_SUFFIXES or path.name.startswith("."):
+                continue
+        kept.append(name)
+    return kept
+
+
+def digests(paths, by_time=()) -> dict[str, str]:
+    """Each file's own hash, to tell after a step which of them is no longer what it was."""
+    light = {str(p) for p in by_time}
+    return {str(p): fingerprint([] if str(p) in light else [p], by_time=[p]) for p in map(Path, paths)}
 
 
 def read_state(path: Path) -> dict:
@@ -381,34 +497,46 @@ def cmd_check(args, cli) -> int:
         with no placement rules has nothing to place, on these files too."""
         was = kept.get(stage)
         idle = stage == "place" and bool(was) and was.get("status") == "skip"
-        if not was or was.get("key") != key or not (was.get("status") == "pass" or idle):
+        if key is None or not was or was.get("key") != key or not (was.get("status") == "pass" or idle):
             return False
         rows[stage] = was["row"] if idle else {**was["row"], "status": "unchanged", "seconds": 0.0}
         return True
 
     with timings.stage("hash"):
         via = via_key(cli)
-        design_key = (
-            fingerprint([design, *design_inputs(folder), *state.get("modules", [])], via) if design else ""
-        )
+        modules, reads = state.get("modules", []), state.get("reads", [])
+        read_before = [design, *design_inputs(folder), *modules] if design else []
+        design_key = fingerprint(read_before, via, by_time=reads) if design else ""
         same_design = (
             design is not None
             and state.get("generated") == fingerprint(generated(folder))
             and all([unchanged(s, design_key) for s in ("generate", "place", "route")])
         )
         keys = judgment_keys(cli, folder, via) if same_design or design is None else {}
-    modules = state.get("modules", [])
     refused = None
+    moved: list[str] = []
     if design is None:
         for stage in ("generate", "place", "route"):
             rows[stage] = row(stage, "skip", "no design file: the project is judged as it stands")
     elif not same_design:
-        code, summary, took = run_design(cli, design)
+        # The files are hashed before the step, 1 by 1: a design file saved while its route runs
+        # (30 to 130 s) must not be recorded as the one these stages are of.
+        before, started = digests([*read_before, *reads], reads), time.time_ns()
+        with watching() as seen:
+            code, summary, took = run_design(cli, design)
         for r in design_rows(code, summary, took):
             rows[r["stage"]] = r
-        # The record holds the folder as the design step left it, and the modules it imported this time.
-        modules = own_modules(cli, folder)
-        design_key = fingerprint([design, *design_inputs(folder), *modules], via)
+        # The record holds the modules the step imported and the files it opened this time. A file it
+        # wrote itself (a body it generates) is its own to change.
+        modules, reads = own_modules(cli, folder), outside_reads(cli, folder, seen)
+        after = digests([*before, *modules, *reads], reads)
+        moved = [p for p, sha in before.items() if p not in seen[1] and after[p] != sha]
+        for name in (p for p in after if p not in before and Path(p).is_file()):
+            if os.stat(name).st_mtime_ns >= started:  # first read in this run, and changed since it began
+                moved.append(name)
+        design_key = (
+            None if moved else fingerprint([design, *design_inputs(folder), *modules], via, by_time=reads)
+        )
         if summary.get("file_problems"):
             refused = "not run: the design file did not load"
         keys = judgment_keys(cli, folder, via)
@@ -440,6 +568,7 @@ def cmd_check(args, cli) -> int:
         "version": STATE_VERSION,
         "generated": fingerprint(generated(folder)),
         "modules": modules,
+        "reads": reads,
         "stages": {
             r["stage"]: kept[r["stage"]]
             if r["status"] == "unchanged"
@@ -475,6 +604,7 @@ def cmd_check(args, cli) -> int:
                     "seconds": seconds,
                     "gate": False,
                     "note": note,
+                    "changed_while_running": sorted(moved),
                 },
                 indent=2,
             )
@@ -493,6 +623,11 @@ def cmd_check(args, cli) -> int:
     counts = f"{len(failed)} of {len(ordered)} stages failed"
     counts += f", {same} unchanged" if same else ""
     counts += f", {skipped} skipped" if skipped else ""
+    for path in sorted(moved):
+        print(
+            f"check {name}: {path} changed while the design step ran: generate, place and route are of "
+            "the file before the change, and the next check runs them again."
+        )
     print(f"check {name}: {counts}, in {seconds:.1f} s. {note}")
     return code
 

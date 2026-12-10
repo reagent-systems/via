@@ -67,6 +67,8 @@ class Bench:
         self.design_summary: dict = {}
         self.design_code = 0
         self.writes = "1"  # what the design step writes into the board file
+        self.during = None  # what happens while the design step runs: a person saves a file
+        self.opens: list[Path] = []  # the files the design step reads outside the project's folder
         self.answers = {
             "erc": ("pass", "0 errors, 0 warnings", {}),
             "drc": (
@@ -81,6 +83,10 @@ class Bench:
         def design_step(args):
             self.calls.append("design")
             self.reuse.append(bool(getattr(args, "reuse", False)))
+            for path in self.opens:
+                path.read_text(encoding="utf-8")
+            if self.during:
+                self.during()
             assert args.route and args.json and Path(args.design) == self.design
             files = []
             if self.writes is not None:
@@ -435,6 +441,140 @@ def test_modules_a_design_imports_from_a_folder_above_are_in_its_hash(bench, tmp
     assert bench.calls == ["design"]
 
 
+def save(path: Path, text: str) -> None:
+    """A person's save while a step runs: by another process, as an editor is."""
+    subprocess.run(
+        [sys.executable, "-c", "import sys; open(sys.argv[1], 'w').write(sys.argv[2])", str(path), text],
+        check=True,
+    )
+
+
+def test_a_design_file_saved_while_its_step_runs_is_not_recorded_as_the_one_judged(bench, capsys):
+    """A route takes 30 to 130 s, and a person edits meanwhile. The stages are of the file the step
+    loaded: the record must not pair them with the hash of the file as it is afterwards."""
+    bench.during = lambda: save(bench.design, "# a design, a part moved off the board\n")
+    code, out = bench.check(capsys=capsys)
+    assert code == 0 and bench.calls[0] == "design"
+    assert f"check amp: {bench.design} changed while the design step ran" in out
+    bench.during = None
+    code, rows = bench.rows(capsys)
+    assert bench.calls == ["design"] and rows["generate"]["status"] == "pass"
+    assert rows[""]["changed_while_running"] == []
+    bench.check()
+    assert bench.calls == []
+    # the same for a file of the folder the design reads, and for a file it reads elsewhere
+    (bench.folder / "pins.json").write_text("{}\n", encoding="utf-8")
+    bench.check()
+    bench.during = lambda: save(bench.folder / "pins.json", '{"a": 1}\n')
+    bench.design.write_text("# a design, changed before the run\n", encoding="utf-8")
+    _, rows = bench.rows(capsys)
+    assert rows[""]["changed_while_running"] == [str(bench.folder / "pins.json")]
+    bench.during = None
+    bench.check()
+    assert bench.calls == ["design"]
+
+
+def test_a_file_the_design_step_itself_writes_is_no_change_of_a_person(bench, capsys):
+    """A design that writes a body or a table of its own into its folder at each run, with other bytes
+    each time: the step's own write is no edit, and the next run finds the folder as the step left it."""
+    made = bench.folder / "bodies" / "case.txt"
+    made.parent.mkdir()
+    count = iter(range(100))
+    bench.during = lambda: made.write_text(f"written by the design, run {next(count)}\n", encoding="utf-8")
+    bench.check()
+    _, rows = bench.rows(capsys, "--force")
+    assert rows[""]["changed_while_running"] == []
+    bench.check()
+    assert bench.calls == []
+
+
+def test_a_file_the_design_step_opens_outside_its_folder_is_in_its_hash(bench, tmp_path, capsys):
+    """A table of the project a folder above, a model 2 folders up: the design step reads them, and
+    no walk of the project's folder finds them. A change there generates again. (The library's facts
+    folder is in SIM's hash too: the engine test on `pass-block-ldo` below holds that one.)"""
+    facts = tmp_path / "shared" / "tables" / "regulator.json"
+    facts.parent.mkdir(parents=True)
+    facts.write_text('{"operating": [1.45, 5.5]}\n', encoding="utf-8")
+    bench.opens = [facts]
+    bench.check()
+    state = json.loads((bench.folder / "build" / "check" / "state.json").read_text(encoding="utf-8"))
+    assert state["reads"] == [str(facts)]
+    bench.check()
+    assert bench.calls == []
+    facts.write_text('{"operating": [1.45, 5.0]}\n', encoding="utf-8")
+    bench.check()
+    assert bench.calls == ["design"]
+    facts.unlink()
+    bench.opens = []
+    bench.check()
+    assert bench.calls == ["design"]
+    bench.check()
+    assert bench.calls == []
+
+
+def test_a_module_under_vias_own_checkout_is_in_the_hash_and_vias_tools_are_not(tmp_path, monkeypatch):
+    """An example's shared module (`examples/ring-mouse/v0.5/ring.py`) and a fixture's block lie under
+    Via's checkout. Only tools/ is held by the hash of Via itself."""
+    via = tmp_path / "via"
+    folder = via / "examples" / "ring" / "motion"
+    for path in (
+        via / "examples" / "ring" / "ring_shared_of_the_test.py",
+        via / "tools" / "tool_of_the_test.py",
+    ):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("X = 1\n", encoding="utf-8")
+        monkeypatch.syspath_prepend(str(path.parent))
+        __import__(path.stem)
+        monkeypatch.setitem(sys.modules, path.stem, sys.modules[path.stem])
+    folder.mkdir()
+    found = quickloop.own_modules(types.SimpleNamespace(SRC_DIR=via), folder)
+    assert str(via / "examples" / "ring" / "ring_shared_of_the_test.py") in found
+    assert not [name for name in found if name.endswith("tool_of_the_test.py")]
+
+
+def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_names_changes(
+    bench, tmp_path, capsys
+):
+    """SIM reads more than sim/: the parts file and the library's facts for a deck's parts on their
+    makers' curves, and whatever a deck's text names, wherever it lies."""
+    model = tmp_path / "models" / "scale.lib"
+    facts = tmp_path / "library" / "facts" / "caps.json"
+    for path, text in ((model, ".param scale=1.0\n"), (facts, '{"parts": []}\n')):
+        path.parent.mkdir(parents=True)
+        path.write_text(text, encoding="utf-8")
+    (bench.folder / "sim" / "gain.cir").write_text(f"* gain\n.include {model}\n", encoding="utf-8")
+    (bench.folder / "parts.csv").write_text("Value,Footprint,MPN\n10u,C_0603,CL10A106KP8NNN\n", "utf-8")
+    (bench.folder / "packs").mkdir()
+    (bench.folder / "packs" / "own.json").write_text('{"pack": "own"}\n', encoding="utf-8")
+    (bench.folder / "board-rules.json").write_text('{"pack": "packs/own.json"}\n', encoding="utf-8")
+    bench.check()
+    bench.check()
+    assert bench.calls == []
+    for path, text, ran in (
+        (model, ".param scale=1.2\n", ["sim"]),
+        (facts, '{"parts": [1]}\n', ["sim"]),
+        (bench.folder / "parts.csv", "Value,Footprint,MPN\n10u,C_0603,OTHER-PART\n", ["design", "sim"]),
+        (bench.folder / "packs" / "own.json", '{"pack": "own", "more": 1}\n', ["design", "drc", "sim"]),
+    ):
+        path.write_text(text, encoding="utf-8")
+        bench.check()
+        assert bench.calls == ran, path
+        bench.check()
+        assert bench.calls == [], path
+
+
+@pytest.mark.parametrize(
+    "line", ["V1 in 0 DC 5 trnoise(0.5 1n 0 0)", ".include nowhere.lib", "source $d/meas.sp"]
+)
+def test_a_deck_whose_run_no_hash_can_speak_for_runs_at_every_check(bench, capsys, line):
+    (bench.folder / "sim" / "gain.cir").write_text(f"* gain\n{line}\n", encoding="utf-8")
+    bench.check()
+    for _ in range(2):
+        _, rows = bench.rows(capsys)
+        assert bench.calls == ["sim"] and rows["sim"]["status"] == "pass"
+        assert rows["erc"]["status"] == "unchanged"
+
+
 # ----------------------------------------------------------- exit codes
 
 
@@ -699,3 +839,59 @@ def test_a_board_that_fails_drc_fails_check_with_the_place(tmp_path):
     assert proc.returncode == 1, proc.stdout + proc.stderr
     assert "drc       FAIL" in proc.stdout and " mm: " in proc.stdout
     assert proc.stdout.splitlines()[-1].count("Not a gate") == 1 and "GREEN" not in proc.stdout
+
+
+@needs_engines
+def test_a_facts_file_a_block_reads_from_the_library_above_generates_again(tmp_path):
+    """`pass-block-ldo` takes its regulator from the facts of the library a folder above, by the block
+    module beside it. The regulator's input range is cut to 5 V where the board gives 5.25 V: check
+    generates again and fails as `workcenter design` does, where it said SKIPPED-unchanged."""
+    boards = tmp_path / "boards"
+    shutil.copytree(BOARDS / "pass-block-ldo", boards / "pass-block-ldo")
+    shutil.copytree(BOARDS / "library", boards / "library")
+    shutil.copy(BOARDS / "block_ldo.py", boards)
+    folder = boards / "pass-block-ldo"
+    code, first = run_check(folder)
+    assert code == 0, first
+    code, second = run_check(folder)
+    assert code == 0 and {s for name, s in second.items() if name != "place"} == {"unchanged"}, second
+    state = json.loads((folder / "build" / "check" / "state.json").read_text(encoding="utf-8"))
+    assert str(boards / "block_ldo.py") in state["modules"]
+    assert str(boards / "library" / "facts" / "ti-tlv755p.json") in state["reads"]
+    for name in ("ti-tlv755p.json", "ti-tlv755p-drv.json"):
+        facts = boards / "library" / "facts" / name
+        text = facts.read_text(encoding="utf-8")
+        assert '"operating": [1.45, 5.5]' in text
+        facts.write_text(text.replace('"operating": [1.45, 5.5]', '"operating": [1.45, 5.0]'), "utf-8")
+    proc = subprocess.run(
+        [sys.executable, str(CLI), "check", str(folder)], capture_output=True, text=True, check=False
+    )
+    assert proc.returncode == 1 and "generate  FAIL" in proc.stdout, proc.stdout + proc.stderr
+    assert "no stocked IC holds the spec" in proc.stdout
+    # a change of the block module beside the board generates again too
+    for name in ("ti-tlv755p.json", "ti-tlv755p-drv.json"):
+        shutil.copy(BOARDS / "library" / "facts" / name, boards / "library" / "facts" / name)
+    code, again = run_check(folder)
+    assert code == 0 and again["generate"] == "pass", again
+    with (boards / "block_ldo.py").open("a", encoding="utf-8") as fh:
+        fh.write("# a comment\n")
+    code, last = run_check(folder)
+    assert code == 0 and last["generate"] == "pass" and last["drc"] == "unchanged", last
+
+
+@needs_engines
+def test_a_changed_row_of_the_parts_file_runs_sim_again(tmp_path):
+    """`fail-sim-bias` fails SIM on the maker's curve of the capacitor its parts file names. With the
+    row gone the deck passes on the written value; with the row back, SIM runs again and fails."""
+    folder = tmp_path / "fail-sim-bias"
+    shutil.copytree(BOARDS / "fail-sim-bias", folder)
+    (folder / "design.py").unlink()
+    listed = (folder / "parts.csv").read_text(encoding="utf-8")
+    rows = [row for row in listed.splitlines() if "CL10A106KP8NNN" not in row]
+    assert len(rows) == len(listed.splitlines()) - 1
+    (folder / "parts.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    code, first = run_check(folder)
+    assert first["sim"] == "pass", first
+    (folder / "parts.csv").write_text(listed, encoding="utf-8")
+    code, second = run_check(folder)
+    assert code == 1 and second["sim"] == "fail", second

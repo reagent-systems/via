@@ -17,11 +17,14 @@ never from a file (ee-agent-kit/docs/CONFIGURATION.md).
 
 A line fails when a source answered and none has the quantity. It is not judged, never a pass, when
 every source failed, when the record is older than the age asked (7 days by default), or when a file
-the run read has changed. A part a source calls obsolete, at its end of life or not for new designs
-fails its line. A parts row may name alternates in its `Alternates` column. One counts
-only when it is approved: the project's ratings facts name it, its kind, pins and value are the
-primary's, and the ratings judgement with it in the primary's place holds everything it holds with the
-primary. An alternate with no facts is not judged, and never approved.
+the run read has changed. A part that the only source with the quantity calls obsolete, at its end of
+life or not for new designs fails its line; where another source has the quantity the line passes
+with a warning that names the source and its word, which `--strict` fails on. A parts row may name
+alternates in its `Alternates` column. One counts only when it is approved: the project's ratings
+facts name it, its kind, pins and value are the primary's, its tolerance is no wider and its
+dielectric the same, and the ratings judgement with it in the primary's place holds everything it
+holds with the primary. An alternate with no facts is not judged, and never approved. No approval
+reads a body: a line that passes by an alternate warns that its land pattern is a person's check.
 
 Standard library only, as the CLI is (AGENTS.md invariant 3); it runs no engine: `tools/workcenter` does.
 """
@@ -31,6 +34,7 @@ from __future__ import annotations
 import collections
 import datetime
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -57,6 +61,9 @@ ENDS_SOURCE = ("no key", "rate limit", "refused")
 LEAVING = ("nrnd", "last buy", "obsolete")
 
 
+UNSENT = "the request was not sent: a header or the address holds a character HTTP refuses"
+
+
 class Trouble(Exception):
     """What went wrong with 1 question to a source: 1 of FAILED, and the words to print beside it."""
 
@@ -74,8 +81,10 @@ def now() -> datetime.datetime:
 def send(method: str, url: str, headers: dict, body: bytes | None, agent: str) -> tuple[int, dict, bytes]:
     """1 HTTPS request: (status, headers with lower-case names, body). An HTTP error status is an
     answer and comes back as one; no answer at all is Trouble."""
-    request = urllib.request.Request(url, data=body, headers={"User-Agent": agent, **headers}, method=method)
     try:
+        request = urllib.request.Request(
+            url, data=body, headers={"User-Agent": agent, **headers}, method=method
+        )
         with urllib.request.urlopen(request, timeout=TIMEOUT) as resp:
             return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
     except urllib.error.HTTPError as exc:
@@ -88,6 +97,10 @@ def send(method: str, url: str, headers: dict, body: bytes | None, agent: str) -
         raise Trouble("network error", " ".join(str(exc.reason).split())) from None
     except OSError as exc:
         raise Trouble("network error", " ".join(str(exc).split())) from None
+    except (ValueError, http.client.HTTPException):
+        # http.client refuses a header with a line break in it, and its message holds the header's
+        # value: a key. The words here are fixed, and the exception's are never printed.
+        raise Trouble("network error", UNSENT) from None
 
 
 def refused(status: int, headers: dict) -> None:
@@ -185,15 +198,40 @@ class Source:
     def missing(self, env: dict) -> list[str]:
         return [n for n in self.needs if not env.get(n)]
 
+    def unusable(self, env: dict) -> list[str]:
+        """The variables whose value is no key as it stands: one pasted with its line break, a space
+        at an end, a control character. Such a value is named by its variable and sent nowhere."""
+        return [
+            n
+            for n in self.needs
+            if env.get(n) and (env[n] != env[n].strip() or any(ord(c) < 32 or ord(c) == 127 for c in env[n]))
+        ]
+
+    def hidden(self, why: str, env: dict) -> str:
+        """`why` with each key of this source replaced by its variable's name: whatever a source or a
+        library puts into its words, no reason that is printed or kept holds a key. A value under 8
+        characters is no key any source gives out, and may be a word of the reason itself."""
+        for name in sorted(self.needs, key=lambda n: -len(env.get(n) or "")):
+            if len(env.get(name) or "") >= 8:
+                why = why.replace(env[name], f"<{name}>")
+        return why
+
     def ask(self, mpn: str, env: dict, send_fn, agent: str) -> dict:
         """The answer for 1 part number. Never raises: what went wrong is the answer's state."""
         absent = self.missing(env)
         if absent:
             return answer("no key", f"{', '.join(absent)} is not set")
+        broken = self.unusable(env)
+        if broken:
+            return answer("no key", f"{', '.join(broken)} holds a line break, a space or a control character")
         try:
             return self.read(mpn, env, lambda m, u, h, b=None: send_fn(m, u, h, b, agent))
         except Trouble as exc:
-            return answer(exc.state, exc.why)
+            return answer(exc.state, self.hidden(exc.why, env))
+        except Exception as exc:
+            # An answer of a shape no schema writes (a text where an object stands). The exception's
+            # own words may hold a piece of the answer, so only its kind is named.
+            return answer("bad answer", f"the answer is not as its schema writes it ({type(exc).__name__})")
 
     def read(self, mpn: str, env: dict, call) -> dict:
         raise NotImplementedError
@@ -313,6 +351,9 @@ class DigiKey(Source):
         return {**answer("ok", "", offers, body, request), "via": via}
 
 
+IN_STOCK_RE = re.compile(r"\s*(\d[\d,]*)\s+in\s+stock\b", re.I)
+
+
 class Mouser(Source):
     """Mouser Search API: a search by part number with the key in the query."""
 
@@ -351,9 +392,13 @@ class Mouser(Source):
         for part in results.get("Parts") or []:
             if not isinstance(part, dict) or not same(part.get("ManufacturerPartNumber"), mpn):
                 continue
+            # `Availability` is a text for a person: "1,234 In Stock", and "2500 On Order" for pieces
+            # nobody can buy yet. Only the first form is a count of the shelf.
             held = whole(part.get("AvailabilityInStock"))
             if held is None:
-                held = whole(part.get("Availability")) or 0
+                text = part.get("Availability")
+                shelf = IN_STOCK_RE.match(text) if isinstance(text, str) else None
+                held = whole(shelf.group(1)) if shelf else 0
             breaks = [
                 [whole(b.get("Quantity")), price(b.get("Price"))]
                 for b in part.get("PriceBreaks") or []
@@ -701,8 +746,10 @@ def _pinout(data: dict) -> dict:
 def approve(ratings, net, mpns: dict, facts: list, asked, pack, refs: list[str], alternate: str) -> tuple:
     """Whether an alternate is a drop-in for the primary on the parts `refs`: ("yes" | "no" | "not
     judged", why). `asked` is the project's ratings.json as ratings reads it, or None when the project
-    has none; `pack` its rule pack. Nothing here reads a package drawing: the alternate stands on the
-    primary's parts row, which names 1 footprint for both, and its pins are held to the primary's."""
+    has none; `pack` its rule pack. Nothing here reads a package drawing, and the facts state no body:
+    the alternate stands on the primary's parts row, which names 1 footprint for both. Its pins are
+    held to the primary's, its tolerance to be no wider and its dielectric to be the same; the land
+    pattern is a person's check, and a line that passes by an alternate says so (judge_line)."""
     if asked is None:
         return "not judged", "the project has no ratings.json, so nothing holds it to the primary's ratings"
     ref = refs[0]
@@ -735,6 +782,22 @@ def approve(ratings, net, mpns: dict, facts: list, asked, pack, refs: list[str],
         if mine.data.get(key) != its.data.get(key):
             ours, theirs = mine.data.get(key, "not stated"), its.data.get(key, "not stated")
             return "no", f"its {key} is {theirs}, the primary's {ours}"
+    held = ["kind", "pins", "value"]
+    if "tolerance" in mine.data:
+        ours, theirs = mine.data["tolerance"], its.data.get("tolerance")
+        if theirs is None:
+            return (
+                "not judged",
+                f"the facts of {alternate} state no tolerance, so nothing holds it to the primary's {ours:g}",
+            )
+        if theirs > ours:
+            return "no", f"its tolerance is {theirs:g}, wider than the primary's {ours:g}"
+        held.append("tolerance")
+    if "dielectric" in mine.data or "dielectric" in its.data:
+        ours, theirs = mine.data.get("dielectric", "not stated"), its.data.get("dielectric", "not stated")
+        if ours != theirs:
+            return "no", f"its dielectric is {theirs}, the primary's {ours}"
+        held.append("dielectric")
     try:
         base = ratings.judge(net, mpns, facts, asked, pack)
         swapped = ratings.judge(net, {**mpns, **dict.fromkeys(refs, alternate)}, facts, asked, pack)
@@ -750,7 +813,9 @@ def approve(ratings, net, mpns: dict, facts: list, asked, pack, refs: list[str],
         open_[key] -= 1
     return (
         "yes",
-        f"its kind, pins and value are the primary's, and ratings holds with it what it holds with {primary}",
+        f"its {', '.join(held[:-1])} and {held[-1]} are the primary's"
+        f"{' or tighter' if 'tolerance' in held else ''}, and ratings holds with it what it holds with "
+        f"{primary}; its body was not read: check the land pattern",
     )
 
 
@@ -764,19 +829,27 @@ def sha256(path: Path) -> str:
 def input_files(ratings, cli, project_dir: Path, parts: list[Path], alternates: bool) -> dict[str, Path]:
     """The files a snapshot is of, each by its path from the project's folder: the schematics and the
     parts files, and for a snapshot that names an alternate what its approval read: ratings.json, the
-    pack it names and every facts file."""
+    pack it names (`pack:<name>` for one of Via's) and every facts file."""
     files = sorted(project_dir.glob("*.kicad_sch")) + list(parts)
+    shipped: dict[str, Path] = {}
     stated = project_dir / "ratings.json"
     if alternates and stated.is_file():
         files.append(stated)
         try:
             name = json.loads(stated.read_text(encoding="utf-8")).get("pack")
-            files.append(ratings.find_pack(name, project_dir, cli.SRC_DIR / "rules" / "ratings"))
+            packs = cli.SRC_DIR / "rules" / "ratings"
+            found = ratings.find_pack(name, project_dir, packs)
+            # A pack of Via lies in the install, at another path from each checkout of the project: it
+            # goes by its name, and its bytes are held all the same.
+            if found.parent == packs:
+                shipped[f"pack:{found.stem}"] = found
+            else:
+                files.append(found)
         except (OSError, ValueError, AttributeError, TypeError):
             pass
         library = ratings.find_facts(project_dir)
         files += sorted(library.glob("*.json")) if library else []
-    return {os.path.relpath(f, project_dir): f for f in files}
+    return {**{os.path.relpath(f, project_dir): f for f in files}, **shipped}
 
 
 def changed(inputs: dict, files: dict[str, Path]) -> str:
@@ -939,7 +1012,8 @@ class Judgement:
     why: str = ""  # why the whole snapshot judges nothing, when it does not
     read: str = ""
     boards: int = 0
-    expired: bool = False  # nothing is judged for the record's age alone
+    expired: bool = False  # a record that said STOCK HELD judges nothing for its age alone
+    was_short: list[str] = field(default_factory=list)  # the short lines of a record that is too old
 
     def count(self, state: str) -> int:
         return sum(line.state == state for line in self.lines)
@@ -1032,6 +1106,18 @@ def judge_line(line: dict, order: list[str], assembler: Assembler | None) -> Jud
         if least > need:
             warnings.append(f"{label}: {name} sells {least} at the least, and {need} are needed")
             kept_warnings.append(f"{label}: the least order at {name} is above the {need} needed")
+        # A source that calls a part obsolete says so of the part, whatever its own shelf holds and
+        # whoever else has pieces: the line passes on the other's stock, and the word is not lost.
+        for other, source, word in _leaving(counted, order):
+            warnings.append(f"{label}: {other['mpn']} is {word} at {source}")
+            kept_warnings.append(f"{label}: {other['mpn']} is on its way out at {source}")
+        if part is not primary:
+            body = (
+                f"{label}: {part['mpn']} stands in for {primary['mpn']}, and Via read no package "
+                "drawing: check its land pattern"
+            )
+            warnings.append(body)
+            kept_warnings.append(body)
         if len(counted) == 1:
             single = f"{label}: no approved alternate is named for {primary['mpn']}"
             warnings.append(single)
@@ -1067,6 +1153,20 @@ def judge_line(line: dict, order: list[str], assembler: Assembler | None) -> Jud
 def _life(got: dict, need: int) -> str:
     """The lifecycle a source names for the offer that has the quantity."""
     return next((o.get("lifecycle") or "" for o in got.get("offers", []) if o.get("stock", 0) >= need), "")
+
+
+def _leaving(counted: list[dict], order: list[str]) -> list[tuple[dict, str, str]]:
+    """Each part of a line that a source calls on its way out: (part, source, the source's word). LCSC
+    and Nexar name no lifecycle, so their answer never speaks against another's."""
+    out = []
+    for part in counted:
+        for name in order:
+            got = part["answers"].get(name, {})
+            words = [o.get("lifecycle") for o in got.get("offers", [])] if got.get("state") == "ok" else []
+            word = next((w for w in words if w in LEAVING), "")
+            if word:
+                out.append((part, name, word))
+    return out
 
 
 def _at_assembler(counted: list[dict], need: int, assembler: Assembler) -> tuple[str, str]:
@@ -1177,15 +1277,22 @@ def judge(cli, project_dir: Path, days: float = MAX_AGE_DAYS) -> Judgement:
     parts = [project_dir / p for p in data["inputs"]["parts"]]
     named = any(p["role"] == "alternate" for line in data["lines"] for p in line["parts"])
     stale = changed(data["inputs"]["files"], input_files(cli.ratings(), cli, project_dir, parts, named))
+    recorded = [Judged(line["verdict"], line["said"], [], line["said"]) for line in data["lines"]]
     if stale:
         made.why = stale
     elif age < 0:
         made.why = f"the record was read at {data['read']}, after now"
     elif age > days:
+        # Age softens only a record that was held: one that recorded a short or an unjudged line was
+        # never a pass, and no count of days makes it one.
         made.why = f"the record is {age:.1f} days old, and {days:g} at the most are asked"
-        made.expired = True
+        was = Judgement(recorded)
+        made.expired = was.held
+        if not was.held:
+            made.was_short = [line.kept for line in recorded if line.state == "fail"]
+            made.why += f"; it did not say STOCK HELD: {_open(was.verdict)}"
     else:
-        made.lines = [Judged(line["verdict"], line["said"], [], line["said"]) for line in data["lines"]]
+        made.lines = recorded
         if made.lines:
             made.lines[0].warnings = made.lines[0].kept_warnings = list(data.get("warnings", []))
     return made
@@ -1202,7 +1309,8 @@ class Held:
     held: bool
     why: str
     short: list[str] = field(default_factory=list)  # the lines no source has in the quantity
-    expired: bool = False  # the record is only too old: a live run is due, and nothing is known wrong
+    # The record said STOCK HELD and is only too old: a live run is due, and nothing is known wrong.
+    expired: bool = False
 
     def line(self, project: str) -> str:
         """The line `gates` prints above the ratings' line, for a project that has a record."""
@@ -1224,17 +1332,20 @@ def state(cli, project) -> Held:
     said = made.verdict
     if made.held:
         return Held(True, True, f"{SNAPSHOT} of {made.read} says STOCK HELD")
+    short = [line.kept for line in made.lines if line.state == "fail"] or made.was_short
+    return Held(True, False, _open(said), short, made.expired)
+
+
+def _open(verdict: str) -> str:
+    """What a verdict that is not STOCK HELD leaves open, in a line's own words."""
     for pattern, why in (
         (r"STOCK HELD, (\d+) NOT JUDGED", r"\1 not judged"),
         (r"STOCK NOT HELD \((.+)\)", r"\1"),
         (r"NOTHING JUDGED \((.+)\)", r"nothing judged (\1)"),
     ):
-        if re.fullmatch(pattern, said, re.S):
-            why = re.sub(pattern, why, said, flags=re.S)
-            return Held(
-                True, False, why, [line.kept for line in made.lines if line.state == "fail"], made.expired
-            )
-    return Held(True, False, said, [], made.expired)
+        if re.fullmatch(pattern, verdict, re.S):
+            return re.sub(pattern, why, verdict, flags=re.S)
+    return verdict
 
 
 def keyed(env: dict, text: str | None = None) -> list[str]:
@@ -1377,7 +1488,9 @@ def heard(snapshot: dict) -> list[str]:
     return list(dict.fromkeys(out))
 
 
-def gate_stock(args, cli, project, out: Path):
+def gate_stock(args, cli, project, out: Path, for_files: list | None = None):
+    """The run's Result for the terminal. `for_files` takes the same Result with the texts a file may
+    hold, for a caller that writes one (the timing log)."""
     folder = out / "stock"
     try:
         days = max_age(args.max_age if args.max_age is not None else os.environ.get(AGE_ENV))
@@ -1401,6 +1514,8 @@ def gate_stock(args, cli, project, out: Path):
     page.write_text(markdown(made, project.name, days), encoding="utf-8")
     kept = result_of(cli, made, args.strict, page, kept=True)
     (folder / "report.json").write_text(json.dumps(vars(kept), indent=2), encoding="utf-8")
+    if for_files is not None:
+        for_files.append(kept)
     shown = result_of(cli, made, args.strict, page)
     shown.details["heard"] = said
     return shown
@@ -1409,8 +1524,13 @@ def gate_stock(args, cli, project, out: Path):
 def cmd_stock(args, cli) -> int:
     project = cli.find_project(args.project)
     out = cli.out_dir_for(project, args.out)
-    result = cli.timed(gate_stock)(args, cli, project, out)
-    code = cli.emit([result], args, None)
+    for_files: list = []
+    result = cli.timed(gate_stock)(args, cli, project, out, for_files)
+    # The timing log is a file (build/timings.jsonl, or the one WORKCENTER_TIMINGS names): its line
+    # takes the texts a file may hold, and never the terminal's, which name a vendor's counts.
+    kept = for_files[0] if for_files else result
+    cli.note_results([kept], kept.details.get("verdict"))
+    code = cli.emit([result], args, None, note=False)
     if not args.json and "verdict" in result.details:
         for line in result.details.get("heard", []):
             print(line)

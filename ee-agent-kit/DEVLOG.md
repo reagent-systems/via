@@ -39,6 +39,47 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-10 — 3 reviewers attacked the speed pieces, and all 18 of their findings were real
+
+3 reviewers who had not written the speed pieces tried to break them.
+They gave 18 findings. I reproduced each one with a run before I changed
+anything, and each was real. I wrote the tests first: 38 tests failed on
+the code as it was, 35 of them new.
+
+10 findings were about records that let a command skip work. `check`
+took its hash after the design step, so a file saved during a route was
+recorded as judged. Its hashes missed files outside the project's folder:
+the library's facts, a shared module, the parts file, a model a deck
+names. `check` now takes the hash before the step, and Python itself says
+which files the step opened. `verify` took an old ngspice run when a deck
+found its script through `sourcepath`: it passed at 2.5 V where a fresh
+run failed at 3.0 V. A deck whose files cannot all be named now has no
+kept run. `mutate --keep-build` called a changed header caught, and a
+clean copy lets it survive. A header now takes a clean copy alone.
+`pictures` reads a body's path where KiCad reads it, and a scene with no
+`reads` in its entry is drawn at every run again.
+
+7 findings were about `stock`. The worst 2: every failing run wrote a
+vendor's stock counts into the timing log, and a key pasted with its line
+break was printed and logged. The log now takes the texts a file may
+hold, and a key is named by its variable only. A record with a short line
+no longer turns `gates --strict` GREEN when it is 8 days old.
+
+The last finding was the route guard's. It refused a track by the
+design's default edge clearance where the board's own rule said 0. I ran
+KiCad's DRC and FreeRouting 1.9.0 on 8 boards. The DRC fails a track end
+by the board's rule and half the track's width, so the guard takes that.
+
+What I did not fix: `render --strict` still looks for a body by the
+environment alone. An alternate's body is not compared, since the facts
+state none; the line warns instead. A file new in a folder a design
+lists is not seen by `check`. No call with a supplier's key was made.
+
+Evidence: branch `wip/speed-merge1`; `tests/test_stock.py` (48 tests),
+`tests/test_check.py` (47), `tests/test_simreuse.py` (10),
+`tests/test_pictures.py` (7), `tests/test_mutate.py` (14),
+`tests/test_routeguard.py` (56); MISTAKES.md M336.
+
 ## 2026-12-10 — The 4 speed pieces ran on the real engines for the first time
 
 The 4 pieces of the speed effort were built on machines with no KiCad

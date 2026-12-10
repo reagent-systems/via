@@ -203,6 +203,16 @@ def track_near_the_edge() -> kicadgen.Design:
     return d
 
 
+def track_near_the_edge_of_a_board_with_no_edge_rule() -> kicadgen.Design:
+    d = board()
+    # The board's own rule says 0: KiCad's DRC passes copper up to the outline (run of 2026-12-10: 0.2
+    # and 0.125 mm inside pass, 0.05 fails with the track's copper over the edge), and the router
+    # read the board and routed it in 3.1 s.
+    d.rules = {"min_copper_edge_clearance": 0.0}
+    d.track("A", [d.pad_at("R1", "2"), (115.0, 100.2)])
+    return d
+
+
 READ = {
     f.__name__: f
     for f in (
@@ -214,6 +224,7 @@ READ = {
         via_on_a_net_of_1_pad,
         track_on_a_net_of_1_pad,
         track_near_the_edge,
+        track_near_the_edge_of_a_board_with_no_edge_rule,
     )
 }
 
@@ -259,6 +270,25 @@ def test_a_track_end_nearer_the_edge_than_the_drc_allows_is_refused_with_the_dis
     assert "(115, 100.2) on F.Cu" in problem
     # 0.3 mm edge clearance to the copper of a 0.25 mm track: its centre stays 0.425 mm inside.
     assert "0.425 mm" in problem
+
+
+@needs_libs
+def test_the_edge_refusal_takes_its_distance_from_the_boards_own_rule():
+    """`d.rules` lays the board's rules over Via's defaults, and KiCad's DRC judges by those. With an
+    edge rule of 0.1 mm a 0.25 mm track's centre stays 0.225 mm inside; with 0, its copper stays on
+    the board (0.125 mm), and an end on the outline, where the router waits, is refused all the same."""
+    cases = ((0.1, 0.3, ""), (0.1, 0.2, "0.225 mm"), (0.0, 0.125, ""), (0.0, 0.05, "0.125 mm"))
+    for rule, inside, refused in cases:
+        d = board()
+        d.rules = {"min_copper_edge_clearance": rule}
+        d.track("A", [d.pad_at("R1", "2"), (115.0, 100.0 + inside)])
+        problems = d.route_problems()
+        assert len(problems) == bool(refused), (rule, inside, problems)
+        assert refused in "".join(problems)
+    d = track_to_the_edge()
+    d.rules = {"min_copper_edge_clearance": 0.0}
+    (problem,) = d.route_problems()
+    assert "(115, 100) on F.Cu" in problem and "0.125 mm" in problem
 
 
 @needs_libs

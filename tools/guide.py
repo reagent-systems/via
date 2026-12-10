@@ -1048,7 +1048,8 @@ def next_step(cli, target: str, run_check=True) -> Step:
             read,
             "the last line is RATINGS HELD",
         )
-    # A record that is only too old is the gates' warning and no step: the board was held once.
+    # A record that said STOCK HELD and is only too old is the gates' warning and no step: the board
+    # was held once. One that was not held is this step at any age (stock.judge).
     if stocked.asked and not stocked.held and not stocked.expired:
         return Step(
             "Read the parts' stock again: the record does not hold every line.",

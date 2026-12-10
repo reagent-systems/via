@@ -88,26 +88,32 @@ change.
    or the only source that has it calls the part obsolete or not for new
    designs. `not judged`: every source failed; the line names each failure.
    A line that passes names its source, and with `--assembler` whether LCSC
-   has it or JLCPCB buys it in. A `suggested:` line names a replacement
+   has it or JLCPCB buys it in. A warning names a part that 1 source calls
+   obsolete while another has it: read it before you keep the part. Mouser's
+   `2500 On Order` is no stock. A `suggested:` line names a replacement
    Mouser offers: it is a candidate, and counts only once approved (step 6).
 5. Take a part the assembler has first. For a short line, choose another
    part and change the design file and the parts row. Or name a second
    source in the row's `Alternates` column and run `stock` again.
 6. An alternate counts only when it is approved. Write its facts from its
    datasheet (the `ratings` skill). Both facts entries must state the value
-   (`ohms`, `farads`, `henries`, `hertz`) and agree in kind and pins. Then
-   `ratings` must hold with the alternate what it holds with the primary.
+   (`ohms`, `farads`, `henries`, `hertz`) and agree in kind and pins. The
+   alternate's `tolerance` must be no wider and its `dielectric` the same.
+   Then `ratings` must hold with the alternate what it holds with the primary.
    An alternate with no facts is `not judged` and is never asked for.
    The alternate stands on the primary's row, so the row names 1 footprint
    for both. Via reads no package drawing: check the land pattern yourself.
+   A line that passes by an alternate warns of it, and `--strict` fails on
+   the warning until the checked alternate is the row's own part.
 7. Keep `stock.json` with the project. `workcenter stock <project> --judge`
    and `workcenter gates` read it and ask no source: they say the verdicts
    of the last live run. A record older than 7 days judges nothing; before
    an order run `stock` again and use `--max-age 1`.
 8. `workcenter gates` prints `STOCK held` or `STOCK not held: <why>` for a
    project with a `stock.json`. A stock that is not held is 1 warning, and
-   `RED (stock not held)` with `--strict`. A record that is only too old is
-   a warning and never RED.
+   `RED (stock not held)` with `--strict`. A record that said `STOCK HELD`
+   and is only too old is a warning and never RED; one that recorded a
+   short or an unjudged line stays RED with `--strict` at any age.
 9. Never copy a count or a price from the run's output into a file of the
    project or a document: the terms that forbid storing them bind you too
    (`ee-agent-kit/docs/CONFIGURATION.md`, "What is kept of a source's

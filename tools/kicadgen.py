@@ -2393,7 +2393,7 @@ class Design:
           and board() then has no net to write it on;
         - 2 vias of 1 net at 1 point (`Multiple vias skipped`);
         - a track end on or past the board edge (`wire corner outside board`); refused from where
-          KiCad's DRC fails it, the edge clearance to its copper;
+          KiCad's DRC fails it, the board's edge rule (board_rules) to its copper;
         - a track that ends on a corner of a closed loop of hand track of its width, with no pad and
           no via of the net there (`The normalization of net ... failed`). A track that ends on the
           middle of a side of the loop is read."""
@@ -2438,11 +2438,14 @@ class Design:
                     f"net {net}: {n} vias at {pt((k[0] / U, k[1] / U))}; the router skips them with a "
                     f"warning, and {waits}. Fix: keep 1 via there."
                 )
-        # 3. A track end the DRC fails at the board edge; on or past the edge the router waits.
+        # 3. A track end the DRC fails at the board edge; on or past the edge the router waits. The
+        # distance is the board's own rule, as the project file carries it (`rules` may lay another
+        # over `edge_clearance`): KiCad's DRC judges by that one.
+        edge_rule = float(self.board_rules()["min_copper_edge_clearance"])
         for net, a, b, w, layer in self.segments:
             if not pads.get(net):
                 continue
-            need = self.edge_clearance + w / 2
+            need = edge_rule + w / 2
             out = next((p for p in (a, b) if not self.inside_outline(*p, need - 1e-6)), None)
             if out is not None:
                 problems.append(

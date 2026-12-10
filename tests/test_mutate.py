@@ -319,9 +319,29 @@ def test_a_kept_build_judges_each_mutation_as_a_clean_copy_does_and_builds_less(
 
 
 def test_a_mutation_that_passes_on_a_kept_build_is_judged_on_a_clean_copy(tmp_path):
-    """The Makefile does not say that test_clamp.o reads clamp.h: on the kept build a changed header
-    builds nothing of the test again, and the old test object passes. Only a clean copy calls a
-    mutation survived, and this one it catches."""
+    """The Makefile does not say that clamp.o reads clamp.c: on the kept build a changed clamp.c
+    builds nothing again, and the old object passes. Only a clean copy calls a mutation survived, and
+    this one it catches."""
+    fw = split_firmware(tmp_path)
+    text = (fw / "Makefile").read_text(encoding="utf-8")
+    assert "build/clamp.o: clamp.c clamp.h" in text
+    (fw / "Makefile").write_text(
+        text.replace("build/clamp.o: clamp.c clamp.h", "build/clamp.o: clamp.h"), "utf-8"
+    )
+    listed = tmp_path / "mutations.json"
+    listed.write_text(json.dumps({"mutations": MUTATIONS[:1]}), encoding="utf-8")
+    code, data, built = compiles(tmp_path, fw, listed, "--keep-build")
+    assert code == 0, data
+    (caught,) = data["mutations"]
+    assert (caught["state"], caught["judged"]) == ("caught", "clean copy")
+    assert caught["line"] == "FAILED below: -1, not 0"
+    # Each file: the unmutated copy and the clean copy. The control and the kept build built nothing.
+    assert built == ["clamp.c"] * 2 + ["test_clamp.c"] * 2
+
+
+def test_a_header_whose_reader_the_makefile_does_not_name_is_judged_on_a_clean_copy(tmp_path):
+    """The Makefile does not say that test_clamp.o reads clamp.h. clamp.c and test_clamp.c include
+    the header, so its mutation takes no kept build at all: the clean copy catches it."""
     fw = split_firmware(tmp_path, header="")
     (fw / "clamp.h").write_text("#define TOP 10\nint clamp(int v, int lo, int hi);\n", encoding="utf-8")
     test = (fw / "test_clamp.c").read_text(encoding="utf-8")
@@ -334,9 +354,75 @@ def test_a_mutation_that_passes_on_a_kept_build_is_judged_on_a_clean_copy(tmp_pa
     (caught,) = data["mutations"]
     assert (caught["state"], caught["judged"]) == ("caught", "clean copy")
     assert caught["line"] == "FAILED above: 9, not 10"
-    # clamp.c: the unmutated copy, the control, the kept build, the clean copy. test_clamp.c: the
-    # unmutated copy and the clean copy; the kept build left its object as it was.
-    assert built == ["clamp.c"] * 4 + ["test_clamp.c"] * 2
+    # clamp.c: the unmutated copy, the control, the clean copy. test_clamp.c: the unmutated copy and
+    # the clean copy.
+    assert built == ["clamp.c"] * 3 + ["test_clamp.c"] * 2
+
+
+SLOTS_MAKEFILE = """.RECIPEPREFIX = >
+test: build/test
+> ./build/test
+build/test: build/lib.o build/test.o
+> cc -o $@ build/lib.o build/test.o
+build/lib.o: lib.c config.h
+> mkdir -p build
+> cc -Wall -Werror -c -o $@ lib.c
+build/test.o: test.c
+> mkdir -p build
+> cc -Wall -Werror -c -o $@ test.c
+"""
+SLOTS_TEST = """#include <stdio.h>
+#include "config.h"
+int slots(void);
+int main(void)
+{
+    if (slots() != SLOTS) {
+        printf("FAIL slots %d, header says %d\\n", slots(), SLOTS);
+        return 1;
+    }
+    return 0;
+}
+"""
+
+
+def test_a_header_another_file_includes_is_judged_on_a_clean_copy_alone(tmp_path):
+    """config.h is read by lib.c and by test.c, and the Makefile names it for lib.o alone. On the
+    kept build a changed header builds lib.o again and leaves the old test.o: the 2 disagree, the
+    test fails, and the mutation looks caught. From a clean copy both read the new header and the
+    mutation survives. The control cannot see it: a touched header builds lib.o to the same code. So a
+    file that another file includes is never judged on the kept build."""
+    fw = tmp_path / "fw"
+    fw.mkdir()
+    (fw / "config.h").write_text("#define SLOTS 4\n", encoding="utf-8")
+    (fw / "lib.c").write_text('#include "config.h"\nint slots(void) { return SLOTS; }\n', encoding="utf-8")
+    (fw / "test.c").write_text(SLOTS_TEST, encoding="utf-8")
+    (fw / "Makefile").write_text(SLOTS_MAKEFILE, encoding="utf-8")
+    listed = tmp_path / "mutations.py"
+    mutations = [
+        ("five slots", "config.h", "SLOTS 4", "SLOTS 5"),
+        ("six slots in the library", "lib.c", "return SLOTS;", "return SLOTS + 2;"),
+    ]
+    listed.write_text(f'TEST = "make -s test"\nMUTATIONS = {mutations!r}\n', encoding="utf-8")
+    code, clean, text = mutate(fw, listed, "--jobs", "1")
+    assert code == 1, text
+    assert [(m["state"], m["judged"]) for m in clean["mutations"]] == [
+        ("survived", "clean copy"),
+        ("caught", "clean copy"),
+    ]
+    code, kept, text = mutate(fw, listed, "--jobs", "1", "--keep-build")
+    assert code == 1 and kept["build"] == "kept", text
+    assert judged(kept) == judged(clean)
+    # lib.c is included by no file: its mutation keeps the fast path
+    assert [(m["state"], m["judged"]) for m in kept["mutations"]] == [
+        ("survived", "clean copy"),
+        ("caught", "kept build"),
+    ]
+    code, _, text = mutate(fw, listed, "--jobs", "1", "--keep-build", json_out=False)
+    assert code == 1, text
+    assert "SURVIVED five slots:   [clean copy]" in text
+    assert "caught   six slots in the library: FAIL slots 6, header says 4  [kept build]" in text
+    assert "a file another file includes runs from a clean copy alone" in text
+    assert "2 mutations, 1 caught, 1 survived" in text
 
 
 def test_a_kept_build_that_fails_with_no_mutation_is_not_used(tmp_path):

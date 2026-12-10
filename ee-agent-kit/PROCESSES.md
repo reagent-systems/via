@@ -585,6 +585,26 @@ When: touching `tools/workcenter` or `tools/kicadgen.py`'s command line.
     command or the system's own installer line does the job
     (`hostos.installer_command`), and a test reads every printed line for
     them (M319).
+13. A command that keeps a record to skip work later (a hash of what a
+    stage read, a kept run, a kept picture) holds 4 things. The hash is
+    taken before the work starts, and a file of it that changed while the
+    work ran leaves no record. What the work reads comes from what read
+    it where that can be asked (Python's own account of each open, an
+    engine's list), never from a list of globs written from 1 fixture.
+    Where a file can be reached in a way the record cannot follow (a
+    folder an engine searches, a variable, a script with no stated
+    reads), the work has no record and runs every time, and the run says
+    so. And 1 test changes each kind of file the stage reads, 1 at a
+    time, and holds that the work runs again; where an engine exists, 1
+    test runs it on the case (M336).
+14. Before a command's words reach a file, list every file they reach:
+    its own reports, and the timing log, which `emit` writes for every
+    command. A command whose printed words no file may hold (a vendor's
+    numbers, a key) notes its own line from the texts a file may hold,
+    and a test runs it through `main` and reads every file under the
+    project for the words. An exception's own words are never printed
+    or kept where they may quote a secret: a key is named by its
+    variable (M336).
 
 Done when: `make verify` is green, the configuration table names the
 flag, and every document that writes the command writes one the parser

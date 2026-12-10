@@ -132,7 +132,8 @@ def version(root: Path) -> Path:
         )
     write(v / "assembly.py", SCENE)
     write(v / "notes.txt", "the first notes\n")
-    scenes = [{"script": "assembly.py", "copy": {"build/assembly/assembly.txt": "assembly.txt"}}]
+    # `reads` is named, and empty: the scene reads no file outside the version folder
+    scenes = [{"script": "assembly.py", "copy": {"build/assembly/assembly.txt": "assembly.txt"}, "reads": []}]
     write(v / "pictures.json", json.dumps({"boards": boards, "scenes": scenes}, indent=2))
     return v
 
@@ -356,3 +357,98 @@ def test_the_framing_check_keeps_nothing_and_records_nothing(tmp_path, engines):
         assert code == 0, text
         assert drawn(engines) == {"base", "display", "scene"}
     assert not (v / "docs").exists() and not (v / "build" / "pictures" / "record.json").exists()
+
+
+def edit_manifest(v: Path, change) -> None:
+    manifest = json.loads((v / "pictures.json").read_text(encoding="utf-8"))
+    change(manifest)
+    write(v / "pictures.json", json.dumps(manifest, indent=2))
+
+
+def test_a_scene_whose_entry_names_no_reads_is_drawn_at_every_run_and_the_run_says_so(tmp_path, engines):
+    """A scene script may read a file outside the version folder (a shared library of bodies, a module
+    of the project), and nothing but its entry's `reads` says which. A manifest written before
+    pictures were kept has none: its scenes are drawn at every run, as they were, until it does."""
+    v = version(tmp_path)
+    write(tmp_path / "shared.txt", "first shared\n")
+    write(v / "assembly.py", SCENE.replace('Path("notes.txt")', 'Path("../shared.txt")'))
+    edit_manifest(v, lambda m: m["scenes"][0].pop("reads"))
+    why = (
+        "scene assembly.py is drawn at every run: its entry in pictures.json names no `reads` (the "
+        "files outside the version folder the script reads; [] for none)"
+    )
+    for text in ("first shared\n", "second shared\n", "second shared\n"):
+        write(tmp_path / "shared.txt", text)
+        code, record, said = pictures(v)
+        assert code == 0, said
+        assert "scene" in drawn(engines)
+        assert (v / "docs" / "assembly.txt").read_text() == "drawn from " + text
+        assert "scene assembly.py" in record["details"]["drawn"]
+        assert why in record["details"]["notes"] and why in record["summary"]
+    kept = json.loads((v / "build" / "pictures" / "record.json").read_text(encoding="utf-8"))["pictures"]
+    assert "scene assembly.py" not in kept and "render base" in kept
+    # with the file named, the scene is kept, and drawn again when the file changes
+    edit_manifest(v, lambda m: m["scenes"][0].update(reads=["../shared.txt"]))
+    code, record, said = pictures(v)
+    assert record["details"]["drawn"] == ["scene assembly.py"] and record["details"]["notes"] == []
+    code, record, said = pictures(v)
+    assert record["details"]["drawn"] == [], said
+    write(tmp_path / "shared.txt", "third shared\n")
+    code, record, said = pictures(v)
+    assert record["details"]["drawn"] == ["scene assembly.py"]
+    assert (v / "docs" / "assembly.txt").read_text() == "drawn from third shared\n"
+
+
+def test_a_body_named_by_a_variable_of_kicads_settings_is_read_where_kicad_reads_it(
+    tmp_path, engines, monkeypatch
+):
+    """`${MYLIB}/r.wrl`, with MYLIB set in KiCad's own settings (kicad_common.json, `environment.vars`)
+    and not in the environment: KiCad loads the body from there, so its change draws the board again.
+    A variable nobody sets leaves the body unknown: the board is drawn at every run, and the run says so."""
+    v = version(tmp_path)
+    board = v / "base" / "base.kicad_pcb"
+    write(board, board.read_text(encoding="utf-8").replace("${KIPRJMOD}/models/r.wrl", "${MYLIB}/r.wrl"))
+    # not strict: `render --strict` looks for a body by the environment alone, and calls this one absent
+    edit_manifest(v, lambda m: m["boards"][0].update(strict=False))
+    lib = tmp_path / "mylib"
+    write(lib / "r.wrl", "#VRML V2.0 utf8\n# 0.2 mm\n")
+    config = tmp_path / "kicad-config"
+    settings = write(
+        config / "10.0" / "kicad_common.json", json.dumps({"environment": {"vars": {"MYLIB": str(lib)}}})
+    )
+    monkeypatch.setenv("KICAD_CONFIG_HOME", str(config))
+    monkeypatch.delenv("MYLIB", raising=False)
+    code, record, said = pictures(v)
+    assert code == 0 and record["details"]["notes"] == [], said
+    code, record, said = pictures(v)
+    assert record["details"]["drawn"] == [], said
+    calls(engines)
+    write(lib / "r.wrl", "#VRML V2.0 utf8\n# 1.5 mm\n")
+    code, record, said = pictures(v)
+    assert record["details"]["drawn"] == ["render base", "spin base-spin.gif", "scene assembly.py"], said
+    # the settings name another folder: the same
+    other = tmp_path / "otherlib"
+    write(other / "r.wrl", "#VRML V2.0 utf8\n# 3 mm\n")
+    write(settings, json.dumps({"environment": {"vars": {"MYLIB": str(other)}}}))
+    code, record, said = pictures(v)
+    assert "render base" in record["details"]["drawn"], said
+    # the environment wins over the settings, as in KiCad
+    monkeypatch.setenv("MYLIB", str(lib))
+    code, record, said = pictures(v)
+    assert "render base" in record["details"]["drawn"], said
+    code, record, said = pictures(v)
+    assert record["details"]["drawn"] == [], said
+    # set nowhere: drawn at every run
+    monkeypatch.delenv("MYLIB")
+    write(settings, json.dumps({"environment": {"vars": {}}}))
+    why = (
+        "render base is drawn at every run: the board names the body ${MYLIB}/r.wrl by a variable "
+        "that neither the environment nor KiCad's settings set"
+    )
+    for _ in range(2):
+        code, record, said = pictures(v)
+        assert code == 0, said
+        assert {"render base", "spin base-spin.gif", "scene assembly.py"} <= set(record["details"]["drawn"])
+        assert why in record["details"]["notes"]
+    # the first of the 2 runs drew every picture (the settings changed); the second kept the other board's
+    assert record["details"]["kept"] == ["render display", "spin display-spin.gif"]

@@ -894,29 +894,90 @@ def tools_state(cli) -> dict:
             state[name] = None
     # KiCad reads its library folders from these, and a run with no display draws under Xvfb.
     state["environment"] = {k: v for k, v in sorted(os.environ.items()) if k.startswith("KICAD")}
+    # ... and from its own settings, where a person sets a path variable in KiCad's dialog. Only the
+    # variables: KiCad writes the rest of the file as it runs.
+    state["settings"] = dict(sorted(kicad_variables().items()))
     state["display"] = bool(os.environ.get("DISPLAY"))
     return state
 
 
-def body_files(cli, project) -> dict[str, str]:
-    """Each 3D body the board names, as written, with the hash of the file KiCad would load."""
+def kicad_settings() -> list[Path]:
+    """KiCad's own settings files, 1 for each version that has run here: `kicad_common.json` under
+    KICAD_CONFIG_HOME, else under the folder KiCad keeps for the user."""
+    home = os.environ.get("KICAD_CONFIG_HOME")
+    if home:
+        base = Path(home)
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Preferences" / "kicad"
+    elif sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "kicad"
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kicad"
+    try:
+        return sorted(p for p in base.glob("*/kicad_common.json") if p.is_file())
+    except (OSError, RuntimeError):  # no home folder
+        return []
 
-    def resolve(path: str) -> Path:
+
+def kicad_variables() -> dict[str, str]:
+    """The path variables a person set in KiCad (`environment.vars` of its settings), the newest
+    version's last. A variable of the process's environment wins over these, as in KiCad."""
+    found: dict[str, str] = {}
+    for path in kicad_settings():
+        try:
+            held = json.loads(path.read_text(encoding="utf-8"))["environment"]["vars"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if isinstance(held, dict):
+            found.update({k: v for k, v in held.items() if isinstance(k, str) and isinstance(v, str)})
+    return found
+
+
+UNSET = "named by a variable nobody sets"
+
+
+def body_files(cli, project) -> dict[str, str]:
+    """Each 3D body the board names, as written, with the hash of the file KiCad would load. A name
+    with a variable that neither the environment nor KiCad's settings set is UNSET: nothing here
+    knows the file KiCad takes for it."""
+    settings = kicad_variables()
+
+    def resolve(path: str) -> Path | None:
         def var(m: re.Match) -> str:
             name = m.group(1)
             if name == "KIPRJMOD":
                 return str(project.dir)
-            if name.endswith("3DMODEL_DIR"):
-                return os.environ.get(name, cli.DEFAULT_3DMODEL_DIR)
-            return os.environ.get(name, m.group(0))
+            if name in os.environ:
+                return os.environ[name]
+            if name in settings:
+                return settings[name]
+            return cli.DEFAULT_3DMODEL_DIR if name.endswith("3DMODEL_DIR") else m.group(0)
 
-        p = Path(re.sub(r"\$\{(\w+)\}", var, path))
-        return p if p.is_absolute() else project.dir / p
+        named = re.sub(r"\$\{(\w+)\}", var, path)
+        if "${" in named:
+            return None
+        return Path(named) if Path(named).is_absolute() else project.dir / named
 
     if not project.pcb:
         return {}
     text = project.pcb.read_text(encoding="utf-8", errors="replace")
-    return {m: file_sha(resolve(m)) for m in sorted(set(re.findall(r'\(model "((?:[^"\\]|\\.)*)"', text)))}
+    found = {}
+    for model in sorted(set(re.findall(r'\(model "((?:[^"\\]|\\.)*)"', text))):
+        path = resolve(model)
+        found[model] = UNSET if path is None else file_sha(path)
+    return found
+
+
+def unset_bodies(cli, project) -> str:
+    """Why a board's pictures cannot be kept, '' when they can: the bodies named by a variable nobody
+    sets."""
+    unset = [model for model, sha in body_files(cli, project).items() if sha == UNSET]
+    if not unset:
+        return ""
+    return (
+        f"the board names the body {unset[0]}{f' and {len(unset) - 1} more' if len(unset) > 1 else ''} "
+        "by a variable that neither the environment nor KiCad's settings set"
+    )
 
 
 def folder_files(folder: Path, keep=lambda p: True) -> dict[str, str]:
@@ -957,6 +1018,19 @@ def scene_sources(cli, vdir: Path, entry: dict) -> dict:
     }
 
 
+def scene_each_run(cli, vdir: Path, entry: dict) -> str:
+    """Why a scene is drawn at every run, '' when its record can hold. A script reads what it likes,
+    and only its entry's `reads` says what lies outside the version folder: an entry with none (every
+    manifest written before pictures were kept) says nothing, and is no promise that there is none."""
+    if not isinstance(entry.get("reads"), list):
+        return (
+            "its entry in pictures.json names no `reads` (the files outside the version folder the "
+            "script reads; [] for none)"
+        )
+    boards = sorted({p.parent for p in vdir.rglob("*.kicad_pcb") if not SKIP_DIRS & set(p.parts)})
+    return next((why for b in boards if (why := unset_bodies(cli, cli.find_project(str(b))))), "")
+
+
 def digest(value) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
@@ -973,6 +1047,8 @@ class Picture:
     then: object  # (picture) -> None: its failure or its copies, in the manifest's order
     failure: str = ""
     kept: bool = False
+    each_run: object = None  # () -> why the picture is drawn at every run and never recorded, "" for none
+    why_each_run: str = ""
 
 
 def picture_holds(entry: dict | None, drawn_from: str, files: list[Path]) -> bool:
@@ -988,13 +1064,15 @@ def picture_holds(entry: dict | None, drawn_from: str, files: list[Path]) -> boo
 def draw_pictures(pictures: list[Picture], record: dict, tools: dict, jobs: int, force: bool) -> dict:
     """Draw each picture whose record does not hold, the lanes side by side, and return the new record.
     A picture enters the record only when it was drawn without a failure and what it is drawn from was
-    the same after the draw as before it."""
+    the same after the draw as before it. A picture that cannot say all it is drawn from (`each_run`)
+    is drawn at every run and never recorded."""
     new: dict[str, dict] = {}
 
     def lane(members: list[Picture]) -> None:
         for p in members:
             before = digest({"tools": tools, "sources": p.sources()})
-            if not force and picture_holds(record.get(p.name), before, p.files()):
+            p.why_each_run = p.each_run() if p.each_run else ""
+            if not force and not p.why_each_run and picture_holds(record.get(p.name), before, p.files()):
                 p.kept = True
                 new[p.name] = record[p.name]
                 continue
@@ -1002,7 +1080,7 @@ def draw_pictures(pictures: list[Picture], record: dict, tools: dict, jobs: int,
                 p.failure = p.draw()
             drew = {str(f): file_sha(f) for f in p.files()}
             same = digest({"tools": tools, "sources": p.sources()}) == before
-            if not p.failure and same and "absent" not in drew.values():
+            if not p.failure and same and "absent" not in drew.values() and not p.why_each_run:
                 new[p.name] = {"from": before, "files": drew}
 
     lanes: dict[str, list[Picture]] = {}
@@ -1082,6 +1160,7 @@ def cmd_pictures(args, cli) -> int:
             draw,
             lambda: [src for src, _ in files()],
             then,
+            each_run=lambda: unset_bodies(cli, project),
         )
 
     def spin(project, s: dict) -> Picture:
@@ -1123,6 +1202,7 @@ def cmd_pictures(args, cli) -> int:
             draw,
             lambda: [gif],
             then,
+            each_run=lambda: unset_bodies(cli, project),
         )
 
     def scene(s: dict) -> Picture:
@@ -1159,6 +1239,7 @@ def cmd_pictures(args, cli) -> int:
             draw,
             lambda: [vdir / src for src in s.get("copy", {})],
             then,
+            each_run=lambda: scene_each_run(cli, vdir, s),
         )
 
     # The pictures in the manifest's order. A board's pictures are 1 lane, drawn in turn as before;
@@ -1189,6 +1270,8 @@ def cmd_pictures(args, cli) -> int:
     )
     for p in pictures:
         p.then(p)
+        if p.why_each_run and recorded:
+            notes.append(f"{p.name} is drawn at every run: {p.why_each_run}")
     if recorded:
         record_file.parent.mkdir(parents=True, exist_ok=True)
         fresh = record_file.with_name(record_file.name + ".new")
@@ -1205,7 +1288,9 @@ def cmd_pictures(args, cli) -> int:
                 print(f"       look at {c}")
         return code
     summary = f"{len(copied)} files into {docs.relative_to(vdir.parent)}/" + (
-        f"; {notes[0]}" if notes else ""
+        f"; {notes[0]}" + (f" (and {len(notes) - 1} more: `notes`)" if len(notes) > 1 else "")
+        if notes
+        else ""
     )
     kept = [p.name for p in pictures if p.kept]
     if kept:

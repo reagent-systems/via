@@ -240,7 +240,9 @@ only read.
 `workcenter design --route` refuses a board whose hand copper FreeRouting
 1.9.0 would wait on to its time limit, before the router starts and in under
 1 s: a track or via on a net no pad carries, 2 vias of 1 net at 1 point, a
-track end nearer the board edge than the edge clearance allows, and a track
+track end nearer the board edge than the board's own edge rule allows
+(`min_copper_edge_clearance`: the design's `edge_clearance`, or what its
+`rules` lay over it), and a track
 joined at a corner of a closed loop of hand track. Each `route refused:` line
 names the net, the item and the fix; nothing is written; exit 1. A net of 1
 pad with hand copper goes to the router with its 1 pin. A router that reads
@@ -361,24 +363,35 @@ sets the quantity. `--assembler jlcpcb` also asks LCSC for every line.
 A line is short when a source answered and none has the quantity, or when
 the only source that has it calls the part obsolete, at its end of life or
 not for new designs. A line is not judged, never a pass, when every source
-failed. A least order above the need, and a line with no approved
-alternate, are warnings; `--strict` fails on them.
+failed. Mouser's `Availability` text counts as stock only when it says
+`In Stock`; `2500 On Order` is 0. A least order above the need, a line with
+no approved alternate, a part that 1 source calls obsolete while another has
+the quantity, and a line that passes by an alternate (its land pattern is a
+person's check) are warnings; `--strict` fails on them.
 
 `workcenter stock <project> --judge` and `workcenter gates` read the record
 and ask nobody. They say the verdicts the last live run recorded; a
 quantity is judged again only by a new live run. Nothing is judged when the
 record is older than `--max-age` days (7 by default,
 `WORKCENTER_STOCK_MAX_AGE` for `gates`), or when the schematic or a parts
-file changed after it. A record that is only too old is 1 warning for
-`gates` and never RED. The last line is
+file changed after it. A record that said `STOCK HELD` and is only too old
+is 1 warning for `gates` and never RED. A record that was not held stays
+`RED (stock not held)` for `gates --strict` at any age, and `next` still
+names its short line. The last line is
 `STOCK HELD`, `STOCK HELD, N NOT JUDGED`, `STOCK NOT HELD (N short)` or
 `NOTHING JUDGED (<why>)`. The exit code is 1 on a short line and on nothing
 judged, and with `--strict` on a line not judged. For a project with a
 `stock.json`, `gates` prints `STOCK held: ...` or `STOCK not held: <why>
 (workcenter stock <project>)` above the ratings line. A parts row may name
 second sources in an `Alternates` column. An alternate counts only when the
-ratings facts approve it (the `procurement` skill, "Stock before routing").
+ratings facts approve it: kind, pins and value as the primary's, a tolerance
+no wider, the same dielectric, and `ratings` holding with it (the
+`procurement` skill, "Stock before routing"). A record names a rule pack of
+Via by its name (`pack:<name>`), so it judges the same in another checkout.
 It writes `netlist.xml`, `report.md` and `report.json` into `build/stock/`.
+Its line of the timing log holds the texts a file may hold, as `stock.json`
+does. A key with a line break, a space at an end or a control character is
+`no key`, named by its variable; no output and no file holds a key's value.
 
 Not a gate: `workcenter placement <check> <board> [args]` runs one of
 kistack's layout-placement checks on the board file (`pin_sides`,
@@ -655,13 +668,24 @@ items KiCad names (a track's net, a pad's part), an open net with its
 ends and a likely cause, a refused route with each `route refused:` line
 of `design --route`. The route's time limit is the one `design --route`
 takes with no `--timeout`, by the board's size. A stage is `SKIPPED-unchanged` when its last run
-passed and every file it reads has the same bytes:
-`build/check/state.json` holds a hash for each stage, of the design file
-and the folder's other files for the design step, of the schematic for
-ERC, of the board, the schematic and the rule files for DRC, and of
-`sim/`, the schematic and the library for SIM, each with Via's own tools
-and rules. A stage that failed, or was skipped for an absent engine, runs
-again. `--force` runs every stage. A route whose router input is the same
+passed and every file the record knows it reads has the same bytes:
+`build/check/state.json` holds a hash for each stage. The design step's
+is of the design file, the folder's other files, the modules the design
+imported from outside its folder (a shared module beside the boards, in
+Via's own checkout too) and every file the step opened elsewhere, by
+Python's own account of each open: a facts file of the library a folder
+above, a model, a KiCad library. It is taken before the step starts; a
+file of it that changed while the step ran (a design file saved during
+the route) leaves the step without a record, the run says which file,
+and the next check runs the step again. ERC's hash is of the schematic;
+DRC's of the board, the schematic, the rule files and a rule pack the
+project names by a path; SIM's of `sim/`, the schematic, the parts file,
+the library and its facts, and each file a deck's text names outside
+`sim/`, each with Via's own tools and rules. A deck that draws random
+numbers, or whose files cannot all be named (`verify`'s rule below),
+runs at every check. A stage that failed, or was skipped for an absent
+engine, runs again. `--force` runs every stage, for what the record
+cannot see: a file new in a folder the design lists and did not open. A route whose router input is the same
 as an earlier one reads that session from `build/route/sessions/` and
 does not start FreeRouting 1.9.0, which routes 1 input to 1 session. Its
 reports are in `build/check/` (`erc.json`, `drc.json`, `sim/`); it never
@@ -798,9 +822,14 @@ again only what reads the changed file. A mutation that passes there
 runs again from a clean copy before it is called survived, and a control
 run comes first: the kept build with each file a mutation changes touched
 and none changed. When the control fails, every mutation runs from a
-clean copy and the run says so. A mutation that fails on the kept build
-is caught there: that rests on a Makefile that names every file a target
-reads, so leave the kept build off for one that does not.
+clean copy and the run says so. A mutation of a file that another file
+includes (a header) runs from a clean copy alone: a Makefile that names
+the header for 1 of its readers builds 2 halves that disagree, the test
+fails for that, and a clean copy lets the mutation survive. A mutation of
+any other file that fails on the kept build is caught there. Each line of
+the text output ends with the build that judged it (`[kept build]`,
+`[clean copy]`). A file one target generates from the changed file is not
+seen: leave the kept build off for such a Makefile.
 `make mutate-ratings` runs the ratings engine's list.
 
 Not a gate: `workcenter ratings <project>` holds the schematic to its parts'
@@ -1019,8 +1048,13 @@ the init files, ngspice's environment variables and the ngspice program.
 ngspice for every other; its summary and `sim_runs` in its record say how
 many it took. A deck that draws random numbers, and a run that wrote a
 file of its own, are never kept. A deck draws one when its text, or a file
-it includes, holds such a word (`agauss`, `limit`, `rndseed`, ...): ngspice
-reads a maker's `limit(x, low, high)` as a draw too. `verify --fresh`
+it includes, holds such a word (`agauss`, `limit`, `rndseed`, a source's
+`trnoise` or `trrandom`, ...): ngspice
+reads a maker's `limit(x, low, high)` as a draw too. Nor is a run kept
+whose files cannot all be named: a text that sets `sourcepath`, or a
+statement that opens a file (`.include`, `.lib`, `source`, `load`,
+`codemodel`, `file=`) by a name with `$` in it or by a name that is no
+file of the naming file's folder or of the folder the deck runs in. `verify --fresh`
 starts ngspice for every run. `gates`, `sim` and `measure` never take a run: they keep theirs.
 
 The owner's decisions are part of the package. A requirement the owner
@@ -1093,10 +1127,16 @@ stale (`tools/doctools.py`):
   changed since the run that drew it: the board's KiCad files, the 3D
   bodies it names, the picture's entry in the manifest, Via's tools, the
   engines, and the picture's files in `build/`
-  (`build/pictures/record.json`). A scene is drawn from every file of the
-  version folder but its `.md` files, and from the files its entry's
-  `reads` names. The summary says how many were kept; `--force` draws
-  all.
+  (`build/pictures/record.json`). A body named by a path variable is
+  read where KiCad reads it: the environment, then KiCad's own settings
+  (`kicad_common.json`, `environment.vars`); a board with a body whose
+  variable neither sets is drawn at every run. A scene is drawn from
+  every file of the version folder but its `.md` files, and from the files
+  its entry's `reads` names. A scene whose entry names no `reads` is drawn
+  at every run: only the entry says what the script reads outside the
+  version folder, and `"reads": []` says nothing. The summary says how
+  many were kept and names each picture drawn at every run with the
+  reason; `--force` draws all.
 - `tools/scene.py` is the general part of an assembly: it loads a routed
   board with KiCad's `pcbnew`, makes bodies (`cylinder`, `box`, a `wrlgen`
   preset, another board through kicad-cli's VRML export), places each at
