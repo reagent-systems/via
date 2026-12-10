@@ -268,10 +268,22 @@ def test_why_open_names_the_copper_that_walls_a_pad_in_and_the_nets_across_the_o
         drc_open(("/VIN", ("R1", "1", *d.pad_at("R1", "1")), ("R2", "1", *d.pad_at("R2", "1"))))
     )
     # Placement first: the tool's own words lead back to rules, not to a hand track.
+    # A seed is the version before's routed board: the words say so, since a first route has none.
     assert row["cause"] == (
-        "the router gave up with room left: route again with --seed; if it stays open, give R1 and R2 room "
-        "or turn them (rules.margin, rules.rotations, a near rule) and place again; draw it with d.track "
-        "only where no placement holds it"
+        "the router gave up with room left: route again with --seed <the version before's routed board>, "
+        "where there is one; if it stays open, give R1 and R2 room or turn them (rules.margin, "
+        "rules.rotations, a near rule) and place again; draw it with d.track only where no placement "
+        "holds it"
+    )
+    # FreeRouting's route where Tracewright is installed: --router auto first, which hands the board to
+    # it after FreeRouting, and no seed (auto hands none).
+    [row] = d.why_open(
+        drc_open(("/VIN", ("R1", "1", *d.pad_at("R1", "1")), ("R2", "1", *d.pad_at("R2", "1")))),
+        auto=True,
+    )
+    assert row["cause"].startswith(
+        "the router gave up with room left: route with --router auto; if it stays open, give R1 and R2 "
+        "room or turn them"
     )
     # A board router takes no --seed (design refuses it): its words go straight to the placement.
     [row] = d.why_open(

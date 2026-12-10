@@ -474,7 +474,8 @@ def test_a_rule_the_routers_copper_breaks_is_named_with_its_count(tmp_path):
     assert re.match(
         r"  router rule: Tracewright's copper breaks clearance \d+ time\(s\) \(.*0\.2000 mm\)", line
     )
-    assert "It is the router's limit, not the placement's: draw B by hand" in line
+    assert "a rule Tracewright was handed; route with --router freerouting" in line and " on B: " in line
+    assert 'It is the router\'s limit, not the placement\'s; draw a net by hand only in a hand class' in line
     assert re.search(r"design rows red: \d+ DRC error\(s\) of the router's copper\.", text)
 
 
@@ -609,6 +610,51 @@ def test_only_the_routers_own_copper_counts_as_a_rule_it_broke():
         }
     ]
     assert kicadgen.drc_errors(report) == {"clearance": 2, "hole_clearance": 1}
+
+
+CLASS_RULES = """(version 1)
+# a comment (with brackets)
+(rule "hv to logic 0.8 mm"
+	(layer outer)
+	(constraint clearance (min 0.8mm))
+	(condition "A.NetClass != 'Default' && B.NetClass == 'Default'"))
+(rule "lnk to lnk 1.1 mm"
+	(constraint clearance (min 1.1mm))
+	(condition "A.NetClass == 'LNK' && B.NetClass == 'LNK'"))
+(rule "pads of 1 part"
+	(constraint clearance (min 0.1mm))
+	(condition "A.Type == 'Pad' && B.Type == 'Pad'"))
+"""
+
+
+@needs_libs
+def test_a_rule_files_class_clearance_reaches_the_routers_copy_of_the_project(tmp_path, monkeypatch):
+    """Rule 11. A board router reads the project's net classes and no rule file: a fab rule `A.NetClass
+    != 'Default' && B.NetClass == 'Default'` at 0.8 mm was broken 13 times on a driver whose classes
+    ask 0.2 mm. The router's copy of the project holds each class a rule's condition names at the rule's
+    clearance (HV 0.8 mm; LNK 1.1 mm, the larger of its 2 rules), never the Default class, and the
+    design's own project keeps its classes; the summary names each class raised."""
+    rules = tmp_path / "lark.kicad_dru"
+    rules.write_text(CLASS_RULES, encoding="utf-8")
+    d = board()
+    d.fab = str(rules)
+    d.net_class("HV", ["A"], clearance=0.2)
+    d.net_class("LNK", ["B"], clearance=0.3)
+    assert d.router_class_clearances() == {
+        "HV": (0.8, "hv to logic 0.8 mm"),
+        "LNK": (1.1, "lnk to lnk 1.1 mm"),
+    }
+
+    def clearances(project: str) -> dict[str, float]:
+        return {c["name"]: c["clearance"] for c in json.loads(project)["net_settings"]["classes"]}
+
+    _board, handed = d.router_board()
+    assert clearances(handed) == {"Default": d.clearance, "HV": 0.8, "LNK": 1.1}
+    assert clearances(d.project()) == {"Default": d.clearance, "HV": 0.2, "LNK": 0.3}
+    standin_env(tmp_path, monkeypatch)
+    said = kicadgen.route(d, tmp_path / "build", router="tracewright")
+    assert said["raised_classes"] == {"HV": 0.8, "LNK": 1.1}
+    assert clearances(board_calls(tmp_path)[0]["project"]) == {"Default": d.clearance, "HV": 0.8, "LNK": 1.1}
 
 
 # ------------------------------------------------------------------ --router auto
@@ -766,6 +812,29 @@ def test_auto_writes_the_first_route_again_when_the_board_router_fails_in_a_late
     assert routed_line(text).startswith("routed: 2 segments, 0 vias")
     assert "  route: 1 unconnected; first C:" in text and "island:" not in text
     assert len(kicadgen.board_copper(tmp_path / "out" / "rows.kicad_pcb")["segments"]) == 2
+
+
+@routes
+def test_auto_hands_no_seed_where_the_board_router_is_here_and_says_so(tmp_path):
+    """Rule 12. `--router auto --seed <board>` routed a copied board with FreeRouting alone, held to its
+    seed, and left 2 open where the same design without the seed routed to 0 (review of 2026-12-10).
+    Where Tracewright is here, auto uses no seed: 1 `seed: not used:` line says why and how to route
+    from one, FreeRouting is handed a DSN with no seeded wiring, and auto picks as without a seed."""
+    env = standin(tmp_path, ses=session(["A", "B", "C"]))
+    env["TRACEWRIGHT"] = str(tmp_path / "none")
+    code, text = route(tmp_path, env, "--router", "freerouting")
+    assert code == 0, text
+    seed = tmp_path / "seed.kicad_pcb"
+    seed.write_bytes((tmp_path / "out" / "rows.kicad_pcb").read_bytes())
+    env = tracewright(tmp_path, env=standin(tmp_path, ses=session(["A", "B", "C"])))
+    code, text = route(tmp_path, env, "--router", "auto", "--seed", seed)
+    assert code == 0, text
+    assert (
+        "  seed: not used: --router auto hands no router a seed: Tracewright reads the board and repeats "
+        "itself; route with --router freerouting to route from it"
+    ) in text
+    assert "  router: auto took FreeRouting 1.9.0 first: 3 connections to make" in text
+    assert "(wire" not in calls(tmp_path)[-1]["dsn"] and "  seed: 3 tracks" not in text
 
 
 def test_the_budget_leaves_a_quarter_of_the_limit_for_the_routers_closing_steps():

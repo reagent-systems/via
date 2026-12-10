@@ -4647,6 +4647,17 @@ def cmd_design(args) -> int:
     # A previous board's routed copper, read before anything is written: --out may be the folder that
     # holds it.
     copper = kicadgen.board_copper(Path(args.seed).resolve()) if args.seed else None
+    # `--router auto` hands a seed to no router where the board router is here: that router reads the
+    # board and repeats itself, and a seed held FreeRouting to copper the new version does not want (a
+    # copied board that routes to 0 open left 2 open with its own seed).
+    board_router = routers().BOARD_ROUTERS["tracewright"]
+    if args.route and copper is not None and args.router == routers().AUTO and not args.order:
+        if not board_router.absent():
+            summary["seed_unused"] = (
+                f"--router auto hands no router a seed: {board_router.label} reads the board and repeats "
+                "itself; route with --router freerouting to route from it"
+            )
+            copper = None
     if args.route:
         hand_segments, hand_vias = list(design.segments), list(design.vias)  # hand-routed copper
 
@@ -4712,8 +4723,10 @@ def cmd_design(args) -> int:
             # Each net left open with a likely cause the design can change (placement, a class), so a
             # fix is made in the design file, not by typing coordinates.
             # A board router takes no --seed: its causes go straight to the placement.
-            seed = name not in routers().BOARD_ROUTERS
-            summary["route"]["open_nets"] = design.why_open(drc, seed=seed) if n else []
+            # After a DSN router where the board router is here and auto has not run it, the cause
+            # names --router auto first.
+            auto = not native and args.router != routers().AUTO and not board_router.absent()
+            summary["route"]["open_nets"] = design.why_open(drc, seed=not native, auto=auto) if n else []
             # The texts of the legend a via was kept from under, on the way of an open connection.
             summary["route"]["texts_in_the_way"] = design.texts_in_the_way(drc) if n else []
             if n:
@@ -4753,7 +4766,7 @@ def cmd_design(args) -> int:
                 # board router alone from that count. Where both ran, the board with fewer open
                 # connections stays, then the one with fewer DRC errors.
                 first, second, why = routers().auto_choice(
-                    design.route_load(), order=args.order, seed=bool(args.seed)
+                    design.route_load(), order=args.order, seed=copper is not None
                 )
                 try:
                     verdict = routed(first)
@@ -4910,6 +4923,12 @@ def cmd_design(args) -> int:
                     f"{r['legend_keepoffs']} under texts of the legend "
                     f"({r['board_in']})"
                 )
+                if r.get("raised_classes"):
+                    raised = ", ".join(f"{c} {mm:g} mm" for c, mm in r["raised_classes"].items())
+                    print(
+                        f"  router: {len(r['raised_classes'])} class clearance(s) raised from the rule file "
+                        f"in its copy of the project ({raised}); the design's classes stay as they are"
+                    )
             print(f"  routed: {r['segments']} segments, {r['vias']} vias, {unrouted}, {rounds}  ({r['log']})")
             same = (
                 "the router stopped at its time budget: a second run may differ, and more time may join more"
@@ -4976,16 +4995,19 @@ def cmd_design(args) -> int:
                         f" and {len(b['nets']) - 6} more" if len(b["nets"]) > 6 else ""
                     )
                     cause = (
-                        f"a rule of the project's rule file, which {label} does not read"
+                        f"a rule of the project's rule file, which {label} does not read; raise the "
+                        "clearance of the class of each net it names to the rule's (d.net_class), or "
+                        "route with --router freerouting"
                         if b["file_rule"]
-                        else f"a rule {label} was handed"
+                        else f"a rule {label} was handed; route with --router freerouting"
                     )
                     print(
                         f"  router rule: {label}'s copper breaks {b['kind']} {b['count']} time(s) "
-                        f"({b['rule']}): {cause}. "
-                        f"It is the router's limit, not the placement's: draw {nets} by hand "
-                        '(a net class with route="hand"), or route with --router freerouting'
+                        f"({b['rule']}) on {nets}: {cause}. It is the router's limit, not the "
+                        'placement\'s; draw a net by hand only in a hand class (route="hand")'
                     )
+        if summary.get("seed_unused"):
+            print(f"  seed: not used: {summary['seed_unused']}")
         s = summary.get("seed")
         if s:
             left = ", ".join(f"{n} {why}" for why, n in sorted(s["left"].items(), key=lambda kv: -kv[1]))

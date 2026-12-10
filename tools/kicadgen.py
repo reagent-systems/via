@@ -910,6 +910,39 @@ def fab_project_rules(text: str, board: dict[str, float]) -> str:
     return "".join(out)
 
 
+# A condition of a rule file that names a net class: `A.NetClass == 'HV'`, `B.NetClass != 'Default'`.
+_NETCLASS_IS = re.compile(r"NetClass\s*==\s*'([^']+)'")
+_NETCLASS_NOT_DEFAULT = re.compile(r"NetClass\s*!=\s*'Default'")
+
+
+def rule_class_clearances(text: str, classes: list[str]) -> dict[str, tuple[float, str]]:
+    """The clearance each net class is held to by a rule of a .kicad_dru with a condition on net
+    classes, the largest where several name it, with the rule's name: a class named `== 'X'` in the
+    condition, and every class but Default where it says `!= 'Default'`. The Default class is never
+    raised (that would hold every net apart), and the rule's layer and the other side of its condition
+    are not read: what a board router is handed is stricter than the rule, never looser."""
+    out: dict[str, tuple[float, str]] = {}
+    for start in (m.start() for m in re.finditer(r"(?m)^\(rule\b", text)):
+        depth, end = 0, start
+        for end in range(start, len(text)):
+            depth += {"(": 1, ")": -1}.get(text[end], 0)
+            if depth == 0:
+                break
+        rule = text[start : end + 1]
+        condition = re.search(r'\(condition\s+"([^"]*)"', rule)
+        mins = [float(v) for kind, v in _DRU_MIN.findall(rule) if kind == "clearance"]
+        if not condition or not mins:
+            continue
+        named = {c for c in _NETCLASS_IS.findall(condition.group(1)) if c != "Default"}
+        if _NETCLASS_NOT_DEFAULT.search(condition.group(1)):
+            named |= {c for c in classes if c != "Default"}
+        title = re.match(r'\(rule\s+"([^"]*)"', rule)
+        for c in sorted(named & set(classes)):
+            if max(mins) > out.get(c, (0.0, ""))[0]:
+                out[c] = (max(mins), title.group(1) if title else "?")
+    return out
+
+
 # The last line of a project's rule file: who copied it, and from which source. Before 2026-11-19 it
 # said "the workcenter", the product's older name (tools/legend.py fab_named reads both).
 RULE_HEADER = re.compile(
@@ -2537,7 +2570,7 @@ class Design:
             if net not in have
         ]
 
-    def why_open(self, report: dict, seed: bool = True) -> list[dict]:
+    def why_open(self, report: dict, seed: bool = True, auto: bool = False) -> list[dict]:
         """What a route left open, 1 row per net with a likely cause the design can change: the net's
         class is routed by hand; its class's track is too wide to reach an end pad; an end pad is walled
         in (every way out within EXIT_REACH mm meets another net's copper on every layer it is on); or
@@ -2546,7 +2579,8 @@ class Design:
         DRC report of the board written with the route's copper. A class too wide for an end pad is
         named last: FreeRouting 1.9.0 necks a track down at the pad, so it is the cause only where no
         other is seen. With `seed` False (a board router, which takes no --seed) the last cause leads
-        straight to the placement."""
+        straight to the placement; with `auto` (a DSN router's route where a board router is installed)
+        it names `--router auto` first, which hands the board to that router after this one."""
         rows: dict[str, dict] = {}
         boxes = self.pad_boxes()
         layers = self.routing_layers()
@@ -2562,11 +2596,17 @@ class Design:
                 row["ends"] = names
                 row["mm"] = round(math.hypot(bx - ax, by - ay), 2)
             if not row["cause"]:
-                row["cause"] = self._open_cause(net, item["ends"], boxes, layers, seed)
+                row["cause"] = self._open_cause(net, item["ends"], boxes, layers, seed, auto)
         return list(rows.values())
 
     def _open_cause(
-        self, net: str, ends: list[dict], boxes: list[PadBox], layers: list[str], seed: bool = True
+        self,
+        net: str,
+        ends: list[dict],
+        boxes: list[PadBox],
+        layers: list[str],
+        seed: bool = True,
+        auto: bool = False,
     ) -> str:
         spec = self.class_of(net)
         if spec.get("route") == "hand":
@@ -2662,7 +2702,15 @@ class Design:
         # run, and a hand track is the way back to coordinates typed into the design.
         parts = sorted({e["ref"] for e in ends if e.get("ref")}, key=str)
         named = " and ".join(parts) if parts else "the parts at its ends"
-        again = "route again with --seed; if it stays open, give " if seed else "give "
+        # A seed is a routed board of the version before; a first route has none to give.
+        again = (
+            "route with --router auto; if it stays open, give "
+            if auto
+            else "route again with --seed <the version before's routed board>, where there is one; if it "
+            "stays open, give "
+            if seed
+            else "give "
+        )
         return (
             f"the router gave up with room left: {again}"
             f"{named} room or turn them (rules.margin, rules.rotations, a near rule) and place again; "
@@ -4853,7 +4901,24 @@ class Design:
         project = json.loads(self.project())
         rules = project["board"]["design_settings"]["rules"]
         rules["min_hole_clearance"] = max(rules["min_hole_clearance"], *self.hole_clearances().values())
+        raised = self.router_class_clearances()
+        for c in project["net_settings"]["classes"]:
+            if c["name"] in raised:
+                c["clearance"] = raised[c["name"]][0]
         return handed.board(), json.dumps(project, indent=2) + "\n"
+
+    def router_class_clearances(self) -> dict[str, tuple[float, str]]:
+        """The net classes whose clearance a board router's copy of the project raises, to the rule
+        file's (rule_class_clearances), with the rule: such a router reads the project's net classes
+        and no rule file, and drew 13 errors of a `HV to logic 0.8 mm` rule on a driver board whose
+        classes ask 0.2 mm. Only where the rule asks more than the class does; the design's own
+        classes, and the DRC that judges the board, stay as they are."""
+        rules = self.rule_file()
+        if rules is None:
+            return {}
+        own = {"Default": self.clearance, **{n: s["clearance"] for n, s in self.net_classes.items()}}
+        found = rule_class_clearances(rules[1], list(own))
+        return {c: (mm, rule) for c, (mm, rule) in found.items() if mm > own[c] + 1e-9}
 
     def lib_tables(self, out_dir: Path) -> dict[Path, str]:
         """The project's library tables as files of `out_dir`: `fp-lib-table` for its own footprints
@@ -5728,6 +5793,7 @@ def route_board(
         "violations": None,
         "keepoffs": len(design.router_keepoffs()),
         "legend_keepoffs": len(design.legend_keepoffs()),
+        "raised_classes": {c: mm for c, (mm, _rule) in design.router_class_clearances().items()},
         **({"reused": bool(read_again)} if reuse else {}),
     }
 

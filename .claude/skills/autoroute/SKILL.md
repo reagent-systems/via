@@ -67,12 +67,16 @@ session (`.ses`). There are 2 ways in:
        move the part or the copper of those nets.
      - `no lane: the line between the ends meets other nets' copper on
        every layer (<nets>); ...`: place the parts nearer, or leave a lane.
-     - `the router gave up with room left: ...`: no cause found here. Route
-       again with `--seed`; if it stays open, give the 2 parts it names
-       room or turn them (`rules.margin`, `rules.rotations`, a `near`
-       rule) and place again. A `d.track` only where no placement holds it.
+     - `the router gave up with room left: ...`: no cause found here. Where
+       Tracewright is installed and the route was FreeRouting's, the line
+       says to route with `--router auto` first. Else it says to route again
+       with `--seed` and the routed board of the version before, where there
+       is one. If it stays open, give the 2 parts it names room or turn them
+       (`rules.margin`, `rules.rotations`, a `near` rule) and place again. A
+       `d.track` only for a net of a hand class (PROCESSES.md P4 step 7).
        After a board router, which takes no `--seed`, the line goes
-       straight to the placement.
+       straight to the placement. `--router auto` uses no seed where
+       Tracewright is installed: `seed: not used: ...` says so.
    - `route refused: net <N>: <item>: ... Fix: ...`: the design's hand
      copper holds something FreeRouting 1.9.0 reads with a warning, after
      which it waits at a dialog to its time limit. The route is refused in
@@ -97,17 +101,17 @@ session (`.ses`). There are 2 ways in:
 3. `workcenter drc .` reports what stayed unrouted. Unrouted nets mean a
    track width that cannot enter a pad, a crowded region, or a part
    placed where the net cannot reach it. Change the design, run again.
-   Do not lower clearances. A connection a person can see but the router
-   does not find is drawn by hand in the design file (`d.track`, `d.via`;
-   see `board-design`); the router keeps it and routes around it.
-   FreeRouting's result is deterministic for one input but shifts with
-   every hand track added, even one far from the nets it then drops: on
-   Last Hit v0.11 a +BATT run along the front edge left the button, a VBUS
-   link and a 3.3 V link unrouted on the other side of the board. Find the
-   culprit by routing a scratch copy with the new hand copper removed (or
-   cut down to its via), and when one run routes a net the next one drops,
-   copy that run's tracks for it into the design file. Then route again:
-   a run is kept only when the gates are GREEN on it.
+   Do not lower clearances. A connection the router does not find: route
+   again with `--router auto` (Tracewright where `workcenter doctor` shows
+   it ok), then follow each `open:` line: the placement (room, a turn, a
+   near rule) or the class. Draw a net by hand in the design file (`d.track`,
+   `d.via`; see `board-design`) only in a class with `route="hand"`, or
+   after a placement change both routers still left open, and say so in
+   the commit (PROCESSES.md P4 step 7). FreeRouting's result is
+   deterministic for one input but shifts with every hand track added,
+   even one far from the nets it then drops: find the culprit by routing a
+   scratch copy with the new hand copper removed (or cut down to its via).
+   A run is kept only when the gates are GREEN on it.
 4. `workcenter gates .` must be GREEN before the board is called routed.
 
 ## Steps, hand-drawn board
@@ -342,11 +346,18 @@ router"). Via does not install it and never fetches it.
      no board is kept`.
    - `route: N DRC error(s) (<kind> <n>, ...)`: Via's own DRC of the board
      it wrote.
+   - `router: N class clearance(s) raised from the rule file in its copy
+     of the project (<class> <mm> mm, ...)`: a rule of the fab's rule file
+     whose condition names a net class (`A.NetClass != 'Default'`, `==
+     'HV'`) is handed to the router as that class's clearance, in its copy
+     only (never the Default class); the design and the DRC keep theirs.
    - `router rule: Tracewright's copper breaks <kind> <n> time(s)
-     (<rule>): a rule of the project's rule file, which Tracewright does
-     not read. It is the router's limit, not the placement's: draw <nets>
-     by hand ..., or route with --router freerouting`. The run is red
-     (exit 1). Do that; do not move parts for it.
+     (<rule>) on <nets>: a rule of the project's rule file, which
+     Tracewright does not read; raise the clearance of the class of each
+     net it names to the rule's (d.net_class), or route with --router
+     freerouting. It is the router's limit, not the placement's; draw a
+     net by hand only in a hand class`. The run is red (exit 1). Do that;
+     do not move parts for it.
 4. `--order` and `--seed` are refused with it (exit 2): both are a DSN
    router's.
 5. `workcenter gates .` must be GREEN before the board is called routed.

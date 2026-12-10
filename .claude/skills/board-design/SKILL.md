@@ -419,7 +419,8 @@ stock; do not write the block's parts by hand to get round it.
    the next line, `inspect: workcenter inspect net <board> <net>`, is the
    command that shows the net's pieces. Run it, then fix the first open
    net as below and route again. On a board copied from a routed
-   version, route with `--seed <previous>/<name>.kicad_pcb`: the old
+   version, a FreeRouting route takes `--seed <previous>/<name>.kicad_pcb`
+   (with `--router auto` no seed is used: `seed: not used: ...`): the old
    router copper that still fits stays and only the rest is rerouted, so a
    part placed on a routed path costs its own nets, not the whole board
    (M89). With `d.fab` set, router vias and the generator's own vias keep
@@ -431,8 +432,9 @@ stock; do not write the block's parts by hand to get round it.
    on a copy of the board and says which router ran and why. A
    `router rule:` line then names a rule the router's own copper broke
    (a rule of the fab's rule file, which it does not read): that is the
-   router's limit, so draw the named nets by hand or route them with
-   `--router freerouting`; do not move parts for it (the autoroute skill,
+   router's limit, so raise the named nets' class clearance to the rule's
+   or route with `--router freerouting`; draw a net by hand only in a
+   hand class; do not move parts for it (the autoroute skill,
    "Steps, a board router" and "Steps, which router"). The `open:` lines name each net left open and
    its likely cause (a class too wide for a pad, a pad walled in, no lane
    between the ends, a hand class with no copper); fix the placement or the

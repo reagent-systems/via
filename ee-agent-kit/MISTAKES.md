@@ -2086,3 +2086,9 @@ What happened: After the merge of the board router, `Design.dsn()` adds a via ke
 Cost: 1 engine test red on the merged tree; 1 fix and 6 tests (`test_the_dsn_of_each_board_the_guard_refuses_is_still_written`).
 Root cause: The 2 branches each tested the DSN writer on their own boards: the board router's on boards it routes, the guard's on boards it refuses. P11 asked for no run of a change to the DSN writer on the guard's fixtures; step 7 now does.
 Process: P11
+
+## M347 — 2026-12-10 — The board router was merged and the binding steps still sent the agent to typed tracks
+What happened: After `--router auto` and Tracewright were merged, PROCESSES.md P4 step 7 still said to draw a net that stays open with `d.track`, step 9 licensed hand links where 1 or 2 were left, AGENTS.md's "FreeRouting gives up" row and the autoroute skill said the same, `workcenter next` named `design --route` alone, and its hint for an unconnected item said to draw the link. In the reviewer's run, a 19-part board was left with 2 nets open by FreeRouting, which P4 sent to hand tracks; `--router auto` closed both with 0 DRC errors. The `router rule:` line also offered hand drawing first, and `--router auto --seed` routed with FreeRouting alone.
+Cost: The SPEED effort's own goal (no typed copper where a router can finish) contradicted by its binding steps; 1 review round.
+Root cause: The merge changed the code and the skill's router section, and no step asked for every procedure that names hand routing to be read again when a router is added.
+Process: P4

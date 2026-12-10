@@ -218,18 +218,23 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
    session only when it ends, so a run the timeout stops leaves nothing:
    60 passes on 140 parts ran past the 15-minute default (M128). A route
    seeded from a previous one can lose connections its seed had; it is no
-   way to finish a board (M147).
+   way to finish a board (M147). A board of 60 connections or more to make
+   routes with `--router auto` where `workcenter doctor` shows `tracewright
+   ok`: it goes to the board router alone, which finished every dense board
+   FreeRouting 1.9.0 left open.
 7. A route that leaves a link open: read `AGENTS.md`'s landmine row "FreeRouting
-   gives up" before routing again. More passes give the same board. Draw the
-   whole net that stays open with `d.track`, pad to pad, along a path an
-   earlier route of the board found where there is one, then route (M132).
+   gives up" before routing again. More passes give the same board. Route
+   with `--router auto` (Tracewright where doctor says ok); then follow each
+   `open:` line (a hand class, a walled pad, no lane, the placement). Draw by
+   hand only a net of a `route="hand"` class, or one both routers left open
+   after a placement change, and name that in the commit (M132).
 8. On a shaped outline, render the unrouted board once and look before the
    first route. The generator's part check and the DRC read the outline's
    bounding box, so a part off a notch or a grip says nothing (M135).
 9. When 2 routes leave connections open at the same chip, add room before
    drawing links: inner layers, narrower classes for the nets that enter its
-   pins, its decoupling moved off the pin rows. Draw a link by hand only
-   when 1 or 2 are left in different places (M136).
+   pins, its decoupling moved off the pin rows, then `--router auto`. A
+   link is drawn by hand only as step 7 says (M136).
 10. A part of 0.65 mm pitch or finer stands at a multiple of 90 degrees.
     FreeRouting 1.9.0 reached none of an MSOP's pins at 26 degrees and all
     of them at 0 (M142). A board that turns its parts with a curve turns

@@ -24,7 +24,7 @@ import types
 from pathlib import Path
 
 import pytest
-from conftest import engine, engine_absent
+from conftest import engine, engine_absent, stand_in
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools" / "workcenter"
@@ -262,7 +262,7 @@ def test_every_hint_points_at_a_file_and_a_heading_that_exist():
             "Correct the design file as the line says",
         ),
         ("drc", "clearance: Clearance violation ( clearance 0.2000 mm; actual 0.0500 mm)", "Move the track"),
-        ("drc", "unconnected_items: Missing connection between items", "Route the net"),
+        ("drc", "unconnected_items: Missing connection between items", "Route again with --router auto"),
         ("sim", "no sim/corners.json: each deck ran once, at 27 C with every part", "Write sim/corners.json"),
         (
             "sim",
@@ -747,7 +747,7 @@ def test_a_folder_with_nothing_in_it_is_told_the_ways_to_start(tmp_path):
     (tmp_path / "design.py").write_text("# a design\n", encoding="utf-8")
     code, step = ask(tmp_path)
     assert code == 1 and step["next"] == "Generate the KiCad project from its design file."
-    assert step["run"] == f"workcenter design {tmp_path / 'design.py'} --route"
+    assert step["run"] == f"workcenter design {tmp_path / 'design.py'} --route{guide.route_flags()}"
 
 
 def test_a_project_with_nothing_for_a_gate_to_run_is_not_told_to_install_anything(tmp_path):
@@ -794,7 +794,23 @@ def test_the_design_file_is_one_quoted_word_in_each_line_of_next(tmp_path, monke
     monkeypatch.setattr(sys, "platform", platform)
     step = guide.next_step(cli, str(spaced), run_check=False)
     assert step.next == "Generate the KiCad project from its design file."
-    assert step.run == f"workcenter design {quote}{spaced / 'design.py'}{quote} --route"
+    assert step.run == f"workcenter design {quote}{spaced / 'design.py'}{quote} --route{guide.route_flags()}"
+
+
+def test_a_route_step_names_router_auto_where_the_board_router_is_here(tmp_path, monkeypatch):
+    """A route step's RUN line is `design <file> --route --router auto` where doctor's tracewright row is
+    ok: FreeRouting left 3 connections open on a 19-part board that auto then closed with 0 DRC errors
+    (review of 2026-12-10). Where Tracewright is absent the line stays `--route`. The done line holds
+    no `open:` or `router rule:` line either."""
+    cli = load_cli()
+    (tmp_path / "design.py").write_text("# a design\n", encoding="utf-8")
+    exe = stand_in(tmp_path / "tw" / "tracewright", "print('tracewright 0.1.1')\n")
+    monkeypatch.setenv("TRACEWRIGHT", str(exe))
+    step = guide.next_step(cli, str(tmp_path), run_check=False)
+    assert step.run.endswith("design.py --route --router auto"), step.run
+    assert "open:" in step.done_when and "router rule:" in step.done_when
+    monkeypatch.setenv("TRACEWRIGHT", str(tmp_path / "none"))
+    assert guide.next_step(cli, str(tmp_path), run_check=False).run.endswith("design.py --route")
 
 
 def test_a_project_whose_engine_is_absent_is_told_to_install_it(tmp_path):
@@ -1130,7 +1146,7 @@ def test_a_design_file_that_is_refused_is_answered_with_its_first_problem(tmp_pa
     code, step = ask(proj)
     assert code == 1 and step["next"].startswith("Correct what the design file says about that part's")
     assert step["why"].startswith("the design file is refused: sim: D1: pins leaves out 2: map each")
-    assert step["run"].endswith("design.py --route") and step["read"].endswith(
+    assert step["run"].endswith(f"design.py --route{guide.route_flags()}") and step["read"].endswith(
         'board-design/SKILL.md, "Steps"'
     )
     # a design file the generator refuses when it is loaded prints no traceback: the step names the line
