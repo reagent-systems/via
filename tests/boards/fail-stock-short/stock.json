@@ -1,0 +1,206 @@
+{
+ "version": 1,
+ "read": "2026-12-10T01:00:00+00:00",
+ "boards": 100,
+ "assembler": "jlcpcb",
+ "order": [
+  "digikey",
+  "mouser",
+  "lcsc",
+  "nexar"
+ ],
+ "sources": {
+  "digikey": {
+   "asked": 0,
+   "left": "no key: DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set"
+  },
+  "mouser": {
+   "asked": 3
+  },
+  "lcsc": {
+   "asked": 3
+  },
+  "nexar": {
+   "asked": 0,
+   "left": "no key: NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set"
+  }
+ },
+ "inputs": {
+  "parts": [
+   "parts.csv"
+  ],
+  "files": {
+   "rc_divider.kicad_sch": "ef80d7b198bde43c96aa8c940a7fef5e8ec74e2974d73a52a6784223add65418",
+   "parts.csv": "f65ca75deeda0e0388effeebe6b4ad6e03a1141735c12831b141ca22f71f0465"
+  }
+ },
+ "lines": [
+  {
+   "refs": [
+    "C1"
+   ],
+   "qty": 1,
+   "need": 100,
+   "value": "100n",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "parts": [
+    {
+     "mpn": "CL10B104KB8NNNC",
+     "manufacturer": "Samsung",
+     "role": "primary",
+     "answers": {
+      "digikey": {
+       "state": "no key",
+       "read": "2026-12-10T01:00:00+00:00",
+       "why": "DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set"
+      },
+      "mouser": {
+       "state": "ok",
+       "read": "2026-12-10T01:00:00+00:00",
+       "id": "sha256:a23e09c2dd7f5a1872d136d14bc6f09dc98c43a176df23c41c857e762422e036",
+       "sha256": "a23e09c2dd7f5a1872d136d14bc6f09dc98c43a176df23c41c857e762422e036",
+       "stock": 1234,
+       "offers": [
+        {
+         "sku": "187-CL10B104KB8NNNC",
+         "mpn": "CL10B104KB8NNNC",
+         "manufacturer": "Samsung Electro-Mechanics",
+         "stock": 1234,
+         "breaks": [
+          [
+           1,
+           "0.10"
+          ],
+          [
+           100,
+           "0.012"
+          ],
+          [
+           4000,
+           "1000.50"
+          ]
+         ],
+         "currency": "USD",
+         "lifecycle": "",
+         "moq": 1,
+         "lead": "84 Days",
+         "url": "https://www.mouser.com/ProductDetail/187-CL10B104KB8NNNC"
+        }
+       ]
+      },
+      "lcsc": {
+       "state": "not found",
+       "read": "2026-12-10T01:00:00+00:00",
+       "id": "sha256:970adabedd6a725fc7768daef6ad8d6b1165455bf97bd099cff468db03ca504f",
+       "sha256": "970adabedd6a725fc7768daef6ad8d6b1165455bf97bd099cff468db03ca504f"
+      },
+      "nexar": {
+       "state": "not asked",
+       "why": "a source before it has the quantity"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "refs": [
+    "J1"
+   ],
+   "qty": 1,
+   "need": 100,
+   "value": "Conn_01x03",
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+   "parts": [
+    {
+     "mpn": "PREC003SAAN-RC",
+     "manufacturer": "Sullins",
+     "role": "primary",
+     "answers": {
+      "digikey": {
+       "state": "no key",
+       "why": "DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set"
+      },
+      "mouser": {
+       "state": "timeout",
+       "read": "2026-12-10T01:00:00+00:00",
+       "why": "no answer in 20 s"
+      },
+      "lcsc": {
+       "state": "server error",
+       "read": "2026-12-10T01:00:00+00:00",
+       "why": "HTTP 503"
+      },
+      "nexar": {
+       "state": "no key",
+       "read": "2026-12-10T01:00:00+00:00",
+       "why": "NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "refs": [
+    "R1",
+    "R2"
+   ],
+   "qty": 2,
+   "need": 200,
+   "value": "10k",
+   "footprint": "Resistor_SMD:R_0603_1608Metric",
+   "parts": [
+    {
+     "mpn": "RC0603FR-0710KL",
+     "manufacturer": "Yageo",
+     "role": "primary",
+     "answers": {
+      "digikey": {
+       "state": "no key",
+       "why": "DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set"
+      },
+      "mouser": {
+       "state": "not found",
+       "read": "2026-12-10T01:00:00+00:00",
+       "id": "sha256:e9d4f5d9065b97e49541f179ba0dd4d93e612bc55cb484744e48fe307aad86ea",
+       "sha256": "e9d4f5d9065b97e49541f179ba0dd4d93e612bc55cb484744e48fe307aad86ea"
+      },
+      "lcsc": {
+       "state": "ok",
+       "read": "2026-12-10T01:00:00+00:00",
+       "id": "sha256:b484105d0fbfd5147d5b9d8c62711b6a85a3b70ff16e000a16c952b3ea1962f9",
+       "sha256": "b484105d0fbfd5147d5b9d8c62711b6a85a3b70ff16e000a16c952b3ea1962f9",
+       "stock": 12,
+       "offers": [
+        {
+         "sku": "C98220",
+         "mpn": "RC0603FR-0710KL",
+         "manufacturer": "YAGEO",
+         "stock": 12,
+         "breaks": [
+          [
+           100,
+           "0.0014"
+          ],
+          [
+           1000,
+           "0.0011"
+          ]
+         ],
+         "currency": "USD",
+         "lifecycle": "",
+         "pack": "Tape & Reel (TR)",
+         "moq": 100,
+         "url": "https://www.lcsc.com/product-detail/C98220.html"
+        }
+       ]
+      },
+      "nexar": {
+       "state": "no key",
+       "why": "NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

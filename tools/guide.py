@@ -47,6 +47,7 @@ DESIGN = ".claude/skills/board-design/SKILL.md"
 SIMULATE = ".claude/skills/simulate/SKILL.md"
 VERIFICATION = ".claude/skills/verification/SKILL.md"
 RATINGS = ".claude/skills/ratings/SKILL.md"
+PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
@@ -612,6 +613,14 @@ ROUTED = (
 )
 
 
+def names_parts(cli, project) -> bool:
+    """Whether the project's parts.csv names a part number: something `stock` can ask a source for."""
+    try:
+        return any(r.buys and r.mpn for r in cli.read_parts(project.dir / "parts.csv"))
+    except (OSError, ValueError):
+        return False
+
+
 def ratings_record(cli, project):
     """The record of the last ratings run, or the 1 line that refuses it: a file that is no record of a
     run, named with the key that is wrong."""
@@ -935,6 +944,19 @@ def next_step(cli, target: str, run_check=True) -> Step:
             return Step(
                 do, ratings, f"RATINGS failed: {failures[0]}", read, "the last line starts with RATINGS HELD"
             )
+    # A project with a stock.json is held to its parts' stock. A line no source has in the quantity
+    # comes before the board's gates too: the part that takes its place takes its routes with it.
+    stock = f"{wc} stock {quoted}"
+    stocked = cli.stock().state(cli, project)
+    if stocked.short:
+        return Step(
+            "Choose a part a supplier has. Change it in the parts file and the design, or name an "
+            "approved alternate.",
+            stock,
+            f"STOCK short: {stocked.short[0]}",
+            f'{PROCUREMENT}, "Stock before routing"',
+            "the last line starts with STOCK HELD",
+        )
     report = project.dir / "build" / "gates.json"
     gates = f"{wc} gates {quoted}"
     # A board generated without --route has nets with no copper: the gates would fail on each. The
@@ -942,6 +964,17 @@ def next_step(cli, target: str, run_check=True) -> Step:
     if design.is_file() and project.pcb and (not report.is_file() or newest(report, inputs_of(project))):
         pads, loose = unrouted(project.pcb)
         if loose:
+            # The stock is read before the route, while a part is still cheap to change. Only a
+            # source with its key can answer: with none the step would end as it began.
+            keyed = cli.stock().keyed(dict(os.environ))
+            if keyed and not stocked.held and (stocked.asked or names_parts(cli, project)):
+                return Step(
+                    "Read the parts' stock before routing, and take a part the assembler has first.",
+                    stock,
+                    f"{stocked.why}; a key is set for {', '.join(keyed)}",
+                    f'{PROCUREMENT}, "Stock before routing"',
+                    "the last line starts with STOCK HELD",
+                )
             shown = ", ".join(loose[:3]) + (f" and {len(loose) - 3} more" if len(loose) > 3 else "")
             return Step(
                 "Route the board before the gates: nets on it have no copper yet.",
@@ -1014,6 +1047,14 @@ def next_step(cli, target: str, run_check=True) -> Step:
             f"RATINGS not judged whole: {left[0]}",
             read,
             "the last line is RATINGS HELD",
+        )
+    if stocked.asked and not stocked.held:
+        return Step(
+            "Read the parts' stock again: the snapshot does not hold every line.",
+            f"{stock} --strict",
+            f"STOCK not held: {stocked.why}",
+            f'{PROCUREMENT}, "Stock before routing"',
+            "the last line is STOCK HELD",
         )
     package = project.dir / "verification"
     if package.is_dir():

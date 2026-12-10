@@ -1,0 +1,40 @@
+{
+  "data": {
+    "supMultiMatch": [
+      {
+        "hits": 1,
+        "error": null,
+        "parts": [
+          {
+            "mpn": "PREC003SAAN-RC",
+            "manufacturer": {"name": "Sullins"},
+            "sellers": [
+              {
+                "company": {"name": "Digi-Key"},
+                "isAuthorized": true,
+                "offers": [
+                  {
+                    "sku": "S1012EC-03-ND",
+                    "inventoryLevel": 5400,
+                    "moq": 1,
+                    "clickUrl": "https://octopart.com/click/track?made-up",
+                    "prices": [
+                      {"quantity": 1, "price": 0.12, "currency": "USD"},
+                      {"quantity": 100, "price": 0.0778, "currency": "USD"}
+                    ]
+                  }
+                ]
+              },
+              {
+                "company": {"name": "A broker"},
+                "isAuthorized": false,
+                "offers": [{"sku": "X-1", "inventoryLevel": 900000, "moq": 1000, "clickUrl": "", "prices": []}]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "extensions": {"requestId": "made-up-request-1"}
+}

@@ -220,6 +220,30 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--out FILE` | diagram | required | The SVG to write. |
 | `--png` | diagram | off | Also write `<out>.png` with `rsvg-convert`, at the drawing's width. |
 
+## `workcenter stock` (the sources' keys and the snapshot's age)
+
+A key is read from the environment and from nowhere else: no file of a
+project or of this repository holds one. A source whose variables are not
+all set answers `no key` and is not asked. Each source is an official API;
+`tools/stock.py` holds each adapter. No call with a key was made when the
+adapters were written (2026-12-10): each follows its published schema.
+
+| Variable | Values | Default | Effect |
+|---|---|---|---|
+| `DIGIKEY_CLIENT_ID`, `DIGIKEY_CLIENT_SECRET` | text | unset: `no key` | Digi-Key Product Information API v4, with OAuth client credentials. A Digi-Key API organization and a production app give both. Digi-Key's page states no fee. Limits: 120 calls a minute, 1000 a day. |
+| `DIGIKEY_ACCOUNT_ID` | text | unset: the header is not sent | Sent as `X-DIGIKEY-Account-Id` when set. |
+| `DIGIKEY_LOCALE_SITE`, `DIGIKEY_LOCALE_CURRENCY` | a site and a currency Digi-Key names | `US`, `USD` | The site whose stock and prices are read. |
+| `MOUSER_API_KEY` | text | unset: `no key` | Mouser Search API, version 1, part number search. Mouser sends the key by email. Limits: 30 calls a minute and 1000 a day, as a search engine quotes Mouser's page; the page itself was not read. |
+| `LCSC_API_KEY`, `LCSC_API_SECRET` | text | unset: `no key` | LCSC's API for agents, version 2. LCSC reviews each application (5 to 7 business days) and lists the caller's IP address. Free. Limits: 200 calls a minute, 10000 a day. |
+| `NEXAR_CLIENT_ID`, `NEXAR_CLIENT_SECRET` | text | unset: `no key` | Nexar's supply API (Octopart's data), asked last. 100 matched parts are free, once; then a paid plan. |
+| `WORKCENTER_STOCK_SOURCES` | source names with commas: `digikey`, `mouser`, `lcsc`, `nexar` | all 4, in that order | The sources `stock` asks, in order. `--sources` wins. |
+| `WORKCENTER_STOCK_MAX_AGE` | days, above 0 | `7` | A snapshot older than this judges nothing, in `stock`, `gates` and `next`. `stock --max-age` wins. Use `1` before an order. |
+
+A source has 20 s for 1 answer. A rate limit or a refused key ends that
+source for the run. 3 answers in a row that are a timeout, a network error
+or a server error end it too. JLCPCB's own parts library is not read: its
+API's documents open only to an account JLCPCB approved.
+
 ## `tools/enginelock.py` (the engine lock)
 
 A long command waits its turn on the machine's engine lock and holds it to its end. The other

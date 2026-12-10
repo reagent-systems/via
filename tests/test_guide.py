@@ -544,6 +544,30 @@ def test_no_sentence_of_a_hint_or_of_a_step_is_over_20_words(tmp_path, monkeypat
     report(rated, [record("ratings", "pass", short)], "ratings/report.json")
     report(rated, [record("erc", "pass")])
     answer(rated)
+    # the stock (tools/stock.py): before the route with a source's key set, a line short, a line not judged
+    with monkeypatch.context() as patch:
+        matches = types.SimpleNamespace(returncode=0, stdout="")
+        patch.setattr(guide, "subprocess", types.SimpleNamespace(run=lambda *args, **kwargs: matches))
+        patch.setenv("MOUSER_API_KEY", "a key")
+        head = "Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks"
+        (unrouted / "parts.csv").write_text(f"{head}\n10k,R_0603,1,Yageo,RC0603FR-0710KL,,,,\n", "utf-8")
+        answer(unrouted)
+        (unrouted / "parts.csv").unlink()
+
+    def stocked(name: str, answers: dict) -> Path:
+        """A project whose gates passed, with a snapshot of 1 line read now."""
+        proj = project(name, passed)
+        part = {"mpn": "RC0603FR-0710KL", "role": "primary", "answers": answers}
+        line = {"refs": ["R1"], "qty": 1, "need": 5, "value": "10k", "footprint": "R_0603", "parts": [part]}
+        read = cli.stock().now().isoformat(timespec="seconds")
+        made = {"version": 1, "read": read, "boards": 5, "assembler": "", "order": ["mouser"]}
+        made |= {"inputs": {"parts": [], "files": {}}, "lines": [line]}
+        (proj / "stock.json").write_text(json.dumps(made), encoding="utf-8")
+        os.utime(proj / "stock.json", (0, 0))  # older than the gates' report, which reads no snapshot
+        return proj
+
+    answer(stocked("short", {"mouser": {"state": "ok", "stock": 2}}))
+    answer(stocked("unasked", {"mouser": {"state": "timeout", "why": "no answer in 20 s"}}))
 
     texts = [do for _, do, _ in guide.HINTS]
     texts += [text for step in steps for text in (step.next, step.why, step.done_when)]

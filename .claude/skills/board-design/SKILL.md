@@ -315,6 +315,10 @@ project and routes it with FreeRouting. No GUI at any step.
    Hold the schematic to its parts' ratings before the board is routed:
    `workcenter ratings .` (the `ratings` skill). A part it fails is a
    line of `design.py` now, and a board routed again later.
+   Read the parts' stock before the board is routed too:
+   `workcenter stock . --boards <N> --assembler jlcpcb` (the `procurement`
+   skill, "Stock before routing"). Take a part the assembler has first.
+   Change a line it calls short now, or name an approved alternate.
 5. **Route.** `workcenter design design.py --route --passes 60`. The
    command prints what the router did, a `stitch:` line for each via it
    dropped through a pour's island with the pads that island holds, and
