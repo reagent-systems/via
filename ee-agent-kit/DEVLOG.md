@@ -39,6 +39,33 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-10 — The battery blocks met the engines, and 8 boards route whole
+
+The 8 battery blocks were written on a machine with no KiCad, ngspice or
+FreeRouting. With the engines, `workcenter design` refused all 8 of their
+boards before writing a file: each flagged a net that no power symbol
+draws. With that fixed and the parts placed by each block's own rules, 7
+boards routed whole at once; the protector left 3 connections open at every
+spacing we tried, because its 2 transistors stood with their drains apart.
+The block now turns them drain to drain with room round each, and all 8
+route whole with 0 DRC errors. Their gates: protect, ntc and sensor GREEN,
+and GREEN under `--strict`; shunt, guard and swd GREEN with warnings; the
+switch and the display RED on 1 ERC item each, a pin the datasheet lets us
+tie to the output and KiCad calls an error. The shunt's deck ran in ngspice
+for the first time and passed. The new facts also reached every fixture
+that shares their library: a transistor's pins were not read, so every part
+without a part number could have been that transistor, and 3 older
+fixtures failed `--strict`; that is fixed in `tools/thermal.py`. A second
+reader read the 11 new parts' facts against their datasheets and corrected
+2 page numbers. The placer's numbers held on the merged code: the MSP430
+block, the buffer board and the radio tile route whole, and the lamp's
+driver leaves 23 open against 18. A keyless stock run on a fixture board's
+netlist said STOCK HELD for 5 lines in 6.7 s.
+
+Evidence: `tests/test_blocks_battery.py` (71 tests, 16 with the engines),
+`tests/test_thermal_asked.py`, `tests/test_thermal_boards.py`; MISTAKES
+M339 and M340; tests/boards/README.md's battery rows.
+
 ## 2026-12-10 — 3 reviewers attacked the speed pieces, and all 18 of their findings were real
 
 3 reviewers who had not written the speed pieces tried to break them.
