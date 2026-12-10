@@ -345,7 +345,7 @@ The run:
     session is written only at the end (M128). 1 line, exit 1, no board
     written; with no `--timeout` the line names the board's size and what
     to try. A router that read its board with a warning and does not start
-    routing is stopped 5 s after the warning (M334). On Linux and
+    routing is stopped 5 s after the warning. On Linux and
     macOS the router's process group gets SIGKILL; on Windows
     `taskkill /T /F` ends its tree (held there only by a stand-in so far).
 12. FreeRouting 1.9.0 runs under `xvfb-run` where there is no display.

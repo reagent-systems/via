@@ -272,7 +272,7 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     (`route refused:` names the net, the item and the fix) and stops the
     router 5 s after any other such warning; a new warning it stops on gets
     its fixture in `tests/test_routeguard.py` and its check in
-    `Design.route_problems()` in the same change (M334).
+    `Design.route_problems()` in the same change.
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
