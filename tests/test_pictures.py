@@ -1,0 +1,344 @@
+"""`workcenter pictures`: boards drawn side by side, and a picture kept when nothing it is drawn from changed.
+
+The engines are stand-ins (conftest.stand_in): a kicad-cli, an rsvg-convert and an ffmpeg that write a
+file whose bytes are a hash of what they were asked and of the file they were asked about, and that
+leave a line when they start and when they end in the file PICTURES_LOG names. So 2 runs that ask the
+engines the same things write the same bytes, and the log says what ran, when, and under which ticket
+of the engine lock. The version holds 2 boards, each with 1 part that names a 3D body, and 1 scene.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from conftest import stand_in
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / "tools" / "workcenter"
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="POSIX-only: a stand-in engine's first line")
+
+ENGINE_HEAD = """import hashlib, os, struct, sys, time
+from pathlib import Path
+
+args = sys.argv[1:]
+
+
+def note(word):
+    with open(os.environ["PICTURES_LOG"], "a") as fh:
+        ticket = os.environ.get("WORKCENTER_LOCK_TICKET", "-")
+        fh.write(f"{word} {os.getpid()} {time.time()} {ticket} {NAME} {Path(args[-1]).parent.name}\\n")
+
+
+def seed(*files):
+    said = " ".join(Path(a).name if os.sep in a else a for a in args)
+    h = hashlib.sha256(said.encode())
+    for f in files:
+        h.update(Path(f).read_bytes())
+    return h.hexdigest().encode()
+
+
+def png(w, h, text):
+    head = b"\\x89PNG\\r\\n\\x1a\\n" + struct.pack(">I", 13) + b"IHDR" + struct.pack(">II", w, h)
+    return head + b"\\x08\\x02\\x00\\x00\\x00" + text
+
+
+def value(name):
+    return args[args.index(name) + 1]
+
+
+"""
+KICAD = (
+    ENGINE_HEAD
+    + """NAME = "kicad-cli"
+note("start")
+source = args[-1]
+svg = b"<svg><path d='" + seed(source) + b"'/></svg>"
+if args[:3] == ["sch", "export", "svg"]:
+    (Path(value("--output")) / (Path(source).stem + ".svg")).write_bytes(svg)
+elif args[:3] == ["pcb", "export", "svg"]:
+    Path(value("--output")).write_bytes(svg)
+elif args[:2] == ["pcb", "render"]:
+    time.sleep(float(os.environ.get("PICTURES_SLEEP", "0")))
+    Path(value("--output")).write_bytes(png(int(value("--width")), int(value("--height")), seed(source)))
+else:
+    sys.exit(f"stand-in kicad-cli: not asked before: {args}")
+note("end")
+"""
+)
+RSVG = (
+    ENGINE_HEAD
+    + """NAME = "rsvg-convert"
+Path(value("-o")).write_bytes(png(int(value("-w")), int(value("-w")) // 2, seed(args[-1])))
+"""
+)
+FFMPEG = (
+    ENGINE_HEAD
+    + """NAME = "ffmpeg"
+source = Path(value("-i"))
+frames = sorted(source.parent.glob("*.png")) if "%" in source.name else [source]
+head = b"GIF89a" if args[-1].endswith(".gif") else png(4, 2, b"")
+Path(args[-1]).write_bytes(head + seed(*frames))
+"""
+)
+SCENE = """import os, time
+from pathlib import Path
+with open(os.environ["PICTURES_LOG"], "a") as fh:
+    fh.write(f"start {os.getpid()} {time.time()} - scene .\\n")
+out = Path("build/assembly")
+out.mkdir(parents=True, exist_ok=True)
+(out / "assembly.txt").write_text("drawn from " + Path("notes.txt").read_text())
+"""
+BOARD = """(kicad_pcb
+  (layers (0 "F.Cu" signal) (2 "B.Cu" signal))
+  (footprint "Resistor:R_0603" (layer "F.Cu")
+    (property "Reference" "R1")
+    (model "${KIPRJMOD}/models/r.wrl"))
+)
+"""
+SPIN = {"tilt": -55, "zoom": 0.9, "frames": 3}
+
+
+def write(path: Path, text: str) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def version(root: Path) -> Path:
+    """A version folder with 2 boards and 1 scene, and its pictures.json."""
+    v = root / "v0.1"
+    boards = []
+    for name in ("base", "display"):
+        write(v / name / f"{name}.kicad_pro", "{}\n")
+        write(v / name / f"{name}.kicad_sch", f"(kicad_sch {name})\n")
+        write(v / name / f"{name}.kicad_pcb", BOARD)
+        write(v / name / "models" / "r.wrl", "#VRML V2.0 utf8\n")
+        boards.append(
+            {
+                "path": name,
+                "name": name,
+                "prefix": f"{name}-",
+                "strict": True,
+                "stills": ["board-top.png", "board-3d-iso.png", "schematic.png"],
+                "layers": f"layers-{name}.png",
+                "spins": [{"as": f"{name}-spin.gif", **SPIN}],
+            }
+        )
+    write(v / "assembly.py", SCENE)
+    write(v / "notes.txt", "the first notes\n")
+    scenes = [{"script": "assembly.py", "copy": {"build/assembly/assembly.txt": "assembly.txt"}}]
+    write(v / "pictures.json", json.dumps({"boards": boards, "scenes": scenes}, indent=2))
+    return v
+
+
+@pytest.fixture
+def engines(tmp_path, monkeypatch):
+    """The stand-in engines on PATH and a display named, so no run starts a real engine or Xvfb.
+    Returns the log the engines write."""
+    bin_dir = tmp_path / "bin"
+    monkeypatch.setenv("KICAD_CLI", str(stand_in(bin_dir / "kicad-cli", KICAD)))
+    stand_in(bin_dir / "rsvg-convert", RSVG)
+    stand_in(bin_dir / "ffmpeg", FFMPEG)
+    monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ["PATH"])
+    monkeypatch.setenv("DISPLAY", ":99")
+    monkeypatch.setenv("WORKCENTER_LOCK", "off")
+    monkeypatch.setenv("WORKCENTER_TIMINGS", "off")
+    log = tmp_path / "engines.log"
+    monkeypatch.setenv("PICTURES_LOG", str(log))
+    return log
+
+
+def pictures(v: Path, *extra: str) -> tuple[int, dict, str]:
+    proc = subprocess.run(
+        [sys.executable, str(CLI), "--json", "pictures", str(v), *extra],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    records = json.loads(proc.stdout) if proc.stdout.strip() else [{}]
+    return proc.returncode, records[0], proc.stdout + proc.stderr
+
+
+def calls(log: Path) -> list[list[str]]:
+    """The log's lines, word by word, and the log emptied for the next run."""
+    lines = [ln.split() for ln in log.read_text(encoding="utf-8").splitlines()] if log.is_file() else []
+    log.write_text("", encoding="utf-8")
+    return lines
+
+
+def tree(folder: Path) -> dict[str, bytes]:
+    return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
+
+
+def drawn(log: Path) -> set[str]:
+    """What a run started an engine for: the folder of each board an engine was asked about, and `scene`."""
+    return {"scene" if ln[4] == "scene" else ln[5] for ln in calls(log) if ln[0] == "start"}
+
+
+def test_boards_drawn_side_by_side_give_the_bytes_of_boards_drawn_in_turn(tmp_path, engines, monkeypatch):
+    monkeypatch.setenv("PICTURES_SLEEP", "0.05")
+    one, four = version(tmp_path / "one"), version(tmp_path / "four")
+    code, serial, text = pictures(one, "--jobs", "1")
+    assert code == 0, text
+    in_turn = [ln for ln in calls(engines) if ln[4] in ("kicad-cli", "scene")]
+    code, side, text = pictures(four, "--jobs", "4")
+    assert code == 0, text
+    at_once = [ln for ln in calls(engines) if ln[4] in ("kicad-cli", "scene")]
+    # docs/ holds the same files with the same bytes, copied in the same order, and so does build/.
+    assert tree(four / "docs") == tree(one / "docs")
+    assert side["details"]["copied"] == serial["details"]["copied"]
+    # For each board 3 stills, the sheet of layers, 14 layers and 1 GIF; and the scene's file.
+    assert side["summary"] == serial["summary"] == "37 files into v0.1/docs/"
+    for name in ("base", "display"):
+        assert tree(four / name / "build" / "render") == tree(one / name / "build" / "render")
+    assert (one / "docs" / "base-spin.gif").read_bytes()[:6] == b"GIF89a"
+    assert (one / "docs" / "assembly.txt").read_text() == "drawn from the first notes\n"
+
+    def spans(lines: list[list[str]]) -> list[tuple[float, float]]:
+        began = {ln[1]: float(ln[2]) for ln in lines if ln[0] == "start" and ln[4] == "kicad-cli"}
+        return sorted((began[ln[1]], float(ln[2])) for ln in lines if ln[0] == "end")
+
+    def most_at_once(lines: list[list[str]]) -> int:
+        marks = sorted([(a, 1) for a, _ in spans(lines)] + [(b, -1) for _, b in spans(lines)])
+        level = best = 0
+        for _, step in marks:
+            level += step
+            best = max(best, level)
+        return best
+
+    # With --jobs 1 no 2 engines run at once, and the order is the manifest's: each board's stills,
+    # then its spin, then the scene. With --jobs 4 the 2 boards are drawn at once.
+    assert most_at_once(in_turn) == 1
+    order = [ln[4] if ln[4] == "scene" else ln[5] for ln in in_turn if ln[0] == "start"]
+    assert order == sorted(order) and set(order) == {"base", "display", "scene"}
+    assert most_at_once(at_once) >= 2
+    # No 2 engines have 1 project open at once: the scene, which reads both boards, starts after the
+    # last engine of a board has ended.
+    scene_start = next(float(ln[2]) for ln in at_once if ln[4] == "scene")
+    assert scene_start >= max(end for _, end in spans(at_once))
+    # The same engine calls either way: a call is its engine, its words and the board it names.
+    assert len(at_once) == len(in_turn)
+
+
+def test_a_run_side_by_side_holds_the_engine_lock_once_and_every_engine_runs_under_it(
+    tmp_path, engines, monkeypatch
+):
+    lock = tmp_path / "lock"
+    lock.mkdir(mode=0o700)
+    monkeypatch.setenv("WORKCENTER_LOCK", "on")
+    monkeypatch.setenv("WORKCENTER_LOCK_DIR", str(lock))
+    monkeypatch.setenv("PICTURES_SLEEP", "0.05")
+    v = version(tmp_path)
+    code, _, text = pictures(v, "--jobs", "4")
+    assert code == 0, text
+    tickets = {ln[3] for ln in calls(engines) if ln[4] == "kicad-cli"}
+    # 1 ticket for the whole run, handed to every engine it starts, and gone when the run ends.
+    assert len(tickets) == 1 and tickets != {"-"}
+    (ticket,) = tickets
+    assert Path(ticket).parent == lock and Path(ticket).name.endswith(".ticket")
+    assert not list(lock.glob("*.ticket"))
+
+
+def test_a_picture_is_drawn_again_only_when_what_it_is_drawn_from_changed(tmp_path, engines):
+    v = version(tmp_path)
+    code, first, text = pictures(v)
+    assert code == 0, text
+    assert drawn(engines) == {"base", "display", "scene"}
+    docs = tree(v / "docs")
+    assert first["details"]["kept"] == [] and len(first["details"]["drawn"]) == 5
+
+    # Nothing changed: no engine starts, docs/ is written again with the same bytes, and the run says so.
+    for p in (v / "docs").rglob("*"):
+        if p.is_file():
+            p.unlink()
+    code, again, text = pictures(v)
+    assert code == 0, text
+    assert drawn(engines) == set()
+    assert tree(v / "docs") == docs
+    assert again["details"]["copied"] == first["details"]["copied"]
+    assert again["details"]["drawn"] == []
+    assert again["details"]["kept"] == [
+        "render base",
+        "spin base-spin.gif",
+        "render display",
+        "spin display-spin.gif",
+        "scene assembly.py",
+    ]
+    assert again["summary"] == (
+        "37 files into v0.1/docs/; 5 of 5 pictures kept as drawn: nothing they are drawn from changed "
+        "(--force draws them again)"
+    )
+
+    def after(change, *extra: str) -> list[str]:
+        change()
+        code, record, text = pictures(v, *extra)
+        assert code == 0, text
+        calls(engines)
+        return record["details"]["drawn"]
+
+    base = v / "base"
+    # A board's file: that board's pictures, and the scene, which may read any file of the version.
+    edit = lambda: write(base / "base.kicad_pcb", BOARD + "(gr_line)\n")  # noqa: E731
+    assert after(edit) == ["render base", "spin base-spin.gif", "scene assembly.py"]
+    # A 3D body a board names.
+    body = lambda: write(v / "display" / "models" / "r.wrl", "#VRML V2.0 utf8\n# taller\n")  # noqa: E731
+    assert after(body) == ["render display", "spin display-spin.gif", "scene assembly.py"]
+    # A file only the scene reads.
+    assert after(lambda: write(v / "notes.txt", "other notes\n")) == ["scene assembly.py"]
+    assert (v / "docs" / "assembly.txt").read_text() == "drawn from other notes\n"
+
+    # The manifest's entry of 1 picture: that picture alone.
+    def zoom() -> None:
+        manifest = json.loads((v / "pictures.json").read_text())
+        manifest["boards"][0]["spins"][0]["zoom"] = 0.5
+        write(v / "pictures.json", json.dumps(manifest))
+
+    assert after(zoom) == ["spin base-spin.gif"]
+
+    # A picture that was drawn and is gone, or is not the file the run drew, is drawn again.
+    def lose() -> None:
+        (base / "build" / "render" / "board-top.png").unlink()
+        (
+            v / "display" / "build" / "pictures" / "spin" / "display-spin" / "render" / "board-spin.gif"
+        ).write_bytes(b"x")
+
+    assert after(lose) == ["render base", "spin display-spin.gif"]
+    assert tree(v / "docs").keys() == docs.keys()
+    # The tools: another engine at the same path draws everything again.
+    tool = lambda: stand_in(Path(os.environ["KICAD_CLI"]), KICAD + "# a newer release\n")  # noqa: E731
+    assert len(after(tool)) == 5
+    # --force draws all 5 with nothing changed; a run after it keeps all 5.
+    assert len(after(lambda: None, "--force")) == 5
+    assert after(lambda: None) == []
+
+
+def test_a_picture_that_failed_is_not_kept(tmp_path, engines):
+    """A board whose part has no 3D body fails its strict render: the next run draws it again, and
+    fails again. A failed scene is run again too."""
+    v = version(tmp_path)
+    (v / "base" / "models" / "r.wrl").unlink()
+    write(v / "assembly.py", "import sys\nsys.exit('the scene fell over')\n")
+    for _ in range(2):
+        code, record, text = pictures(v)
+        assert code == 1, text
+        assert "base" in drawn(engines)
+        assert record["details"]["failures"][0].startswith("base: render fail: ")
+        assert record["details"]["failures"][-1] == "assembly.py: exit 1: the scene fell over"
+        assert "render display" in record["details"]["drawn"] + record["details"]["kept"]
+    assert "render base" not in record["details"]["kept"]
+    assert "scene assembly.py" not in record["details"]["kept"]
+
+
+def test_the_framing_check_keeps_nothing_and_records_nothing(tmp_path, engines):
+    v = version(tmp_path)
+    for _ in range(2):
+        code, record, text = pictures(v, "--frames", "2")
+        assert code == 0, text
+        assert drawn(engines) == {"base", "display", "scene"}
+    assert not (v / "docs").exists() and not (v / "build" / "pictures" / "record.json").exists()

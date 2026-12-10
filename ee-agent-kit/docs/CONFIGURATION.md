@@ -148,12 +148,15 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `COPY` (Python) / `copy` (JSON) | mutate | the whole tree but `build/` | The paths, from the tree's root, each copy holds. A path that is absolute or holds `..`, a path that is not there, and a mutation of a file no `COPY` path holds are refused before anything runs. |
 | `--test CMD` | mutate | the list's `test`, else `make -k test` | The test command, run under `bash -c` in each copy. It must pass unmutated. A mutation that fails it is caught; one that a compiler's `file:line: error:` stops did not build, and fails the run as a survivor does. |
 | `--only TEXT` | mutate | every mutation | Run only the mutations whose name holds this text (repeatable). |
-| `--jobs N` | mutate, sim, finish | mutate: `1`; sim: one per processor, 8 at most; finish: `4` | Mutations run at once; for sim, corner runs of one deck at once; for finish, the boards of a version whose `sources` and `verify` run at once after the gates; the steps of 1 board run one after the other. A whole number, 0 or more: anything else is a usage error, exit 2. |
+| `--jobs N` | mutate, sim, pictures, finish | `0`: mutate and pictures 1 for each processor; sim 1 for each processor, 8 at most; finish: `4` | Mutations run at once; for sim, corner runs of one deck at once; for pictures, boards drawn at once, the scenes in turn after them (`1` draws every picture in turn, in the manifest's order); for finish, the boards of a version whose `sources` and `verify` run at once after the gates; the steps of 1 board run one after the other. A whole number, 0 or more: anything else is a usage error, exit 2. |
 | `--force` | check | off | Run every stage, whatever `build/check/state.json` says of the last run. For a change the record cannot see: KiCad's libraries, a file a design reads from outside its folder that it has not imported before. |
+| `--keep-build` | mutate | off, or the list's `KEEP_BUILD` | Each copy starts from the unmutated copy with what its test run built. A control run comes first (each file a mutation changes touched, none changed); when it fails every mutation runs from a clean copy. A mutation that passes on the kept build runs again from a clean copy before it is called survived. For a Makefile that names every file a target reads. |
+| `KEEP_BUILD` (Python) / `keep_build` (JSON) | mutate | `False` | `True` asks for `--keep-build` on every run of the list. Anything but `True` or `False` is refused. |
 | `--work DIR` | mutate | a temporary folder, removed after | Keep the copies here, one folder per mutation. |
 | `--fetch` | sources | off | Read each row's URL once more under Via's own user agent into `<out>/sources/fetched/` and report each as same, changed, new, refused, gone or unreachable; a refusal is never retried. The library is not written. |
 | `--package DIR` | verify | `<project>/verification` | The verification package (`PROCESSES.md` P28): requirements, system, simulations, calculations, traceability. |
 | `--init` | verify | off | Copy `templates/verification/` into the package and a writeup per `sim/*.cir` into `simulations/<deck>/`, never over a file that exists. `BRIEF.md` and `FACTS.md`, the helpers' brief and facts file, stay out. The new files fail the check until each `<!-- fill ... -->` is written. |
+| `--fresh` | verify | off | Start ngspice for every run. Without it `verify` takes a run from `<out>/sim/reuse/`, where the SIM gate keeps each of its ngspice runs, when the hash of all the run read is the same (`tools/simreuse.py`: the deck, every file of its folder, every file its text names, the init files, ngspice's environment variables, the ngspice program); the summary says how many it took. |
 | `--boards LIST` | procure, costs | `1,10` | Units to price, comma-separated; each gets its cheapest order and totals per supplier; for costs, a column each in the totals table, the largest also judging stock. |
 | `--step` | gates, export | off | Also export a STEP model. |
 | `--fab NAME` | gates, drc, legend | none | Also check a fab's limits: a rule set in `rules/` (`sierra-circuits-web`, `jlcpcb-2layer`, `pcbway-standard`, `oshpark-2layer`) or a `.kicad_dru` path, laid over the project's own rules on a copy in `<out>/fab-<name>/`. A design file's `fab` field does the same for good (`rules/README.md`). |
@@ -220,6 +223,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--library DIR` | docs | the nearest `library/` at or above the version | The library whose `sources.csv` names each part's datasheet; a `series.csv` beside it (`Pattern,MPN`) names the parts a series sheet covers. |
 | `--lists DIR` | docs | `<repo>/parts/lists` | The priced lists `costs` writes, `<id>.csv` and `<id>.md` per board. |
 | `--frames N` | pictures | `0`, off | The framing check: each GIF drawn with N frames into `build/pictures/check/` with one sheet of its frames; scene scripts draw no stills; `docs/` is not written. |
+| `--force` | pictures | off | Draw every picture again. Without it a picture is kept when nothing it is drawn from changed since the run that drew it, by the hashes in `build/pictures/record.json`: the board's KiCad files and 3D bodies (a scene: every file of the version but `.md`, and its `reads`), its entry in the manifest, Via's tools, the engines, and the files it drew. |
 | `--from VERSION` | version new | the latest version folder | The folder the new version copies. |
 | `--out FILE` | diagram | required | The SVG to write. |
 | `--png` | diagram | off | Also write `<out>.png` with `rsvg-convert`, at the drawing's width. |
@@ -255,7 +259,7 @@ exited 1 on the board's own findings.
 | `legend` | yes: it starts no engine, but judges every text against every other | 6.14 s; 14.95 s (`--show --place`); 0.26 s | a copy of basalt v0.3 (179 parts); the same; pass-legend-dense |
 | `export` | yes | 2.52 s; 4.98 s | pass-rc-divider; Last Hit v0.16 |
 | `render` | yes | 38.93 s | pass-rc-divider |
-| `pictures` | yes: it runs `render` for each board | not measured | |
+| `pictures` | yes: it runs `render` for each board, the boards side by side under the 1 lock the run holds | not measured | |
 | `check` | yes: it routes, and runs ERC, DRC and SIM as written | not measured | |
 | `finish` | yes: it holds the turn for `gates`, `pictures`, `verify` and the other commands it starts, which run inside it | not measured | |
 | `copper` | yes | 16.45 s | pass-copper-strip |
@@ -264,7 +268,7 @@ exited 1 on the board's own findings.
 | `inspect map` | yes | 7.00 s | Last Hit v0.16 |
 | `chip` (all but `chip init`) | yes | 38.17 s (`chip gates`) | tests/chips/pass-counter |
 | `mutate` | yes | 1210.74 s (`--jobs 4`) | Last Hit v0.16 firmware |
-| `verify` (not `--init`) | yes: it runs the decks again | 11.23 s | Last Hit v0.16 (12 decks) |
+| `verify` (not `--init`) | yes: it runs the decks again, or each run the gates did not keep | 11.23 s (every run started, as `--fresh` does now) | Last Hit v0.16 (12 decks) |
 | `autoroute` | yes: FreeRouting, as `design --route` | not measured | |
 | `bench` | yes: it routes each board with each router | not measured | |
 | `ci` | yes: it replays a workflow, `make verify` among its steps | not measured | |
@@ -385,7 +389,7 @@ part by `mpn` or `mpns` and whose `source.sha256` is a row of
 
 | Field | Type | Default | Use |
 |---|---|---|---|
-| `verify/shards.csv` | CSV: `file`, `seconds`, `engine`, `alone` | 114 rows and `*` | Each test file's seconds in a shard, whether it starts an engine (its `no` files run first in a shard), and why it must run alone (it runs in the shard `serial`, after the others). `*` is the row for a file not listed (41.9 s). `verify/README.md` says how to keep it true. |
+| `verify/shards.csv` | CSV: `file`, `seconds`, `engine`, `alone` | 117 rows and `*` | Each test file's seconds in a shard, whether it starts an engine (its `no` files run first in a shard), and why it must run alone (it runs in the shard `serial`, after the others). `*` is the row for a file not listed (41.9 s). `verify/README.md` says how to keep it true. |
 | `--jobs` | flag of `verify/testshards.py run` | the processors (`os.cpu_count()`) | How many shards run side by side. |
 | `--work` | flag of `verify/testshards.py run` | a new folder under `$TMPDIR` | Where the shards' logs go. A folder named here is kept, and must be empty or new; a folder of its own is deleted when green, or kept with `not-judged.txt` alone when a test was not judged, and kept whole when red. |
 | `--table` | flag of `verify/testshards.py run` and `table` | `verify/shards.csv` | The table the files are split by, or written from. |
@@ -528,7 +532,8 @@ Via's own numbers for the legend; none is from a standard. The least height and 
 | `boards[].spins[]` | list | from above; from below too with parts on both faces | Each turning GIF: `as` (its name in `docs/`), `tilt`, `zoom`, `pivot`, `frames` (36). |
 | `scenes[].script` | path | each top-level script that imports `scene` | Run with the venv's Python from the version folder. |
 | `scenes[].what` | string | the script's docstring | What the script draws; `workcenter docs` lists the script with it. |
-| `scenes[].copy` | map | none | Files the script writes, relative to the version, and their names in `docs/`. |
+| `scenes[].copy` | map | none | Files the script writes, relative to the version, and their names in `docs/`. A scene with no `copy` is drawn on every run. |
+| `scenes[].reads` | list of paths | none | Files outside the version folder the script reads, relative to the version: a change of one draws the scene again. |
 
 ## `tools/scene.py`
 

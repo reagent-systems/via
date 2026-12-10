@@ -86,6 +86,7 @@ tests/test_new.py,desktop,"next on a new board, and workcenter new; not proved o
 tests/test_no_home.py,posix,no home folder is a container's case (M299); Windows always sets USERPROFILE
 tests/test_now.py,posix,its scratch git trees use shell scripts and file modes
 tests/test_partdata.py,posix,not on the desktop list; not run on Windows yet
+tests/test_pictures.py,posix,"its stand-in engines are started by their first line; not run on Windows yet"
 tests/test_placement.py,posix,not on the desktop list; not run on Windows yet
 tests/test_placer.py,posix,not on the desktop list; not run on Windows yet
 tests/test_procure_rows.py,posix,not on the desktop list; not run on Windows yet
@@ -110,6 +111,7 @@ tests/test_simfields.py,posix,not on the desktop list; not run on Windows yet
 tests/test_simgate.py,desktop,"SIM: the gate's soundness, its words and the bundle a deck leaves"
 tests/test_simneeds.py,posix,not on the desktop list; not run on Windows yet
 tests/test_simneeds_cli.py,posix,it runs a step's line in bash
+tests/test_simreuse.py,posix,"its stand-in ngspice is started by its first line; not run on Windows yet"
 tests/test_sources.py,posix,it makes symbolic links
 tests/test_standards.py,posix,not on the desktop list; not run on Windows yet
 tests/test_testshards.py,desktop,"the runner that runs this list, and its clean-up through hostos.kill_tree; not proved on Windows: a stop by signal, and a shard killed by SIGKILL or crashed by SIGSEGV (test_desktop ends 1 by os._exit there)"

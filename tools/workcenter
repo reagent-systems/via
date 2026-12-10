@@ -643,14 +643,39 @@ def ngspice_env(home: Path) -> dict[str, str]:
     return env
 
 
+def simreuse():
+    """tools/simreuse.py: the ngspice runs a later command may take."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import simreuse as module
+
+    return module
+
+
+# The store of the SIM gate that is running (tools/simreuse.py); empty outside the gate.
+_SIM_STORE: list = []
+
+
 def ngspice_run(deck: Path, log: Path, home: Path) -> dict:
     """One deck run in batch mode from its own folder: its exit code, its error lines, the lines that
     put an operating point in doubt, every measure it printed, and its whole output. `home` stands in
     for the user's folders (ngspice_env): ngspice reads the deck folder's .spiceinit, then the user's,
-    so a ~/.spiceinit of the user's would change a deck that has none of its own."""
-    proc = run([NGSPICE, "-b", "-o", log, deck.name], cwd=deck.parent, env=ngspice_env(home))
+    so a ~/.spiceinit of the user's would change a deck that has none of its own.
+
+    Inside the SIM gate the run is kept under the hash of all it read, and a gate that reads the store
+    (gate_sim's `reuse`) takes a kept run in place of starting ngspice: its exit code, its output and
+    its log, written where the run would have written it."""
+    store = _SIM_STORE[-1] if _SIM_STORE else None
+    run_key = simreuse().key(deck, home, NGSPICE) if store else None
+    held = store.take(run_key, log) if store else None
+    if held is None:
+        before = simreuse().listing(deck.parent, log) if store else {}
+        proc = run([NGSPICE, "-b", "-o", log, deck.name], cwd=deck.parent, env=ngspice_env(home))
+        held = (proc.returncode, proc.stdout or "", proc.stderr or "")
+        if store:
+            store.put(run_key, log, *held, before, deck.parent)
+    code, stdout, stderr = held
     text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
-    text += "\n" + (proc.stdout or "") + (proc.stderr or "")
+    text += "\n" + stdout + stderr
     lines = text.splitlines()
     printed: dict[str, list[float]] = {}
     for ln in lines:
@@ -658,7 +683,7 @@ def ngspice_run(deck: Path, log: Path, home: Path) -> dict:
         if m:
             printed.setdefault(m.group(1), []).append(float(m.group(2)))
     return {
-        "exit": proc.returncode,
+        "exit": code,
         "errors": [ln.strip() for ln in lines if NGSPICE_ERROR_RE.match(ln)],
         "unsound": sorted({ln.strip() for ln in lines if NGSPICE_UNSOUND_RE.match(ln)}),
         # A name's last value is its measure. The values it had before are kept where they differ:
@@ -991,6 +1016,7 @@ def gate_sim(
     nominal: bool = False,
     jobs: int = 0,
     both_ways: set[str] = frozenset(),
+    reuse: bool = False,
 ) -> Result:
     """Every sim/*.cir, or the one deck `only` names, run and held to its expect file: as written, then
     at each corner sim/corners.json names (`nominal` leaves the corners out, and says so). A full run
@@ -998,7 +1024,35 @@ def gate_sim(
     run in place copied there too, and records the one command that reruns it by hand the gate's way
     (M94). `jobs` corners run at once (0: one per processor, 8 at most). `both_ways` names measures, as
     `deck.measure`, whose least and greatest corner values a caller reads; the frequency plan's
-    resonances are added to them."""
+    resonances are added to them.
+
+    Each ngspice run is kept in <out>/sim/reuse/ under the hash of all it read (tools/simreuse.py).
+    With `reuse`, a run whose hash is there is taken from it and ngspice is not started; the record
+    then says how many were taken (`sim_runs`). Without it every run is ngspice's, now."""
+    store = simreuse().Store(out / "sim" / simreuse().FOLDER, read=reuse)
+    _SIM_STORE.append(store)
+    try:
+        result = sim_gate(project, out, strict, only, keep, nominal, jobs, both_ways)
+    finally:
+        _SIM_STORE.remove(store)
+    if only is None and store.run + store.taken:
+        store.prune()
+    if store.taken:
+        result.details["sim_runs"] = {"taken": store.taken, "run": store.run}
+    return result
+
+
+def sim_gate(
+    project: Project,
+    out: Path,
+    strict: bool,
+    only: str | None,
+    keep: bool,
+    nominal: bool,
+    jobs: int,
+    both_ways: set[str],
+) -> Result:
+    """gate_sim's body: the decks, their corners, the frequency plan and the junctions."""
     sim_dir = project.dir / "sim"
     every = sorted(sim_dir.glob("*.cir")) if sim_dir.is_dir() else []
     decks = every
@@ -1927,7 +1981,12 @@ def init_package(project: Project, package: Path) -> list[str]:
 
 @timed
 def gate_verify(
-    project: Project, out: Path, package: Path | None = None, init: bool = False, strict: bool = False
+    project: Project,
+    out: Path,
+    package: Path | None = None,
+    init: bool = False,
+    strict: bool = False,
+    fresh: bool = False,
 ) -> Result:
     package = package or project.dir / VERIFY_DIR
     created = init_package(project, package) if init else []
@@ -2023,7 +2082,7 @@ def gate_verify(
                 checked.add(parsed[0])
     timings.lap("package")
     with timings.stage("sim"):
-        sim = gate_sim(project, out, both_ways=checked)
+        sim = gate_sim(project, out, both_ways=checked, reuse=not fresh)
     decks = sim.details.get("decks", {})
     measures = {f"{d}.{k}": v for d, info in decks.items() for k, v in info.get("measures", {}).items()}
     problems += [f"sim: {f}" for f in sim.details.get("failures", [])]
@@ -2201,6 +2260,13 @@ def gate_verify(
         )
     if problems:
         summary += f"; {len(problems)} problems"
+    # A run taken from the gates' run of the same deck is named: the verdict rests on it.
+    taken = sim.details.get("sim_runs")
+    if taken:
+        summary += (
+            f"; ngspice: {taken['taken']} of {taken['taken'] + taken['run']} runs taken from an earlier "
+            "run of the same deck, files and engine (--fresh runs each again)"
+        )
     timings.lap("check")
     result = Result(
         "verify",
@@ -2220,6 +2286,7 @@ def gate_verify(
             "problems": len(problems),
             "corners": cornered or not decks,
             "as_written": as_written,
+            **({"sim_runs": taken} if taken else {}),
         },
         sim.artifacts,
     )
@@ -2252,7 +2319,7 @@ def cmd_verify(args) -> int:
     project = find_project(args.project)
     out = out_dir_for(project, args.out)
     package = Path(args.package).resolve() if args.package else None
-    result = gate_verify(project, out, package, args.init, args.strict)
+    result = gate_verify(project, out, package, args.init, args.strict, args.fresh)
     out.mkdir(parents=True, exist_ok=True)
     (out / "verify.json").write_text(json.dumps(asdict(result), indent=2), encoding="utf-8")
     code = emit([result], args, None)
@@ -5108,14 +5175,20 @@ def read_mutation_list(path: Path) -> tuple[list[dict], str | None, list[str] | 
     JSON: a list of {"name", "file", "old", "new"}, or {"test": CMD, "copy": [...], "mutations": [...]}.
     Python: a top-level `MUTATIONS = [...]` of (name, file, old, new) tuples or dicts, and an optional
     `TEST = "..."` and `COPY = [...]`, read as literals and never run."""
+    return read_mutation_file(path)[:3]
+
+
+def read_mutation_file(path: Path) -> tuple[list[dict], str | None, list[str] | None, bool | None]:
+    """read_mutation_list, and whether the list asks for the kept build: `KEEP_BUILD = True`, or
+    "keep_build": true (None: it does not say)."""
     text = path.read_text(encoding="utf-8")
-    test = copy = None
+    test = copy = keep = None
     if path.suffix == ".py":
         found = {}
         for node in ast.parse(text, filename=str(path)).body:
             target = node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else None
             target = node.target if isinstance(node, ast.AnnAssign) else target
-            named = ("MUTATIONS", "TEST", "COPY")
+            named = ("MUTATIONS", "TEST", "COPY", "KEEP_BUILD")
             if isinstance(target, ast.Name) and target.id in named and node.value is not None:
                 try:
                     found[target.id] = ast.literal_eval(node.value)
@@ -5126,10 +5199,12 @@ def read_mutation_list(path: Path) -> tuple[list[dict], str | None, list[str] | 
         if "MUTATIONS" not in found:
             raise ValueError(f"{path.name}: no top-level MUTATIONS = [...]")
         raw, test, copy = found["MUTATIONS"], found.get("TEST"), found.get("COPY")
+        keep = found.get("KEEP_BUILD")
     else:
         data = json.loads(text)
         raw = data.get("mutations") if isinstance(data, dict) else data
         test, copy = (data.get("test"), data.get("copy")) if isinstance(data, dict) else (None, None)
+        keep = data.get("keep_build") if isinstance(data, dict) else None
     mutations: list[dict] = []
     for i, m in enumerate(raw or [], 1):
         if isinstance(m, (list, tuple)) and len(m) == len(MUTATION_KEYS):
@@ -5147,6 +5222,8 @@ def read_mutation_list(path: Path) -> tuple[list[dict], str | None, list[str] | 
         raise ValueError(f"{path.name}: TEST is not a command line")
     if copy is not None and (not isinstance(copy, list) or not all(isinstance(p, str) and p for p in copy)):
         raise ValueError(f"{path.name}: COPY is not a list of paths")
+    if keep is not None and not isinstance(keep, bool):
+        raise ValueError(f"{path.name}: KEEP_BUILD is not True or False")
     for part in copy or []:  # a copy is written under its own folder, and removed with it
         if PurePosixPath(part).is_absolute() or ".." in PurePosixPath(part).parts:
             raise ValueError(f"{path.name}: COPY: {part} is not a path inside the tree")
@@ -5155,25 +5232,43 @@ def read_mutation_list(path: Path) -> tuple[list[dict], str | None, list[str] | 
         file = PurePosixPath(m["file"])
         if copy is not None and not any(c == file or c in file.parents for c in held):
             raise ValueError(f"{path.name}: mutation {i} ({m['name']}): {m['file']} is under no COPY path")
-    return mutations, test, copy
+    return mutations, test, copy, keep
 
 
 def mutation_run(
-    src: Path, work: Path, mutation: dict | None, test: str, timeout: int, copy: list[str] | None = None
+    src: Path,
+    work: Path,
+    mutation: dict | None,
+    test: str,
+    timeout: int,
+    copy: list[str] | None = None,
+    kept: Path | None = None,
+    touch: tuple[str, ...] = (),
 ) -> dict:
     """Copy the tree (without build/), or only the paths `copy` names, apply one mutation, run the test
-    command there."""
+    command there. With `kept`, the copy is of that folder instead, whole: the unmutated copy after its
+    test run, with what the run built and each file's time as it is there. `touch` names files that
+    get a new time and no new text (the control of a kept build)."""
     shutil.rmtree(work, ignore_errors=True)
+    if kept:
+        shutil.copytree(kept, work, symlinks=True)
     skip = shutil.ignore_patterns("build")
-    for part in copy or ["."]:
+    for part in [] if kept else copy or ["."]:
         if (src / part).is_dir():
             shutil.copytree(src / part, work / part, ignore=skip, symlinks=True)
         else:
             (work / part).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src / part, work / part)
+    changed = [work / mutation["file"]] if mutation else [work / name for name in touch]
     if mutation:
-        path = work / mutation["file"]
+        path = changed[0]
         path.write_bytes(path.read_bytes().replace(mutation["old"].encode(), mutation["new"].encode(), 1))
+    if kept:
+        # A changed file is newer than all the kept build wrote, on a file system that keeps whole
+        # seconds too: make builds again what names it.
+        newest = max((p.lstat().st_mtime for p in work.rglob("*")), default=0.0)
+        for path in changed:
+            os.utime(path, (newest + 2, newest + 2))
     t0 = time.monotonic()
     try:
         proc = subprocess.run(["bash", "-c", test], cwd=work, capture_output=True, text=True, timeout=timeout)
@@ -5193,13 +5288,18 @@ def mutation_run(
     }
 
 
+def mutate_jobs(asked: int) -> int:
+    """How many mutations run at once: what --jobs says, else 1 for each processor."""
+    return asked or os.cpu_count() or 1
+
+
 def cmd_mutate(args) -> int:
     """Each mutation in the project's list, in its own copy of the firmware, must fail the tests."""
     src = Path(args.firmware).resolve()
     if not src.is_dir():
         raise SystemExit(f"mutate: {src} is not a folder")
     try:
-        mutations, listed_test, copy = read_mutation_list(Path(args.mutations).resolve())
+        mutations, listed_test, copy, listed_keep = read_mutation_file(Path(args.mutations).resolve())
     except (OSError, ValueError, SyntaxError) as exc:
         raise SystemExit(f"mutate: {exc}") from None
     gone = [p for p in copy or [] if not (src / p).exists()]
@@ -5228,9 +5328,12 @@ def cmd_mutate(args) -> int:
         return EXIT_FAIL
     t0 = time.monotonic()
     work = Path(args.work).resolve() if args.work else Path(tempfile.mkdtemp(prefix="workcenter-mutate-"))
+    keep = bool(args.keep_build or listed_keep)
+    note = ""
     try:
+        unmutated = work / "unmutated"
         with timings.stage("build"):
-            base = mutation_run(src, work / "unmutated", None, test, args.timeout, copy)
+            base = mutation_run(src, unmutated, None, test, args.timeout, copy)
         if base["exit"] != 0:
             how = base["line"] if base["exit"] is None else f"exit {base['exit']}"
             print(f"mutate: `{test}` fails before any mutation ({how}):", file=sys.stderr)
@@ -5238,18 +5341,47 @@ def cmd_mutate(args) -> int:
                 print(f"       | {ln}", file=sys.stderr)
             return EXIT_FAIL
         say(f"mutate: {len(mutations)} mutations of {src}, `{test}` passes unmutated in {base['seconds']}s")
+        if keep:
+            # The control: the kept build with each file a mutation changes touched and none changed.
+            # A build that fails there fails for its own sake (a `mkdir build` where build/ is), and
+            # would call every mutation caught.
+            touched = tuple(sorted({m["file"] for m in mutations}))
+            with timings.stage("control"):
+                control = mutation_run(
+                    src, work / "control", None, test, args.timeout, kept=unmutated, touch=touched
+                )
+            if not args.work:
+                shutil.rmtree(work / "control", ignore_errors=True)
+            if control["exit"] != 0:
+                how = control["line"] if control["exit"] is None else f"exit {control['exit']}"
+                note = f"the kept build fails with no mutation ({how}): every mutation runs from a clean copy"
+                keep = False
+                say(f"mutate: {note}")
+            else:
+                say(
+                    "mutate: each copy keeps the unmutated copy's build; a mutation that passes there "
+                    "runs again from a clean copy"
+                )
 
         def one(item: tuple[int, dict]) -> dict:
             folder = work / f"m{item[0]:03d}"
+            result, how = None, "clean copy"
             with timings.stage(f"mutation {item[1]['name']}"):
-                result = mutation_run(src, folder, item[1], test, args.timeout, copy)
+                if keep:
+                    result = mutation_run(src, folder, item[1], test, args.timeout, kept=unmutated)
+                    how = "kept build"
+                # Only a clean copy calls a mutation survived: a kept build whose Makefile does not name
+                # all that reads the changed file runs the old binary, which passes.
+                if result is None or result["exit"] == 0:
+                    result = mutation_run(src, folder, item[1], test, args.timeout, copy)
+                    how = "clean copy"
             if not args.work:
                 shutil.rmtree(folder, ignore_errors=True)
-            return result
+            return {**result, "judged": how}
 
         results = []
         marks = {"caught": "caught  ", "survived": "SURVIVED", "no build": "NOBUILD "}
-        with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+        with ThreadPoolExecutor(max_workers=mutate_jobs(args.jobs)) as pool:
             for m, r in zip(mutations, pool.map(one, enumerate(mutations)), strict=True):
                 state = "no build" if r.get("build_error") else "caught" if r["exit"] != 0 else "survived"
                 results.append({"name": m["name"], "file": m["file"], "state": state, **r})
@@ -5263,7 +5395,17 @@ def cmd_mutate(args) -> int:
         for r in results:
             r.pop("tail", None)
         print(
-            json.dumps({"firmware": str(src), "test": test, "counts": counts, "mutations": results}, indent=2)
+            json.dumps(
+                {
+                    "firmware": str(src),
+                    "test": test,
+                    "build": "kept" if keep else "clean",
+                    **({"build_note": note} if note else {}),
+                    "counts": counts,
+                    "mutations": results,
+                },
+                indent=2,
+            )
         )
     else:
         print(
@@ -6833,6 +6975,13 @@ def command(argv: list[str] | None = None) -> int:
         help="copy the templates into the package, a writeup per deck, never over a file that exists "
         "(BRIEF.md and FACTS.md, the helpers' templates, stay out)",
     )
+    p.add_argument(
+        "--fresh",
+        action="store_true",
+        help="start ngspice for every run; without it a run is taken from an earlier one (`gates`, `sim`, "
+        "`verify`) in the same output folder when the deck, every file it reads and ngspice are the "
+        "same by hash, and the result says how many were",
+    )
     p = sub.add_parser(
         "fetch",
         help="GET one datasheet, SPICE model or 3D body once, under Via's own name, into --to "
@@ -6899,7 +7048,16 @@ def command(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--only", action="append", help="run only mutations whose name holds this text (repeatable)"
     )
-    p.add_argument("--jobs", type=job_count, default=1, help="mutations run at once (default 1)")
+    p.add_argument(
+        "--jobs", type=job_count, default=0, help="mutations run at once (default 0: 1 for each processor)"
+    )
+    p.add_argument(
+        "--keep-build",
+        action="store_true",
+        help="each copy starts from the unmutated copy with what its test run built, so the build makes "
+        "again only what reads the changed file; a mutation that passes there runs again from a clean "
+        "copy before it is called survived (a list's KEEP_BUILD = True asks for the same)",
+    )
     p.add_argument(
         "--timeout", type=int, default=600, help="seconds per test run; a run past it counts as caught"
     )

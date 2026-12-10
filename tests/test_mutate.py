@@ -237,3 +237,149 @@ def test_anchors_are_checked_before_anything_runs(tmp_path):
     listed.write_text(json.dumps([{"name": "x", "file": "clamp.c"}]), encoding="utf-8")
     code, _, text = mutate(fw, listed, json_out=False)
     assert code == 1 and "needs name, file, old and new" in text
+
+
+# ------------------------------------------------------------ the kept build
+#
+# `--keep-build` (a list's KEEP_BUILD): each copy starts from the unmutated copy with what its test run
+# built, so make builds again only what reads the changed file. The firmware here has 2 objects, and
+# each compile writes 1 line into the file COMPILE_LOG names: the count of lines is the count of builds.
+
+SPLIT_MAKEFILE = """.RECIPEPREFIX = >
+COMPILE_LOG ?= /dev/null
+test: build/test_clamp
+> ./build/test_clamp
+build/test_clamp: build/clamp.o build/test_clamp.o
+> cc -o $@ build/clamp.o build/test_clamp.o
+build/clamp.o: clamp.c clamp.h
+> MKDIR build
+> echo clamp.c >> $(COMPILE_LOG)
+> cc -Wall -Werror -c -o $@ clamp.c
+build/test_clamp.o: test_clamp.c HEADER
+> mkdir -p build
+> echo test_clamp.c >> $(COMPILE_LOG)
+> cc -Wall -Werror -c -o $@ test_clamp.c
+"""
+
+
+def split_firmware(tmp_path: Path, header: str = "clamp.h", mkdir: str = "mkdir -p") -> Path:
+    fw = firmware(tmp_path)
+    text = SPLIT_MAKEFILE.replace("HEADER", header).replace("MKDIR", mkdir)
+    (fw / "Makefile").write_text(text, encoding="utf-8")
+    return fw
+
+
+def compiles(tmp_path: Path, fw: Path, listed: Path, *extra: object) -> tuple[int, dict, list[str]]:
+    """A run's exit code and record, and the file each compile of the run named."""
+    log = tmp_path / f"compiles-{len(list(tmp_path.glob('compiles-*')))}.log"
+    os.environ["COMPILE_LOG"] = str(log)
+    try:
+        code, data, text = mutate(fw, listed, *extra)
+    finally:
+        del os.environ["COMPILE_LOG"]
+    assert data, text
+    return code, data, sorted(log.read_text(encoding="utf-8").split())
+
+
+def judged(data: dict) -> list[tuple]:
+    return [(m["name"], m["state"], m["line"], m["build_error"]) for m in data["mutations"]]
+
+
+def test_a_kept_build_judges_each_mutation_as_a_clean_copy_does_and_builds_less(tmp_path):
+    fw = split_firmware(tmp_path)
+    listed = tmp_path / "mutations.json"
+    listed.write_text(json.dumps({"mutations": MUTATIONS}), encoding="utf-8")
+    code, clean, built = compiles(tmp_path, fw, listed, "--jobs", "2")
+    assert code == 1 and clean["build"] == "clean"
+    # The unmutated copy and each of 3 mutations build both objects. The mutation that does not
+    # build stops at clamp.o, and `make -k` builds test_clamp.o all the same.
+    assert built == ["clamp.c"] * 4 + ["test_clamp.c"] * 4
+    code, kept, built = compiles(tmp_path, fw, listed, "--jobs", "2", "--keep-build")
+    assert code == 1 and kept["build"] == "kept"
+    assert judged(kept) == judged(clean)
+    assert kept["counts"] == clean["counts"] == {"caught": 1, "survived": 1, "no build": 1}
+    # test_clamp.c: the unmutated copy, and the clean copy of the 1 mutation that passed on the kept
+    # build. clamp.c: those 2, the control (it touches clamp.c) and each of 3 mutations on the kept build.
+    assert built == ["clamp.c"] * 6 + ["test_clamp.c"] * 2
+    how = {m["state"]: m["judged"] for m in kept["mutations"]}
+    assert how == {"caught": "kept build", "survived": "clean copy", "no build": "kept build"}
+    assert {m["judged"] for m in clean["mutations"]} == {"clean copy"}
+    # A list turns it on for its project, and the text output says how the copies were made.
+    listed.write_text(json.dumps({"keep_build": True, "mutations": MUTATIONS[:1]}), encoding="utf-8")
+    code, _, text = mutate(fw, listed, json_out=False)
+    assert code == 0, text
+    assert "mutate: each copy keeps the unmutated copy's build" in text
+    listed = tmp_path / "mutate.py"
+    listed.write_text(f"KEEP_BUILD = True\nMUTATIONS = {MUTATIONS[:1]!r}\n", encoding="utf-8")
+    code, data, text = mutate(fw, listed)
+    assert code == 0 and data["build"] == "kept", text
+    listed.write_text(f"KEEP_BUILD = 'yes'\nMUTATIONS = {MUTATIONS[:1]!r}\n", encoding="utf-8")
+    code, _, text = mutate(fw, listed, json_out=False)
+    assert code == 1 and "KEEP_BUILD is not True or False" in text, text
+
+
+def test_a_mutation_that_passes_on_a_kept_build_is_judged_on_a_clean_copy(tmp_path):
+    """The Makefile does not say that test_clamp.o reads clamp.h: on the kept build a changed header
+    builds nothing of the test again, and the old test object passes. Only a clean copy calls a
+    mutation survived, and this one it catches."""
+    fw = split_firmware(tmp_path, header="")
+    (fw / "clamp.h").write_text("#define TOP 10\nint clamp(int v, int lo, int hi);\n", encoding="utf-8")
+    test = (fw / "test_clamp.c").read_text(encoding="utf-8")
+    (fw / "test_clamp.c").write_text(test.replace("clamp(11, 0, 10)", "clamp(11, 0, TOP)"), encoding="utf-8")
+    listed = tmp_path / "mutations.json"
+    mutation = {"name": "a lower top", "file": "clamp.h", "old": "TOP 10", "new": "TOP 9"}
+    listed.write_text(json.dumps({"mutations": [mutation]}), encoding="utf-8")
+    code, data, built = compiles(tmp_path, fw, listed, "--keep-build")
+    assert code == 0, data
+    (caught,) = data["mutations"]
+    assert (caught["state"], caught["judged"]) == ("caught", "clean copy")
+    assert caught["line"] == "FAILED above: 9, not 10"
+    # clamp.c: the unmutated copy, the control, the kept build, the clean copy. test_clamp.c: the
+    # unmutated copy and the clean copy; the kept build left its object as it was.
+    assert built == ["clamp.c"] * 4 + ["test_clamp.c"] * 2
+
+
+def test_a_kept_build_that_fails_with_no_mutation_is_not_used(tmp_path):
+    """`mkdir build` fails where build/ is there already: a copy that keeps the build fails for the
+    Makefile's sake, and every mutation of clamp.c would be called caught. The control run, the kept
+    build with each file a mutation changes touched and none changed, fails first."""
+    fw = split_firmware(tmp_path, mkdir="mkdir")
+    listed = tmp_path / "mutations.json"
+    listed.write_text(json.dumps({"mutations": MUTATIONS}), encoding="utf-8")
+    code, data, text = mutate(fw, listed, "--keep-build")
+    assert code == 1, text
+    assert data["build"] == "clean"
+    assert data["build_note"].startswith("the kept build fails with no mutation")
+    assert {m["name"]: (m["state"], m["judged"]) for m in data["mutations"]} == {
+        "below not clamped": ("caught", "clean copy"),
+        "above from hi on": ("survived", "clean copy"),
+        "a name not declared": ("no build", "clean copy"),
+    }
+    code, _, text = mutate(fw, listed, "--keep-build", "--only", "below", json_out=False)
+    assert code == 0, text
+    assert "mutate: the kept build fails with no mutation" in text
+    assert "every mutation runs from a clean copy" in text
+
+
+@pytest.mark.skipif((os.cpu_count() or 1) < 2, reason="1 processor: no 2 mutations run at once")
+def test_mutations_run_one_for_each_processor_unless_jobs_says(tmp_path):
+    fw = firmware(tmp_path)
+    stamps = tmp_path / "stamps"
+    stamps.mkdir()
+    # Each test run leaves the moments it started and ended, whatever make then says.
+    test = f'S=$(date +%s.%N); sleep 0.6; echo "$S $(date +%s.%N)" > {stamps}/$$; make test'
+    listed = tmp_path / "mutations.json"
+    same = [{**MUTATIONS[0], "name": f"below {i}"} for i in range(2)]
+    listed.write_text(json.dumps({"test": test, "mutations": same}), encoding="utf-8")
+
+    def at_once(*extra: str) -> bool:
+        for p in stamps.iterdir():
+            p.unlink()
+        code, data, text = mutate(fw, listed, *extra)
+        assert code == 0 and data["counts"]["caught"] == 2, text
+        spans = sorted(tuple(map(float, p.read_text().split())) for p in stamps.iterdir())
+        assert len(spans) == 3  # the unmutated run, then 2 mutations
+        return spans[2][0] < spans[1][1]
+
+    assert at_once()
+    assert not at_once("--jobs", "1")

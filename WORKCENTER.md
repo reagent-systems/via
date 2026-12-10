@@ -95,7 +95,7 @@ honestly passes it.
 | workcenter CLI | this repo | `workcenter` | `install.sh` (symlink to `tools/workcenter`) |
 | Container image | this repo | `workcenter image [--rev REV] [--json]`; `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work ghcr.io/<owner>/via:<tag> workcenter gates .` | `.github/workflows/image.yml` (the Dockerfile runs `install.sh`) |
 | Engine lock | this repo | `tools/enginelock.py`: a long command (`design --route`, `gates`, `sim`, `measure`, `export`, `render`, `copper`, `highspeed`, `fields`, `mutate` and the others of docs/CONFIGURATION.md's table) waits its turn on the machine's engine lock and prints where it stands every 30 s; the others never wait. `make verify` holds it for the whole gate, and `make verify-site` for the whole fast gate. `WORKCENTER_LOCK=off` turns it off; `workcenter doctor` shows it; `python3 tools/enginelock.py hold -- <command>` puts any other command under it | the checkout |
-| Timing log | this repo | `tools/timings.py`: every `workcenter` command appends 1 JSON line to `<project>/build/timings.jsonl` when it ends (with `--out`, to that folder): the command, its arguments, start, wall seconds, exit code and its stages (`gates`: `erc`, `drc`, `sim`, `export`, `ratings`, `report`; `design`: `load`, `route`, `write`, `count`; `pictures`: each `render`, `spin` and `scene`; `sim`: `deck <name>` and `corners <name> <group>` for each group of corners; `verify`: `package`, `sim`, `check`; `mutate`: `build` and `mutation <name>`; `docs`: `read`, `write`; `costs`: `board <id>`, `tables`; `sources`: `bom`, `check`; `ratings`: `netlist`, `judge`, `report`; `procure`: `bom`, `price`; `check`: `hash`, the design step's stages and each of `erc`, `drc` and `sim` it ran; `finish`: each step it started; a long command's `lock` wait), and what it came to (`result`, and `why`: each reason it is not a pass). A command run inside another (a gate inside `gates`, a `workcenter` command a `mutate` test starts) logs its stages into the outer command's line. `workcenter timings <folder>` prints the runs, failed runs, total, mean and longest seconds of each command and stage from every log at and under the folder; `workcenter timings <folder> --session` reads the same logs as sessions: machine seconds against the gaps between commands, the runs and failed runs of `design`, `design --route`, `drc` and `gates`, each reason of a failed run with its count, the time to the first GREEN, and the 5 longest gaps (`--break MINUTES`, default 60, splits sessions). `WORKCENTER_TIMINGS=off` turns it off; a log that cannot be written fails nothing | the checkout |
+| Timing log | this repo | `tools/timings.py`: every `workcenter` command appends 1 JSON line to `<project>/build/timings.jsonl` when it ends (with `--out`, to that folder): the command, its arguments, start, wall seconds, exit code and its stages (`gates`: `erc`, `drc`, `sim`, `export`, `ratings`, `report`; `design`: `load`, `route`, `write`, `count`; `pictures`: each `render`, `spin` and `scene` it drew; `sim`: `deck <name>` and `corners <name> <group>` for each group of corners; `verify`: `package`, `sim`, `check`; `mutate`: `build` (the unmutated run), `control` (of a kept build) and `mutation <name>`; `docs`: `read`, `write`; `costs`: `board <id>`, `tables`; `sources`: `bom`, `check`; `ratings`: `netlist`, `judge`, `report`; `procure`: `bom`, `price`; `check`: `hash`, the design step's stages and each of `erc`, `drc` and `sim` it ran; `finish`: each step it started; a long command's `lock` wait), and what it came to (`result`, and `why`: each reason it is not a pass). A command run inside another (a gate inside `gates`, a `workcenter` command a `mutate` test starts) logs its stages into the outer command's line. `workcenter timings <folder>` prints the runs, failed runs, total, mean and longest seconds of each command and stage from every log at and under the folder; `workcenter timings <folder> --session` reads the same logs as sessions: machine seconds against the gaps between commands, the runs and failed runs of `design`, `design --route`, `drc` and `gates`, each reason of a failed run with its count, the time to the first GREEN, and the 5 longest gaps (`--break MINUTES`, default 60, splits sessions). `WORKCENTER_TIMINGS=off` turns it off; a log that cannot be written fails nothing | the checkout |
 | scene | this repo | `tools/scene.py`: assembly scenes a project's script builds, run by `workcenter pictures` | the checkout; KiCad's `pcbnew` and FFmpeg by `install.sh` |
 | kistack | `641ade9` | `.claude/skills/kistack/SKILL.md` routes to `third_party/kistack/skills/`; `workcenter placement <check> <board> [args]` runs its placement checks | the checkout (vendored, `third_party/kistack/VENDORED.md`); shapely, numpy and pygerber by `install.sh` (PyPI) |
 | Board inspection | this repo | `workcenter inspect <view> <board> ...`, the views `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed` (KiCad's `pcbnew` and Pillow under the venv); `python3 tools/stretch.py <design.py> --cut X --grow G` | `install.sh` (part of the checkout; Pillow from PyPI) |
@@ -752,6 +752,16 @@ fail on it. Every mutation's text must be in its file exactly once, checked
 before anything runs, and the tests must pass unmutated. A mutation that
 survives, or that a compiler stops, fails the run. The project's tree is
 never written. A list may name `COPY`, the paths each copy holds.
+Mutations run 1 for each processor unless `--jobs` says another count.
+With `--keep-build` (or the list's `KEEP_BUILD = True`) each copy starts
+from the unmutated copy with what its test run built, so make builds
+again only what reads the changed file. A mutation that passes there
+runs again from a clean copy before it is called survived, and a control
+run comes first: the kept build with each file a mutation changes touched
+and none changed. When the control fails, every mutation runs from a
+clean copy and the run says so. A mutation that fails on the kept build
+is caught there: that rests on a Makefile that names every file a target
+reads, so leave the kept build off for one that does not.
 `make mutate-ratings` runs the ratings engine's list.
 
 Not a gate: `workcenter ratings <project>` holds the schematic to its parts'
@@ -961,6 +971,17 @@ ran without corners. `--init` copies
 `templates/verification/` into the package, a writeup per deck, never over
 a file that exists. It writes `build/verify.json` and the decks' logs.
 
+`verify` does not start ngspice for a run the gates have made already.
+The SIM gate keeps each ngspice run in `build/sim/reuse/` under the hash
+of all the run read (`tools/simreuse.py`): the deck's text, every file of
+the folder it ran in, every file its text names and the files those name,
+the init files, ngspice's environment variables and the ngspice program.
+`verify` takes a run whose hash is the same, with its log, and starts
+ngspice for every other; its summary and `sim_runs` in its record say how
+many it took. A deck that draws random numbers, and a run that wrote a
+file of its own, are never kept. `verify --fresh` starts ngspice for every
+run. `gates`, `sim` and `measure` never take a run: they keep theirs.
+
 The owner's decisions are part of the package. A requirement the owner
 withdrew moves to the requirements' Withdrawn table (`| ID | Date |
 Decision | By |`): `verify` names each withdrawn ID in its summary, leaves
@@ -1022,6 +1043,19 @@ stale (`tools/doctools.py`):
   GIFs, the scene scripts, then the copies into `docs/` and `docs/layers/`.
   `--frames 4` is the framing check: one sheet of frames per GIF under
   `build/pictures/check/`, `docs/` untouched.
+  The boards are drawn side by side, 1 for each processor; a board's own
+  pictures are drawn in turn, the scenes in turn after every board, so no
+  2 engines have 1 KiCad project open at once. The run holds the engine
+  lock once for all of them. `--jobs 1` draws every picture in
+  turn, in the manifest's order. The files are the same bytes either way.
+  A picture is kept, not drawn again, when nothing it is drawn from
+  changed since the run that drew it: the board's KiCad files, the 3D
+  bodies it names, the picture's entry in the manifest, Via's tools, the
+  engines, and the picture's files in `build/`
+  (`build/pictures/record.json`). A scene is drawn from every file of the
+  version folder but its `.md` files, and from the files its entry's
+  `reads` names. The summary says how many were kept; `--force` draws
+  all.
 - `tools/scene.py` is the general part of an assembly: it loads a routed
   board with KiCad's `pcbnew`, makes bodies (`cylinder`, `box`, a `wrlgen`
   preset, another board through kicad-cli's VRML export), places each at
