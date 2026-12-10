@@ -8,6 +8,11 @@ router's: the DSN's content (planes, hand copper, seed, stages, grown holes), th
 the time limit, the log, the reading back, the count of open connections and the DRC after. The
 autoroute skill lists them; tests/test_routers.py holds each with a stand-in router.
 
+A board router (`BoardRouter`, the routers of `BOARD_ROUTERS`) reads a .kicad_pcb with the .kicad_pro
+beside it and writes a routed .kicad_pcb: Via hands it a copy of the board in the route's folder and
+reads the copper it added back into the design (`kicadgen.route_board`). The rules around it are the
+same ones, held by tests/test_boardrouter.py with a stand-in.
+
 Each router names:
 - how its presence is found (`absent()`: "" when it can run, else why not),
 - its version (`version()`: the jar's file name and its manifest's build),
@@ -204,6 +209,11 @@ class Router:
     own_settings: bool = False
     # The option that names net classes the router leaves alone (a class routed by hand), "" for none.
     ignore_flag: str = ""
+    # `-dct 0`: the router asks for a click before it starts and waits for it (FreeRouting 1.9.0).
+    dialog: bool = True
+    # Arguments for a jar whose file name holds the key, in place of `args`: an older release of the
+    # same router that install.sh still pins.
+    args_by_jar: tuple[tuple[str, tuple[str, ...]], ...] = field(default=())
 
     def jar(self) -> Path:
         return Path(os.environ.get(self.jar_env) or self.jar_default)
@@ -269,8 +279,10 @@ class Router:
         # strategy (StartupOptions.load, read with `javap -c -p`). A folder of the route's own holds the
         # file it writes with its defaults, and `pinned` names each choice on the command line.
         jvm = [f"-Djava.io.tmpdir={self.settings_dir(workdir)}"] if self.own_settings else []
-        # -de, -do, -mp and -dct are FreeRouting's from 1.9.0 to 2.5.0. Without `-dct 0` it waits 20 s for
+        # -de, -do and -mp are FreeRouting's from 1.9.0 to 2.6.0. Without `-dct 0` 1.9.0 waits 20 s for
         # a click on a dialog that asks to confirm the start, and nobody sees a dialog here.
+        stem = self.jar().resolve().stem
+        args = next((own for key, own in self.args_by_jar if key in stem), self.args)
         cmd = [
             self.java(),
             *jvm,
@@ -283,7 +295,7 @@ class Router:
             "-mp",
             str(passes),
         ]
-        cmd += ["-dct", "0", *self.args, *self.pinned]
+        cmd += [*(["-dct", "0"] if self.dialog else []), *args, *self.pinned]
         if self.user_data:
             # Its settings file and its log in the route's own folder, not in the home folder.
             cmd.append(f"--user_data_path={workdir / self.name}")
@@ -401,29 +413,230 @@ ROUTERS = {
         own_settings=True,
         ignore_flag="-inc",
     ),
-    # FreeRouting 2.5.0: its classes are of version 69, which Java 25 reads and Java 21 (65) does not.
-    # `--gui.enabled=false` routes with no window, so it needs no display; `-da` sends no usage data. No
-    # flag stops its version check: each run asks api.github.com for the latest release, under its own
-    # User-Agent "Freerouting-Version-Checker", on a daemon thread that does not hold the route.
+    # FreeRouting 2.6.0: its classes are of version 69, which Java 25 reads and Java 21 (65) does not.
+    # The command line is the one the bake-off of 2026-12-10 ran: `--gui.enabled=false` routes with no
+    # window, so it needs no display and no `-dct`; `--usage_and_diagnostic_data.disable_analytics=true`
+    # sends no usage data; `-mt 1` as for 1.9.0. 2.6.0 logs `-mp` and `-mt` as deprecated in favour of
+    # `--router.autorouter.max_passes` and `--router.max_threads`, and still reads them. No flag stops
+    # its version check: each run asks api.github.com for the latest release, under its own User-Agent
+    # "Freerouting-Version-Checker", on a daemon thread that does not hold the route. A 2.5.0 jar (the
+    # one install.sh pins) takes `-da` in place of the analytics setting.
     "freerouting2": Router(
         name="freerouting2",
-        label="FreeRouting 2.5.0",
+        label="FreeRouting 2.6.0",
         jar_env="FREEROUTING2_JAR",
         jar_default=WC_ROOT / "freerouting2" / "freerouting.jar",
         java_env="FREEROUTING2_JAVA",
         java_default=str(WC_ROOT / "java25" / "bin" / "java"),
         java_min=25,
         display=False,
-        args=("-da", "--gui.enabled=false"),
+        args=("--gui.enabled=false", "--usage_and_diagnostic_data.disable_analytics=true"),
+        args_by_jar=(("2.5.", ("-da", "--gui.enabled=false")),),
         user_data=True,
+        threads_default=1,
+        own_settings=True,
+        dialog=False,
     ),
 }
 DEFAULT = "freerouting"
 
 
+@dataclass(frozen=True)
+class BoardRouter:
+    """1 router that reads a .kicad_pcb (and the .kicad_pro beside it) and writes a routed .kicad_pcb.
+
+    `exe_env` names the environment variable that points at another program (a test's stand-in, a build
+    of another commit); `exe_default` is where an install puts it under the workcenter root. Via never
+    fetches the program: absent, the route is skipped as an absent engine."""
+
+    name: str
+    label: str
+    exe_env: str
+    exe_default: Path
+    version_re: str = r"(\d+(?:\.\d+)+)"
+    # Threads when Via names none. Tracewright's default is the machine's CPU count, so 1 board would
+    # route with another count on another machine; a fixed count is part of a repeatable route.
+    threads_default: int = 4
+    kind: str = "board"
+
+    def exe(self) -> Path:
+        return Path(os.environ.get(self.exe_env) or self.exe_default)
+
+    def absent(self) -> str:
+        """Why the router cannot run here, or "" when it can."""
+        exe = self.exe()
+        if not exe.is_file():
+            return f"{self.name}: no program at {exe} (set {self.exe_env}, or put it there)"
+        if not os.access(exe, os.X_OK):
+            return f"{self.name}: {exe} cannot be executed"
+        return ""
+
+    def version(self) -> str:
+        """What `<exe> --version` prints as a version ("0.1.1"), "" when it does not run or prints none."""
+        try:
+            proc = subprocess.run(
+                [str(self.exe()), "--version"], capture_output=True, text=True, timeout=60, check=False
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+        m = re.search(self.version_re, (proc.stdout or "") + (proc.stderr or ""))
+        return m.group(1) if m else ""
+
+    def repeatable(self) -> bool:
+        """1 board, 1 count of threads and a run that ends before its time budget give 1 routed board
+        (tests/test_boardrouter.py, with Tracewright 0.1.1). A run its budget stopped is said in the
+        summary (`budget`)."""
+        return True
+
+    def budget(self, timeout: int) -> int:
+        """The seconds the router is told it has: it ends by itself, with its best board written,
+        before Via's time limit stops it with nothing read."""
+        return max(1, timeout - max(5, timeout // 20))
+
+    def command(
+        self,
+        board: Path,
+        out: Path,
+        stats: Path,
+        passes: int,
+        threads: int,
+        timeout: int,
+        layers: tuple[str, ...] = (),
+        skip: tuple[str, ...] = (),
+    ) -> list[str]:
+        """The command line that routes `board` into `out`: Tracewright 0.1.1's `route` (its USAGE in
+        src/main.rs). `layers` are the copper layers it may draw tracks on, `skip` the nets it leaves
+        alone (a hand class's nets). Copper already in the board stays as it is: no `--rip-up`."""
+        threads = threads if threads > 0 else self.threads_default
+        cmd = [
+            str(self.exe()),
+            "route",
+            str(board),
+            "-o",
+            str(out),
+            "--iters",
+            str(passes),
+            "--time",
+            str(self.budget(timeout)),
+            "--threads",
+            str(threads),
+            "--json",
+            str(stats),
+        ]
+        if layers:
+            cmd += ["--layers", ",".join(layers)]
+        for net in skip:
+            cmd += ["--skip-net", net]
+        return cmd
+
+    def run(
+        self,
+        board: Path,
+        out: Path,
+        stats: Path,
+        log: Path,
+        passes: int,
+        threads: int,
+        timeout: int,
+        cwd: Path,
+        layers: tuple[str, ...] = (),
+        skip: tuple[str, ...] = (),
+    ) -> str:
+        """Route `board` into `out`; the router's output goes to `log` and is returned. A routed board
+        and a statistics file left by an earlier run are removed first. Raises FileNotFoundError when the
+        router is absent, RouterTimeout past `timeout` seconds (the router and every process it started
+        are stopped, and nothing is read), RuntimeError when it fails or writes no board."""
+        why = self.absent()
+        if why:
+            raise FileNotFoundError(why)
+        out.unlink(missing_ok=True)
+        stats.unlink(missing_ok=True)
+        cmd = self.command(board, out, stats, passes, threads, timeout, layers, skip)
+        proc = subprocess.Popen(
+            cmd,
+            cwd=cwd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            **hostos.own_group(),
+        )
+        try:
+            said, err = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            hostos.kill_tree(proc)
+            said, err = proc.communicate()
+            log.write_text((said or "") + "\n" + (err or ""), encoding="utf-8")
+            raise RouterTimeout(
+                f"{self.label} stopped at the time limit ({timeout} s); nothing is read; see {log}"
+            ) from None
+        text = (said or "") + "\n" + (err or "")
+        log.write_text(text, encoding="utf-8")
+        if proc.returncode != 0 or not out.is_file():
+            last = next((ln.strip() for ln in reversed((err or "").splitlines()) if ln.strip()), "")
+            last = f"; it said: {last}" if last else ""
+            raise RuntimeError(f"{self.label} exited {proc.returncode} ({self.exe()}){last}; see {log}")
+        return text
+
+
+BOARD_ROUTERS = {
+    # Tracewright 0.1.1 (MIT, github.com/Huckcity/tracewright, commit 46d59d8): reads the board's rule
+    # areas, the project file's net classes (by pattern) and board minimums, keeps the copper it
+    # finds, and appends its own tracks and vias. It does not read <name>.kicad_dru (a fab's layer
+    # rules, a rule with a condition). Its DSN mode is not used: there it reads no keepout and no
+    # class-to-class clearance (the bake-off of 2026-12-10, autoroute skill).
+    "tracewright": BoardRouter(
+        name="tracewright",
+        label="Tracewright",
+        exe_env="TRACEWRIGHT",
+        exe_default=WC_ROOT
+        / "tracewright"
+        / "bin"
+        / ("tracewright.exe" if os.name == "nt" else "tracewright"),
+    ),
+}
+# `design --route --router auto` picks by `Design.route_load()`, the connections the router must make
+# from nothing. FreeRouting 1.9.0 joined every connection of Via's boards with 20 to 28 of them and
+# left 37 of 77 open on fan-bulb v0.1's driver without its hand tracks, in 160 s; Tracewright joined all
+# 77 in 5 s (the autoroute skill, "Which router"). No board of Via's lies between; the line is drawn
+# at 60, and below it FreeRouting runs first and the board router only after it left connections open.
+AUTO = "auto"
+AUTO_CONNECTIONS = 60
+
+
+def auto_choice(connections: int, order: bool = False, seed: bool = False) -> tuple[str, str, str]:
+    """`--router auto` for a board that asks that many connections of the router: the router that
+    runs first, the one that runs after it when the first leaves connections open or fails ("" for
+    none), and the reason as the output prints it."""
+    fr, board = ROUTERS[DEFAULT], BOARD_ROUTERS["tracewright"]
+    load = f"{connections} connections to make"
+    if order or seed:
+        return fr.name, "", f"{fr.label}: --order and --seed are a DSN router's"
+    if board.absent():
+        return fr.name, "", f"{fr.label}: {board.label} is not installed ({load})"
+    if fr.absent():
+        return board.name, "", f"{board.label}: {fr.label} cannot run here ({load})"
+    if connections >= AUTO_CONNECTIONS:
+        return board.name, "", f"{board.label}: a dense board ({load}; dense from {AUTO_CONNECTIONS})"
+    return fr.name, board.name, f"{fr.label} first: {load}, below the {AUTO_CONNECTIONS} of a dense board"
+
+
 def get(name: str) -> Router:
-    """The router of that name; KeyError names the routers there are."""
+    """The DSN router of that name; KeyError names the routers there are."""
     try:
         return ROUTERS[name]
     except KeyError:
         raise KeyError(f"no router {name!r}; the routers are {', '.join(ROUTERS)}") from None
+
+
+def find(name: str) -> Router | BoardRouter:
+    """The router of that name, of either kind; KeyError names the routers there are."""
+    if name in BOARD_ROUTERS:
+        return BOARD_ROUTERS[name]
+    try:
+        return ROUTERS[name]
+    except KeyError:
+        raise KeyError(
+            f"no router {name!r}; the routers are {', '.join((*ROUTERS, *BOARD_ROUTERS))}"
+        ) from None

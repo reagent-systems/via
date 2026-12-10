@@ -1010,8 +1010,8 @@ def test_router_keeps_edge_clearance_from_a_non_plated_hole():
     )
     assert d.edge_clearance == 0.3 and d.clearance == 0.2
     dsn = d.dsn()
-    assert 'Pad_circle_0.86x0.86_TH "NPTH0"' in dsn, [ln for ln in dsn.splitlines() if "NPTH" in ln]
-    assert "Pad_circle_0.76x0.76_TH" not in dsn
+    assert 'Pad_circle_860x860_um_TH "NPTH0"' in dsn, [ln for ln in dsn.splitlines() if "NPTH" in ln]
+    assert "Pad_circle_760x760_um_TH" not in dsn
 
 
 @needs_libs

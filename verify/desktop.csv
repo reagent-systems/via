@@ -8,6 +8,7 @@ tests/test_blocks_usbc.py,posix,it makes symbolic links
 tests/test_board.py,posix,its stand-in gh is a shell script
 tests/test_board_gates_workflow.py,linux,"GitHub's board-gates workflow, which installs with apt on Ubuntu"
 tests/test_boardroute.py,posix,it makes symbolic links and sets file modes
+tests/test_boardrouter.py,posix,not on the desktop list; not run on Windows yet
 tests/test_boardrules.py,posix,not on the desktop list; not run on Windows yet
 tests/test_boardrules_drc.py,desktop,DRC: the rule packs of the fixture boards
 tests/test_boardrules_left.py,posix,not on the desktop list; not run on Windows yet
