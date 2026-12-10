@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "read": "2026-12-10T01:00:00+00:00",
  "boards": 100,
  "assembler": "jlcpcb",
@@ -51,48 +51,16 @@
      "answers": {
       "digikey": {
        "state": "no key",
-       "read": "2026-12-10T01:00:00+00:00",
-       "why": "DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set"
+       "why": "DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set",
+       "read": "2026-12-10T01:00:00+00:00"
       },
       "mouser": {
        "state": "ok",
-       "read": "2026-12-10T01:00:00+00:00",
-       "id": "sha256:a23e09c2dd7f5a1872d136d14bc6f09dc98c43a176df23c41c857e762422e036",
-       "sha256": "a23e09c2dd7f5a1872d136d14bc6f09dc98c43a176df23c41c857e762422e036",
-       "stock": 1234,
-       "offers": [
-        {
-         "sku": "187-CL10B104KB8NNNC",
-         "mpn": "CL10B104KB8NNNC",
-         "manufacturer": "Samsung Electro-Mechanics",
-         "stock": 1234,
-         "breaks": [
-          [
-           1,
-           "0.10"
-          ],
-          [
-           100,
-           "0.012"
-          ],
-          [
-           4000,
-           "1000.50"
-          ]
-         ],
-         "currency": "USD",
-         "lifecycle": "",
-         "moq": 1,
-         "lead": "84 Days",
-         "url": "https://www.mouser.com/ProductDetail/187-CL10B104KB8NNNC"
-        }
-       ]
+       "read": "2026-12-10T01:00:00+00:00"
       },
       "lcsc": {
        "state": "not found",
-       "read": "2026-12-10T01:00:00+00:00",
-       "id": "sha256:970adabedd6a725fc7768daef6ad8d6b1165455bf97bd099cff468db03ca504f",
-       "sha256": "970adabedd6a725fc7768daef6ad8d6b1165455bf97bd099cff468db03ca504f"
+       "read": "2026-12-10T01:00:00+00:00"
       },
       "nexar": {
        "state": "not asked",
@@ -100,7 +68,9 @@
       }
      }
     }
-   ]
+   ],
+   "verdict": "pass",
+   "said": "C1: 100 needed, in stock at mouser (CL10B104KB8NNNC); buy-in at JLCPCB: JLCPCB buys it in, 1 to 3 business days of review and 9 to 20 of purchasing by its Global Sourcing page"
   },
   {
    "refs": [
@@ -122,22 +92,24 @@
       },
       "mouser": {
        "state": "timeout",
-       "read": "2026-12-10T01:00:00+00:00",
-       "why": "no answer in 20 s"
+       "why": "no answer in 20 s",
+       "read": "2026-12-10T01:00:00+00:00"
       },
       "lcsc": {
        "state": "server error",
-       "read": "2026-12-10T01:00:00+00:00",
-       "why": "HTTP 503"
+       "why": "HTTP 503",
+       "read": "2026-12-10T01:00:00+00:00"
       },
       "nexar": {
        "state": "no key",
-       "read": "2026-12-10T01:00:00+00:00",
-       "why": "NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set"
+       "why": "NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set",
+       "read": "2026-12-10T01:00:00+00:00"
       }
      }
     }
-   ]
+   ],
+   "verdict": "not judged",
+   "said": "J1: PREC003SAAN-RC: every source failed: digikey: no key (DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set); mouser: timeout (no answer in 20 s); lcsc: server error (HTTP 503); nexar: no key (NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set)"
   },
   {
    "refs": [
@@ -160,39 +132,11 @@
       },
       "mouser": {
        "state": "not found",
-       "read": "2026-12-10T01:00:00+00:00",
-       "id": "sha256:e9d4f5d9065b97e49541f179ba0dd4d93e612bc55cb484744e48fe307aad86ea",
-       "sha256": "e9d4f5d9065b97e49541f179ba0dd4d93e612bc55cb484744e48fe307aad86ea"
+       "read": "2026-12-10T01:00:00+00:00"
       },
       "lcsc": {
        "state": "ok",
-       "read": "2026-12-10T01:00:00+00:00",
-       "id": "sha256:b484105d0fbfd5147d5b9d8c62711b6a85a3b70ff16e000a16c952b3ea1962f9",
-       "sha256": "b484105d0fbfd5147d5b9d8c62711b6a85a3b70ff16e000a16c952b3ea1962f9",
-       "stock": 12,
-       "offers": [
-        {
-         "sku": "C98220",
-         "mpn": "RC0603FR-0710KL",
-         "manufacturer": "YAGEO",
-         "stock": 12,
-         "breaks": [
-          [
-           100,
-           "0.0014"
-          ],
-          [
-           1000,
-           "0.0011"
-          ]
-         ],
-         "currency": "USD",
-         "lifecycle": "",
-         "pack": "Tape & Reel (TR)",
-         "moq": 100,
-         "url": "https://www.lcsc.com/product-detail/C98220.html"
-        }
-       ]
+       "read": "2026-12-10T01:00:00+00:00"
       },
       "nexar": {
        "state": "no key",
@@ -200,7 +144,13 @@
       }
      }
     }
-   ]
+   ],
+   "verdict": "fail",
+   "said": "R1, R2: 200 needed of RC0603FR-0710KL, and no source that answered has them (mouser, lcsc); digikey: no key (DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set); nexar: no key (NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set)"
   }
+ ],
+ "warnings": [
+  "C1: no approved alternate is named for CL10B104KB8NNNC",
+  "C1: buy-in at JLCPCB: JLCPCB buys it in, 1 to 3 business days of review and 9 to 20 of purchasing by its Global Sourcing page"
  ]
 }

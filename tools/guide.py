@@ -1048,9 +1048,10 @@ def next_step(cli, target: str, run_check=True) -> Step:
             read,
             "the last line is RATINGS HELD",
         )
-    if stocked.asked and not stocked.held:
+    # A record that is only too old is the gates' warning and no step: the board was held once.
+    if stocked.asked and not stocked.held and not stocked.expired:
         return Step(
-            "Read the parts' stock again: the snapshot does not hold every line.",
+            "Read the parts' stock again: the record does not hold every line.",
             f"{stock} --strict",
             f"STOCK not held: {stocked.why}",
             f'{PROCUREMENT}, "Stock before routing"',

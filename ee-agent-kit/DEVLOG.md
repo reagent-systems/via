@@ -60,7 +60,18 @@ A run found a fault in my first approval rule. It approved a 10 uF
 capacitor as an alternate on a 100 nF line, because neither facts entry
 stated a capacitance. The rule now asks both entries for the value.
 
-Evidence: `tests/test_stock.py` (30 tests, 0.6 s); `workcenter stock
+My first build was wrong in a second way. It kept each source's counts
+and prices in `stock.json` for 7 days. I had read each API's schema and not
+its terms. The lead read the terms, and I read them again: DigiKey's
+agreement bars a database made from its data (section 5.1(e)), and
+Nexar's bars storing for more than 24 hours (section 1.2(vi)). Mouser's
+page refused the fetch; a search engine quotes its section 4 as "cache,
+record, pre-fetch, or otherwise store". The owner decided: no stored
+vendor data, a live search. `stock` now prints the answers and keeps them
+in memory. `stock.json` and the 2 report files hold the part numbers and
+the verdicts, and a test fails on a count in any of them.
+
+Evidence: `tests/test_stock.py` (33 tests, 0.5 s); `workcenter stock
 tests/boards/fail-stock-short --judge` ends `STOCK NOT HELD (1 short, 1 not
 judged)`; branch `speed/stock`.
 

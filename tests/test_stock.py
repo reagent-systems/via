@@ -273,6 +273,84 @@ def test_send_names_a_timeout_and_a_network_error_and_hands_back_an_http_error(m
     )
 
 
+def test_digikey_uses_productdetails_with_an_account_id_and_says_which_call_it_used():
+    """Digi-Key's FAQ calls keyword search up to 24 hours stale and ProductDetails real time; its Swagger
+    asks a 2-legged caller of ProductDetails for the account's id. The answer names the call."""
+    product = json.loads(sample("digikey-keyword.json"))["Products"][0]
+    wire = Wire(
+        {
+            "/v1/oauth2/token": (200, {}, sample("digikey-token.json")),
+            "/productdetails": (200, {}, json.dumps({"Product": product}).encode()),
+            "/search/keyword": (200, {}, sample("digikey-keyword.json")),
+        }
+    )
+    got = stock.DigiKey().ask("RC0603FR-0710KL", {**KEYS, "DIGIKEY_ACCOUNT_ID": "12345"}, wire, AGENT)
+    method, url, headers, body, _ = wire.calls[1]
+    assert (method, body) == ("GET", None) and headers["X-DIGIKEY-Account-Id"] == "12345"
+    assert url == "https://api.digikey.com/products/v4/search/RC0603FR-0710KL/productdetails"
+    assert (got["state"], got["stock"], got["via"]) == ("ok", 1250000, "ProductDetails")
+    assert (
+        stock.DigiKey().ask("OTHER", {**KEYS, "DIGIKEY_ACCOUNT_ID": "1"}, wire, AGENT)["state"] == "not found"
+    )
+    stale = stock.DigiKey().ask("RC0603FR-0710KL", KEYS, wire, AGENT)
+    assert stale["via"] == "KeywordSearch, which may be 24 h stale"
+
+
+def line_of(need: int, answers: dict, **more) -> dict:
+    part = {"mpn": "PART-1", "role": "primary", "answers": answers}
+    return {"refs": ["U1"], "qty": 1, "need": need, "value": "x", "footprint": "y", "parts": [part], **more}
+
+
+def test_a_part_on_its_way_out_fails_its_line_and_a_least_order_above_the_need_is_a_warning():
+    def ok(count, life="active", moq=1):
+        offer = {"sku": "S", "mpn": "PART-1", "stock": count, "breaks": [], "lifecycle": life, "moq": moq}
+        return {"state": "ok", "stock": count, "offers": [offer]}
+
+    for life in ("obsolete", "nrnd", "last buy"):
+        got = stock.judge_line(line_of(10, {"a": ok(500, life)}), ["a"], None)
+        assert got.state == "fail" and got.text == f"U1: PART-1 is {life} at a, which has 500"
+        assert got.kept == "U1: PART-1 is on its way out at a, the only source that has it"
+    # a second source that has it with no such word holds the line
+    got = stock.judge_line(line_of(10, {"a": ok(500, "obsolete"), "b": ok(40)}), ["a", "b"], None)
+    assert got.state == "pass" and got.text == "U1: 10 needed, 40 at b (PART-1)"
+    got = stock.judge_line(line_of(10, {"a": ok(5000, moq=3000)}), ["a"], None)
+    assert got.state == "pass" and got.warnings == [
+        "U1: a sells 3000 at the least, and 10 are needed",
+        "U1: no approved alternate is named for PART-1",
+    ]
+    assert got.kept_warnings[0] == "U1: the least order at a is above the 10 needed"
+    assert not [text for text in (got.kept, *got.kept_warnings) if "5000" in text or "3000" in text]
+
+
+def test_a_run_names_each_source_that_answered_and_each_replacement_mouser_suggests():
+    """Mouser's `SuggestedReplacement` is printed as a candidate and is no alternate until the row
+    names it and the facts approve it. A source that only failed is not named as a source of data."""
+    wire = Wire(
+        {
+            "api.mouser.com": (
+                200,
+                {},
+                sample("mouser-partnumber.json").replace(
+                    b'"SuggestedReplacement": ""', b'"SuggestedReplacement": "CL10B104KB8NNNL"', 1
+                ),
+            )
+        }
+    )
+    got = stock.Mouser().ask("CL10B104KB8NNNC", KEYS, wire, AGENT)
+    assert got["suggested"] == ["CL10B104KB8NNNL"] and "suggested" not in got["offers"][0]
+    line = line_of(10, {"mouser": got, "digikey": {"state": "timeout", "why": "no answer in 20 s"}})
+    line["parts"][0]["mpn"] = "CL10B104KB8NNNC"
+    made = {"order": ["digikey", "mouser"], "lines": [line], "read": "t", "boards": 1, "assembler": ""}
+    assert stock.heard(made) == [
+        "source: stock, prices and status marked mouser are Mouser's data, from the Mouser Search API",
+        "suggested: mouser names CL10B104KB8NNNL as a replacement for CL10B104KB8NNNC: put it in the "
+        "row's `Alternates` to have it judged",
+    ]
+    kept = stock.record_of(made, stock.judge_live(made))
+    assert "CL10B104KB8NNNL" not in json.dumps(kept) and vendor_numbers(kept) == []
+    assert sorted(stock.RETENTION) == sorted(stock.ATTRIBUTION) == sorted(stock.sources())
+
+
 # ------------------------------------------------------------- a run: order, fallback, what ends a source
 
 
@@ -385,9 +463,37 @@ def cli_with_netlist():
 def snapshot(proj: Path, run: stock.Run, boards: int = 10, assembler: str = "") -> dict:
     cli = cli_with_netlist()
     project = cli.find_project(str(proj))
+    """A live run's answers, as it holds them in memory; its record is written as the command writes it."""
     made = stock.collect(cli, project, proj / "build" / "stock", [proj / "parts.csv"], boards, assembler, run)
-    (proj / stock.SNAPSHOT).write_text(json.dumps(made, indent=1) + "\n", encoding="utf-8")
+    record = stock.record_of(made, stock.judge_live(made))
+    (proj / stock.SNAPSHOT).write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
     return made
+
+
+def record(proj: Path) -> dict:
+    return json.loads((proj / stock.SNAPSHOT).read_text(encoding="utf-8"))
+
+
+def vendor_numbers(node: object) -> list:
+    """Every value under a key that holds a vendor's data, anywhere in a record."""
+    held = (
+        "stock",
+        "offers",
+        "breaks",
+        "lifecycle",
+        "lead",
+        "moq",
+        "sku",
+        "url",
+        "id",
+        "sha256",
+        "suggested",
+    )
+    if isinstance(node, dict):
+        return [v for k, v in node.items() if k in held] + [
+            x for v in node.values() for x in vendor_numbers(v)
+        ]
+    return [x for v in node for x in vendor_numbers(v)] if isinstance(node, list) else []
 
 
 PLENTY = dict.fromkeys(
@@ -410,7 +516,7 @@ def test_a_snapshot_holds_every_line_with_its_need_each_answer_and_the_files_it_
     proj = node(tmp_path)
     made = snapshot(proj, run_of(Fixed("a", {**PLENTY, "XAL4020-222MEC": 4}), Fixed("b", PLENTY)))
     assert (made["version"], made["read"], made["boards"], made["order"]) == (
-        1,
+        2,
         "2026-12-10T12:00:00+00:00",
         10,
         ["a", "b"],
@@ -432,6 +538,25 @@ def test_a_snapshot_holds_every_line_with_its_need_each_answer_and_the_files_it_
     assert sorted(files) == ["node.kicad_sch", "parts.csv"] and made["inputs"]["parts"] == ["parts.csv"]
     assert files["parts.csv"] == hashlib.sha256((proj / "parts.csv").read_bytes()).hexdigest()
     assert made["sources"] == {"a": {"asked": 9}, "b": {"asked": 1}}
+    # the file: the same lines and part numbers, each source's state and time, Via's verdict, and no
+    # count, offer, price or answer id of a source
+    kept = record(proj)
+    assert vendor_numbers(made) and vendor_numbers(kept) == []
+    assert "5000" not in (proj / stock.SNAPSHOT).read_text(encoding="utf-8")
+    line = next(n for n in kept["lines"] if n["refs"] == ["C4", "C5"])
+    assert line["parts"][0] == {
+        "mpn": "VJ0603Y104KXJAC",
+        "manufacturer": "Vishay",
+        "role": "primary",
+        "answers": {
+            "a": {"state": "ok", "read": "2026-12-10T12:00:00+00:00"},
+            "b": {"state": "not asked", "why": "a source before it has the quantity"},
+        },
+    }
+    assert (line["verdict"], line["said"]) == ("pass", "C4, C5: 20 needed, in stock at a (VJ0603Y104KXJAC)")
+    assert kept["inputs"] == made["inputs"] and kept["warnings"][0] == (
+        "C1: no approved alternate is named for FIXTURE-10U-16V"
+    )
 
 
 def judged(proj: Path, days: float = stock.MAX_AGE_DAYS) -> stock.Judgement:
@@ -442,11 +567,14 @@ def test_a_line_fails_when_a_source_answered_and_none_has_the_quantity(tmp_path)
     proj = node(tmp_path)
     short = {**PLENTY, "XAL4020-222MEC": 4}
     del short["TLV62569DBVR"]
-    snapshot(
-        proj,
-        run_of(Fixed("a", short), Fixed("b", {**short, "XAL4020-222MEC": 7, "CRCW0603100KFKEA": "timeout"})),
+    made = stock.judge_live(
+        snapshot(
+            proj,
+            run_of(
+                Fixed("a", short), Fixed("b", {**short, "XAL4020-222MEC": 7, "CRCW0603100KFKEA": "timeout"})
+            ),
+        )
     )
-    made = judged(proj)
     assert made.verdict == "STOCK NOT HELD (2 short, 3 not judged)"
     assert made.failures == [
         "L1: 10 needed of XAL4020-222MEC, and a has 4, b has 7",
@@ -454,8 +582,14 @@ def test_a_line_fails_when_a_source_answered_and_none_has_the_quantity(tmp_path)
     ]
     assert (made.count("pass"), made.count("not judged")) == (7, 3)
     assert "R2: 10 needed, 5000 at a (CRCW0603100KFKEA)" in [line.text for line in made.lines]
-    # the same files, the same lines: nothing here asks a source or reads the clock of the run
-    assert [vars(line) for line in judged(proj).lines] == [vars(line) for line in made.lines]
+    # the record says the same verdicts with no count in them, and says them again at each reading
+    kept = judged(proj)
+    assert kept.verdict == made.verdict and [n.state for n in kept.lines] == [n.state for n in made.lines]
+    assert kept.failures == [
+        "L1: 10 needed of XAL4020-222MEC, and no source that answered has them (a, b)",
+        "U1: 10 needed of TLV62569DBVR, and no source that answered has them (a, b)",
+    ]
+    assert [vars(line) for line in judged(proj).lines] == [vars(line) for line in kept.lines]
 
 
 def test_a_line_every_source_failed_on_is_not_judged_and_never_a_pass(tmp_path):
@@ -472,8 +606,9 @@ def test_a_line_every_source_failed_on_is_not_judged_and_never_a_pass(tmp_path):
     loose = stock.result_of(cli, made, False, None)
     strict = stock.result_of(cli, made, True, None)
     assert (loose.status, strict.status) == ("pass", "fail")
-    assert loose.details["failures"] == [] and len(loose.details["warnings"]) == 4
-    assert len(strict.details["failures"]) == 4
+    # 4 lines not judged, and the record's 8 warnings: each line in stock names no alternate
+    assert loose.details["failures"] == [] and len(loose.details["warnings"]) == 12
+    assert len(strict.details["failures"]) == 12 and strict.details["warnings"] == []
     # every source down for every line: nothing was judged, and that is no pass either
     snapshot(proj, run_of(Fixed("a", down)))
     made = judged(proj)
@@ -488,18 +623,17 @@ def test_a_snapshot_older_than_the_age_asked_or_of_other_files_judges_nothing(tm
     monkeypatch.setattr(stock, "now", lambda: NOON + datetime.timedelta(days=2))
     assert judged(proj).verdict == "STOCK HELD, 3 NOT JUDGED"
     made = judged(proj, 1)  # an order asks for a day
-    assert made.verdict == "NOTHING JUDGED (the snapshot is 2.0 days old, and 1 at the most are asked)"
-    assert made.lines == [] and made.unjudged == [made.why]
+    assert made.verdict == "NOTHING JUDGED (the record is 2.0 days old, and 1 at the most are asked)"
+    assert made.lines == [] and made.unjudged == [made.why] and made.expired
     monkeypatch.setattr(stock, "now", lambda: NOON + datetime.timedelta(days=7, minutes=1))
-    assert (
-        judged(proj).verdict == "NOTHING JUDGED (the snapshot is 7.0 days old, and 7 at the most are asked)"
-    )
+    assert judged(proj).verdict == "NOTHING JUDGED (the record is 7.0 days old, and 7 at the most are asked)"
     monkeypatch.setattr(stock, "now", lambda: NOON - datetime.timedelta(hours=1))
-    assert judged(proj).why == "the snapshot was read at 2026-12-10T12:00:00+00:00, after now"
+    assert judged(proj).why == "the record was read at 2026-12-10T12:00:00+00:00, after now"
+    assert not judged(proj).expired
     monkeypatch.setattr(stock, "now", lambda: NOON)
     with (proj / "parts.csv").open("a", encoding="utf-8") as fh:
         fh.write("1k,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW06031K00FKEA,,,,,\n")
-    assert judged(proj).verdict == "NOTHING JUDGED (parts.csv changed after the snapshot)"
+    assert judged(proj).verdict == "NOTHING JUDGED (parts.csv changed after the record)"
     assert stock.max_age(None) == 7 and stock.max_age("1") == 1 and stock.max_age("0.5") == 0.5
     for text in ("0", "-1", "week", "inf", "nan"):
         with pytest.raises(ValueError, match="a number of days above 0"):
@@ -509,10 +643,10 @@ def test_a_snapshot_older_than_the_age_asked_or_of_other_files_judges_nothing(tm
 def test_a_file_that_is_no_snapshot_judges_nothing_and_says_why(tmp_path):
     proj = node(tmp_path)
     for text, why in (
-        ("{", "stock.json is no snapshot: Expecting property name"),
-        ('{"version": 2}', "stock.json is of version 2, and this reads version 1"),
-        ('{"version": 1, "read": "yesterday"}', "stock.json is no snapshot: ValueError"),
-        ("[]", "stock.json is no snapshot: TypeError"),
+        ("{", "stock.json is no record of a run: Expecting property name"),
+        ('{"version": 1}', "stock.json is of version 1, and this reads version 2"),
+        ('{"version": 2, "read": "yesterday"}', "stock.json is no record of a run: ValueError"),
+        ("[]", "stock.json is no record of a run: TypeError"),
     ):
         (proj / stock.SNAPSHOT).write_text(text, encoding="utf-8")
         assert judged(proj).why.startswith(why), judged(proj).why
@@ -578,7 +712,7 @@ def test_an_alternate_counts_only_when_its_facts_make_it_a_drop_in(tmp_path):
     # only the approved one is asked for: the stock of the others cannot count, 9000 pieces or not
     assert [mpn for mpn in source.seen if mpn in have] == ["ALT-100N-16V"]
     assert all(p["answers"] == {} for p in caps["parts"][1:-1])
-    made_now = judged(proj)
+    made_now = stock.judge_live(made)
     line = next(line for line in made_now.lines if line.text.startswith("C4, C5"))
     assert line.state == "pass" and line.text.startswith(
         "C4, C5: 20 needed, 800 at a (ALT-100N-16V, the approved alternate of VJ0603Y104KXJAC); "
@@ -597,7 +731,7 @@ def test_an_alternate_counts_only_when_its_facts_make_it_a_drop_in(tmp_path):
     assert any(rel.endswith("passives.json") for rel in made["inputs"]["files"])
     facts = tmp_path / "library" / "facts" / "passives.json"
     facts.write_text(facts.read_text(encoding="utf-8") + "\n", encoding="utf-8")
-    assert judged(proj).why.endswith("passives.json changed after the snapshot")
+    assert judged(proj).why.endswith("passives.json changed after the record")
 
 
 def test_an_alternate_is_not_judged_without_a_ratings_json_and_not_asked_while_the_primary_has_it(tmp_path):
@@ -611,7 +745,9 @@ def test_an_alternate_is_not_judged_without_a_ratings_json_and_not_asked_while_t
     alt = next(line for line in made["lines"] if line["refs"] == ["C4", "C5"])["parts"][1]
     assert (alt["approved"], alt["answers"]) == ("not judged", {})
     assert alt["why"] == "the project has no ratings.json, so nothing holds it to the primary's ratings"
-    assert "C4, C5: 20 needed of VJ0603Y104KXJAC, and a has 0; alternate" in judged(proj).failures[0]
+    assert (
+        "C4, C5: 20 needed of VJ0603Y104KXJAC, and a has 0; alternate" in stock.judge_live(made).failures[0]
+    )
 
 
 def test_the_alternates_column_is_optional_and_takes_spaces_or_semicolons(tmp_path):
@@ -634,21 +770,29 @@ def test_a_line_names_what_the_assemblers_supplier_has_when_the_project_names_it
     run = stock.Run(known, ["digikey", "lcsc"], {}, never, AGENT, always=("lcsc",))
     made = snapshot(proj, run, assembler="jlcpcb")
     assert made["assembler"] == "jlcpcb"
-    lines = {line.text.split(":")[0]: line for line in judged(proj).lines}
+    live = stock.judge_live(made)
+    lines = {line.text.split(":")[0]: line for line in live.lines}
     assert lines["C1"].text == (
         "C1: 10 needed, 5000 at digikey (FIXTURE-10U-16V); in stock at lcsc, JLCPCB's supplier "
         "(FIXTURE-10U-16V, 5000)"
     )
-    assert lines["C1"].warnings == []
-    buy_in = (
-        "buy-in at JLCPCB, whose supplier has {n}: JLCPCB buys it in, 1 to 3 business days of review "
-        "and 9 to 20 of purchasing by its Global Sourcing page"
-    )
+    single = "{}: no approved alternate is named for {}"
+    assert lines["C1"].warnings == [single.format("C1", "FIXTURE-10U-16V")]
+    delay = "JLCPCB buys it in, 1 to 3 business days of review and 9 to 20 of purchasing by its "
+    delay += "Global Sourcing page"
+    buy_in = "buy-in at JLCPCB, whose supplier has {n}: " + delay
     assert lines["L1"].text == f"L1: 10 needed, 5000 at digikey (XAL4020-222MEC); {buy_in.format(n=2)}"
-    assert lines["L1"].state == "pass" and lines["L1"].warnings == [f"L1: {buy_in.format(n=2)}"]
+    assert lines["L1"].state == "pass"
+    assert lines["L1"].warnings == [single.format("L1", "XAL4020-222MEC"), f"L1: {buy_in.format(n=2)}"]
     assert lines["U1"].text.endswith(buy_in.format(n=0))
     assert lines["R2"].text.endswith("; stock at JLCPCB's supplier not judged (lcsc: timeout)")
-    assert judged(proj).verdict == "STOCK HELD, 3 NOT JUDGED" and len(judged(proj).warnings) == 3
+    # 9 lines in stock with no alternate, and 3 of them not in stock at the assembler's supplier
+    assert live.verdict == "STOCK HELD, 3 NOT JUDGED" and len(live.warnings) == 12
+    # the file says the buy-in and not the supplier's count
+    kept = {line.kept.split(":")[0]: line.kept for line in judged(proj).lines}
+    assert kept["L1"] == f"L1: 10 needed, in stock at digikey (XAL4020-222MEC); buy-in at JLCPCB: {delay}"
+    assert kept["C1"].endswith("; in stock at lcsc, JLCPCB's supplier (FIXTURE-10U-16V)")
+    assert len(judged(proj).warnings) == 12 and vendor_numbers(record(proj)) == []
 
 
 # ------------------------------------------------------------- the command
@@ -719,14 +863,28 @@ def test_the_command_asks_the_sources_with_a_key_writes_the_snapshot_and_ends_on
         "asked": 0,
         "left": "no key: DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set",
     }
+    # the source is named as its terms ask, once, above the verdict
+    assert (
+        out[-2]
+        == "source: stock, prices and status marked mouser are Mouser's data, from the Mouser Search API"
+    )
+    # the 3 files the run wrote hold the verdicts and not Mouser's 1234, its prices or its numbers
     page = (proj / "build" / "stock" / "report.md").read_text(encoding="utf-8")
-    assert "## In stock: 1\n\n- C4, C5: 100 needed, 1234 at mouser (CL10B104KB8NNNC)\n" in page
-    record = json.loads((proj / "build" / "stock" / "report.json").read_text(encoding="utf-8"))
-    assert record["details"]["verdict"] == "STOCK NOT HELD (8 short, 3 not judged)"
-    # --judge asks nobody, and a second run keeps the snapshot's boards
+    assert "## In stock: 1\n\n- C4, C5: 100 needed, in stock at mouser (CL10B104KB8NNNC)\n" in page
+    report = (proj / "build" / "stock" / "report.json").read_text(encoding="utf-8")
+    assert json.loads(report)["details"]["verdict"] == "STOCK NOT HELD (8 short, 3 not judged)"
+    for text in (page, report, (proj / "stock.json").read_text(encoding="utf-8")):
+        assert not [word for word in ("1234", "0.012", "187-CL10B", "mouser has 0") if word in text]
+    assert vendor_numbers(made) == [] and vendor_numbers(json.loads(report)) == []
+    # --judge asks nobody and says the recorded verdicts; a second run keeps the record's boards
     monkeypatch.setattr(stock, "send", never)
     assert stock.cmd_stock(stock_args(proj, judge=True), cli) == 1
-    assert capsys.readouterr().out.splitlines()[-1].startswith("STOCK NOT HELD (8 short, 3 not judged)")
+    again = capsys.readouterr().out.splitlines()
+    assert again[-1].startswith("STOCK NOT HELD (8 short, 3 not judged)")
+    assert "       - U1: 50 needed of TLV62569DBVR, and no source that answered has them (mouser); " in (
+        line[: line.find("digikey: no key")] for line in again
+    )
+    assert not [line for line in again if line.startswith("source:")]
     monkeypatch.setattr(stock, "send", wire)
     stock.cmd_stock(stock_args(proj), cli)
     assert json.loads((proj / "stock.json").read_text(encoding="utf-8"))["boards"] == 50
@@ -749,7 +907,7 @@ def test_a_flag_the_command_does_not_take_is_refused_on_1_line(tmp_path, capsys,
         assert f"       - {line}" in capsys.readouterr().out
     snapshot(proj, run_of(Fixed("a", PLENTY)))
     assert stock.cmd_stock(stock_args(proj, judge=True, max_age="soon"), cli) == 1
-    assert "a snapshot's greatest age is a number of days above 0, not 'soon'" in capsys.readouterr().out
+    assert "a record's greatest age is a number of days above 0, not 'soon'" in capsys.readouterr().out
 
 
 # ------------------------------------------------------------- the gates and the next step
@@ -798,11 +956,13 @@ def test_the_gates_read_the_snapshot_and_a_strict_run_is_red_while_the_stock_is_
     assert lines[-1].startswith("GREEN: node")
     monkeypatch.setenv(stock.AGE_ENV, "1")
     monkeypatch.setattr(stock, "now", lambda: NOON + datetime.timedelta(days=3))
+    # a record that is only too old is 1 warning and never RED: the board was held once
     code, lines = gates(proj, capsys, strict=True)
-    assert code == 1 and lines[-3] == (
-        "STOCK not held: nothing judged (the snapshot is 3.0 days old, and 1 at the most are asked) "
+    assert code == 0 and lines[-3] == (
+        "STOCK not held: nothing judged (the record is 3.0 days old, and 1 at the most are asked) "
         f"(workcenter stock {proj})"
     )
+    assert lines[-1].startswith("GREEN with 1 warning: node")
 
 
 def test_next_names_the_stock_before_the_route_when_a_source_has_its_key(tmp_path, monkeypatch):
@@ -833,29 +993,30 @@ def test_next_names_the_stock_before_the_route_when_a_source_has_its_key(tmp_pat
     assert step.read == '.claude/skills/procurement/SKILL.md, "Stock before routing"'
     assert step.done_when == "the last line starts with STOCK HELD"
     monkeypatch.delenv("MOUSER_API_KEY")
+    said = "R1, R2: 2 needed of RC0603FR-0710KL, and no source that answered has them (a)"
     line = {"refs": ["R1", "R2"], "qty": 2, "need": 2, "value": "10k", "footprint": "x"}
-    line["parts"] = [
-        {"mpn": "RC0603FR-0710KL", "role": "primary", "answers": {"a": {"state": "ok", "stock": 0}}}
-    ]
+    line |= {"verdict": "fail", "said": said}
+    line["parts"] = [{"mpn": "RC0603FR-0710KL", "role": "primary", "answers": {"a": {"state": "ok"}}}]
     files = {
         p.name: hashlib.sha256(p.read_bytes()).hexdigest()
         for p in [*proj.glob("*.kicad_sch"), proj / "parts.csv"]
     }
-    made = {"version": 1, "read": NOON.isoformat(), "boards": 1, "assembler": "", "order": ["a"]}
+    made = {"version": 2, "read": NOON.isoformat(), "boards": 1, "assembler": "", "order": ["a"]}
     made |= {"inputs": {"parts": ["parts.csv"], "files": files}, "lines": [line]}
     (proj / "stock.json").write_text(json.dumps(made), encoding="utf-8")
     step = guide.next_step(cli, str(proj), run_check=False)
     assert step.next.startswith("Choose a part a supplier has")
-    assert step.why == "STOCK short: R1, R2: 2 needed of RC0603FR-0710KL, and a has 0"
+    assert step.why == f"STOCK short: {said}"
 
 
 # ------------------------------------------------------------- the fixture board
 
 
 def test_the_fixture_fail_stock_short_has_1_line_out_of_stock(tmp_path, capsys, monkeypatch):
-    """tests/boards/fail-stock-short: a snapshot read on 2026-12-10 for 100 boards, written from the
-    example answers of tests/samples/stock, with a key for Mouser and LCSC only. The capacitor is at
-    Mouser and not at LCSC, the resistor is short at both, and both failed on the connector."""
+    """tests/boards/fail-stock-short: the record of a run of 2026-12-10 for 100 boards, written from the
+    invented answers of tests/samples/stock, with a key for Mouser and LCSC only. The capacitor is at
+    Mouser and not at LCSC, the resistor is short at both, and both failed on the connector. The
+    committed record holds the verdicts and no count."""
     proj = tmp_path / "fail-stock-short"
     shutil.copytree(BOARDS / "fail-stock-short", proj)
     monkeypatch.setattr(stock, "send", never)
@@ -870,20 +1031,27 @@ def test_the_fixture_fail_stock_short_has_1_line_out_of_stock(tmp_path, capsys, 
         "digikey: no key (DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set); {}"
         "nexar: no key (NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set)"
     )
-    assert out[1:4] == [
-        f"       - R1, R2: 200 needed of RC0603FR-0710KL, and mouser has 0, lcsc has 12; {no_key.format('')}",
+    assert out[1:5] == [
+        "       - R1, R2: 200 needed of RC0603FR-0710KL, and no source that answered has them "
+        "(mouser, lcsc); " + no_key.format(""),
         "       - warning: J1: PREC003SAAN-RC: every source failed: "
         + no_key.format("mouser: timeout (no answer in 20 s); lcsc: server error (HTTP 503); "),
-        "       - warning: C1: buy-in at JLCPCB, whose supplier has 0: JLCPCB buys it in, 1 to 3 business "
-        "days of review and 9 to 20 of purchasing by its Global Sourcing page",
+        "       - warning: C1: no approved alternate is named for CL10B104KB8NNNC",
+        "       - warning: C1: buy-in at JLCPCB: JLCPCB buys it in, 1 to 3 business days of review and 9 to "
+        "20 of purchasing by its Global Sourcing page",
     ]
     assert out[-1].startswith("STOCK NOT HELD (1 short, 1 not judged): rc_divider  report ")
     page = (proj / "build" / "stock" / "report.md").read_text(encoding="utf-8")
-    assert "## In stock: 1\n\n- C1: 100 needed, 1234 at mouser (CL10B104KB8NNNC); buy-in at JLCPCB" in page
+    assert (
+        "## In stock: 1\n\n- C1: 100 needed, in stock at mouser (CL10B104KB8NNNC); buy-in at JLCPCB" in page
+    )
+    assert vendor_numbers(record(BOARDS / "fail-stock-short")) == []
+    committed = (BOARDS / "fail-stock-short" / "stock.json").read_text(encoding="utf-8")
+    assert "1234" not in committed and "C98220" not in committed
     monkeypatch.setattr(stock, "now", lambda: NOON + datetime.timedelta(days=30))
     assert stock.cmd_stock(stock_args(proj, judge=True), cli) == 1
     assert (
         capsys.readouterr()
         .out.splitlines()[-1]
-        .startswith("NOTHING JUDGED (the snapshot is 30.5 days old, and 7 at the most are asked): rc_divider")
+        .startswith("NOTHING JUDGED (the record is 30.5 days old, and 7 at the most are asked): rc_divider")
     )

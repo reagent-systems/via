@@ -1,9 +1,12 @@
 # Example answers of the stock sources
 
-No file here is a recorded answer of a live call with a key: Via had no
-key on 2026-12-10. Each file is written by hand to the schema its source
-publishes, with values made up for the test. The field names are the
-schema's.
+Every file here is invented. None is a vendor's answer about a product:
+each is a test double written by hand to the schema its source publishes.
+The stock counts, prices, supplier numbers and URLs in them are made up.
+Only the field names are the schema's. Via had no key on 2026-12-10, and
+no call with a key was made. The 2 error bodies (`digikey-401.json`,
+`mouser-invalid-key.json`) copy what each endpoint answered to a call with
+no valid key; they hold no product data.
 
 | File | Written to | Read |
 |---|---|---|
@@ -17,5 +20,7 @@ schema's.
 | `lcsc-keywordsearch.json` | the keyword search of LCSC's API for agents, version 2 (`assets.lcsc.com/lcsc/static/wm-openapi.json`) | 2026-12-10 |
 
 `tests/test_stock.py` reads each. A source's first live call with a key
-may show a field these files spell another way: the file then changes to
-the recorded answer, with the day.
+may show a field these files spell another way: the invented file is then
+corrected by hand. A vendor's real answer is never kept here: the
+suppliers' API terms forbid or limit storing it (`RETENTION` in
+`tools/stock.py`).

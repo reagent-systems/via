@@ -6414,7 +6414,11 @@ def warning_count(result: Result) -> int:
 
 
 def gates_verdict(
-    results: list[Result], ratings_open: bool = False, strict: bool = False, stock_open: bool = False
+    results: list[Result],
+    ratings_open: bool = False,
+    strict: bool = False,
+    stock_open: bool = False,
+    stock_expired: bool = False,
 ) -> tuple[str, int]:
     """A run's verdict and its exit code. GREEN says every gate that had something to run passed. It
     names the count of warnings beside the word, never behind it, and the gates that had nothing to
@@ -6424,7 +6428,7 @@ def gates_verdict(
     project has a ratings.json that its ratings record does not hold (guide.ratings_state). That is 1
     warning of a GREEN run, and a strict run is `RED (ratings not held)`. `stock_open`: the project has a
     stock.json that does not say STOCK HELD (stock.state): 1 warning too, and `RED (stock not held)`
-    for a strict run."""
+    for a strict run. `stock_expired`: the record is only too old; that is 1 warning and never RED."""
     statuses = {r.status for r in results}
     absent = [r.gate.upper() for r in results if r.status == "skip" and r.details.get("engine_missing")]
     if statuses & {"fail", "error"}:
@@ -6435,7 +6439,7 @@ def gates_verdict(
         return "SKIPPED", EXIT_SKIP
     if ratings_open and strict:
         return "RED (ratings not held)", EXIT_FAIL
-    if stock_open and strict:
+    if stock_open and strict and not stock_expired:
         return "RED (stock not held)", EXIT_FAIL
     warnings = sum(warning_count(r) for r in results) + int(ratings_open) + int(stock_open)
     idle = [r.gate for r in results if r.status == "skip"]
@@ -6507,10 +6511,14 @@ def cmd_gates(args) -> int:
     # The gates do not run `ratings`; they read its record, as `next` does.
     with timings.stage("ratings"):
         rated = guide().ratings_state(sys.modules[__name__], project)
-    # The same for a project with a stock.json: the gates read the snapshot, and ask no source.
+    # The same for a project with a stock.json: the gates read the record, and ask no source.
     stocked = stock().state(sys.modules[__name__], project)
     said, code = gates_verdict(
-        results, rated.asked and not rated.held, args.strict, stocked.asked and not stocked.held
+        results,
+        rated.asked and not rated.held,
+        args.strict,
+        stocked.asked and not stocked.held,
+        stocked.expired,
     )
     named = hostos.shell_word(str(args.project))
     emit(results, args, out)
