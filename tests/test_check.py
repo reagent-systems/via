@@ -384,6 +384,56 @@ def test_check_routes_with_the_time_limit_design_route_takes(bench):
     assert seen == [None]
 
 
+def test_check_routes_with_the_router_it_is_given_and_freerouting_by_default(bench):
+    step, seen = bench.cli.cmd_design, []
+
+    def design_step(args):
+        seen.append(args.router)
+        return step(args)
+
+    bench.cli.cmd_design = design_step
+    bench.check()
+    bench.check("--router", "auto")
+    assert seen == ["freerouting", "auto"]
+
+
+def test_another_router_or_another_version_of_it_routes_again(bench, monkeypatch):
+    """The route's record is of 1 router at 1 version: a route kept for FreeRouting is not the record
+    of a route by Tracewright, nor of another Tracewright."""
+    tw = bench.cli.routers().BOARD_ROUTERS["tracewright"]
+    monkeypatch.setattr(type(tw), "version", lambda self: "0.1.1")
+    bench.check("--router", "tracewright")
+    bench.check("--router", "tracewright")
+    assert "design" not in bench.calls
+    bench.check()
+    assert "design" in bench.calls
+    bench.check("--router", "tracewright")
+    assert "design" in bench.calls
+    monkeypatch.setattr(type(tw), "version", lambda self: "0.1.2")
+    bench.check("--router", "tracewright")
+    assert "design" in bench.calls
+    key = quickloop.router_key(bench.cli, "auto")
+    assert key.startswith("router freerouting ") and key.endswith(" tracewright 0.1.2")
+
+
+def test_a_board_routers_own_rule_break_fails_the_route_stage(bench, capsys):
+    """design --route's `router rule:` lines make the run red; the route stage fails on them too, and
+    says which router ran and why `auto` took it."""
+    bench.design_code = 1
+    route = {"segments": 40, "vias": 3, "unrouted": 0, "unconnected": 0, "open_nets": []}
+    route |= {"router": "tracewright", "auto": "Tracewright 0.1.1: a dense board"}
+    route["rule_breaks"] = [
+        {"kind": "clearance", "count": 2, "rule": "netclass Power", "nets": ["VBAT"], "file_rule": False}
+    ]
+    bench.design_summary = {"route": route, "red": ["2 DRC error(s) of the router's copper"]}
+    code, rows = bench.rows(capsys, "--router", "auto")
+    assert code == 1 and rows["route"]["status"] == "fail"
+    assert rows["route"]["problems"] == [
+        "router rule: tracewright's copper breaks clearance 2 time(s) (netclass Power)"
+    ]
+    assert "by tracewright (Tracewright 0.1.1: a dense board)" in rows["route"]["summary"]
+
+
 def test_a_placement_rule_not_held_fails_the_place_stage(bench, capsys):
     bench.design_code = 1
     bench.design_summary = {

@@ -713,7 +713,13 @@ runs at every check. A stage that failed, or was skipped for an absent
 engine, runs again. `--force` runs every stage, for what the record
 cannot see: a file new in a folder the design lists and did not open. A route whose router input is the same
 as an earlier one reads that session from `build/route/sessions/` and
-does not start FreeRouting 1.9.0, which routes 1 input to 1 session. Its
+does not start FreeRouting 1.9.0, which routes 1 input to 1 session.
+`--router` names the router as `design --route` takes it (`freerouting`
+by default, `tracewright`, `auto`); the router's name and version are in
+the design step's hash, and a board router's routed board is kept and
+read again the same way (`build/route/sessions/<router>/`), unless the
+run ended at its time budget. A `router rule:` line of the board
+router's own copper fails the route stage. Its
 reports are in `build/check/` (`erc.json`, `drc.json`, `sim/`); it never
 writes `build/gates.json`, so `next` and `gates` see no verdict of it.
 Its last line names the count of failed stages and says `Not a gate`:

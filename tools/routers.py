@@ -651,11 +651,13 @@ class BoardRouter:
         cwd: Path,
         layers: tuple[str, ...] = (),
         skip: tuple[str, ...] = (),
+        sized: str = "",
     ) -> str:
         """Route `board` into `out`; the router's output goes to `log` and is returned. A routed board
         and a statistics file left by an earlier run are removed first. Raises FileNotFoundError when the
         router is absent, RouterTimeout past `timeout` seconds (the router and every process it started
-        are stopped, and nothing is read), RuntimeError when it fails or writes no board."""
+        are stopped, and nothing is read), RuntimeError when it fails or writes no board. `sized` says
+        where a time limit nobody gave came from (the board's size); it ends the RouterTimeout's line."""
         why = self.absent()
         if why:
             raise FileNotFoundError(why)
@@ -678,9 +680,10 @@ class BoardRouter:
             hostos.kill_tree(proc)
             said, err = proc.communicate()
             log.write_text((said or "") + "\n" + (err or ""), encoding="utf-8")
+            tail = f". {sized}" if sized else ": raise --timeout"
             raise RouterTimeout(
                 f"{self.label} stopped at the time limit ({timeout} s); nothing is read and no board is "
-                f"kept: raise --timeout; see {log}"
+                f"kept{tail}; see {log}"
             ) from None
         text = (said or "") + "\n" + (err or "")
         log.write_text(text, encoding="utf-8")

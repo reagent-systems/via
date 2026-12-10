@@ -821,14 +821,90 @@ def test_the_route_puts_a_via_under_the_text_without_the_keep_off_and_none_with_
     assert "legend keep-off" not in pcb.read_text(encoding="utf-8")
 
 
+# ------------------------------------------------------------------ the guard, the limit, the kept route
+
+
+def standin_env(tmp_path: Path, monkeypatch, **plan) -> None:
+    """The stand-in as Tracewright for a kicadgen.route() call in this process."""
+    for key, value in tracewright(tmp_path, {}, **plan).items():
+        monkeypatch.setenv(key, value)
+
+
+@needs_libs
+def test_hand_copper_the_guard_names_is_refused_before_a_board_router_starts(tmp_path, monkeypatch):
+    """Rule 14. A via on a net no pad carries is refused for Tracewright as for FreeRouting: RouteRefused
+    before any file is written in build/route/tracewright/, and the router is never called."""
+    standin_env(tmp_path, monkeypatch)
+    d = board()
+    d.vias.append(("NOPAD", (115.0, 103.0), 0.6, 0.3))
+    with pytest.raises(kicadgen.RouteRefused) as refused:
+        kicadgen.route(d, tmp_path / "build", router="tracewright")
+    assert "net NOPAD: via at (115, 103) is on a net no pad carries" in refused.value.problems[0]
+    assert board_calls(tmp_path) == [] and not (tmp_path / "build" / "tracewright").exists()
+
+
+@needs_libs
+def test_with_no_timeout_a_board_router_gets_the_limit_for_the_boards_size(tmp_path, monkeypatch):
+    """Rule 14. `timeout=None` (design --route with no --timeout) is the limit routers.sane_seconds
+    gives the board's connections, and the router's budget is three quarters of it, as with a limit
+    given; a stop at it says where the limit came from."""
+    standin_env(tmp_path, monkeypatch)
+    d = board()
+    kicadgen.route(d, tmp_path / "build", router="tracewright", timeout=None)
+    limit = routers.sane_seconds(d.connections())
+    assert option(board_calls(tmp_path)[0]["argv"], "--time") == str(TW.budget(limit))
+    standin_env(tmp_path, monkeypatch, sleep=5)
+    monkeypatch.setattr(routers, "sane_seconds", lambda n: 2)
+    with pytest.raises(routers.RouterTimeout) as stopped:
+        kicadgen.route(board(), tmp_path / "build", router="tracewright", timeout=None)
+    assert "The limit is the one for a board of 3 connections" in str(stopped.value)
+
+
+@needs_libs
+def test_a_kept_board_route_is_read_again_only_for_the_same_router_input(tmp_path, monkeypatch):
+    """Rule 15. With `reuse` the routed board is kept under the hash of what the router was handed: a
+    second route of the same board reads it and calls no router, with the same copper and `reused`; a
+    route with other threads, or by another version of the router, runs it again. Each run is a
+    `route: tracewright` stage of the timing log."""
+    import timings
+
+    standin_env(tmp_path, monkeypatch)
+    build = tmp_path / "build"
+    before = len(timings.stages())
+    first = kicadgen.route(board(), build, router="tracewright", reuse=True)
+    again = kicadgen.route(board(), build, router="tracewright", reuse=True)
+    assert len(board_calls(tmp_path)) == 1
+    assert (first["reused"], again["reused"]) == (False, True)
+    assert again["segments"] == first["segments"] == 3 and again["session"] == first["session"]
+    assert [st["name"] for st in timings.stages()[before:]] == ["route: tracewright"]
+    kicadgen.route(board(), build, router="tracewright", reuse=True, threads=2)
+    assert len(board_calls(tmp_path)) == 2
+    standin_env(tmp_path, monkeypatch, version="0.1.2")
+    newer = kicadgen.route(board(), build, router="tracewright", reuse=True)
+    assert newer["reused"] is False and newer["input"] != first["input"]
+    assert len(board_calls(tmp_path)) == 3
+    assert len(list((build / "sessions" / "tracewright").glob("*.kicad_pcb"))) == 3
+
+
+@needs_libs
+def test_a_route_that_ended_at_its_budget_is_not_kept(tmp_path, monkeypatch):
+    """Rule 15. A run whose statistics say it used its whole budget may stop elsewhere next time: it is
+    not kept, and the next route runs the router again."""
+    standin_env(tmp_path, monkeypatch, seconds=10_000.0)
+    for _ in range(2):
+        said = kicadgen.route(board(), tmp_path / "build", router="tracewright", reuse=True)
+        assert said["budget"] is True and said["reused"] is False
+    assert len(board_calls(tmp_path)) == 2
+
+
 def test_every_rule_around_a_board_router_has_its_test_here():
-    """The autoroute skill's "The rules around a board router" numbers 13 rules; each must be held by a
+    """The autoroute skill's "The rules around a board router" numbers 15 rules; each must be held by a
     test of this file whose docstring starts `Rule N.`, as tests/test_routers.py holds the 20 rules
     around a DSN route."""
     skill = (ROOT / ".claude" / "skills" / "autoroute" / "SKILL.md").read_text(encoding="utf-8")
     section = skill.split("## The rules around a board router", 1)[1].split("\n## ", 1)[0]
     rules = {int(n) for n in re.findall(r"^(\d+)\. ", section, re.M)}
-    assert rules == set(range(1, 14))
+    assert rules == set(range(1, 16))
     held = set()
     for name, test in globals().items():
         if name.startswith("test_") and callable(test):

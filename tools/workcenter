@@ -4748,6 +4748,10 @@ def cmd_design(args) -> int:
                 )
                 try:
                     verdict = routed(first)
+                except kicadgen.RouteRefused:
+                    # Hand copper is refused before any router starts: the second router is handed
+                    # the same copper.
+                    raise
                 except RuntimeError as exc:
                     if not second:
                         raise

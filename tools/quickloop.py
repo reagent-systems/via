@@ -387,20 +387,39 @@ def design_rows(code: int, summary: dict, took: dict[str, float]) -> list[dict]:
         ]
         if r.get("unrouted") and not lines:
             lines = [f"{r['unrouted']} unrouted, by the router's count; its log: {r.get('log')}"]
+        # A board router's own copper that broke a rule (design --route's `router rule:` lines) fails
+        # the route: the placement is not where the fix is.
+        breaks = r.get("rule_breaks") or []
+        lines += [
+            f"router rule: {r.get('router')}'s copper breaks {b['kind']} {b['count']} time(s) ({b['rule']})"
+            for b in breaks
+        ]
         counted = "unconnected not counted (no kicad-cli)" if left is None else f"{left} unconnected"
         said = f"{r.get('segments')} segments, {r.get('vias')} vias, {counted}"
-        said += ", the session kept for this router input" if r.get("reused") else ""
-        rows.append(row("route", "fail" if left or r.get("unrouted") else "pass", said, lines, spent))
+        said += f", by {r['router']}" if r.get("router") else ""
+        said += f" ({r['auto']})" if r.get("auto") else ""
+        said += ", the routed copper kept for this router input" if r.get("reused") else ""
+        failed = left or r.get("unrouted") or breaks
+        rows.append(row("route", "fail" if failed else "pass", said, lines, spent))
     return rows
 
 
-def run_design(cli, design: Path) -> tuple[int, dict, dict[str, float]]:
-    """`workcenter design <design> --route`, in this process, its summary read and nothing printed. A
-    design file Python itself refuses (a syntax error, a name that is not there) is 1 `file:` line."""
+def router_key(cli, name: str) -> str:
+    """The router `check` routes with, as its record's key holds it: the name and each version that
+    may run (both of `auto`'s), so a route kept for one router is never the record of another."""
+    routers = cli.routers()
+    names = [routers.DEFAULT, "tracewright"] if name == routers.AUTO else [name]
+    return "router " + " ".join(f"{n} {routers.find(n).version() or 'absent'}" for n in names)
+
+
+def run_design(cli, design: Path, router: str | None = None) -> tuple[int, dict, dict[str, float]]:
+    """`workcenter design <design> --route --router <router>`, in this process, its summary read and
+    nothing printed. A design file Python itself refuses (a syntax error, a name that is not there) is 1
+    `file:` line."""
     args = argparse.Namespace(
         command="design", design=str(design), out=None, route=True, json=True, check=False, **ROUTE
     )
-    args.router, args.rules_only, args.reuse = cli.routers().DEFAULT, False, True
+    args.router, args.rules_only, args.reuse = router or cli.routers().DEFAULT, False, True
     before = len(timings.stages())
     said = io.StringIO()
     try:
@@ -502,8 +521,11 @@ def cmd_check(args, cli) -> int:
         rows[stage] = was["row"] if idle else {**was["row"], "status": "unchanged", "seconds": 0.0}
         return True
 
+    router = getattr(args, "router", None) or cli.routers().DEFAULT
     with timings.stage("hash"):
-        via = via_key(cli)
+        # The router and its version are in the design step's key: a route by another router, or by
+        # another version of it, is not this one's record.
+        via = via_key(cli) + " " + router_key(cli, router)
         modules, reads = state.get("modules", []), state.get("reads", [])
         read_before = [design, *design_inputs(folder), *modules] if design else []
         design_key = fingerprint(read_before, via, by_time=reads) if design else ""
@@ -523,7 +545,7 @@ def cmd_check(args, cli) -> int:
         # (30 to 130 s) must not be recorded as the one these stages are of.
         before, started = digests([*read_before, *reads], reads), time.time_ns()
         with watching() as seen:
-            code, summary, took = run_design(cli, design)
+            code, summary, took = run_design(cli, design, router)
         for r in design_rows(code, summary, took):
             rows[r["stage"]] = r
         # The record holds the modules the step imported and the files it opened this time. A file it
@@ -909,6 +931,12 @@ def register(sub, cli) -> None:
     p.add_argument("project", help="the design file, or the project's folder")
     p.add_argument(
         "--force", action="store_true", help="run every stage, whatever the record of the last run says"
+    )
+    p.add_argument(
+        "--router",
+        choices=(*cli.routers().ROUTERS, *cli.routers().BOARD_ROUTERS, cli.routers().AUTO),
+        default=cli.routers().DEFAULT,
+        help="the router of the route stage, as `design --route --router` takes it (default freerouting)",
     )
     p.set_defaults(run=lambda a: cmd_check(a, cli))
 

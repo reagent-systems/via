@@ -510,7 +510,9 @@ After the first route, work in this order: `check`, `check`, `check`,
    the place. Fix the first one in `design.py` and run it again.
 3. A stage whose files did not change is not run again, so a run after a
    small edit is short. `workcenter check design.py --force` runs every
-   stage.
+   stage. `--router auto` routes as `design --route --router auto` does
+   (a board placed by rules too); a route by another router, or another
+   version of it, runs again.
 4. `check` is no gate. It runs no corner, no frequency plan and no
    export, and it prints no verdict. When no stage fails, run
    `workcenter gates . --strict`. A red gate sends you back to step 1.

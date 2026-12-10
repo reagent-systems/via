@@ -5228,6 +5228,7 @@ def board_copper(path: Path) -> dict:
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import routers  # noqa: E402  (tools/routers.py: the routers behind route())
+import timings  # noqa: E402  (tools/timings.py: the stages of the running command's timing line)
 
 # A fine-pitch part: 0.5 mm pitch or less (PROCESSES.md P4 step 11). Its nets are the route's second stage.
 FINE_PITCH = 0.5
@@ -5305,31 +5306,32 @@ def route(
     the router's own count when its log has one, else `Design.bare_connections()` when the route left
     every connection without copper, else None. Every rule here is Via's: the router only
     turns the DSN into a session (the autoroute skill's "The rules around a route")."""
-    if router in routers.BOARD_ROUTERS:
+    board = routers.BOARD_ROUTERS.get(router)
+    if board is not None:
         if order or seed:
-            raise ValueError(
-                f"{routers.BOARD_ROUTERS[router].label} reads the board, not a DSN: it takes no "
-                "--order and no --seed"
+            raise ValueError(f"{board.label} reads the board, not a DSN: it takes no --order and no --seed")
+        engine = None
+        why = board.absent()
+    else:
+        engine = routers.get(router)
+        if jar is not None or java is not None:
+            engine = dataclasses.replace(
+                engine,
+                jar_env="",
+                jar_default=Path(jar) if jar is not None else engine.jar(),
+                java_env="",
+                java_default=java if java is not None else engine.java(),
             )
-        return route_board(design, build_dir, routers.BOARD_ROUTERS[router], passes, timeout, threads)
-    engine = routers.get(router)
-    if jar is not None or java is not None:
-        engine = dataclasses.replace(
-            engine,
-            jar_env="",
-            jar_default=Path(jar) if jar is not None else engine.jar(),
-            java_env="",
-            java_default=java if java is not None else engine.java(),
-        )
-    why = engine.absent()
+        why = engine.absent()
     if why:
         raise FileNotFoundError(why)
-    # Hand copper the router would read with a warning and then wait on: refused before a file is
-    # written (RouteRefused, a RuntimeError as every failed route is).
+    # Hand copper a router cannot be handed: refused before a file is written or any router starts
+    # (RouteRefused, a RuntimeError as every failed route is). FreeRouting reads it with a warning and
+    # waits; a board router is handed the same copper, and it is refused for it too.
     problems = design.route_problems()
     if problems:
         raise RouteRefused(problems)
-    # `timeout=None`: the time limit follows the board's size, and the stop says so.
+    # `timeout=None`: the time limit follows the board's size, for every router, and the stop says so.
     sized = ""
     if timeout is None:
         n = design.connections()
@@ -5340,6 +5342,8 @@ def route(
             "board that needs longer; else give the router room (parts further apart, a second routing "
             "layer), or take hand copper out until it routes, to find the track it cannot pass"
         )
+    if board is not None:
+        return route_board(design, build_dir, board, passes, timeout, threads, sized=sized, reuse=reuse)
     build_dir = Path(build_dir)
     build_dir.mkdir(parents=True, exist_ok=True)
     dsn, ses, log = (
@@ -5351,7 +5355,9 @@ def route(
     # What the router was handed and what it gave back, hashed: 2 routes with 1 `input` and a repeatable
     # router give 1 `session`, so a changed session says the input changed.
     given, got = hashlib.sha256(), hashlib.sha256()
-    given.update(f"{engine.version()} passes {passes} threads {threads} {design.hand_classes()}".encode())
+    given.update(
+        f"{engine.name} {engine.version()} passes {passes} threads {threads} {design.hand_classes()}".encode()
+    )
 
     keeps = reuse and engine.repeatable()
     read_again: list[bool] = []
@@ -5366,9 +5372,10 @@ def route(
             os.utime(kept.with_suffix(".ses"))
             read_again.append(True)
         else:
-            text = engine.run(
-                dsn, ses, log, passes, threads, timeout, build_dir, design.hand_classes(), sized
-            )
+            with timings.stage(f"route: {engine.name}"):
+                text = engine.run(
+                    dsn, ses, log, passes, threads, timeout, build_dir, design.hand_classes(), sized
+                )
             read_again.append(False)
             if keeps:
                 kept.parent.mkdir(exist_ok=True)
@@ -5441,10 +5448,19 @@ def route_board(
     passes: int = 60,
     timeout: int = 900,
     threads: int = 0,
+    sized: str = "",
+    reuse: bool = False,
 ) -> dict:
     """Route the design with a router that reads and writes a .kicad_pcb, and add the copper it drew
     to the design. Returns route()'s summary, with `board_in` and `board_out` where a DSN route has
-    `dsn` and `ses`.
+    `dsn` and `ses`. route() has already refused hand copper (Design.route_problems) and sized a time
+    limit nobody gave; `sized` says where it came from and ends the time limit's line.
+
+    `reuse` keeps each routed board, its statistics and its log in `build_dir`/sessions/<router>/
+    under the hash of all the router was handed (its name and version, the passes, the threads, the
+    budget, the layers, the nets left alone, the board and the project), the newest SESSIONS_KEPT of
+    them, and reads the kept one in place of a run with the same input: the summary's `reused` says so.
+    A run that ended at its time budget is not kept: a second run may stop elsewhere.
 
     The router gets a copy of the board in `build_dir/<router>/` (`Design.router_board()`: the board
     with a keep-off round each hole without copper, the project with every layer's hole clearance),
@@ -5470,7 +5486,8 @@ def route_board(
         # on the board as kicadgen writes it, pours unfilled, drew its ground stubs on a plane layer it
         # was told to leave alone and then threw the whole ground net away ("discarded by final DRC":
         # 8 of 28 connections open on ring-mouse v0.5's motion board); on the filled board it joined 28.
-        fill_zones(pcb)
+        with timings.stage("route: fill"):
+            fill_zones(pcb)
     layers = tuple(design.routing_layers())
     have = set(design.net_ids())
     skip = tuple(
@@ -5491,7 +5508,16 @@ def route_board(
     given.update(pcb.read_bytes())
     given.update(pro.read_bytes())
     before = board_copper(pcb)
-    engine.run(pcb, out, stats_file, log, passes, threads, timeout, folder, layers, skip)
+    kept = Path(build_dir) / "sessions" / engine.name / given.hexdigest()[:24]
+    kept_files = [kept.with_suffix(ext) for ext in (".kicad_pcb", ".json", ".log")]
+    read_again = reuse and engine.repeatable() and all(f.is_file() for f in kept_files)
+    if read_again:
+        for src, dst in zip(kept_files, (out, stats_file, log), strict=True):
+            shutil.copyfile(src, dst)
+        os.utime(kept_files[0])
+    else:
+        with timings.stage(f"route: {engine.name}"):
+            engine.run(pcb, out, stats_file, log, passes, threads, timeout, folder, layers, skip, sized)
     after = board_copper(out)
     n_seg, n_via = len(before["segments"]), len(before["vias"])
     if after["segments"][:n_seg] != before["segments"] or after["vias"][:n_via] != before["vias"]:
@@ -5525,13 +5551,22 @@ def route_board(
         stats, total, joined = {}, None, None
     count = total - joined if total is not None else None
     unrouted = count if count is not None else design.bare_connections() or None
+    # The router ended at its time budget and wrote its best board: more time may join more, and a
+    # second run may stop elsewhere.
+    budget = bool(stats) and float(stats.get("seconds", 0.0)) >= engine.budget(timeout) - 1
+    if reuse and engine.repeatable() and not read_again and not budget and stats:
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        for src, dst in zip((out, stats_file, log), kept_files, strict=True):
+            shutil.copyfile(src, dst)
+        by_age = sorted(kept.parent.glob("*.kicad_pcb"), key=lambda p: p.stat().st_mtime_ns)
+        for old in by_age[:-SESSIONS_KEPT]:
+            for ext in (".kicad_pcb", ".json", ".log"):
+                old.with_suffix(ext).unlink(missing_ok=True)
     return {
         "router": engine.name,
         "version": version,
         "repeatable": engine.repeatable(),
-        # The router ended at its time budget and wrote its best board: more time may join more, and
-        # a second run may stop elsewhere.
-        "budget": bool(stats) and float(stats.get("seconds", 0.0)) >= engine.budget(timeout) - 1,
+        "budget": budget,
         "input": given.hexdigest()[:12],
         "session": got.hexdigest()[:12],
         "board_in": str(pcb),
@@ -5543,6 +5578,7 @@ def route_board(
         "violations": None,
         "keepoffs": len(design.router_keepoffs()),
         "legend_keepoffs": len(design.legend_keepoffs()),
+        **({"reused": bool(read_again)} if reuse else {}),
     }
 
 

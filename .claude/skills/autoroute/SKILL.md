@@ -651,6 +651,19 @@ for the DSN routers too);
     board holds none. A designator the placer lays again after the route
     gets none. Where a connection stays open with such a text on its way,
     1 `legend:` line names the text: move it (`d.text`, `d.designator`).
+14. The guard round a route holds before a board router too: hand copper
+    `Design.route_problems()` names is a `route refused:` line before any
+    file is written or any router starts (exit 1), and `--router auto`
+    tries no second router on it. With no `--timeout` the time limit is
+    the one for the board's size (`routers.sane_seconds`), the budget three
+    quarters of it, and the stop says where the limit came from.
+15. A route `workcenter check` asks for keeps the routed board, its
+    statistics and its log in `build/route/sessions/<router>/` under the
+    hash of all the router was handed, its name and its version among
+    them, and reads the kept one again for the same input; a run that
+    ended at its budget is not kept. Each router run is a stage of the
+    timing log (`route: <router>`), and the fill of the copy's pours too
+    (`route: fill`).
 
 ## Known behaviour
 
