@@ -222,16 +222,41 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 
 ## `workcenter stock` (the sources' keys and the snapshot's age)
 
-No key is needed. With none, `stock` asks the 3 sources that take none
-(`tools/stockopen.py`): `pcbparts`, pcbparts.dev's daily list of JLCPCB's
-parts library, 50 parts a request; `jlcpcb`, JLCPCB's own count for 1
-C-number, read at 1 request a second and only for a line whose listed
-stock is under 10 times the need or under 1000; and `pcbparts-mouser`,
-Mouser's stock through pcbparts.dev for a part JLCPCB lacks, 10 parts a
-run. The board's maker part numbers go to pcbparts.dev, a third party's
-server; `--sources jlcpcb` leaves it out, with each C-number in the parts
-row's `SKU`. None of the 3 is an API with a contract: each was read on
-2026-12-10, and an answer of another shape is `bad answer`.
+No key is needed. With none, `stock` asks the 4 sources that take none
+(`tools/stockopen.py`), in this order:
+
+- `pcbparts`: pcbparts.dev's daily list of JLCPCB's parts library, 50
+  parts a request. It finds each part's C-number and class. Its stock
+  figure is a day old and was 1,473,651 for a part JLCPCB itself showed
+  3,731,230 of on 2026-12-10, so it judges a line only when no live count
+  was read.
+- `jlcparts`: the jlcparts index (`yaqwsx.github.io/jlcparts`), 1 file of
+  about 10 MB. It is asked only for a part with no C-number yet, when
+  pcbparts.dev is down, does not list the part, or is left out. It gives
+  the C-number and nothing else: no stock is read from it.
+- `jlcpcb`: JLCPCB's own count for 1 C-number, at 1 request a second. On a
+  board of 100 lines or fewer it is read for every line with a C-number.
+  Above 100 lines it is read only for a line whose listed stock is under
+  10 times the need or under 1000. JLCPCB shows 2 counts, in stock and for
+  pre-sale: the smaller is judged and both are printed and kept. When its
+  JSON gives no answer, the part's page `jlcpcb.com/partdetail/<C-number>`
+  is read for the same 2 counts. A 429 or a 403 ends it for the run, and
+  no page is read in its place.
+- `pcbparts-mouser`: Mouser's stock through pcbparts.dev for a part
+  JLCPCB lacks, 10 parts a run.
+
+Each line names the part's class at JLCPCB: basic, preferred or extended.
+An Extended part JLCPCB has in stock is 1 warning: JLCPCB's page
+`jlcpcb.com/parts/basic_parts`, read 2026-12-10, says "All parts in this
+category (Basic & Promotional Extended) qualify for $0 Feeder Loading Fees
+in Economic PCBA". No page read states the fee's amount, and the warning
+names none.
+
+The board's maker part numbers go to pcbparts.dev, a third party's
+server. `--sources jlcpcb` leaves it out: the jlcparts index then finds
+each C-number, and a parts row may still name its own in `SKU`. None of
+the 4 is an API with a contract: each was read on 2026-12-10, and an
+answer of another shape is `bad answer`.
 
 A key is optional. An official API (`tools/stock.py`) is asked first where
 its key is set. A key is read from the environment and from nowhere else:
@@ -242,8 +267,8 @@ each follows its published schema.
 
 The machine's cache is `$XDG_CACHE_HOME/workcenter/stock/` (`~/.cache`
 with none), never a project's folder: 1 file a source. It holds a
-`pcbparts` answer 24 hours and a `jlcpcb` count 6 hours. `stock --fresh`
-reads none of it.
+`pcbparts` answer, a `pcbparts-mouser` answer and the jlcparts index
+24 hours, and a `jlcpcb` count 6 hours. `stock --fresh` reads none of it.
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|

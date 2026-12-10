@@ -431,7 +431,7 @@ def test_a_rate_limit_ends_a_source_for_the_run_and_3_failures_in_a_row_do_too()
 
 def test_the_order_is_the_flag_or_the_variable_and_a_name_that_is_no_source_is_refused():
     known = stock.sources()
-    keyless = ["pcbparts", "jlcpcb", "pcbparts-mouser"]
+    keyless = ["pcbparts", "jlcparts", "jlcpcb", "pcbparts-mouser"]
     assert stock.order_of(None, known) == ["digikey", "mouser", "lcsc", "nexar", *keyless]
     assert stock.order_of("Mouser, digikey", known) == ["mouser", "digikey"]
     for text in ("octopart", "mouser,mouser", ","):
@@ -850,7 +850,7 @@ def test_the_command_asks_the_sources_with_a_key_writes_the_snapshot_and_ends_on
     monkeypatch.setattr(stock, "send", never)
     assert stock.cmd_stock(stock_args(proj, judge=True), cli) == 1
     again = capsys.readouterr().out.splitlines()
-    assert again == out
+    assert again[1:] == out[1:] and again[0].split("  [")[0] == out[0].split("  [")[0]  # but for the seconds
     assert stock.cmd_stock(stock_args(proj, judge=True, boards=2000), cli) == 1
     more = capsys.readouterr().out.splitlines()
     assert more[0].startswith("FAIL   stock      12 lines for 2000 boards: 0 in stock, 9 short, 3 not judged")
@@ -871,7 +871,7 @@ def test_a_flag_the_command_does_not_take_is_refused_on_1_line(tmp_path, capsys,
         ({"assembler": "acme"}, "--assembler: `acme` is none Via knows; it knows jlcpcb"),
         (
             {"sources": "octopart"},
-            "sources are named once each, from digikey, mouser, lcsc, nexar, pcbparts, jlcpcb, "
+            "sources are named once each, from digikey, mouser, lcsc, nexar, pcbparts, jlcparts, jlcpcb, "
             "pcbparts-mouser: 'octopart' is",
         ),
     ):
@@ -958,7 +958,7 @@ def test_next_names_the_stock_before_the_route_when_a_source_has_its_key(tmp_pat
     step = guide.next_step(cli, str(proj), run_check=False)
     assert step.next == "Read the parts' stock before routing, and take a part the assembler has first."
     assert step.run.endswith(f"stock {proj}") and step.why == (
-        "no stock.json in the project; pcbparts, jlcpcb, pcbparts-mouser can be asked"
+        "no stock.json in the project; pcbparts, jlcparts, jlcpcb, pcbparts-mouser can be asked"
     )
     assert step.read == '.claude/skills/procurement/SKILL.md, "Stock before routing"'
     assert step.done_when == "the last line starts with STOCK HELD"

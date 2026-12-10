@@ -74,12 +74,14 @@ change.
 
 1. Give each BOM line its part number in `parts.csv`. `stock` asks for
    nothing else of a row.
-2. No key is needed. With none, `stock` asks 3 sources: `pcbparts`
-   (pcbparts.dev's daily list of JLCPCB's parts library), `jlcpcb` (JLCPCB's
-   own count, for a thin line only) and `pcbparts-mouser` (Mouser, for a
-   part JLCPCB lacks, 10 a run). The board's maker part numbers go to
-   pcbparts.dev; `--sources jlcpcb` keeps them back, with each C-number in
-   the parts row's `SKU`. An official API is asked first where its key is
+2. No key is needed. With none, `stock` asks 4 sources: `pcbparts`
+   (pcbparts.dev's daily list of JLCPCB's parts library: the C-number and
+   the class), `jlcparts` (the jlcparts index, which finds a C-number
+   pcbparts.dev did not give), `jlcpcb` (JLCPCB's own count: every line
+   with a C-number on a board of 100 lines or fewer, the thin lines above
+   that) and `pcbparts-mouser` (Mouser, for a part JLCPCB lacks, 10 a
+   run). The board's maker part numbers go to pcbparts.dev; `--sources
+   jlcpcb` keeps them back, and the jlcparts index finds the C-numbers. An official API is asked first where its key is
    set in the environment, never in a file
    (`ee-agent-kit/docs/CONFIGURATION.md`, "`workcenter stock`"): Digi-Key,
    Mouser, LCSC, Nexar.
@@ -93,8 +95,12 @@ change.
 4. Read the lines. `short`: a source answered and none has the quantity,
    or the only source that has it calls the part obsolete or not for new
    designs. `not judged`: every source failed; the line names each failure.
-   A line that passes names its source, and with `--assembler` whether LCSC
-   has it or JLCPCB buys it in. A `suggested:` line names a replacement
+   A line that passes names its source, and whether JLCPCB has it (with its
+   C-number, its class and both counts JLCPCB shows, in stock and for
+   pre-sale) or buys it in. Each `line:` names the class: basic, preferred
+   or extended. An Extended part is a warning: JLCPCB waives its feeder
+   loading fee for Basic and Promotional Extended parts only, so take one
+   of those where it does the job. A `suggested:` line names a replacement
    Mouser offers: it is a candidate, and counts only once approved (step 6).
 5. Take a part the assembler has first. For a short line, choose another
    part and change the design file and the parts row. Or name a second

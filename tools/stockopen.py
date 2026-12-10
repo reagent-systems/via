@@ -3,9 +3,14 @@
 `pcbparts` asks pcbparts.dev, a third party's hosted server, for JLCPCB's parts library by maker part
 number: 1 request answers up to 50 parts with each part's C-number, its class (basic, preferred,
 extended) and a daily stock figure with its date. A part its list lacks is unknown, never 0: the list
-holds parts in stock only. `jlcpcb` reads JLCPCB's own count for 1 C-number from the page its parts
-library shows a visitor, and only for a thin line: one whose listed stock is under 10 times the need or
-under 1000. It judges on the smaller of the 2 counts JLCPCB shows. `pcbparts-mouser` asks pcbparts.dev
+holds parts in stock only. `jlcparts` finds a C-number in the jlcparts index, 1 file of a third party's
+copy of JLCPCB's parts list, when pcbparts.dev gave none; no stock is read from it. `jlcpcb` reads
+JLCPCB's own count for 1 C-number from the JSON its parts library shows a visitor, or from the part's
+page when that gives no answer. On a board of 100 lines or fewer it reads every line that has a
+C-number, 1 request a second: the daily list is a finder, not a count (1,473,651 listed against
+3,731,230 in stock for 1 part on 2026-12-10). Above 100 lines it reads the thin lines only: those whose
+listed stock is under 10 times the need or under 1000. It judges on the smaller of the 2 counts JLCPCB
+shows, in stock and for pre-sale, and keeps both. `pcbparts-mouser` asks pcbparts.dev
 for Mouser's stock of a part JLCPCB does not list, 10 parts a run at the most: that lookup shares a
 small daily limit among all its users.
 
@@ -18,8 +23,11 @@ Standard library only, as the CLI is (AGENTS.md invariant 3).
 
 from __future__ import annotations
 
+import gzip
+import io
 import json
 import os
+import re
 import time
 import urllib.parse
 from pathlib import Path
@@ -31,6 +39,10 @@ PCBPARTS = "https://pcbparts.dev/mcp"
 JLCPCB = "https://cart.jlcpcb.com/shoppingCart/smtGood/getComponentDetail"
 DEEP_TIMES, DEEP_LEAST = 10, 1000  # a listed stock at or above both is not read live
 MOUSER_CAP = 10  # parts a run asks pcbparts.dev's Mouser lookup for
+LIVE_ALL = 100  # a board of this many lines or fewer has every line with a C-number read live
+JLCPARTS = "https://yaqwsx.github.io/jlcparts/data/search-index.tsv.gz"
+PAGE = "https://jlcpcb.com/partdetail/"
+CLASSES = {"base": "basic", "expand": "extended"}  # JLCPCB's own words for a part's class
 
 
 def tool(call, name: str, arguments: dict) -> dict:
@@ -116,8 +128,8 @@ class PcbParts(Source):
                 ],
                 "currency": "USD",
                 "lifecycle": lifecycle((r.get("lifecycle") or {}).get("status")),
-                "library": r.get("library_type", ""),
-                "url": f"https://jlcpcb.com/partdetail/{r.get('lcsc', '')}",
+                "library": "preferred" if r.get("preferred") else str(r.get("library_type") or "").lower(),
+                "url": f"{PAGE}{r.get('lcsc', '')}",
             }
             for r in rows
         ]
@@ -125,18 +137,105 @@ class PcbParts(Source):
 
 
 def code_of(mpn: str, answers: dict, run) -> str:
-    """A part's C-number: the one pcbparts listed, else the parts row's own."""
+    """A part's C-number: the one pcbparts listed, else the parts row's own, else the one the
+    jlcparts index holds."""
     listed = answers.get("pcbparts", {})
     found = next((o["sku"] for o in listed.get("offers", []) if o.get("sku")), "")
-    return found or run.codes.get(mpn.upper(), "")
+    return found or run.codes.get(mpn.upper(), "") or answers.get("jlcparts", {}).get("code", "")
+
+
+class Jlcparts(Source):
+    """The C-number of a part pcbparts.dev gave none for, from the jlcparts index: a line a part with
+    its C-number, a shard's name and the part's words in lower case, the part number second. Only a
+    part number that is the one asked counts. The file is kept on the machine for 24 h. Its stock, and
+    the shards that hold it, are not read: a C-number found here is read live at JLCPCB, whose answer
+    names the class."""
+
+    name = "jlcparts"
+    cost = "no key; 1 file of about 10 MB from a third party's copy of JLCPCB's parts list"
+    limits = "1 request a day"
+    index_hours = 24
+    FILE = "jlcparts-index.tsv.gz"
+
+    def __init__(self) -> None:
+        self.run = None
+        self.found: dict[bytes, list[str]] = {}
+        self.scanned: set[bytes] = set()
+        self.trouble: Trouble | None = None
+
+    def skip(self, mpn: str, need: int, answers: dict, run) -> str:
+        self.run = run
+        return "its C-number is known" if code_of(mpn, answers, run) else ""
+
+    def index(self, call) -> bytes:
+        """The index file: the machine's copy while it is under 24 h old, else 1 request."""
+        cache = getattr(self.run, "cache", None)
+        kept = cache.folder / self.FILE if cache else None
+        mark = cache.folder / "jlcparts-index.json" if cache else None
+        if kept is not None and not cache.fresh:
+            try:
+                at = json.loads(mark.read_text(encoding="utf-8"))["at"]
+                if 0 <= stock.clock.stamp() - at <= self.index_hours * 3600:
+                    return kept.read_bytes()
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+        status, headers, body = call("GET", JLCPARTS, {})
+        refused(status, headers)
+        if status != 200:
+            raise Trouble("bad answer", f"HTTP {status}")
+        if self.run is not None:
+            self.run.requests[self.name] = self.run.requests.get(self.name, 0) + 1
+        if kept is not None:
+            try:
+                cache.folder.mkdir(parents=True, exist_ok=True)
+                kept.write_bytes(body)
+                mark.write_text(json.dumps({"at": stock.clock.stamp()}), encoding="utf-8")
+            except OSError:
+                pass
+        return body
+
+    def read(self, mpn: str, env: dict, call) -> dict:
+        key = mpn.strip().lower().encode()
+        if key not in self.scanned:
+            if self.trouble:
+                raise self.trouble
+            want = {key, *(m.strip().lower().encode() for m in getattr(self.run, "wanted", []))}
+            try:
+                lines = 0
+                with gzip.GzipFile(fileobj=io.BytesIO(self.index(call))) as text:
+                    for line in text:
+                        code, _, rest = line.partition(b"\t")
+                        words = rest.partition(b"\t")[2].split(b" ", 2)
+                        if len(words) < 2 or not re.fullmatch(rb"C\d+", code) or words[0] != code.lower():
+                            continue
+                        lines += 1
+                        if words[1].strip() in want:
+                            self.found.setdefault(words[1].strip(), []).append(code.decode())
+                if not lines:
+                    raise Trouble("bad answer", "the index holds no line of the form read")
+            except (OSError, EOFError) as exc:
+                self.trouble = Trouble(
+                    "bad answer", f"the index is no gzip file: {' '.join(str(exc).split())}"
+                )
+                raise self.trouble from None
+            except Trouble as exc:
+                self.trouble = exc
+                raise
+            self.scanned |= want
+        codes = self.found.get(key)
+        if not codes:
+            raise Trouble("unknown", "not in the jlcparts index, which is no count of 0")
+        return {**answer("found"), "code": codes[0], **({"also": codes[1:]} if len(codes) > 1 else {})}
 
 
 class Jlcpcb(Source):
-    """JLCPCB's own count for 1 C-number, as its parts library shows it, read for a thin line only."""
+    """JLCPCB's own count for 1 C-number, as its parts library shows it: for every line with a
+    C-number on a board of 100 lines or fewer, and above that for a thin line only. Nothing under
+    jlcpcb.com/api is read: JLCPCB's robots.txt disallows it."""
 
     name = "jlcpcb"
     cost = "no key"
-    limits = "1 request a second, and only lines whose listed stock is thin"
+    limits = "1 request a second; every line of a board of 100 lines or fewer, else the thin lines"
     cache_hours = 6
     pause = 1.0  # seconds between 2 requests
 
@@ -145,19 +244,33 @@ class Jlcpcb(Source):
 
     def skip(self, mpn: str, need: int, answers: dict, run) -> str:
         listed = answers.get("pcbparts", {})
-        if listed.get("state") == "ok" and listed["stock"] >= max(DEEP_TIMES * need, DEEP_LEAST):
-            return f"its listed stock is deep: {listed['stock']} for {need}"
+        deep = listed.get("state") == "ok" and listed["stock"] >= max(DEEP_TIMES * need, DEEP_LEAST)
+        if deep and len(run.wanted) > LIVE_ALL and not run.every:
+            return (
+                f"its listed stock is deep: {listed['stock']} for {need}, on a board of over {LIVE_ALL} lines"
+            )
         self.code = code_of(mpn, answers, run)
         return "" if self.code else "no C-number is known for it"
 
-    def read(self, mpn: str, env: dict, call) -> dict:
+    def get(self, url: str, accept: str, call) -> tuple[int, dict, bytes]:
         if self.asked:
             time.sleep(self.pause)
         self.asked += 1
+        status, headers, body = call("GET", url, {"Accept": accept})
+        refused(status, headers)  # a 429 or a 403 ends the source for the run
+        return status, headers, body
+
+    def read(self, mpn: str, env: dict, call) -> dict:
         query = urllib.parse.urlencode({"componentCode": self.code})
-        status, headers, body = call("GET", f"{JLCPCB}?{query}", {"Accept": "application/json"})
-        refused(status, headers)
-        held = read_json(body)
+        try:
+            status, _, body = self.get(f"{JLCPCB}?{query}", "application/json", call)
+            if status != 200:
+                raise Trouble("bad answer", f"HTTP {status}")
+            held = read_json(body)
+        except Trouble as exc:
+            if exc.state in stock.ENDS_SOURCE:
+                raise
+            return self.page(mpn, call, exc)
         data = held.get("data") if isinstance(held, dict) else None
         # a C-number JLCPCB does not know: `code` 400 inside HTTP 200, or an object of nulls
         if not isinstance(held, dict) or held.get("code") != 200 or not isinstance(data, dict):
@@ -165,23 +278,43 @@ class Jlcpcb(Source):
         if not data.get("componentCode") or not same(data.get("componentModelEn"), mpn):
             said = data.get("componentModelEn") or "no part"
             return answer("not found", f"{self.code} is {said} at JLCPCB", body=body)
-        counts = [
-            c for c in (whole(data.get("stockCount")), whole(data.get("canPresaleNumber"))) if c is not None
-        ]
-        if not counts:
+        held_now, presale = whole(data.get("stockCount")), whole(data.get("canPresaleNumber"))
+        if held_now is None:
             raise Trouble("bad answer", "the answer holds no stockCount")
+        kind = str(data.get("componentLibraryType") or "")
         offer = {
             "sku": data["componentCode"],
             "mpn": data["componentModelEn"],
             "manufacturer": data.get("componentBrandEn") or "",
-            "stock": min(counts),
+            "stock": held_now if presale is None else min(held_now, presale),
             "breaks": [],
             "lifecycle": "",
-            "library": data.get("componentLibraryType") or "",
+            "library": CLASSES.get(kind, kind),
             "moq": whole(data.get("leastNumber")),
-            "url": f"https://jlcpcb.com/partdetail/{data['componentCode']}",
+            "url": f"{PAGE}{data['componentCode']}",
         }
-        return answer("ok", "", [offer], body)
+        return {**answer("ok", "", [offer], body), "counts": {"stock": held_now, "presale": presale}}
+
+    def page(self, mpn: str, call, first: Trouble) -> dict:
+        """The part's own page, when the JSON gave no answer: it holds the same 2 counts in its
+        script, and the part number in its title. A page that shows no 1 pair of counts, or another
+        part's name, is `bad answer`."""
+        status, _, body = self.get(f"{PAGE}{self.code}", "text/html", call)
+        if status == 404:
+            return answer("not found", f"JLCPCB has no page for {self.code}", body=body)
+        text = body.decode("utf-8", "replace")
+        pairs = set(re.findall(r'canPresaleNumber\\?":(\d+|null),\\?"overseasStockCount\\?":(\d+)', text))
+        title = re.search(r"<title>([^|<]+)\|", text)
+        why = f"{first.state} ({first.why}) from its JSON, and"
+        if status != 200 or self.code not in text or len(pairs) != 1 or not title:
+            raise Trouble("bad answer", f"{why} the page of {self.code} shows no 1 pair of counts")
+        if not same(title.group(1), mpn):
+            raise Trouble("bad answer", f"{why} the page of {self.code} is of {title.group(1).strip()}")
+        presale, held_now = next(iter(pairs))
+        counts = {"stock": int(held_now), "presale": whole(presale)}
+        offer = {"sku": self.code, "mpn": mpn, "stock": min(c for c in counts.values() if c is not None)}
+        offer |= {"breaks": [], "lifecycle": "", "library": "", "url": f"{PAGE}{self.code}"}
+        return {**answer("ok", "", [offer], body), "counts": counts, "via": "JLCPCB's part page"}
 
 
 class PcbPartsMouser(Source):
@@ -190,6 +323,7 @@ class PcbPartsMouser(Source):
     name = "pcbparts-mouser"
     cost = "no key; pcbparts.dev's own, shared by all its users"
     limits = f"{MOUSER_CAP} parts a run"
+    cache_hours = 24  # its lookups share a small daily count among all its users: a part is asked once a day
 
     def __init__(self) -> None:
         self.asked = 0

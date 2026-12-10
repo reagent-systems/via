@@ -92,8 +92,30 @@ went to the work list, and `--seen` took its count back. The daily list
 and JLCPCB's own count differed for 1 part: 1,473,651 against 3,731,230
 in stock and 2,518,269 for pre-sale.
 
+That difference changed the rule the same day. A second session built on
+the first. On a board of 100 lines or fewer, `stock` now reads JLCPCB's
+own count for every line that has a C-number, 1 request a second, and the
+daily list only finds the number. Above 100 lines the thin-line rule
+stands. The jlcparts index finds a C-number when pcbparts.dev gives none,
+so `--sources jlcpcb` works with no C-number in the parts rows. I read 1
+shard of jlcparts and did not use the shards: a shard holds a stock and
+no class, and the class comes from JLCPCB's own answer. JLCPCB's part page
+is read when its JSON gives no answer: the 2 counts stand in the page's
+script. Each line names its class, and an Extended part is a warning.
+
+A real run of 6 parts for 5 boards took 8 requests and 8.6 s: 1 to
+pcbparts.dev for the list, 1 for the index, 4 to JLCPCB, 2 Mouser
+lookups. It ended `STOCK NOT HELD (1 short)`. The short line is
+BQ29728DSER: JLCPCB showed 5 in stock and 3 for pre-sale, and 5 were
+needed. The run did not ask Mouser for it, because the rule asks Mouser
+only for a part JLCPCB does not list. An hour earlier pcbparts.dev's
+Mouser lookup had shown 32,065 of it. That rule is the first session's,
+and I left it and reported it. pcbparts.dev listed that part with a stock
+of 0, so its list does not hold parts in stock only. Its list said 22 for
+TPS7A0231PDQNR and JLCPCB said 12.
+
 Evidence: `tests/test_stock.py` (34 tests, 0.5 s); `tests/test_stock_open.py`
-(8 tests); `workcenter stock
+(12 tests); `workcenter stock
 tests/boards/fail-stock-short --judge` ends `STOCK NOT HELD (1 short, 1 not
 judged)`; branch `speed/stock`.
 

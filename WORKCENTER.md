@@ -335,10 +335,15 @@ Not a gate: `workcenter stock <project>` reads the stock of every line of
 the parts list before the board is routed. It takes the lines from the
 schematic and each line's part number from the parts file. It needs no
 key. An official API is asked first where its key is set in the
-environment: Digi-Key, Mouser, LCSC, Nexar. Then 3 sources that take none:
-`pcbparts` (pcbparts.dev's daily list of JLCPCB's parts library), `jlcpcb`
-(JLCPCB's own count, read for a thin line only) and `pcbparts-mouser`
-(`ee-agent-kit/docs/CONFIGURATION.md`). The run says first what it asks and
+environment: Digi-Key, Mouser, LCSC, Nexar. Then 4 sources that take none:
+`pcbparts` (pcbparts.dev's daily list of JLCPCB's parts library, which
+finds each part's C-number), `jlcparts` (the jlcparts index, the finder
+when pcbparts.dev gave no C-number), `jlcpcb` (JLCPCB's own count, read
+for every line with a C-number on a board of 100 lines or fewer, and for
+the thin lines above that) and `pcbparts-mouser`
+(`ee-agent-kit/docs/CONFIGURATION.md`). Each line names its class at
+JLCPCB (basic, preferred, extended) and both counts JLCPCB shows, and an
+Extended part is 1 warning. The run says first what it asks and
 that the maker part numbers go to pcbparts.dev. JLCPCB is the assembler
 unless `--assembler none`, and its stock is its own parts library's, never
 LCSC's shop stock. A run ends with a work list of the lines no source
