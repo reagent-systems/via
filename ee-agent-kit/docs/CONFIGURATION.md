@@ -145,7 +145,8 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `COPY` (Python) / `copy` (JSON) | mutate | the whole tree but `build/` | The paths, from the tree's root, each copy holds. A path that is absolute or holds `..`, a path that is not there, and a mutation of a file no `COPY` path holds are refused before anything runs. |
 | `--test CMD` | mutate | the list's `test`, else `make -k test` | The test command, run under `bash -c` in each copy. It must pass unmutated. A mutation that fails it is caught; one that a compiler's `file:line: error:` stops did not build, and fails the run as a survivor does. |
 | `--only TEXT` | mutate | every mutation | Run only the mutations whose name holds this text (repeatable). |
-| `--jobs N` | mutate, sim | mutate: `1`; sim: one per processor, 8 at most | Mutations run at once; for sim, corner runs of one deck at once. A whole number, 0 or more: anything else is a usage error, exit 2. |
+| `--jobs N` | mutate, sim, finish | mutate: `1`; sim: one per processor, 8 at most; finish: `4` | Mutations run at once; for sim, corner runs of one deck at once; for finish, the boards of a version whose `sources` and `verify` run at once after the gates; the steps of 1 board run one after the other. A whole number, 0 or more: anything else is a usage error, exit 2. |
+| `--force` | check | off | Run every stage, whatever `build/check/state.json` says of the last run. For a change the record cannot see: KiCad's libraries, a file a design reads from outside its folder that it has not imported before. |
 | `--work DIR` | mutate | a temporary folder, removed after | Keep the copies here, one folder per mutation. |
 | `--fetch` | sources | off | Read each row's URL once more under Via's own user agent into `<out>/sources/fetched/` and report each as same, changed, new, refused, gone or unreachable; a refusal is never retried. The library is not written. |
 | `--package DIR` | verify | `<project>/verification` | The verification package (`PROCESSES.md` P28): requirements, system, simulations, calculations, traceability. |
@@ -252,6 +253,8 @@ exited 1 on the board's own findings.
 | `export` | yes | 2.52 s; 4.98 s | pass-rc-divider; Last Hit v0.16 |
 | `render` | yes | 38.93 s | pass-rc-divider |
 | `pictures` | yes: it runs `render` for each board | not measured | |
+| `check` | yes: it routes, and runs ERC, DRC and SIM as written | not measured | |
+| `finish` | yes: it holds the turn for `gates`, `pictures`, `verify` and the other commands it starts, which run inside it | not measured | |
 | `copper` | yes | 16.45 s | pass-copper-strip |
 | `highspeed` | yes | 10.58 s | pass-highspeed |
 | `fields` | yes | 10.22 s | pass-fields-microstrip |

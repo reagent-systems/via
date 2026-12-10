@@ -95,7 +95,7 @@ honestly passes it.
 | workcenter CLI | this repo | `workcenter` | `install.sh` (symlink to `tools/workcenter`) |
 | Container image | this repo | `workcenter image [--rev REV] [--json]`; `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work ghcr.io/<owner>/via:<tag> workcenter gates .` | `.github/workflows/image.yml` (the Dockerfile runs `install.sh`) |
 | Engine lock | this repo | `tools/enginelock.py`: a long command (`design --route`, `gates`, `sim`, `measure`, `export`, `render`, `copper`, `highspeed`, `fields`, `mutate` and the others of docs/CONFIGURATION.md's table) waits its turn on the machine's engine lock and prints where it stands every 30 s; the others never wait. `make verify` holds it for the whole gate, and `make verify-site` for the whole fast gate. `WORKCENTER_LOCK=off` turns it off; `workcenter doctor` shows it; `python3 tools/enginelock.py hold -- <command>` puts any other command under it | the checkout |
-| Timing log | this repo | `tools/timings.py`: every `workcenter` command appends 1 JSON line to `<project>/build/timings.jsonl` when it ends (with `--out`, to that folder): the command, its arguments, start, wall seconds, exit code and its stages (`gates`: `erc`, `drc`, `sim`, `export`, `ratings`, `report`; `design`: `load`, `route`, `write`, `count`; `pictures`: each `render`, `spin` and `scene`; a long command's `lock` wait). `workcenter timings <folder>` prints the runs, failed runs, total, mean and longest seconds of each command and stage from every log at and under the folder. `WORKCENTER_TIMINGS=off` turns it off; a log that cannot be written fails nothing | the checkout |
+| Timing log | this repo | `tools/timings.py`: every `workcenter` command appends 1 JSON line to `<project>/build/timings.jsonl` when it ends (with `--out`, to that folder): the command, its arguments, start, wall seconds, exit code and its stages (`gates`: `erc`, `drc`, `sim`, `export`, `ratings`, `report`; `design`: `load`, `route`, `write`, `count`; `pictures`: each `render`, `spin` and `scene`; `check`: `hash`, the design step's stages and each of `erc`, `drc` and `sim` it ran; `finish`: each step it started; a long command's `lock` wait). `workcenter timings <folder>` prints the runs, failed runs, total, mean and longest seconds of each command and stage from every log at and under the folder. `WORKCENTER_TIMINGS=off` turns it off; a log that cannot be written fails nothing | the checkout |
 | scene | this repo | `tools/scene.py`: assembly scenes a project's script builds, run by `workcenter pictures` | the checkout; KiCad's `pcbnew` and FFmpeg by `install.sh` |
 | kistack | `641ade9` | `.claude/skills/kistack/SKILL.md` routes to `third_party/kistack/skills/`; `workcenter placement <check> <board> [args]` runs its placement checks | the checkout (vendored, `third_party/kistack/VENDORED.md`); shapely, numpy and pygerber by `install.sh` (PyPI) |
 | Board inspection | this repo | `workcenter inspect <view> <board> ...`, the views `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed` (KiCad's `pcbnew` and Pillow under the venv); `python3 tools/stretch.py <design.py> --cut X --grow G` | `install.sh` (part of the checkout; Pillow from PyPI) |
@@ -592,6 +592,57 @@ folder with no design. `--empty` makes the folder alone; `--deck
 <template>` copies `templates/project/sim/<template>.cir` and its
 `.expect.json` into the project's `sim/` under a free name (`--as`
 names it): the 2 steps `next` names, so no step needs `mkdir -p` or `cp`.
+
+Not a gate: `workcenter check <design.py or project>` is the quick loop
+between 2 gate runs (`tools/quickloop.py`). It runs `design --route` on
+the design file, which places the parts of a design that uses
+`tools/placer.py`, then ERC, DRC with the legend, and SIM as written,
+with no corner, one after the other. It prints 1 line per stage:
+`generate`, `place`, `route`, `erc`, `drc`, `legend`, `sim`, each `PASS`,
+`FAIL`, `SKIPPED-unchanged` or `SKIPPED` with its seconds. A failed stage
+prints its first 5 problems: a DRC error with its rule, its place and the
+items KiCad names (a track's net, a pad's part), an open net with its
+ends and a likely cause. A stage is `SKIPPED-unchanged` when its last run
+passed and every file it reads has the same bytes:
+`build/check/state.json` holds a hash for each stage, of the design file
+and the folder's other files for the design step, of the schematic for
+ERC, of the board, the schematic and the rule files for DRC, and of
+`sim/`, the schematic and the library for SIM, each with Via's own tools
+and rules. A stage that failed, or was skipped for an absent engine, runs
+again. `--force` runs every stage. A route whose router input is the same
+as an earlier one reads that session from `build/route/sessions/` and
+does not start FreeRouting 1.9.0, which routes 1 input to 1 session. Its
+reports are in `build/check/` (`erc.json`, `drc.json`, `sim/`); it never
+writes `build/gates.json`, so `next` and `gates` see no verdict of it.
+Its last line names the count of failed stages and says `Not a gate`:
+only `workcenter gates` gives a verdict, and the corners, the frequency
+plan and EXPORT are the gates' alone. Exit 0 when no stage failed, 1 when
+one did, 2 when an engine is absent. A project with no design file is
+judged as it stands.
+
+Not a gate: `workcenter finish <project>` runs what a finished version
+needs, on a board whose gates pass (`tools/quickloop.py`). The project is
+a project's folder or a version folder with its boards. It starts each
+command as a process of its own: first `gates <board> --report
+docs/gates.md`, 1 board after the other; then `costs <repo>` (`procure`
+for a project with a `parts.csv` of its own); then `pictures`; then
+`sources` and `verify --strict` for each board; then `docs`, which reads
+what the others wrote. Each step but `docs` starts kicad-cli on a board's
+project, so the steps of 1 board run one after the other; `sources` and
+`verify` of 2 boards of a version run at once. Nothing runs after gates
+that are not GREEN. A
+step the project is not set up for is named `not set up` with the file
+that is absent (`pictures.json`, `parts/catalog.csv`,
+`library/sources.csv`, `verification/`), and fails nothing: `finish`
+writes no `pictures.json`. It prints 1 table (step, status, seconds, what
+the command said) with EXPORT's line from the gates' report, then what is
+left for a person: each failed step with its log and its command, each
+step to set up, the look at the pictures (`PROCESSES.md` P23), the order,
+and the close-out. Each command's output is in
+`build/finish/<step>.log`, and the table in `build/finish.json`. `--jobs`
+names how many boards' steps run at once (default 4). Exit 0 when every step
+passed, 1 when one failed or the gates are not GREEN, 2 when a step was
+skipped for an absent engine.
 
 Not a gate: `workcenter next <project>` names the one next step
 (`tools/guide.py`): what to do, the command, why, what to read, and when

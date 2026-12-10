@@ -294,7 +294,7 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 39 commands</summary>
+<summary>The 41 commands</summary>
 
 | Command | What |
 |---|---|
@@ -305,6 +305,8 @@ has every flag.
 | `design` | Build a design file into a KiCad project; `--route` routes it; `--check` compares; `--rules-only` writes the copied fab rule file again and nothing else. |
 | `erc`, `drc`, `sim`, `export` | One gate, alone. |
 | `gates` | The 4 gates in order; the last line is the verdict. |
+| `check` | The quick loop between 2 gate runs, and no gate: generate the project from its design file, route it, and run ERC, DRC with the legend, and SIM as written with no corner. A stage runs only when a file it reads changed since its last pass. 1 line per stage, and a failed stage's first problems with the net or the part and the place. Its last line says that only `gates` gives a verdict. |
+| `finish` | What a finished version needs, on a board whose gates pass: `gates --report`, `costs`, `pictures`, `sources`, `verify`, then `docs`, the steps of 2 boards at once and the steps of 1 board one after the other. 1 table of what ran, its seconds and what failed, and a list of what a person must still do. A step the project is not set up for is named `not set up`. |
 | `verify` | Check a verification package against a fresh run; say whether the requirements are met. |
 | `ratings` | Hold a schematic to its parts' ratings: each pin's voltage limits, each part's derating by a named standard, each regulator's output, load and support parts. Every limit names its document, and a pack's rule and a pin's limit their page. |
 | `references` | The index of the standards, notes, datasheets, reports, web pages, papers and books the rules and the code cite, each held by the SHA256 of its copy, a web page by the values read from it: `fetch` gets each once under Via's own name into a folder outside the repository, `check` judges a file a person downloaded, `rules` fails a rule or a tool's `CITES` whose document the index lacks. |
@@ -454,6 +456,7 @@ images are drawn.
 | `tools/layoutrules.py` | `workcenter drc` with layout packs under `layout` in `board-rules.json`: ESD at each connector that leaves the device (TI SLVA680A) and power and ground traces at most 3:1 on a 2-layer board (TI SZZA009), measured along the copper. Standard library only. |
 | `tools/creepage.py` | `workcenter drc` with `creepage` in `board-rules.json`: clearance and creepage between each pair of nets on F.Cu and B.Cu, held to the voltage between them by a creepage pack (MIL-HDBK-454C table 69-I, TI SLUP419). Standard library only. |
 | `tools/standards.py` | `workcenter standards`: each requirement of the product kind `product.json` names, from `rules/products/`, as held by a gate, held by a named test, or not held. Standard library only. |
+| `tools/quickloop.py` | `workcenter check`, the quick loop that runs only the stages whose files changed (`build/check/state.json` holds the hashes), and `workcenter finish`, which starts each command a finished version needs and prints 1 table. Standard library only. |
 | `tools/timings.py` | The timing log every command writes when it ends (`build/timings.jsonl`: arguments, start, wall seconds, exit code, stages) and `workcenter timings`, its summary. Standard library only. |
 | `tools/references.py` | `workcenter references`: the index of the documents the rules cite, the fetch that asks each URL once, and the check of a downloaded file and of the rules. Standard library only. |
 | `tools/chipflow.py` | `workcenter chip`: what the chip gates share. It reads `chip.json`, the constraints and a process table, selects the timing corners, starts the engines and drives the gates to a verdict. |

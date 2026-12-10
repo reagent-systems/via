@@ -95,6 +95,10 @@ LONG = {
     "measure": "always",
     # `legend` starts no engine, but judges every text against every other: 6.14 s on basalt v0.3.
     "legend": "always",
+    # `check` routes and runs 3 gates, and `finish` holds the turn for every command it starts
+    # (tools/quickloop.py): each of those runs inside it and waits for no one.
+    "check": "always",
+    "finish": "always",
 }
 
 # The commands that never take the lock, each named so that a command added later is classed on purpose

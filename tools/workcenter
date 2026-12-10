@@ -4584,6 +4584,8 @@ def cmd_design(args) -> int:
                         threads=args.threads,
                         order=args.order,
                         router=args.router,
+                        # `check` asks for it: a session kept for the same router input is read again.
+                        reuse=getattr(args, "reuse", False),
                     )
                 if seed:
                     summary["seed"] = {
@@ -7004,6 +7006,9 @@ def command(argv: list[str] | None = None) -> int:
 
     now.register(sub, sys.modules[__name__])
     timings.register(sub, sys.modules[__name__])
+    import quickloop
+
+    quickloop.register(sub, sys.modules[__name__])
     import standards
 
     standards.register(sub, sys.modules[__name__])
