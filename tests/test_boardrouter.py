@@ -208,6 +208,76 @@ def test_a_router_that_changes_the_copper_it_was_handed_fails_the_route(tmp_path
     assert not (tmp_path / "out" / "rows.kicad_pcb").exists()
 
 
+def hand_drawn() -> kicadgen.Design:
+    """The 3 rows with A drawn by hand and in a class routed by hand."""
+    d = board(track=True)
+    d.net_class("Drawn", ["A"], route="hand")
+    return d
+
+
+@needs_libs
+def test_copper_on_a_net_of_a_hand_class_fails_the_route(tmp_path, monkeypatch):
+    """Rule 3. The router was told `--skip-net /A` and draws A again on the hand track's own path, 0.6
+    mm wide: the route fails in 1 line that names the net and its class, and the design keeps its
+    0.25 mm track alone (nothing is merged)."""
+    d = hand_drawn()
+    net, a, b, width, layer = d.segments[0]
+    standin_env(tmp_path, monkeypatch, tracks=wires(["B", "C"]) + [[net, layer, *a, *b, 0.6]])
+    with pytest.raises(RuntimeError) as failed:
+        kicadgen.route(d, tmp_path / "build", router="tracewright")
+    assert "Tracewright drew copper on /A, a net of hand class Drawn it was told to leave alone" in str(
+        failed.value
+    )
+    assert d.segments == [(net, a, b, width, layer)]
+
+
+@needs_libs
+def test_a_router_track_over_a_hand_track_of_another_width_fails_the_route(tmp_path, monkeypatch):
+    """Rule 3. A is drawn by hand in no hand class: the router may join to it, not redraw it. A router
+    track on the hand track's path at 0.6 mm would widen the 0.25 mm track when the 2 merge: the route
+    fails and names the net, both widths and the place."""
+    d = board(track=True)
+    net, a, b, _width, layer = d.segments[0]
+    standin_env(tmp_path, monkeypatch, tracks=wires(["B", "C"]) + [[net, layer, *a, *b, 0.6]])
+    with pytest.raises(RuntimeError) as failed:
+        kicadgen.route(d, tmp_path / "build", router="tracewright")
+    assert "Tracewright drew /A over a track the design holds, 0.6 mm wide on 0.25 mm" in str(failed.value)
+
+
+@pytest.mark.parametrize("kind", ["blind", "micro"])
+@needs_libs
+def test_a_via_that_is_not_through_fails_the_route(tmp_path, monkeypatch, kind):
+    """Rule 3. A design holds through vias only: a blind or micro via from F.Cu to In1.Cu, read as the
+    design reads a via, would be a hole through every layer. The route fails and names it."""
+    raw = f'(via {kind} (at 115 116) (size 0.6) (drill 0.3) (layers "F.Cu" "In1.Cu") (net 5))'
+    standin_env(tmp_path, monkeypatch, tracks=wires(["B", "C"]), raw=[raw])
+    with pytest.raises(RuntimeError) as failed:
+        kicadgen.route(board(), tmp_path / "build", router="tracewright")
+    assert f"Tracewright drew a {kind} via on /B at (115, 116) from F.Cu to In1.Cu" in str(failed.value)
+
+
+@needs_libs
+def test_a_pour_or_a_moved_part_the_router_wrote_fails_the_route(tmp_path, monkeypatch):
+    """Rule 3. The design writes its own pours and places its own parts: a pour the router added, or a
+    part it moved, would be lost or would leave its copper beside the pads. Either fails the route."""
+    raw = '(zone (net 5) (net_name "/B") (layer "B.Cu") (polygon (pts (xy 101 101) (xy 104 101) (xy 104 104))))'
+    standin_env(tmp_path, monkeypatch, tracks=wires(["B", "C"]), raw=[raw])
+    with pytest.raises(RuntimeError, match=r"Tracewright drew a pour on /B \(B\.Cu\)"):
+        kicadgen.route(board(), tmp_path / "build", router="tracewright")
+    standin_env(tmp_path, monkeypatch, tracks=wires(["B", "C"]), sub=[["\t\t(at 110 105)\n", "\t\t(at 111 105)\n"]])
+    with pytest.raises(RuntimeError, match="Tracewright moved or changed R1, a part the design places"):
+        kicadgen.route(board(), tmp_path / "build", router="tracewright")
+
+
+@needs_libs
+def test_copper_on_a_net_the_design_lacks_is_a_failed_route_not_a_crash(tmp_path, monkeypatch):
+    """Rule 6. The router writes a track on /ZZ: RuntimeError, so `design --route` prints 1 `route
+    failed:` line and `--router auto` can keep its first route."""
+    standin_env(tmp_path, monkeypatch, tracks=[["/ZZ", "F.Cu", 101, 101, 102, 101, 0.25]])
+    with pytest.raises(RuntimeError, match="Tracewright drew copper on net '/ZZ', which is not in the design"):
+        kicadgen.route(board(), tmp_path / "build", router="tracewright")
+
+
 @needs_libs
 def test_a_hole_without_copper_gets_a_keep_off_only_in_the_routers_copy():
     """Rule 4. KiCad's DRC counts a hole without copper as board edge: copper keeps `edge_clearance`
@@ -322,15 +392,32 @@ def test_a_board_router_takes_no_order_and_no_seed(tmp_path, flag):
 
 
 @routes
-def test_the_routers_own_count_of_open_connections_is_the_verdict(tmp_path):
-    """Rule 9. The statistics file says 2 of 3 connections made: `1 unrouted` on the routed line, exit
-    1 and a red last line; KiCad's DRC of the written board names the open net C."""
+def test_the_drc_of_the_written_board_is_the_verdict_and_the_routers_count_its_own(tmp_path):
+    """Rule 9. The statistics file says 2 of 3 connections made: `1 unrouted` on the routed line, and
+    KiCad's DRC of the written board names the open net C: exit 1 and a red last line in the DRC's
+    words. The 2 counts agree, so no line sets them side by side."""
     env = tracewright(tmp_path, tracks=wires(["A", "B"]), total=3, routed=2)
     code, text = route(tmp_path, env, "--router", "tracewright")
     assert code == 1, text
     assert routed_line(text).startswith("routed: 2 segments, 0 vias, 1 unrouted")
     assert "  route: 1 unconnected; first C:" in text
-    assert "design rows red: 1 unrouted." in text
+    assert "design rows red: 1 unconnected." in text and "counted" not in text
+
+
+@routes
+def test_a_board_router_that_undercounts_what_it_joined_is_judged_by_the_drc(tmp_path):
+    """Rule 9. The router draws A, B and C and says it joined 1 of 3. KiCad's DRC of the written board
+    finds 0 unconnected: the route passes (exit 0), and 1 line names both counts and which one is the
+    verdict, so no screen holds 2 open counts unexplained."""
+    env = tracewright(tmp_path, total=3, routed=1)
+    code, text = route(tmp_path, env, "--router", "tracewright")
+    assert code == 0, text
+    assert routed_line(text).startswith("routed: 3 segments, 0 vias, 2 unrouted")
+    assert "  route: 0 unconnected" in text and "red" not in text
+    assert (
+        "  route: Tracewright counted 2 connection(s) not joined; the DRC finds 0, and the DRC's count is "
+        "the verdict"
+    ) in text
 
 
 @routes
@@ -414,6 +501,55 @@ def test_an_error_of_the_designs_own_copper_is_counted_and_is_not_the_routers(tm
     assert code == 0, text
     assert re.search(r"^  route: [1-9]\d* DRC error\(s\) \(clearance \d+", text, re.MULTILINE), text
     assert "router rule:" not in text and "red" not in text
+
+
+def rows_with(tmp_path: Path, *lines: str) -> Path:
+    """A design file of the 3 rows with A drawn by hand, and `lines` of Python after it (on `d`)."""
+    design = tmp_path / "rows" / "design.py"
+    design.parent.mkdir(parents=True)
+    body = "".join(f"    {line}\n" for line in lines)
+    design.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(ROOT / 'tests')!r})\n"
+        "from test_routers import board\n"
+        f"def build():\n    d = board(track=True)\n{body}    return d\n",
+        encoding="utf-8",
+    )
+    return design
+
+
+@routes
+def test_a_hand_track_split_where_the_router_joined_it_is_still_the_designs(tmp_path):
+    """Rule 11. A hand track of B runs 0.1 mm from the hand track of A, inside the 0.2 mm clearance: the
+    design's own error. The router adds a clean stub that joins A's track in its middle, which splits
+    that track in 2, and KiCad names the second piece at the split, a point no hand track ends on. The
+    piece lies along A's hand track: the error is counted and is not the router's (no `router rule:`
+    line, and the red line names only B's hand track left open)."""
+    design = rows_with(tmp_path, "d.track('B', [(112, 105.35), (113, 105.35)])")
+    stub = [["/A", "F.Cu", 111.4, 105.0, 111.4, 104.0, 0.25]]
+    env = tracewright(tmp_path, tracks=wires(["B", "C"]) + stub, total=2, routed=2)
+    code, text = route(tmp_path, env, "--router", "tracewright", design=design)
+    assert re.search(r"^  route: [1-9]\d* DRC error\(s\) \(clearance \d+", text, re.MULTILINE), text
+    assert "router rule:" not in text and "of the router's copper" not in text, text
+    assert code == 1 and "design rows red: 1 unconnected." in text, text
+
+
+@routes
+def test_a_router_track_that_starts_on_a_hand_tracks_end_is_the_routers(tmp_path):
+    """Rule 11. B is drawn by hand from R3 to (113, 112); the router goes on from that end, 1 track up
+    to 0.05 mm from A's hand track and 1 to R4. KiCad names the router's track at (113, 112), the hand
+    track's end: by its length and its path it is the router's, so the error is a `router rule:` line
+    and the route is red."""
+    design = rows_with(tmp_path, "d.track('B', [d.pad_at('R3', '2'), (113, 112)])")
+    mine = [
+        ["/B", "F.Cu", 113, 112, 113, 105.3, 0.25],
+        ["/B", "F.Cu", 113, 112, 119.175, 112, 0.25],
+    ]
+    env = tracewright(tmp_path, tracks=wires(["C"]) + mine, total=2, routed=2)
+    code, text = route(tmp_path, env, "--router", "tracewright", design=design)
+    assert code == 1, text
+    assert "  router rule: Tracewright's copper breaks clearance" in text, text
+    assert re.search(r"design rows red: .*\d+ DRC error\(s\) of the router's copper", text), text
 
 
 def test_only_the_routers_own_copper_counts_as_a_rule_it_broke():
@@ -579,6 +715,55 @@ def test_auto_keeps_the_first_route_when_the_board_router_fails(tmp_path):
     assert "): the first route stands" in text and "route failed" not in text
     assert routed_line(text).startswith("routed: 2 segments, 0 vias")
     assert "  route: 1 unconnected; first C:" in text and "design rows red: 1 unconnected." in text
+    assert len(kicadgen.board_copper(tmp_path / "out" / "rows.kicad_pcb")["segments"]) == 2
+
+
+@routes
+def test_auto_takes_the_board_the_drc_finds_joined_over_the_routers_own_count(tmp_path):
+    """Rule 12. FreeRouting joins A and B (the DRC finds C open); the board router draws all 3 and says
+    it joined 1 of 3. The choice reads KiCad's count, 0, not the router's 2: the board router's board
+    is written and the route passes."""
+    env = tracewright(tmp_path, env=standin(tmp_path, ses=session(["A", "B"])), total=3, routed=1)
+    code, text = route(tmp_path, env, "--router", "auto")
+    assert code == 0, text
+    assert "it left 1 connection(s) open; then Tracewright" in text and "no better" not in text
+    assert "  route: 0 unconnected" in text
+    assert len(kicadgen.board_copper(tmp_path / "out" / "rows.kicad_pcb")["segments"]) == 3
+
+
+@routes
+def test_auto_writes_the_first_route_again_when_the_board_router_fails_in_a_later_round(tmp_path):
+    """Rule 12. FreeRouting joins A and B (1 open). The board router's first round joins all 3, the
+    write finds an island (a design that says so), a via is reserved, and its second round fails. The
+    first route stands, and the board on disk is the first route's, as the lines and the verdict say:
+    2 tracks, C open, no island."""
+    design = tmp_path / "rows" / "design.py"
+    design.parent.mkdir(parents=True)
+    design.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(ROOT / 'tests')!r})\n"
+        "from test_routers import board\n"
+        "def build():\n"
+        "    d = board()\n"
+        "    own, seen = d.write, []\n"
+        "    def write(out_dir):\n"
+        "        files = own(out_dir)\n"
+        "        if len({s[0] for s in d.segments}) == 3 and not seen:\n"
+        "            seen.append(1)\n"
+        "            d.islands = [['R1.2']]\n"
+        "        return files\n"
+        "    d.write = write\n"
+        "    d.reserve_vias = lambda pads, *a, **k: 1\n"
+        "    return d\n",
+        encoding="utf-8",
+    )
+    env = tracewright(tmp_path, env=standin(tmp_path, ses=session(["A", "B"])), fail_on_call=2)
+    code, text = route(tmp_path, env, "--router", "auto", design=design)
+    assert code == 1, text
+    assert len(board_calls(tmp_path)) == 2
+    assert "Tracewright failed (Tracewright exited 3" in text and "): the first route stands" in text
+    assert routed_line(text).startswith("routed: 2 segments, 0 vias")
+    assert "  route: 1 unconnected; first C:" in text and "island:" not in text
     assert len(kicadgen.board_copper(tmp_path / "out" / "rows.kicad_pcb")["segments"]) == 2
 
 

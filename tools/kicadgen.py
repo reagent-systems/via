@@ -5141,12 +5141,46 @@ def drc_errors(report: dict) -> dict[str, int]:
     return dict(sorted(kinds.items(), key=lambda kv: (-kv[1], kv[0])))
 
 
-def router_breaks(report: dict, hand_segments: list, hand_vias: list) -> list[dict]:
+# A track as KiCad's DRC report names it: "Track [/A] on F.Cu, length 8.0000 mm".
+TRACK_ITEM_RE = re.compile(r"^Track \[.*\] on (\S+), length ([\d.]+) mm")
+
+
+def _hand_track(net: str, said: str, at: tuple[float, float], hand: list, board: list) -> bool | None:
+    """Whether the track a DRC item names is the design's own, by its geometry: the track of the written
+    board (`board`) on that net and layer, of that length, with an end at the item's place (or the place
+    on it), lies along a hand segment of the net and layer. A hand track split where the router joined
+    it is still the design's; a router track that starts on a hand track's end is not. None where no
+    track of `board` fits the item."""
+    m = TRACK_ITEM_RE.match(said)
+    if not m:
+        return None
+    layer, length = m.group(1), float(m.group(2))
+    fits = [
+        s
+        for s in board
+        if s[0] == net and s[4] == layer and abs(math.hypot(s[2][0] - s[1][0], s[2][1] - s[1][1]) - length) < 0.002
+    ]
+    ends = [s for s in fits if min(math.hypot(p[0] - at[0], p[1] - at[1]) for p in s[1:3]) < 0.002]
+    fits = ends or [s for s in fits if _seg_dist(at, s[1], s[2]) < 0.002]
+    if not fits:
+        return None
+    return all(
+        any(
+            n == net and ly == layer and _seg_dist(s[1], a, b) < 0.003 and _seg_dist(s[2], a, b) < 0.003
+            for n, a, b, _, ly in hand
+        )
+        for s in fits
+    )
+
+
+def router_breaks(report: dict, hand_segments: list, hand_vias: list, board_segments: list = ()) -> list[dict]:
     """The rules a router's copper broke, from KiCad's DRC of the routed board: 1 row per kind and
     rule, with the count, the nets of the router's tracks and vias in it, and `file_rule` when the rule
     is one of the project's rule file (<name>.kicad_dru), which a board router does not read. An error
     counts when 1 of its items is a track or a via the design did not draw: `hand_segments` and
-    `hand_vias` are the design's own copper before the route, told from the router's by net and place."""
+    `hand_vias` are the design's own copper before the route. A via is told from the router's by net
+    and place; a track by its geometry on the written board's tracks, `board_segments` (_hand_track),
+    and by net and end where none of them fits the item."""
     ends = {(n, round(x, 3), round(y, 3)) for n, a, b, _, _ in hand_segments for x, y in (a, b)}
     ends |= {(n, round(x, 3), round(y, 3)) for n, (x, y), _, _ in hand_vias}
     rows: dict[tuple[str, str], dict] = {}
@@ -5161,7 +5195,11 @@ def router_breaks(report: dict, hand_segments: list, hand_vias: list) -> list[di
             m = NET_IN_ITEM_RE.search(said)
             net = m.group(1) if m else ""
             pos = item.get("pos", {})
-            if (net, round(float(pos.get("x", 0)), 3), round(float(pos.get("y", 0)), 3)) not in ends:
+            at = (float(pos.get("x", 0)), float(pos.get("y", 0)))
+            hand = _hand_track(net, said, at, hand_segments, list(board_segments))
+            if hand is None:
+                hand = (net, round(at[0], 3), round(at[1], 3)) in ends
+            if not hand:
                 nets.append(net.removeprefix("/"))
         if not nets:
             continue
@@ -5235,7 +5273,35 @@ def board_copper(path: Path) -> dict:
         (net_of(v), point(v, "at"), num(atoms(child(v, "size"))[0]), num(atoms(child(v, "drill"))[0]))
         for v in children(root, "via")
     ]
-    return {"segments": segments, "vias": vias, "arcs": len(children(root, "arc"))}
+    # What a through via is not: a type token (blind, buried, micro) and the 2 layers it joins, 1 row
+    # per via in the order of "vias".
+    via_kinds = [
+        (" ".join(str(a) for a in atoms(v)), tuple(str(a) for a in atoms(child(v, "layers") or ["layers"])))
+        for v in children(root, "via")
+    ]
+
+    def layers_of(node: Node) -> tuple[str, ...]:
+        found = child(node, "layers") or child(node, "layer")
+        return tuple(str(a) for a in atoms(found)) if found is not None else ()
+
+    # The copper pours (a rule area is no copper), and each footprint's reference and place.
+    zones = [(net_of(z), layers_of(z)) for z in children(root, "zone") if child(z, "keepout") is None]
+    footprints = []
+    for fp in children(root, "footprint"):
+        ref = next(
+            (str(atoms(p)[1]) for p in children(fp, "property") if atoms(p)[:1] == ["Reference"]),
+            "",
+        )
+        at = tuple(num(a) for a in atoms(child(fp, "at") or ["at"]))
+        footprints.append((ref, at, layers_of(fp)))
+    return {
+        "segments": segments,
+        "vias": vias,
+        "arcs": len(children(root, "arc")),
+        "via_kinds": via_kinds,
+        "zones": zones,
+        "footprints": footprints,
+    }
 
 
 if str(Path(__file__).resolve().parent) not in sys.path:
@@ -5549,10 +5615,60 @@ def route_board(
             f"{engine.label} drew tracks on {', '.join(stray)}, which it was told to leave alone "
             f"(the routing layers are {', '.join(layers)}); {out}"
         )
+    # Every refusal below is a RuntimeError: 1 `route failed:` line, nothing merged, and `--router auto`
+    # keeps the first route.
     net_ids = design.net_ids()
     for item in (*segments, *vias):
         if item[0] not in net_ids:
-            raise KeyError(f"{engine.label} drew copper on net {item[0]!r}, which is not in the design")
+            raise RuntimeError(
+                f"{engine.label} drew copper on net {item[0]!r}, which is not in the design; {out}"
+            )
+    hand_class = {n: name for name in design.hand_classes() for n in design.net_classes[name]["nets"]}
+    hand_class = {design.pcb_net_name(n): name for n, name in hand_class.items()}
+    for item in (*segments, *vias):
+        if item[0] in skip:
+            raise RuntimeError(
+                f"{engine.label} drew copper on {item[0]}, a net of hand class {hand_class[item[0]]} it was "
+                f"told to leave alone (--skip-net); {out}"
+            )
+    for net, a, b, width, layer in segments:
+        hand = next(
+            (
+                s
+                for s in before["segments"]
+                if s[0] == net and s[4] == layer and _seg_dist(a, s[1], s[2]) < 0.03
+                and _seg_dist(b, s[1], s[2]) < 0.03
+            ),
+            None,
+        )
+        if hand is not None and abs(hand[3] - width) > 1e-6:
+            raise RuntimeError(
+                f"{engine.label} drew {net} over a track the design holds, {fmt(width)} mm wide on "
+                f"{fmt(hand[3])} mm, from ({fmt(a[0])}, {fmt(a[1])}) to ({fmt(b[0])}, {fmt(b[1])}) on "
+                f"{layer}; {out}"
+            )
+    # A through via joins the first copper layer to the last; a blind, buried or micro via read as one
+    # would be a hole through every layer.
+    ends = (design.copper_names()[0], design.copper_names()[-1])
+    for (net, at, _size, _drill), (kind, joins) in zip(vias, after["via_kinds"][n_via:], strict=True):
+        if kind or tuple(joins) != ends:
+            raise RuntimeError(
+                f"{engine.label} drew a {kind or 'through'} via on {net} at ({fmt(at[0])}, {fmt(at[1])}) "
+                f"from {' to '.join(joins) or 'no layer'}; a design holds through vias only "
+                f"({ends[0]} to {ends[1]}); {out}"
+            )
+    new_zones = sorted(set(after["zones"]) - set(before["zones"]))
+    if len(after["zones"]) > len(before["zones"]) or new_zones:
+        net, on = new_zones[0] if new_zones else after["zones"][-1]
+        raise RuntimeError(
+            f"{engine.label} drew a pour on {net} ({', '.join(on)}), which the design does not hold; {out}"
+        )
+    if after["footprints"] != before["footprints"]:
+        moved = next(
+            (f"{a[0] or b[0]}" for a, b in zip(before["footprints"], after["footprints"]) if a != b),
+            "a footprint",
+        )
+        raise RuntimeError(f"{engine.label} moved or changed {moved}, a part the design places; {out}")
     got = hashlib.sha256(repr((segments, vias)).encode())
     design.segments.extend(segments)
     design.vias.extend(vias)

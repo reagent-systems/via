@@ -4694,8 +4694,7 @@ def cmd_design(args) -> int:
                 if not design.reserve_vias([pad for island in design.islands for pad in island]):
                     break
                 fixed_vias = list(design.vias)
-            if summary["route"].get("unrouted"):
-                verdict = EXIT_FAIL
+            native = name in routers().BOARD_ROUTERS
             # FreeRouting 1.9.0 logs no count: KiCad's DRC of the written board says what is left open,
             # the zone fill's own report when there is a pour, else 1 DRC run.
             pcb = out_dir / f"{design.name}.kicad_pcb"
@@ -4706,6 +4705,10 @@ def cmd_design(args) -> int:
                 drc = None
             n, first = kicadgen.open_connections(drc) if drc is not None else (None, None)
             summary["route"].update(unconnected=n, open=first, board=str(pcb))
+            # A router's own count is the verdict where no DRC counted; a board router's board is
+            # KiCad's to judge where one did: its count of what it joined is its own, and may differ.
+            if summary["route"].get("unrouted") and (n is None or not native):
+                verdict = EXIT_FAIL
             # Each net left open with a likely cause the design can change (placement, a class), so a
             # fix is made in the design file, not by typing coordinates.
             # A board router takes no --seed: its causes go straight to the placement.
@@ -4717,12 +4720,14 @@ def cmd_design(args) -> int:
                 verdict = EXIT_FAIL
             # The DRC's errors by kind, for a choice between 2 routes and for a board router's verdict.
             summary["route"]["errors"] = kicadgen.drc_errors(drc) if drc is not None else None
-            if name in routers().BOARD_ROUTERS and drc is not None:
+            if native and drc is not None:
                 # A board router reads less than the DRC holds (no rule file): each rule its own copper
                 # broke is named with its count, so the fix is not sought in the placement.
                 # Via's own vias are not the router's: those reserved beside an island, those stitched.
                 own_vias = fixed_vias + [(s["net"], tuple(s["at"]), 0.0, 0.0) for s in design.stitches]
-                summary["route"]["rule_breaks"] = kicadgen.router_breaks(drc, fixed_segments, own_vias)
+                summary["route"]["rule_breaks"] = kicadgen.router_breaks(
+                    drc, fixed_segments, own_vias, design.segments
+                )
                 # Red for the router's own copper only: an error of the placement or of a hand track is
                 # the DRC gate's, as it is after a FreeRouting route.
                 if summary["route"]["rule_breaks"]:
@@ -4730,9 +4735,11 @@ def cmd_design(args) -> int:
             return verdict
 
         def score(route: dict) -> tuple[int, int]:
-            """A route's open connections and DRC errors, for the choice between 2 routes."""
+            """A route's open connections and DRC errors, for the choice between 2 routes: KiCad's count
+            of the written board where there is one (0 is a count), the router's own where there is not."""
+            unconnected = route.get("unconnected")
             return (
-                route.get("unconnected") or route.get("unrouted") or 0,
+                unconnected if unconnected is not None else route.get("unrouted") or 0,
                 sum((route.get("errors") or {}).values()),
             )
 
@@ -4768,6 +4775,7 @@ def cmd_design(args) -> int:
                             dict(summary),
                             (list(design.segments), list(design.vias), list(design.stitches)),
                             score(summary["route"]),
+                            [list(island) for island in design.islands],
                         )
                     try:
                         verdict = routed(second)
@@ -4778,27 +4786,26 @@ def cmd_design(args) -> int:
                         if not tried:
                             raise
                         failed = str(exc)
-                    if failed:
-                        why = (
-                            f"{why}; {routers().find(second).label} failed ({failed}): the first route stands"
-                        )
-                        verdict, kept, (design.segments, design.vias, design.stitches), _ = tried
-                        summary.clear()
-                        summary.update(kept)
-                    elif tried and tried[3] <= score(summary["route"]):
-                        # The first route is no worse: its board is written again, and it stands.
-                        got = score(summary["route"])
-                        why = (
-                            f"{why}; {routers().find(second).label} left {got[0]} open with {got[1]} DRC "
-                            f"error(s), no better: the first route stands"
-                        )
-                        verdict, kept, (design.segments, design.vias, stitches), _ = tried
+                    if failed or (tried and tried[3] <= score(summary["route"])):
+                        # The second router failed, or its route is no better: the first route stands,
+                        # and its board is written again. A second router that failed in a later round
+                        # (after a via was reserved beside an island) wrote its first round's board.
+                        if failed:
+                            why = f"{why}; {routers().find(second).label} failed ({failed})"
+                        else:
+                            got = score(summary["route"])
+                            why = (
+                                f"{why}; {routers().find(second).label} left {got[0]} open with {got[1]} "
+                                "DRC error(s), no better"
+                            )
+                        why = f"{why}: the first route stands"
+                        verdict, kept, (design.segments, design.vias, stitches), _, islands = tried
                         summary.clear()
                         summary.update(kept)
                         with timings.stage("write"):
                             # Its stitching vias are in the copper already; write() forgets which they were.
                             design.write(out_dir)
-                        design.stitches = stitches
+                        design.stitches, design.islands = stitches, islands
                     else:
                         why = f"{why}; then {routers().find(second).label}"
                 summary["route"]["auto"] = why
@@ -4841,7 +4848,10 @@ def cmd_design(args) -> int:
         red.append(f"{len(summary['pulls'])} floating input(s)")
     if summary["sim_problems"]:
         red.append(f"{len(summary['sim_problems'])} simulation problem(s)")
-    if summary.get("route", {}).get("unrouted"):
+    route_now = summary.get("route", {})
+    # A board router's own count gives way to the DRC of the board it wrote (routed() judges so too).
+    drc_judges = route_now.get("router") in routers().BOARD_ROUTERS and route_now.get("unconnected") is not None
+    if route_now.get("unrouted") and not drc_judges:
         red.append(f"{summary['route']['unrouted']} unrouted")
     elif summary.get("route", {}).get("unconnected"):
         red.append(f"{summary['route']['unconnected']} unconnected")
@@ -4950,6 +4960,12 @@ def cmd_design(args) -> int:
                         )
                 else:
                     print("  route: 0 unconnected")
+                if native and r["unconnected"] is not None and (r["unrouted"] or 0) != r["unconnected"]:
+                    print(
+                        f"  route: {routers().find(r['router']).label} counted {r['unrouted'] or 0} "
+                        f"connection(s) not joined; the DRC finds {r['unconnected']}, and the DRC's count "
+                        "is the verdict"
+                    )
             if native and r.get("errors") is not None:
                 kinds = ", ".join(f"{kind} {n}" for kind, n in r["errors"].items())
                 total = sum(r["errors"].values())

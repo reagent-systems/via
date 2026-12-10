@@ -1,0 +1,5 @@
+### Fixed
+- A board router's board is refused, in 1 `route failed:` line, where it drew copper on a net of a hand class it was told to leave alone, a track over a hand track at another width, a via that is not through (a blind or micro via was written back as a through via), a pour, or a moved part; copper on a net the design lacks is that line too, not a traceback.
+- `--router auto` writes the first route's board again, with its islands, when the second router fails in a later round: the board on disk is the one the lines and the verdict describe.
+- After a board router, KiCad's DRC of the written board is the verdict on open connections, and `--router auto` chooses by it: a DRC count of 0 is no longer read as "no count". Where the router's own count differs, 1 line names both.
+- `router rule:` lines tell the router's copper from the design's by geometry: a hand track split where the router joined it stays the design's, and a router track that starts on a hand track's end is the router's.

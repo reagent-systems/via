@@ -328,6 +328,10 @@ router"). Via does not install it and never fetches it.
      in `build/route/tracewright/`, with the routed board, `stats.json`
      and, beside the folder, `tracewright.log`.
    - `routed: ... N unrouted`: the router's own count, from its statistics.
+     The verdict is KiCad's count of the written board (`route: N
+     unconnected`); where the 2 differ, `route: Tracewright counted N
+     connection(s) not joined; the DRC finds M, and the DRC's count is the
+     verdict`.
    - `repeat: input <hash>, session <hash> (the same input gives the same
      copper)`: 2 runs with 1 input give 1 board, byte for byte (measured,
      "Steps, which router"). `(the router stopped at its time budget:
@@ -402,7 +406,8 @@ unless it says `1 run`:
   for those 13).
 - On the bare radio Tracewright counts 3 connections open and KiCad's DRC
   1. Both numbers are printed (`3 unrouted` on the `routed:` line, `route:
-  1 unconnected`); why the router's is higher was not looked into.
+  1 unconnected`, and a line that names both), and the DRC's 1 is the
+  verdict; why the router's is higher was not looked into.
 - The brain board bare is `tests/boards/route_dense.py`, the fixture of
   `tests/test_boardrouter.py`.
 - FreeRouting's boards are the ones it wrote before the DSN's padstack
@@ -632,7 +637,12 @@ for the DSN routers too);
    layer takes no track) are Via's. No `--rip-up`.
 3. Copper the design holds stays as drawn: each net of a hand class is
    named with `--skip-net`, and a routed board that does not start with
-   the copper it was handed fails the route.
+   the copper it was handed fails the route. So does copper the router
+   drew on a net of a hand class, a track over a hand track of another
+   width, a via that is not through (blind, buried, micro, or not from
+   the first copper layer to the last), a pour the design does not hold,
+   and a part it moved: the design writes its own pours and places its
+   own parts.
 4. The copy holds what the router would otherwise not keep: a keep-off
    round each hole without copper, and the largest hole clearance of any
    layer in its project file.
@@ -640,19 +650,30 @@ for the DSN routers too);
    names `TRACEWRIGHT`; Via fetches nothing.
 6. A router that fails, or writes no board, is 1 line, `route failed:
    ...`, exit 1; a routed board an earlier run left is removed first.
+   Copper on a net the design lacks fails the same way.
 7. The time limit stops the router and every process it started; nothing
    is read.
 8. `--order` and `--seed` are refused before the router runs (exit 2).
-9. The router's own count of open connections is the verdict, and the
-   DRC of the written board says what stayed open.
+9. The DRC of the written board is the verdict: it says what stayed
+   open. The router's own count is on the `routed:` line; where the 2
+   differ, 1 `route:` line names both and says the DRC's decides. Only
+   with no DRC (no kicad-cli) is the router's count the verdict.
 10. The `repeat:` line hashes what the router was handed and the copper
     it gave back; a run that ended at its budget says so.
 11. Via's own DRC judges the board: its errors are counted by kind, and
     each rule the router's own copper broke is a `router rule:` line and
     makes the run red. An error of copper the design drew is counted and
     is not the router's: the DRC gate judges it, as after any route.
+    A track is the design's when it lies along a hand track of its net
+    and layer (a hand track split where the router joined it stays the
+    design's), and the router's otherwise, even where it starts on a hand
+    track's end.
 12. `--router auto` picks by `Design.route_load()` and says which router
-    ran and why; where both ran, the better board stays.
+    ran and why; where both ran, the better board stays, by the DRC's
+    count of open connections (the router's own only without a DRC),
+    then its errors. Where the second router failed, in any round, or
+    is no better, the first route's board is written again with its
+    islands, so the board on disk is the one the lines describe.
 13. No router places a via under a text of the legend: the legend check
     fails a text whose box a via's hole enters, and no router reads the
     silkscreen. Each text's box (`d.text`, the title, a designator or value
