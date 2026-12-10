@@ -471,14 +471,20 @@ def shunt(  # noqa: PLR0913, PLR0915
         [(Stock(amp["maker"], chip.mpn, amp["value"], amp["footprint"]), 1), (r, 1), (c, 1)]
     )
     limit = min(top, supply[0])
+    # The deck's least: the greatest current at the least of the gain's and the resistor's error, so a
+    # source driven backwards or a gain of the wrong sign fails as surely as an output over the top.
+    least = i_max * ohms * gain * (1 - worst)
     deck = [
         f"shunt: the current-sense block {u} ({chip.mpn}), written by tools/blocks_battery.py",
         f"* {rs} carries the greatest current, {si(i_max, 'A')}; E{u} is the amplifier drawn as its gain, "
         f"{gain}.",
-        f"* The bound is the least of the ADC's full scale and the amplifier's swing, {_g(limit)} V.",
+        f"* The bound is the least of the ADC's full scale and the amplifier's swing, {_g(limit)} V; the "
+        f"least, {_g(float(f'{least:.6g}'))} V, is the gain's and the resistor's error under the sum.",
         "* The sums:",
         *[f"*   {s}" for s in sums],
-        f"ILOAD sp sn DC {_g(i_max)}",
+        # A SPICE current source drives its current out of its second node: ILOAD sn sp pushes it into sp,
+        # through the resistor from sp to sn, so v(sp) - v(sn) is the current times the resistance.
+        f"ILOAD sn sp DC {_g(i_max)}",
         f"{rs} sp sn {_g(ohms)}",
         "VCM sn 0 DC 0",
         f"E{u} out 0 sp sn {gain}",
@@ -495,8 +501,11 @@ def shunt(  # noqa: PLR0913, PLR0915
         "sim/shunt.expect.json": json.dumps(
             {
                 "vout": {
+                    "min": float(f"{least:.6g}"),
                     "max": limit,
-                    "source": f"the ADC's full scale and {u}'s swing [{_doc(amp, 'swing_high')}]",
+                    "source": f"the ADC's full scale and {u}'s swing [{_doc(amp, 'swing_high')}]; at the "
+                    f"least, {si(i_max, 'A')} x {si(ohms, 'ohm')} x {gain} less {worst * 100:g} % "
+                    f"[{eq['2']}; {_doc(amp, 'gain_error')}]",
                 }
             },
             indent=2,

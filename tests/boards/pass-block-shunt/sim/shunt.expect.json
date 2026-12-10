@@ -1,6 +1,7 @@
 {
   "vout": {
+    "min": 1.96,
     "max": 3.105,
-    "source": "the ADC's full scale and U1's swing [TI SBOS741H, section 7.5, VSP, MAX, VS - 0.03 V, page 8]"
+    "source": "the ADC's full scale and U1's swing [TI SBOS741H, section 7.5, VSP, MAX, VS - 0.03 V, page 8]; at the least, 2 A x 5 mohm x 200 less 2 % [TI SBOS741H, equation 2, page 22; TI SBOS741H, section 7.5, EG, MAX, TA = -40 C to 125 C, page 8]"
   }
 }

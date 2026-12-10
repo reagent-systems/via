@@ -206,8 +206,36 @@ def test_shunt_takes_the_pair_that_holds_the_3_equations_and_connects_it_by_kelv
     assert ("near", "U1", "R1", "2", {"within": 3.0}) in d.block.placement
     assert ("near", "C1", "U1", "5", {"within": 1.0}) in d.block.placement
     deck = d.block.files["sim/shunt.cir"]
-    assert "R1 sp sn 0.005" in deck and "EU1 out 0 sp sn 200" in deck and "ILOAD sp sn DC 2" in deck
-    assert json.loads(d.block.files["sim/shunt.expect.json"])["vout"]["max"] == pytest.approx(3.105)
+    # ILOAD sn sp drives 2 A into sp, through R1 from sp to sn: v(sp) - v(sn) = +10 mV
+    assert "R1 sp sn 0.005" in deck and "EU1 out 0 sp sn 200" in deck and "ILOAD sn sp DC 2" in deck
+    bound = json.loads(d.block.files["sim/shunt.expect.json"])["vout"]
+    assert bound["max"] == pytest.approx(3.105)
+    assert bound["min"] == pytest.approx(2 * 0.005 * 200 * 0.98)  # the gain's 1 % and the resistor's 1 %
+
+
+needs_ngspice = engine(
+    pytest.mark.skipif(shutil.which("ngspice") is None, reason="ngspice is not installed")
+)
+
+
+@needs_ngspice
+@needs_libs
+@pytest.mark.parametrize(
+    ("line", "passes"),
+    [("ILOAD sn sp DC 2", True), ("ILOAD sp sn DC 2", False), ("ILOAD sn sp DC 4", False),
+     ("ILOAD sn sp DC 1", False)],
+)  # fmt: skip
+def test_shunt_deck_fails_a_current_driven_backwards_or_off_its_value(line, passes, tmp_path):
+    """The deck passes the block's own current alone: a source driven backwards read -2 V and passed
+    under its 3.105 V top while the deck had no least."""
+    files = build("shunt").block.files
+    (tmp_path / "sim").mkdir()
+    deck = files["sim/shunt.cir"].replace("ILOAD sn sp DC 2", line)
+    (tmp_path / "sim" / "shunt.cir").write_text(deck)
+    (tmp_path / "sim" / "shunt.expect.json").write_text(files["sim/shunt.expect.json"])
+    run = subprocess.run([sys.executable, str(CLI), "sim", str(tmp_path)], capture_output=True, text=True,
+                         check=False)  # fmt: skip
+    assert run.returncode == (0 if passes else 1), run.stdout + run.stderr
 
 
 @needs_libs
