@@ -6,7 +6,7 @@ tests/test_blocks_battery.py works each sum out by hand.
 
     protect   a cell of 2.5 V to 4.3 V into 0.5 A; the fault draws 1.5 A, which trips the protector
     shunt     0.2 A to 2 A on a 3.3 V ADC; the fault reads 4 A, over the amplifier's swing
-    switch    0.5 A into 47 uF with 150 mA of inrush, a motor behind it; the fault draws 2.5 A
+    switch    a heater of 0.5 A behind 47 uF with 150 mA of inrush; the fault draws 2.5 A
     ntc       a 10 kohm NTC on a 12 bit ADC from -20 C to 60 C; the fault reads 30 C and 31 C on 4 bits
     guard     a cell's 3.0 V to 4.2 V into 0.5 A in front of parts that take 12 V; the fault's take 6 V
     swd       the debug header with 5 test pads; the fault names 2 pads for 5 signals
@@ -128,16 +128,19 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
         # supply's greatest would stand over the limit of OUT at the supply's least.
         own |= {"+3V3": rail, "BAT": {"volts": [3.0, 4.2], "source": "the line on J1: 1 lithium cell"}}
     elif name == "switch":
-        header(d, "J1", "IN", ["+3V3", "MOTOR_ON", "GND"], (104.0, 106.0), 76.2)
-        header(d, "J2", "MOTOR", ["MOTOR", "GND"], (104.0, 122.0), 101.6)
+        # A heater, not a motor: the stock's only rectifier, MSS1P3L, gives VF 0.39 V at 0.5 A, under the
+        # switch's VOUT of -0.3 V, so the block refuses a motor of 0.5 A with it
+        # (test_switch_refuses_a_flyback_diode_that_pulls_vout_under_its_least).
+        header(d, "J1", "IN", ["+3V3", "HEATER_ON", "GND"], (104.0, 106.0), 76.2)
+        header(d, "J2", "HEATER", ["HEATER", "GND"], (104.0, 122.0), 101.6)
         flag(d, "+3V3", "GND")
         block = blocks.switch(
-            d, vin=RAIL, amps=2.5 if fault else 0.5, ambient=60, nets=("+3V3", "MOTOR", "MOTOR_ON", "GND"),
-            load_farads=47e-6, inrush=0.15, inductive=True, **common,
+            d, vin=RAIL, amps=2.5 if fault else 0.5, ambient=60, nets=("+3V3", "HEATER", "HEATER_ON", "GND"),
+            load_farads=47e-6, inrush=0.15, **common,
         )  # fmt: skip
         own |= {
-            "MOTOR_ON": logic,
-            "MOTOR": {"volts": [0, RAIL[1]], "source": "the switch's output: 0 V to its input"},
+            "HEATER_ON": logic,
+            "HEATER": {"volts": [0, RAIL[1]], "source": "the switch's output: 0 V to its input"},
         }
     elif name == "ntc":
         header(d, "J1", "ADC", ["+3V3", "TEMP", "GND"], (104.0, 106.0), 76.2)

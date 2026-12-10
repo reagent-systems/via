@@ -310,7 +310,7 @@ def test_a_thermistor_in_the_stock_is_never_taken_as_a_fixed_resistor():
     few = [ntc, *[s for s in block_battery.STOCK if not s.mpn.startswith("CRCW") or s.value == "330"]]
     with pytest.raises(blocks.Refused) as exc:
         blocks.switch(block_battery.board("t"), vin=block_battery.RAIL, amps=0.5, ambient=60,
-                      nets=("+3V3", "MOTOR", "MOTOR_ON", "GND"), stock=few, facts=block_battery.FACTS,
+                      nets=("+3V3", "HEATER", "HEATER_ON", "GND"), stock=few, facts=block_battery.FACTS,
                       sch_at=(50.8, 50.8))  # fmt: skip
     assert str(exc.value).startswith(
         "switch U1: the stock's nearest fixed resistor to 100 kohm for R1 is CRCW0603330RFKEA, 330, not "
@@ -319,7 +319,7 @@ def test_a_thermistor_in_the_stock_is_never_taken_as_a_fixed_resistor():
 
 
 @needs_libs
-def test_switch_sizes_its_slew_capacitor_by_the_inrush_and_adds_the_diode():
+def test_switch_sizes_its_slew_capacitor_by_the_inrush():
     d = build("switch")
     text = "\n".join(d.block.sums)
     assert (
@@ -331,21 +331,54 @@ def test_switch_sizes_its_slew_capacitor_by_the_inrush_and_adds_the_diode():
         "= 3.6 V); with 1n the inrush is 89.3 mA [TI SLVSDW8B, equation 5, page 18; TI SLVSDW8B, equation 6, "
         "page 18"
     ) in text
-    assert "D1: MSS1P3L-M3/89A, 30 V and 1 A, from ground to the output" in text
     parts = refs_of(d)
     assert parts["U1"][1] == {
         "1": "+3V3",
         "2": "GND",
-        "3": "MOTOR_ON",
-        "5": "MOTOR",
-        "6": "MOTOR",
+        "3": "HEATER_ON",
+        "5": "HEATER",
+        "6": "HEATER",
         "4": "U1_CT",
     }
     assert parts["C1"] == ("4.7u", {"1": "+3V3", "2": "GND"})
     assert parts["C2"] == ("1n", {"1": "+3V3", "2": "U1_CT"})
-    assert parts["R1"] == ("100k", {"1": "MOTOR_ON", "2": "GND"})
-    assert parts["D1"] == ("MSS1P3L", {"1": "MOTOR", "2": "GND"})  # the cathode on the output
+    assert parts["R1"] == ("100k", {"1": "HEATER_ON", "2": "GND"})
+    assert "D1" not in parts
     assert ("near", "C1", "U1", "1", {"within": 1.0}) in d.block.placement
+
+
+@needs_libs
+def test_switch_refuses_a_flyback_diode_that_pulls_vout_under_its_least(tmp_path):
+    """MSS1P3L gives VF 0.39 V at 0.5 A (25 C, typical, no MAX printed): each turn-off of a motor of 0.5 A
+    pulled VOUT to -0.39 V, under the TPS22917's -0.3 V, and the block took it. A diode of 0.25 V there
+    is taken, with its VF in the sum."""
+    import block_battery
+
+    def motor(rules=blocks_battery_rules()):
+        return blocks.switch(block_battery.board("t"), vin=block_battery.RAIL, amps=0.5, ambient=60,
+                             nets=("+3V3", "MOTOR", "MOTOR_ON", "GND"), inductive=True,
+                             stock=block_battery.STOCK, facts=block_battery.FACTS, sch_at=(50.8, 50.8),
+                             rules=rules)  # fmt: skip
+
+    with pytest.raises(blocks.Refused) as exc:
+        motor()
+    assert (
+        "MSS1P3L-M3/89A: VF is 0.39 V (typical) at 500 mA, so VOUT reaches -0.39 V, under VOUT's -0.3 V"
+        in str(exc.value)
+    )
+    data = json.loads(blocks_battery_rules().read_text(encoding="utf-8"))
+    data["switch"]["rectifiers"]["MSS1P3L-M3/89A"]["volts_forward"][0] = [0.5, 0.25, "a planted figure"]
+    rules = tmp_path / "battery.json"
+    rules.write_text(json.dumps(data), encoding="utf-8")
+    block = motor(rules)
+    assert (
+        "D1: MSS1P3L-M3/89A, 30 V and 1 A, from ground to the output: it carries the load's 500 mA when the "
+        "switch opens, and VF, 0.25 V (a planted figure) at 500 mA, holds VOUT over -0.3 V" in "\n".join(block.sums)
+    )
+
+
+def blocks_battery_rules() -> Path:
+    return ROOT / "rules" / "blocks" / "battery.json"
 
 
 @needs_libs
@@ -630,7 +663,7 @@ def netlist_of(d: kicadgen.Design) -> ratings.Netlist:
 RATINGS = {
     "protect": ("RATINGS HELD, 2 NOT JUDGED", 14, 2),
     "shunt": ("RATINGS HELD, 3 NOT JUDGED", 8, 3),
-    "switch": ("RATINGS HELD, 1 NOT JUDGED", 12, 1),
+    "switch": ("RATINGS HELD, 1 NOT JUDGED", 11, 1),
     "ntc": ("RATINGS HELD", 5, 0),
     "guard": ("RATINGS HELD", 6, 0),
     "swd": ("NOTHING JUDGED (0 not judged)", 0, 0),

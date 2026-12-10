@@ -686,19 +686,40 @@ def switch(  # noqa: PLR0913, PLR0915
     )
     diode = None
     if inductive:
+        # The diode holds VOUT at -VF while it carries the load's current: VF at that current stays within
+        # VOUT's least, -0.3 V. VF is the rules' (rectifiers), at the least current printed at or over the
+        # load's, which VF rises with.
+        least = chip["vout_least"]
+        missed = []
         for s, f in have.of("diode.rectifier"):
-            if f.data["volts_reverse"] > vin[1] and f.data.get("amps_forward", 0) >= amps:
-                diode = (s, f)
+            vf_rows = chip.get("rectifiers", {}).get(s.mpn, {})
+            row = next((r for r in sorted(vf_rows.get("volts_forward", [])) if r[0] >= amps - 1e-12), None)
+            if f.data["volts_reverse"] <= vin[1] or f.data.get("amps_forward", 0) < amps:
+                missed.append(f"{s.mpn}: {si(f.data['volts_reverse'], 'V')} and "
+                              f"{si(f.data.get('amps_forward', 0), 'A')}")  # fmt: skip
+            elif row is None:
+                missed.append(f"{s.mpn}: the rules print no VF at {si(amps, 'A')} or more")
+            elif -row[1] < least["value"] - 1e-12:
+                missed.append(
+                    f"{s.mpn}: VF is {_g(row[1])} V ({row[2]}) at {si(row[0], 'A')}, so VOUT reaches "
+                    f"-{_g(row[1])} V, under VOUT's {_g(least['value'])} V [{vf_rows['where']}; "
+                    f"{_doc(chip, 'vout_least')}]"
+                )
+            else:
+                diode = (s, f, row, vf_rows["where"])
                 break
         if diode is None:
             raise Refused(
-                f"switch {u}: no stocked rectifier stands {si(vin[1], 'V')} in reverse and carries "
-                f"{si(amps, 'A')}: the load's current flows in it when the switch opens [{chip['flyback']}]"
+                f"switch {u}: no stocked rectifier stands {si(vin[1], 'V')} in reverse, carries "
+                f"{si(amps, 'A')} and holds VOUT over {_g(least['value'])} V: the load's current flows in it "
+                f"when the switch opens: {'; '.join(missed) or 'the stock holds none'} [{chip['flyback']}]"
             )
         sums.append(
             f"{refs['diode']}: {diode[0].mpn}, {si(diode[1].data['volts_reverse'], 'V')} and "
             f"{si(diode[1].data['amps_forward'], 'A')}, from ground to the output: it carries the load's "
-            f"{si(amps, 'A')} when the switch opens [{chip['flyback']}; {diode[1].source}]"
+            f"{si(amps, 'A')} when the switch opens, and VF, {_g(diode[2][1])} V ({diode[2][2]}) at "
+            f"{si(diode[2][0], 'A')}, holds VOUT over {_g(least['value'])} V [{chip['flyback']}; "
+            f"{_doc(chip, 'vout_least')}; {diode[3]}; {diode[1].source}]"
         )
     vin_net, out, on, gnd = nets
     p = chip["pins"]

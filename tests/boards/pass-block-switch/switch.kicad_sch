@@ -773,165 +773,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Device:D_Schottky"
-			(pin_numbers
-				(hide yes)
-			)
-			(pin_names
-				(offset 1.016)
-				(hide yes)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(property "Reference" "D"
-				(at 0 2.54 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Value" "D_Schottky"
-				(at 0 -2.54 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Footprint" ""
-				(at 0 0 0)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" ""
-				(at 0 0 0)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Schottky diode"
-				(at 0 0 0)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_keywords" "diode Schottky"
-				(at 0 0 0)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
-				(at 0 0 0)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "D_Schottky_0_1"
-				(polyline
-					(pts
-						(xy -1.905 0.635)
-						(xy -1.905 1.27)
-						(xy -1.27 1.27)
-						(xy -1.27 -1.27)
-						(xy -0.635 -1.27)
-						(xy -0.635 -0.635)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 1.27 1.27)
-						(xy 1.27 -1.27)
-						(xy -1.27 0)
-						(xy 1.27 1.27)
-					)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-				(polyline
-					(pts
-						(xy 1.27 0)
-						(xy -1.27 0)
-					)
-					(stroke
-						(width 0)
-						(type default)
-					)
-					(fill
-						(type none)
-					)
-				)
-			)
-			(symbol "D_Schottky_1_1"
-				(pin passive line
-					(at -3.81 0 0)
-					(length 2.54)
-					(name "K"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 3.81 0 180)
-					(length 2.54)
-					(name "A"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "power:+3V3"
 			(power global)
 			(pin_numbers
@@ -1433,7 +1274,7 @@
 		)
 		(uuid "082dff99-37f1-5322-b5a3-5a96bcd3dbfb")
 	)
-	(label "MOTOR_ON"
+	(label "HEATER_ON"
 		(at 30.48 76.2 180)
 		(effects
 			(font
@@ -1538,7 +1379,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "MOTOR"
+		(property "Value" "HEATER"
 			(at 39.37 102.87 0)
 			(effects
 				(font
@@ -1600,7 +1441,7 @@
 		)
 		(uuid "77eb41f5-a9d1-5427-8612-d91d9f44a257")
 	)
-	(label "MOTOR"
+	(label "HEATER"
 		(at 30.48 101.6 180)
 		(effects
 			(font
@@ -2156,7 +1997,7 @@
 		)
 		(uuid "97e751fc-fd20-5173-91cd-e8f6561a5bb3")
 	)
-	(label "MOTOR_ON"
+	(label "HEATER_ON"
 		(at 88.9 78.74 180)
 		(effects
 			(font
@@ -2198,7 +2039,7 @@
 		)
 		(uuid "82f6f2c5-d4a1-5e32-92a8-4828c4ce89cd")
 	)
-	(label "MOTOR"
+	(label "HEATER"
 		(at 114.3 78.74 0)
 		(effects
 			(font
@@ -2219,7 +2060,7 @@
 		)
 		(uuid "f0b6c430-a8b0-54a1-9b60-982c90d561f5")
 	)
-	(label "MOTOR"
+	(label "HEATER"
 		(at 114.3 73.66 0)
 		(effects
 			(font
@@ -2309,7 +2150,7 @@
 		)
 		(uuid "876bcf00-66d0-5808-9b2a-ff744d666fa2")
 	)
-	(label "MOTOR_ON"
+	(label "HEATER_ON"
 		(at 127 69.85 90)
 		(effects
 			(font
@@ -2564,173 +2405,6 @@
 		(uuid "43548b53-3a89-5660-845b-1f2c1fedf758")
 	)
 	(symbol
-		(lib_id "Device:D_Schottky")
-		(at 177.8 76.2 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "832619f0-a997-5722-8a0b-e9d075df99d0")
-		(property "Reference" "D1"
-			(at 179.07 74.93 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "MSS1P3L"
-			(at 179.07 77.47 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Diode_SMD:D_MicroSMP_LargeCathode"
-			(at 177.8 76.2 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 177.8 76.2 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 177.8 76.2 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "b86ebeb5-bbcc-5a49-9f5d-f670fbef8326")
-		)
-		(pin "2"
-			(uuid "08ea504e-8847-5557-b229-ca4641553b86")
-		)
-		(instances
-			(project "switch"
-				(path "/9e66e4c0-37cd-5de3-bb04-c9bd23096ebf"
-					(reference "D1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 173.99 76.2)
-			(xy 171.45 76.2)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "78b3ad7d-c174-5f69-8142-ecb7c90a983a")
-	)
-	(label "MOTOR"
-		(at 171.45 76.2 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "5fdbcc50-3fbd-5895-8f94-6422768dbd34")
-	)
-	(wire
-		(pts
-			(xy 181.61 76.2)
-			(xy 184.15 76.2)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "efa15d95-dca2-5997-aef8-63f386518bae")
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 184.15 76.2 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "3ba8b164-90b3-52a5-9632-d23eea0245bb")
-		(property "Reference" "#PWR10"
-			(at 185.42 74.93 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "GND"
-			(at 185.42 77.47 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Footprint" ""
-			(at 184.15 76.2 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 184.15 76.2 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 184.15 76.2 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "1d71c935-3b76-55f1-a46e-dc165cb454e6")
-		)
-		(instances
-			(project "switch"
-				(path "/9e66e4c0-37cd-5de3-bb04-c9bd23096ebf"
-					(reference "#PWR10")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:PWR_FLAG")
 		(at 20.32 20.32 0)
 		(unit 1)
@@ -2816,7 +2490,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "56be9b2e-82a4-59c5-b996-f34f21dd80d1")
-		(property "Reference" "#PWR11"
+		(property "Reference" "#PWR10"
 			(at 21.59 21.59 0)
 			(effects
 				(font
@@ -2867,7 +2541,7 @@
 		(instances
 			(project "switch"
 				(path "/9e66e4c0-37cd-5de3-bb04-c9bd23096ebf"
-					(reference "#PWR11")
+					(reference "#PWR10")
 					(unit 1)
 				)
 			)
@@ -2959,7 +2633,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a682b030-21ef-5e99-a79d-b4b40b813a46")
-		(property "Reference" "#PWR12"
+		(property "Reference" "#PWR11"
 			(at 34.29 21.59 0)
 			(effects
 				(font
@@ -3010,7 +2684,7 @@
 		(instances
 			(project "switch"
 				(path "/9e66e4c0-37cd-5de3-bb04-c9bd23096ebf"
-					(reference "#PWR12")
+					(reference "#PWR11")
 					(unit 1)
 				)
 			)

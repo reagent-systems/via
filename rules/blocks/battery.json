@@ -232,6 +232,16 @@
       }
     },
     "layout": "section 12.1, Layout Guidelines, page 20: the input and output capacitors close to the device, wide traces for VIN, VOUT and GND",
+    "vout_least": {
+      "value": -0.3,
+      "where": "section 7.1, Absolute Maximum Ratings, VOUT, MIN, -0.3 V, page 5"
+    },
+    "rectifiers": {
+      "MSS1P3L-M3/89A": {
+        "volts_forward": [[0.5, 0.39, "typical"], [1.0, 0.5, "at the most"]],
+        "where": "Vishay MSS1P2L, MSS1P3L, document 89020, Electrical Characteristics, VF at TJ = 25 C: 0.39 V typical at IF = 0.5 A (no MAX printed), 0.44 V typical and 0.50 V MAX at IF = 1.0 A, page 2"
+      }
+    },
     "flyback": "the datasheet's section 7.1, page 5: VOUT down to -0.3 V; an inductive load's current, when the switch opens, pulls VOUT under ground until a diode from ground to VOUT carries it"
   },
   "ntc": {

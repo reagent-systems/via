@@ -15,14 +15,14 @@
       ],
       "source": "the reference"
     },
-    "MOTOR_ON": {
+    "HEATER_ON": {
       "volts": [
         0,
         3.465
       ],
       "source": "a signal of the 3.3 V supply's logic, from the header: 0 V to the supply"
     },
-    "MOTOR": {
+    "HEATER": {
       "volts": [
         0,
         3.465
