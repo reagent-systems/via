@@ -412,9 +412,11 @@ unless it says `1 run`:
   `HV to logic 0.8 mm`, each named in a `router rule:` line. FreeRouting
   is handed that rule by the driver's own `dsn()` (a `class_class` rule
   between LNK and the logic); Tracewright reads no rule file and no such
-  rule, so the driver placed by rules is finished by neither router: 23
-  open with FreeRouting, 13 errors with Tracewright (`gates`: RED on DRC
-  for those 13).
+  rule, so the driver placed by rules was finished by neither router: 23
+  open with FreeRouting, 13 errors with Tracewright. Since Via hands the
+  rule to Tracewright as the HV and LNK classes' clearance in its copy of
+  the project (rule 11), Tracewright leaves it with 1 open and 0 DRC
+  errors (1 run, 2026-12-10): a placement to fix, not a rule broken.
 - On the bare radio Tracewright counts 3 connections open and KiCad's DRC
   1. Both numbers are printed (`3 unrouted` on the `routed:` line, `route:
   1 unconnected`, and a line that names both), and the DRC's 1 is the
@@ -452,9 +454,12 @@ What Tracewright 0.1.1 does not hold, and what Via does about each:
   keep-off under each text that stays where it is (rule 13 of "The rules
   around a board router"; FreeRouting gets it as a `via_keepout`). A
   `legend:` line names a text on the way of a connection left open.
-- A rule with a condition in the rule file (a class-to-class clearance:
-  fan-bulb's `HV to logic 0.8 mm`). Via cannot hand it over. The DRC
-  finds each break and the `router rule:` line names it.
+- A rule with a condition in the rule file. Via hands over only a
+  clearance whose condition names net classes, as those classes'
+  clearance in the router's copy (never the Default class), stricter than
+  the rule where the rule is narrower (a layer, one side). Any other
+  condition is not handed over: the DRC finds each break and the `router
+  rule:` line names it.
 - A plane layer. On a board as kicadgen writes it, pours unfilled,
   Tracewright drew ground stubs on a plane layer it was told to leave
   alone and then discarded the ground net ("discarded by final DRC": 8
