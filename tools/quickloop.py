@@ -72,8 +72,9 @@ WRITTEN_SUFFIXES = {
 }
 WRITTEN_NAMES = {"fp-lib-table", "sym-lib-table", "fp-info-cache"}
 GENERATED = ("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table", "sym-lib-table")
-# `design --route`'s own defaults (tools/workcenter's parser): check routes as that command does.
-ROUTE = {"passes": 60, "timeout": 900, "threads": 0, "order": False, "rounds": 4, "seed": None}
+# `design --route`'s own defaults (tools/workcenter's parser): check routes as that command does. No
+# `timeout` is the time limit for the board's size (routers.sane_seconds), 900 s at most.
+ROUTE = {"passes": 60, "timeout": None, "threads": 0, "order": False, "rounds": 4, "seed": None}
 
 
 # ------------------------------------------------------------------ hashes
@@ -254,6 +255,11 @@ def design_rows(code: int, summary: dict, took: dict[str, float]) -> list[dict]:
         rows.append(row("route", "skip", r["skip"], seconds=spent, engine_missing=True))
     elif "failed" in r:
         rows.append(row("route", "fail", "the route failed", [r["failed"]], spent))
+    elif "refused" in r:
+        # Hand copper the router would wait on to its time limit (Design.route_problems): no router
+        # started and no file is written, so the judgments below read the files of the route before.
+        said = "the route is refused: no router started, nothing is written"
+        rows.append(row("route", "fail", said, [f"route refused: {p}" for p in r["refused"]], spent))
     elif not r:
         rows.append(row("route", "fail" if code == 1 and not problems else "skip", "not routed"))
     else:
@@ -451,6 +457,14 @@ def cmd_check(args, cli) -> int:
     gates = f"workcenter gates {cli.hostos.shell_word(str(args.project if named.is_dir() else folder))}"
     name = project.name if project else folder.name
     note = f"Not a gate: only `{gates}` gives a verdict."
+    # The run's line in the timing log says what check came to, not what its design step did; the
+    # design step's own reasons (a refused route, an open net) are already in it.
+    timings.note(
+        result=f"{len(failed)} of {len(ordered)} stages failed",
+        why=[
+            f"{r['stage']}: {r['summary']}" for r in failed if r["stage"] in ("erc", "drc", "legend", "sim")
+        ],
+    )
     if args.json:
         print(
             json.dumps(

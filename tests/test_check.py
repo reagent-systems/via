@@ -351,6 +351,33 @@ def test_an_open_net_names_its_ends_and_a_cause(bench, capsys):
     assert sorted(bench.calls) == ["design", "drc", "erc", "sim"]
 
 
+def test_a_route_the_guard_refuses_fails_the_route_stage_with_each_reason(bench, capsys):
+    bench.writes = None
+    bench.design_code = 1
+    why = "2 vias at (115, 108) on net A: the router reads the board and waits; take 1 out"
+    bench.design_summary = {"route": {"refused": [why]}, "files": [], "red": ["the route is refused"]}
+    code, rows = bench.rows(capsys)
+    assert code == 1 and rows["route"]["status"] == "fail"
+    assert rows["route"]["problems"] == [f"route refused: {why}"]
+    assert "no router started" in rows["route"]["summary"] and "None" not in rows["route"]["summary"]
+    # A refused route is no pass: the design step runs again though nothing changed.
+    bench.check()
+    assert "design" in bench.calls
+
+
+def test_check_routes_with_the_time_limit_design_route_takes(bench):
+    """`design --route` with no --timeout takes the limit for the board's size; check hands it none."""
+    step, seen = bench.cli.cmd_design, []
+
+    def design_step(args):
+        seen.append(args.timeout)
+        return step(args)
+
+    bench.cli.cmd_design = design_step
+    bench.check()
+    assert seen == [None]
+
+
 def test_a_placement_rule_not_held_fails_the_place_stage(bench, capsys):
     bench.design_code = 1
     bench.design_summary = {
@@ -479,6 +506,16 @@ def test_check_writes_its_stages_to_the_timing_log(bench, monkeypatch):
     names = [s["name"] for s in first["stages"]]
     assert names == ["hash", "load", "route", "erc", "drc", "sim"]
     assert [s["name"] for s in second["stages"]] == ["hash"]
+    assert first["result"] == "0 of 7 stages failed" and "why" not in first
+
+
+def test_the_timing_log_says_what_check_came_to_and_why(bench, monkeypatch):
+    monkeypatch.delenv(timings.ENV, raising=False)
+    bench.answers["erc"] = ("fail", "2 errors, 0 warnings", {})
+    bench.check()
+    line = json.loads((bench.folder / "build" / "timings.jsonl").read_text(encoding="utf-8"))
+    assert line["exit"] == 1 and line["result"] == "1 of 7 stages failed"
+    assert line["why"] == ["erc: 2 errors, 0 warnings"]
 
 
 def test_check_takes_the_engine_lock():

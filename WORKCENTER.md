@@ -613,7 +613,9 @@ with no corner, one after the other. It prints 1 line per stage:
 `FAIL`, `SKIPPED-unchanged` or `SKIPPED` with its seconds. A failed stage
 prints its first 5 problems: a DRC error with its rule, its place and the
 items KiCad names (a track's net, a pad's part), an open net with its
-ends and a likely cause. A stage is `SKIPPED-unchanged` when its last run
+ends and a likely cause, a refused route with each `route refused:` line
+of `design --route`. The route's time limit is the one `design --route`
+takes with no `--timeout`, by the board's size. A stage is `SKIPPED-unchanged` when its last run
 passed and every file it reads has the same bytes:
 `build/check/state.json` holds a hash for each stage, of the design file
 and the folder's other files for the design step, of the schematic for
