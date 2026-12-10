@@ -264,6 +264,15 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
 15. A parser of a tool's output is tested on a line in the tool's own
     format, quoted with its source (a class or a document) and the tool's
     version, never on a line the test's author wrote (M234).
+16. A route that prints nothing for 30 s on a board of a few parts is not
+    routing. Stop it and read `build/route/freerouting.log`: a `WARN` or
+    `ERROR` line before `Starting auto-routing...` means FreeRouting 1.9.0
+    waits at a dialog. Do not raise `--timeout` and do not run it again
+    unchanged. `design --route` refuses the hand copper known to do this
+    (`route refused:` names the net, the item and the fix) and stops the
+    router 5 s after any other such warning; a new warning it stops on gets
+    its fixture in `tests/test_routeguard.py` and its check in
+    `Design.route_problems()` in the same change.
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.

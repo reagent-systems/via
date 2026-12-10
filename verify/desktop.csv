@@ -99,6 +99,7 @@ tests/test_references_code.py,posix,not on the desktop list; not run on Windows 
 tests/test_references_pages.py,posix,not on the desktop list; not run on Windows yet
 tests/test_route_open.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routebench.py,posix,not on the desktop list; not run on Windows yet
+tests/test_routeguard.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routeorder.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routerepeat.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routers.py,linux,"FreeRouting 1.9.0 under xvfb-run; its Windows time-limit test is a stand-in on Linux"
@@ -116,5 +117,7 @@ tests/test_thermal_asked_boards.py,posix,not on the desktop list; not run on Win
 tests/test_thermal_boards.py,posix,not on the desktop list; not run on Windows yet
 tests/test_thermal_model.py,posix,not on the desktop list; not run on Windows yet
 tests/test_timings.py,posix,not on the desktop list; not run on Windows yet
+tests/test_timings_session.py,posix,not on the desktop list; not run on Windows yet
+tests/test_timings_stages.py,posix,it runs a test command in bash
 tests/test_verify.py,posix,not on the desktop list; not run on Windows yet
 tests/test_xsection.py,posix,not on the desktop list; not run on Windows yet

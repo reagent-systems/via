@@ -39,6 +39,31 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-10 — A route that waits at a dialog is refused or stopped, and the log shows the agent's time
+
+A route sometimes ran to its 900 s limit and wrote nothing. We read why
+from FreeRouting 1.9.0's jar and from a thread dump of a waiting run: it
+shows a message dialog after a board it read with a warning, and nobody
+can click it. On a board of 6 resistors we found 5 inputs that do this:
+a via on a net the router was not given, 2 vias at 1 point, a track end
+on the board edge, a track joined at a corner of a hand-drawn loop, and a
+zone of 2 points. `design --route` now refuses each before the router
+starts and names the net, the copper and the fix. For a warning we do not
+know, Via reads the router's log while it runs and stops it 5 s after the
+warning: 7.4 s where each fixture ran to a 45 s limit. A track on a net of
+1 pad did not stop the router here, so it is not refused; a via on such a
+net did, and the net now goes to the router with its 1 pin. The timing
+log gained stages for 8 more commands and each run's result and reasons.
+`workcenter timings --session` reads it as a session: machine seconds
+against the gaps between commands, failed runs by reason, the time to the
+first GREEN. KiCad and ngspice were not on the machine: `install.sh` was
+not allowed to run there, so the router ran from a jar and a part of
+KiCad's libraries fetched for the run.
+
+Evidence: `tests/test_routeguard.py` (53 tests, 14 with FreeRouting 1.9.0
+itself), `tests/test_timings_stages.py` (20), `tests/test_timings_session.py`
+(22), on branch speed/guards.
+
 ## 2026-12-08 — A design file can place its parts by rules
 
 A board took about 8 hours with Via, and much of it went on typed
