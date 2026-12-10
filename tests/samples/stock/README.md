@@ -21,6 +21,5 @@ no valid key; they hold no product data.
 
 `tests/test_stock.py` reads each. A source's first live call with a key
 may show a field these files spell another way: the invented file is then
-corrected by hand. A vendor's real answer is never kept here: the
-suppliers' API terms forbid or limit storing it (`RETENTION` in
-`tools/stock.py`).
+corrected by hand. A vendor's real answer is never kept here: Via's
+repository ships no vendor's data.

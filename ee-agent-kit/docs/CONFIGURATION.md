@@ -230,13 +230,57 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 
 ## `workcenter stock` (the sources' keys and the snapshot's age)
 
-A key is read from the environment and from nowhere else: no file of a
-project or of this repository holds one. Each user brings their own. A source whose variables are not
-all set answers `no key` and is not asked. So does a source with a key that holds a line break, a space
-at an end or a control character (a key pasted with its line end): the line names the variable, never
-its value, and no reason that is printed or kept holds a key. Each source is an official API;
-`tools/stock.py` holds each adapter. No call with a key was made when the
-adapters were written (2026-12-10): each follows its published schema.
+No key is needed. With none, `stock` asks the 4 sources that take none
+(`tools/stockopen.py`), in this order:
+
+- `pcbparts`: pcbparts.dev's daily list of JLCPCB's parts library, 50
+  parts a request. It finds each part's C-number and class. Its stock
+  figure is a day old and was 1,473,651 for a part JLCPCB itself showed
+  3,731,230 of on 2026-12-10, so it judges a line only when no live count
+  was read.
+- `jlcparts`: the jlcparts index (`yaqwsx.github.io/jlcparts`), 1 file of
+  about 10 MB. It is asked only for a part with no C-number yet, when
+  pcbparts.dev is down, does not list the part, or is left out. It gives
+  the C-number and nothing else: no stock is read from it.
+- `jlcpcb`: JLCPCB's own count for 1 C-number, at 1 request a second. On a
+  board of 100 lines or fewer it is read for every line with a C-number.
+  Above 100 lines it is read only for a line whose listed stock is under
+  10 times the need or under 1000. JLCPCB shows 2 counts, in stock and for
+  pre-sale: the smaller is judged and both are printed and kept. When its
+  JSON gives no answer, the part's page `jlcpcb.com/partdetail/<C-number>`
+  is read for the same 2 counts. A 429 or a 403 ends it for the run, and
+  no page is read in its place.
+- `pcbparts-mouser`: Mouser's stock through pcbparts.dev for a part
+  JLCPCB lacks, 10 parts a run.
+
+Each line names the part's class at JLCPCB: basic, preferred or extended.
+An Extended part JLCPCB has in stock is 1 warning: JLCPCB's page
+`jlcpcb.com/parts/basic_parts`, read 2026-12-10, says "All parts in this
+category (Basic & Promotional Extended) qualify for $0 Feeder Loading Fees
+in Economic PCBA". No page read states the fee's amount, and the warning
+names none.
+
+The board's maker part numbers go to pcbparts.dev, a third party's
+server. `--sources jlcpcb` leaves it out: the jlcparts index then finds
+each C-number, and a parts row may still name its own in `SKU`. None of
+the 4 is an API with a contract: each was read on 2026-12-10, and an
+answer of another shape is `bad answer`.
+
+A key is optional. An official API (`tools/stock.py`) is asked first where
+its key is set. A key is read from the environment and from nowhere else:
+no file of a project or of this repository holds one, and each user
+brings their own. A source whose key is not set is left out of the run. A
+source named in `--sources` with a key that is not set answers `no key`. So
+does a source with a key that holds a line break, a space at an end or a
+control character (a key pasted with its line end): the line names the
+variable, never its value, and no reason that is printed or kept holds a
+key. No call with a key was made when those 4 adapters were written
+(2026-12-10): each follows its published schema.
+
+The machine's cache is `$XDG_CACHE_HOME/workcenter/stock/` (`~/.cache`
+with none), never a project's folder: 1 file a source. It holds a
+`pcbparts` answer, a `pcbparts-mouser` answer and the jlcparts index
+24 hours, and a `jlcpcb` count 6 hours. `stock --fresh` reads none of it.
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|
@@ -246,39 +290,31 @@ adapters were written (2026-12-10): each follows its published schema.
 | `MOUSER_API_KEY` | text | unset: `no key` | Mouser Search API, version 1, part number search. Mouser sends the key by email. Limits: 30 calls a minute and 1000 a day, as a search engine quotes Mouser's page; the page itself was not read. |
 | `LCSC_API_KEY`, `LCSC_API_SECRET` | text | unset: `no key` | LCSC's API for agents, version 2. LCSC reviews each application (5 to 7 business days) and lists the caller's IP address. Free. Limits: 200 calls a minute, 10000 a day. |
 | `NEXAR_CLIENT_ID`, `NEXAR_CLIENT_SECRET` | text | unset: `no key` | Nexar's supply API (Octopart's data), asked last. 100 matched parts are free, once; then a paid plan. |
-| `WORKCENTER_STOCK_SOURCES` | source names with commas: `digikey`, `mouser`, `lcsc`, `nexar` | all 4, in that order | The sources `stock` asks, in order. `--sources` wins. |
+| `WORKCENTER_STOCK_SOURCES` | source names with commas: `digikey`, `mouser`, `lcsc`, `nexar`, `pcbparts`, `jlcpcb`, `pcbparts-mouser` | those 7 in that order, a keyed one only where its key is set | The sources `stock` asks, in order. `--sources` wins. |
 | `WORKCENTER_STOCK_MAX_AGE` | days, above 0 | `7` | A record older than this judges nothing, in `stock`, `gates` and `next`. `stock --max-age` wins. Use `1` before an order. |
 
 A source has 20 s for 1 answer. A rate limit or a refused key ends that
 source for the run. 3 answers in a row that are a timeout, a network error
-or a server error end it too. JLCPCB's own parts library is not read: its
-API's documents open only to an account JLCPCB approved.
+or a server error end it too. JLCPCB's API with a key is not used: its
+documents open only to an account JLCPCB approved.
 
 ### What is kept of a source's answer
 
-Each user brings their own key. Via ships no key, no vendor's data and no
-parts database, and no command walks a vendor's categories. `stock`
-searches live at each run, holds the answers in memory and prints them.
-It writes no vendor's count, price, lead time, status or supplier number
-to `stock.json`, `build/stock/report.md`, `build/stock/report.json` or the
-timing log (`build/timings.jsonl`, or the file `WORKCENTER_TIMINGS` names), for
-any source. Those files hold the user's part numbers, each alternate's
-approval, each source's state and time, and Via's verdict for each line.
-`RETENTION` in `tools/stock.py` holds this table.
+`stock` searches live at each run and writes each answer as read into
+`<project>/stock.json`: the stock count, price breaks and currency, the
+least order and its multiple, the lead time, the lifecycle, the supplier's
+part number and page, the time read, and a replacement Mouser suggests.
+The record is the user's own, kept on their machine, and each source is
+named as the source of its numbers. Each user brings their own key, and
+what a key holder may keep is in that source's own API terms. Via ships no
+key, no vendor's data and no parts database: the fixtures' numbers are
+invented.
 
-| Source | Its terms, read 2026-12-10 | Via keeps |
-|---|---|---|
-| `digikey` | DigiKey API User Agreement, section 5.1(e): no use of the data "to update or create your own database of information". Section 5.1(d): no bulk download, and no providing a means to one. Section 3.2(iv): no disclosure to third parties. Section 3.1.4: DigiKey is named as the source of its data. | nothing on disk; the run prints the source line |
-| `mouser` | Mouser's API terms, section 4, as a search engine quotes it: no "cache, record, pre-fetch, or otherwise store". Mouser's page refused the fetch, so a person must read the page. | nothing on disk |
-| `nexar` | Altium API License Terms of Use, section 1.2(vi): no storing "for more than twenty-four (24) hours". Section 1.6: no historical trends in pricing and inventory. | nothing on disk |
-| `lcsc` | LCSC's API pages state no term on storing an answer. Unstated is taken as not allowed. | nothing on disk |
-
-This is not legal advice. 2 questions are for a lawyer before a public
-release:
-
-1. Is an open-source adapter "a means to bulk download" under DigiKey's
-   section 5.1(d)? `stock` asks only for the part numbers of 1 board.
-2. Does holding an answer in memory for 1 run meet Mouser's section 4?
+`build/stock/report.md` and `build/stock/report.json` hold the same lines.
+The timing log (`build/timings.jsonl`, or the file `WORKCENTER_TIMINGS`
+names, which many projects may share) takes each line with no count, price
+or status word of a source: a short line there names the part and the
+sources that answered.
 
 ## `tools/enginelock.py` (the engine lock)
 

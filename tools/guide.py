@@ -964,14 +964,16 @@ def next_step(cli, target: str, run_check=True) -> Step:
     if design.is_file() and project.pcb and (not report.is_file() or newest(report, inputs_of(project))):
         pads, loose = unrouted(project.pcb)
         if loose:
-            # The stock is read before the route, while a part is still cheap to change. Only a
-            # source with its key can answer: with none the step would end as it began.
+            # The stock is read before the route, while a part is still cheap to change: when there
+            # is no record of the files there now. A record with a line no source could judge does
+            # not hold the route back: the run's work list names that line.
             keyed = cli.stock().keyed(dict(os.environ))
-            if keyed and not stocked.held and (stocked.asked or names_parts(cli, project)):
+            due = stocked.rerun if stocked.asked else names_parts(cli, project)
+            if keyed and due:
                 return Step(
                     "Read the parts' stock before routing, and take a part the assembler has first.",
                     stock,
-                    f"{stocked.why}; a key is set for {', '.join(keyed)}",
+                    f"{stocked.why}; {', '.join(keyed)} can be asked",
                     f'{PROCUREMENT}, "Stock before routing"',
                     "the last line starts with STOCK HELD",
                 )
