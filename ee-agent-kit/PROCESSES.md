@@ -273,6 +273,12 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     router 5 s after any other such warning; a new warning it stops on gets
     its fixture in `tests/test_routeguard.py` and its check in
     `Design.route_problems()` in the same change (M335).
+17. Before a router's numbers from outside `design --route` are used (a
+    bake-off's native run, a router's own command line, another tool's
+    report), hold its output to each rule of the autoroute skill's "The
+    rules around a route" that KiCad's DRC does not judge: no track on a
+    plane layer, hand copper as drawn, the layers it was told. A DRC
+    report of 0 unconnected and 0 errors is not that check (M344).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -935,6 +941,11 @@ When: a change is about to be called done.
     before it lands, not by pytest alone: a test that starts make, or
     reads a variable an outer program sets, meets that program only
     there (M324).
+13. Before each commit, grep its diff (message included) for every figure
+    that came from a private board's run: its counts, seconds, sizes and
+    names. Such a figure goes in no tracked file, comment or message; a
+    figure removed after a commit was built on is still in that history
+    (M345).
 
 Done when: the remote has the commit, its CI run is green, and the report
 has been sent. For a gate's method: the attack's cases are tests; after 2

@@ -2068,3 +2068,15 @@ What happened: A review of `wip/speed-merge2` found, each with a stand-in send o
 Cost: 10 fixes and 13 tests in `tests/test_stock_open.py`.
 Root cause: Each source was written for the answer it was seen to give, and the judgement trusted any figure that reached it. P25 asks that a figure from a distributor be judged with what failed beside it; P7 that another tool's output of an unseen shape is refused by name.
 Process: P25
+
+## M344 — 2026-12-10 — A router's numbers taken outside Via's route path were used as its result
+What happened: The bake-off's native Tracewright runs used its default layers, and on ring-mouse v0.5 motion it drew a signal net across the In1 ground plane; KiCad's DRC read 0 unconnected and 0 errors. The DRC does not judge every rule Via holds around a route (plane layers take no track, hand copper stays as drawn).
+Cost: A bake-off result stood for a route Via would not keep. route_board now refuses a track on a non-routing layer and changed hand copper.
+Root cause: A router's numbers taken outside `design --route` were used as its result, and the DRC's verdict was read as the judgment of every rule around a route. P4 asks each route to be judged by Via's own rules; the bake-off's runs went round them.
+Process: P4
+
+## M345 — 2026-12-10 — A figure from a private board's run went into a docstring
+What happened: A figure that came from a private board's run was written into a docstring and removed before the commit that holds it was built on.
+Cost: Not measured; the figure was removed before the commit that held it was built on.
+Root cause: No step before a commit looked for a figure of a private board's run. P14 step 13 now greps the diff for one before each commit.
+Process: P14
