@@ -31,6 +31,7 @@ import placer  # noqa: E402
 import ratings_node  # noqa: E402
 
 RADIO = ROOT / "examples" / "ring-mouse" / "v0.1" / "radio" / "design.py"
+DRIVER = ROOT / "examples" / "fan-bulb" / "v0.1" / "driver" / "design.py"
 
 
 def let_go(d, keep: tuple[str, ...]) -> list[str]:
@@ -114,4 +115,83 @@ def radio():
     d = radio_design()
     let_go(d, ("U1", "J1", "J2"))
     placer.place(d, radio_rules())
+    return d
+
+
+def driver_module():
+    sys.path.insert(0, str(DRIVER.parents[1]))  # bulb.py, the lamp's shape
+    spec = importlib.util.spec_from_file_location("lark_driver_v01", DRIVER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def driver_design(hand: bool = True):
+    """The lamp's driver as its own design file builds it; with `hand` False, without the tracks and
+    vias of its hand_routes()."""
+    module = driver_module()
+    if not hand:
+        module.hand_routes = lambda d: None
+    return module.build()
+
+
+# The driver's parts the lamp's mechanics fix: the 2 mains pads and the 4 tongues, the 2 Hall switches
+# under the mode slider, and the tall parts, which stand where the housing is deep enough (bulb.fit).
+DRIVER_FIXED = ("J1", "J2", "J3", "J4", "J5", "J6", "U5", "U6", "C2", "C3", "C4", "L1", "L2", "L3", "L4")
+
+
+def driver_rules() -> placer.Rules:
+    r = placer.Rules()
+    # The mains: the fuse by the eyelet, the varistor and the bridge after it, C1 across the bridge.
+    r.near("F1", "J1", "1", 4.0)
+    r.near("RV1", "F1", "2", 4.0)
+    r.near("BR1", "F1", "2", 5.0)
+    r.near("C1", "BR1", "3", 4.0)
+    # The 3.3 V buck: bypass, feedback divider and its capacitor by U3, the 2 diodes by the switch node.
+    r.group("U3", "L4", "D3", "D4", "C10", "C11", "C12", "C13", "R10", "R11", "R12")
+    r.near("C10", "U3", "1", 2.5)
+    r.near("R11", "U3", "2", 2.5)
+    r.near("R10", "U3", "2", 3.5)
+    r.near("C11", "R10", "1", 3.0)
+    r.near("D3", "U3", "5", 4.0)
+    r.near("D4", "C11", "1", 4.0)
+    # Each LED channel: the MOSFET by its gate pin, the sense resistor by the source, the timing and
+    # supply parts by their pins, the dimming filter by LD, the diode by the drain.
+    for u, q, dio, rcs, rt, cdd, ra, rb, cl in (
+        ("U1", "Q1", "D1", "R1", "R2", "C5", "R5", "R6", "C7"),
+        ("U2", "Q2", "D2", "R3", "R4", "C6", "R7", "R8", "C8"),
+    ):
+        r.near(q, u, "4", 5.0)
+        r.near(rcs, q, "3", 3.0)
+        r.near(rt, u, "8", 3.0)
+        r.near(cdd, u, "6", 3.0)
+        r.near(rb, u, "7", 3.0)
+        r.near(cl, u, "7", 4.0)
+        r.near(ra, u, "7", 5.0)
+        r.near(dio, q, "2", 4.0)
+    # The bus divider for the brain's ADC, and each Hall switch's capacitor.
+    r.group("R13", "R14", "R15", "C16")
+    r.near("C16", "R15", "1", 2.0)
+    r.near("C17", "U5", "1", 2.0)
+    r.near("C18", "U6", "1", 2.0)
+    # rules/lark.kicad_dru: the LinkSwitch's nets 0.8 mm from the logic, as the HV class's own are.
+    r.apart("LNK_SW", "LNK_BP", "LNK_FB", "LNK_FBV", mm=0.8)
+    return r
+
+
+def driver():
+    """The driver with none of its hand tracks and every part but DRIVER_FIXED placed by rules, each
+    on the face its design names. The 2 joins the design draws from pads follow the parts: each
+    MOSFET's tab to its drain pin, and a via to the ground plane beside each ground pad."""
+    module = driver_module()
+    module.hand_routes = lambda d: None
+    d = module.build()
+    d.segments, d.vias = [], []
+    let_go(d, DRIVER_FIXED)
+    placer.place(d, driver_rules())
+    for q, net in (("Q1", "SW_W"), ("Q2", "SW_C")):
+        a, b = [x for x in d.pad_boxes(only=next(p for p in d.parts if p.ref == q)) if x.number == "2"]
+        ends = [((x.x1 + x.x2) / 2, (x.y1 + x.y2) / 2) for x in (a, b)]
+        d.track(net, ends, "F.Cu", width=0.6)
+    d.plane_vias_missed = module.plane_vias(d)
     return d
