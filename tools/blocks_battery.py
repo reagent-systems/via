@@ -851,10 +851,12 @@ def guard(  # noqa: PLR0913, PLR0915
     P-channel transistor that blocks a reversed input (TI SLVA139, figure 3), and a clamp on the output.
     `vin` is the input's range, `amps` the load, `withstand` the greatest voltage the parts behind it
     take, and `inrush` = (the capacitance charged at plug-in, the resistance it charges through), held to
-    `pulse_share` of the fuse's pre-arcing I2t (blockcalc.PULSE_SHARE: the block's own margin)."""
-    refs = {"fuse": "F1", "fet": "Q1", "clamp": "D1"} | (refs or {})
+    `pulse_share` of the fuse's pre-arcing I2t (blockcalc.PULSE_SHARE: the block's own margin). When the
+    clamp's voltage is over the transistor's gate-source rating, the gate gets a clamp of its own to the
+    source and a resistor to ground, `refs` "gate_clamp" and "gate"."""
+    refs = {"fuse": "F1", "fet": "Q1", "clamp": "D1", "gate": "R1", "gate_clamp": "D2"} | (refs or {})
     f1 = refs["fuse"]
-    _free("guard", d, refs)
+    _free("guard", d, {k: refs[k] for k in ("fuse", "fet", "clamp")})
     _nets("guard", f1, nets, 3, "the input, the protected output and ground")
     _span("guard", f1, "vin", vin)
     _number("guard", f1, "amps", amps)
@@ -898,24 +900,6 @@ def guard(  # noqa: PLR0913, PLR0915
             f"takes {_g(gate)} V from gate to source and {_g(drain)} V from drain to source "
             f"[{fet_facts.source}]"
         )
-    row = _row(t["rds_on"]["rows"], vin[0], over=False)
-    if row is None or vin[0] <= t["threshold"]["value"]:
-        raise Refused(
-            f"guard {q}: the least input, {_g(vin[0])} V, is the gate's drive, under the least VGS of "
-            f"{fet.mpn}'s on-resistance table [{t['rds_on']['where']}]"
-        )
-    drop = amps * row[1]
-    junction = fet_facts.data["thermal"]
-    sums.append(
-        f"{q}: {fet.mpn}, the drain to the input and the gate on ground: on at VGS = -{_g(vin[0])} V or "
-        "more; "
-        f"RDS(on) is {si(row[1], 'ohm')} at the most at VGS = -{row[0]:g} V; it drops {si(amps, 'A')} x "
-        f"{si(row[1], 'ohm')} = {si(drop, 'V')} and dissipates {si(amps**2 * row[1], 'W')}, "
-        f"{junction['theta_ja'] * amps**2 * row[1]:.3g} K over the ambient; a reversed input of "
-        f"{_g(vin[1])} V "
-        f"is under its {_g(drain)} V [{data['reverse']['where']}; {data['reverse']['drop_where']}; "
-        f"{t['rds_on']['where']}; {fet_facts.source}]"
-    )
     dz = refs["clamp"]
     clamps = have.by_mpn(data["clamp"]["clamps"])
     taken, missed = None, []
@@ -935,6 +919,37 @@ def guard(  # noqa: PLR0913, PLR0915
             f"{'; '.join(missed) or 'the stock holds none of the rules'} [{data['clamp']['where']}]"
         )
     clamp, c = taken
+    # In a surge the source rides on the clamp's voltage while the gate stays on ground: VGS reaches the
+    # whole clamp voltage. Over the gate's rating, a gate clamp from gate to source and a resistor from
+    # the gate to ground hold VGS to the gate clamp's breakdown at the current the resistor lets through.
+    gate_net = gnd_net = nets[2]
+    network = None
+    drive = vin[0]
+    if c["clamp"] > gate:
+        network = _gate_network(refs, have, data, c, gate, vin, fet, fet_facts)
+        _free("guard", d, {k: refs[k] for k in ("gate", "gate_clamp")})
+        gate_net = f"{q}_G"
+        drive = vin[0] - network["rise"]
+        sums.extend(network["sums"])
+    row = _row(t["rds_on"]["rows"], drive, over=False)
+    if row is None or drive <= t["threshold"]["value"]:
+        raise Refused(
+            f"guard {q}: the least input, {_g(vin[0])} V, gives the gate {_g(drive)} V, under the least VGS "
+            f"of {fet.mpn}'s on-resistance table [{t['rds_on']['where']}]"
+        )
+    drop = amps * row[1]
+    junction = fet_facts.data["thermal"]
+    held = "on ground" if network is None else f"on {gate_net}, {refs['gate']} to ground"
+    sums.append(
+        f"{q}: {fet.mpn}, the drain to the input and the gate {held}: on at VGS = -{_g(drive)} V or "
+        "more; "
+        f"RDS(on) is {si(row[1], 'ohm')} at the most at VGS = -{row[0]:g} V; it drops {si(amps, 'A')} x "
+        f"{si(row[1], 'ohm')} = {si(drop, 'V')} and dissipates {si(amps**2 * row[1], 'W')}, "
+        f"{junction['theta_ja'] * amps**2 * row[1]:.3g} K over the ambient; a reversed input of "
+        f"{_g(vin[1])} V "
+        f"is under its {_g(drain)} V [{data['reverse']['where']}; {data['reverse']['drop_where']}; "
+        f"{t['rds_on']['where']}; {fet_facts.source}]"
+    )
     sums.append(
         f"{dz}: {clamp.mpn} stands off {_g(c['standoff'])} V, the input reaches {_g(vin[1])} V; it clamps at "
         f"{_g(c['clamp'])} V with {_g(c['clamp_amps'])} A, under the {_g(withstand)} V stated [{c['where']}]"
@@ -944,19 +959,75 @@ def guard(  # noqa: PLR0913, PLR0915
     a = _Adder(d, sch_at, pcb_at)
     a.add(f1, "Device:Fuse", f"{_g(chosen.value)}A", fuse.footprint, {"1": vin_net, "2": fused})
     fp = t["pins"]
-    a.add(q, t["symbol"], t["value"], t["footprint"], {fp["G"]: gnd, fp["D"]: fused, fp["S"]: out})
+    a.add(q, t["symbol"], t["value"], t["footprint"], {fp["G"]: gate_net, fp["D"]: fused, fp["S"]: out})
     cp = c["pins"]
     a.add(dz, c["symbol"], c["value"], c["footprint"], {cp["K"]: out, cp["A"]: gnd})
-    placement = [("group", *a.refs), ("near", dz, q, fp["S"], {"within": 3.0})]
-    rows = blocks.rows_of([
+    placement = [("near", dz, q, fp["S"], {"within": 3.0})]
+    parts = [
         (Stock(fuse.maker, fuse.mpn, f"{_g(chosen.value)}A", fuse.footprint), 1),
         (Stock(t["maker"], fet.mpn, t["value"], t["footprint"]), 1),
         (Stock(c["maker"], clamp.mpn, c["value"], c["footprint"]), 1),
-    ])  # fmt: skip
+    ]
+    if network:
+        gz, gc, gr = network["clamp"], network["entry"], network["resistor"]
+        gp = gc["pins"]
+        a.add(refs["gate_clamp"], gc["symbol"], gc["value"], gc["footprint"], {gp["K"]: out, gp["A"]: gate_net})
+        a.add(refs["gate"], "Device:R", gr.value, gr.footprint, {"1": gate_net, "2": gnd_net})
+        placement.append(("near", refs["gate_clamp"], q, fp["G"], {"within": 3.0}))
+        parts += [(Stock(gc["maker"], gz.mpn, gc["value"], gc["footprint"]), 1), (gr, 1)]
+    placement.insert(0, ("group", *a.refs))
+    rows = blocks.rows_of(parts)
     entries = {"nets": {vin_net: {"volts": [vin[0], vin[1]], "source": f"the input of the guard block {f1}"}}}
     return Block(
         "guard", sums, entries, rows, {}, placement, _class(f1, "power", [vin_net, fused, out], width)
     )
+
+
+def _gate_network(refs, have, data, c, gate, vin, fet, fet_facts) -> dict:  # noqa: PLR0913
+    """The gate clamp and the gate resistor of guard: a stocked clamp of the rules that stands off the
+    input (it is off while the input is normal) and breaks down under the gate's rating at its test
+    current, and the stock's 10 kohm resistor, which holds the surge's current in the gate clamp under that
+    test current and the clamp's leakage at the input's greatest to a small rise of the gate."""
+    q, gz = refs["fet"], refs["gate_clamp"]
+    ohms = 10e3
+    taken, missed = None, []
+    for s, _f, gc in have.by_mpn(data["clamp"]["clamps"]):
+        if "breakdown" not in gc:
+            missed.append(f"{s.mpn}: the rules hold no breakdown voltage of it")
+        elif gc["standoff"] < vin[1]:
+            missed.append(f"{s.mpn} stands off {_g(gc['standoff'])} V, under the input's {_g(vin[1])} V")
+        elif gc["breakdown"][1] >= gate:
+            missed.append(f"{s.mpn} breaks down at up to {_g(gc['breakdown'][1])} V, not under {_g(gate)} V")
+        elif (c["clamp"] - gc["breakdown"][0]) / ohms > gc["test_amps"]:
+            missed.append(f"{s.mpn}: the surge drives over its {si(gc['test_amps'], 'A')} through 10 kohm")
+        else:
+            taken = (s, gc)
+            break
+    if taken is None:
+        raise Refused(
+            f"guard {q}: the clamp's {_g(c['clamp'])} V reaches the gate from the source in a surge, over "
+            f"{fet.mpn}'s {_g(gate)} V from gate to source, and no stocked clamp holds the gate: "
+            f"{'; '.join(missed) or 'the stock holds none of the rules'} [{data['clamp']['gate_where']}; "
+            f"{fet_facts.source}]"
+        )
+    gate_clamp, gc = taken
+    resistor, _ = have.resistor(refs["gate"], ohms, data["clamp"]["gate_where"])
+    current = (c["clamp"] - gc["breakdown"][0]) / ohms
+    rise = gc["leakage"] * ohms
+    sums = [
+        f"{q}: in a surge the source reaches the clamp's {_g(c['clamp'])} V and the gate stays on the "
+        f"return: over {fet.mpn}'s {_g(gate)} V from gate to source [{c['where']}; {fet_facts.source}]",
+        f"{gz}: {gate_clamp.mpn} from the gate to the source, the cathode on the source: it stands off "
+        f"{_g(gc['standoff'])} V, the input reaches {_g(vin[1])} V; it holds VGS to its breakdown, "
+        f"{_g(gc['breakdown'][1])} V at the most at {si(gc['test_amps'], 'A')}, under {_g(gate)} V: "
+        f"{refs['gate']}, {resistor.value} to the return, lets ({_g(c['clamp'])} V - "
+        f"{_g(gc['breakdown'][0])} V) / {si(ohms, 'ohm')} = {si(current, 'A')} through it at the most "
+        f"[{data['clamp']['gate_where']}; {gc['where']}]",
+        f"{refs['gate']}: {gate_clamp.mpn}'s leakage, {si(gc['leakage'], 'A')} at the most at "
+        f"{_g(gc['standoff'])} V, raises the gate {si(rise, 'V')} at the most: the least drive is "
+        f"{_g(vin[0])} V - {si(rise, 'V')} = {_g(vin[0] - rise)} V [{gc['where']}]",
+    ]
+    return {"clamp": gate_clamp, "entry": gc, "resistor": resistor, "rise": rise, "sums": sums}
 
 
 # ---------------------------------------------------------------- swd

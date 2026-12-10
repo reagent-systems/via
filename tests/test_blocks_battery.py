@@ -416,9 +416,45 @@ def test_guard_takes_the_fuse_the_transistor_and_the_clamp_and_wires_them_in_thi
     parts = refs_of(d)
     assert parts["F1"] == ("0.75A", {"1": "VIN", "2": "F1_OUT"})
     # the drain to the input, the source to the load, the gate on the return: TI SLVA139, figure 3
-    assert parts["Q1"] == ("DMG2305UX", {"1": "GND", "3": "F1_OUT", "2": "VSYS"})
+    # the gate on its own net: D2 from the gate to the source, R1 from the gate to the return
+    assert parts["Q1"] == ("DMG2305UX", {"1": "Q1_G", "3": "F1_OUT", "2": "VSYS"})
     assert parts["D1"] == ("SMF5V0A", {"1": "VSYS", "2": "GND"})
+    assert parts["D2"] == ("SMF5V0A", {"1": "VSYS", "2": "Q1_G"})
+    assert parts["R1"] == ("10k", {"1": "Q1_G", "2": "GND"})
     assert d.block.ratings["nets"]["VIN"]["volts"] == [3.0, 4.2]
+
+
+@needs_libs
+def test_guard_holds_the_gate_under_its_rating_when_the_clamp_is_over_it(tmp_path):
+    """In a surge the source rides on D1's 9.2 V and the gate stays on the return: VGS was -9.2 V on a
+    transistor of +-8 V, and the block took it. A gate clamp holds VGS to its breakdown, 7.1 V at 10 mA,
+    with 280 uA through 10 kohm; with no gate clamp in the rules the block refuses."""
+    text = sums("guard")
+    assert (
+        "Q1: in a surge the source reaches the clamp's 9.2 V and the gate stays on the return: over "
+        "DMG2305UX-7's 8 V from gate to source" in text
+    )
+    assert (
+        "D2: SMF5V0A-E3-08 from the gate to the source, the cathode on the source: it stands off 5 V, the "
+        "input reaches 4.2 V; it holds VGS to its breakdown, 7.1 V at the most at 10 mA, under 8 V: R1, 10k "
+        "to the return, lets (9.2 V - 6.4 V) / 10 kohm = 280 uA through it at the most" in text
+    )
+    assert "the least drive is 3 V - 50 mV = 2.95 V" in text
+    assert "on at VGS = -2.95 V or more; RDS(on) is 100 mohm at the most at VGS = -2.5 V" in text
+    import block_battery
+
+    data = json.loads((ROOT / "rules" / "blocks" / "battery.json").read_text(encoding="utf-8"))
+    del data["guard"]["clamp"]["clamps"]["SMF5V0A-E3-08"]["breakdown"]
+    rules = tmp_path / "battery.json"
+    rules.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(blocks.Refused) as exc:
+        blocks.guard(block_battery.board("t"), vin=(3.0, 4.2), amps=0.5, withstand=12.0,
+                     nets=("VIN", "VSYS", "GND"), stock=block_battery.STOCK, facts=block_battery.FACTS,
+                     sch_at=(50.8, 50.8), rules=rules)  # fmt: skip
+    assert str(exc.value).startswith(
+        "guard Q1: the clamp's 9.2 V reaches the gate from the source in a surge, over DMG2305UX-7's 8 V from "
+        "gate to source, and no stocked clamp holds the gate: SMF5V0A-E3-08: the rules hold no breakdown"
+    ), str(exc.value)
 
 
 @needs_libs
@@ -596,7 +632,7 @@ RATINGS = {
     "shunt": ("RATINGS HELD, 3 NOT JUDGED", 8, 3),
     "switch": ("RATINGS HELD, 1 NOT JUDGED", 12, 1),
     "ntc": ("RATINGS HELD", 5, 0),
-    "guard": ("RATINGS HELD", 3, 0),
+    "guard": ("RATINGS HELD", 6, 0),
     "swd": ("NOTHING JUDGED (0 not judged)", 0, 0),
     "sensor": ("RATINGS HELD", 14, 0),
     "display": ("RATINGS HELD, 1 NOT JUDGED", 11, 1),

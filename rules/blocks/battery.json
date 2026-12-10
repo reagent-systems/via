@@ -346,6 +346,7 @@
     },
     "clamp": {
       "where": "the TVS stands off the input's greatest voltage and clamps a surge under what the parts behind it withstand",
+      "gate_where": "the transistor's gate on the return sees the whole clamp voltage from its source in a surge: a clamp of its own from gate to source, cathode on the source, and a resistor from the gate to the return hold VGS to the gate clamp's breakdown",
       "clamps": {
         "SMF5V0A-E3-08": {
           "maker": "Vishay",
@@ -359,7 +360,10 @@
           "standoff": 5.0,
           "clamp": 9.2,
           "clamp_amps": 21.7,
-          "where": "Vishay SMF5V0A to SMF58A, document 85881, Electrical Characteristics, SMF5V0A: VRWM 5 V, VC MAX 9.2 V at IPPM 21.7 A (10/1000 us), page 2"
+          "breakdown": [6.4, 7.1],
+          "test_amps": 0.01,
+          "leakage": 5e-06,
+          "where": "Vishay SMF5V0A to SMF58A, document 85881, Electrical Characteristics, SMF5V0A: VRWM 5 V, VC MAX 9.2 V at IPPM 21.7 A (10/1000 us); VBR 6.40 V MIN and 7.1 V MAX at IT 10 mA (tp = 5 ms); IR 5 uA MAX at VRWM; at 25 C, page 2"
         }
       }
     }
