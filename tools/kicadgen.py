@@ -4565,8 +4565,8 @@ class Design:
         without copper (an NPTH pad: a peg hole, a mounting hole) the distance KiCad's DRC asks of
         copper there. KiCad counts such a hole as board edge (`edge_clearance`, and at least the 0.25 mm
         hole clearance and each layer's own, as dsn() grows it, M33 and M79); Tracewright 0.1.1 keeps
-        only the track's own clearance from it and left a track 0.19 mm from a peg hole on a board whose
-        edge clearance is 0.3 mm. The design's own board never holds these areas."""
+        only the track's own clearance from it, and KiCad's DRC then counts a track beside a peg hole
+        as `copper_edge_clearance`. The design's own board never holds these areas."""
         keep = max(0.25, self.edge_clearance, *self.hole_clearances().values())
         sides = 24
         out = []

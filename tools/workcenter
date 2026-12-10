@@ -4638,7 +4638,9 @@ def cmd_design(args) -> int:
                 # Via's own vias are not the router's: those reserved beside an island, those stitched.
                 own_vias = fixed_vias + [(s["net"], tuple(s["at"]), 0.0, 0.0) for s in design.stitches]
                 summary["route"]["rule_breaks"] = kicadgen.router_breaks(drc, fixed_segments, own_vias)
-                if summary["route"]["errors"]:
+                # Red for the router's own copper only: an error of the placement or of a hand track is
+                # the DRC gate's, as it is after a FreeRouting route.
+                if summary["route"]["rule_breaks"]:
                     verdict = EXIT_FAIL
             return verdict
 
@@ -4733,8 +4735,9 @@ def cmd_design(args) -> int:
         red.append(f"{summary['route']['unrouted']} unrouted")
     elif summary.get("route", {}).get("unconnected"):
         red.append(f"{summary['route']['unconnected']} unconnected")
-    if summary.get("route", {}).get("rule_breaks") is not None and summary["route"].get("errors"):
-        red.append(f"{sum(summary['route']['errors'].values())} DRC error(s)")
+    if summary.get("route", {}).get("rule_breaks"):
+        broken = sum(b["count"] for b in summary["route"]["rule_breaks"])
+        red.append(f"{broken} DRC error(s) of the router's copper")
     if summary.get("route", {}).get("failed"):
         red.append("the route failed")
     if code == EXIT_FAIL:
@@ -4759,7 +4762,7 @@ def cmd_design(args) -> int:
         elif r:
             unrouted = "DRC decides" if r["unrouted"] is None else f"{r['unrouted']} unrouted"
             rounds = f"{summary.get('rounds', 1)} round(s)"
-            native = r["router"] in routers().BOARD_ROUTERS
+            native = r.get("router") in routers().BOARD_ROUTERS
             if r.get("auto"):
                 print(f"  router: auto took {r['auto']}")
             if native:

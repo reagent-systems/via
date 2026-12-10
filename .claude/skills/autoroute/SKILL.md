@@ -1,6 +1,6 @@
 ---
 name: Autoroute
-description: Routes a board with FreeRouting headless (1.9.0 by default, 2.5.0 with --router freerouting2); generated designs round-trip through Specctra DSN and SES automatically, a hand-drawn board's .kicad_pcb is read, routed and written in place with autoroute --apply; lists the rules Via keeps around every router.
+description: Routes a board headless with FreeRouting (1.9.0 by default, 2.6.0 with --router freerouting2) or with Tracewright on the board file itself (--router tracewright, or --router auto, which picks by the board and says why); generated designs round-trip automatically, a hand-drawn board's .kicad_pcb is read, routed and written in place with autoroute --apply; lists the rules Via keeps around every router.
 ---
 
 # Autoroute
@@ -25,7 +25,9 @@ session (`.ses`). There are 2 ways in:
 
 1. The project directory with a `.kicad_pcb` that has footprints placed
    and nets assigned, or the `design.py` that generates it.
-2. `workcenter doctor` shows `freerouting ok` and `java ok`.
+2. `workcenter doctor` shows `freerouting ok` and `java ok`. A `tracewright`
+   row that says `ok` adds the board router for dense boards ("Steps, a
+   board router"); its absence degrades nothing.
 
 ## Steps, generated design
 
@@ -174,7 +176,8 @@ d.net_class("RF", ["ANT"], route="hand")  # drawn with d.track, the router leave
    routes none of those nets; their `d.track` and `d.via` copper stays as
    drawn, and other nets route round it. A hand net with no copper is an
    `open:` line naming its class. `--router freerouting2` refuses a hand
-   class (its option is not proven here).
+   class (its option is not proven here). `--router tracewright` is told
+   `--skip-net` for each net of a hand class.
 3. A `class <C> names <net>, which no part has` line is a misspelt net:
    the router would route it by the board's own rule.
 4. A route is repeatable. FreeRouting 1.9.0 reads `freerouting.json` from
@@ -254,17 +257,20 @@ errors. Bench it with `--order` before a board takes it.
 ## Steps, a second router
 
 The routers live in `tools/routers.py`, each with a name, how its
-presence and version are found, how it is run on Via's DSN,
-and how its log's count is read. `freerouting` (FreeRouting 1.9.0) is
-the default. `freerouting2` (FreeRouting 2.5.0) is the second; it is not
-the default, because no benchmark of it exists yet (the scope guard of
-ROADMAP item 5).
+presence and version are found, how it is run, and how its count is
+read. `freerouting` (FreeRouting 1.9.0) is the default. `freerouting2`
+is FreeRouting 2.6.0, run with the command line the bake-off of
+2026-12-10 ran it with. It is not the default: it wrote no session in
+600 s on the 2 largest boards, and it has not been run through
+`design --route` here, where there is no Java 25.
 
 1. `workcenter doctor`. The `freerouting2` row says `ok` when the jar
    and its Java 25 are there. `absent` with no folder: run
    `sudo ./install.sh --freerouting2` (or `INSTALL_FREEROUTING2=1` with
-   the full install). It fetches the Temurin 25 JRE and the 2.5.0 jar,
-   each checked by its SHA256.
+   the full install). It fetches the Temurin 25 JRE and a jar, each
+   checked by its SHA256. `install.sh` still pins the 2.5.0 jar; a jar
+   whose file name holds `2.5.` is run with `-da` as before. For 2.6.0,
+   point `FREEROUTING2_JAR` at `freerouting-2.6.0-executable.jar`.
 2. `workcenter design design.py --route --router freerouting2 --out <scratch>`.
    Read the lines as for the default router. `route skipped: engine
    missing: freerouting2: ...` names what is missing (the jar, the Java,
@@ -273,8 +279,131 @@ ROADMAP item 5).
 3. `workcenter bench <copy>/design.py --out <scratch>/bench --router freerouting --router freerouting2`.
    The first router named is the default the others are held against.
    A board takes `freerouting2` only on the bench's rule.
-4. KiCadRoutingTools is not behind the interface: it reads and writes a
-   `.kicad_pcb`, not a DSN, so the DSN rules below would not reach it.
+
+## Steps, a board router
+
+`--router tracewright` runs Tracewright 0.1.1 (MIT,
+github.com/Huckcity/tracewright, commit 46d59d8) on a copy of the board
+file. It finished boards FreeRouting 1.9.0 leaves open ("Steps, which
+router"). Via does not install it and never fetches it.
+
+1. `workcenter doctor`: the `tracewright` row says `ok` with its version
+   when the program is at `$WORKCENTER_ROOT/tracewright/bin/tracewright`
+   or where `TRACEWRIGHT` points. Absent, the row is advisory.
+2. State the rules as net classes and draw only the few critical nets
+   (`d.net_class(..., route="hand")` with `d.track`; "Steps, a repeatable
+   route and net classes"). The router keeps every `d.track` and `d.via`
+   as drawn and routes the rest.
+3. `workcenter design design.py --route --router tracewright`. The lines
+   are those of the default router, and:
+   - `router: Tracewright 0.1.1 on a copy of the board with N keep-off
+     area(s) round holes without copper (<path>)`: the copy it was handed,
+     in `build/route/tracewright/`, with the routed board, `stats.json`
+     and, beside the folder, `tracewright.log`.
+   - `routed: ... N unrouted`: the router's own count, from its statistics.
+   - `repeat: input <hash>, session <hash> (the same input gives the same
+     copper)`: 2 runs with 1 input give 1 board, byte for byte (measured,
+     "Steps, which router"). `(the router stopped at its time budget:
+     ...)`: it ran to the budget Via gave it inside `--timeout` and wrote
+     its best board; raise `--timeout`.
+   - `route: N DRC error(s) (<kind> <n>, ...)`: Via's own DRC of the board
+     it wrote.
+   - `router rule: Tracewright's copper breaks <kind> <n> time(s)
+     (<rule>): a rule of the project's rule file, which Tracewright does
+     not read. It is the router's limit, not the placement's: draw <nets>
+     by hand ..., or route with --router freerouting`. The run is red
+     (exit 1). Do that; do not move parts for it.
+4. `--order` and `--seed` are refused with it (exit 2): both are a DSN
+   router's.
+5. `workcenter gates .` must be GREEN before the board is called routed.
+
+## Steps, which router
+
+`workcenter design design.py --route --router auto` picks by the board
+and prints `router: auto took <router>: <why>`:
+
+- `Design.route_load()` counts the connections the router must make from
+  nothing: pads less 1 of each net with 2 or more pads, without the nets
+  that have a pour, a hand class, or a track or via already drawn.
+- 60 or more (`routers.AUTO_CONNECTIONS`), and Tracewright installed:
+  Tracewright alone. `... Tracewright: a dense board (77 connections to
+  make; dense from 60)`.
+- Fewer: FreeRouting 1.9.0 first. When it leaves a connection open (or
+  fails, or runs past `--timeout`), Tracewright routes the design again
+  from its hand copper, and the board with fewer open connections stays,
+  then the one with fewer DRC errors. `... it left 19 connection(s)
+  open; then Tracewright`, or `...; Tracewright left N open with M DRC
+  error(s), no better: the first route stands`.
+- Tracewright not installed, or `--order` or `--seed` given: FreeRouting
+  alone, and the line says so.
+
+What `workcenter design --route` measured on Via's own boards on
+2026-12-10 on 1 machine (4 CPUs; Tracewright with 4 threads; `--timeout
+600`). `bare` is the board with every `d.track` and `d.via` taken out.
+`To make` is `Design.route_load()`. A cell is unconnected / DRC errors /
+vias / track / seconds of the whole command (for `auto`: the router whose
+board stayed, unconnected / DRC errors / seconds). Each cell was run 2
+times and wrote the same board both times, byte for byte, unless it
+says `1 run`:
+
+| Board | To make | `freerouting` | `tracewright` | `auto` |
+|---|---|---|---|---|
+| ring-mouse v0.5 motion | 20 | 0 / 0 / 3 / 128 mm / 12.5 s | 0 / 0 / 9 / 90 mm / 4.7 s | FreeRouting: 0 / 0 / 12.8 s |
+| ring-mouse v0.5 radio | 12 | 0 / 0 / 18 / 134 mm / 14.6 s | 0 / 0 / 18 / 90 mm / 6.9 s | FreeRouting: 0 / 0 / 15.5 s |
+| ring-mouse v0.5 radio, bare | 29 | 19 / 0 / 6 / 124 mm / 17.4 s | 1 / 0 / 16 / 108 mm / 10.1 s | FreeRouting, then Tracewright: 1 / 0 / 26.3 s |
+| `placed_boards.node()` | 28 | 0 / 0 / 1 / 229 mm / 9.9 s | 0 / 0 / 10 / 149 mm / 3.0 s | FreeRouting: 0 / 0 / 10.1 s |
+| `placed_boards.mcu()` | 27 | 1 / 0 / 3 / 196 mm / 8.2 s | 0 / 0 / 10 / 133 mm / 3.3 s | FreeRouting, then Tracewright: 0 / 0 / 9.4 s |
+| `placed_boards.radio()` | 33 | 0 / 0 / 14 / 113 mm / 18.5 s | 0 / 0 / 14 / 98 mm / 9.0 s | FreeRouting: 0 / 0 / 18.8 s |
+| fan-bulb v0.1 driver | 27 | 0 / 0 / 65 / 826 mm / 113.5 s | 0 / 2 / 72 / 746 mm / 8.8 s | FreeRouting: 0 / 0 / 107.5 s |
+| fan-bulb v0.1 driver, bare | 77 | 37 / 0 / 21 / 610 mm / 154.5 s | 0 / 7 / 60 / 770 mm / 9.4 s | Tracewright: 0 / 7 / 9.2 s |
+| fan-bulb v0.1 brain, bare | 72 | 3 / 0 / 63 / 966 mm / 182.3 s (1 run) | 0 / 0 / 84 / 883 mm / 47.2 s | Tracewright: 0 / 0 / 44.6 s (1 run) |
+| universal-controller v0.3, bare | 333 | no session in 600 s (the bake-off's run) | 0 / 0 / 390 / 5690 mm / 144.8 s (1 run, `--rounds 1`) | not run (333 is above 60: Tracewright alone) |
+
+- The 2 and 7 DRC errors on fan-bulb's driver are its rule file's `HV to
+  logic 0.8 mm`, each named in a `router rule:` line.
+- On the bare radio Tracewright counts 3 connections open and KiCad's DRC
+  1. Both numbers are printed (`3 unrouted` on the `routed:` line, `route:
+  1 unconnected`); why the router's is higher was not looked into.
+- The brain board bare is `tests/boards/route_dense.py`, the fixture of
+  `tests/test_boardrouter.py`.
+- FreeRouting's boards are the ones it wrote before the DSN's padstack
+  names changed: 8 routes (ring-mouse's motion, radio and bare radio, the
+  3 placed boards, fan-bulb's driver, and the 3 rows of
+  `tests/test_routers.py`) gave the same session and the same board, byte
+  for byte, with the names of either kind.
+
+`auto` is not the default. The default stays `freerouting`: `auto` wrote
+FreeRouting's own board on the 5 boards FreeRouting finished and a
+board with fewer open connections on the 4 it did not, but on fan-bulb's
+driver bare that board holds 7 DRC errors where FreeRouting's holds 0
+(and 37 open connections), and no other routed fixture of the test suite
+was compared.
+
+What Tracewright 0.1.1 does not hold, and what Via does about each:
+
+- A hole without copper (an NPTH pad). KiCad's DRC counts it as board
+  edge; Tracewright kept only a track's own clearance from it. Via adds a
+  rule area round each such hole to the router's copy of the board
+  (`Design.router_keepoffs()`), `edge_clearance` (at least 0.25 mm and
+  each layer's hole clearance) from the hole. The design's own board
+  never holds it.
+- A fab's layer rule (Sierra's 13 mil inner drill to copper, M79). It
+  reads the project file's `min_hole_clearance` and no `.kicad_dru`. Via
+  raises that number in the router's copy of the project to the largest
+  any layer asks.
+- A rule with a condition in the rule file (a class-to-class clearance:
+  fan-bulb's `HV to logic 0.8 mm`). Via cannot hand it over. The DRC
+  finds each break and the `router rule:` line names it.
+- A plane layer. On a board as kicadgen writes it, pours unfilled,
+  Tracewright drew ground stubs on a plane layer it was told to leave
+  alone and then discarded the ground net ("discarded by final DRC": 8
+  of 28 connections open on ring-mouse v0.5's motion board). Via fills
+  the pours of the router's copy with KiCad first; it then joined 28.
+- Memory: the largest process of a run took 3.1 GB on universal-controller
+  v0.3 bare (176 parts, 333 connections to make, 145 s) and under 0.5 GB
+  on every other board above; FreeRouting 1.9.0 took 0.4 to 0.8 GB.
+- It is version 0.1.1 of a young program. Its DSN mode is not used: there
+  it reads no keepout and no class-to-class clearance.
 
 ## Steps, several routers on 1 DSN
 
@@ -341,8 +470,11 @@ errors of Sierra's 13 mil `inner drill to copper`). fastroute's 580 s is
 its own `--max-time` budget: it wrote its best board then.
 fastroute narrows tracks below the class width to reach pads
 (snapdragon: 57 `track_width` errors). Tracewright's native
-output is a `.kicad_pcb`, not a session, so `design --route` cannot take it
-yet. Peak memory: FreeRouting 0.5 to 1.2 GB, Tracewright DSN 7.1 GB on
+output is a `.kicad_pcb`, not a session: `design --route --router
+tracewright` hands it a copy of the board ("Steps, a board router").
+Since that bake-off the DSN's padstack names hold whole micrometres
+(`Pad_rect_625x350_um_SMD`), so the `*` copy is no longer needed.
+Peak memory: FreeRouting 0.5 to 1.2 GB, Tracewright DSN 7.1 GB on
 universal-controller.
 
 ## The rules around a route
@@ -393,7 +525,7 @@ The run:
     macOS the router's process group gets SIGKILL; on Windows
     `taskkill /T /F` ends its tree (held there only by a stand-in so far).
 12. FreeRouting 1.9.0 runs under `xvfb-run` where there is no display.
-    FreeRouting 2.5.0 runs with `--gui.enabled=false` and needs none.
+    FreeRouting 2 runs with `--gui.enabled=false` and needs none.
 13. The router's output is kept in `build/route/freerouting.log` (a stage's
     in `<name>.<n>-<stage>.log`), and the `routed:` line names it.
 14. A router that fails (exit code not 0) is 1 line, `route failed: ...`,
@@ -401,9 +533,10 @@ The run:
 
 What is read back:
 15. The router's own count is the verdict: above 0, exit 1 and a red
-    last line. FreeRouting 2.5.0 writes it in its score, `(N unrouted and
-    M violations)`, after `final score:` (headless) or `with the score
-    of` (with a window), 1 line per stage; the last line counts. Its `M`
+    last line. FreeRouting 2.5.0 and 2.6.0 write it in their score, `(N
+    unrouted and M violations)`, after `final score:` (a stage's end) or
+    `with the score of` (the window's worker in 2.5.0, an optimizer pass
+    in 2.6.0); the last such line counts. Its `M`
     is printed as `router violations: M ...; not judged here`: the DRC
     judges clearances. FreeRouting 1.9.0 writes no count: rules 16 and 17.
 16. No count and no copper on any net that needs it: every connection is
@@ -420,11 +553,56 @@ What is read back:
     early when no island is left or no via can be reserved.
 
 The second router:
-19. `--router freerouting2` adds `-da`, `--gui.enabled=false` and its
-    settings folder in `build/route/freerouting2`; every other rule is the
-    same code.
+19. `--router freerouting2` runs FreeRouting 2.6.0's command line: `-de`,
+    `-do`, `-mp`, `-mt 1`, `--gui.enabled=false`,
+    `--usage_and_diagnostic_data.disable_analytics=true`, a temporary
+    folder of the route's own and its settings folder in
+    `build/route/freerouting2`; no `-dct`. 2.6.0 logs `-mp` and `-mt` as
+    deprecated in favour of `--router.autorouter.max_passes` and
+    `--router.max_threads` and still reads them. A 2.5.0 jar gets `-da`.
+    Every other rule is the same code.
 20. On a Java older than 25 it is an absent engine: its classes are of
     version 69, which Java 21 (65) cannot read.
+
+## The rules around a board router
+
+The same rules, for a router that reads the board file;
+`tests/test_boardrouter.py` holds each with a stand-in
+(`tests/routers/boardstandin.py`).
+
+1. The router gets a copy of the board and of the project file in
+   `build/route/<router>/`, written by the same command, and writes
+   `<name>.routed.kicad_pcb` there. It never touches the project's board.
+   The copper it added is read into the design, which writes its own
+   board: pours filled, islands stitched, a via reserved and the route
+   run again, as for a session.
+2. Passes (`--passes`, its `--iters`), threads (`--threads`; 4 when none
+   is named, since its own default is the machine's CPU count), a time
+   budget inside `--timeout`, and the routing layers (`--layers`: a plane
+   layer takes no track) are Via's. No `--rip-up`.
+3. Copper the design holds stays as drawn: each net of a hand class is
+   named with `--skip-net`, and a routed board that does not start with
+   the copper it was handed fails the route.
+4. The copy holds what the router would otherwise not keep: a keep-off
+   round each hole without copper, and the largest hole clearance of any
+   layer in its project file.
+5. An absent router skips the route as an absent engine (exit 2) and
+   names `TRACEWRIGHT`; Via fetches nothing.
+6. A router that fails, or writes no board, is 1 line, `route failed:
+   ...`, exit 1; a routed board an earlier run left is removed first.
+7. The time limit stops the router and every process it started; nothing
+   is read.
+8. `--order` and `--seed` are refused before the router runs (exit 2).
+9. The router's own count of open connections is the verdict, and the
+   DRC of the written board says what stayed open.
+10. The `repeat:` line hashes what the router was handed and the copper
+    it gave back; a run that ended at its budget says so.
+11. Via's own DRC judges the board: its errors are counted by kind, and
+    each rule the router's own copper broke is a `router rule:` line and
+    makes the run red. An error of copper the design drew is counted and
+    is not the router's: the DRC gate judges it, as after any route.
+12. `--router auto` picks by `Design.route_load()` and says which router
+    ran and why; where both ran, the better board stays.
 
 ## Known behaviour
 
@@ -434,7 +612,7 @@ The second router:
   the resolution token. A session with no placement block (Tracewright
   0.1.1 writes none, with FreeRouting's 10-times numbers) is read at the
   declared scale or 10 times it, whichever puts every point on the board.
-- The engine is FreeRouting 1.9.0. Release 2.1.0 checks GitHub for
+- The default engine is FreeRouting 1.9.0. Release 2.1.0 checks GitHub for
   updates and, when that fails, sleeps forever after routing without
   saving the session; `install.sh` pins 1.9.0 for that reason. Pass
   `--passes` to trade time for completion. Releases 2.2.2, 2.4.1 and
@@ -443,7 +621,8 @@ The second router:
   Java 21.0.13 reads up to version 65 (`java -XshowSettings:properties
   -version` prints `java.class.version = 65.0`). None of them has been
   benchmarked.
-- `-da` stops FreeRouting 2.5.0's usage data, not its version check. No
+- `-da` (2.5.0) and `--usage_and_diagnostic_data.disable_analytics=true`
+  (2.6.0) stop FreeRouting 2's usage data, not its version check. No
   flag or setting stops that: each run asks api.github.com for the latest
   release, under its own User-Agent `Freerouting-Version-Checker`, not
   Via's `ee-workcenter/1.0` (read with `javap` in

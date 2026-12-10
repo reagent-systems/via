@@ -39,6 +39,28 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-10 — `design --route` takes a router that reads the board file
+
+The bake-off showed Tracewright finishing dense boards only when it read
+the board file itself. `workcenter design --route --router tracewright`
+now hands it a copy of the board and reads its copper back into the
+design. Via's own DRC then judges the board. The first runs found 3
+things the router does not keep. It grazed holes without copper, so its
+copy gets a keep-off round each. It reads no fab rule file, so its copy
+of the project asks the largest hole clearance of any layer. On a board
+with unfilled pours it drew ground stubs on a plane layer and then threw
+the ground net away, so KiCad fills the copy first. A rule with a
+condition cannot be handed over: fan-bulb's driver came back with 7
+clearance errors, and the output names the rule and the nets.
+`--router auto` runs FreeRouting first on a board with fewer than 60
+connections to make and Tracewright after it left any open.
+universal-controller v0.3 without its hand tracks routed with 0 open connections
+and 0 DRC errors in 145 s. FreeRouting 1.9.0 stays the default. No
+installer installs Tracewright yet.
+
+Evidence: `tests/test_boardrouter.py` (32 tests) and the table in the
+autoroute skill, "Steps, which router", on wip/speed-tracewright.
+
 ## 2026-12-10 — 4 routers on 1 DSN: a newer router finishes boards FreeRouting 1.9.0 leaves open
 
 Most of the time on a board went into tracks an agent typed by hand where

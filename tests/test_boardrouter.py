@@ -28,6 +28,7 @@ from conftest import engine, router_absent, stand_in
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
+sys.dont_write_bytecode = True  # no __pycache__ beside tests/boards/route_dense.py: a test lists that folder
 import kicadgen  # noqa: E402
 import routers  # noqa: E402
 from test_routers import (  # noqa: E402
@@ -383,7 +384,33 @@ def test_a_rule_the_routers_copper_breaks_is_named_with_its_count(tmp_path):
         r"  router rule: Tracewright's copper breaks clearance \d+ time\(s\) \(.*0\.2000 mm\)", line
     )
     assert "It is the router's limit, not the placement's: draw B by hand" in line
-    assert re.search(r"design rows red: \d+ DRC error\(s\)\.", text)
+    assert re.search(r"design rows red: \d+ DRC error\(s\) of the router's copper\.", text)
+
+
+@routes
+def test_an_error_of_the_designs_own_copper_is_counted_and_is_not_the_routers(tmp_path):
+    """Rule 11. The same track under R1's pad, drawn by the design with d.track, and the router joins A
+    and C cleanly: the DRC's errors are counted on the `route:` line, no `router rule:` line names them,
+    and the route is not red for them (exit 0): the DRC gate judges the design's own copper."""
+    design = tmp_path / "rows" / "design.py"
+    design.parent.mkdir(parents=True)
+    design.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(ROOT / 'tests')!r})\n"
+        "from test_routers import board\n"
+        "def build():\n"
+        "    d = board()\n"
+        "    box = d.pad_box('R1', '2')\n"
+        "    near = (round((box.x1 + box.x2) / 2, 4), round(box.y2 + 0.1 + d.track_width / 2, 4))\n"
+        "    d.track('B', [d.pad_at('R3', '2'), near, d.pad_at('R4', '1')])\n"
+        "    return d\n",
+        encoding="utf-8",
+    )
+    env = tracewright(tmp_path, tracks=wires(["A", "C"]), total=2, routed=2)
+    code, text = route(tmp_path, env, "--router", "tracewright", design=design)
+    assert code == 0, text
+    assert re.search(r"^  route: [1-9]\d* DRC error\(s\) \(clearance \d+", text, re.MULTILINE), text
+    assert "router rule:" not in text and "red" not in text
 
 
 def test_only_the_routers_own_copper_counts_as_a_rule_it_broke():
@@ -607,6 +634,7 @@ def cli(design: Path, out: Path, router: str, *extra: object) -> tuple[int, dict
         [sys.executable, str(CLI), "--json", "design", str(design), "--route", "--router", router,
          "--out", str(out), *map(str, extra)],
         capture_output=True, text=True, check=False, timeout=900,
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     )  # fmt: skip
     return proc.returncode, json.loads(proc.stdout)
 

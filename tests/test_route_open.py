@@ -191,7 +191,9 @@ def test_without_kicad_cli_the_count_is_not_judged_and_the_route_stands(tmp_path
     cli.__file__ = str(CLI)
     sys.modules[cli.__name__] = cli
     loader.exec_module(cli)
+    # route()'s summary since the `repeat:` line: its hashes are printed for every route.
     routed = {"dsn": "d", "ses": "s", "log": "l", "segments": 1, "vias": 0, "unrouted": None}
+    routed.update(router="freerouting", input="0" * 12, session="1" * 12)
     monkeypatch.setattr(kicadgen, "route", lambda *_a, **_k: dict(routed))
 
     def absent(*_a, **_k):

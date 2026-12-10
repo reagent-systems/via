@@ -597,10 +597,13 @@ BOARD_ROUTERS = {
     ),
 }
 # `design --route --router auto` picks by `Design.route_load()`, the connections the router must make
-# from nothing. FreeRouting 1.9.0 joined every connection of Via's boards with 20 to 28 of them and
-# left 37 of 77 open on fan-bulb v0.1's driver without its hand tracks, in 160 s; Tracewright joined all
-# 77 in 5 s (the autoroute skill, "Which router"). No board of Via's lies between; the line is drawn
-# at 60, and below it FreeRouting runs first and the board router only after it left connections open.
+# from nothing. Routes of 2026-12-10 on Via's boards: FreeRouting 1.9.0 joined every connection of 5
+# boards that ask 12 to 33; it left 1 of 27 open (placed_boards.mcu), 19 of 29 (ring-mouse v0.5 radio
+# without its hand copper), 3 of 72 in 182 s (fan-bulb v0.1 brain, the same) and 37 of 77 in 155 s (its
+# driver, the same). Tracewright joined all 72 in 47 s and all 77 in 9 s. Below the line FreeRouting
+# runs first, as the default does, and the board router only after it left connections open; from the
+# line on the board router runs alone, since a FreeRouting run there costs minutes and ends open. The
+# line is drawn at 60, between the 33 FreeRouting finished and the 72 it did not.
 AUTO = "auto"
 AUTO_CONNECTIONS = 60
 

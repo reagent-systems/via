@@ -3,6 +3,7 @@ file,seconds,engine,alone
 tests/test_chips.py,417.0,yes,
 tests/test_fields_solver.py,382.0,yes,
 tests/test_docs.py,368.3,yes,
+tests/test_boardrouter.py,286.5,yes,
 tests/test_chipback.py,251.5,yes,
 tests/test_chipguide.py,165.5,yes,
 tests/test_highspeed.py,163.0,no,

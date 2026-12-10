@@ -131,10 +131,10 @@ project and routes it with FreeRouting. No GUI at any step.
      only for what the `open:` lines of the route say no placement fixes.
      The nets a design draws by hand are the few whose shape is the
      circuit: a switching loop, a current-sense pair, an antenna feed, a
-     heater's return. Every other net is the router's. A board whose every
-     track is typed takes hours; the same board with those few nets drawn
-     and `--router auto` routes in under a minute (the autoroute skill,
-     "Which router").
+     heater's return. Every other net is the router's: fan-bulb v0.1's
+     brain board with every hand track taken out, 72 connections, routed
+     with `--router auto` in 45 s with 0 open and 0 DRC errors (the
+     autoroute skill, "Steps, which router").
    - `d.net_classes` for heavy nets. The widest track that enters a pad is
      the pad pitch minus the pad width minus 2 x clearance: 0.6 mm for
      SOT-23 and 0603, 0.5 mm for 0402, 0.4 mm for TSSOP. Put the ADC sense
@@ -351,7 +351,7 @@ project and routes it with FreeRouting. No GUI at any step.
    (a rule of the fab's rule file, which it does not read): that is the
    router's limit, so draw the named nets by hand or route them with
    `--router freerouting`; do not move parts for it (the autoroute skill,
-   "Steps, a board router"). The `open:` lines name each net left open and
+   "Steps, a board router" and "Steps, which router"). The `open:` lines name each net left open and
    its likely cause (a class too wide for a pad, a pad walled in, no lane
    between the ends, a hand class with no copper); fix the placement or the
    class first. The `repeat:` line's hashes say whether 2 runs had 1 input:
