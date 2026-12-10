@@ -532,7 +532,7 @@ class Router:
     def repeatable(self):
         return self._repeatable
 
-    def run(self, dsn, ses, log, passes, threads, timeout, cwd, ignore=()):
+    def run(self, dsn, ses, log, passes, threads, timeout, cwd, ignore=(), sized=""):
         self.runs += 1
         ses.write_text(f"session of {dsn.read_text(encoding='utf-8')}", encoding="utf-8")
         log.write_text("routed\n", encoding="utf-8")
@@ -556,6 +556,9 @@ class Drawn:
 
     def hand_classes(self):
         return ()
+
+    def route_problems(self):
+        return []
 
     def dsn(self, seed=None):
         return self.text
