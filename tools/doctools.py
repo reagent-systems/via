@@ -851,6 +851,7 @@ def scene_env(cli, frames: int | None) -> dict:
 # whose record still holds is not drawn again: every file it is drawn from, its entry in the manifest,
 # Via's tools and the engines are what they were, and the files it drew are the bytes the run wrote.
 PICTURES_RECORD = "record.json"
+SCENES_LANE = "scenes"
 # The engines a picture is drawn with: each one's file is part of what a picture is drawn from.
 PICTURE_ENGINES = ("rsvg-convert", "ffmpeg", "xvfb-run")
 _sha: dict[tuple, str] = {}
@@ -999,15 +1000,20 @@ def draw_pictures(pictures: list[Picture], record: dict, tools: dict, jobs: int,
             if not p.failure and same and "absent" not in drew.values():
                 new[p.name] = {"from": before, "files": drew}
 
-    lanes: dict[int, list[Picture]] = {}
+    lanes: dict[str, list[Picture]] = {}
     for p in pictures:
         lanes.setdefault(p.lane, []).append(p)
+    # A scene reads the version's boards with engines of its own, and whether 2 engines may have 1
+    # KiCad project open at once is not shown by a run (kicad-cli keeps a lock and local state beside
+    # the project): the scenes are drawn after every board's lane has ended. 2 boards are 2 projects.
+    after = lanes.pop(SCENES_LANE, [])
     if jobs == 1 or len(lanes) < 2:
         for p in pictures:  # the manifest's order, as before
             lane([p])
     else:
         with ThreadPoolExecutor(max_workers=jobs) as pool:
             list(pool.map(lane, lanes.values()))
+        lane(after)
     return new
 
 
@@ -1142,7 +1148,7 @@ def cmd_pictures(args, cli) -> int:
 
         return Picture(
             f"scene {s['script']}",
-            "scenes",  # 2 scenes of a version may write 1 folder: they are drawn in turn
+            SCENES_LANE,  # 2 scenes of a version may write 1 folder: they are drawn in turn
             lambda: scene_sources(cli, vdir, s),
             draw,
             lambda: [vdir / src for src in s.get("copy", {})],
@@ -1150,7 +1156,8 @@ def cmd_pictures(args, cli) -> int:
         )
 
     # The pictures in the manifest's order. A board's pictures are 1 lane, drawn in turn as before;
-    # the scenes are 1 lane; 2 lanes are drawn at once, under the 1 engine lock this run holds.
+    # 2 boards' lanes are drawn at once, under the 1 engine lock this run holds; the scenes are
+    # drawn in turn after them.
     pictures: list[Picture] = []
     for b in manifest.get("boards", []):
         project = cli.find_project(str(vdir / b.get("path", ".")))
@@ -1789,7 +1796,7 @@ def register(sub, cli) -> None:
         "--jobs",
         type=cli.job_count,
         default=0,
-        help="boards drawn at once, the scenes as 1 more (default 0: 1 for each processor; 1 draws "
+        help="boards drawn at once, the scenes after them (default 0: 1 for each processor; 1 draws "
         "every picture in turn, in the manifest's order)",
     )
     p.add_argument(

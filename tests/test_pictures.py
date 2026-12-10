@@ -218,6 +218,10 @@ def test_boards_drawn_side_by_side_give_the_bytes_of_boards_drawn_in_turn(tmp_pa
     order = [ln[4] if ln[4] == "scene" else ln[5] for ln in in_turn if ln[0] == "start"]
     assert order == sorted(order) and set(order) == {"base", "display", "scene"}
     assert most_at_once(at_once) >= 2
+    # No 2 engines have 1 project open at once: the scene, which reads both boards, starts after the
+    # last engine of a board has ended.
+    scene_start = next(float(ln[2]) for ln in at_once if ln[4] == "scene")
+    assert scene_start >= max(end for _, end in spans(at_once))
     # The same engine calls either way: a call is its engine, its words and the board it names.
     assert len(at_once) == len(in_turn)
 

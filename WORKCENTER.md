@@ -979,9 +979,10 @@ stale (`tools/doctools.py`):
   GIFs, the scene scripts, then the copies into `docs/` and `docs/layers/`.
   `--frames 4` is the framing check: one sheet of frames per GIF under
   `build/pictures/check/`, `docs/` untouched.
-  The boards are drawn side by side, 1 for each processor, and the scenes
-  as 1 more; a board's own pictures are drawn in turn, and the run holds
-  the engine lock once for all of them. `--jobs 1` draws every picture in
+  The boards are drawn side by side, 1 for each processor; a board's own
+  pictures are drawn in turn, the scenes in turn after every board, so no
+  2 engines have 1 KiCad project open at once. The run holds the engine
+  lock once for all of them. `--jobs 1` draws every picture in
   turn, in the manifest's order. The files are the same bytes either way.
   A picture is kept, not drawn again, when nothing it is drawn from
   changed since the run that drew it: the board's KiCad files, the 3D
