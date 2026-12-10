@@ -434,6 +434,8 @@ images are drawn.
 | `tools/blocks_i2c.py` | `blocks.i2c`: the 2 pull-ups of an I2C bus by TI SLVA689A, each device on the bus held to its facts. |
 | `tools/blocks_charger.py` | `blocks.charger`: a BQ21040 charger for 1 lithium cell with a BQ29700 protector, by their datasheets. |
 | `tools/blocks_mcu.py` | `blocks.mcu`: an MSP430FR5720 with its crystal and decoupling, by TI SLAA322D. |
+| `tools/blocks_battery.py` | The blocks of a small battery product: `blocks.protect`, `blocks.shunt`, `blocks.switch`, `blocks.ntc`, `blocks.guard`, `blocks.swd`, `blocks.sensor` and `blocks.display`, each with its placement rules and net classes; their numbers in `rules/blocks/battery.json`. |
+| `tools/blockcalc.py` | The sums a block makes, as plain functions: a divider, a shunt, an LDO's dropout and junction, a capacitor, a buck's output capacitor, a fuse, an NTC's table, an RC corner, a pull-up; each returns the standard value, its error and the formula's source. |
 | `tools/blocks_ldo.py` | `blocks.ldo`: a fixed-output linear regulator and its 2 capacitors, by TI SLVA079 and the TLV755P datasheet. |
 | `tools/fabfiles.py`, `tools/panel.py` | EXPORT's files read back against the board: the placement file, the assembly pages, IPC-2581 and the panel. `panel.py` runs KiKit's panelization under `KIKIT_PYTHON`. |
 | `tools/measureplan.py` | `workcenter measure`: the plan of measurements from the decks' bounds and the board's nets. Standard library only. |

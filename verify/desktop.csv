@@ -1,5 +1,7 @@
 file,runs,reason
+tests/test_blockcalc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks.py,posix,not on the desktop list; not run on Windows yet
+tests/test_blocks_battery.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks_charger.py,posix,it makes symbolic links
 tests/test_blocks_i2c.py,posix,it makes symbolic links
 tests/test_blocks_ldo.py,posix,it makes symbolic links

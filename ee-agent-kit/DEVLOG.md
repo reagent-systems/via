@@ -39,6 +39,42 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-10 — 8 blocks for a small battery product, and the sums as functions
+
+A real battery board's design file, 986 lines, used none of Via's blocks:
+the agent typed each part, value and net. Via had no block for what such a
+board is made of. It has 8 now, in `tools/blocks_battery.py`: a cell's
+protector, a current sense on a Kelvin-connected resistor, a switch for a
+load or a motor, an NTC's divider with its table of ADC codes, an input's
+fuse with a transistor against a reversed input and a clamp, the debug
+header with test pads, an I2C temperature sensor with the bus's pull-ups,
+and a display's connector behind its own switch. Each takes its numbers
+from a datasheet that was fetched and read on 2026-12-10, with the page of
+each; each refuses on 1 line what the datasheet does not allow; each hands
+the placer its own rules, so a bypass capacitor lands within 1 mm of its
+pin without a typed coordinate.
+
+`tools/blockcalc.py` holds the sums as plain functions: a divider, a shunt,
+an LDO's dropout and junction, a capacitor, a buck's output capacitor, a
+fuse, an NTC's table, an RC corner, a pull-up. Each returns the standard
+value, its error and where the formula stands. The `board-design` skill
+now says to compose from blocks and calculators first, and the template of
+`workcenter new` works its divider out instead of holding 2 typed values.
+
+What a reader should not take from this: no board of the 8 fixtures was
+routed, and no gate, no `workcenter ratings` and no deck was run on them.
+The machine had no kicad-cli, no ngspice and no FreeRouting, and the
+install was not allowed there. The fixtures hold `design.py` alone. What
+was run is each design built in process, the placer on the blocks' rules,
+and `ratings.judge` on each design's own netlist. One sum caught its
+author: a 10 mA least current on a 5 mohm resistor passed the datasheet's
+3 equations and made 50 uV, a tenth of the amplifier's offset. The block
+refuses that now.
+
+Evidence: `pytest tests/test_blocks_battery.py tests/test_blockcalc.py`
+(72 tests); `workcenter references rules`, 0 not in the index; the sums
+by hand at the top of `tests/test_blocks_battery.py`.
+
 ## 2026-12-08 — A design file can place its parts by rules
 
 A board took about 8 hours with Via, and much of it went on typed

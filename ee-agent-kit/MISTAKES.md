@@ -2008,3 +2008,9 @@ What happened: Commit fe2e2a9 (pull request 142) added 6 tests to `tests/test_ci
 Cost: 1 red run of `fast` (750.99 s of tests) and `full` (1086 s on the wall clock), and a fix commit.
 Root cause: The owner's word was not to run Via's package tests for the website. The author applied it to a change that also touched `tests/` and `tools/ci/`, ran `make verify-www` and the CI tests alone, and none of them holds the counts; P14 step 1 asks for the whole of `tests/test_docs.py` after a landing, and it was not run.
 Process: P14
+
+## M334 — 2026-12-10 — 3 new fields on `blocks.Block` took the USB-C block's port for a placement rule
+What happened: Commit b56c330 (branch `speed/blocks`) gave `blocks.Block` 3 fields with defaults, `placement`, `classes` and `links`, after `files`. `tools/blocks_usbc.py` built its `UsbcBlock`, a subclass with 1 more field, by position: `UsbcBlock("usbc", sums, entries, rows, files, port)`. The port went into `placement` and `block.port` was None. `tests/test_blocks_usbc.py` then gave `13 failed, 41 passed, 3 skipped`, each with `AttributeError: 'NoneType' object has no attribute 'connector'`. The commit's message names 4 test files it ran; the USB-C block's was not among them.
+Cost: 1 commit on the work branch with a broken block, found 1 run later and before any push; 1 fix commit (`port=port`).
+Root cause: The author ran the tests of the block modules he edited (`blocks.py`, `blocks_i2c.py`) and of the new ones, and took the 4 other block modules as untouched. A field added to a class is a change to every module that builds that class, and a dataclass built by position moves with it. P14 step 1 asks for the test files of what the change touches, and `grep -rn "Block(" tools/` names them.
+Process: P14

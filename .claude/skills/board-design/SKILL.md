@@ -25,6 +25,47 @@ project and routes it with FreeRouting. No GUI at any step.
 3. The `attached-repos` roles: the design file lives in the project
    repository, never in Via.
 
+## Blocks and calculators first
+
+Compose the design from blocks and calculators. Write a part by hand only
+for what neither covers.
+
+1. For each circuit of the spec, look in the `blocks` skill's table. A
+   regulator, a USB-C port, a charger, a cell's protector, a current sense,
+   a load, heater or motor switch, an NTC, an input's fuse and
+   reverse-polarity protection, a debug header, an I2C sensor and a
+   display's connector are each 1 call: `blocks.<name>(d, ...)`. The block
+   works the values out, takes the parts from your stock, and returns its
+   sums, its `ratings.json` entries, its `parts.csv` rows and its deck.
+2. For a value no block sets (a divider to an ADC, a filter's corner, a
+   pull-up, a fuse), call `tools/blockcalc.py`: `blockcalc.divider`,
+   `shunt`, `ldo`, `capacitor`, `buck_output`, `fuse`, `ntc`, `rc`,
+   `pullup`. Each returns the standard value, its error and the formula's
+   source. `blockcalc.text(ohms)` writes the value as the schematic shows it.
+   Put the call in the design file, not its result: the next reader sees
+   where the value came from.
+3. Place by rules. Give a block no `pcb_at` and its parts are the
+   placer's: `block.place(rules)` adds the block's own rules (its
+   decoupling by its pins, a sense amplifier by its resistor's sense pads),
+   `placer.place(d, rules)` places, `block.finish(d)` draws the block's own
+   tracks, and `block.net_classes(d)` adds its net classes.
+
+```python
+rules = placer.Rules()
+guard = blocks.guard(d, vin=(3.0, 4.2), amps=0.5, withstand=12, nets=("VBAT", "VSYS", "GND"), **common)
+sense = blocks.shunt(d, amps=(0.2, 2.0), full_scale=3.3, supply=(3.135, 3.465), bus=(3.0, 4.2),
+                     nets=("VSYS", "VLOAD", "ISENSE", "+3V3", "GND"),
+                     refs={"ic": "U2", "shunt": "R5", "bypass": "C5"}, **common)
+for block in (guard, sense):
+    block.place(rules)
+placer.place(d, rules)
+```
+
+`common` is `stock=STOCK, facts=HERE / "library" / "facts", sch_at=(x, y)`.
+A block that cannot be built as asked raises `blocks.Refused` with 1 line:
+the value, the limit, the datasheet and its page. Change the number or the
+stock; do not write the block's parts by hand to get round it.
+
 ## Steps
 
 1. **Pick parts from the libraries.** Check each symbol and footprint
@@ -38,8 +79,10 @@ project and routes it with FreeRouting. No GUI at any step.
    The template is the smallest complete design file: it
    generates, routes and passes `workcenter gates . --strict` as it stands,
    and a comment states the rule on each line a first design gets wrong.
-   One `d.add(ref, "Lib:Symbol", value, "Lib:Footprint",
-   sch_at=(x, y), pcb_at=(x, y), nets={pin: net})` per part. Rules:
+   Its 2 resistors come from `blockcalc.divider`, and a comment shows a
+   block's call. For a part no block covers, one `d.add(ref, "Lib:Symbol",
+   value, "Lib:Footprint", sch_at=(x, y), pcb_at=(x, y), nets={pin: net})`
+   per part. Rules:
    - The design is `d = kicadgen.Design("name", uuid.UUID("..."))`, with
      `import uuid` above it. The name is the name of the generated files.
      The namespace is a `uuid.UUID`, never a string: every UUID in the
