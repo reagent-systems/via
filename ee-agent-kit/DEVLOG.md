@@ -236,6 +236,33 @@ Evidence: `tests/test_routeguard.py` (53 tests, 14 with FreeRouting 1.9.0
 itself), `tests/test_timings_stages.py` (20), `tests/test_timings_session.py`
 (22), on branch speed/guards.
 
+## 2026-12-10 — The placer leaves fan-out room, and the lamp's driver did not get better
+
+The MSP430 block placed by rules left 1 connection open: 3 capacitors
+stood as a wall 0.8 mm in front of the QFN's 6 pins, and the crystal's
+line had no way through. The placer now keeps room in front of each
+fine-pitch pin row, by the row's pitch and its count of pins, and a pad of
+another net goes to the end of its rule's reach or beside the row. The
+block now routes whole with 144 mm of track, and the buffer board and the
+radio tile still route whole, each with 0 DRC errors. We routed each of
+the 3 at 4 router settings to see how firm that is: 3 connections open in
+12 routes, all on the radio tile with staged routing. 2 ideas made it
+worse and came out: a cost for parts nearer than a via's width, and a
+cost for pins whose partners stand in the wrong order. Moving a chip
+together with its parts stays, for moves that save 2 mm of airwire or
+more; the small moves left the block with 1 connection open at every
+setting. The placer also reads a board whose edge is a polygon, keeps a
+net class's clearance between pads, and lets a part on the back stand
+under a header's body. With that it placed the fan-bulb driver, 41 parts
+in 8 s. The route left 23 connections open, against 18 for the hand
+placement without its hand tracks. The driver's board is full: at a
+spacing of 0.4 mm 1 MOSFET has no place, so there is no room to give the
+router by moving parts apart.
+
+Evidence: `tests/test_placer.py` (23 tests); routes of
+`tests/boards/placed_boards.py`'s 4 boards with FreeRouting 1.9.0 and
+KiCad 10.0.8's DRC, on branch speed/placer-room.
+
 ## 2026-12-08 — A design file can place its parts by rules
 
 A board took about 8 hours with Via, and much of it went on typed

@@ -11,6 +11,7 @@ A design file states what must hold and the placer finds where each part goes:
     rules.near("C1", "U1", pin="1", within=1.0)    # C1's pad on U1 pin 1's net, 1.0 mm from that pad
     rules.decouple("U2", within=1.5)               # each capacitor across U2's supply, by a supply pin
     rules.side("U3", "B.Cu")
+    rules.apart("AC_L", "AC_N", mm=0.8)            # these nets' pads 0.8 mm from every other net's
     placer.place(d, rules)                          # in build(), after every d.add and before any d.track
 
 A part added with `pcb_at` is FIXED: a connector, a cell or a hole where the mechanics put it. The placer
@@ -21,10 +22,14 @@ What a placed board holds:
 
     courtyards  no 2 courtyards on 1 face nearer than `spacing` (the board's clearance, raised to the fab's
                 least, unless the rules say another), and the `margin` the rules give either part; a part with
-                a hole through the board takes both faces
-    outline     every courtyard inside the outline (rounded corners too), every pad `min_copper_edge_
-                clearance` inside it; an `edge` part's courtyard may pass its edge by `overhang`
+                a hole through the board takes the other face at each drilled pad, not under its body
+    outline     every courtyard inside the outline, every pad `min_copper_edge_clearance` inside it: the
+                rectangle with its rounded corners, or the polygon of a design that draws its own
+                (`outline_polygon`, with `hole_polygons` where it has them); an `edge` part's courtyard may
+                pass its edge by `overhang`
     keep-outs   no courtyard in a parts keep-out on its face, nor in a cutout
+    clearance   2 parts' pads on 2 nets no nearer than the larger of the nets' class clearances, where a
+                class asks more than the board, and than what `apart` says of a net
     near        the gap from the named pin's pad to the part's nearest pad (one on the pin's net where it has
                 one), copper to copper, at most `within`
     edge        the part's courtyard on that edge of the outline
@@ -34,11 +39,20 @@ and, among the places that hold all of that, the placer looks for the shortest a
 pads joined by their minimum spanning tree, the ratsnest KiCad draws, summed over the nets. A net the
 design pours (`d.zone`) weighs a quarter: the pour joins its pads.
 
+Room for the router, beside `spacing` and `margin`: a row of 4 pads or more that no track passes between
+(a QFN's, a TSSOP's) gets fan-out room in front of it, by its pitch and the count of its pins on nets
+(`escape_depth`; `rules.escape(ref, mm)` for another depth, `escape_room` to read it). A pad of another
+part that stands in that room in front of a pin of another net costs 20 mm of airwire for each mm it
+reaches in, so a capacitor goes to the end of its `near` rule's reach, and beside the row, not across it.
+A `near` rule outranks the room: where 1 is missed, its part may stand in the room, and where 1 is missed
+still, every part may.
+
 How: fixed parts first; then each free part in turn, the part most bound to what is placed first (a part
 with a `near` rule whose partner is placed comes before every other), on a grid of `grid` mm round the
 place its placed nets pull it to, at each angle it may take; every candidate that breaks a rule above is
 refused, and of the rest the one with the least cost is taken. `passes` rounds then take each free part
-up again and put it down where it costs least, and swap 2 free parts of 1 footprint where that costs less.
+up again and put it down where it costs least, swap 2 free parts of 1 footprint where that costs less,
+and move a part with the parts its `near` rules hold, as 1 piece, where that saves 2 mm of airwire or more.
 No randomness: every list is walked in a fixed order, so 1 input gives 1 board, byte for byte.
 
 The verdict is honest: after placing, every rule is checked again on the Design's own geometry
@@ -64,7 +78,15 @@ ROTATIONS = (0.0, 90.0, 180.0, 270.0)
 EDGES = ("left", "right", "top", "bottom")
 POUR_WEIGHT = 0.25  # a poured net's airwire counts a quarter: the pour joins its pads
 NEAR_PENALTY = 1000.0  # cost per mm a `near` rule is missed by: any place that meets it wins
+CELL = 4.0  # mm: the side of a square of the map of which parts stand where
 REACH = 3.0  # mm searched past the nearest legal place: the cost can fall further out, not by much
+ESCAPE_PENALTY = 20.0  # cost per mm a pad reaches into another net's pin's way out: under a `near` rule
+CLUSTER_STEPS = (0.5, 1.0, 2.0, 4.0)  # mm a chip and its parts are tried at, in each of 8 directions
+CLUSTER_MOVES = 40  # moves of 1 cluster in 1 round, at most
+# The least a move of a chip with its parts must save, in mm of airwire. Moves that saved 0.5 to 1.6 mm
+# on tests/boards/placed_boards.py's mcu left 1 connection open at 4 router settings of 4; none did without.
+CLUSTER_GAIN = 2.0
+ROW_PINS = 4  # a row of fewer pads has no fan-out room: an end pin leaves sideways
 EPS = 1e-6
 
 Box = tuple[float, float, float, float]
@@ -103,6 +125,8 @@ class Rules:
     freed: list[str] = field(default_factory=list)
     weights: dict[str, float] = field(default_factory=dict)  # net -> airwire weight
     margins: dict[str, float] = field(default_factory=dict)  # ref -> mm kept clear round it besides `spacing`
+    escapes: dict[str, float] = field(default_factory=dict)  # ref -> mm of fan-out room, in place of its own
+    aparts: list[tuple[tuple[str, ...], float]] = field(default_factory=list)  # (nets, mm from other nets)
 
     def group(self, *refs: str) -> None:
         """Parts that sit together: each is pulled to the others' centre as it is placed."""
@@ -152,6 +176,21 @@ class Rules:
         tests/boards/placed_boards.py's mcu open."""
         self.margins[ref] = float(mm)
 
+    def apart(self, *nets: str, mm: float) -> None:
+        """Pads on `nets` at least `mm` from every pad on a net outside the list, on 1 face: a spacing
+        the board's own rule file holds and no net class says (mains to logic). 2 nets of the list keep
+        their classes' clearance. A net class's own clearance is held without a rule."""
+        if not nets or mm <= 0:
+            raise ValueError("apart: 1 net or more, and a distance above 0")
+        self.aparts.append((tuple(nets), float(mm)))
+
+    def escape(self, ref: str, mm: float) -> None:
+        """The fan-out room in front of each fine-pitch pin row of `ref`, in place of the depth its
+        pitch and pin count give (`escape_depth`); 0 keeps none."""
+        if mm < 0:
+            raise ValueError(f"escape {ref}: {mm:g} mm is under 0")
+        self.escapes[ref] = float(mm)
+
     def weight(self, net: str, weight: float) -> None:
         """A net's airwire weight: 0 leaves it out of the cost, 2 pulls its pads twice as hard."""
         self.weights[net] = float(weight)
@@ -163,8 +202,11 @@ class Shape:
 
     court: Box
     pads: list[tuple[float, float, float, float, str, str]]  # dx, dy, half w, half h, pcb net, number
-    through: bool  # a hole through the board: the part takes both faces
+    through: bool  # a hole through the board: the part takes the other face too, at each hole's pad
     copper: Box  # the box round every pad
+    drilled: list[Box] = field(default_factory=list)  # each drilled pad's copper
+    # Each fine-pitch row's fan-out room, the side it is on, and its pins on nets: (from, to, net) along it.
+    rooms: list[tuple[Box, str, list[tuple[float, float, str]]]] | None = None
 
 
 @dataclass
@@ -198,12 +240,15 @@ def _shape(d: kicadgen.Design, part: kicadgen.Part, rot: float, layer: str, open
     xs: list[float] = []
     ys: list[float] = []
     through = False
+    drilled: list[Box] = []
     for pad in fp.pads:
         if not any(lay.endswith(".Cu") for lay in pad.layers):
             continue
-        through |= pad.kind in ("thru_hole", "np_thru_hole")
         dx, dy = _turn(pad.x, pad.y, rot, back)
         w, h = (pad.h, pad.w) if round((pad.angle + rot) % 180) == 90 else (pad.w, pad.h)
+        if pad.kind in ("thru_hole", "np_thru_hole"):
+            through = True
+            drilled.append((dx - w / 2, dy - h / 2, dx + w / 2, dy + h / 2))
         net = part.nets.get(pad.number)
         name = d.pcb_net_name(net) if net else open_nets.get((part.ref, pad.number), "")
         pads.append((dx, dy, w / 2, h / 2, name, pad.number))
@@ -223,7 +268,143 @@ def _shape(d: kicadgen.Design, part: kicadgen.Part, rot: float, layer: str, open
     else:
         court = (-0.5, -0.5, 0.5, 0.5)
     copper = (min(xs), min(ys), max(xs), max(ys)) if xs else court
-    return Shape(court, pads, through, copper)
+    return Shape(court, pads, through, copper, drilled)
+
+
+def escape_depth(pins: int, track: float, clearance: float, via: float) -> float:
+    """The fan-out room, in mm, in front of a fine-pitch row with `pins` pins on nets. No track passes
+    between 2 pads of such a row, so each pin leaves straight out, then turns or drops a via. The 2 end
+    pins turn at once; a pin k from the nearer end passes k - 1 tracks before it can turn, and a via
+    with its clearance stands past them. Never more than 2 rows of vias: every pin has its own there.
+    A row with 1 pin on a net needs none."""
+    if pins < 2:
+        return 0.0
+    lanes = (pins + 1) // 2 - 1
+    return round(
+        min(clearance + lanes * (track + clearance) + via + clearance, clearance + 2 * (via + clearance)), 4
+    )
+
+
+def _rooms(s: Shape, track: float, clearance: float, via: float, depth: float | None) -> list:
+    """The fan-out room of each fine-pitch row of a shape, relative to the part's centre: a row is
+    ROW_PINS pads or more on 1 side of the part's copper, a neighbour nearer than a track and 2
+    clearances. The room spans the row's pins on nets and reaches `depth` mm out (None: escape_depth)."""
+    out = []
+    c = s.copper
+    for side in EDGES:
+        along = 1 if side in ("left", "right") else 0  # the axis the row runs on: 0 x, 1 y
+        at = {"left": c[0], "right": c[2], "top": c[1], "bottom": c[3]}[side]
+        sign = -1 if side in ("left", "top") else 1
+        row = [p for p in s.pads if abs(p[1 - along] + sign * p[3 - along] - at) < 0.05]
+        if len(row) < ROW_PINS:
+            continue
+        row.sort(key=lambda p: p[along])
+        gaps = [
+            b[along] - b[2 + along] - (a[along] + a[2 + along]) for a, b in zip(row, row[1:], strict=False)
+        ]
+        if min(gaps) >= track + 2 * clearance - EPS:
+            continue
+        on_net = [p for p in row if p[4] and not p[4].startswith("unconnected-")]
+        reach = escape_depth(len(on_net), track, clearance, via) if depth is None else depth
+        if reach <= 0 or not on_net:
+            continue
+        lo = min(p[along] - p[2 + along] for p in on_net)
+        hi = max(p[along] + p[2 + along] for p in on_net)
+        box = {
+            "left": (at - reach, lo, at, hi),
+            "right": (at, lo, at + reach, hi),
+            "top": (lo, at - reach, hi, at),
+            "bottom": (lo, at, hi, at + reach),
+        }[side]
+        out.append((box, side, [(p[along] - p[2 + along], p[along] + p[2 + along], p[4]) for p in on_net]))
+    return out
+
+
+def _in_the_way(room: Box, side: str, pins: list, at: float, pad: Box, net: str) -> list[tuple[str, float]]:
+    """The pins whose way out of a fan-out room a pad stands in, each with the mm the pad reaches into
+    the room from its open end: a pin of another net that the pad covers along the row. `at` is the
+    part's place along the row, which `pins` are relative to."""
+    if not (
+        room[0] < pad[2] - EPS
+        and pad[0] < room[2] - EPS
+        and room[1] < pad[3] - EPS
+        and pad[1] < room[3] - EPS
+    ):
+        return []
+    if side == "left":
+        deep = min(pad[2], room[2]) - room[0]
+    elif side == "right":
+        deep = room[2] - max(pad[0], room[0])
+    elif side == "top":
+        deep = min(pad[3], room[3]) - room[1]
+    else:
+        deep = room[3] - max(pad[1], room[1])
+    lo, hi = (pad[1], pad[3]) if side in ("left", "right") else (pad[0], pad[2])
+    return [(n, deep) for a, b, n in pins if n != net and lo < at + b - EPS and at + a < hi - EPS]
+
+
+def escape_room(d: kicadgen.Design, ref: str, rules: Rules | None = None) -> list[Box]:
+    """The fan-out room in front of each fine-pitch pin row of a placed part, on the board: the room
+    the placer keeps other parts' pads out of (`escape_depth`; `rules.escape` for another depth)."""
+    part = next(p for p in d.parts if p.ref == ref)
+    s = _shape(d, part, part.pcb_rot % 360, part.pcb_layer, d.unconnected_nets())
+    depth = rules.escapes.get(ref) if rules else None
+    x, y = part.pcb_at
+    return [
+        (round(x + b[0], 4), round(y + b[1], 4), round(x + b[2], 4), round(y + b[3], 4))
+        for b, _, _ in _rooms(s, d.track_width, d.clearance, d.via_size, depth)
+    ]
+
+
+def _bands(poly: list[tuple[float, float]]) -> dict[int, list[tuple[float, float, float, float]]]:
+    """A polygon's sides as (x1, y1, x2, y2), each under every 1 mm band of y it passes: a box is held
+    to the sides of its own bands, not to all of them."""
+    out: dict[int, list[tuple[float, float, float, float]]] = {}
+    for a, b in zip(poly, poly[1:] + poly[:1], strict=True):
+        for band in range(math.floor(min(a[1], b[1])), math.floor(max(a[1], b[1])) + 1):
+            out.setdefault(band, []).append((a[0], a[1], b[0], b[1]))
+    return out
+
+
+def _box_in(bands: dict[int, list[tuple[float, float, float, float]]], box: Box) -> bool:
+    """Whether a box lies inside a polygon given by `_bands`: no side enters the box, and 1 of its
+    corners is inside (even-odd). A side along the box's edge does not enter it."""
+    bx1, by1, bx2, by2 = box[0] + EPS, box[1] + EPS, box[2] - EPS, box[3] - EPS
+    inside = False
+    first = math.floor(by1)
+    for x1, y1, x2, y2 in bands.get(first, ()):
+        if (y1 > by1) != (y2 > by1) and bx1 < x1 + (by1 - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    if not inside:
+        return False
+    for band in range(first, math.floor(by2) + 1):
+        for x1, y1, x2, y2 in bands.get(band, ()):
+            if (
+                (x1 < bx1 and x2 < bx1)
+                or (x1 > bx2 and x2 > bx2)
+                or (y1 < by1 and y2 < by1)
+                or (y1 > by2 and y2 > by2)
+            ):
+                continue
+            t0, t1 = 0.0, 1.0  # the part of the side inside the box (Liang-Barsky)
+            dx, dy = x2 - x1, y2 - y1
+            for p, q in ((-dx, x1 - bx1), (dx, bx2 - x1), (-dy, y1 - by1), (dy, by2 - y1)):
+                if p == 0:
+                    if q < 0:
+                        t0, t1 = 1.0, 0.0
+                        break
+                elif p < 0:
+                    t0 = max(t0, q / p)
+                else:
+                    t1 = min(t1, q / p)
+            if t0 < t1:
+                return False
+    return True
+
+
+def _gap_under(a: Box, b: Box, room: float) -> bool:
+    """Whether 2 boxes stand nearer than `room` on both axes."""
+    return a[0] < b[2] + room and b[0] < a[2] + room and a[1] < b[3] + room and b[1] < a[3] + room
 
 
 def _gap(a: Box, b: Box) -> float:
@@ -267,9 +448,14 @@ def airwire(d: kicadgen.Design, weights: dict[str, float] | None = None) -> floa
 class _Board:
     """The placer's working state: each part's shapes, where each placed part stands, the rules' costs."""
 
-    def __init__(self, d: kicadgen.Design, rules: Rules, shapes: dict | None = None):
+    def __init__(
+        self, d: kicadgen.Design, rules: Rules, shapes: dict | None = None, crowded: frozenset = frozenset()
+    ):
         self.d = d
         self.rules = rules
+        self.crowded = (
+            crowded  # parts that may stand in a fan-out room: their `near` rule did not hold outside it
+        )
         self.parts = {p.ref: p for p in d.parts if p.on_board and p.footprint}
         self._check_names()
         board = d.board_rules()
@@ -294,6 +480,27 @@ class _Board:
         }
         self._shapes: dict[tuple[str, float, str], Shape] = {} if shapes is None else shapes
         self.open_nets = d.unconnected_nets()
+        # Each net's own clearance where it is over the board's (its class's), and the nets a rule sets
+        # apart from the rest: net -> (the rule's number, mm).
+        self.clear = {}
+        for spec in d.net_classes.values():
+            if spec["clearance"] > d.clearance:
+                self.clear.update({d.pcb_net_name(n): spec["clearance"] for n in spec["nets"]})
+        known = set(d.net_names())
+        unknown = sorted({n for nets, _ in rules.aparts for n in nets if n not in known})
+        if unknown:
+            raise ValueError(f"placer: apart names no net of the design: {', '.join(unknown)}")
+        self.set_apart = {
+            d.pcb_net_name(n): (k, mm) for k, (nets, mm) in enumerate(rules.aparts) for n in nets
+        }
+        self.reach = max([0.0, *self.clear.values(), *(mm for _, mm in rules.aparts)])
+        self.wide = {
+            r: any(
+                (d.pcb_net_name(n) in self.clear or d.pcb_net_name(n) in self.set_apart)
+                for n in p.nets.values()
+            )
+            for r, p in self.parts.items()
+        }
         self.margin = {r: rules.margins.get(r, 0.0) for r in self.parts}
         self.nears = list(rules.nears) + self._decoupling()
         self.group_of: dict[str, list[tuple[str, ...]]] = {}
@@ -304,6 +511,14 @@ class _Board:
         self.first: list[str] = []  # parts placed before the others of their rank (place()'s retries)
         self.pads_by_net: dict[str, dict[str, list[tuple[float, float]]]] = {}  # net -> ref -> centres
         self.boxes: dict[str, tuple[Box, bool, str]] = {}  # ref -> courtyard, through, layer
+        self.drilled: dict[str, list[Box]] = {}  # ref -> each drilled pad's copper, for a part with holes
+        # Which parts stand where: a square of CELL mm -> the parts whose courtyard, grown by all that
+        # can keep 2 parts apart, enters it. A dict for its order: no answer hangs on a set's.
+        self.cells: dict[tuple[int, int], dict[str, None]] = {}
+        self.grown = self.spacing + 2 * max([0.0, *rules.margins.values()]) + self.reach + 0.5
+        self._fits: dict = shapes.setdefault("fits", {}) if shapes is not None else {}  # _on_board's answers
+        self.copper: dict[str, list[tuple[Box, str]]] = {}  # ref -> each pad's copper and net
+        self.rooms: dict[str, list] = {}  # ref -> its rows' fan-out rooms on the board, where it has any
         self.keepouts = [
             (k["polygon"], k["layers"]) for k in d.keepouts if k.get("parts")
         ] + [  # a cutout is a keep-out on both faces
@@ -315,6 +530,12 @@ class _Board:
         self.corners = [
             (r, left, top) for r, left, top in ((tl, 1, 1), (tr, 0, 1), (br, 0, 0), (bl, 1, 0)) if r > 0
         ]
+        # An outline the design draws itself (a polygon, a circle, holes in it) is read as the design
+        # gives it: its polygon, and the same shrunk by the edge clearance for the pads.
+        own = type(d).outline_polygon is not kicadgen.Design.outline_polygon
+        self.polygon = _bands(d.outline_polygon(0.0, 16)) if own else None
+        self.copper_polygon = _bands(d.outline_polygon(self.edge_margin, 16)) if own else None
+        self.holes = [list(h) for h in getattr(d, "hole_polygons", list)()] if own else []
         self._rings: list[list[tuple[int, int]]] = []
 
     # ---- names
@@ -329,6 +550,8 @@ class _Board:
             + list(r.sides)
             + list(r.angles)
             + list(r.freed)
+            + list(r.margins)
+            + list(r.escapes)
         )
         unknown = sorted({ref for ref in named if ref not in self.parts}, key=_natural)
         if unknown:
@@ -379,25 +602,93 @@ class _Board:
     def shape(self, ref: str, rot: float) -> Shape:
         key = (ref, rot, self.layer[ref])
         if key not in self._shapes:
-            self._shapes[key] = _shape(self.d, self.parts[ref], rot, self.layer[ref], self.open_nets)
+            s = _shape(self.d, self.parts[ref], rot, self.layer[ref], self.open_nets)
+            d = self.d
+            s.rooms = _rooms(s, d.track_width, d.clearance, d.via_size, self.rules.escapes.get(ref))
+            self._shapes[key] = s
         return self._shapes[key]
+
+    def _squares(self, box: Box, pad: float = 0.0) -> list[tuple[int, int]]:
+        i1, j1 = int((box[0] - pad) // CELL), int((box[1] - pad) // CELL)
+        i2, j2 = int((box[2] + pad) // CELL), int((box[3] + pad) // CELL)
+        return [(i, j) for i in range(i1, i2 + 1) for j in range(j1, j2 + 1)]
+
+    def around(self, c: Box) -> list[str]:
+        """The placed parts that can stand within the spacing, a margin or a clearance of the box `c`."""
+        squares = self._squares(c)
+        if len(squares) == 1:
+            return list(self.cells.get(squares[0], ()))
+        seen: dict[str, None] = {}
+        for sq in squares:
+            seen.update(self.cells.get(sq, ()))
+        return list(seen)
 
     def legal(self, ref: str, x: float, y: float, rot: float) -> bool:
         s = self.shape(ref, rot)
         c = (x + s.court[0], y + s.court[1], x + s.court[2], y + s.court[3])
         layer = self.layer[ref]
-        for other, (b, through, olayer) in self.boxes.items():
+        key = (ref, x, y, rot, layer)
+        fits = self._fits.get(key)
+        if fits is None:
+            fits = self._fits[key] = self._on_board(ref, c, s, x, y)
+        if not fits:
+            return False
+        around = self.around(c)
+        for other in around:
+            b, through, olayer = self.boxes[other]
             if other == ref or not (olayer == layer or through or s.through):
                 continue
             sp = self.spacing + self.margin[ref] + self.margin[other]
             if c[0] < b[2] + sp and b[0] < c[2] + sp and c[1] < b[3] + sp and b[1] < c[3] + sp:
-                return False
-        if not self._on_board(ref, c, s, x, y):
-            return False
+                if olayer == layer:
+                    return False
+                # On 2 faces: only a drilled pad of the one under the other's courtyard.
+                if any(_gap_under(c, h, sp) for h in self.drilled.get(other, ())):
+                    return False
+                if any(_gap_under((x + h[0], y + h[1], x + h[2], y + h[3]), b, sp) for h in s.drilled):
+                    return False
         for poly, layers in self.keepouts:
             if (layer in layers or s.through) and _polygon_meets_box(poly, c):
                 return False
-        return True
+        return not self.reach or not self.too_near(ref, x, y, s, around)
+
+    def net_gap(self, a: str, b: str) -> float:
+        """The clearance 2 pads on nets `a` and `b` keep, 0 where the board's own covers it."""
+        if a == b:
+            return 0.0
+        need = max(self.clear.get(a, 0.0), self.clear.get(b, 0.0))
+        ga, gb = self.set_apart.get(a), self.set_apart.get(b)
+        if ga and (not gb or gb[0] != ga[0]):
+            need = max(need, ga[1])
+        if gb and (not ga or ga[0] != gb[0]):
+            need = max(need, gb[1])
+        return need
+
+    def too_near(
+        self, ref: str, x: float, y: float, s: Shape, around: list[str]
+    ) -> tuple[str, str, float, float] | None:
+        """The first pad of `ref` at (x, y) nearer a placed part's pad than their nets' clearance: the
+        2 nets, the gap and the clearance."""
+        layer = self.layer[ref]
+        m = self.reach
+        cb = (x + s.copper[0] - m, y + s.copper[1] - m, x + s.copper[2] + m, y + s.copper[3] + m)
+        mine = None
+        for other in around:
+            b, through, olayer = self.boxes[other]
+            if other == ref or not (self.wide[ref] or self.wide[other]):
+                continue
+            if not (olayer == layer or through or s.through):
+                continue
+            if not (cb[0] < b[2] and b[0] < cb[2] and cb[1] < b[3] and b[1] < cb[3]):
+                continue
+            if mine is None:
+                mine = self._pads(s, x, y)
+            for pad, net in mine:
+                for opad, onet in self.copper[other]:
+                    need = self.net_gap(net, onet)
+                    if need and _gap(pad, opad) < need - 1e-6:
+                        return net, onet, _gap(pad, opad), need
+        return None
 
     def _on_board(self, ref: str, c: Box, s: Shape, x: float, y: float) -> bool:
         x1, y1, x2, y2 = self.outline
@@ -414,6 +705,19 @@ class _Board:
         bx1, by1, bx2, by2 = box
         if bx1 < x1 - EPS or by1 < y1 - EPS or bx2 > x2 + EPS or by2 > y2 + EPS:
             return False
+        if self.polygon is not None:
+            if not _box_in(self.polygon, (bx1, by1, bx2, by2)):
+                return False
+            if any(_polygon_meets_box(h, c) for h in self.holes):
+                return False
+            if over > 0:
+                return True
+            m = self.edge_margin
+            pads = (x + s.copper[0], y + s.copper[1], x + s.copper[2], y + s.copper[3])
+            return _box_in(self.copper_polygon, pads) and not any(
+                _polygon_meets_box(h, (pads[0] - m, pads[1] - m, pads[2] + m, pads[3] + m))
+                for h in self.holes
+            )
         inside = self.inside
         if not all(inside(px, py) for px, py in ((bx1, by1), (bx2, by1), (bx2, by2), (bx1, by2))):
             return False
@@ -447,6 +751,13 @@ class _Board:
             s.through,
             self.layer[ref],
         )
+        self.copper[ref] = self._pads(s, x, y)
+        for sq in self._squares(self.boxes[ref][0], self.grown):
+            self.cells.setdefault(sq, {})[ref] = None
+        if s.drilled:
+            self.drilled[ref] = [(x + h[0], y + h[1], x + h[2], y + h[3]) for h in s.drilled]
+        if s.rooms:
+            self.rooms[ref] = self._rooms_at(s, x, y)
         for dx, dy, _, _, net, _ in s.pads:
             if net and self.weights.get(net, 0) > 0:
                 self.pads_by_net.setdefault(net, {}).setdefault(ref, []).append((x + dx, y + dy))
@@ -455,7 +766,12 @@ class _Board:
         if ref not in self.at:
             return
         del self.at[ref]
+        for sq in self._squares(self.boxes[ref][0], self.grown):
+            del self.cells[sq][ref]
         del self.boxes[ref]
+        del self.copper[ref]
+        self.rooms.pop(ref, None)
+        self.drilled.pop(ref, None)
         for by_ref in self.pads_by_net.values():
             by_ref.pop(ref, None)
 
@@ -518,6 +834,46 @@ class _Board:
                     total += NEAR_PENALTY * (gap - n.within)
                 elif gap is None and n.to == ref and not self.room(n, x, y, rot):
                     total += NEAR_PENALTY
+        return total + ESCAPE_PENALTY * self.crowding(ref, x, y, s)
+
+    @staticmethod
+    def _pads(s: Shape, x: float, y: float) -> list[tuple[Box, str]]:
+        return [((x + p[0] - p[2], y + p[1] - p[3], x + p[0] + p[2], y + p[1] + p[3]), p[4]) for p in s.pads]
+
+    @staticmethod
+    def _rooms_at(s: Shape, x: float, y: float) -> list:
+        return [
+            ((x + b[0], y + b[1], x + b[2], y + b[3]), side, pins, y if side in ("left", "right") else x)
+            for b, side, pins in s.rooms or ()
+        ]
+
+    def crowding(self, ref: str, x: float, y: float, s: Shape) -> float:
+        """The mm that pads stand in pins' ways out with `ref` at (x, y): its pads in the fan-out rooms
+        of the placed parts, and the placed parts' pads in its own, a pad counted once for each pin of
+        another net it covers. A pad counts on its own face; a part with a hole through the board on both."""
+        total = 0.0
+        layer = self.layer[ref]
+        mine = None
+        cb = (x + s.copper[0], y + s.copper[1], x + s.copper[2], y + s.copper[3])
+        for other, rooms in () if ref in self.crowded else self.rooms.items():
+            if other == ref or not (self.layer[other] == layer or s.through):
+                continue
+            for room, side, pins, at in rooms:
+                if not (room[0] < cb[2] and cb[0] < room[2] and room[1] < cb[3] and cb[1] < room[3]):
+                    continue
+                if mine is None:
+                    mine = self._pads(s, x, y)
+                total += sum(
+                    deep for pad, net in mine for _, deep in _in_the_way(room, side, pins, at, pad, net)
+                )
+        for room, side, pins, at in self._rooms_at(s, x, y):
+            for other, (_, through, olayer) in self.boxes.items():
+                if other != ref and other not in self.crowded and (olayer == layer or through):
+                    total += sum(
+                        deep
+                        for pad, net in self.copper[other]
+                        for _, deep in _in_the_way(room, side, pins, at, pad, net)
+                    )
         return total
 
     def room(self, n: Near, x: float, y: float, rot: float) -> bool:
@@ -638,8 +994,15 @@ class _Board:
             else:
                 pts = self.candidates(coarse, span, (tx, ty))
             first = None
+            # With a place in hand, an angle is searched no further than that place is from the target,
+            # and the reach past it: a board with no room for the angle is not walked end to end.
+            far = None
+            if best is not None:
+                far = int(math.ceil(max(abs(best[1] - tx), abs(best[2] - ty)) / coarse)) + reach + 1
             for k, px, py in pts:
-                if first is not None and k > first + reach:
+                if (first is not None and k > first + reach) or (
+                    first is None and far is not None and k > far
+                ):
                     break
                 if not self.legal(ref, px, py, rot):
                     continue
@@ -665,14 +1028,15 @@ class _Board:
                         best = (c, px, py, brot)
         return best
 
-    def missed(self) -> list[tuple[str, float]]:
-        """Each `near` rule's part and how far past its reach it stands, for the rules missed."""
+    def missed(self) -> list[tuple[str, float, str]]:
+        """Each `near` rule's part, how far past its reach it stands and the part it is to stand by, for
+        the rules missed."""
         out = []
         for n in self.nears:
             if n.ref in self.at and n.to in self.at:
                 gap = self.pad_gap(n.ref, *self.at[n.ref], n)
                 if gap > n.within + 1e-3:
-                    out.append((n.ref, gap - n.within))
+                    out.append((n.ref, gap - n.within, n.to))
         return out
 
     def wire(self) -> float:
@@ -722,10 +1086,12 @@ def _is_ground(d: kicadgen.Design, net: str) -> bool:
     return "GND" in net.upper() or "GND" in d.power_nets.get(net, "").upper()
 
 
-def _attempt(d: kicadgen.Design, rules: Rules, first: list[str], shapes: dict) -> tuple[_Board, list[str]]:
+def _attempt(
+    d: kicadgen.Design, rules: Rules, first: list[str], shapes: dict, crowded: frozenset = frozenset()
+) -> tuple[_Board, list[str]]:
     """1 placement from scratch: fixed parts, then each free part in turn (those of `first` before the
     rest of their rank), then the improvement passes. Returns the board and the parts with no legal place."""
-    b = _Board(d, rules, shapes)
+    b = _Board(d, rules, shapes, crowded)
     b.first = first
     for ref in b.fixed:
         part = b.parts[ref]
@@ -748,9 +1114,75 @@ def _attempt(d: kicadgen.Design, rules: Rules, first: list[str], shapes: dict) -
             b.put(ref, found[1], found[2], found[3])
             moved |= found[0] < before - EPS
         moved |= _swaps(b, stuck)
+        for members in _clusters(b, stuck):
+            for _ in range(CLUSTER_MOVES):
+                if not _move_cluster(b, members):
+                    break
+                moved = True
         if not moved:
             break
     return b, stuck
+
+
+def _clusters(b: _Board, stuck: list[str]) -> list[list[str]]:
+    """Each free part that `near` rules hold free parts by, first, then those parts, and the parts held
+    by them: what moves as 1 piece. A cluster with a part on an edge, or with none of a place, stays."""
+    held: dict[str, list[str]] = {}
+    for n in b.nears:
+        if n.ref in b.free and n.to in b.free:
+            held.setdefault(n.to, []).append(n.ref)
+    out = []
+    for chip in sorted(held, key=_natural):
+        members = [chip]
+        for m in members:  # grows as it is walked
+            members += [r for r in sorted(held.get(m, ()), key=_natural) if r not in members]
+        if not any(m in stuck or m in b.rules.edges for m in members):
+            out.append(members)
+    return out
+
+
+def _move_cluster(b: _Board, members: list[str]) -> bool:
+    """Move a chip and the parts held by it as 1 piece to where the piece costs least: CLUSTER_STEPS mm
+    in each of 8 directions, at each quarter turn round the chip, where that saves CLUSTER_GAIN or more.
+    No part of it moves against another, so every `near` rule inside it holds as before. True where a
+    move was made."""
+    was = {m: b.at[m] for m in members}
+    before = sum(b.cost(m, *was[m]) for m in members)
+    cx, cy, _ = was[members[0]]
+    for m in members:
+        b.take(m)
+    best: tuple[float, dict] | None = None
+    shifts = [(0.0, 0.0)] + [
+        (i * step, j * step)
+        for step in CLUSTER_STEPS
+        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
+    ]
+    for quarter in range(4):
+        spots = {}
+        for m in members:
+            ox, oy, rot = was[m][0] - cx, was[m][1] - cy, (was[m][2] + 90.0 * quarter) % 360
+            for _ in range(quarter):
+                ox, oy = oy, -ox
+            if rot in b.angles[m]:
+                spots[m] = (ox, oy, rot)
+        if len(spots) < len(members):
+            continue
+        for dx, dy in shifts if quarter else shifts[1:]:
+            at = {
+                m: (round(cx + dx + ox, 4), round(cy + dy + oy, 4), rot) for m, (ox, oy, rot) in spots.items()
+            }
+            if not all(b.legal(m, *at[m]) for m in members):
+                continue
+            for m in members:
+                b.put(m, *at[m])
+            cost = sum(b.cost(m, *at[m]) for m in members)
+            for m in members:
+                b.take(m)
+            if cost < (best[0] if best else before - CLUSTER_GAIN) - EPS:
+                best = (cost, at)
+    for m in members:
+        b.put(m, *(best[1][m] if best else was[m]))
+    return best is not None
 
 
 def place(d: kicadgen.Design, rules: Rules) -> Placement:
@@ -758,22 +1190,37 @@ def place(d: kicadgen.Design, rules: Rules) -> Placement:
     on the result, and keep the report in `d.placement`.
 
     Where a `near` rule is missed, the placement starts again with that rule's part placed before the
-    others of its rank, up to `rules.retries` times; the attempt kept is the one that leaves the fewest
-    parts without a place, then misses the fewest `near` rules, then has the least airwire."""
+    others of its rank, up to `rules.retries` times. A rule still missed after that outranks the fan-out
+    room of the part it names: the placement starts again with the missed rules' parts free to stand in
+    a room, and where a rule is missed still, with every part free to. The attempt kept is the one that
+    leaves the fewest parts without a place, then misses the fewest `near` rules, then lets the fewest
+    parts into a room, then has the least airwire."""
     t0 = time.monotonic()
-    first: list[str] = []
     best = None
     shapes: dict = {}  # each part's shape at each angle, shared by the attempts
-    for _ in range(rules.retries + 1):
-        b, stuck = _attempt(d, rules, first, shapes)
-        missed = b.missed()
-        score = (len(stuck), len(missed), round(sum(m[1] for m in missed), 4), round(b.wire(), 4))
-        if best is None or score < best[0]:
-            best = (score, b, stuck)
-        late = [ref for ref, _ in missed if ref not in first]
-        if not late:
+    crowded: frozenset = frozenset()
+    seen: list[str] = []
+    while True:
+        first: list[str] = []
+        for _ in range(rules.retries + 1):
+            b, stuck = _attempt(d, rules, first, shapes, crowded)
+            missed = b.missed()
+            miss = round(sum(m[1] for m in missed), 4)
+            score = (len(stuck), len(missed), miss, len(crowded), round(b.wire(), 4))
+            if best is None or score < best[0]:
+                best = (score, b, stuck)
+            late = [m[0] for m in missed if m[0] not in first]
+            if not late:
+                break
+            first = first + late
+        # Only a rule that names a part with a fan-out room.
+        everyone = frozenset(b.free)
+        tight = {m[0] for m in best[1].missed() if m[2] in b.rooms}
+        same = crowded and seen == [m[0] for m in b.missed()]  # the rooms are not what the rules miss by
+        if not (tight or best[2]) or not b.rooms or crowded == everyone or same:
             break
-        first = first + late
+        seen = [m[0] for m in best[1].missed()]
+        crowded = crowded | tight if tight - crowded and not crowded else everyone
     _, b, stuck = best
     # A part with no legal place: at the point its nets pull it to, so the check names what it breaks.
     for ref in stuck:
@@ -837,9 +1284,33 @@ def check(d: kicadgen.Design, rules: Rules, b: _Board | None = None) -> list[str
     through = {
         p.ref: any(pad.kind in ("thru_hole", "np_thru_hole") for pad in p.footprint.pads) for p in placed
     }
+    drilled = {
+        p.ref: [
+            x
+            for x in d.pad_boxes(only=p)
+            if x.kind in ("thru_hole", "np_thru_hole") and x.layer == p.pcb_layer
+        ]
+        for p in placed
+        if through[p.ref]
+    }
     for i, p in enumerate(placed):
         for q in placed[i + 1 :]:
             if not (p.pcb_layer == q.pcb_layer or through[p.ref] or through[q.ref]):
+                continue
+            if p.pcb_layer != q.pcb_layer:
+                # On 2 faces: a drilled pad of the one under the other's courtyard.
+                need = b.spacing + b.margin.get(p.ref, 0.0) + b.margin.get(q.ref, 0.0)
+                fixed = " (both fixed)" if p.ref in b.fixed and q.ref in b.fixed else ""
+                for holed, other in ((p, q), (q, p)):
+                    for h in drilled.get(holed.ref, ()):
+                        g = _gap((h.x1, h.y1, h.x2, h.y2), boxes[other.ref])
+                        if g < need - 1e-3:
+                            out.append(
+                                f"holes: {holed.ref} pad {h.number} comes through the board "
+                                f"{fmt(round(g, 3))} mm from {other.ref}'s courtyard, under the spacing "
+                                f"{fmt(round(need, 3))} mm{fixed}"
+                            )
+                            break
                 continue
             g = _gap(boxes[p.ref], boxes[q.ref])
             overlap = all(
@@ -896,6 +1367,24 @@ def check(d: kicadgen.Design, rules: Rules, b: _Board | None = None) -> list[str
             out.append(f"side {p.ref} {side}: it is on {p.pcb_layer}")
         if p.ref in rules.angles and p.pcb_rot % 360 not in rules.angles[p.ref]:
             out.append(f"rotations {p.ref}: it stands at {fmt(p.pcb_rot)} degrees")
+    if b.reach:
+        pads = [x for x in d.pad_boxes() if x.ref in b.wide]
+        for i, p in enumerate(pads):
+            for q in pads[i + 1 :]:
+                if p.ref == q.ref or p.layer != q.layer or not (b.wide[p.ref] or b.wide[q.ref]):
+                    continue
+                need = b.net_gap(p.net, q.net)
+                g = _gap((p.x1, p.y1, p.x2, p.y2), (q.x1, q.y1, q.x2, q.y2)) if need else 0.0
+                if need and g < need - 1e-3:
+                    wide = p.net if b.net_gap(p.net, "") >= need else q.net
+                    fixed = " (both fixed)" if p.ref in b.fixed and q.ref in b.fixed else ""
+                    pn, qn, wn = (n.removeprefix("/") for n in (p.net, q.net, wide))
+                    line = (
+                        f"clearance: {p.ref} pad {p.number} ({pn}) and {q.ref} pad {q.number} ({qn}) are "
+                        f"{fmt(round(g, 3))} mm apart, under the {fmt(need)} mm of {wn}{fixed}"
+                    )
+                    if line not in out:  # a pad through the board is 1 pad on each layer
+                        out.append(line)
     for n in b.nears:
         pin = d.pad_box(n.to, n.pin)
         own = d.pad_boxes(only=next(p for p in d.parts if p.ref == n.ref))

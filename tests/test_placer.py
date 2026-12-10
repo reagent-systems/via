@@ -209,6 +209,235 @@ def test_edge_side_rotation_margin_and_keepout_rules_hold():
     assert d.check_parts() == []  # no courtyard in the keep-out
 
 
+class LBoard(kicadgen.Design):
+    """A board whose edge is a polygon the design draws itself: an L, 40 x 30 mm less its top right
+    20 x 15 mm, as a design with an outline of its own gives it (examples/fan-bulb's BulbDesign)."""
+
+    L = [(100.0, 100.0), (120.0, 100.0), (120.0, 115.0), (140.0, 115.0), (140.0, 130.0), (100.0, 130.0)]
+
+    def outline_polygon(self, inset: float = 0.0, n: int = 8) -> list[tuple[float, float]]:
+        (x1, y1), (x2, _), (_, y2), (x3, _), (_, y3), _ = self.L
+        i = inset
+        top, notch = [(x1 + i, y1 + i), (x2 - i, y1 + i)], [(x2 - i, y2 + i), (x3 - i, y2 + i)]
+        return [*top, *notch, (x3 - i, y3 - i), (x1 + i, y3 - i)]
+
+    def inside_outline(self, x: float, y: float, margin: float = 0.0) -> bool:
+        return kicadgen._inside_polygon(x, y, self.outline_polygon(margin))
+
+
+def test_parts_stay_inside_an_outline_that_is_a_polygon():
+    """8 blocks fill most of the L: none stands in the corner the outline leaves out, and every pad
+    keeps the edge clearance from the polygon's edge, the notch's 2 edges too."""
+    d = chain(8)
+    d.__class__ = LBoard
+    result = placer.place(d, chain_rules(8))
+    assert result.problems == []
+    assert overlaps(d) == []
+    notch = (120.0, 100.0, 140.0, 115.0)
+    edge = d.board_rules()["min_copper_edge_clearance"]
+    for p in d.parts[1:]:
+        x1, y1, x2, y2 = d.courtyard_box(p)
+        assert not (x1 < notch[2] and notch[0] < x2 and y1 < notch[3] and notch[1] < y2), p.ref
+        assert all(d.inside_outline(x, y) for x, y in ((x1, y1), (x2, y1), (x2, y2), (x1, y2))), p.ref
+    for b in d.pad_boxes():
+        if b.ref != "J1":
+            corners = ((b.x1, b.y1), (b.x2, b.y1), (b.x2, b.y2), (b.x1, b.y2))
+            assert all(d.inside_outline(x, y, edge - 1e-6) for x, y in corners), (b.ref, b.number)
+    # A part fixed in the notch is named.
+    d = chain(1)
+    d.__class__ = LBoard
+    d.add("J2", "Connector_Generic:Conn_01x03", "OUT", HEADER, sch_at=(0, 0), pcb_at=(130.0, 107.0),
+          nets={"1": "VCC", "2": "S1", "3": "GND"})  # fmt: skip
+    lines = placer.place(d, chain_rules(1)).problems
+    assert any(line.startswith("outline: J2's courtyard") for line in lines)
+
+
+def test_a_part_on_the_back_may_stand_under_a_header_s_body_and_never_on_its_pins():
+    """J1's pins come through the board; its body stands on the front only. R2 on the back, held 1 mm
+    from pin 3, stands inside J1's courtyard seen from above, 0.2 mm or more from each pin's pad."""
+    d = chain(1)
+    rules = chain_rules(1)
+    rules.side("R2", "B.Cu")
+    rules.near("R2", "J1", "3", 1.0)
+    assert placer.place(d, rules).problems == []
+    parts = {p.ref: p for p in d.parts}
+    r2, j1 = d.courtyard_box(parts["R2"]), d.courtyard_box(parts["J1"])
+    assert r2[0] < j1[2] and j1[0] < r2[2] and r2[1] < j1[3] and j1[1] < r2[3]
+    for pad in d.pad_boxes(only=parts["J1"]):
+        assert placer._gap(r2, (pad.x1, pad.y1, pad.x2, pad.y2)) >= 0.2 - 1e-6
+    # Fixed on a pin, it is named.
+    d = chain(1)
+    parts = {p.ref: p for p in d.parts}
+    parts["R2"].pcb_at, parts["R2"].pcb_layer = (102.5, 112.5), "B.Cu"
+    lines = placer.place(d, chain_rules(1)).problems
+    said = "holes: J1 pad 1 comes through the board 0 mm from R2's courtyard"
+    assert any(line.startswith(said) for line in lines)
+
+
+def test_a_chip_moves_with_the_parts_its_near_rules_hold():
+    """U1 is placed first, by J1, the only part its nets know then. 6 resistors held within 3 mm of
+    its output each run 50 mm to the 2 headers at the far end: 6 nets pull the chip and its parts right,
+    3 pull them left. No part alone can go: the rules hold each to the chip, and the chip to each. The
+    chip and its 7 parts go together, to the headers, and every rule still holds."""
+    d = chain(1, outline=(100.0, 100.0, 160.0, 125.0))
+    rules = chain_rules(1)
+    for j, (ref, y) in enumerate((("J2", 105.0), ("J3", 115.0))):
+        nets = {str(k): f"OUT{3 * j + k}" for k in (1, 2, 3)}
+        d.add(ref, "Connector_Generic:Conn_01x03", "OUT", HEADER, sch_at=(0, 0), pcb_at=(157.0, y), nets=nets)
+    for k in range(1, 7):
+        d.add(f"R{k + 2}", "Device:R", "33", R0603, sch_at=(0, 0), nets={"1": "Y1", "2": f"OUT{k}"})
+        rules.near(f"R{k + 2}", "U1", "4", 3.0)
+    result = placer.place(d, rules)
+    assert result.problems == []
+    assert overlaps(d) == []
+    u1 = next(p for p in d.parts if p.ref == "U1")
+    assert u1.pcb_at[0] > 140.0, u1.pcb_at
+    assert result.airwire < 200.0, result.airwire
+
+
+def test_the_lamp_s_driver_is_placed_on_its_own_outline_with_its_mains_clearances():
+    """examples/fan-bulb's driver: a cone with 2 tongues, 4 layers, 56 parts on 2 faces, 10 nets of a
+    class with 0.8 mm of clearance. 41 parts are placed by rules. Every line left names a fact of the
+    15 parts the lamp's mechanics fix (2 chokes and a Hall switch whose courtyards pass the edge, 3
+    capacitors 0.1 mm apart): no rule of a placed part is missed, none is without a place, and no pad
+    stands nearer a mains net's than 0.8 mm."""
+    import placed_boards
+
+    d = placed_boards.driver()
+    fixed = placed_boards.DRIVER_FIXED
+    for line in d.placement["problems"]:
+        what, _, rest = line.partition(": ")
+        assert what in ("courtyards", "outline"), line
+        named = [w.removesuffix("'s") for w in rest.split()[:3] if w[:1].isupper()]
+        assert named and all(ref in fixed for ref in named), line
+    assert d.placement["placed"] == 56 and d.placement["seconds"] < 60
+    assert d.plane_vias_missed == []
+    placed = [b for b in d.pad_boxes() if b.ref not in fixed]
+    hv = {"/" + n for n in d.net_classes["HV"]["nets"]} | {n for n in d.net_classes["HV"]["nets"]}
+    for a in placed:
+        for b in d.pad_boxes():
+            if a.ref != b.ref and a.layer == b.layer and a.net != b.net and (a.net in hv or b.net in hv):
+                assert gap(a, b) >= 0.8 - 1e-6, (a.ref, a.number, b.ref, b.number)
+
+
+def far_from(d: kicadgen.Design, nets: tuple[str, ...], others=None) -> float:
+    """The least gap from a pad on 1 of `nets` to a pad of another part on another net (1 of `others`,
+    where given), on 1 face."""
+    boxes = d.pad_boxes()
+    return min(
+        gap(a, b)
+        for a in boxes
+        for b in boxes
+        if a.net in nets and b.net != a.net and a.ref != b.ref and a.layer == b.layer
+        and (others is None or b.net in others)
+    )  # fmt: skip
+
+
+def test_pads_keep_their_net_class_clearance_and_what_the_rules_set_apart():
+    """A net class of 1.0 mm on Y1: no other part's pad of another net nearer than that to a pad on it,
+    where courtyards 0.2 mm apart leave 2 0603s' pads 0.71 mm apart. `apart` holds S2 0.9 mm from the
+    nets outside its list, and leaves S2 and Y2, both in the list, as near as the courtyards allow."""
+    plain = chain(3)
+    placer.place(plain, chain_rules(3))
+    assert far_from(plain, ("/Y1",)) < 0.8
+    d = chain(3)
+    d.net_class("HV", ["Y1"], clearance=1.0)
+    rules = chain_rules(3)
+    rules.apart("S2", "Y2", mm=0.9)
+    result = placer.place(d, rules)
+    assert result.problems == []
+    assert far_from(d, ("/Y1",)) >= 1.0 - 1e-6
+    rest = tuple({b.net for b in d.pad_boxes()} - {"/S2", "/Y2"})
+    assert far_from(d, ("/S2", "/Y2"), rest) >= 0.9 - 1e-6
+    # A fixed part too near is named with the 2 pads, the gap and the clearance.
+    d = chain(1)
+    d.net_class("HV", ["S0"], clearance=3.0)
+    d.add("J2", "Connector_Generic:Conn_01x03", "OUT", HEADER, sch_at=(0, 0), pcb_at=(106.5, 112.5),
+          nets={"1": "VCC", "2": "S1", "3": "GND"})  # fmt: skip
+    lines = [line for line in placer.place(d, chain_rules(1)).problems if line.startswith("clearance: ")]
+    assert lines and lines[0].startswith("clearance: J1 pad 2 (S0) and J2 pad ")
+    assert "under the 3 mm of S0" in lines[0] and lines[0].endswith("(both fixed)")
+
+
+TSSOP = "Package_SO:TSSOP-16_4.4x5mm_P0.65mm"
+
+
+def shifter(pulls: int = 6) -> kicadgen.Design:
+    """A 74HC595 in a TSSOP-16 (0.65 mm pitch, 8 pins a side, every pin on a net), its capacitor and
+    `pulls` resistors from its outputs to ground, on 30 x 25 mm."""
+    namespace = uuid.UUID("5b0e7c1a-92d4-4f63-8a17-c3e9d2f4a650")
+    d = kicadgen.Design("shifter", namespace, outline=(100.0, 100.0, 130.0, 125.0))
+    d.power_nets = {"VCC": "VCC", "GND": "GND"}
+    d.flagged_nets = ["VCC", "GND"]
+    nets = {str(k): f"N{k}" for k in range(1, 17)}
+    nets.update({"8": "GND", "16": "VCC"})
+    d.add("U1", "74xx:74HC595", "74HC595", TSSOP, sch_at=(0, 0), nets=nets)
+    d.add("C1", "Device:C", "100n", C0603, sch_at=(0, 0), nets={"1": "VCC", "2": "GND"})
+    for k in range(1, pulls + 1):
+        d.add(f"R{k}", "Device:R", "10k", R0603, sch_at=(0, 0), nets={"1": f"N{k}", "2": "GND"})
+    return d
+
+
+def meets(a: tuple, b: kicadgen.PadBox) -> bool:
+    return a[0] < b.x2 - 1e-6 and b.x1 < a[2] - 1e-6 and a[1] < b.y2 - 1e-6 and b.y1 < a[3] - 1e-6
+
+
+def test_a_fine_pitch_row_has_fan_out_room_by_its_pitch_and_pin_count():
+    """A TSSOP-16's pads stand 0.25 mm apart, under a 0.25 mm track and 2 clearances of 0.2 mm: no
+    track passes between 2, so each pin leaves straight out. 8 pins on nets: the room is the clearance
+    and 2 rows of vias (0.6 mm and a clearance each), 1.8 mm, in front of each row. A SOT-23-5's rows of
+    2 and 3 pins and a 0603 have none: an end pin leaves sideways."""
+    d = shifter()
+    placer.place(d, placer.Rules())
+    rooms = placer.escape_room(d, "U1")
+    assert len(rooms) == 2
+    u1 = [b for b in d.pad_boxes() if b.ref == "U1"]
+    left, right = min(b.x1 for b in u1), max(b.x2 for b in u1)
+    for x1, _, x2, _ in rooms:
+        assert abs((x2 - x1) - 1.8) < 1e-6
+        assert abs(x2 - left) < 1e-6 or abs(x1 - right) < 1e-6
+    c = chain(1)
+    placer.place(c, chain_rules(1))
+    assert placer.escape_room(c, "U1") == [] and placer.escape_room(c, "C1") == []
+    # 3 pins of a row on nets, the rest open: 1 lane to turn in and 1 row of vias.
+    d = shifter(0)
+    part = next(p for p in d.parts if p.ref == "U1")
+    part.nets = {"1": "N1", "2": "N2", "3": "N3", "16": "VCC"}
+    placer.place(d, placer.Rules())
+    assert [round(x2 - x1, 3) for x1, _, x2, _ in placer.escape_room(d, "U1")] == [1.45]
+
+
+def test_no_other_part_s_pad_stands_in_a_row_s_fan_out_room():
+    d = shifter()
+    rules = placer.Rules()
+    rules.decouple("U1", "C1", within=2.0)
+    for k in (1, 3, 6):
+        rules.near(f"R{k}", "U1", str(k), 3.0)
+    result = placer.place(d, rules)
+    assert result.problems == []
+    rooms = placer.escape_room(d, "U1")
+    others = [b for b in d.pad_boxes() if b.ref != "U1"]
+    assert [f"{b.ref}.{b.number}" for b in others for room in rooms if meets(room, b)] == []
+    # With no room kept, the parts stand against the row.
+    d = shifter()
+    rules.escape("U1", 0.0)
+    placer.place(d, rules)
+    assert placer.escape_room(d, "U1", rules) == []
+    u1 = d.courtyard_box(next(p for p in d.parts if p.ref == "U1"))
+    near = [p.ref for p in d.parts if p.ref != "U1" and placer._gap(u1, d.courtyard_box(p)) < 0.5]
+    assert near != []
+
+
+def test_a_near_rule_tighter_than_the_fan_out_room_still_holds():
+    d = shifter()
+    rules = placer.Rules()
+    rules.decouple("U1", "C1", within=0.8)
+    assert placer.place(d, rules).problems == []
+    vcc = d.pad_box("U1", "16")
+    cap = next(b for b in d.pad_boxes(only=next(p for p in d.parts if p.ref == "C1")) if b.net == "VCC")
+    assert gap(vcc, cap) <= 0.8 + 1e-6
+
+
 def test_a_rule_that_names_no_part_or_no_pin_raises():
     d = chain(1)
     rules = placer.Rules()
