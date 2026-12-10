@@ -76,6 +76,18 @@ An entry is 1 of 3 sorts:
 | `qucs-technical-papers` | report | Qucs Technical Papers | the PDF of 2014-10-18 |
 | `matthaei-ad0402852` | report | DTIC AD0402852 (Matthaei, Young, Jones, Volume I) | January 1963 |
 | `nxp-um10204` | standard | UM10204 | Rev. 7.0, 1 October 2021 |
+| `ti-sbos741h` | datasheet | SBOS741H (INA180, the shunt block's amplifier) | April 2017, revised July 2022 |
+| `ti-slvsdw8b` | datasheet | SLVSDW8B (TPS22917, the switch block) | September 2017, revised December 2021 |
+| `ti-snosd82d` | datasheet | SNOSD82D (TMP117, the sensor block) | June 2018, revised September 2022 |
+| `ti-slva139` | application note | SLVA139 (reverse current and battery protection) | June 2003 |
+| `vishay-28747` | datasheet | 28747 (MFU thin film chip fuses) | 11-Mar-13 |
+| `vishay-28372` | datasheet | 28372 (the values of E3 to E192) | 22-Aug-12 |
+| `vishay-29056` | datasheet | 29056 (NTCS0603E3 NTC thermistors) | 29-Sep-2026 |
+| `vishay-30332` | datasheet | 30332 (WSKW0612, a 4-terminal sense resistor) | 04-Apr-2024 |
+| `vishay-85881` | datasheet | 85881 (SMF5V0A to SMF58A) | Rev. 2.4, 04-Jul-2023 |
+| `vishay-89020` | datasheet | 89020 (MSS1P2L, MSS1P3L) | 03-Aug-2020 |
+| `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
+| `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and

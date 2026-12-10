@@ -66,14 +66,63 @@ class Block:
     ratings: dict  # entries of ratings.json: {"nets": {...}}
     rows: list[Row]
     files: dict[str, str] = field(default_factory=dict)  # path beside the project -> text
+    # What the block asks of the board, for a design that places by rules (tools/placer.py) and routes by
+    # net classes: each rule is a method of placer.Rules and its arguments, each class the arguments of
+    # Design.net_class, each link a track from 1 pad of a part to another of the same net.
+    placement: list[tuple] = field(default_factory=list)
+    classes: dict[str, dict] = field(default_factory=dict)
+    links: list[tuple[str, str, str, str]] = field(default_factory=list)  # ref, net, pad, pad
+
+    def place(self, rules) -> None:
+        """The block's placement rules, added to a placer.Rules: its decoupling by its pins, its parts
+        together, a sense resistor's amplifier by its sense pads."""
+        for name, *args in self.placement:
+            kwargs = args.pop() if args and isinstance(args[-1], dict) else {}
+            getattr(rules, name)(*args, **kwargs)
+
+    def net_classes(self, d) -> None:
+        """The block's net classes, added to the design: Design.net_class of each."""
+        for name, spec in self.classes.items():
+            d.net_class(name, **spec)
+
+    def finish(self, d) -> None:
+        """The block's own tracks, drawn once its parts stand where they stay (after placer.place): each
+        link joins 2 pads of 1 part that the router is known to leave apart."""
+        for ref, net, a, b in self.links:
+            one, two = d.pad_box(ref, a), d.pad_box(ref, b)
+            d.track(net, [((box.x1 + box.x2) / 2, (box.y1 + box.y2) / 2) for box in (one, two)])
+
+
+def join(name: str, *parts: Block) -> Block:
+    """1 block of several: their sums, rows, files, rules, classes and links, in the order given."""
+    out = Block(name, [], {"nets": {}}, [])
+    for b in parts:
+        out.sums += b.sums
+        out.rows += b.rows
+        out.files |= b.files
+        out.placement += b.placement
+        out.classes |= b.classes
+        out.links += b.links
+        for key, value in b.ratings.items():
+            if isinstance(value, dict) and all(isinstance(v, dict) for v in value.values()):
+                out.ratings.setdefault(key, {}).update(value)  # nets, not_judged: maps of entries
+            else:
+                out.ratings[key] = value
+    out.rows = rows_of([(Stock(r.maker, r.mpn, r.value, r.footprint), r.qty) for r in out.rows])
+    return out
 
 
 def __getattr__(name: str):
-    """A block in a module of its own: `blocks.charger` and `blocks.Cell` are tools/blocks_charger.py's."""
+    """A block in a module of its own: `blocks.charger` and `blocks.Cell` are tools/blocks_charger.py's,
+    and the blocks of a small battery product are tools/blocks_battery.py's."""
     if name in ("charger", "Cell"):
         import blocks_charger
 
         return getattr(blocks_charger, name)
+    if name in ("protect", "shunt", "switch", "ntc", "guard", "swd", "sensor", "display"):
+        import blocks_battery
+
+        return getattr(blocks_battery, name)
     raise AttributeError(f"module 'blocks' has no attribute {name!r}")
 
 

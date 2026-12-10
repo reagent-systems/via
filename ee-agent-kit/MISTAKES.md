@@ -2026,3 +2026,9 @@ What happened: 3 reviewers who had not written the speed pieces attacked the mer
 Cost: 1 review and 1 round of fixes before the branch reached `main`; no board was judged by them. The author machines had no KiCad and no ngspice, so no real run there could have shown the 4 that need an engine.
 Root cause: Each record was written from the files its author's fixture had, as a list of globs over 1 folder, and hashed when the work ended. Nothing asked what else the stage opens, or what a person changes while it runs. And `emit` writes its failures into the timing log for every command, so a command whose printed words no file may hold wrote them there without a line of its own saying so.
 Process: P10
+
+## M337 — 2026-12-10 — 3 new fields on `blocks.Block` took the USB-C block's port for a placement rule
+What happened: Commit b56c330 (branch `speed/blocks`) gave `blocks.Block` 3 fields with defaults, `placement`, `classes` and `links`, after `files`. `tools/blocks_usbc.py` built its `UsbcBlock`, a subclass with 1 more field, by position: `UsbcBlock("usbc", sums, entries, rows, files, port)`. The port went into `placement` and `block.port` was None. `tests/test_blocks_usbc.py` then gave `13 failed, 41 passed, 3 skipped`, each with `AttributeError: 'NoneType' object has no attribute 'connector'`. The commit's message names 4 test files it ran; the USB-C block's was not among them.
+Cost: 1 commit on the work branch with a broken block, found 1 run later and before any push; 1 fix commit (`port=port`).
+Root cause: The author ran the tests of the block modules he edited (`blocks.py`, `blocks_i2c.py`) and of the new ones, and took the 4 other block modules as untouched. A field added to a class is a change to every module that builds that class, and a dataclass built by position moves with it. P14 step 1 asks for the test files of what the change touches, and `grep -rn "Block(" tools/` names them.
+Process: P14

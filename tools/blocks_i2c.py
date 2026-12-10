@@ -186,7 +186,7 @@ def i2c(  # noqa: PLR0912, PLR0913, PLR0915
     stock: list[Stock],
     facts: Path,
     sch_at: tuple[float, float],
-    pcb_at: tuple[float, float],
+    pcb_at: tuple[float, float] | None = None,
     farads: float | None = None,
     track: tuple[float, float, str] | None = None,
     refs: dict[str, str] | None = None,
@@ -195,7 +195,7 @@ def i2c(  # noqa: PLR0912, PLR0913, PLR0915
     """The pull-ups of an I2C bus `nets` = (SDA, SCL, the supply they pull up to), whose voltage spans
     `volts`. `devices` names each part on the bus by its part number; a connector stands for what is off
     the board. The bus capacitance is `farads`, or the devices' pins and `track` = (mm, farads per mm, the
-    source of that figure)."""
+    source of that figure). With no `pcb_at` the 2 pull-ups are added unplaced, for tools/placer.py."""
     refs = {"sda": "R1", "scl": "R2"} | (refs or {})
     pair = f"{refs['sda']} {refs['scl']}"
     shown = f"{refs['sda']}, {refs['scl']}"
@@ -370,11 +370,11 @@ def i2c(  # noqa: PLR0912, PLR0913, PLR0915
     )
 
     sx, sy = sch_at
-    px, py = pcb_at
     chosen = {refs["sda"]: (vdd, sda), refs["scl"]: (vdd, scl)}
     for k, (ref, (a, b)) in enumerate(chosen.items()):
         d.add(ref, "Device:R", item.value, item.footprint, sch_at=(sx + 12.7 * k, sy),
-              pcb_at=(px + 3.0 * k, py), nets={"1": a, "2": b})  # fmt: skip
+              pcb_at=None if pcb_at is None else (pcb_at[0] + 3.0 * k, pcb_at[1]),
+              nets={"1": a, "2": b})  # fmt: skip
     _read_back(d, chosen, item.value, ohms, t, least, rise, factor, cb)
 
     # No span is stated for SDA and SCL: `workcenter ratings` works them out from the pull-ups and the open
@@ -392,7 +392,7 @@ def i2c(  # noqa: PLR0912, PLR0913, PLR0915
     }
     rows = rows_of([(item, 2)])
     files = _deck(refs["sda"], (sda, scl), item, f, ohms, cb, top, rise, note, speed, sums)
-    return Block("i2c", sums, entries, rows, files)
+    return Block("i2c", sums, entries, rows, files, [("group", refs["sda"], refs["scl"])])
 
 
 def _read_back(d, chosen, value, ohms, t, least, rise, factor, cb) -> None:  # noqa: PLR0913

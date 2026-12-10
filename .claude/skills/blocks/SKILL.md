@@ -18,8 +18,77 @@ that `workcenter ratings` and the SIM gate read.
 | `blocks.mcu` | TI SLAA322D, equations 1, 3 and 5 and table 2; the datasheet SLASE35C, sections 5.3 and 5.13; SLAU278AH figure 2-3; SLAU272D table 1-4 | `rules/blocks/mcu.json` | MSP430FR5720IRGE |
 | `blocks.ldo` | TI SLVA079, equations 1, 8, 10 and 11; the datasheet's equations 6 and 7, tables 6-1 and 8-1 and sections 5.3, 5.5 and 7.1.1 | `rules/blocks/ldo.json` | TLV75533PDBVR, TLV75533PDRVR |
 
+| `blocks.protect` | TI SLUSBU9I, sections 4, 6.6 and 9.2.2; TI SLPS260E, section 5.1 | `rules/blocks/charger.json` | BQ29700DSER, 2 CSD17313Q2 |
+| `blocks.shunt` | TI SBOS741H, section 9.1.2, equations 1, 2 and 3; sections 7.3 and 7.5 | `rules/blocks/battery.json` | INA180A1 to A4 (DBV, pinout A); Vishay WSKW0612 |
+| `blocks.switch` | TI SLVSDW8B, equations 5, 6 and 12; sections 7.1, 7.3, 7.5, 7.6 and 11 | `rules/blocks/battery.json` | TPS22917DBVR |
+| `blocks.ntc` | Vishay document 29056, page 1 | `rules/blocks/battery.json` | NTCS0603E3103FLT, NTCS0603E3103FMT, NTCS0603E3473FHT |
+| `blocks.guard` | Vishay document 28747, pages 1 and 4; TI SLVA139, figure 3; Diodes DS36196; Vishay document 85881 | `rules/blocks/battery.json` | Vishay MFU 0603 fuses, DMG2305UX-7, SMF5V0A |
+| `blocks.swd` | ARM, Cortex-M Debug Connectors, page 1 | `rules/blocks/battery.json` | the 10-pin 1.27 mm header, 1.0 mm test pads |
+| `blocks.sensor` | TI SNOSD82D, sections 6.3, 7.5.3.1.2 and 8.2.1; then `blocks.i2c` | `rules/blocks/battery.json` | TMP117AIDRVR |
+| `blocks.display` | `blocks.switch`, and KiCad's footprint of the connector | `rules/blocks/battery.json` | Hirose FH12-10S-0.5SH |
+
 A block holds what its note states and no more. A part the note does not
 cover is your own schematic, and `workcenter ratings` judges it.
+
+## The blocks of a small battery product
+
+`tools/blocks_battery.py` holds 8 blocks. Each takes `stock`, `facts`,
+`sch_at`, and `pcb_at` or none (then its parts are the placer's).
+
+| Call | What you give | What it refuses |
+|---|---|---|
+| `blocks.protect(d, cell=, amps=, nets=(cell+, cell-, pack-))` | a `blocks.Cell` from the cell's datasheet, the product's greatest current | a cell whose limits the BQ29700's thresholds pass; a current that trips it |
+| `blocks.shunt(d, amps=(least, greatest), full_scale=, supply=, bus=, nets=(source, load, out, supply, gnd))` | the current range, the ADC's full scale, the amplifier's supply, the line's voltage | an output over the swing or the full scale; a least current under the offset; a resistor over its power |
+| `blocks.switch(d, vin=, amps=, ambient=, nets=(in, out, on, gnd), load_farads=, inrush=, inductive=)` | the load, the capacitance behind the switch and its inrush, whether the load is a coil | over 2 A; a junction over 125 C; no stocked capacitor for CT |
+| `blocks.ntc(d, vref=, bits=, celsius=, nets=(ref, adc, gnd))` | the ADC's reference and bits, the temperatures to read | 2 temperatures on 1 code; a temperature outside the NTC's range |
+| `blocks.guard(d, vin=, amps=, withstand=, inrush=(farads, ohms), nets=(in, out, gnd))` | the input's range, the load, what the parts behind take | no stocked fuse for the load and the inrush; an input over the gate's 8 V; a clamp over `withstand` |
+| `blocks.swd(d, nets=(vtref, swdio, swclk, gnd), reset=, swo=, pads=)` | the nets | fewer pad refs than signals |
+| `blocks.sensor(d, ic=, address=, volts=, speed=, nets=(sda, scl, supply, gnd), farads=)` | the address, the bus's speed and capacitance | an address the IC does not answer at; what `blocks.i2c` refuses |
+| `blocks.display(d, connector=, pins=, supply_pins=, vin=, amps=, ambient=, nets=(in, on, gnd))` | each contact's net from the display's datasheet, its current | a contact the connector lacks; what `blocks.switch` refuses |
+
+What a block returns besides its sums, rows and files:
+
+- `block.place(rules)` adds its placement rules to a `placer.Rules`: a
+  bypass capacitor within 1 mm of its supply pin, the amplifier within 3 mm
+  of the shunt's sense pad, the flyback diode within 3 mm of the output.
+- `block.net_classes(d)` adds its net classes: `<ref>_power` for the nets
+  that carry the load (give `width=` in mm), `<ref>_sense` for the 2 Kelvin
+  nets of a 4-pad shunt.
+- `block.finish(d)` draws its own tracks after the placement: the 2 pad
+  joins under each CSD17313Q2.
+
+What these blocks do not do:
+
+- The shunt's deck draws the amplifier as its gain. It was not run on the
+  branch that added it: the machine had no ngspice.
+- `workcenter ratings` takes no facts of a 4-pad resistor. The shunt block
+  holds the resistor's power itself and writes a `not_judged` entry.
+- The switch's CT net has no span, so `ratings` prints 1 line not judged.
+- The display's connector has no datasheet in the index. The block holds
+  no rating of its contacts.
+- The fixtures `pass-block-<name>` hold `design.py` alone. Their boards were
+  not routed and their gates not run: the machine had no kicad-cli and no
+  FreeRouting.
+
+## The calculators
+
+`tools/blockcalc.py` works 1 value out by 1 formula. Each function returns a
+`Calc`: `value` (the standard value), `error`, `source`, `sum`, `more`.
+
+| Function | Formula | Source |
+|---|---|---|
+| `divider(vin, vout)` | VOUT = VIN x R2 / (R1 + R2), the pair of the E series with the least error, its span at the tolerance | Vishay document 28372 for the series |
+| `shunt(amps_max, volts_full_scale, gain=)` | R = VFS / (IMAX x GAIN), P = IMAX^2 x R | TI SBOS741H, equations 1, 2 and 3, page 22 |
+| `ldo(vin, vout, amps, dropout, theta_ja, ambient, junction_max)` | VDO, PD and TJ | TI SLVA079, equations 1, 10 and 11 |
+| `capacitor(farads, tolerance=, kept=)` | the least value that gives an effective capacitance | Vishay document 28372 |
+| `buck_output(vin, vout, hertz, henries, ripple_volts)` | COUT(min) = dIL / (8 x fS x dVOUT) | TI SLVA477C, equations 2 and 12 |
+| `fuse(amps, i2t=)` and `inrush_i2t(farads, volts, ohms)` | IR x 0.7 at or over the load, pre-arcing I2t over the inrush's | Vishay document 28747, pages 1 and 4 |
+| `ntc(r25, beta, vref, bits, celsius=)` | R(T) = R25 x exp(B x (1/T - 1/298.15)), the ADC code at each temperature | Vishay document 29056, page 1, for R25 and B25/85 |
+| `rc(hertz, ohms=)` | fc = 1 / (2 pi R C) | Vishay document 28372 for the series |
+| `pullup(volts, farads)` | RP(min) and RP(max) | TI SLVA689A, equations 1 and 6, table 2-1 |
+
+`blockcalc.standard(x, "E96", "up")` gives the series' value; `blockcalc.text(x)`
+writes it as a Value. A sum no value answers raises `blockcalc.Unfit` with 1 line.
 
 ## What a block reads
 

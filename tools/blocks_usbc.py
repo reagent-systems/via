@@ -393,7 +393,7 @@ def usbc(  # noqa: PLR0913, PLR0915
         }
     }
     files = cc_deck(j, data, detects, res, res_facts, sums)
-    return UsbcBlock("usbc", sums, entries, rows, files, port)
+    return UsbcBlock("usbc", sums, entries, rows, files, port=port)
 
 
 def _nets_of(d, ref: str) -> dict[str, str]:
