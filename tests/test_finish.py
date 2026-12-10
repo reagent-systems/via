@@ -5,13 +5,16 @@ set up for is named and fails nothing.
 
 Each step is a `workcenter` command started as a process. Here a stand-in takes its place and records
 the command's words and when it ran: these tests hold which commands `finish` starts, in which order,
-and what it says of their answers.
+and what it says of their answers. The last test runs the real commands on a fixture, with kicad-cli
+and ngspice, and skips without them.
 """
 
 from __future__ import annotations
 
 import importlib.machinery
 import json
+import re
+import subprocess
 import sys
 import threading
 import time
@@ -19,13 +22,16 @@ import types
 from pathlib import Path
 
 import pytest
+from conftest import engine, engine_absent
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools" / "workcenter"
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tests"))
 
 import quickloop  # noqa: E402
 import timings  # noqa: E402
+from test_verify import project_with_package  # noqa: E402
 
 GREEN = "PASS   erc  0 errors\nGREEN: {name}  report build/gates.json\n"
 
@@ -329,6 +335,19 @@ def test_finish_writes_each_step_to_the_timing_log(bench, capsys, monkeypatch):
     names = [s["name"] for s in line["stages"]]
     assert names[0] == "gates" and names[-1] == "docs"
     assert sorted(names[1:-1]) == ["costs", "pictures", "sources", "verify"]
+    assert line["result"] == "0 of 6 steps failed" and "why" not in line
+
+
+def test_the_timing_logs_line_says_what_finish_came_to_and_each_step_that_did_not_pass(
+    bench, capsys, monkeypatch
+):
+    monkeypatch.delenv(timings.ENV, raising=False)
+    bench.answers["verify"] = (1, "FAIL   verify  REQ-3 fails\nREQUIREMENTS NOT MET (11 of 12 pass): amp\n")
+    code, _ = bench.finish(capsys)
+    text = (bench.version / "build" / "timings.jsonl").read_text(encoding="utf-8")
+    line = json.loads(text.splitlines()[-1])
+    assert code == 1 and line["exit"] == 1 and line["result"] == "1 of 6 steps failed"
+    assert line["why"] == ["verify: REQUIREMENTS NOT MET (11 of 12 pass): amp"]
 
 
 def test_a_command_is_started_as_a_process_with_its_output_kept(tmp_path):
@@ -338,3 +357,46 @@ def test_a_command_is_started_as_a_process_with_its_output_kept(tmp_path):
     code, text = quickloop.run_command(cli, ["timings", str(tmp_path)], log)
     assert code == 0 and text.startswith("timings: no runs logged under")
     assert log.read_text(encoding="utf-8") == text
+
+
+# ----------------------------------------------------------- the real commands
+
+
+@engine(
+    pytest.mark.skipif(
+        engine_absent("kicad-cli") or engine_absent("ngspice"), reason="kicad-cli or ngspice is not installed"
+    )
+)
+def test_on_the_real_engines_verify_takes_the_runs_the_gates_of_the_same_finish_kept(tmp_path):
+    """`finish` starts `gates` and then `verify --strict` on 1 board, both into its build/: the SIM
+    gate keeps each ngspice run there, and the package is judged on those runs, none started again."""
+    project = project_with_package(tmp_path)
+    # The fixture's second requirement is open, which `--strict` fails: this package holds the first.
+    for name in ("requirements/README.md", "traceability.md"):
+        path = project / "verification" / name
+        kept = [ln for ln in path.read_text(encoding="utf-8").splitlines() if "REQ-OUT-02" not in ln]
+        path.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    proc = subprocess.run(
+        [sys.executable, str(CLI), "finish", str(project), "--json"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=600,
+    )
+    assert proc.stdout.lstrip().startswith("{"), proc.stdout + proc.stderr
+    steps = {s["step"]: s for s in json.loads(proc.stdout)["steps"]}
+    assert proc.returncode == 0, steps
+    assert {name: s["status"] for name, s in steps.items()} == {
+        "gates": "pass",
+        "export": "pass",
+        "pictures": "not set up",
+        "costs": "not set up",
+        "sources": "not set up",
+        "verify": "pass",
+        "docs": "not set up",
+    }
+    assert steps["gates"]["what"].startswith("GREEN: rc_divider")
+    assert steps["verify"]["what"].startswith("REQUIREMENTS MET (1 of 1 pass)")
+    said = (project / "build" / "finish" / "verify.log").read_text(encoding="utf-8")
+    taken, of = map(int, re.search(r"ngspice: (\d+) of (\d+) runs taken from an earlier run", said).groups())
+    assert taken == of > 10, said

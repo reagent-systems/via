@@ -200,6 +200,20 @@ def test_boards_drawn_side_by_side_give_the_bytes_of_boards_drawn_in_turn(tmp_pa
     assert (one / "docs" / "base-spin.gif").read_bytes()[:6] == b"GIF89a"
     assert (one / "docs" / "assembly.txt").read_text() == "drawn from the first notes\n"
 
+    # The record names the pictures in the manifest's order, whichever board's lane ended first: 2
+    # runs that kept every picture write the same bytes (on fan-bulb v0.1, 4 boards, 2 such runs wrote
+    # 2 orders).
+    def recorded(v: Path) -> list[str]:
+        record = json.loads((v / "build" / "pictures" / "record.json").read_text(encoding="utf-8"))
+        return list(record["pictures"])
+
+    manifest = json.loads((one / "pictures.json").read_text(encoding="utf-8"))
+    names = []
+    for b in manifest["boards"]:
+        names += [f"render {b['name']}", *(f"spin {s['as']}" for s in b["spins"])]
+    names += [f"scene {s['script']}" for s in manifest["scenes"]]
+    assert recorded(one) == names and recorded(four) == names
+
     def spans(lines: list[list[str]]) -> list[tuple[float, float]]:
         began = {ln[1]: float(ln[2]) for ln in lines if ln[0] == "start" and ln[4] == "kicad-cli"}
         return sorted((began[ln[1]], float(ln[2])) for ln in lines if ln[0] == "end")

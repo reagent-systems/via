@@ -1019,7 +1019,8 @@ def draw_pictures(pictures: list[Picture], record: dict, tools: dict, jobs: int,
         with ThreadPoolExecutor(max_workers=jobs) as pool:
             list(pool.map(lane, lanes.values()))
         lane(after)
-    return new
+    # In the manifest's order, whichever lane ended first: 2 runs that kept every picture write 1 record.
+    return {p.name: new[p.name] for p in pictures if p.name in new}
 
 
 def cmd_pictures(args, cli) -> int:

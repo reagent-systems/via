@@ -88,7 +88,8 @@ LONG = {
     "highspeed": "always",
     "export": "always",
     "design": "with --route",
-    "verify": "without --init",
+    # `--init` too: it writes the package and then judges it, every deck and corner, as `verify` does.
+    "verify": "always",
     "chip": "except chip init",
     "inspect": "inspect map only",
     # `measure` runs the project's whole sim, every deck and corner, as `sim` does (tools/measureplan.py).
@@ -135,8 +136,6 @@ def is_long(args: argparse.Namespace) -> bool:
     if cmd == "design":
         # `--rules-only` refuses --route before any engine starts: it waits for no one's turn.
         return bool(getattr(args, "route", False)) and not getattr(args, "rules_only", False)
-    if cmd == "verify":
-        return not getattr(args, "init", False)
     if cmd == "chip":
         return getattr(args, "chip_command", None) != "init"
     if cmd == "inspect":

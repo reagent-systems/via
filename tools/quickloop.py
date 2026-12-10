@@ -698,6 +698,13 @@ def cmd_finish(args, cli) -> int:
     skipped = [r for r in done if r["status"] == "skip"]
     code = 1 if failed or (not passed and not skipped) else 2 if skipped else 0
     seconds = round(time.monotonic() - t0, 2)
+    ran = [r for r in done if r["status"] in ("pass", "fail", "skip") and r["step"] != "export"]
+    # The run's line in the timing log says what finish came to, and each step that did not pass with
+    # what its command said: the commands it starts write their stages into this line, not their result.
+    timings.note(
+        result=f"{len(failed)} of {len(ran)} steps failed",
+        why=[f"{r['label']}: {r['what']}" for r in failed + skipped],
+    )
     left = person_list(done, folder, passed, cli.hostos.shell_word(str(folder)))
     with contextlib.suppress(OSError):
         logs.mkdir(parents=True, exist_ok=True)
@@ -717,7 +724,6 @@ def cmd_finish(args, cli) -> int:
     print("left for a person:")
     for line in left:
         print(f"  - {line}")
-    ran = [r for r in done if r["status"] in ("pass", "fail", "skip") and r["step"] != "export"]
     summed = sum(r["seconds"] for r in ran)
     print(
         f"finish {folder.name}: {len(ran)} ran, {len(failed)} failed, {len(absent)} not set up, in "
