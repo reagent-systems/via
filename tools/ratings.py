@@ -3130,7 +3130,8 @@ def gate_ratings(project, out: Path, parts: list[Path], strict: bool, cli):
     folder = out / "ratings"
     folder.mkdir(parents=True, exist_ok=True)
     try:  # the reader's refusal alone: kicad-cli that is not installed goes on to `timed`, which names it
-        net, stderr = export_netlist(project, folder, cli)
+        with cli.timings.stage("netlist"):
+            net, stderr = export_netlist(project, folder, cli)
     except ValueError as exc:
         return refusal(exc, cli)
     if net is None:
@@ -3150,6 +3151,7 @@ def gate_ratings(project, out: Path, parts: list[Path], strict: bool, cli):
         check_stated(asked, net, mpns, facts)
     except (ValueError, OSError) as exc:
         return refusal(exc, cli)
+    cli.timings.lap("judge")
     said, code = verdict(report, strict)
     page = folder / "report.md"
     page.write_text(markdown(report, strict), encoding="utf-8")
@@ -3175,6 +3177,7 @@ def gate_ratings(project, out: Path, parts: list[Path], strict: bool, cli):
         "findings": [vars(f) for f in report.findings],
     }
     summary = lines(report, 0)[0].removeprefix("ratings: ")
+    cli.timings.lap("report")
     return cli.Result("ratings", "fail" if code else "pass", summary, details, [str(page)])
 
 

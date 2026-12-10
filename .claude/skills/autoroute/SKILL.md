@@ -66,6 +66,27 @@ session (`.ses`). There are 2 ways in:
      - `no lane: the line between the ends meets other nets' copper on
        every layer (<nets>); ...`: place the parts nearer, or leave a lane.
      - `the router gave up with room left: ...`: no cause found here.
+   - `route refused: net <N>: <item>: ... Fix: ...`: the design's hand
+     copper holds something FreeRouting 1.9.0 reads with a warning, after
+     which it waits at a dialog to its time limit. The route is refused in
+     under 1 s, before the router starts; nothing is written; exit 1. Each
+     line names the net, the track or via, and the fix:
+     - `<item> is on a net no pad carries`: a net name no part has (a
+       spelling). Name a net a pad carries, or take the copper out. A net
+       of 1 pad is fine: it goes to the router with its 1 pin.
+     - `<n> vias at (x, y)`: 2 vias of 1 net at 1 point. Keep 1.
+     - `track ... ends at (x, y) ..., nearer the board edge than the edge
+       clearance allows`: end it the named distance inside the outline.
+     - `<n> tracks meet at (x, y) on <layer>, a corner of a closed loop of
+       hand track`: a ring with a track joined at one of its corners. End
+       the joining track on the middle of a side of the loop, or open the
+       loop. A joint on a pad or with a via there is read.
+     A zone of fewer than 3 points is refused when the design file loads.
+   - `route failed: FreeRouting 1.9.0 waits at a dialog nobody can click:
+     it read the board with `<its warning>` ...; Try: ...`: a warning the
+     checks above do not know. The router is stopped 5 s after the warning
+     (7 s into the run on Via's fixtures), not at the time limit; the line
+     quotes the router's own warning and says what to try.
 3. `workcenter drc .` reports what stayed unrouted. Unrouted nets mean a
    track width that cannot enter a pad, a crowded region, or a part
    placed where the net cannot reach it. Change the design, run again.
@@ -318,9 +339,13 @@ The run:
     `-mt 1` for FreeRouting 1.9.0 when none is named), `-dct 0` (no 20 s
     dialog wait), `-us greedy -is prioritized`, the settings folder of the
     route's own and `-inc` for the hand classes are Via's.
-11. The time limit (`--timeout`, default 900 s) stops the router and every
-    process it started; nothing is read, since a session is written only
-    at the end (M128). 1 line, exit 1, no board written. On Linux and
+11. The time limit (`--timeout`; for `design --route` with none given,
+    120 s and 20 s for each pad-to-pad connection, 900 s at most) stops
+    the router and every process it started; nothing is read, since a
+    session is written only at the end (M128). 1 line, exit 1, no board
+    written; with no `--timeout` the line names the board's size and what
+    to try. A router that read its board with a warning and does not start
+    routing is stopped 5 s after the warning (M334). On Linux and
     macOS the router's process group gets SIGKILL; on Windows
     `taskkill /T /F` ends its tree (held there only by a stand-in so far).
 12. FreeRouting 1.9.0 runs under `xvfb-run` where there is no display.
@@ -359,6 +384,18 @@ The second router:
 
 ## Known behaviour
 
+- FreeRouting 1.9.0 shows a message dialog after a board it read with a
+  warning or an error (`BoardHandling.import_design`: its log entries'
+  counts, then `JOptionPane.showMessageDialog`), and under `xvfb-run`
+  nobody clicks it: the run lasts to its time limit. Seen for a via on a
+  net the network lacks (`net with name '/X' not found`), 2 vias at 1
+  point (`Multiple vias skipped`), a track end on or past the board edge
+  (`wire corner outside board`), a track joined at a corner of a closed
+  loop of hand track (`The normalization of net '/X' failed`) and a plane
+  of 2 points (`IntPoint: p_x is out of range`). `design --route` refuses
+  each before the router starts and stops the router on any other such
+  warning (`tests/test_routeguard.py` hands the router each board). A
+  warning logged after `Starting auto-routing...` shows no dialog.
 - FreeRouting writes session coordinates at 10 times the declared
   resolution. The merge takes the scale from the session's placement
   block, which echoes component positions it knows. Trust the DRC, not

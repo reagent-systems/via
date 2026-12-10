@@ -95,7 +95,7 @@ honestly passes it.
 | workcenter CLI | this repo | `workcenter` | `install.sh` (symlink to `tools/workcenter`) |
 | Container image | this repo | `workcenter image [--rev REV] [--json]`; `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work ghcr.io/<owner>/via:<tag> workcenter gates .` | `.github/workflows/image.yml` (the Dockerfile runs `install.sh`) |
 | Engine lock | this repo | `tools/enginelock.py`: a long command (`design --route`, `gates`, `sim`, `measure`, `export`, `render`, `copper`, `highspeed`, `fields`, `mutate` and the others of docs/CONFIGURATION.md's table) waits its turn on the machine's engine lock and prints where it stands every 30 s; the others never wait. `make verify` holds it for the whole gate, and `make verify-site` for the whole fast gate. `WORKCENTER_LOCK=off` turns it off; `workcenter doctor` shows it; `python3 tools/enginelock.py hold -- <command>` puts any other command under it | the checkout |
-| Timing log | this repo | `tools/timings.py`: every `workcenter` command appends 1 JSON line to `<project>/build/timings.jsonl` when it ends (with `--out`, to that folder): the command, its arguments, start, wall seconds, exit code and its stages (`gates`: `erc`, `drc`, `sim`, `export`, `ratings`, `report`; `design`: `load`, `route`, `write`, `count`; `pictures`: each `render`, `spin` and `scene`; a long command's `lock` wait). `workcenter timings <folder>` prints the runs, failed runs, total, mean and longest seconds of each command and stage from every log at and under the folder. `WORKCENTER_TIMINGS=off` turns it off; a log that cannot be written fails nothing | the checkout |
+| Timing log | this repo | `tools/timings.py`: every `workcenter` command appends 1 JSON line to `<project>/build/timings.jsonl` when it ends (with `--out`, to that folder): the command, its arguments, start, wall seconds, exit code and its stages (`gates`: `erc`, `drc`, `sim`, `export`, `ratings`, `report`; `design`: `load`, `route`, `write`, `count`; `pictures`: each `render`, `spin` and `scene`; `sim`: `deck <name>` and `corners <name> <group>` for each group of corners; `verify`: `package`, `sim`, `check`; `mutate`: `build` and `mutation <name>`; `docs`: `read`, `write`; `costs`: `board <id>`, `tables`; `sources`: `bom`, `check`; `ratings`: `netlist`, `judge`, `report`; `procure`: `bom`, `price`; a long command's `lock` wait), and what it came to (`result`, and `why`: each reason it is not a pass). A command run inside another (a gate inside `gates`, a `workcenter` command a `mutate` test starts) logs its stages into the outer command's line. `workcenter timings <folder>` prints the runs, failed runs, total, mean and longest seconds of each command and stage from every log at and under the folder; `workcenter timings <folder> --session` reads the same logs as sessions: machine seconds against the gaps between commands, the runs and failed runs of `design`, `design --route`, `drc` and `gates`, each reason of a failed run with its count, the time to the first GREEN, and the 5 longest gaps (`--break MINUTES`, default 60, splits sessions). `WORKCENTER_TIMINGS=off` turns it off; a log that cannot be written fails nothing | the checkout |
 | scene | this repo | `tools/scene.py`: assembly scenes a project's script builds, run by `workcenter pictures` | the checkout; KiCad's `pcbnew` and FFmpeg by `install.sh` |
 | kistack | `641ade9` | `.claude/skills/kistack/SKILL.md` routes to `third_party/kistack/skills/`; `workcenter placement <check> <board> [args]` runs its placement checks | the checkout (vendored, `third_party/kistack/VENDORED.md`); shapely, numpy and pygerber by `install.sh` (PyPI) |
 | Board inspection | this repo | `workcenter inspect <view> <board> ...`, the views `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed` (KiCad's `pcbnew` and Pillow under the venv); `python3 tools/stretch.py <design.py> --cut X --grow G` | `install.sh` (part of the checkout; Pillow from PyPI) |
@@ -235,6 +235,17 @@ vias, nets the design lost, and copper that now meets another net's pad or
 copper, a keepout or the board edge are left out first and counted on a
 `seed:` line, with how many seed tracks the new route kept. The seed board is
 only read.
+
+`workcenter design --route` refuses a board whose hand copper FreeRouting
+1.9.0 would wait on to its time limit, before the router starts and in under
+1 s: a track or via on a net no pad carries, 2 vias of 1 net at 1 point, a
+track end nearer the board edge than the edge clearance allows, and a track
+joined at a corner of a closed loop of hand track. Each `route refused:` line
+names the net, the item and the fix; nothing is written; exit 1. A net of 1
+pad with hand copper goes to the router with its 1 pin. A router that reads
+its board with another warning is stopped 5 s after it, with the router's
+line and what to try. With no `--timeout`, the time limit is 120 s and 20 s
+for each pad-to-pad connection, 900 s at most.
 
 `workcenter design --route --order` routes in 4 stages, 1 FreeRouting run
 each, each on the copper of the stages before it: the poured nets and every

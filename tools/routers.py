@@ -24,6 +24,8 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
+import time
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -178,6 +180,61 @@ class RouterTimeout(RuntimeError):
     """The router ran past the time limit and was stopped with every process it started."""
 
 
+class RouterStuck(RuntimeError):
+    """The router read its board with a warning and then waits at a dialog nobody can click; it was
+    stopped with every process it started."""
+
+
+# FreeRouting 1.9.0 shows a message dialog after a board read that logged a warning or an error:
+# BoardHandling.import_design clears LogEntries, reads the DSN, and when getWarningCount() or
+# getErrorCount() is above 0 calls JOptionPane.showMessageDialog (read with `javap -c -p`; a thread dump
+# of a waiting run shows main in Dialog.show under import_design). Under xvfb-run nobody clicks it, and
+# the run lasts to its time limit. On the boards of tests/test_routeguard.py it logged `Opening` 1.1 s
+# after its start, the warning 0.4 s later, and `Starting auto-routing...` 1.4 s after `Opening` on a
+# board it read clean (2026-12-10).
+LOG_LEVEL_RE = re.compile(r"\] (WARN|ERROR)\s+(.*)$")
+STARTED = "Starting auto-routing"
+# Seconds a router that warned while it read may take to start routing before it is stopped. A warning
+# logged before the read began shows no dialog, and that route starts within this.
+DIALOG_GRACE = 5.0
+# What to try for a line the router logged while it read the board: a word of the line, then the advice.
+DIALOG_HINTS = (
+    ("read_via_scope: net with name", "a via stands on a net the router was not given: a net no pad carries"),
+    (
+        "normalization of net",
+        "a track of that net ends on a corner of a closed loop of hand track: end it on the middle of a "
+        "side of the loop, or open the loop",
+    ),
+    ("Multiple vias", "2 vias of 1 net stand at 1 point: keep 1"),
+    (
+        "outside board",
+        "a track of that net ends on or past the board edge: end it inside the outline by the edge clearance",
+    ),
+    ("IntPoint", "a zone or a keepout has a polygon of fewer than 3 points, or a point far off the board"),
+)
+NO_HINT = (
+    "look at the hand copper, the zones and the keepouts the board holds, take the newest out and route again"
+)
+
+
+def dialog_hint(line: str) -> str:
+    """What to try for a warning FreeRouting 1.9.0 logged while it read the board."""
+    return next((hint for word, hint in DIALOG_HINTS if word in line), NO_HINT)
+
+
+# The time limit of a route nobody gave one: SANE_FLOOR seconds and SANE_EACH for each connection,
+# SANE_MOST at most, which was the limit of every route before. The longest route in the devlog is 97.8 s
+# (fan-bulb v0.1 driver, 2026-12-08); a board of 3 connections routes in 4 to 7 s here.
+SANE_FLOOR = 120
+SANE_EACH = 20
+SANE_MOST = 900
+
+
+def sane_seconds(connections: int) -> int:
+    """The time limit of a route of `connections` pad-to-pad connections when none is given."""
+    return max(SANE_FLOOR, min(SANE_MOST, SANE_FLOOR + SANE_EACH * max(0, connections)))
+
+
 @dataclass(frozen=True)
 class Router:
     """1 router: a jar run by a Java of at least `java_min` (None: the Java's version is not checked).
@@ -204,6 +261,8 @@ class Router:
     own_settings: bool = False
     # The option that names net classes the router leaves alone (a class routed by hand), "" for none.
     ignore_flag: str = ""
+    # The router shows a dialog after a board it read with a warning, and waits for a click (RouterStuck).
+    read_dialog: bool = False
 
     def jar(self) -> Path:
         return Path(os.environ.get(self.jar_env) or self.jar_default)
@@ -310,12 +369,15 @@ class Router:
         timeout: int,
         cwd: Path,
         ignore: tuple[str, ...] = (),
+        sized: str = "",
     ) -> str:
         """Route `dsn` into `ses`; the router's output goes to `log` and is returned. A session left by an
         earlier run is removed first, so it is never read as this run's. Raises FileNotFoundError when the
         router is absent, RouterTimeout past `timeout` seconds (the router and every process it started
-        are stopped: a session is written only at the end, so nothing is read), RuntimeError when it
-        fails or writes no session."""
+        are stopped: a session is written only at the end, so nothing is read), RouterStuck when a router
+        with `read_dialog` logged a warning or an error before it started routing and did not start
+        within DIALOG_GRACE seconds after it, RuntimeError when it fails or writes no session. `sized`
+        says where a time limit nobody gave came from; it ends the RouterTimeout's line."""
         why = self.absent()
         if why:
             raise FileNotFoundError(why)
@@ -338,19 +400,64 @@ class Router:
             text=True,
             **hostos.own_group(),
         )
-        try:
-            out, err = proc.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
+        # The output is read as it comes: a warning in the read is seen when it is logged, not at the end.
+        got: dict[str, list[str]] = {"out": [], "err": []}
+
+        def drain(stream, lines: list[str]) -> None:
+            for line in stream:
+                lines.append(line)
+
+        readers = [
+            threading.Thread(target=drain, args=(proc.stdout, got["out"]), daemon=True),
+            threading.Thread(target=drain, args=(proc.stderr, got["err"]), daemon=True),
+        ]
+        for reader in readers:
+            reader.start()
+
+        def stop() -> None:
             # xvfb-run starts Java as its child: stopping xvfb-run alone left Java running and holding
             # the output, and the route waited for it. The whole tree goes: SIGKILL to the process group
             # on Linux and macOS, `taskkill /T /F` on Windows (hostos.kill_tree).
             hostos.kill_tree(proc)
-            out, err = proc.communicate()
-            log.write_text((out or "") + "\n" + (err or ""), encoding="utf-8")
-            raise RouterTimeout(
-                f"{self.label} stopped at the time limit ({timeout} s); it writes its session only when it "
-                f"ends, so nothing is read; see {log}"
-            ) from None
+            proc.wait()
+            for reader in readers:
+                reader.join(timeout=10)
+            log.write_text("".join(got["out"]) + "\n" + "".join(got["err"]), encoding="utf-8")
+
+        t0 = time.monotonic()
+        seen, warned, warned_at, started = 0, "", 0.0, False
+        while proc.poll() is None:
+            now = time.monotonic()
+            if self.read_dialog and not started:
+                lines = got["out"]
+                for line in lines[seen:]:
+                    if STARTED in line:
+                        started = True
+                        break
+                    found = LOG_LEVEL_RE.search(line)
+                    if found and not warned:
+                        warned, warned_at = f"{found.group(1)} {found.group(2).strip()}", now
+                seen = len(lines)
+                if warned and not started and now - warned_at > DIALOG_GRACE:
+                    stop()
+                    raise RouterStuck(
+                        f"{self.label} waits at a dialog nobody can click: it read the board with "
+                        f"`{warned}` and did not start routing; stopped after {now - t0:.0f} s, where it "
+                        f"would have waited to the time limit ({timeout} s). Try: {dialog_hint(warned)}; "
+                        f"see {log}"
+                    )
+            if now - t0 > timeout:
+                stop()
+                phase = "it had started routing" if started else "it had not started routing"
+                tail = f"; {phase}. {sized}" if sized else ""
+                raise RouterTimeout(
+                    f"{self.label} stopped at the time limit ({timeout} s); it writes its session only when "
+                    f"it ends, so nothing is read{tail}; see {log}"
+                )
+            time.sleep(0.05)
+        for reader in readers:
+            reader.join(timeout=10)
+        out, err = "".join(got["out"]), "".join(got["err"])
         text = (out or "") + "\n" + (err or "")
         log.write_text(text, encoding="utf-8")
         if proc.returncode != 0 or not ses.is_file():
@@ -400,6 +507,7 @@ ROUTERS = {
         pinned=("-us", "greedy", "-is", "prioritized"),
         own_settings=True,
         ignore_flag="-inc",
+        read_dialog=True,
     ),
     # FreeRouting 2.5.0: its classes are of version 69, which Java 25 reads and Java 21 (65) does not.
     # `--gui.enabled=false` routes with no window, so it needs no display; `-da` sends no usage data. No

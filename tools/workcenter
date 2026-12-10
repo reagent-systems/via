@@ -859,20 +859,22 @@ def run_corners(
         link_siblings(deck, where)
         return corner, ngspice_run(where / deck.name, where / "ngspice.log", home)
 
-    def many(corners: list) -> list[tuple]:
+    def many(corners: list, group: str) -> list[tuple]:
         corners = fresh(corners)
         if not corners:
             return []
-        with ThreadPoolExecutor(max_workers=jobs) as pool:
+        # Each group of corners is a stage of the command's line in the timing log.
+        with timings.stage(f"corners {deck.stem} {group}"), ThreadPoolExecutor(max_workers=jobs) as pool:
             return list(pool.map(one, corners))
 
-    firsts = many(sc.first_corners(spec.temperatures, varied, written_at))
+    firsts = many(sc.first_corners(spec.temperatures, varied, written_at), "first")
     bounded = {n: ("min" in b, "max" in b) for n, b in expect.items() if not sc.nominal_only(b)}
     bounded |= {n: (True, True) for n in both_ways}
     # A measure that peaks inside a part's range: close on the peak, a few runs at a time.
     for _ in range(sc.REFINE_ROUNDS):
         closer = many(
-            sc.refine_corners(bounded, written["measures"], [(c, r["measures"]) for c, r in firsts], varied)
+            sc.refine_corners(bounded, written["measures"], [(c, r["measures"]) for c, r in firsts], varied),
+            "refine",
         )
         if not closer:
             break
@@ -896,12 +898,12 @@ def run_corners(
     else:
         search = "every combination of the ends"
     monte = sc.monte_carlo_corners(deck.stem, spec.monte_carlo, spec.temperatures, varied, written_at)
-    ends = many(every)
+    ends = many(every, "ends")
     # A resonance can sit on a source between the ends of an L and a C, where no end shows it.
-    swept = many(sc.sweep_corners(varied) if sweep else [])
+    swept = many(sc.sweep_corners(varied) if sweep else [], "sweep")
     if swept:
         search += ", then L stepped against C between them"
-    ran = firsts + ends + swept + many(monte)
+    ran = firsts + ends + swept + many(monte, "monte carlo")
     sound = []
     cornered = {n: b for n, b in expect.items() if not sc.nominal_only(b)}
     early: dict[str, str] = {}  # one line for each name, from the first corner that shows it
@@ -1116,7 +1118,8 @@ def gate_sim(
             if applied:
                 as_written = prepared.read_text(encoding="utf-8", errors="replace")
                 prepared.write_text(pd.apply(as_written, curves)[0], encoding="utf-8")
-        written = ngspice_run(prepared or deck, log, sim_out)
+        with timings.stage(f"deck {deck.stem}"):
+            written = ngspice_run(prepared or deck, log, sim_out)
         measures = written["measures"]
         warned += [f"{deck.stem}: ngspice: {ln}" for ln in written["unsound"]]
         # A value ngspice reads as another number than it looks (`4k7` is 4k) fails the deck: every
@@ -2018,7 +2021,9 @@ def gate_verify(
             parsed = parse_check(code_span(row[1]) or "") if len(row) > 1 else None
             if parsed:
                 checked.add(parsed[0])
-    sim = gate_sim(project, out, both_ways=checked)
+    timings.lap("package")
+    with timings.stage("sim"):
+        sim = gate_sim(project, out, both_ways=checked)
     decks = sim.details.get("decks", {})
     measures = {f"{d}.{k}": v for d, info in decks.items() for k, v in info.get("measures", {}).items()}
     problems += [f"sim: {f}" for f in sim.details.get("failures", [])]
@@ -2196,6 +2201,7 @@ def gate_verify(
         )
     if problems:
         summary += f"; {len(problems)} problems"
+    timings.lap("check")
     result = Result(
         "verify",
         "fail" if failures else "pass",
@@ -3062,7 +3068,8 @@ def gate_procure(
     pdir = out / "procure"
     pdir.mkdir(parents=True, exist_ok=True)
     bom_csv = pdir / "bom.csv"
-    bom, stderr = schematic_bom(project, bom_csv)
+    with timings.stage("bom"):
+        bom, stderr = schematic_bom(project, bom_csv)
     if bom is None:
         return Result("procure", "error", "kicad-cli wrote no BOM", {"stderr": stderr})
     try:
@@ -3250,6 +3257,7 @@ def gate_procure(
     if short or stale:
         summary += f"; {len(short)} short of stock, {len(stale)} prices to check again"
     failed = unmatched or unpriced or (strict and (short or stale))
+    timings.lap("price")
     return Result(
         "procure",
         "fail" if failed else "pass",
@@ -3764,7 +3772,8 @@ def gate_sources(
         )
     sdir = out / "sources"
     sdir.mkdir(parents=True, exist_ok=True)
-    bom, stderr = schematic_bom(project, sdir / "bom.csv")
+    with timings.stage("bom"):
+        bom, stderr = schematic_bom(project, sdir / "bom.csv")
     if bom is None:
         return Result("sources", "error", "kicad-cli wrote no BOM", {"stderr": stderr})
     try:
@@ -3898,6 +3907,7 @@ def gate_sources(
         changed = sum(1 for f in fetched if f["status"] == "changed")
         summary += f"; fetched {len(fetched)}, {changed} changed"
     failed = problems or (strict and warnings)
+    timings.lap("check")
     return Result(
         "sources",
         "fail" if failed else "pass",
@@ -4629,6 +4639,12 @@ def cmd_design(args) -> int:
             summary["route"] = {"skip": f"engine missing: {exc}"}
             summary.setdefault("files", [])
             code = EXIT_SKIP
+        except kicadgen.RouteRefused as exc:
+            # Hand copper the router would wait on to its time limit: refused before it starts, each
+            # problem with its net, its item and its fix. Nothing is written. 1 line each, exit 1.
+            summary["route"] = {"refused": exc.problems}
+            summary.setdefault("files", [])
+            code = EXIT_FAIL
         except RuntimeError as exc:
             # The router failed or ran past the time limit: nothing it wrote is merged, and no board is
             # written over the one the project has. 1 line, exit 1.
@@ -4660,8 +4676,22 @@ def cmd_design(args) -> int:
         red.append(f"{summary['route']['unconnected']} unconnected")
     if summary.get("route", {}).get("failed"):
         red.append("the route failed")
+    if summary.get("route", {}).get("refused"):
+        red.append("the route is refused")
     if code == EXIT_FAIL:
         summary["red"] = red
+    # The run's line in the timing log: what it came to and each reason, for `timings --session`.
+    # The route's own words where it has some, else the red list: 1 reason is counted once.
+    route_said = summary.get("route", {})
+    said = [
+        *([f"route failed: {route_said['failed']}"] if route_said.get("failed") else []),
+        *(f"route refused: {p}" for p in route_said.get("refused", [])),
+        *(f"open: {o['net']}: {o['cause']}" for o in route_said.get("open_nets", [])),
+    ]
+    timings.note(
+        result="; ".join(red) if code == EXIT_FAIL else "skipped" if code == EXIT_SKIP else "written",
+        why=said or (red if code == EXIT_FAIL else []),
+    )
     if args.json:
         print(json.dumps(summary, indent=2))
     else:
@@ -4677,6 +4707,9 @@ def cmd_design(args) -> int:
         r = summary.get("route")
         if r and "skip" in r:
             print(f"  route skipped: {r['skip']}")
+        elif r and "refused" in r:
+            for problem in r["refused"]:
+                print(f"  route refused: {problem}")
         elif r and "failed" in r:
             print(f"  route failed: {r['failed']}")
         elif r:
@@ -5194,7 +5227,8 @@ def cmd_mutate(args) -> int:
     t0 = time.monotonic()
     work = Path(args.work).resolve() if args.work else Path(tempfile.mkdtemp(prefix="workcenter-mutate-"))
     try:
-        base = mutation_run(src, work / "unmutated", None, test, args.timeout, copy)
+        with timings.stage("build"):
+            base = mutation_run(src, work / "unmutated", None, test, args.timeout, copy)
         if base["exit"] != 0:
             how = base["line"] if base["exit"] is None else f"exit {base['exit']}"
             print(f"mutate: `{test}` fails before any mutation ({how}):", file=sys.stderr)
@@ -5205,7 +5239,8 @@ def cmd_mutate(args) -> int:
 
         def one(item: tuple[int, dict]) -> dict:
             folder = work / f"m{item[0]:03d}"
-            result = mutation_run(src, folder, item[1], test, args.timeout, copy)
+            with timings.stage(f"mutation {item[1]['name']}"):
+                result = mutation_run(src, folder, item[1], test, args.timeout, copy)
             if not args.work:
                 shutil.rmtree(folder, ignore_errors=True)
             return result
@@ -6435,8 +6470,28 @@ def gates_verdict(results: list[Result], ratings_open: bool = False, strict: boo
     return said + (f" (nothing to run for: {', '.join(idle)})" if idle else ""), EXIT_PASS
 
 
+def note_results(results: list[Result], said: str | None = None) -> None:
+    """The run's line in the timing log: what the gates came to, and each reason a gate is not a pass,
+    in the gate's own words (`timings --session` counts a reason that comes again)."""
+    why = []
+    for r in results:
+        if r.status in ("fail", "error"):
+            found = [str(f) for f in r.details.get("failures", [])]
+            found += [f"{v.get('type')}: {v.get('description')}" for v in r.details.get("first", [])]
+            why += [f"{r.gate}: {line}" for line in (found or [r.summary])[:NOTED_REASONS]]
+    timings.note(
+        result=said or ", ".join(f"{r.status.upper()} {r.gate}" for r in results),
+        why=why,
+    )
+
+
+# The reasons of 1 gate that go into the timing log's line.
+NOTED_REASONS = 5
+
+
 def emit(results: list[Result], args, out: Path | None = None) -> int:
     _, worst = gates_verdict(results)
+    note_results(results)
     if out is not None:
         (out / "gates.json").write_text(json.dumps([asdict(r) for r in results], indent=2), encoding="utf-8")
     if args.json:
@@ -6502,6 +6557,7 @@ def cmd_gates(args) -> int:
     said, code = gates_verdict(results, rated.asked and not rated.held, args.strict)
     named = hostos.shell_word(str(args.project))
     emit(results, args, out)
+    timings.note(result=said)
     if not args.json:
         # Each part's junction, as `sim` prints it: what a part was held on is read where done is decided.
         for result in results:
@@ -6853,7 +6909,13 @@ def command(argv: list[str] | None = None) -> int:
     p.add_argument("--out", help="output directory (default: the design file's directory)")
     p.add_argument("--route", action="store_true", help="export DSN, run FreeRouting, merge the session")
     p.add_argument("--passes", type=int, default=60)
-    p.add_argument("--timeout", type=int, default=900)
+    p.add_argument(
+        "--timeout",
+        type=int,
+        default=None,
+        help="with --route: seconds after which the router is stopped (default: by the board's size, "
+        "120 s and 20 s for each connection, 900 s at most)",
+    )
     p.add_argument("--threads", type=int, default=0, help="FreeRouting's threads, -mt (default: its own)")
     p.add_argument(
         "--router",

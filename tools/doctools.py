@@ -465,6 +465,7 @@ def cmd_docs(args, cli) -> int:
     rows = datasheet_rows(sources)
     series = read_series(sources.parent)
     lines, missing = list_lines(boards, lists)
+    timings.lap("read")
     scripts = {}
     manifest = vdir / PICTURES_FILE
     if manifest.is_file():
@@ -512,6 +513,7 @@ def cmd_docs(args, cli) -> int:
         summary = f"no parts list for {', '.join(missing)} in {lists} (run `workcenter costs`); " + summary
         details["failures"] = [f"{m}: no {lists / (m + '.csv')}" for m in missing]
     status = "fail" if missing else "pass"
+    timings.lap("write")
     return finish(cli, cli.Result("docs", status, summary, details, [str(vdir / "CONTENTS.md")]), t0, args)
 
 
@@ -622,7 +624,9 @@ def cmd_costs(args, cli) -> int:
             if (parts / "offboard" / f"{b.id}.csv").is_file():
                 files.append(parts / "offboard" / f"{b.id}.csv")
             project = cli.find_project(str(b.path))
-            result = cli.gate_procure(project, cli.out_dir_for(project, None), files, args.boards)
+            # The board's own stages, `bom` and `price`, come before it in the line.
+            with timings.stage(f"board {b.id}"):
+                result = cli.gate_procure(project, cli.out_dir_for(project, None), files, args.boards)
             made = project.dir / "build" / "procure"
             if result.status in ("pass", "fail") and (made / "parts.csv").is_file():
                 shutil.copyfile(made / "parts.csv", lists / f"{b.id}.csv")
@@ -651,6 +655,7 @@ def cmd_costs(args, cli) -> int:
     )
     details = {"boards": priced, "failures": failures + problems, "table": table, "files": written}
     status = "fail" if failures or problems else "pass"
+    timings.lap("tables")
     code = finish(cli, cli.Result("costs", status, summary, details, written), t0, args)
     if not args.json and not written:
         print("\n".join(["", wrap_block(COSTS_BLOCK, "\n".join(table))]))

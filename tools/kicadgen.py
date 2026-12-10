@@ -2317,6 +2317,10 @@ class Design:
             raise ValueError(f"zone connect must be thermal or solid, not {connect!r}")
         if polygon is None:
             polygon = self.outline_polygon(self.edge_clearance)
+        # FreeRouting 1.9.0 read a plane of 2 points with `IntPoint: p_x is out of range` and waited at
+        # its dialog to the time limit (tests/test_routeguard.py).
+        if len({(float(p[0]), float(p[1])) for p in polygon}) < 3:
+            raise ValueError(f"zone {net}: a polygon has 3 points or more that differ, not {polygon!r}")
         self.zones.append(
             {
                 "net": net,
@@ -2377,6 +2381,134 @@ class Design:
             "nets": list(nets),
             **({"route": "hand"} if route == "hand" else {}),
         }
+
+    def route_problems(self) -> list[str]:
+        """The hand copper a router cannot be handed, 1 line each: the net, the item, what is wrong and
+        the fix. `route()` refuses a board that has one before it writes a file or starts the router.
+
+        FreeRouting 1.9.0 shows a dialog after a board it read with a warning and waits for a click
+        until its time limit (routers.RouterStuck). Each case here made it wait on the boards of
+        tests/test_routeguard.py, which also holds the shapes beside each that it reads:
+        - a via on a net no pad carries (`net with name ... not found`); a track on such a net is read,
+          and board() then has no net to write it on;
+        - 2 vias of 1 net at 1 point (`Multiple vias skipped`);
+        - a track end on or past the board edge (`wire corner outside board`); refused from where
+          KiCad's DRC fails it, the edge clearance to its copper;
+        - a track that ends on a corner of a closed loop of hand track of its width, with no pad and
+          no via of the net there (`The normalization of net ... failed`). A track that ends on the
+          middle of a side of the loop is read."""
+        U = 10000  # the DSN's unit: 2 points the DSN writes with the same digits are 1 point
+        waits = "FreeRouting 1.9.0 waits at a dialog until the time limit"
+        problems: list[str] = []
+
+        def pt(p: tuple[float, float]) -> str:
+            return f"({p[0]:.4f}".rstrip("0").rstrip(".") + f", {p[1]:.4f}".rstrip("0").rstrip(".") + ")"
+
+        def key(p: tuple[float, float]) -> tuple[int, int]:
+            return (round(p[0] * U), round(p[1] * U))
+
+        pads: dict[str, int] = {}
+        for part in self.parts:
+            if part.on_board and part.pcb_at and part.footprint:
+                for net in part.nets.values():
+                    name = self.pcb_net_name(net)
+                    pads[name] = pads.get(name, 0) + 1
+        # 1. Copper on a net no pad carries.
+        items: dict[str, list[str]] = {}
+        for net, a, b, _, layer in self.segments:
+            if not pads.get(net):
+                items.setdefault(net, []).append(f"track {pt(a)}-{pt(b)} on {layer}")
+        for net, at, _, _ in self.vias:
+            if not pads.get(net):
+                items.setdefault(net, []).append(f"via at {pt(at)}")
+        for net, found in items.items():
+            more = f" ({len(found)} items on it)" if len(found) > 1 else ""
+            problems.append(
+                f"net {net}: {found[0]} is on a net no pad carries{more}; the board file has no such net, "
+                f"and at a via of it {waits}. Fix: name a net a pad carries (check the spelling), or take "
+                "the copper out."
+            )
+        # 2. 2 vias of 1 net at 1 point.
+        at_point: dict[tuple[str, tuple[int, int]], int] = {}
+        for net, at, _, _ in self.vias:
+            at_point[(net, key(at))] = at_point.get((net, key(at)), 0) + 1
+        for (net, k), n in at_point.items():
+            if n > 1 and pads.get(net):
+                problems.append(
+                    f"net {net}: {n} vias at {pt((k[0] / U, k[1] / U))}; the router skips them with a "
+                    f"warning, and {waits}. Fix: keep 1 via there."
+                )
+        # 3. A track end the DRC fails at the board edge; on or past the edge the router waits.
+        for net, a, b, w, layer in self.segments:
+            if not pads.get(net):
+                continue
+            need = self.edge_clearance + w / 2
+            out = next((p for p in (a, b) if not self.inside_outline(*p, need - 1e-6)), None)
+            if out is not None:
+                problems.append(
+                    f"net {net}: track {pt(a)}-{pt(b)} on {layer} ends at {pt(out)} on {layer}, nearer the "
+                    f"board edge than the edge clearance allows; KiCad's DRC fails it, and for an end on or "
+                    f"past the edge {waits}. Fix: end the track {need:g} mm or more inside the outline."
+                )
+        # 4. A track that ends on a corner of a closed loop of hand track.
+        boxes = None
+        groups: dict[tuple[str, str, int], set[frozenset]] = {}
+        for net, a, b, w, layer in self.segments:
+            if pads.get(net) and key(a) != key(b):
+                groups.setdefault((net, layer, round(w * U)), set()).add(frozenset((key(a), key(b))))
+        for (net, layer, _), edges in groups.items():
+            near: dict[tuple[int, int], set[tuple[int, int]]] = {}
+            for edge in edges:
+                u, v = tuple(edge)
+                near.setdefault(u, set()).add(v)
+                near.setdefault(v, set()).add(u)
+            if all(len(n) < 3 for n in near.values()):
+                continue
+
+            def loops_back(u, v, near=near) -> bool:
+                """Whether u reaches v without the track between them: that track is on a closed loop."""
+                seen, todo = {u}, [u]
+                while todo:
+                    here = todo.pop()
+                    for there in near[here]:
+                        if here == u and there == v:
+                            continue
+                        if there == v:
+                            return True
+                        if there not in seen:
+                            seen.add(there)
+                            todo.append(there)
+                return False
+
+            for node, others in sorted(near.items()):
+                if len(others) < 3 or not any(loops_back(node, other) for other in others):
+                    continue
+                x, y = node[0] / U, node[1] / U
+                if any(n == net and key(at) == node for n, at, _, _ in self.vias):
+                    continue
+                boxes = self.pad_boxes() if boxes is None else boxes
+                if any(
+                    b.net == net and b.layer == layer and b.x1 <= x <= b.x2 and b.y1 <= y <= b.y2
+                    for b in boxes
+                ):
+                    continue
+                problems.append(
+                    f"net {net}: {len(others)} tracks meet at {pt((x, y))} on {layer}, a corner of a closed "
+                    f"loop of hand track; the router cannot join them (`The normalization of net '{net}' "
+                    f"failed`), and {waits}. Fix: end the joining track on the middle of a side of the "
+                    "loop, not on its corner, or open the loop."
+                )
+        return problems
+
+    def connections(self) -> int:
+        """The pad-to-pad connections the router is asked for: each net of 2 or more pads on placed
+        parts, less 1. The time limit of a route nobody gave one follows it (routers.sane_seconds)."""
+        pins: dict[str, int] = {}
+        for part in self.parts:
+            if part.on_board and part.pcb_at and part.footprint:
+                for net in part.nets.values():
+                    pins[net] = pins.get(net, 0) + 1
+        return sum(n - 1 for n in pins.values() if n >= 2)
 
     def hand_classes(self) -> tuple[str, ...]:
         """The net classes the router leaves alone (net_class(..., route="hand"))."""
@@ -4017,9 +4149,14 @@ class Design:
             vias.setdefault(via_name(s["via"], s["via_drill"]), (s["via"], s["via_drill"]))
         nets_out = []
         routable = []
+        # A net of 1 pad asks for no connection, and FreeRouting 1.9.0 stops at a via whose net the
+        # network lacks (`net with name ... not found`, then its dialog): a net the board holds copper
+        # for is listed with its 1 pin, in every stage of an ordered route.
+        drawn = {item[0] for item in (*self.segments, *self.vias)}
+        drawn |= {item[0] for item in (*(seed or {}).get("segments", []), *(seed or {}).get("vias", []))}
         for name in sorted(net_ids, key=net_ids.get):
             pins = pins_by_net.get(name, [])
-            if len(pins) >= 2 and (nets is None or name in nets):
+            if (len(pins) >= 2 and (nets is None or name in nets)) or (len(pins) == 1 and name in drawn):
                 nets_out.append(f'    (net "{name}"\n      (pins {" ".join(pins)})\n    )')
                 routable.append(name)
         classed = {self.pcb_net_name(n) for s in self.net_classes.values() for n in s["nets"]}
@@ -4871,12 +5008,20 @@ def pair_of(net: str) -> str:
     return net[:-2] + end if end else ""
 
 
+class RouteRefused(RuntimeError):
+    """The board holds hand copper a router cannot be handed; `problems` is Design.route_problems()."""
+
+    def __init__(self, problems: list[str]):
+        super().__init__(f"{len(problems)} problem(s) in the hand copper: {problems[0]}")
+        self.problems = problems
+
+
 def route(
     design: Design,
     build_dir: Path,
     jar: Path | None = None,
     passes: int = 60,
-    timeout: int = 900,
+    timeout: int | None = 900,
     java: str | None = None,
     seed: dict | None = None,
     threads: int = 0,
@@ -4904,6 +5049,22 @@ def route(
     why = engine.absent()
     if why:
         raise FileNotFoundError(why)
+    # Hand copper the router would read with a warning and then wait on: refused before a file is
+    # written (RouteRefused, a RuntimeError as every failed route is).
+    problems = design.route_problems()
+    if problems:
+        raise RouteRefused(problems)
+    # `timeout=None`: the time limit follows the board's size, and the stop says so.
+    sized = ""
+    if timeout is None:
+        n = design.connections()
+        timeout = routers.sane_seconds(n)
+        sized = (
+            f"The limit is the one for a board of {n} connections ({routers.SANE_FLOOR} s and "
+            f"{routers.SANE_EACH} s for each, {routers.SANE_MOST} s at most). Try: `--timeout N` for a "
+            "board that needs longer; else give the router room (parts further apart, a second routing "
+            "layer), or take hand copper out until it routes, to find the track it cannot pass"
+        )
     build_dir = Path(build_dir)
     build_dir.mkdir(parents=True, exist_ok=True)
     dsn, ses, log = (
@@ -4919,7 +5080,7 @@ def route(
 
     def freerouting(dsn: Path, ses: Path, log: Path) -> str:
         given.update(dsn.read_bytes())
-        text = engine.run(dsn, ses, log, passes, threads, timeout, build_dir, design.hand_classes())
+        text = engine.run(dsn, ses, log, passes, threads, timeout, build_dir, design.hand_classes(), sized)
         got.update(ses.read_bytes())
         return text
 
