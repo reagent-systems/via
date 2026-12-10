@@ -2008,3 +2008,9 @@ What happened: Commit fe2e2a9 (pull request 142) added 6 tests to `tests/test_ci
 Cost: 1 red run of `fast` (750.99 s of tests) and `full` (1086 s on the wall clock), and a fix commit.
 Root cause: The owner's word was not to run Via's package tests for the website. The author applied it to a change that also touched `tests/` and `tools/ci/`, ran `make verify-www` and the CI tests alone, and none of them holds the counts; P14 step 1 asks for the whole of `tests/test_docs.py` after a landing, and it was not run.
 Process: P14
+
+## M334 — 2026-12-10 — 9 small changes to 4 tool files went in by 1 script that checked no anchor
+What happened: On branch `speed/quick-loop` I wired `tools/quickloop.py` into `tools/workcenter`, `tools/timings.py`, `tools/enginelock.py` and `tools/kicadgen.py` with 1 Python script of `str.replace(old, new, 1)` calls, 1 to 4 lines each in 3 of the files. No call checked that its anchor was there, and the script wrote each file as it went. A second script that also wrote under `tests/` was refused by the hook, which is how I met the process. I then read the diff of each file: all 9 replacements had landed. Every later change went through the Edit tool.
+Cost: 1 read of 4 diffs. No wrong byte reached a commit.
+Root cause: I took the count of files (4) for a reason to script, where P9 step 5 counts the lines that change, and I skipped step 3's check of every anchor before the first write. The hook guards `tests/` only, so nothing stopped the first script.
+Process: P9

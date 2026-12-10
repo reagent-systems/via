@@ -401,6 +401,33 @@ project and routes it with FreeRouting. No GUI at any step.
    `design.py`, any `models/*.wrl`, and the generated `.kicad_*` files
    together; the generated files are what KiCad opens.
 
+## The loop
+
+After the first route, work in this order: `check`, `check`, `check`,
+`gates`, `finish`.
+
+1. Edit `design.py` or a deck. Run `workcenter check design.py`. It does
+   steps 4 and 5 and the quick judgments in 1 command: generate, place,
+   route, ERC, DRC with the legend, and SIM as written.
+2. Read its lines. A stage reads `PASS`, `FAIL` or `SKIPPED-unchanged`.
+   A failed stage names its first problems with the net or the part and
+   the place. Fix the first one in `design.py` and run it again.
+3. A stage whose files did not change is not run again, so a run after a
+   small edit is short. `workcenter check design.py --force` runs every
+   stage.
+4. `check` is no gate. It runs no corner, no frequency plan and no
+   export, and it prints no verdict. When no stage fails, run
+   `workcenter gates . --strict`. A red gate sends you back to step 1.
+5. On GREEN, run `workcenter finish .` (the version folder, for a project
+   kept as version folders). It runs the gates with their report, the
+   pictures, the costs, the sources, the verification and the contents,
+   and prints 1 table and what is left for a person.
+
+The other commands of steps 4 to 6 stay for what `check` does not run:
+`workcenter ratings .`, the placement checks, `inspect`, and a route with
+`--seed` or `--order`. `check` routes as `workcenter design design.py
+--route` does, with that command's defaults.
+
 ## Checks
 
 - `python3 tools/kicadgen.py pins` was run for every symbol with more than

@@ -109,6 +109,27 @@ the step is done. Run it whenever the next step is not plain.
    Python and regenerated with `workcenter design design.py --route`,
    never by editing the `.kicad_*` files.
 
+## The loop
+
+The gates are the verdict, and a gate run is the slow step. Between 2
+gate runs use the quick loop: `check`, `check`, `check`, `gates`,
+`finish`.
+
+1. `workcenter check <project>` after each fix. It generates and routes a
+   project that has a design file, then runs ERC, DRC with the legend, and
+   SIM as written. It runs only the stages whose files changed since their
+   last pass, and prints a failed stage's first problems.
+2. `check` is no gate: no corner, no frequency plan, no export, no
+   `build/gates.json`. Its last line says so. Never report a board as
+   done on it.
+3. When no stage fails, go to step 2 of "Steps": `workcenter gates
+   <project> --strict`.
+4. On GREEN, `workcenter finish <project>` does step 7's commands in 1
+   run: the gates with their report, `pictures`, `costs`, `sources`,
+   `verify` and `docs`. A step the project is not set up for reads `NOT
+   SET UP`. Its last lines list what a person must still do: read them
+   into the report.
+
 ## Common violations and the fix that addresses them
 
 | Gate | Type | Fix |

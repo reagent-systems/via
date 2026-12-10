@@ -5,9 +5,11 @@ stages it went through, each with its own seconds: `gates` ERC, DRC, SIM, EXPORT
 ratings record; `design` load (the design file run), route, write (the files, the pours filled) and
 count (the DRC that counts what is open); `pictures` each render, spin and scene; `sim` each deck and
 each group of its corners; `verify`, `mutate`, `docs`, `costs`, `sources`, `ratings` and `procure` their
-own (WORKCENTER.md lists them); a long command the wait for the engine lock (`lock`). A line also holds
-what the command came to (`result`) and each reason it is not a pass (`why`), when the command says so
-(`note`). A command started by another logged command writes into the outer command's line (`INTO`).
+own (WORKCENTER.md lists them); `check` the hashing of what its stages read (`hash`), the design step's
+stages and each judgment it ran (`erc`, `drc`, `sim`); `finish` each step it started; a long command the
+wait for the engine lock (`lock`). A line also holds what the command came to (`result`) and each reason
+it is not a pass (`why`), when the command says so (`note`). A command started by another logged command
+writes into the outer command's line (`INTO`).
 
 The log is `<folder>/build/timings.jsonl`, where the folder is the project the command names (a design
 file's folder, a firmware folder's parent board): beside the gates' own reports, in the output folder
@@ -110,6 +112,11 @@ def _inner_stages(path: Path) -> list[dict]:
         except (ValueError, KeyError, TypeError):
             continue
     return out
+
+
+def stages() -> list[dict]:
+    """The stages the running command has timed so far, in the order they ended."""
+    return list(_stages)
 
 
 def _folder(args) -> Path | None:

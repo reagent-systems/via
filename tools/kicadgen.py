@@ -5016,6 +5016,10 @@ class RouteRefused(RuntimeError):
         self.problems = problems
 
 
+# The sessions `route(reuse=True)` keeps: a design's rounds of 1 route and the last few boards.
+SESSIONS_KEPT = 8
+
+
 def route(
     design: Design,
     build_dir: Path,
@@ -5027,8 +5031,13 @@ def route(
     threads: int = 0,
     order: bool = False,
     router: str = routers.DEFAULT,
+    reuse: bool = False,
 ) -> dict:
     """Export the DSN, run the router, merge the session into the design. Returns a summary.
+    `reuse` keeps each session of a router that repeats (`routers.Router.repeatable`) in
+    `build_dir`/sessions/ under the hash of what the router was handed, the newest SESSIONS_KEPT of
+    them, and reads the kept one in place of a run with the same input: the summary's `reused` says
+    whether every run of this route was read so.
     `router` names 1 of `routers.ROUTERS` (FreeRouting 1.9.0 by default); `jar` and `java`, when given,
     replace its own. `threads` above 0 is the router's `-mt`. `order` routes the stages of
     `Design.route_stages()` one after the other, a router run each, and lists them in the summary's
@@ -5078,9 +5087,31 @@ def route(
     given, got = hashlib.sha256(), hashlib.sha256()
     given.update(f"{engine.version()} passes {passes} threads {threads} {design.hand_classes()}".encode())
 
+    keeps = reuse and engine.repeatable()
+    read_again: list[bool] = []
+
     def freerouting(dsn: Path, ses: Path, log: Path) -> str:
         given.update(dsn.read_bytes())
-        text = engine.run(dsn, ses, log, passes, threads, timeout, build_dir, design.hand_classes(), sized)
+        kept = build_dir / "sessions" / given.hexdigest()[:24]
+        if keeps and kept.with_suffix(".ses").is_file() and kept.with_suffix(".log").is_file():
+            shutil.copyfile(kept.with_suffix(".ses"), ses)
+            shutil.copyfile(kept.with_suffix(".log"), log)
+            text = log.read_text(encoding="utf-8")
+            os.utime(kept.with_suffix(".ses"))
+            read_again.append(True)
+        else:
+            text = engine.run(
+                dsn, ses, log, passes, threads, timeout, build_dir, design.hand_classes(), sized
+            )
+            read_again.append(False)
+            if keeps:
+                kept.parent.mkdir(exist_ok=True)
+                shutil.copyfile(ses, kept.with_suffix(".ses"))
+                shutil.copyfile(log, kept.with_suffix(".log"))
+                by_age = sorted(kept.parent.glob("*.ses"), key=lambda p: p.stat().st_mtime_ns)
+                for old in by_age[:-SESSIONS_KEPT]:
+                    old.unlink(missing_ok=True)
+                    old.with_suffix(".log").unlink(missing_ok=True)
         got.update(ses.read_bytes())
         return text
 
@@ -5133,6 +5164,7 @@ def route(
         # The router's own count of clearance violations, not judged here: the DRC judges clearances.
         "violations": engine.violations(text),
         **({"stages": stages} if stages else {}),
+        **({"reused": bool(read_again) and all(read_again)} if reuse else {}),
     }
 
 

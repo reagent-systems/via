@@ -39,6 +39,32 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-10 — 2 commands for the loop and for the close-out: `check` and `finish`
+
+The timing log showed 1 edit-route-DRC loop at about 24 s and every
+command of a board together at about 18.5 minutes. So most of a board's 8
+hours is the agent's own: many loops, each of several commands, and the
+paperwork of a version typed 1 command at a time. `workcenter check` is
+the loop in 1 command: generate, place, route, ERC, DRC with the legend,
+SIM as written. It hashes what each stage reads and skips a stage whose
+files did not change. It is no gate, and its last line says so.
+`workcenter finish` starts the commands of a finished version in their
+order and prints 1 table and what is left for a person. I first ran 4 of
+its steps at once, then took that back: each step starts kicad-cli on the
+board's project, and I could not prove here that 2 such runs are safe
+together. Now only the steps of 2 different boards run at once. I built both in a container with no kicad-cli and no ngspice, and
+the install was refused there. So the stages are held with stand-in
+gates, the 2 tests on the real engines were not run, and no stage was
+timed on a real board. What I measured: a run with nothing changed takes
+0.23 to 0.26 s on a copy of Basalt v0.3 (47.5 MB of KiCad files) and 0.18
+to 0.22 s on Signet v0.5's charge board, 3 runs each, from a record that
+stand-in gates wrote. 1 mistake: I wired the new module into 4 tool files
+with a script that checked no anchor (M334); the diffs were right.
+
+Evidence: `tests/test_check.py` (34 tests, 2 skipped without engines) and
+`tests/test_finish.py` (16 tests) on branch `speed/quick-loop`; the 2
+timings above from `time workcenter check` in this container.
+
 ## 2026-12-10 — A route that waits at a dialog is refused or stopped, and the log shows the agent's time
 
 A route sometimes ran to its 900 s limit and wrote nothing. We read why
