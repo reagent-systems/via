@@ -381,6 +381,16 @@ def parse_router(value: str) -> tuple[str, Path, str]:
 
 
 def cmd_bench(args, cli) -> int:
+    if getattr(args, "contestants", None):
+        if args.router or args.order:
+            print("bench: --contestants names every router; it takes no --router or --order")
+            return cli.EXIT_FAIL
+        if not args.designs:
+            print("bench: --contestants routes design files; name 1 at least")
+            return cli.EXIT_FAIL
+        import dsnbench
+
+        return dsnbench.cmd(args, cli)
     out = Path(args.out).resolve()
     try:
         chosen = [parse_router(v) for v in args.router] if args.router else []
@@ -481,5 +491,18 @@ def register(sub, cli) -> None:
         "--order",
         action="store_true",
         help="also run each router as `design --route --order`, in stages, named <router>+order",
+    )
+    p.add_argument(
+        "--contestants",
+        metavar="FILE",
+        help="a JSON list of routers to run on 1 DSN per board ({name, router} or {name, command} with "
+        "{dsn} and {ses}); each session is read back by Via and judged by KiCad's DRC into "
+        "<out>/dsnbench.md (tools/dsnbench.py)",
+    )
+    p.add_argument(
+        "--repeat",
+        type=above_0,
+        default=1,
+        help="with --contestants: runs of each router on each board (default 1)",
     )
     p.set_defaults(run=lambda a: cmd_bench(a, cli))

@@ -10,6 +10,7 @@ tests/test_blocks_usbc.py,posix,it makes symbolic links
 tests/test_board.py,posix,its stand-in gh is a shell script
 tests/test_board_gates_workflow.py,linux,"GitHub's board-gates workflow, which installs with apt on Ubuntu"
 tests/test_boardroute.py,posix,it makes symbolic links and sets file modes
+tests/test_boardrouter.py,posix,not on the desktop list; not run on Windows yet
 tests/test_boardrules.py,posix,not on the desktop list; not run on Windows yet
 tests/test_boardrules_drc.py,desktop,DRC: the rule packs of the fixture boards
 tests/test_boardrules_left.py,posix,not on the desktop list; not run on Windows yet
@@ -44,6 +45,7 @@ tests/test_doctools.py,posix,not on the desktop list; not run on Windows yet
 tests/test_doctor_platforms.py,posix,"its stand-in engines are shell scripts; it runs the doctor of Linux, macOS and Windows on stand-ins"
 tests/test_doctor_requirements.py,desktop,"doctor: the Python environment against requirements.txt; not proved on Windows: doctor's venv probe, which reads venv\Scripts\python.exe there (a stand-in cannot be an .exe)"
 tests/test_done.py,desktop,next: the one definition of done
+tests/test_dsnbench.py,posix,not on the desktop list; not run on Windows yet
 tests/test_engine_marker.py,linux,"the engine guard's cases start timeout, env -u and flock as on Ubuntu"
 tests/test_enginelock.py,desktop,"the engine lock every command takes (msvcrt on Windows); not proved on Windows: a run killed by SIGKILL, the engines left after a stop (/proc), the lock folder's user id, and the macOS and Windows stand-in tests, which need Linux or POSIX"
 tests/test_fab.py,desktop,"DRC and EXPORT: a fab's rule set; not proved on Windows: a rule file's mode bits and a linked rule file"

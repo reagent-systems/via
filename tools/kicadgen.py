@@ -1612,6 +1612,21 @@ class Design:
             return 0
         return sum(n - 1 for n in needed.values())
 
+    def route_load(self) -> int:
+        """How much a router is asked: the pad-to-pad connections of the nets it must join from nothing
+        (2 or more pins on placed parts, no pour, not of a hand class, no track or via drawn on the
+        net). `design --route --router auto` picks the router by it."""
+        skip = {self.pcb_net_name(z["net"]) for z in self.zones}
+        skip |= {self.pcb_net_name(n) for c in self.hand_classes() for n in self.net_classes[c]["nets"]}
+        skip |= {item[0] for item in (*self.segments, *self.vias)}
+        pins: dict[str, int] = {}
+        for part in self.parts:
+            if part.on_board and part.pcb_at and part.footprint:
+                for net in part.nets.values():
+                    name = self.pcb_net_name(net)
+                    pins[name] = pins.get(name, 0) + 1
+        return sum(n - 1 for name, n in pins.items() if n >= 2 and name not in skip)
+
     def designator(self, ref: str, x: float, y: float, angle: float = 0.0) -> None:
         """Fix a part's designator by hand: its centre at (x, y) on the board, at `angle`. The placer
         (place_designators) leaves it there, and `workcenter drc` still judges it."""
@@ -3793,7 +3808,10 @@ class Design:
                     ["filled_areas_thickness", "no"],
                     [
                         "keepout",
-                        ["tracks", "not_allowed" if k.get("copper", True) else "allowed"],
+                        [
+                            "tracks",
+                            "not_allowed" if k.get("copper", True) and not k.get("vias_only") else "allowed",
+                        ],
                         ["vias", "not_allowed" if k.get("copper", True) else "allowed"],
                         ["pads", "allowed"],
                         ["copperpour", "allowed"],
@@ -4029,10 +4047,14 @@ class Design:
         def c(v: float) -> str:
             return str(int(round(v * U)))
 
+        def um(v: float) -> str:
+            return str(int(round(v * 1000)))
+
         x1, y1, x2, y2 = self.outline
         net_ids = self.net_ids()
         images: dict[str, str] = {}
         padstacks: dict[str, str] = {}
+        bodies: dict[str, str] = {}
         placement: list[str] = []
         pins_by_net: dict[str, list[str]] = {n: [] for n in net_ids}
         # The router sees the routing layers only; a plane layer is KiCad's to fill. A through pad or
@@ -4083,25 +4105,28 @@ class Design:
             for layer in layers:
                 rr = 2 * (reach or {}).get(layer, 0.0)
                 size[layer] = (max(own[0], rr), max(own[1], rr))
-            key = f"{shape}_{fmt(w)}x{fmt(h)}_{'TH' if through else 'SMD'}"
+            # Sizes in whole micrometres, so that no name holds a decimal point: FreeRouting's readers
+            # drop `\.\d+` from a padstack's name, and a router that keys its padstacks by the name left
+            # (fastroute 0.2.0) then takes Pad_rect_0.625x0.35_SMD and Pad_rect_0.35x0.625_SMD for 1.
+            key = f"{shape}_{um(w)}x{um(h)}_um_{'TH' if through else 'SMD'}"
             if any(size[layer] != own for layer in layers):
-                key += "_" + "_".join(f"{fmt(size[layer][0])}x{fmt(size[layer][1])}" for layer in layers)
-            name = f"Pad_{key}"
+                key += "_" + "_".join(f"{um(size[layer][0])}x{um(size[layer][1])}" for layer in layers)
+            shapes = []
+            for layer in layers:
+                sw, sh = size[layer]
+                if shape == "circle":
+                    shapes.append(f"(shape (circle {layer} {c(sw)}))")
+                else:
+                    shapes.append(f"(shape (rect {layer} {c(-sw / 2)} {c(-sh / 2)} {c(sw / 2)} {c(sh / 2)}))")
+            body = "\n      ".join(shapes) + "\n      (attach off)\n    )"
+            # 2 pads that differ below a micrometre keep 2 padstacks: the second takes a number.
+            name, n = f"Pad_{key}", 1
+            while bodies.get(name, body) != body:
+                n += 1
+                name = f"Pad_{key}_{n}"
             if name not in padstacks:
-                shapes = []
-                for layer in layers:
-                    sw, sh = size[layer]
-                    if shape == "circle":
-                        shapes.append(f"(shape (circle {layer} {c(sw)}))")
-                    else:
-                        shapes.append(
-                            f"(shape (rect {layer} {c(-sw / 2)} {c(-sh / 2)} {c(sw / 2)} {c(sh / 2)}))"
-                        )
-                padstacks[name] = (
-                    f'    (padstack "{name}"\n      '
-                    + "\n      ".join(shapes)
-                    + "\n      (attach off)\n    )"
-                )
+                bodies[name] = body
+                padstacks[name] = f'    (padstack "{name}"\n      ' + body
             return name
 
         for part in self.parts:
@@ -4248,6 +4273,14 @@ class Design:
             if k.get("copper", True)  # the router moves no part: a parts-only area is not its business
             for layer in k["layers"]
         ]
+        # No via under a text of the legend (legend_keepoffs): a via passes every layer, so 1 via
+        # keepout on the top layer, as for a keepout on a plane layer.
+        keepouts += [
+            f'    (via_keepout "{k["name"]}" (polygon {routing[0]} 0 '
+            + " ".join(f"{c(px)} {c(-py)}" for px, py in k["polygon"])
+            + "))"
+            for k in self.legend_keepoffs()
+        ]
         layer_defs = [
             f"    (layer {layer} (type signal) (property (index {i})))" for i, layer in enumerate(routing)
         ]
@@ -4288,6 +4321,25 @@ class Design:
             ]
         )
 
+    def _session_scale(self, routes: Node, declared: float) -> float:
+        """The scale of a session that has no placement block to take it from: the declared one, else 10
+        times it, whichever puts every point of its wires and vias on the board. FreeRouting writes its
+        numbers at 10 times the declared resolution; Tracewright 0.1.1 does the same and writes no
+        placement block (measured on ring-mouse v0.5 motion: at the declared scale its tracks came out
+        10 times too long and off the board). With neither scale on the board, the declared one."""
+        points = []
+        for net in children(child(routes, "network_out") or [], "net"):
+            for wire in children(net, "wire"):
+                path = child(wire, "path")
+                vals = atoms(path) if path is not None else []
+                points += [(float(vals[i]), float(vals[i + 1])) for i in range(2, len(vals) - 1, 2)]
+            points += [(float(atoms(v)[1]), float(atoms(v)[2])) for v in children(net, "via")]
+        x1, y1, x2, y2 = self.outline
+        for scale in (declared, declared * 10):
+            if all(x1 <= u / scale <= x2 and y1 <= -v / scale <= y2 for u, v in points):
+                return scale
+        return declared
+
     def merge_ses(self, text: str) -> tuple[int, int]:
         """Read a Specctra session and append its wires and vias to the board. Returns (segments, vias) added."""
         ses = parse(text)
@@ -4302,6 +4354,7 @@ class Design:
         # FreeRouting declares one resolution and writes coordinates at another. The placement block
         # echoes component positions we know, so the real scale comes from there when it is present.
         placement = child(ses, "placement")
+        scaled = False
         for comp in children(placement, "component") if placement else []:
             for pl in children(comp, "place"):
                 vals = atoms(pl)
@@ -4313,10 +4366,13 @@ class Design:
                             f"session placement of {part.ref} is not a uniform scale of the design"
                         )
                     unit_per_mm = sx
+                    scaled = True
                     break
             else:
                 continue
             break
+        if not scaled:
+            unit_per_mm = self._session_scale(routes, unit_per_mm)
 
         def mm(v: str) -> float:
             return float(v) / unit_per_mm
@@ -4663,6 +4719,125 @@ class Design:
 
     # ---- files
 
+    # ---- a board router's copy of the board
+
+    def router_keepoffs(self) -> list[dict]:
+        """Areas only a board router is handed, as keepouts on every copper layer: round each hole
+        without copper (an NPTH pad: a peg hole, a mounting hole) the distance KiCad's DRC asks of
+        copper there. KiCad counts such a hole as board edge (`edge_clearance`, and at least the 0.25 mm
+        hole clearance and each layer's own, as dsn() grows it, M33 and M79); Tracewright 0.1.1 keeps
+        only the track's own clearance from it, and KiCad's DRC then counts a track beside a peg hole
+        as `copper_edge_clearance`. The design's own board never holds these areas."""
+        keep = max(0.25, self.edge_clearance, *self.hole_clearances().values())
+        sides = 24
+        out = []
+        for part in self.parts:
+            if not (part.on_board and part.footprint and part.pcb_at):
+                continue
+            px, py = part.pcb_at
+            back = part.pcb_layer == "B.Cu"
+            th = math.radians(part.pcb_rot)
+            for i, pad in enumerate(part.footprint.pads):
+                if pad.kind != "np_thru_hole":
+                    continue
+                fx, fy = pad.x, -pad.y if back else pad.y
+                x = px + fx * math.cos(th) + fy * math.sin(th)
+                y = py - fx * math.sin(th) + fy * math.cos(th)
+                # A slot is covered by the circle round its longer side. The polygon stands outside the
+                # circle at every point: its corners are further out by 1 / cos(pi / sides), and 0.01 mm
+                # more keeps a track that touches a side clear of the distance itself.
+                r = (max(pad.drill, pad.w, pad.h) / 2 + keep + 0.01) / math.cos(math.pi / sides)
+                out.append(
+                    {
+                        # Design.circle, by the class: a design may name an attribute of its own `circle`.
+                        "polygon": Design.circle(x, y, r, sides),
+                        "layers": tuple(self.copper_names()),
+                        "name": f"router keep-off {part.ref} hole {i}",
+                        "parts": False,
+                        "copper": True,
+                    }
+                )
+        return out
+
+    def legend_keepoffs(self) -> list[dict]:
+        """Areas only a router is handed, where it places no via: under each text of the legend. The
+        legend check (tools/legend.py, `overlap`) fails a text whose box a via's hole enters, on either
+        face, and no router reads the silkscreen: a route put a via under a board's version text and
+        the DRC gate went red for it with 0 DRC errors. The texts are the board's own as the check
+        reads them (`legend.read_board`): each `text()` and title on a silkscreen, and each designator
+        and value shown there; a designator the placer lays again after the route (place_designators)
+        is left out, since it moves off a via by itself. An area is the text's box drawn in by the
+        narrowest via ring any net uses: a router keeps a via's copper out of an area, and the check
+        asks only the hole out of the box. Tracks pass. The design's own board never holds these
+        areas, and a hand via under a text stays the check's to find."""
+        import legend  # tools/legend.py: the check's own reading of the board's texts and their boxes
+
+        # A design read from a hand-drawn board (tools/boardroute.py) has parts without symbols and
+        # writes no board of its own, so its texts are not read here: `autoroute --apply` hands none.
+        if any(part.symbol is None for part in self.parts):
+            return []
+        ring = min(
+            (size - drill) / 2
+            for size, drill in [
+                (self.via_size, self.via_drill),
+                *((c["via"], c["via_drill"]) for c in self.net_classes.values()),
+            ]
+        )
+        out = []
+        for t in legend.read_board(parse(self.board())).texts:
+            if t.unmeasured:
+                continue
+            if t.kind == "designator" and self.place_designators and t.owner not in self.designators:
+                continue
+            x1, y1, x2, y2 = t.box
+            # Drawn in by the ring, and never to nothing: a box narrower than 2 rings keeps its middle.
+            dx, dy = min(ring, (x2 - x1) / 2 - 0.005), min(ring, (y2 - y1) / 2 - 0.005)
+            x1, y1, x2, y2 = (round(v, 4) for v in (x1 + dx, y1 + dy, x2 - dx, y2 - dy))
+            out.append(
+                {
+                    "polygon": [(x1, y1), (x2, y1), (x2, y2), (x1, y2)],
+                    "layers": tuple(self.copper_names()),
+                    "name": f"legend keep-off {len(out) + 1}",
+                    "parts": False,
+                    "copper": True,
+                    "vias_only": True,
+                    "what": t.what,
+                    "box": tuple(t.box),
+                }
+            )
+        return out
+
+    def texts_in_the_way(self, report: dict, reach: float = 1.0) -> list[str]:
+        """The legend's texts whose keep-off lies within `reach` mm of the straight line between the 2
+        ends of a connection the DRC report lists as open: where a route left connections open, the
+        texts a via could not go under on the way. A text can be moved; a pad cannot."""
+        areas = self.legend_keepoffs()
+        found = []
+        for item in open_items(report):
+            ends = [e["at"] for e in item["ends"]]
+            if len(ends) != 2:
+                continue
+            for k in areas:
+                x1, y1, x2, y2 = k["box"]
+                box = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+                near = _seg_polygon_dist(ends[0], ends[1], box) <= reach
+                if (near or _inside_polygon(*ends[0], box)) and k["what"] not in found:
+                    found.append(k["what"])
+        return found
+
+    def router_board(self) -> tuple[str, str]:
+        """The board and the project file a board router is handed, as text: the design's own board
+        with `router_keepoffs()` and `legend_keepoffs()` added as rule areas, and its project with the hole clearance raised to
+        the largest any copper layer asks (a fab's inner drill to copper, M79), since such a router
+        reads the project's board-wide numbers and not the rule file beside it. Neither is written into
+        the project: the router's copper comes back into the design, which writes its own board."""
+        handed = copy.copy(self)
+        handed.keepouts = [*self.keepouts, *self.router_keepoffs(), *self.legend_keepoffs()]
+        project = json.loads(self.project())
+        rules = project["board"]["design_settings"]["rules"]
+        rules["min_hole_clearance"] = max(rules["min_hole_clearance"], *self.hole_clearances().values())
+        return handed.board(), json.dumps(project, indent=2) + "\n"
+
     def lib_tables(self, out_dir: Path) -> dict[Path, str]:
         """The project's library tables as files of `out_dir`: `fp-lib-table` for its own footprints
         and `sym-lib-table` for its own symbols, so KiCad finds them when the project is opened. Both
@@ -4923,6 +5098,77 @@ def open_items(report: dict) -> list[dict]:
     return out
 
 
+# A DRC violation's rule, as KiCad 10 writes it inside the description's brackets: "rule 'fab: inner
+# drill to copper 13 mil' clearance 0.3302 mm", "netclass 'HV' clearance 0.8000 mm", "board setup
+# constraints edge clearance 0.3000 mm"; the actual value follows a semicolon.
+RULE_IN_VIOLATION_RE = re.compile(r"\(([^();]+);")
+RULE_FILE_RE = re.compile(r"^rule '")
+# The kinds of DRC error a router's copper can make.
+COPPER_KINDS = (
+    "clearance",
+    "hole_clearance",
+    "hole_to_hole",
+    "copper_edge_clearance",
+    "shorting_items",
+    "tracks_crossing",
+    "track_width",
+    "annular_width",
+    "via_diameter",
+    "drill_out_of_range",
+    "items_not_allowed",
+)
+
+
+def drc_errors(report: dict) -> dict[str, int]:
+    """A DRC report's violations of severity error, counted by kind, the most frequent first."""
+    kinds: dict[str, int] = {}
+    for v in report.get("violations", []):
+        if v.get("severity") == "error":
+            kinds[v.get("type", "?")] = kinds.get(v.get("type", "?"), 0) + 1
+    return dict(sorted(kinds.items(), key=lambda kv: (-kv[1], kv[0])))
+
+
+def router_breaks(report: dict, hand_segments: list, hand_vias: list) -> list[dict]:
+    """The rules a router's copper broke, from KiCad's DRC of the routed board: 1 row per kind and
+    rule, with the count, the nets of the router's tracks and vias in it, and `file_rule` when the rule
+    is one of the project's rule file (<name>.kicad_dru), which a board router does not read. An error
+    counts when 1 of its items is a track or a via the design did not draw: `hand_segments` and
+    `hand_vias` are the design's own copper before the route, told from the router's by net and place."""
+    ends = {(n, round(x, 3), round(y, 3)) for n, a, b, _, _ in hand_segments for x, y in (a, b)}
+    ends |= {(n, round(x, 3), round(y, 3)) for n, (x, y), _, _ in hand_vias}
+    rows: dict[tuple[str, str], dict] = {}
+    for v in report.get("violations", []):
+        if v.get("severity") != "error" or v.get("type") not in COPPER_KINDS:
+            continue
+        nets = []
+        for item in v.get("items", []):
+            said = item.get("description", "")
+            if not said.startswith(("Track", "Via")):
+                continue
+            m = NET_IN_ITEM_RE.search(said)
+            net = m.group(1) if m else ""
+            pos = item.get("pos", {})
+            if (net, round(float(pos.get("x", 0)), 3), round(float(pos.get("y", 0)), 3)) not in ends:
+                nets.append(net.removeprefix("/"))
+        if not nets:
+            continue
+        m = RULE_IN_VIOLATION_RE.search(v.get("description", ""))
+        rule = m.group(1).strip() if m else v.get("description", "")
+        row = rows.setdefault(
+            (v["type"], rule),
+            {
+                "kind": v["type"],
+                "rule": rule,
+                "count": 0,
+                "nets": [],
+                "file_rule": bool(RULE_FILE_RE.match(rule)),
+            },
+        )
+        row["count"] += 1
+        row["nets"] = sorted({*row["nets"], *nets})
+    return sorted(rows.values(), key=lambda r: (-r["count"], r["kind"], r["rule"]))
+
+
 # ------------------------------------------------------- design files, routing
 
 
@@ -5059,6 +5305,13 @@ def route(
     the router's own count when its log has one, else `Design.bare_connections()` when the route left
     every connection without copper, else None. Every rule here is Via's: the router only
     turns the DSN into a session (the autoroute skill's "The rules around a route")."""
+    if router in routers.BOARD_ROUTERS:
+        if order or seed:
+            raise ValueError(
+                f"{routers.BOARD_ROUTERS[router].label} reads the board, not a DSN: it takes no "
+                "--order and no --seed"
+            )
+        return route_board(design, build_dir, routers.BOARD_ROUTERS[router], passes, timeout, threads)
     engine = routers.get(router)
     if jar is not None or java is not None:
         engine = dataclasses.replace(
@@ -5178,6 +5431,118 @@ def route(
         "violations": engine.violations(text),
         **({"stages": stages} if stages else {}),
         **({"reused": bool(read_again) and all(read_again)} if reuse else {}),
+    }
+
+
+def route_board(
+    design: Design,
+    build_dir: Path,
+    engine: routers.BoardRouter,
+    passes: int = 60,
+    timeout: int = 900,
+    threads: int = 0,
+) -> dict:
+    """Route the design with a router that reads and writes a .kicad_pcb, and add the copper it drew
+    to the design. Returns route()'s summary, with `board_in` and `board_out` where a DSN route has
+    `dsn` and `ses`.
+
+    The router gets a copy of the board in `build_dir/<router>/` (`Design.router_board()`: the board
+    with a keep-off round each hole without copper, the project with every layer's hole clearance),
+    never the project's own file. It is told the routing layers (a plane layer takes no track), the
+    passes, the threads, a time budget inside `timeout`, and each net of a hand class to leave alone.
+    Copper the design already holds (`track`, `via`, a reserved via) must come back as it went in; what
+    follows it in the routed board is the router's and joins the design as a session's wires do. The
+    summary's `unrouted` is the router's own count from its statistics file."""
+    why = engine.absent()
+    if why:
+        raise FileNotFoundError(why)
+    folder = Path(build_dir) / engine.name
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    pcb, pro = folder / f"{design.name}.kicad_pcb", folder / f"{design.name}.kicad_pro"
+    out, stats_file = folder / f"{design.name}.routed.kicad_pcb", folder / "stats.json"
+    log = Path(build_dir) / f"{engine.name}.log"
+    board_text, project_text = design.router_board()
+    hostos.write_text(pcb, board_text)
+    hostos.write_text(pro, project_text)
+    if design.zones:
+        # The pours filled and the board saved by KiCad, as write() leaves a board. Tracewright 0.1.1
+        # on the board as kicadgen writes it, pours unfilled, drew its ground stubs on a plane layer it
+        # was told to leave alone and then threw the whole ground net away ("discarded by final DRC":
+        # 8 of 28 connections open on ring-mouse v0.5's motion board); on the filled board it joined 28.
+        fill_zones(pcb)
+    layers = tuple(design.routing_layers())
+    have = set(design.net_ids())
+    skip = tuple(
+        dict.fromkeys(
+            design.pcb_net_name(n)
+            for name in design.hand_classes()
+            for n in design.net_classes[name]["nets"]
+            if design.pcb_net_name(n) in have
+        )
+    )
+    version = engine.version()
+    threads_run = threads if threads > 0 else engine.threads_default
+    given = hashlib.sha256()
+    given.update(
+        f"{engine.name} {version} passes {passes} threads {threads_run} budget {engine.budget(timeout)} "
+        f"{layers} {skip}".encode()
+    )
+    given.update(pcb.read_bytes())
+    given.update(pro.read_bytes())
+    before = board_copper(pcb)
+    engine.run(pcb, out, stats_file, log, passes, threads, timeout, folder, layers, skip)
+    after = board_copper(out)
+    n_seg, n_via = len(before["segments"]), len(before["vias"])
+    if after["segments"][:n_seg] != before["segments"] or after["vias"][:n_via] != before["vias"]:
+        raise RuntimeError(
+            f"{engine.label} changed copper it was handed: {out} does not start with the "
+            f"{n_seg} tracks and {n_via} vias of {pcb}"
+        )
+    if after["arcs"]:
+        raise RuntimeError(
+            f"{engine.label} drew {after['arcs']} arc tracks, which a design does not hold; {out}"
+        )
+    segments, vias = after["segments"][n_seg:], after["vias"][n_via:]
+    stray = sorted({s[4] for s in segments} - set(layers))
+    if stray:
+        raise RuntimeError(
+            f"{engine.label} drew tracks on {', '.join(stray)}, which it was told to leave alone "
+            f"(the routing layers are {', '.join(layers)}); {out}"
+        )
+    net_ids = design.net_ids()
+    for item in (*segments, *vias):
+        if item[0] not in net_ids:
+            raise KeyError(f"{engine.label} drew copper on net {item[0]!r}, which is not in the design")
+    got = hashlib.sha256(repr((segments, vias)).encode())
+    design.segments.extend(segments)
+    design.vias.extend(vias)
+    design._split_junctions()
+    try:
+        stats = json.loads(stats_file.read_text(encoding="utf-8"))
+        total, joined = int(stats["connections_total"]), int(stats["connections_routed"])
+    except (OSError, ValueError, KeyError, TypeError):
+        stats, total, joined = {}, None, None
+    count = total - joined if total is not None else None
+    unrouted = count if count is not None else design.bare_connections() or None
+    return {
+        "router": engine.name,
+        "version": version,
+        "repeatable": engine.repeatable(),
+        # The router ended at its time budget and wrote its best board: more time may join more, and
+        # a second run may stop elsewhere.
+        "budget": bool(stats) and float(stats.get("seconds", 0.0)) >= engine.budget(timeout) - 1,
+        "input": given.hexdigest()[:12],
+        "session": got.hexdigest()[:12],
+        "board_in": str(pcb),
+        "board_out": str(out),
+        "log": str(log),
+        "segments": len(segments),
+        "vias": len(vias),
+        "unrouted": unrouted,
+        "violations": None,
+        "keepoffs": len(design.router_keepoffs()),
+        "legend_keepoffs": len(design.legend_keepoffs()),
     }
 
 

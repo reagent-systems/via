@@ -118,10 +118,10 @@ def test_dsn_grows_drilled_copper_by_each_layers_hole_clearance():
     grown = round((0.25 + 2 * (SIERRA_INNER - 0.15)) * 10000)  # 0.6104 mm
     assert "(circle F.Cu 6000)" in via and f"(circle In2.Cu {grown})" in via and "(circle B.Cu 6000)" in via
     # A 0.85 mm pad round a 0.5 mm hole: its 0.175 mm ring is short of 0.3302 - 0.15 on In2 only.
-    pin = next(ps for ps in dsn.split("(padstack ")[1:] if ps.startswith('"Pad_circle_0.85x0.85_TH'))
+    pin = next(ps for ps in dsn.split("(padstack ")[1:] if ps.startswith('"Pad_circle_850x850_um_TH'))
     assert "(circle F.Cu 8500)" in pin and "(circle In2.Cu 8604)" in pin and "(circle B.Cu 8500)" in pin
     # A non-plated hole: the 0.3 mm edge clearance outside, the 13 mil inside (M33).
-    hole = next(ps for ps in dsn.split("(padstack ")[1:] if '"NPTH' not in ps and "2.5x2.5_TH" in ps)
+    hole = next(ps for ps in dsn.split("(padstack ")[1:] if '"NPTH' not in ps and "2500x2500_um_TH" in ps)
     assert "(circle F.Cu 25000)" in hole and "(circle In2.Cu 25604)" in hole
     # Without the fab every shape is its own copper, as before.
     d.fab = ""

@@ -4648,8 +4648,15 @@ def cmd_design(args) -> int:
     # holds it.
     copper = kicadgen.board_copper(Path(args.seed).resolve()) if args.seed else None
     if args.route:
-        fixed_segments, fixed_vias = list(design.segments), list(design.vias)  # hand-routed copper
-        try:
+        hand_segments, hand_vias = list(design.segments), list(design.vias)  # hand-routed copper
+
+        def routed(name: str) -> int:
+            """1 route with the router `name`, from the design's hand copper: the rounds, the board
+            written, what KiCad's DRC counts open. Fills summary["route"]; returns the exit code the
+            route alone asks for."""
+            verdict = EXIT_PASS
+            design.segments, design.vias = list(hand_segments), list(hand_vias)
+            fixed_segments, fixed_vias = list(hand_segments), list(hand_vias)
             for round_no in range(1, args.rounds + 1):
                 # Each round sifts the seed again: a reserved via can stand on a seed track.
                 seed = design.seed_wiring(copper) if copper else None
@@ -4662,7 +4669,7 @@ def cmd_design(args) -> int:
                         seed=seed,
                         threads=args.threads,
                         order=args.order,
-                        router=args.router,
+                        router=name,
                         # `check` asks for it: a session kept for the same router input is read again.
                         reuse=getattr(args, "reuse", False),
                     )
@@ -4688,7 +4695,7 @@ def cmd_design(args) -> int:
                     break
                 fixed_vias = list(design.vias)
             if summary["route"].get("unrouted"):
-                code = EXIT_FAIL
+                verdict = EXIT_FAIL
             # FreeRouting 1.9.0 logs no count: KiCad's DRC of the written board says what is left open,
             # the zone fill's own report when there is a pour, else 1 DRC run.
             pcb = out_dir / f"{design.name}.kicad_pcb"
@@ -4702,8 +4709,95 @@ def cmd_design(args) -> int:
             # Each net left open with a likely cause the design can change (placement, a class), so a
             # fix is made in the design file, not by typing coordinates.
             summary["route"]["open_nets"] = design.why_open(drc) if n else []
+            # The texts of the legend a via was kept from under, on the way of an open connection.
+            summary["route"]["texts_in_the_way"] = design.texts_in_the_way(drc) if n else []
             if n:
-                code = EXIT_FAIL
+                verdict = EXIT_FAIL
+            # The DRC's errors by kind, for a choice between 2 routes and for a board router's verdict.
+            summary["route"]["errors"] = kicadgen.drc_errors(drc) if drc is not None else None
+            if name in routers().BOARD_ROUTERS and drc is not None:
+                # A board router reads less than the DRC holds (no rule file): each rule its own copper
+                # broke is named with its count, so the fix is not sought in the placement.
+                # Via's own vias are not the router's: those reserved beside an island, those stitched.
+                own_vias = fixed_vias + [(s["net"], tuple(s["at"]), 0.0, 0.0) for s in design.stitches]
+                summary["route"]["rule_breaks"] = kicadgen.router_breaks(drc, fixed_segments, own_vias)
+                # Red for the router's own copper only: an error of the placement or of a hand track is
+                # the DRC gate's, as it is after a FreeRouting route.
+                if summary["route"]["rule_breaks"]:
+                    verdict = EXIT_FAIL
+            return verdict
+
+        def score(route: dict) -> tuple[int, int]:
+            """A route's open connections and DRC errors, for the choice between 2 routes."""
+            return (
+                route.get("unconnected") or route.get("unrouted") or 0,
+                sum((route.get("errors") or {}).values()),
+            )
+
+        try:
+            if args.router != routers().AUTO:
+                if routed(args.router) != EXIT_PASS:
+                    code = EXIT_FAIL
+            else:
+                # The router by the board: FreeRouting first on a board that asks fewer connections than
+                # routers.AUTO_CONNECTIONS, and the board router after it left connections open; the
+                # board router alone from that count. Where both ran, the board with fewer open
+                # connections stays, then the one with fewer DRC errors.
+                first, second, why = routers().auto_choice(
+                    design.route_load(), order=args.order, seed=bool(args.seed)
+                )
+                try:
+                    verdict = routed(first)
+                except RuntimeError as exc:
+                    if not second:
+                        raise
+                    verdict, why = None, f"{why}; it failed ({exc})"
+                tried = None
+                if second and (verdict is None or score(summary["route"])[0]):
+                    if verdict is not None:
+                        left = score(summary["route"])[0]
+                        why = f"{why}; it left {left} connection(s) open"
+                        tried = (
+                            verdict,
+                            dict(summary),
+                            (list(design.segments), list(design.vias), list(design.stitches)),
+                            score(summary["route"]),
+                        )
+                    try:
+                        verdict = routed(second)
+                        failed = ""
+                    except RuntimeError as exc:
+                        # The second router failed and wrote nothing: the first route's board is the
+                        # one on disk, and it stands with its own verdict.
+                        if not tried:
+                            raise
+                        failed = str(exc)
+                    if failed:
+                        why = (
+                            f"{why}; {routers().find(second).label} failed ({failed}): the first route stands"
+                        )
+                        verdict, kept, (design.segments, design.vias, design.stitches), _ = tried
+                        summary.clear()
+                        summary.update(kept)
+                    elif tried and tried[3] <= score(summary["route"]):
+                        # The first route is no worse: its board is written again, and it stands.
+                        got = score(summary["route"])
+                        why = (
+                            f"{why}; {routers().find(second).label} left {got[0]} open with {got[1]} DRC "
+                            f"error(s), no better: the first route stands"
+                        )
+                        verdict, kept, (design.segments, design.vias, stitches), _ = tried
+                        summary.clear()
+                        summary.update(kept)
+                        with timings.stage("write"):
+                            # Its stitching vias are in the copper already; write() forgets which they were.
+                            design.write(out_dir)
+                        design.stitches = stitches
+                    else:
+                        why = f"{why}; then {routers().find(second).label}"
+                summary["route"]["auto"] = why
+                if verdict != EXIT_PASS:
+                    code = EXIT_FAIL
         except FileNotFoundError as exc:
             # The router is absent: nothing is routed, and no unrouted board is written over the routed
             # one the project has. 1 line, exit 2.
@@ -4745,6 +4839,9 @@ def cmd_design(args) -> int:
         red.append(f"{summary['route']['unrouted']} unrouted")
     elif summary.get("route", {}).get("unconnected"):
         red.append(f"{summary['route']['unconnected']} unconnected")
+    if summary.get("route", {}).get("rule_breaks"):
+        broken = sum(b["count"] for b in summary["route"]["rule_breaks"])
+        red.append(f"{broken} DRC error(s) of the router's copper")
     if summary.get("route", {}).get("failed"):
         red.append("the route failed")
     if summary.get("route", {}).get("refused"):
@@ -4786,15 +4883,30 @@ def cmd_design(args) -> int:
         elif r:
             unrouted = "DRC decides" if r["unrouted"] is None else f"{r['unrouted']} unrouted"
             rounds = f"{summary.get('rounds', 1)} round(s)"
+            native = r.get("router") in routers().BOARD_ROUTERS
+            if r.get("auto"):
+                print(f"  router: auto took {r['auto']}")
+            if native:
+                engine = routers().find(r["router"])
+                print(
+                    f"  router: {engine.label} {r['version'] or 'of no stated version'} on a copy of the "
+                    f"board with {r['keepoffs']} keep-off area(s) round holes without copper and "
+                    f"{r['legend_keepoffs']} under texts of the legend "
+                    f"({r['board_in']})"
+                )
             print(f"  routed: {r['segments']} segments, {r['vias']} vias, {unrouted}, {rounds}  ({r['log']})")
             same = (
-                "the same input gives the same session"
+                "the router stopped at its time budget: a second run may differ, and more time may join more"
+                if r.get("budget")
+                else "the same input gives the same copper"
+                if native
+                else "the same input gives the same session"
                 if r.get("repeatable")
                 else "this router's choices are not pinned: a second run may differ"
             )
             print(f"  repeat: input {r['input']}, session {r['session']} ({same})")
             if r.get("violations") is not None:
-                label = routers().get(r["router"]).label
+                label = routers().find(r["router"]).label
                 print(
                     f"  router violations: {r['violations']}, counted by {label}; not judged here: the DRC "
                     "judges clearances"
@@ -4820,8 +4932,38 @@ def cmd_design(args) -> int:
                         print(f"  open: {row['net']} ({row['open']} open, {ends}): {row['cause']}")
                     if len(r.get("open_nets", [])) > len(shown):
                         print(f"  open: {len(r['open_nets']) - len(shown)} more nets; --json lists each")
+                    if r.get("texts_in_the_way"):
+                        texts = r["texts_in_the_way"]
+                        named = ", ".join(texts[:6]) + (
+                            f" and {len(texts) - 6} more" if len(texts) > 6 else ""
+                        )
+                        print(
+                            f"  legend: the router places no via under a text of the legend, and {named} "
+                            "lie(s) on the way of an open connection: move the text (d.text, "
+                            "d.designator) if no placement joins it"
+                        )
                 else:
                     print("  route: 0 unconnected")
+            if native and r.get("errors") is not None:
+                kinds = ", ".join(f"{kind} {n}" for kind, n in r["errors"].items())
+                total = sum(r["errors"].values())
+                print(f"  route: {total} DRC error(s)" + (f" ({kinds})" if kinds else ""))
+                label = routers().find(r["router"]).label
+                for b in r.get("rule_breaks", []):
+                    nets = ", ".join(b["nets"][:6]) + (
+                        f" and {len(b['nets']) - 6} more" if len(b["nets"]) > 6 else ""
+                    )
+                    cause = (
+                        f"a rule of the project's rule file, which {label} does not read"
+                        if b["file_rule"]
+                        else f"a rule {label} was handed"
+                    )
+                    print(
+                        f"  router rule: {label}'s copper breaks {b['kind']} {b['count']} time(s) "
+                        f"({b['rule']}): {cause}. "
+                        f"It is the router's limit, not the placement's: draw {nets} by hand "
+                        '(a net class with route="hand"), or route with --router freerouting'
+                    )
         s = summary.get("seed")
         if s:
             left = ", ".join(f"{n} {why}" for why, n in sorted(s["left"].items(), key=lambda kv: -kv[1]))
@@ -5856,8 +5998,9 @@ def hook_row(file_name: str) -> dict:
 
 
 def freerouting2_row() -> dict:
-    """Doctor's row for FreeRouting 2.5.0: ok when its jar and a Java 25 are there; the version names the
-    jar, the path where it is looked for; `why` says what is missing."""
+    """Doctor's row for FreeRouting 2.6.0 (or the 2.5.0 jar install.sh pins): ok when its jar and a
+    Java 25 are there; the version names the jar, the path where it is looked for; `why` says what is
+    missing."""
     r = routers().get("freerouting2")
     why = r.absent()
     row = {"required": False, "ok": not why, "path": str(r.jar())}
@@ -5867,6 +6010,23 @@ def freerouting2_row() -> dict:
         row["why"] = why
     if not (WC_ROOT / "freerouting2").exists() and not os.environ.get(r.jar_env):
         row["advisory"] = True
+    return row
+
+
+def tracewright_row() -> dict:
+    """Doctor's row for Tracewright, the board router of `design --route --router tracewright`: ok when
+    its program is there and states a version. Advisory: Via installs it on no system yet and fetches
+    it never, so its absence degrades nothing; `--router auto` then routes with FreeRouting alone."""
+    r = routers().BOARD_ROUTERS["tracewright"]
+    why = r.absent()
+    version = "" if why else r.version()
+    row = {"required": False, "advisory": True, "ok": bool(version), "path": str(r.exe())}
+    if version:
+        row["version"] = version
+        row["line"] = f"{version} at {r.exe()}"
+    else:
+        row["why"] = why or f"{r.exe()} --version names no version"
+        row["line"] = f"none: {row['why']}"
     return row
 
 
@@ -6546,6 +6706,8 @@ def cmd_doctor(args) -> int:
         # The second router installs on request (install.sh --freerouting2): where it never was, its row
         # is advisory; where its folder is and it cannot run, Via is degraded.
         "freerouting2": freerouting2_row(),
+        # A board router, for dense boards: advisory, since no installer puts it there yet.
+        "tracewright": tracewright_row(),
         "venv": {
             "required": False,
             "ok": hostos.venv_python(WC_ROOT).exists(),
@@ -7158,9 +7320,10 @@ def command(argv: list[str] | None = None) -> int:
     p.add_argument("--threads", type=int, default=0, help="FreeRouting's threads, -mt (default: its own)")
     p.add_argument(
         "--router",
-        choices=tuple(routers().ROUTERS),
+        choices=(*routers().ROUTERS, *routers().BOARD_ROUTERS, routers().AUTO),
         default=routers().DEFAULT,
-        help="with --route: the router (default freerouting, FreeRouting 1.9.0; freerouting2 is 2.5.0)",
+        help="with --route: the router (default freerouting, FreeRouting 1.9.0; freerouting2 is 2.6.0; "
+        "tracewright reads the board itself and finishes dense boards; auto picks by the board and says why)",
     )
     p.add_argument(
         "--order",
@@ -7378,6 +7541,12 @@ def dispatch(parser: argparse.ArgumentParser, args) -> int:
             parser.error("design --order cannot take --seed: each stage routes on the stages before it")
         if args.order and not args.route:
             parser.error("design --order needs --route")
+        if args.router in routers().BOARD_ROUTERS and (args.order or args.seed):
+            flag = "--order" if args.order else "--seed"
+            parser.error(
+                f"design --router {args.router} cannot take {flag}: it reads the board, not a DSN "
+                "(--router freerouting takes both)"
+            )
         if args.seed and not Path(args.seed).is_file():
             parser.error(f"design --seed: no board file {args.seed}")
         return check_design(args) if args.check else cmd_design(args)

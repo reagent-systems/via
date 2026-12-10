@@ -83,8 +83,9 @@ honestly passes it.
 |---|---|---|---|
 | KiCad | 10.0 | `kicad-cli` | `install.sh` (PPA kicad/kicad-10.0-releases) |
 | ngspice | 42 | `ngspice` | `install.sh` (Ubuntu 24.04 archive) |
-| FreeRouting | 1.9.0 | `workcenter design <design.py> --route [--seed <previous .kicad_pcb>\|--order] [--threads N]` (generated boards, headless); `workcenter bench <design.py>... --out <dir>` (the routing benchmark); `workcenter autoroute --apply <project>` (hand-drawn boards, headless: the board file is read, routed and written in place) or `workcenter autoroute <project> --dsn <file>` (a DSN exported from KiCad, session only) | `install.sh` (GitHub release, SHA-256 pinned; 2.1.0 hangs after routing when its GitHub version check cannot succeed) |
-| FreeRouting 2 | 2.5.0 | `workcenter design <design.py> --route --router freerouting2`; `workcenter bench <design.py>... --out <dir> --router freerouting2` | `install.sh --freerouting2` (GitHub release, SHA-256 pinned, with a Temurin 25.0.5+8 JRE, SHA-256 pinned); opt-in. The default router stays FreeRouting 1.9.0. |
+| FreeRouting | 1.9.0 | `workcenter design <design.py> --route [--seed <previous .kicad_pcb>\|--order] [--threads N]` (generated boards, headless); `workcenter bench <design.py>... --out <dir>` (the routing benchmark; `--contestants <file>` runs several routers on 1 DSN); `workcenter autoroute --apply <project>` (hand-drawn boards, headless: the board file is read, routed and written in place) or `workcenter autoroute <project> --dsn <file>` (a DSN exported from KiCad, session only) | `install.sh` (GitHub release, SHA-256 pinned; 2.1.0 hangs after routing when its GitHub version check cannot succeed) |
+| FreeRouting 2 | 2.6.0 (its command line; `install.sh` still pins the 2.5.0 jar, which is run with the flag it had) | `workcenter design <design.py> --route --router freerouting2`; `workcenter bench <design.py>... --out <dir> --router freerouting2` | `install.sh --freerouting2` (GitHub release, SHA-256 pinned, with a Temurin 25.0.5+8 JRE, SHA-256 pinned); opt-in. `FREEROUTING2_JAR` names another jar. The default router stays FreeRouting 1.9.0. |
+| Tracewright | 0.1.1 (commit 46d59d8, MIT) | `workcenter design <design.py> --route --router tracewright` (it routes a copy of the board file; Via reads its copper back, runs its own DRC and names each rule the router broke); `--router auto` takes it for a board with 60 connections or more to make, and after FreeRouting left connections open, and says which router ran and why | no installer yet: the program at `$WORKCENTER_ROOT/tracewright/bin/tracewright`, or where `TRACEWRIGHT` points. Via never fetches it. `workcenter doctor` has an advisory `tracewright` row. |
 | openEMS | 0.0.35 (Debian 12's `0.0.35+git20190103.6a75e98+dfsg.1-3.2`) | `workcenter fields <project>`, as its own program on an XML file the command writes; `OPENEMS` overrides the path | `install.sh` and `install.sh --openems` (Debian 12's 4 packages from `deb.debian.org`, each SHA-256 pinned; Ubuntu 24.04 has no package) |
 | KiKit | 1.8.1 | `tools/panel.py` under `KIKIT_PYTHON` (EXPORT's panel, for a project with `panel.json`); its `doPanelization`, not the `kikit` command, which imports wxPython | `install.sh` (PyPI, `requirements.txt`) |
 | kicad-python (kipy) | 0.8 | `/opt/workcenters/ee/venv/bin/python` | `install.sh` (PyPI) |
@@ -266,6 +267,20 @@ of their output in `<dir>/<board>/<router>/run.json`, and writes
 `--time-limit` (default 300 s) is stopped and not judged, exit 2. A router,
 or `--order`, becomes a board's default only when the table shows it joins
 as many connections with no more DRC errors in no more time.
+
+`workcenter bench <design.py>... --out <dir> --contestants <file> [--repeat N]`
+runs several routers on 1 DSN per board instead (`tools/dsnbench.py`). The
+file is a JSON list; each entry names a router of Via (`{"name", "router":
+"freerouting"}`) or a FreeRouting-style command line that reads `-de {dsn}`
+and writes `-do {ses}` (`{"name", "command": [...]}`). Each contestant gets a
+copy of the same DSN bytes; each session is read back with `merge_ses` into
+a fresh load of the design, written with its pours filled and stitched, and
+judged by KiCad's DRC. `<dir>/dsnbench.md` holds 1 row per run: time, peak
+memory, unconnected items, DRC errors and their kinds, vias, track length,
+the session's hash and whether it repeats run 1; then the best run of each
+board. A run past `--time-limit` is asked to stop (SIGTERM), then killed;
+a session it wrote by then is judged and its row says it was stopped. A
+run not judged makes the exit code 2. No router is installed by it.
 
 A board made for a particular fab checks that fab's published limits in the
 DRC: `rules/` holds them as KiCad design rules (`sierra-circuits-web` for

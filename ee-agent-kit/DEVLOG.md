@@ -370,6 +370,65 @@ Evidence: `pytest tests/test_blocks_battery.py tests/test_blockcalc.py`
 (72 tests); `workcenter references rules`, 0 not in the index; the sums
 by hand at the top of `tests/test_blocks_battery.py`.
 
+## 2026-12-10 — No router places a via under a text of the legend
+
+A dense board routed with 0 open connections and 0 DRC errors and its
+gates were still red. The router had put a via under a silkscreen text,
+and the legend check fails a text with a hole under it. No router reads
+the silkscreen. `design --route` now hands every router a keep-off for
+vias under each text that stays where it is. Its size is the text's box
+as the legend check measures it, drawn in by the via's ring. FreeRouting
+gets it in the DSN and Tracewright in its copy of the board. The
+design's own board holds none. On a fixture whose only way for a via is
+under a text, both routers put it there before and clear of the text
+now. The DSN changed, so FreeRouting's session changed on boards where
+a keep-off met its route.
+
+Evidence: `tests/test_boardrouter.py` (39 tests) on wip/speed-tracewright.
+
+## 2026-12-10 — `design --route` takes a router that reads the board file
+
+The bake-off showed Tracewright finishing dense boards only when it read
+the board file itself. `workcenter design --route --router tracewright`
+now hands it a copy of the board and reads its copper back into the
+design. Via's own DRC then judges the board. The first runs found 3
+things the router does not keep. It grazed holes without copper, so its
+copy gets a keep-off round each. It reads no fab rule file, so its copy
+of the project asks the largest hole clearance of any layer. On a board
+with unfilled pours it drew ground stubs on a plane layer and then threw
+the ground net away, so KiCad fills the copy first. A rule with a
+condition cannot be handed over: fan-bulb's driver came back with 7
+clearance errors, and the output names the rule and the nets.
+`--router auto` runs FreeRouting first on a board with fewer than 60
+connections to make and Tracewright after it left any open.
+universal-controller v0.3 without its hand tracks routed with 0 open connections
+and 0 DRC errors in 145 s. FreeRouting 1.9.0 stays the default. No
+installer installs Tracewright yet.
+
+Evidence: `tests/test_boardrouter.py` (32 tests) and the table in the
+autoroute skill, "Steps, which router", on wip/speed-tracewright.
+
+## 2026-12-10 — 4 routers on 1 DSN: a newer router finishes boards FreeRouting 1.9.0 leaves open
+
+Most of the time on a board went into tracks an agent typed by hand where
+FreeRouting 1.9.0 gave up. We asked whether a newer router finishes those
+boards. `workcenter bench --contestants` now hands several routers a copy of
+1 DSN per board, reads each session back the way `design --route` does,
+and lets KiCad's DRC count what is left. We ran FreeRouting 1.9.0 and
+2.6.0, fastroute 0.2.0 and Tracewright 0.1.1, each twice, on Via's example
+boards with their hand tracks taken out. Every router wrote the same
+output both times. On the fan-bulb driver FreeRouting 2.6.0 joined all
+106 connections in 90 s where 1.9.0 left 37 open; Tracewright, run on the
+board file itself, joined every connection of the driver and of the
+176-part universal-controller in 6 minutes. 2 things in Via's DSN broke
+the newer routers: fastroute merges padstacks whose names differ only
+after a decimal point, and Tracewright's session has no placement block,
+so Via read it 10 times too large; the second is fixed. No new router is
+installed yet: this was an evaluation.
+
+Evidence: `tests/test_dsnbench.py` (20 tests) on wip/speed-bakeoff; the
+runs' table in the autoroute skill, "Steps, several routers on 1 DSN".
+
 ## 2026-12-08 — A design file can place its parts by rules
 
 A board took about 8 hours with Via, and much of it went on typed

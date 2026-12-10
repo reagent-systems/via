@@ -1,0 +1,2 @@
+### Added
+- `workcenter design --route`: no router places a via under a text of the legend. Each text that stays where it is (`d.text`, the title, a designator or value the placer does not lay again) is a via-only keep-off in the router's input, a `via_keepout` in the DSN and a rule area in a board router's copy, sized from the legend check's own rule; the design's board holds none. A `legend:` line names a text on the way of a connection left open, to be moved.
