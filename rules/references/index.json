@@ -808,6 +808,150 @@
       "url": "https://www.ti.com/lit/ml/slup419/slup419.pdf",
       "sha256": "87d0fc2c5989664c2c6bb5f0b8eada5b7cbf39ed7c04ab32627554f9dcd4ca2b",
       "read": "2026-11-17"
+    },
+    {
+      "id": "ti-sbos741h",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SBOS741H",
+      "names": [
+        "SBOS741H"
+      ],
+      "title": "INAx180 Low- and High-Side Voltage Output, Current-Sense Amplifiers",
+      "revision": "April 2017, revised July 2022",
+      "url": "https://www.ti.com/lit/ds/symlink/ina180.pdf",
+      "sha256": "5604d6819b06dbf57c55270e118d935ae5aaab1ed1dc1e5c0658f1f96470fd16",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "ti-slvsdw8b",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLVSDW8B",
+      "names": [
+        "SLVSDW8B"
+      ],
+      "title": "TPS22917x 1 V-5.5-V, 2-A, 80-mohm Ultra-Low Leakage Load Switch",
+      "revision": "September 2017, revised December 2021",
+      "url": "https://www.ti.com/lit/ds/symlink/tps22917.pdf",
+      "sha256": "9e428109074d48937f40f0d93237440cfaef04f8fa2d7852ae61d8fa7728ddf3",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "ti-snosd82d",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SNOSD82D",
+      "names": [
+        "SNOSD82D"
+      ],
+      "title": "TMP117 High-Accuracy, Low-Power, Digital Temperature Sensor With SMBus- and I2C-Compatible Interface",
+      "revision": "June 2018, revised September 2022",
+      "url": "https://www.ti.com/lit/ds/symlink/tmp117.pdf",
+      "sha256": "78212e91e478035a91165397a8de8a90bfc776759dc445243c033537f0c4b789",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "ti-slva139",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLVA139",
+      "names": [
+        "SLVA139"
+      ],
+      "title": "Reverse Current/Battery Protection Circuits",
+      "revision": "June 2003",
+      "url": "https://www.ti.com/lit/an/slva139/slva139.pdf",
+      "sha256": "06819555e3c189b07f4539f569cd80d35ea64f41c18e26cd99ade408b33125ff",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "vishay-28747",
+      "kind": "datasheet",
+      "maker": "Vishay Beyschlag",
+      "number": "28747",
+      "title": "MFU Series Thin Film Chip Fuses",
+      "revision": "11-Mar-13",
+      "url": "https://www.vishay.com/docs/28747/mfuserie.pdf",
+      "sha256": "9030e042634b653a61d52732524856f53e7ba5e4a8b5a7f6453e4c35dab0ea74",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "vishay-28372",
+      "kind": "datasheet",
+      "maker": "Vishay",
+      "number": "28372",
+      "title": "E-Series Values: Standard Series Values in a Decade for Resistances and Capacitances",
+      "revision": "22-Aug-12",
+      "url": "https://www.vishay.com/docs/28372/e-series.pdf",
+      "sha256": "774e8cbd06a54f2392274fb32509a4965b01caae553bbf156f7ce39cd73a3bc8",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "vishay-29056",
+      "kind": "datasheet",
+      "maker": "Vishay BCcomponents",
+      "number": "29056",
+      "title": "NTCS0603E3.....T SMD 0603, Glass Protected NTC Thermistors",
+      "revision": "29-Sep-2026",
+      "url": "https://www.vishay.com/docs/29056/ntcs0603e3t.pdf",
+      "sha256": "d360dbe0bdf4009ade6d3622410985847040ee5f27b0b9ca2fe957ba4f5c336c",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "vishay-30332",
+      "kind": "datasheet",
+      "maker": "Vishay Dale",
+      "number": "30332",
+      "title": "WSKW0612 Power Metal Strip Resistors, High Power, Surface-Mount, 4-Terminal",
+      "revision": "04-Apr-2024",
+      "url": "https://www.vishay.com/docs/30332/wskw0612.pdf",
+      "sha256": "de70ede250a90fb9ccbf3091c56a2fa432d8d372a5eda3bc89933d59a87f22d5",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "vishay-85881",
+      "kind": "datasheet",
+      "maker": "Vishay Semiconductors",
+      "number": "85881",
+      "title": "SMF5V0A to SMF58A Surface-Mount ESD Protection Diodes",
+      "revision": "Rev. 2.4, 04-Jul-2023",
+      "url": "https://www.vishay.com/docs/85881/smf5v0atosmf58a.pdf",
+      "sha256": "4dcce5361b9c6c3a30e7b670755a1c9066bac6f6d7da71549e4263dd84f8317f",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "vishay-89020",
+      "kind": "datasheet",
+      "maker": "Vishay General Semiconductor",
+      "number": "89020",
+      "title": "MSS1P2L, MSS1P3L Surface-Mount Schottky Barrier Rectifiers",
+      "revision": "03-Aug-2020",
+      "url": "https://www.vishay.com/docs/89020/mss1p3l.pdf",
+      "sha256": "98690fff8d326798845e37476d741488f3a543250febcc7b2b6dbd01f544a736",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "diodes-ds36196",
+      "kind": "datasheet",
+      "maker": "Diodes Incorporated",
+      "number": "DS36196 Rev. 8-2",
+      "title": "DMG2305UX P-Channel Enhancement Mode MOSFET",
+      "revision": "July 2021",
+      "url": "https://www.diodes.com/assets/Datasheets/DMG2305UX.pdf",
+      "sha256": "7421a75157a2e700a217d1a20d075216abed29e81192bf7609d3df6dbb08eb2d",
+      "read": "2026-12-10"
+    },
+    {
+      "id": "arm-cortex-m-debug-connectors",
+      "kind": "application note",
+      "maker": "ARM",
+      "number": "no number",
+      "title": "Cortex-M Debug Connectors",
+      "revision": "the copy of 2011-02-09",
+      "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
+      "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
+      "read": "2026-12-10"
     }
   ]
 }

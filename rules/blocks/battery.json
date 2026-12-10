@@ -1,0 +1,466 @@
+{
+  "block": "battery",
+  "protect": {
+    "rules": "charger.json",
+    "where": "the protector and the transistors of rules/blocks/charger.json: TI SLUSBU9I and TI SLPS260E"
+  },
+  "shunt": {
+    "amplifier": {
+      "maker": "Texas Instruments",
+      "value": "INA180",
+      "footprint": "Package_TO_SOT_SMD:SOT-23-5",
+      "pins": {
+        "OUT": "1",
+        "GND": "2",
+        "IN+": "3",
+        "IN-": "4",
+        "VS": "5"
+      },
+      "pins_where": "section 6, table 6-1, pinout A, page 4",
+      "short": "TI SBOS741H",
+      "source": {
+        "document": "INA180 datasheet, SBOS741H",
+        "revision": "April 2017, revised July 2022",
+        "url": "https://www.ti.com/lit/ds/symlink/ina180.pdf",
+        "sha256": "5604d6819b06dbf57c55270e118d935ae5aaab1ed1dc1e5c0658f1f96470fd16",
+        "read": "2026-12-10"
+      },
+      "gains": {
+        "value": {
+          "INA180A1IDBVR": 20,
+          "INA180A2IDBVR": 50,
+          "INA180A3IDBVR": 100,
+          "INA180A4IDBVR": 200
+        },
+        "symbols": {
+          "INA180A1IDBVR": "Amplifier_Current:INA180A1",
+          "INA180A2IDBVR": "Amplifier_Current:INA180A2",
+          "INA180A3IDBVR": "Amplifier_Current:INA180A3",
+          "INA180A4IDBVR": "Amplifier_Current:INA180A4"
+        },
+        "where": "section 5, table 5-1, Device Comparison, page 4; section 7.5, G, page 8"
+      },
+      "gain_error": {
+        "value": 0.01,
+        "where": "section 7.5, EG, MAX, TA = -40 C to 125 C, page 8"
+      },
+      "offset": {
+        "value": 0.0005,
+        "where": "section 7.5, VOS at VIN+ = 12 V, MAX, 500 uV, page 8"
+      },
+      "swing_high": {
+        "value": 0.03,
+        "where": "section 7.5, VSP, MAX, VS - 0.03 V, page 8"
+      },
+      "swing_low": {
+        "value": 0.005,
+        "where": "section 7.5, VSN, MAX, GND + 0.005 V, page 8"
+      },
+      "supply": {
+        "value": [
+          2.7,
+          5.5
+        ],
+        "where": "section 7.3, Recommended Operating Conditions, VS, page 7"
+      },
+      "common_mode": {
+        "value": [
+          -0.2,
+          26
+        ],
+        "where": "section 7.3, Recommended Operating Conditions, VCM, page 7"
+      },
+      "bypass_farads": {
+        "value": 1e-07,
+        "where": "section 9.1.1, a bypass capacitor of at least 0.1 uF, close to the device pins, page 21"
+      },
+      "equations": {
+        "1": {
+          "page": 22,
+          "says": "RSENSE < PDMAX / IMAX^2, section 9.1.2"
+        },
+        "2": {
+          "page": 22,
+          "says": "IMAX x RSENSE x GAIN < VSP, section 9.1.2"
+        },
+        "3": {
+          "page": 22,
+          "says": "IMIN x RSENSE x GAIN > VSN, section 9.1.2"
+        }
+      },
+      "layout": "section 9.1.1, the note of figure 9-1, page 21: an RC filter between OUT and the ADC; the bypass capacitor close to the pins"
+    },
+    "kelvin": "Vishay WSKW0612, document 30332, page 2: 4 terminal Kelvin connections; pads 1 and 4 carry the current and pads 2 and 3 sense it, as KiCad's Device:R_Shunt names them",
+    "resistors": {
+      "WSKW06125L000FEA": {
+        "ohms": 0.005,
+        "tolerance": 0.01,
+        "watts": 1.0,
+        "where": "Vishay WSKW0612, document 30332, page 1: 1.0 W; 5L000 is 0.005 ohm and F is 1 %"
+      }
+    }
+  },
+  "switch": {
+    "mpn": "TPS22917DBVR",
+    "maker": "Texas Instruments",
+    "value": "TPS22917",
+    "symbol": "Power_Management:TPS22917DBV",
+    "footprint": "Package_TO_SOT_SMD:SOT-23-6",
+    "pins": {
+      "VIN": "1",
+      "GND": "2",
+      "ON": "3",
+      "CT": "4",
+      "QOD": "5",
+      "VOUT": "6"
+    },
+    "pins_where": "section 6, table 6-1, page 4",
+    "short": "TI SLVSDW8B",
+    "source": {
+      "document": "TPS22917 datasheet, SLVSDW8B",
+      "revision": "September 2017, revised December 2021",
+      "url": "https://www.ti.com/lit/ds/symlink/tps22917.pdf",
+      "sha256": "9e428109074d48937f40f0d93237440cfaef04f8fa2d7852ae61d8fa7728ddf3",
+      "read": "2026-12-10"
+    },
+    "vin": {
+      "value": [
+        1.0,
+        5.5
+      ],
+      "where": "section 7.3, Recommended Operating Conditions, VIN, page 5"
+    },
+    "amps_max": {
+      "value": 2.0,
+      "where": "section 7.1, Absolute Maximum Ratings, IMAX, page 5"
+    },
+    "amps_pulse": {
+      "value": 2.5,
+      "where": "section 7.1, IPLS, a pulse under 300 us at 2 % duty, page 5"
+    },
+    "on_high": {
+      "value": 1.0,
+      "where": "section 7.3, VIH of ON, MIN, page 5"
+    },
+    "ron": {
+      "rows": [
+        [
+          5.0,
+          0.14
+        ],
+        [
+          3.6,
+          0.16
+        ],
+        [
+          1.8,
+          0.2
+        ],
+        [
+          1.2,
+          0.3
+        ],
+        [
+          1.0,
+          0.39
+        ]
+      ],
+      "where": "section 7.5, RON at VIN = 5 V, 3.6 V, 1.8 V, 1.2 V and 1.0 V, MAX from -40 C to 125 C, page 6"
+    },
+    "slew": {
+      "rows": [
+        [
+          5.0,
+          2300,
+          1e-10
+        ],
+        [
+          3.6,
+          1900,
+          1e-10
+        ],
+        [
+          1.8,
+          1100,
+          1e-10
+        ],
+        [
+          1.2,
+          1000,
+          2e-10
+        ],
+        [
+          1.0,
+          1100,
+          4e-10
+        ]
+      ],
+      "where": "section 7.6, SRON with CT at VIN = 5 V, 3.6 V, 1.8 V, 1.2 V and 1.0 V, in (mV/us) x pF, and the least CT of each row, TYP at 25 C, page 7"
+    },
+    "ct_volts": {
+      "value": 7.0,
+      "where": "section 7.3, VCT, the timing capacitor's voltage rating, page 5"
+    },
+    "input_farads": {
+      "value": 1e-06,
+      "where": "section 11, Power Supply Recommendations, CIN of 1 uF, page 19"
+    },
+    "junction": {
+      "value": 125,
+      "where": "section 7.1, TJ,MAX, page 5; section 12.3, page 20"
+    },
+    "theta_ja": {
+      "value": 183,
+      "where": "section 7.4, Thermal Information, thetaJA of the DBV package, page 5"
+    },
+    "qod": {
+      "value": 150,
+      "where": "section 7.5, QOD, the output discharge resistance, TYP, page 6; section 9.3.3, page 15: QOD tied to VOUT discharges the output through it"
+    },
+    "equations": {
+      "5": {
+        "page": 18,
+        "says": "Slew Rate = IRUSH / CL, section 10.2.2.1"
+      },
+      "6": {
+        "page": 18,
+        "says": "CT = SRON / Slew Rate, section 10.2.2.1"
+      },
+      "12": {
+        "page": 20,
+        "says": "PD(MAX) = (TJ(MAX) - TA) / thetaJA, section 12.3"
+      }
+    },
+    "layout": "section 12.1, Layout Guidelines, page 19: the input and output capacitors close to the device, wide traces for VIN, VOUT and GND",
+    "flyback": "the datasheet's section 7.1, page 5: VOUT down to -0.3 V; an inductive load's current, when the switch opens, pulls VOUT under ground until a diode from ground to VOUT carries it"
+  },
+  "ntc": {
+    "short": "Vishay 29056",
+    "source": {
+      "document": "Vishay NTCS0603E3 datasheet, document 29056",
+      "revision": "29-Sep-2026",
+      "url": "https://www.vishay.com/docs/29056/ntcs0603e3t.pdf",
+      "sha256": "d360dbe0bdf4009ade6d3622410985847040ee5f27b0b9ca2fe957ba4f5c336c",
+      "read": "2026-12-10"
+    },
+    "parts": {
+      "NTCS0603E3103FLT": {
+        "r25": 10000,
+        "tolerance": 0.01,
+        "beta": 3435,
+        "beta_tolerance": 0.01,
+        "value": "10k"
+      },
+      "NTCS0603E3103FMT": {
+        "r25": 10000,
+        "tolerance": 0.01,
+        "beta": 3610,
+        "beta_tolerance": 0.01,
+        "value": "10k"
+      },
+      "NTCS0603E3473FHT": {
+        "r25": 47000,
+        "tolerance": 0.01,
+        "beta": 3960,
+        "beta_tolerance": 0.01,
+        "value": "47k"
+      }
+    },
+    "parts_where": "page 1, Electrical Data and Ordering Information: R25, B25/85 and its tolerance of 1 %; the F of the part number is 1 % on R25",
+    "watts": {
+      "value": 0.125,
+      "where": "page 1, Quick Reference Data, the maximum power dissipation at 25 C"
+    },
+    "dissipation": {
+      "value": 0.003,
+      "where": "page 1, Quick Reference Data, the dissipation factor, 3.0 mW/K"
+    },
+    "celsius": {
+      "value": [
+        -55,
+        150
+      ],
+      "where": "page 1, Quick Reference Data, the operating temperature range at zero power"
+    },
+    "footprint": "Resistor_SMD:R_0603_1608Metric"
+  },
+  "guard": {
+    "fuse": {
+      "short": "Vishay 28747",
+      "source": {
+        "document": "Vishay MFU Series datasheet, document 28747",
+        "revision": "11-Mar-13",
+        "url": "https://www.vishay.com/docs/28747/mfuserie.pdf",
+        "sha256": "9030e042634b653a61d52732524856f53e7ba5e4a8b5a7f6453e4c35dab0ea74",
+        "read": "2026-12-10"
+      },
+      "share": {
+        "value": 0.7,
+        "where": "page 1, the permissible continuous current rating at 23 C ambient, 0.7 x IR"
+      },
+      "volts": {
+        "value": 32,
+        "where": "page 1, the rated voltage of MFU 0603, 32 V DC"
+      },
+      "ratings_where": "page 4, MFU 0603: each rated current and its pre-arcing I2t",
+      "footprint": "Fuse:Fuse_0603_1608Metric"
+    },
+    "reverse": {
+      "short": "TI SLVA139",
+      "where": "TI SLVA139, Using a FET, figure 3, page 2: a PMOS FET in the power path, its body diode in the direction of the normal current, its gate on the return",
+      "drop_where": "TI SLVA139, page 2: a drop of rDS(on) x ILOAD in the power path",
+      "fets": {
+        "DMG2305UX-7": {
+          "maker": "Diodes Incorporated",
+          "value": "DMG2305UX",
+          "symbol": "Transistor_FET:Q_PMOS_GSD",
+          "footprint": "Package_TO_SOT_SMD:SOT-23",
+          "pins": {
+            "G": "1",
+            "S": "2",
+            "D": "3"
+          },
+          "threshold": {
+            "value": 0.9,
+            "where": "Diodes DS36196 Rev. 8-2, Electrical Characteristics, VGS(th), MAX, -0.9 V, page 2"
+          },
+          "rds_on": {
+            "rows": [
+              [
+                4.5,
+                0.052
+              ],
+              [
+                2.5,
+                0.1
+              ],
+              [
+                1.8,
+                0.2
+              ]
+            ],
+            "where": "Diodes DS36196 Rev. 8-2, Electrical Characteristics, RDS(on), MAX, at VGS = -4.5 V, -2.5 V and -1.8 V, at 25 C, page 2"
+          }
+        }
+      }
+    },
+    "clamp": {
+      "where": "the TVS stands off the input's greatest voltage and clamps a surge under what the parts behind it withstand",
+      "clamps": {
+        "SMF5V0A-E3-08": {
+          "maker": "Vishay",
+          "value": "SMF5V0A",
+          "symbol": "Device:D_Zener",
+          "footprint": "Diode_SMD:D_SOD-123F",
+          "pins": {
+            "K": "1",
+            "A": "2"
+          },
+          "standoff": 5.0,
+          "clamp": 9.2,
+          "clamp_amps": 21.7,
+          "where": "Vishay SMF5V0A to SMF58A, document 85881, Electrical Characteristics, SMF5V0A: VRWM 5 V, VC MAX 9.2 V at IPPM 21.7 A (10/1000 us), page 2"
+        }
+      }
+    }
+  },
+  "swd": {
+    "short": "ARM Cortex-M Debug Connectors",
+    "source": {
+      "document": "ARM, Cortex-M Debug Connectors",
+      "revision": "the copy of 2011-02-09",
+      "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
+      "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
+      "read": "2026-12-10"
+    },
+    "symbol": "Connector:Conn_ARM_JTAG_SWD_10",
+    "footprint": "Connector_PinHeader_1.27mm:PinHeader_2x05_P1.27mm_Vertical_SMD",
+    "pins": {
+      "VTref": "1",
+      "SWDIO": "2",
+      "GND": [
+        "3",
+        "5",
+        "9"
+      ],
+      "SWCLK": "4",
+      "SWO": "6",
+      "KEY": "7",
+      "NC": "8",
+      "RESET": "10"
+    },
+    "pins_where": "Cortex Debug Connector, the 10-pin drawing, page 1: 1 VCC, 2 SWDIO, 3 GND, 4 SWDCLK, 5 GND, 6 SWO, 7 KEY, 8 NC, 9 GNDDetect, 10 nRESET",
+    "header_where": "page 1 and reference 1, page 5: a 0.05 inch micro header, Samtec FTSH-105",
+    "pad": {
+      "symbol": "Connector:TestPoint",
+      "footprint": "TestPoint:TestPoint_Pad_D1.0mm"
+    }
+  },
+  "sensor": {
+    "TMP117AIDRVR": {
+      "maker": "Texas Instruments",
+      "value": "TMP117",
+      "symbol": "Sensor_Temperature:TMP117xxDRV",
+      "footprint": "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm",
+      "pins": {
+        "SCL": "1",
+        "GND": "2",
+        "ALERT": "3",
+        "ADD0": "4",
+        "V+": "5",
+        "SDA": "6"
+      },
+      "pins_where": "section 5, Pin Configuration and Functions, the DRV package, page 4",
+      "short": "TI SNOSD82D",
+      "source": {
+        "document": "TMP117 datasheet, SNOSD82D",
+        "revision": "June 2018, revised September 2022",
+        "url": "https://www.ti.com/lit/ds/symlink/tmp117.pdf",
+        "sha256": "78212e91e478035a91165397a8de8a90bfc776759dc445243c033537f0c4b789",
+        "read": "2026-12-10"
+      },
+      "supply": {
+        "value": [
+          1.8,
+          5.5
+        ],
+        "where": "section 6.3, Recommended Operating Conditions, V+ from -55 C to 150 C, page 5"
+      },
+      "bypass_farads": {
+        "value": 1e-07,
+        "where": "section 8.2.1, Design Requirements, a 0.1 uF bypass capacitor between V+ and GND, page 33; section 10.1, Layout Guidelines, page 36: as close as possible to the supply and ground pins"
+      },
+      "address": {
+        "pin": "ADD0",
+        "value": {
+          "72": "gnd",
+          "73": "supply",
+          "74": "sda",
+          "75": "scl"
+        },
+        "where": "section 7.5.3.1.2, Serial Bus Address, the table of the ADD0 pin's connections, page 21: 1001000 on ground, 1001001 on V+, 1001010 on SDA, 1001011 on SCL"
+      },
+      "open": {
+        "ALERT": "section 8.2.1, Design Requirements, page 33: the ALERT pin can be left floating when not in use"
+      },
+      "pad": "KiCad's Sensor_Temperature:TMP117xxDRV has no pin for the thermal pad, pad 7 of the footprint: it stays open"
+    }
+  },
+  "display": {
+    "connectors": {
+      "FH12-10S-0.5SH(55)": {
+        "maker": "Hirose",
+        "value": "FH12-10S",
+        "symbol": "Connector_Generic_MountingPin:Conn_01x10_MountingPin",
+        "footprint": "Connector_FFC-FPC:Hirose_FH12-10S-0.5SH_1x10-1MP_P0.50mm_Horizontal",
+        "pins": 10,
+        "mount": "MP",
+        "where": "KiCad's footprint Hirose_FH12-10S-0.5SH_1x10-1MP_P0.50mm_Horizontal: 10 contacts at 0.5 mm and the 2 mounting pads, MP; the connector's own datasheet was not fetched, so the block holds no rating of it"
+      }
+    },
+    "bypass_farads": {
+      "value": 1e-06,
+      "where": "the switch's output: the display's own datasheet names its capacitor; the block places 1 capacitor of the value the design gives at the connector's supply pin"
+    }
+  }
+}
