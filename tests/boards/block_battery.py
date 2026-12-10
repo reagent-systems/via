@@ -197,14 +197,14 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
     return d
 
 
-def by_rules(name: str) -> kicadgen.Design:
+def by_rules(name: str, spacing: float | None = None) -> kicadgen.Design:
     """The board of 1 block, its parts placed by the block's own rules (tools/placer.py) round the
     headers, its own tracks drawn and its net classes on: what pass-block-<name> builds and routes."""
     import placer
 
     d = build(name, placed=False)
     d.place_designators = True
-    rules = placer.Rules()
+    rules = placer.Rules(spacing=spacing)
     d.block.place(rules)
     placer.place(d, rules)
     d.block.finish(d)

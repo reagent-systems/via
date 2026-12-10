@@ -424,6 +424,23 @@ def test_every_flagged_net_of_a_board_is_drawn_by_a_power_symbol(name):
 
 
 @needs_libs
+def test_a_placed_protector_turns_the_drains_of_its_2_transistors_towards_each_other():
+    """Q1 turned half round has its drain edge (pads 1, 8, 6 of Texas_DQK) below it, Q2 its own above
+    it, and Q2 stands lower: the drains face across the gap, each part with 0.5 mm of room round it.
+    Without these rules FreeRouting left 3 connections of pass-block-protect open."""
+    d = build("protect", placed=False)
+    rules = placer.Rules()
+    d.block.place(rules)
+    got = placer.place(d, rules)
+    assert got.problems == []
+    assert rules.angles == {"Q1": (180.0,), "Q2": (0.0,)}
+    assert rules.margins == {"Q1": 0.5, "Q2": 0.5}
+    by = {p.ref: p for p in d.parts}
+    assert (by["Q1"].pcb_rot, by["Q2"].pcb_rot) == (180, 0)
+    assert d.pad_box("Q2", "8").y1 > d.pad_box("Q1", "8").y2
+
+
+@needs_libs
 def test_a_placed_protector_draws_the_links_under_its_2_transistors():
     d = build("protect", placed=False)
     rules = placer.Rules()

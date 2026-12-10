@@ -278,6 +278,15 @@ def protect(  # noqa: PLR0913, PLR0915
         ("near", refs["bat"], u, gp["BAT"], {"within": 1.0}),
         ("near", refs["filter"], u, gp["BAT"], {"within": 3.0}),
         ("near", refs["chg"], refs["dsg"], fp["D"][0], {"within": 2.0}),
+        # The 2 drains turned towards each other, with room round each transistor for its tracks to leave.
+        # KiCad's Texas_DQK holds the drain's pads 1, 8 and 6 on 1 edge: the discharge transistor turned
+        # half round has that edge below it, the charge one's above it. Placed by the rules above alone,
+        # the pair stood with its drains apart and FreeRouting left U1_MID, U1_COUT, U1_VM or CELL- open
+        # (3 open at every spacing tried, 2026-12-10); with these, pass-block-protect routes whole.
+        ("rotations", refs["dsg"], 180),
+        ("rotations", refs["chg"], 0),
+        ("margin", refs["dsg"], 0.5),
+        ("margin", refs["chg"], 0.5),
     ]
     rows = blocks.rows_of(
         [
