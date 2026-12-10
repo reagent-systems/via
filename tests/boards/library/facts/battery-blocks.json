@@ -10,7 +10,7 @@
         "url": "https://www.ti.com/lit/ds/symlink/ina180.pdf",
         "sha256": "5604d6819b06dbf57c55270e118d935ae5aaab1ed1dc1e5c0658f1f96470fd16",
         "read": "2026-12-10",
-        "second_reader": "no"
+        "second_reader": "2026-12-10"
       },
       "note": "Pinout A of the DBV package, table 6-1 on page 4. Section 7.1, page 7: VS 6 V at the most, and no least is printed, so the entry holds 0 V; IN+ and IN- from GND - 0.3 V to 26 V; OUT from GND - 0.3 V to VS + 0.3 V and 8 mA. Section 7.3, page 7: VS 2.7 V to 5.5 V, VCM -0.2 V to 26 V. The supply's current is IQ at the most from -40 C to 125 C, 300 uA, page 8. The capacitor is section 9.1.1's, at least 0.1 uF, page 21. RthetaJA of the DBV package and TJ, 150 C, are sections 7.4 and 7.1, page 7",
       "needs": [{"capacitor": {"from": "VS", "to": "GND", "farads_min": 1e-7}, "page": 21}],
@@ -33,7 +33,7 @@
         "url": "https://www.ti.com/lit/ds/symlink/tps22917.pdf",
         "sha256": "9e428109074d48937f40f0d93237440cfaef04f8fa2d7852ae61d8fa7728ddf3",
         "read": "2026-12-10",
-        "second_reader": "no"
+        "second_reader": "2026-12-10"
       },
       "note": "The DBV package, table 6-1 on page 4. Section 7.1, page 5: VIN, VOUT, ON and QOD from -0.3 V to 6 V, 2 A continuous, TJ 125 C. Section 7.3, page 5: VIN 1 V to 5.5 V, ON and QOD 0 V to 5.5 V. The tables print no limit for CT; the entry holds VIN's, the rail its capacitor ties it to. The supply's current is IQ,VIN at the most from -40 C to 125 C, 1.2 uA, page 6. VOUT is drawn as an output that swings from GND to VIN. The capacitor is section 11's CIN of 1 uF, page 19, which the datasheet calls sufficient in most situations. thetaJA of the DBV package is section 7.4's, page 5",
       "needs": [{"capacitor": {"from": "VIN", "to": "GND", "farads_min": 1e-6}, "page": 19}],
@@ -57,7 +57,7 @@
         "url": "https://www.ti.com/lit/ds/symlink/tmp117.pdf",
         "sha256": "78212e91e478035a91165397a8de8a90bfc776759dc445243c033537f0c4b789",
         "read": "2026-12-10",
-        "second_reader": "no"
+        "second_reader": "2026-12-10"
       },
       "note": "The DRV package, WSON-6, section 5 on page 4. Section 6.1, page 5: V+ and SCL, SDA, ALERT and ADD0 from -0.3 V to 6 V. Section 6.3, page 5: V+ 1.8 V to 5.5 V from -55 C to 150 C, the pins 0 V to 5.5 V. Section 6.5, page 6: the input capacitance, 4 pF typical, the one figure printed; VOL 0.4 V at the most with 3 mA into SDA or ALERT; the supply's current in an active conversion, 220 uA at the most. The capacitor is section 8.2.1's 0.1 uF, page 33. No thermal entry is held: the block draws no power sum from it",
       "needs": [{"capacitor": {"from": "V+", "to": "GND", "farads_min": 1e-7}, "page": 33}],
@@ -82,7 +82,7 @@
         "url": "https://www.vishay.com/docs/29056/ntcs0603e3t.pdf",
         "sha256": "d360dbe0bdf4009ade6d3622410985847040ee5f27b0b9ca2fe957ba4f5c336c",
         "read": "2026-12-10",
-        "second_reader": "no"
+        "second_reader": "2026-12-10"
       },
       "note": "An NTC thermistor, held as a resistor: 10 kohm at 25 C with 1 % (the F of the part number), B25/85 3435 K with 1 %, 125 mW at 25 C, page 1. The datasheet prints no voltage rating; the entry holds the voltage of the rated power at 25 C, the root of 0.125 W x 10 kohm, 35.3 V. Its resistance falls with temperature, which `workcenter ratings` does not count"
     },
@@ -97,7 +97,7 @@
         "url": "https://www.vishay.com/docs/28747/mfuserie.pdf",
         "sha256": "9030e042634b653a61d52732524856f53e7ba5e4a8b5a7f6453e4c35dab0ea74",
         "read": "2026-12-10",
-        "second_reader": "no"
+        "second_reader": "2026-12-10"
       },
       "note": "MFU 0603, 750 mA, 32 V, pre-arcing I2t 0.0020 A2s, page 4. The permissible continuous current is 0.7 x IR at 23 C, page 1"
     },
@@ -112,7 +112,7 @@
         "url": "https://www.vishay.com/docs/28747/mfuserie.pdf",
         "sha256": "9030e042634b653a61d52732524856f53e7ba5e4a8b5a7f6453e4c35dab0ea74",
         "read": "2026-12-10",
-        "second_reader": "no"
+        "second_reader": "2026-12-10"
       },
       "note": "MFU 0603, 1.0 A, 32 V, pre-arcing I2t 0.0028 A2s, page 4"
     },
@@ -127,7 +127,7 @@
         "url": "https://www.vishay.com/docs/28747/mfuserie.pdf",
         "sha256": "9030e042634b653a61d52732524856f53e7ba5e4a8b5a7f6453e4c35dab0ea74",
         "read": "2026-12-10",
-        "second_reader": "no"
+        "second_reader": "2026-12-10"
       },
       "note": "MFU 0603, 2.0 A, 32 V, pre-arcing I2t 0.0101 A2s, page 4"
     },
@@ -145,7 +145,7 @@
         "url": "https://www.diodes.com/assets/Datasheets/DMG2305UX.pdf",
         "sha256": "7421a75157a2e700a217d1a20d075216abed29e81192bf7609d3df6dbb08eb2d",
         "read": "2026-12-10",
-        "second_reader": "no"
+        "second_reader": "2026-12-10"
       },
       "note": "A P-channel MOSFET in SOT-23, gate 1, source 2, drain 3 (page 1). Maximum Ratings, page 2: VDSS -20 V, VGSS +-8 V, ID -4.2 A at 25 C and -3.3 A at 70 C in the steady state at VGS = -4.5 V. RthetaJA 90 C/W in the steady state, on the board of the datasheet's note 5, and TJ up to 150 C, page 2. RDS(on) stands in rules/blocks/battery.json"
     },
@@ -160,7 +160,7 @@
         "url": "https://www.vishay.com/docs/85881/smf5v0atosmf58a.pdf",
         "sha256": "4dcce5361b9c6c3a30e7b670755a1c9066bac6f6d7da71549e4263dd84f8317f",
         "read": "2026-12-10",
-        "second_reader": "no"
+        "second_reader": "2026-12-10"
       },
       "note": "Page 2: SMF5V0A stands off 5 V, breaks down from 6.40 V to 7.1 V at 10 mA and clamps at 9.2 V at the most with 21.7 A (10/1000 us). The bar marks the cathode, page 1; KiCad's Diode_SMD:D_SOD-123F has the cathode on pad 1"
     },
@@ -176,15 +176,15 @@
         "url": "https://www.vishay.com/docs/89020/mss1p3l.pdf",
         "sha256": "98690fff8d326798845e37476d741488f3a543250febcc7b2b6dbd01f544a736",
         "read": "2026-12-10",
-        "second_reader": "no"
+        "second_reader": "2026-12-10"
       },
       "note": "A Schottky rectifier in MicroSMP. Page 1: MSS1P3L, VRRM 30 V, IF(AV) 1.0 A. The band marks the cathode; KiCad's Diode_SMD:D_MicroSMP_LargeCathode has the cathode on pad 1"
     },
     {
       "kind": "connector",
       "mpn": "FTSH-105-01-L-DV-K",
-      "source": {"document": "ARM, Cortex-M Debug Connectors", "revision": "the copy of 2011-02-09", "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1", "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39", "read": "2026-12-10", "second_reader": "no"},
-      "note": "The 10-pin Cortex Debug Connector, page 1; the probe behind it drives SWDIO, SWDCLK and nRESET and reads VCC (pin 1) as its reference, so nothing behind pin 1 gives or takes the supply. The header's own datasheet was not read: the entry holds no rating of its contacts",
+      "source": {"document": "ARM, Cortex-M Debug Connectors", "revision": "the copy of 2011-02-09", "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1", "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39", "read": "2026-12-10", "second_reader": "2026-12-10"},
+      "note": "The 10-pin Cortex Debug Connector, page 2; the probe behind it drives SWDIO, SWDCLK and nRESET and reads VCC (pin 1) as its reference, so nothing behind pin 1 gives or takes the supply. The header's own datasheet was not read: the entry holds no rating of its contacts",
       "pins": [
         {"numbers": ["1"], "outside": "nothing"},
         {"numbers": ["2", "4", "6", "8", "10"], "outside": "source"},

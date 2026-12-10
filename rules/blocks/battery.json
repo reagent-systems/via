@@ -231,7 +231,7 @@
         "says": "PD(MAX) = (TJ(MAX) - TA) / thetaJA, section 12.3"
       }
     },
-    "layout": "section 12.1, Layout Guidelines, page 19: the input and output capacitors close to the device, wide traces for VIN, VOUT and GND",
+    "layout": "section 12.1, Layout Guidelines, page 20: the input and output capacitors close to the device, wide traces for VIN, VOUT and GND",
     "flyback": "the datasheet's section 7.1, page 5: VOUT down to -0.3 V; an inductive load's current, when the switch opens, pulls VOUT under ground until a diode from ground to VOUT carries it"
   },
   "ntc": {
@@ -389,7 +389,7 @@
       "NC": "8",
       "RESET": "10"
     },
-    "pins_where": "Cortex Debug Connector, the 10-pin drawing, page 1: 1 VCC, 2 SWDIO, 3 GND, 4 SWDCLK, 5 GND, 6 SWO, 7 KEY, 8 NC, 9 GNDDetect, 10 nRESET",
+    "pins_where": "Cortex Debug Connector, the 10-pin drawing, page 2: 1 VCC, 2 SWDIO, 3 GND, 4 SWDCLK, 5 GND, 6 SWO, 7 KEY, 8 NC, 9 GNDDetect, 10 nRESET",
     "header_where": "page 1 and reference 1, page 5: a 0.05 inch micro header, Samtec FTSH-105",
     "pad": {
       "symbol": "Connector:TestPoint",
