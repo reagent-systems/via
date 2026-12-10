@@ -39,6 +39,37 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-10 — Less machine time in mutate, pictures and verify
+
+The timing log of a 2-board project named 3 commands: `pictures` 489 s,
+`mutate` 490 s for 68 mutations, and `verify` 9.6 s for a SIM the gates
+had just run. I read why and changed each.
+
+`mutate` copied the tree and ran a clean build and every test for each
+mutation, 1 at a time unless `--jobs` said more. It now runs 1 for each
+processor. On the fire-alarm example's firmware, 63 mutations took 20.7 s
+and 21.7 s before and 5.8 s and 5.9 s after, on 4 processors.
+`--keep-build` starts each copy from the unmutated copy's build. It runs
+a control first, and a mutation that passes there runs again from a clean
+copy. On the universal controller's 3 test programs, 19 mutations took
+1.9 s clean and 1.5 s kept. The fire-alarm firmware builds 1 program from
+every file, so the kept build saves nothing there: 6.2 s and 7.1 s.
+
+`pictures` now draws the boards side by side under the 1 engine lock the
+run holds, and keeps a picture when nothing it is drawn from changed.
+`verify` takes an ngspice run the SIM gate kept when the hash of all the
+run read is the same, and says how many it took.
+
+What I did not do: this machine had no kicad-cli and no ngspice, and the
+install was refused. The pictures and the SIM store are tested on
+stand-in engines only. No second of `pictures`, `gates` or `verify` was
+measured here, and no real render was compared byte for byte.
+
+Evidence: `tests/test_mutate.py` (12 tests), `tests/test_pictures.py`
+(5), `tests/test_simreuse.py` (4), all passing on branch
+speed/machine-time; the `mutate` seconds from `workcenter timings`' log,
+2 runs each.
+
 ## 2026-12-08 — A design file can place its parts by rules
 
 A board took about 8 hours with Via, and much of it went on typed

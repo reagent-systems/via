@@ -3,8 +3,9 @@
 A line holds the command, its arguments, the moment it started, its wall seconds, its exit code and the
 stages it went through, each with its own seconds: `gates` ERC, DRC, SIM, EXPORT and the read of the
 ratings record; `design` load (the design file run), route, write (the files, the pours filled) and
-count (the DRC that counts what is open); `pictures` each render, spin and scene; a long command the
-wait for the engine lock (`lock`).
+count (the DRC that counts what is open); `pictures` each render, spin and scene it drew (boards drawn
+side by side sum to more than the run's wall seconds); `mutate` the unmutated run, the control of a kept
+build and the mutations; a long command the wait for the engine lock (`lock`).
 
 The log is `<folder>/build/timings.jsonl`, where the folder is the project the command names (a design
 file's folder, a firmware folder's parent board): beside the gates' own reports, in the output folder
