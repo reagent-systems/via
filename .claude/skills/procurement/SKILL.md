@@ -32,6 +32,7 @@ runs `workcenter procure` for the priced list and the totals.
 | `Breaks` | Price breaks as the page shows them, `1:0.10 10:0.021 100:0.0097`, USD per unit |
 | `Stock`, `Checked`, `URL` | Stock on the page (0 when it says out of stock), the date read, the page |
 | `Note` | Rating, packaging, backorder date, why this part |
+| `Alternates` | Optional: the part numbers of second sources for the line, with a space or `;` between them (`workcenter stock`) |
 
 ## Steps
 
@@ -64,6 +65,57 @@ runs `workcenter procure` for the priced list and the totals.
 7. Keep `parts.csv` with the project and copy `parts.md` where the project
    keeps its documents; the report names the totals and every line in the
    three lists.
+
+## Stock before routing
+
+A part no supplier has costs a line of the design file before the route and
+a routed board after it. Read the stock while the part is still cheap to
+change.
+
+1. Give each BOM line its part number in `parts.csv`. `stock` asks for
+   nothing else of a row.
+2. Set the key of each source you have in the environment, never in a file
+   (`ee-agent-kit/docs/CONFIGURATION.md`, "`workcenter stock`"): Digi-Key,
+   Mouser, LCSC, Nexar. A source with no key says `no key`, and the next is
+   asked. With no key at all the command reads nothing and exits 2.
+3. Run `workcenter stock <project> --boards <N> --assembler jlcpcb`. It asks
+   each source in order until one has the quantity. It always asks LCSC,
+   which JLCPCB's parts come from. It prints each line with the counts it
+   read. The counts and prices stay in memory: the suppliers' terms forbid
+   or limit storing them. `stock.json` in the project takes the part
+   numbers, each source's state and time, and the verdict for each line.
+4. Read the lines. `short`: a source answered and none has the quantity,
+   or the only source that has it calls the part obsolete or not for new
+   designs. `not judged`: every source failed; the line names each failure.
+   A line that passes names its source, and with `--assembler` whether LCSC
+   has it or JLCPCB buys it in. A `suggested:` line names a replacement
+   Mouser offers: it is a candidate, and counts only once approved (step 6).
+5. Take a part the assembler has first. For a short line, choose another
+   part and change the design file and the parts row. Or name a second
+   source in the row's `Alternates` column and run `stock` again.
+6. An alternate counts only when it is approved. Write its facts from its
+   datasheet (the `ratings` skill). Both facts entries must state the value
+   (`ohms`, `farads`, `henries`, `hertz`) and agree in kind and pins. Then
+   `ratings` must hold with the alternate what it holds with the primary.
+   An alternate with no facts is `not judged` and is never asked for.
+   The alternate stands on the primary's row, so the row names 1 footprint
+   for both. Via reads no package drawing: check the land pattern yourself.
+7. Keep `stock.json` with the project. `workcenter stock <project> --judge`
+   and `workcenter gates` read it and ask no source: they say the verdicts
+   of the last live run. A record older than 7 days judges nothing; before
+   an order run `stock` again and use `--max-age 1`.
+8. `workcenter gates` prints `STOCK held` or `STOCK not held: <why>` for a
+   project with a `stock.json`. A stock that is not held is 1 warning, and
+   `RED (stock not held)` with `--strict`. A record that is only too old is
+   a warning and never RED.
+9. Never copy a count or a price from the run's output into a file of the
+   project or a document: the terms that forbid storing them bind you too
+   (`ee-agent-kit/docs/CONFIGURATION.md`, "What is kept of a source's
+   answer").
+
+No source here reads JLCPCB's own parts library: its API's documents open
+only to an account JLCPCB approved. The buy-in delay the line prints is
+JLCPCB's Global Sourcing page's, read on 2026-12-10.
 
 ## A project kept as version folders
 

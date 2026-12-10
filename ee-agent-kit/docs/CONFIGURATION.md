@@ -228,6 +228,55 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--out FILE` | diagram | required | The SVG to write. |
 | `--png` | diagram | off | Also write `<out>.png` with `rsvg-convert`, at the drawing's width. |
 
+## `workcenter stock` (the sources' keys and the snapshot's age)
+
+A key is read from the environment and from nowhere else: no file of a
+project or of this repository holds one. Each user brings their own. A source whose variables are not
+all set answers `no key` and is not asked. Each source is an official API;
+`tools/stock.py` holds each adapter. No call with a key was made when the
+adapters were written (2026-12-10): each follows its published schema.
+
+| Variable | Values | Default | Effect |
+|---|---|---|---|
+| `DIGIKEY_CLIENT_ID`, `DIGIKEY_CLIENT_SECRET` | text | unset: `no key` | Digi-Key Product Information API v4, with OAuth client credentials. A Digi-Key API organization and a production app give both. Digi-Key's page states no fee. Limits: 120 calls a minute, 1000 a day. |
+| `DIGIKEY_ACCOUNT_ID` | text | unset: KeywordSearch is used | With it, `stock` calls ProductDetails and sends it as `X-DIGIKEY-Account-Id`. Digi-Key's FAQ says keyword search may be 24 hours stale and ProductDetails is real time. The run prints which call it used. |
+| `DIGIKEY_LOCALE_SITE`, `DIGIKEY_LOCALE_CURRENCY` | a site and a currency Digi-Key names | `US`, `USD` | The site whose stock and prices are read. |
+| `MOUSER_API_KEY` | text | unset: `no key` | Mouser Search API, version 1, part number search. Mouser sends the key by email. Limits: 30 calls a minute and 1000 a day, as a search engine quotes Mouser's page; the page itself was not read. |
+| `LCSC_API_KEY`, `LCSC_API_SECRET` | text | unset: `no key` | LCSC's API for agents, version 2. LCSC reviews each application (5 to 7 business days) and lists the caller's IP address. Free. Limits: 200 calls a minute, 10000 a day. |
+| `NEXAR_CLIENT_ID`, `NEXAR_CLIENT_SECRET` | text | unset: `no key` | Nexar's supply API (Octopart's data), asked last. 100 matched parts are free, once; then a paid plan. |
+| `WORKCENTER_STOCK_SOURCES` | source names with commas: `digikey`, `mouser`, `lcsc`, `nexar` | all 4, in that order | The sources `stock` asks, in order. `--sources` wins. |
+| `WORKCENTER_STOCK_MAX_AGE` | days, above 0 | `7` | A record older than this judges nothing, in `stock`, `gates` and `next`. `stock --max-age` wins. Use `1` before an order. |
+
+A source has 20 s for 1 answer. A rate limit or a refused key ends that
+source for the run. 3 answers in a row that are a timeout, a network error
+or a server error end it too. JLCPCB's own parts library is not read: its
+API's documents open only to an account JLCPCB approved.
+
+### What is kept of a source's answer
+
+Each user brings their own key. Via ships no key, no vendor's data and no
+parts database, and no command walks a vendor's categories. `stock`
+searches live at each run, holds the answers in memory and prints them.
+It writes no vendor's count, price, lead time, status or supplier number
+to `stock.json`, `build/stock/report.md` or `build/stock/report.json`, for
+any source. Those files hold the user's part numbers, each alternate's
+approval, each source's state and time, and Via's verdict for each line.
+`RETENTION` in `tools/stock.py` holds this table.
+
+| Source | Its terms, read 2026-12-10 | Via keeps |
+|---|---|---|
+| `digikey` | DigiKey API User Agreement, section 5.1(e): no use of the data "to update or create your own database of information". Section 5.1(d): no bulk download, and no providing a means to one. Section 3.2(iv): no disclosure to third parties. Section 3.1.4: DigiKey is named as the source of its data. | nothing on disk; the run prints the source line |
+| `mouser` | Mouser's API terms, section 4, as a search engine quotes it: no "cache, record, pre-fetch, or otherwise store". Mouser's page refused the fetch, so a person must read the page. | nothing on disk |
+| `nexar` | Altium API License Terms of Use, section 1.2(vi): no storing "for more than twenty-four (24) hours". Section 1.6: no historical trends in pricing and inventory. | nothing on disk |
+| `lcsc` | LCSC's API pages state no term on storing an answer. Unstated is taken as not allowed. | nothing on disk |
+
+This is not legal advice. 2 questions are for a lawyer before a public
+release:
+
+1. Is an open-source adapter "a means to bulk download" under DigiKey's
+   section 5.1(d)? `stock` asks only for the part numbers of 1 board.
+2. Does holding an answer in memory for 1 run meet Mouser's section 4?
+
 ## `tools/enginelock.py` (the engine lock)
 
 A long command waits its turn on the machine's engine lock and holds it to its end. The other

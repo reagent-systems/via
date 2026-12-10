@@ -32,6 +32,7 @@ above it, each on its own line.
 | `GREEN ... (nothing to run for: erc, drc, export)` | As above, for a project that gives some gates nothing to run: decks and no board. The line names those gates. | 0 |
 | `RED` | A gate failed, or an engine stopped with an error. | 1 |
 | `RED (ratings not held)` | `--strict`: every gate passed, and the project's `ratings.json` is not held by its ratings record. | 1 |
+| `RED (stock not held)` | `--strict`: every gate passed, and the project's `stock.json` does not say `STOCK HELD`. A plain run counts it as 1 warning. | 1 |
 | `SKIPPED (GATE: engine missing)` | A gate did not run because its engine is absent. A run with an absent engine is never GREEN. | 2 |
 | `SKIPPED` | No gate had anything to run. | 2 |
 
@@ -340,6 +341,44 @@ stock, date and URL per part, items off the board too) and writes
 the cheapest order per line and totals per supplier for each `--boards`
 count. It fails on a line with no part or no price; `--strict` also on a
 line short of stock or a price older than 90 days (`PROCESSES.md` P25).
+
+Not a gate: `workcenter stock <project>` reads the stock of every line of
+the parts list before the board is routed. It takes the lines from the
+schematic and each line's part number from the parts file. It asks the
+suppliers' official APIs in order: Digi-Key, Mouser, LCSC, Nexar. Each key
+comes from the environment (`ee-agent-kit/docs/CONFIGURATION.md`). A source
+with no key answers `no key`, and the next is asked. Each user brings their
+own keys. The search is live at every run. The answers (stock, price
+breaks, lifecycle) are printed and held in memory for that run only. No
+vendor's count, price, lead time or status is written to a file: the
+suppliers' API terms forbid or limit keeping their data (`RETENTION` in
+`tools/stock.py`; CONFIGURATION.md has the clauses). `stock.json` in the
+project holds the user's lines and part numbers, each alternate's approval,
+each source's state and time, and Via's verdict for each line. `--boards N`
+sets the quantity. `--assembler jlcpcb` also asks LCSC for every line.
+`--all` asks every source. With no key at all it reads nothing and exits 2.
+
+A line is short when a source answered and none has the quantity, or when
+the only source that has it calls the part obsolete, at its end of life or
+not for new designs. A line is not judged, never a pass, when every source
+failed. A least order above the need, and a line with no approved
+alternate, are warnings; `--strict` fails on them.
+
+`workcenter stock <project> --judge` and `workcenter gates` read the record
+and ask nobody. They say the verdicts the last live run recorded; a
+quantity is judged again only by a new live run. Nothing is judged when the
+record is older than `--max-age` days (7 by default,
+`WORKCENTER_STOCK_MAX_AGE` for `gates`), or when the schematic or a parts
+file changed after it. A record that is only too old is 1 warning for
+`gates` and never RED. The last line is
+`STOCK HELD`, `STOCK HELD, N NOT JUDGED`, `STOCK NOT HELD (N short)` or
+`NOTHING JUDGED (<why>)`. The exit code is 1 on a short line and on nothing
+judged, and with `--strict` on a line not judged. For a project with a
+`stock.json`, `gates` prints `STOCK held: ...` or `STOCK not held: <why>
+(workcenter stock <project>)` above the ratings line. A parts row may name
+second sources in an `Alternates` column. An alternate counts only when the
+ratings facts approve it (the `procurement` skill, "Stock before routing").
+It writes `netlist.xml`, `report.md` and `report.json` into `build/stock/`.
 
 Not a gate: `workcenter placement <check> <board> [args]` runs one of
 kistack's layout-placement checks on the board file (`pin_sides`,
@@ -1143,6 +1182,9 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
 - With decks that drive periodic sources: `sim/frequency-plan.json`, the sources and the measured resonances (start from `templates/project/frequency-plan.json`); the gate warns without it
 - With parts that dissipate power: `sim/thermal.json`, the rating pack and, for each part, its number and the deck measure that prints its power; the part's facts give `thermal` (the `simulate` skill, "A part's temperature")
 - Optional: `verification/` for `workcenter verify` (P28)
+- Optional: `stock.json` beside the schematic, written by `workcenter
+  stock` and kept with the project: part numbers and verdicts, no vendor's
+  number; `gates` and `next` read it
 - Optional: `ratings.json` beside the schematic, and `library/facts/*.json`
   in the project's folder or a folder above it, for `workcenter ratings`;
   the `ratings` skill has both formats

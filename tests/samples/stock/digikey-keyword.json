@@ -1,0 +1,52 @@
+{
+  "Products": [
+    {
+      "ManufacturerProductNumber": "RC0603FR-0710KL",
+      "Manufacturer": {"Id": 13, "Name": "YAGEO"},
+      "QuantityAvailable": 1250000,
+      "ProductStatus": {"Id": 0, "Status": "Active"},
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "ManufacturerLeadWeeks": "14",
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/RC0603FR-0710KL/726880",
+      "ProductVariations": [
+        {
+          "DigiKeyProductNumber": "311-10.0KHRTR-ND",
+          "PackageType": {"Id": 1, "Name": "Tape & Reel (TR)"},
+          "StandardPricing": [{"BreakQuantity": 5000, "UnitPrice": 0.0021, "TotalPrice": 10.5}],
+          "QuantityAvailableforPackageType": 1250000,
+          "MinimumOrderQuantity": 5000,
+          "StandardPackage": 5000
+        },
+        {
+          "DigiKeyProductNumber": "311-10.0KHRCT-ND",
+          "PackageType": {"Id": 2, "Name": "Cut Tape (CT)"},
+          "StandardPricing": [
+            {"BreakQuantity": 1, "UnitPrice": 0.1, "TotalPrice": 0.1},
+            {"BreakQuantity": 10, "UnitPrice": 0.021, "TotalPrice": 0.21},
+            {"BreakQuantity": 100, "UnitPrice": 0.0097, "TotalPrice": 0.97}
+          ],
+          "QuantityAvailableforPackageType": 1250000,
+          "MinimumOrderQuantity": 1,
+          "StandardPackage": 1
+        }
+      ]
+    },
+    {
+      "ManufacturerProductNumber": "RC0603FR-0710KP",
+      "Manufacturer": {"Id": 13, "Name": "YAGEO"},
+      "QuantityAvailable": 40000,
+      "ProductStatus": {"Id": 0, "Status": "Active"},
+      "NormallyStocking": true,
+      "Discontinued": false,
+      "EndOfLife": false,
+      "ManufacturerLeadWeeks": "14",
+      "ProductUrl": "https://www.digikey.com/en/products/detail/yageo/RC0603FR-0710KP/4935334",
+      "ProductVariations": []
+    }
+  ],
+  "ProductsCount": 2,
+  "ExactMatches": [],
+  "SearchLocaleUsed": {"Site": "US", "Language": "en", "Currency": "USD"}
+}

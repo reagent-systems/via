@@ -39,6 +39,42 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-10 — The parts' stock is read before the board is routed
+
+An order had 9 lines with no stock at the assembler, and each was bought
+in over 9 to 20 business days. The stock was read by hand after the board
+was designed. `workcenter stock` now reads it before the route: it asks
+Digi-Key, Mouser, LCSC and Nexar by their official APIs for each line of
+the parts list and writes the answers into `stock.json`. `gates` and `next`
+read that file and no network. A line no source has fails. A line every
+source failed on is not judged. A parts row can name second sources, and
+one counts when the ratings facts approve it.
+
+I had no key, so no source was called with one. I wrote each adapter from
+its published schema and the example answers by hand. A first run with a
+key may show a field spelled another way. JLCPCB has an API for its parts
+library, and its documents open only to an approved account: nothing reads
+it, and LCSC's stock stands in its place on each line.
+
+A run found a fault in my first approval rule. It approved a 10 uF
+capacitor as an alternate on a 100 nF line, because neither facts entry
+stated a capacitance. The rule now asks both entries for the value.
+
+My first build was wrong in a second way. It kept each source's counts
+and prices in `stock.json` for 7 days. I had read each API's schema and not
+its terms. The lead read the terms, and I read them again: DigiKey's
+agreement bars a database made from its data (section 5.1(e)), and
+Nexar's bars storing for more than 24 hours (section 1.2(vi)). Mouser's
+page refused the fetch; a search engine quotes its section 4 as "cache,
+record, pre-fetch, or otherwise store". The owner decided: no stored
+vendor data, a live search. `stock` now prints the answers and keeps them
+in memory. `stock.json` and the 2 report files hold the part numbers and
+the verdicts, and a test fails on a count in any of them.
+
+Evidence: `tests/test_stock.py` (33 tests, 0.5 s); `workcenter stock
+tests/boards/fail-stock-short --judge` ends `STOCK NOT HELD (1 short, 1 not
+judged)`; branch `speed/stock`.
+
 ## 2026-12-10 — Less machine time in mutate, pictures and verify
 
 The timing log of a 2-board project named 3 commands: `pictures` 489 s,
