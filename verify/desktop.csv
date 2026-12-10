@@ -110,6 +110,7 @@ tests/test_simneeds_cli.py,posix,it runs a step's line in bash
 tests/test_sources.py,posix,it makes symbolic links
 tests/test_standards.py,posix,not on the desktop list; not run on Windows yet
 tests/test_stock.py,posix,not on the desktop list; not run on Windows yet
+tests/test_stock_open.py,posix,not on the desktop list; not run on Windows yet
 tests/test_testshards.py,desktop,"the runner that runs this list, and its clean-up through hostos.kill_tree; not proved on Windows: a stop by signal, and a shard killed by SIGKILL or crashed by SIGSEGV (test_desktop ends 1 by os._exit there)"
 tests/test_thermal.py,posix,not on the desktop list; not run on Windows yet
 tests/test_thermal_asked.py,posix,not on the desktop list; not run on Windows yet

@@ -324,7 +324,7 @@ has every flag.
 | `placement` | Run a kistack placement check on a board. |
 | `render`, `pictures` | Images of the schematic, the board, every layer; turning GIFs; assembly scenes. |
 | `procure`, `costs` | Price a board's parts; price every board of every version. |
-| `stock` | Search each parts line's stock, price breaks and lifecycle live at the suppliers' APIs, before routing. `stock.json` keeps each answer and the verdicts on the user's machine, and `--judge` reads it with no network. An approved alternate counts. |
+| `stock` | Search each parts line's stock, price breaks and lifecycle live, before routing, with no key needed: an official API where its key is set, and JLCPCB's parts library with none. `stock.json` keeps each answer and the verdicts on the user's machine, and `--judge` reads it with no network. An approved alternate counts. |
 | `sources`, `fetch`, `curve` | Check each part's datasheet and model; fetch one, or keep one a person downloaded, and refuse a web page saved as a PDF; read a curve from a PDF. |
 | `mutate` | Prove a firmware's host tests can fail. |
 | `ci` | Replay a repository's GitHub workflow here. |
@@ -430,6 +430,7 @@ images are drawn.
 | `tools/clock.py` | The day and the time a command runs at: 1 reading at its start, pinned by `SOURCE_DATE_EPOCH`; the machine's day for a price's age and the machine's clock for the engine lock; and the reader of a file's calls of the clock that 2 tests hold the tools and the test files to. Standard library only. |
 | `tools/hostos.py` | What differs between Linux, macOS and Windows: the root and lock folders, the venv's and KiCad's Python, the kicad-cli and ngspice to try, KiCad's library folders, Java's AWT library, ending a process tree, the stop signals, and writes with LF line ends. On Linux each is today's value. The CLI, the engine lock, the routers, the MCP server, the generator's writes, `next` and the test runner use it; the macOS and Windows values are not confirmed in a run. Standard library only. |
 | `tools/ratings.py` | `workcenter ratings`: the voltage span of each net, the facts of each part, and each stress against its limit. Standard library only. |
+| `tools/stockopen.py` | `workcenter stock`'s sources that need no key (pcbparts.dev's list of JLCPCB's parts library, JLCPCB's own count, Mouser through pcbparts.dev) and the machine's cache of them. Standard library only. |
 | `tools/stock.py` | `workcenter stock`: the sources (Digi-Key, Mouser, LCSC, Nexar), the live search, the record `stock.json`, an alternate's approval and the judgement `gates` and `next` read. Standard library only. |
 | `tools/blocks.py` | Circuit blocks a design file adds in 1 call, each written from its maker's note: `blocks.buck`, a buck regulator by TI SLVA477C, and the entry points of the other blocks; their numbers in `rules/blocks/`. |
 | `tools/blocks_usbc.py` | `blocks.usbc`: a USB Type-C receptacle as a sink, by USB Type-C R2.5 and USB 2.0. |

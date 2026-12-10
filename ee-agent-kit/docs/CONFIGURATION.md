@@ -222,11 +222,28 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 
 ## `workcenter stock` (the sources' keys and the snapshot's age)
 
-A key is read from the environment and from nowhere else: no file of a
-project or of this repository holds one. Each user brings their own. A source whose variables are not
-all set answers `no key` and is not asked. Each source is an official API;
-`tools/stock.py` holds each adapter. No call with a key was made when the
-adapters were written (2026-12-10): each follows its published schema.
+No key is needed. With none, `stock` asks the 3 sources that take none
+(`tools/stockopen.py`): `pcbparts`, pcbparts.dev's daily list of JLCPCB's
+parts library, 50 parts a request; `jlcpcb`, JLCPCB's own count for 1
+C-number, read at 1 request a second and only for a line whose listed
+stock is under 10 times the need or under 1000; and `pcbparts-mouser`,
+Mouser's stock through pcbparts.dev for a part JLCPCB lacks, 10 parts a
+run. The board's maker part numbers go to pcbparts.dev, a third party's
+server; `--sources jlcpcb` leaves it out, with each C-number in the parts
+row's `SKU`. None of the 3 is an API with a contract: each was read on
+2026-12-10, and an answer of another shape is `bad answer`.
+
+A key is optional. An official API (`tools/stock.py`) is asked first where
+its key is set. A key is read from the environment and from nowhere else:
+no file of a project or of this repository holds one, and each user
+brings their own. A source whose key is not set is left out of the run. No
+call with a key was made when those 4 adapters were written (2026-12-10):
+each follows its published schema.
+
+The machine's cache is `$XDG_CACHE_HOME/workcenter/stock/` (`~/.cache`
+with none), never a project's folder: 1 file a source. It holds a
+`pcbparts` answer 24 hours and a `jlcpcb` count 6 hours. `stock --fresh`
+reads none of it.
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|
@@ -236,13 +253,13 @@ adapters were written (2026-12-10): each follows its published schema.
 | `MOUSER_API_KEY` | text | unset: `no key` | Mouser Search API, version 1, part number search. Mouser sends the key by email. Limits: 30 calls a minute and 1000 a day, as a search engine quotes Mouser's page; the page itself was not read. |
 | `LCSC_API_KEY`, `LCSC_API_SECRET` | text | unset: `no key` | LCSC's API for agents, version 2. LCSC reviews each application (5 to 7 business days) and lists the caller's IP address. Free. Limits: 200 calls a minute, 10000 a day. |
 | `NEXAR_CLIENT_ID`, `NEXAR_CLIENT_SECRET` | text | unset: `no key` | Nexar's supply API (Octopart's data), asked last. 100 matched parts are free, once; then a paid plan. |
-| `WORKCENTER_STOCK_SOURCES` | source names with commas: `digikey`, `mouser`, `lcsc`, `nexar` | all 4, in that order | The sources `stock` asks, in order. `--sources` wins. |
+| `WORKCENTER_STOCK_SOURCES` | source names with commas: `digikey`, `mouser`, `lcsc`, `nexar`, `pcbparts`, `jlcpcb`, `pcbparts-mouser` | those 7 in that order, a keyed one only where its key is set | The sources `stock` asks, in order. `--sources` wins. |
 | `WORKCENTER_STOCK_MAX_AGE` | days, above 0 | `7` | A record older than this judges nothing, in `stock`, `gates` and `next`. `stock --max-age` wins. Use `1` before an order. |
 
 A source has 20 s for 1 answer. A rate limit or a refused key ends that
 source for the run. 3 answers in a row that are a timeout, a network error
-or a server error end it too. JLCPCB's own parts library is not read: its
-API's documents open only to an account JLCPCB approved.
+or a server error end it too. JLCPCB's API with a key is not used: its
+documents open only to an account JLCPCB approved.
 
 ### What is kept of a source's answer
 

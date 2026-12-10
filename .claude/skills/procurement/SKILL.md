@@ -74,14 +74,20 @@ change.
 
 1. Give each BOM line its part number in `parts.csv`. `stock` asks for
    nothing else of a row.
-2. Set the key of each source you have in the environment, never in a file
+2. No key is needed. With none, `stock` asks 3 sources: `pcbparts`
+   (pcbparts.dev's daily list of JLCPCB's parts library), `jlcpcb` (JLCPCB's
+   own count, for a thin line only) and `pcbparts-mouser` (Mouser, for a
+   part JLCPCB lacks, 10 a run). The board's maker part numbers go to
+   pcbparts.dev; `--sources jlcpcb` keeps them back, with each C-number in
+   the parts row's `SKU`. An official API is asked first where its key is
+   set in the environment, never in a file
    (`ee-agent-kit/docs/CONFIGURATION.md`, "`workcenter stock`"): Digi-Key,
-   Mouser, LCSC, Nexar. A source with no key says `no key`, and the next is
-   asked. With no key at all the command reads nothing and exits 2.
-3. Run `workcenter stock <project> --boards <N> --assembler jlcpcb`. It asks
-   each source in order until one has the quantity. It always asks LCSC,
-   which JLCPCB's parts come from. It prints each line with the counts it
-   read and writes `stock.json` in the project: each line, each source's
+   Mouser, LCSC, Nexar.
+3. Run `workcenter stock <project> --boards <N>`. JLCPCB is the assembler
+   unless `--assembler none`. It asks each source in order until one has
+   the quantity, and always reads JLCPCB's stock. It prints each line with
+   the counts it read and writes `stock.json` in the project: each line,
+   each source's
    answer as read (stock, price breaks, least order, lead time, lifecycle,
    supplier number), the time, and the verdict for each line.
 4. Read the lines. `short`: a source answered and none has the quantity,
@@ -111,6 +117,26 @@ change.
    a warning and never RED.
 9. The record is the user's own, kept on their machine. Name each source
    as the source of its numbers where you quote them.
+
+### A line no source could judge
+
+The run ends with a work list: a `look up:` line for each such part, with
+the pages to read, and 1 `hand back:` line with the command.
+
+1. Take 15 lines at the most in 1 sitting.
+2. Read the Digi-Key product page with the fetch tool: Digi-Key's
+   robots.txt allows Claude-User. A JLCPCB, LCSC or Mouser page needs a
+   real browser with the person's own logins.
+3. Stop at a captcha or a login wall. Never disguise the client. Tell the
+   person which lines are left.
+4. Confirm the maker part number printed on the page. Read the stock count
+   and the lifecycle word.
+5. Hand it back: `workcenter stock <project> --seen <MPN> --at digikey
+   --has <count> --url <URL> --by agent`. `--has yes` or `--has no` when the
+   page shows no count. A person's reading is `--by person`.
+6. The record keeps the count, the page, who read it and when. It expires
+   with the record. A count that does not cover a larger `--boards` is not
+   judged again, and the part is back on the work list.
 
 No source here reads JLCPCB's own parts library: its API's documents open
 only to an account JLCPCB approved. The buy-in delay the line prints is

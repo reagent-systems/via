@@ -2,7 +2,7 @@
  "version": 3,
  "read": "2026-12-10T01:00:00+00:00",
  "boards": 100,
- "assembler": "jlcpcb",
+ "assembler": "",
  "order": [
   "digikey",
   "mouser",
@@ -97,14 +97,15 @@
        "sha256": "970adabedd6a725fc7768daef6ad8d6b1165455bf97bd099cff468db03ca504f"
       },
       "nexar": {
-       "state": "not asked",
-       "why": "a source before it has the quantity"
+       "state": "no key",
+       "read": "2026-12-10T01:00:00+00:00",
+       "why": "NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set"
       }
      }
     }
    ],
    "verdict": "pass",
-   "said": "C1: 100 needed, 1234 at mouser (CL10B104KB8NNNC); buy-in at JLCPCB, whose supplier has 0: JLCPCB buys it in, 1 to 3 business days of review and 9 to 20 of purchasing by its Global Sourcing page"
+   "said": "C1: 100 needed, 1234 at mouser (CL10B104KB8NNNC)"
   },
   {
    "refs": [
@@ -136,7 +137,6 @@
       },
       "nexar": {
        "state": "no key",
-       "read": "2026-12-10T01:00:00+00:00",
        "why": "NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set"
       }
      }

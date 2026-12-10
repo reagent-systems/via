@@ -333,18 +333,24 @@ line short of stock or a price older than 90 days (`PROCESSES.md` P25).
 
 Not a gate: `workcenter stock <project>` reads the stock of every line of
 the parts list before the board is routed. It takes the lines from the
-schematic and each line's part number from the parts file. It asks the
-suppliers' official APIs in order: Digi-Key, Mouser, LCSC, Nexar. Each key
-comes from the environment (`ee-agent-kit/docs/CONFIGURATION.md`). A source
-with no key answers `no key`, and the next is asked. Each user brings their
-own keys. The search is live at every run. It prints each line and writes
+schematic and each line's part number from the parts file. It needs no
+key. An official API is asked first where its key is set in the
+environment: Digi-Key, Mouser, LCSC, Nexar. Then 3 sources that take none:
+`pcbparts` (pcbparts.dev's daily list of JLCPCB's parts library), `jlcpcb`
+(JLCPCB's own count, read for a thin line only) and `pcbparts-mouser`
+(`ee-agent-kit/docs/CONFIGURATION.md`). The run says first what it asks and
+that the maker part numbers go to pcbparts.dev. JLCPCB is the assembler
+unless `--assembler none`, and its stock is its own parts library's, never
+LCSC's shop stock. A run ends with a work list of the lines no source
+judged; `--seen <MPN> --at <site> --has <count> --url <URL> --by
+agent|person` hands back what a page showed. The search is live at every run. It prints each line and writes
 `stock.json` in the project: for each line and source the answer as read
 (stock, price breaks, least order, lead time, lifecycle, the supplier's
 number and page, the time), each alternate's approval, and the verdict for
 each line. The record is the user's own, kept on their machine, and each
 source is named as the source of its numbers. `--boards N`
-sets the quantity. `--assembler jlcpcb` also asks LCSC for every line.
-`--all` asks every source. With no key at all it reads nothing and exits 2.
+sets the quantity. `--all` asks every source. `--fresh` reads no answer
+from the machine's cache.
 
 A line is short when a source answered and none has the quantity, or when
 the only source that has it calls the part obsolete, at its end of life or

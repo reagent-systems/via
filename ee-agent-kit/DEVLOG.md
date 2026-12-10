@@ -78,7 +78,22 @@ and `--judge --boards N` judges it for another count of boards. Via's
 repository still ships no vendor's data: a test holds every number of the
 fixture to the invented example answers.
 
-Evidence: `tests/test_stock.py` (34 tests, 0.5 s); `workcenter stock
+Then the owner asked for a path with no supplier account. The first
+brief said official APIs only, so I asked them before I built it. Their
+answer: use the official ones where they work, more options, look out for
+the user, and it has to work. `stock` now runs with no key. It asks
+pcbparts.dev's daily list of JLCPCB's parts library (1 request for 50
+parts), reads JLCPCB's own count only for a thin line, and asks Mouser
+through pcbparts.dev for a part JLCPCB lacks. It says first that the part
+numbers go to pcbparts.dev and how to keep them back. I probed each
+service with 5 requests before I wrote a line. A real run judged 2 of 3
+parts in 2 requests and 0.6 s; the third, a header only Digi-Key sells,
+went to the work list, and `--seen` took its count back. The daily list
+and JLCPCB's own count differed for 1 part: 1,473,651 against 3,731,230
+in stock and 2,518,269 for pre-sale.
+
+Evidence: `tests/test_stock.py` (34 tests, 0.5 s); `tests/test_stock_open.py`
+(8 tests); `workcenter stock
 tests/boards/fail-stock-short --judge` ends `STOCK NOT HELD (1 short, 1 not
 judged)`; branch `speed/stock`.
 

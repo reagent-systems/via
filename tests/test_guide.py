@@ -548,7 +548,6 @@ def test_no_sentence_of_a_hint_or_of_a_step_is_over_20_words(tmp_path, monkeypat
     with monkeypatch.context() as patch:
         matches = types.SimpleNamespace(returncode=0, stdout="")
         patch.setattr(guide, "subprocess", types.SimpleNamespace(run=lambda *args, **kwargs: matches))
-        patch.setenv("MOUSER_API_KEY", "a key")
         head = "Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks"
         (unrouted / "parts.csv").write_text(f"{head}\n10k,R_0603,1,Yageo,RC0603FR-0710KL,,,,\n", "utf-8")
         answer(unrouted)

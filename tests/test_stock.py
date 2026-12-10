@@ -58,11 +58,12 @@ def sample(name: str) -> bytes:
 
 
 @pytest.fixture(autouse=True)
-def at_noon(monkeypatch):
+def at_noon(monkeypatch, tmp_path):
     """The clock stands at 2026-12-10 12:00 UTC, and no source's key is in the environment."""
     monkeypatch.setattr(stock, "now", lambda: NOON)
     for name in (*EVERY_KEY, stock.AGE_ENV, stock.ORDER_ENV, "DIGIKEY_ACCOUNT_ID"):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))  # the machine's cache is the test's own
 
 
 class Wire:
@@ -430,14 +431,14 @@ def test_a_rate_limit_ends_a_source_for_the_run_and_3_failures_in_a_row_do_too()
 
 def test_the_order_is_the_flag_or_the_variable_and_a_name_that_is_no_source_is_refused():
     known = stock.sources()
-    assert stock.order_of(None, known) == ["digikey", "mouser", "lcsc", "nexar"]
+    keyless = ["pcbparts", "jlcpcb", "pcbparts-mouser"]
+    assert stock.order_of(None, known) == ["digikey", "mouser", "lcsc", "nexar", *keyless]
     assert stock.order_of("Mouser, digikey", known) == ["mouser", "digikey"]
     for text in ("octopart", "mouser,mouser", ","):
-        with pytest.raises(
-            ValueError, match="sources are named once each, from digikey, mouser, lcsc, nexar"
-        ):
+        with pytest.raises(ValueError, match=f"sources are named once each, from {', '.join(known)}"):
             stock.order_of(text, known)
-    assert stock.keyed({}) == [] and stock.keyed({"MOUSER_API_KEY": "k"}) == ["mouser"]
+    # an official source counts where its key is set; the 3 that need none always do
+    assert stock.keyed({}) == keyless and stock.keyed({"MOUSER_API_KEY": "k"}) == ["mouser", *keyless]
     assert stock.keyed(KEYS, "nexar,lcsc") == ["nexar", "lcsc"]
 
 
@@ -749,26 +750,26 @@ def test_a_line_names_what_the_assemblers_supplier_has_when_the_project_names_it
     proj = node(tmp_path)
     at_lcsc = {**PLENTY, "XAL4020-222MEC": 2, "CRCW0603100KFKEA": "timeout"}
     del at_lcsc["TLV62569DBVR"]
-    known = {"digikey": Fixed("digikey", PLENTY), "lcsc": Fixed("lcsc", at_lcsc)}
-    run = stock.Run(known, ["digikey", "lcsc"], {}, never, AGENT, always=("lcsc",))
+    known = {"digikey": Fixed("digikey", PLENTY), "jlcpcb": Fixed("jlcpcb", at_lcsc)}
+    run = stock.Run(known, ["digikey", "jlcpcb"], {}, never, AGENT, always=("jlcpcb",))
     made = snapshot(proj, run, assembler="jlcpcb")
     assert made["assembler"] == "jlcpcb"
     live = stock.judge_live(made)
     lines = {line.text.split(":")[0]: line for line in live.lines}
     assert lines["C1"].text == (
-        "C1: 10 needed, 5000 at digikey (FIXTURE-10U-16V); in stock at lcsc, JLCPCB's supplier "
+        "C1: 10 needed, 5000 at digikey (FIXTURE-10U-16V); in JLCPCB's stock by jlcpcb "
         "(FIXTURE-10U-16V, 5000)"
     )
     single = "{}: no approved alternate is named for {}"
     assert lines["C1"].warnings == [single.format("C1", "FIXTURE-10U-16V")]
     delay = "JLCPCB buys it in, 1 to 3 business days of review and 9 to 20 of purchasing by its "
     delay += "Global Sourcing page"
-    buy_in = "buy-in at JLCPCB, whose supplier has {n}: " + delay
+    buy_in = "buy-in at JLCPCB, which has {n}: " + delay
     assert lines["L1"].text == f"L1: 10 needed, 5000 at digikey (XAL4020-222MEC); {buy_in.format(n=2)}"
     assert lines["L1"].state == "pass"
     assert lines["L1"].warnings == [single.format("L1", "XAL4020-222MEC"), f"L1: {buy_in.format(n=2)}"]
     assert lines["U1"].text.endswith(buy_in.format(n=0))
-    assert lines["R2"].text.endswith("; stock at JLCPCB's supplier not judged (lcsc: timeout)")
+    assert lines["R2"].text.endswith("; JLCPCB's stock not judged (jlcpcb: timeout)")
     # 9 lines in stock with no alternate, and 3 of them not in stock at the assembler's supplier
     assert live.verdict == "STOCK HELD, 3 NOT JUDGED" and len(live.warnings) == 12
     # the record judges to the same lines, the assembler's among them
@@ -780,25 +781,16 @@ def test_a_line_names_what_the_assemblers_supplier_has_when_the_project_names_it
 
 def stock_args(proj: Path, **more) -> argparse.Namespace:
     base = dict(project=str(proj), out=None, strict=False, judge=False, parts=None, boards=None)
-    base |= dict(assembler=None, sources=None, all=False, max_age=None, json=False)
+    base |= dict(assembler=None, sources=None, all=False, max_age=None, json=False, fresh=False)
+    base |= dict(seen=None, at=None, has=None, url=None, sku=None, life=None, by=None)
     return argparse.Namespace(**(base | more))
 
 
-def test_with_no_key_the_command_reads_nothing_writes_no_snapshot_and_is_a_skip(
-    tmp_path, capsys, monkeypatch
-):
+def test_judge_with_no_record_is_a_skip_and_asks_nobody(tmp_path, capsys, monkeypatch):
+    """A run with no key asks the sources that need none: tests/test_stock_open.py."""
     proj = node(tmp_path)
-    cli = cli_with_netlist()
     monkeypatch.setattr(stock, "send", never)
-    code = stock.cmd_stock(stock_args(proj), cli)
-    out = capsys.readouterr().out
-    assert code == 2 and not (proj / "stock.json").exists()
-    assert out.startswith(
-        "SKIP   stock      no source has its key in the environment, so nothing was read and stock.json "
-        "is as it was: digikey needs DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET; mouser needs MOUSER_API_KEY; "
-        "lcsc needs LCSC_API_KEY, LCSC_API_SECRET; nexar needs NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET"
-    )
-    code = stock.cmd_stock(stock_args(proj, judge=True), cli)
+    code = stock.cmd_stock(stock_args(proj, judge=True), cli_with_netlist())
     assert code == 2 and "no stock.json in the project" in capsys.readouterr().out
 
 
@@ -821,9 +813,16 @@ def test_the_command_asks_the_sources_with_a_key_writes_the_snapshot_and_ends_on
 
     wire = Wire({"api.mouser.com": mouser})
     monkeypatch.setattr(stock, "send", wire)
-    code = stock.cmd_stock(stock_args(proj, boards=50), cli)
+    only = {"sources": "mouser", "assembler": "none"}
+    code = stock.cmd_stock(stock_args(proj, boards=50, **only), cli)
     out = capsys.readouterr().out.splitlines()
     assert code == 1 and len(wire.calls) == 9 and wire.calls[0][4] == cli.FETCH_AGENT
+    assert out[:3] == [
+        "stock: asking mouser",
+        "stock: no key is set for digikey, lcsc, nexar: not asked (ee-agent-kit/docs/CONFIGURATION.md)",
+        "stock: no assembler is named",
+    ]
+    out = out[3:]
     assert out[0].startswith(
         "FAIL   stock      12 lines for 50 boards: 1 in stock, 8 short, 3 not judged; "
         "read 2026-12-10T12:00:00+00:00"
@@ -831,18 +830,10 @@ def test_the_command_asks_the_sources_with_a_key_writes_the_snapshot_and_ends_on
     assert (
         "       - C4, C5: 100 needed, 1234 at mouser (CL10B104KB8NNNC)" not in out
     )  # a pass is in the report
-    assert (
-        "       - U1: 50 needed of TLV62569DBVR, and mouser has 0; digikey: no key (DIGIKEY_CLIENT_ID, "
-        "DIGIKEY_CLIENT_SECRET is not set); lcsc: no key (LCSC_API_KEY, LCSC_API_SECRET is not set); "
-        "nexar: no key (NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set)"
-    ) in out
+    assert "       - U1: 50 needed of TLV62569DBVR, and mouser has 0" in out
     assert out[-1] == f"STOCK NOT HELD (8 short, 3 not judged): node  report {proj / 'build/stock/report.md'}"
     made = json.loads((proj / "stock.json").read_text(encoding="utf-8"))
-    assert made["boards"] == 50 and made["sources"]["mouser"] == {"asked": 9}
-    assert made["sources"]["digikey"] == {
-        "asked": 0,
-        "left": "no key: DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set",
-    }
+    assert made["boards"] == 50 and made["sources"] == {"mouser": {"asked": 9}}
     # the source is named as the source of its numbers, once, above the verdict
     named = "source: stock, prices and status marked mouser are Mouser's data, from the Mouser Search API"
     assert out[-2] == named
@@ -863,11 +854,10 @@ def test_the_command_asks_the_sources_with_a_key_writes_the_snapshot_and_ends_on
     assert stock.cmd_stock(stock_args(proj, judge=True, boards=2000), cli) == 1
     more = capsys.readouterr().out.splitlines()
     assert more[0].startswith("FAIL   stock      12 lines for 2000 boards: 0 in stock, 9 short, 3 not judged")
-    short = "       - C4, C5: 4000 needed of CL10B104KB8NNNC, and mouser has 1234; digikey: no key"
-    assert [line for line in more if line.startswith(short)]
+    assert "       - C4, C5: 4000 needed of CL10B104KB8NNNC, and mouser has 1234" in more
     assert json.loads((proj / "stock.json").read_text(encoding="utf-8"))["boards"] == 50
     monkeypatch.setattr(stock, "send", wire)
-    stock.cmd_stock(stock_args(proj), cli)
+    stock.cmd_stock(stock_args(proj, sources="mouser"), cli)
     assert json.loads((proj / "stock.json").read_text(encoding="utf-8"))["boards"] == 50
     assert "12 lines for 50 boards" in capsys.readouterr().out
 
@@ -881,7 +871,8 @@ def test_a_flag_the_command_does_not_take_is_refused_on_1_line(tmp_path, capsys,
         ({"assembler": "acme"}, "--assembler: `acme` is none Via knows; it knows jlcpcb"),
         (
             {"sources": "octopart"},
-            "sources are named once each, from digikey, mouser, lcsc, nexar: 'octopart' is",
+            "sources are named once each, from digikey, mouser, lcsc, nexar, pcbparts, jlcpcb, "
+            "pcbparts-mouser: 'octopart' is",
         ),
     ):
         assert stock.cmd_stock(stock_args(proj, **more), cli) == 1
@@ -963,17 +954,14 @@ def test_next_names_the_stock_before_the_route_when_a_source_has_its_key(tmp_pat
     (proj / "parts.csv").write_text(
         f"{HEAD}\n10k,Resistor_SMD:R_0603_1608Metric,1,Yageo,RC0603FR-0710KL,,,,,\n", encoding="utf-8"
     )
-    assert guide.next_step(cli, str(proj), run_check=False).next.startswith("Route the board")
-    monkeypatch.setenv("MOUSER_API_KEY", "key")
+    # no key in the environment: the sources that need none can be asked
     step = guide.next_step(cli, str(proj), run_check=False)
     assert step.next == "Read the parts' stock before routing, and take a part the assembler has first."
-    assert (
-        step.run.endswith(f"stock {proj}")
-        and step.why == "no stock.json in the project; a key is set for mouser"
+    assert step.run.endswith(f"stock {proj}") and step.why == (
+        "no stock.json in the project; pcbparts, jlcpcb, pcbparts-mouser can be asked"
     )
     assert step.read == '.claude/skills/procurement/SKILL.md, "Stock before routing"'
     assert step.done_when == "the last line starts with STOCK HELD"
-    monkeypatch.delenv("MOUSER_API_KEY")
     said = "R1, R2: 2 needed of RC0603FR-0710KL, and a has 0"
     line = {"refs": ["R1", "R2"], "qty": 2, "need": 2, "value": "10k", "footprint": "x"}
     line |= {"verdict": "fail", "said": said}
@@ -989,6 +977,10 @@ def test_next_names_the_stock_before_the_route_when_a_source_has_its_key(tmp_pat
     step = guide.next_step(cli, str(proj), run_check=False)
     assert step.next.startswith("Choose a part a supplier has")
     assert step.why == f"STOCK short: {said}"
+    # a record of the files there now with a line no source could judge does not hold the route back
+    line["parts"][0]["answers"] = {"a": {"state": "timeout", "why": "no answer in 20 s"}}
+    (proj / "stock.json").write_text(json.dumps(made), encoding="utf-8")
+    assert guide.next_step(cli, str(proj), run_check=False).next.startswith("Route the board")
 
 
 # ------------------------------------------------------------- the fixture board
@@ -1013,20 +1005,22 @@ def test_the_fixture_fail_stock_short_has_1_line_out_of_stock(tmp_path, capsys, 
         "digikey: no key (DIGIKEY_CLIENT_ID, DIGIKEY_CLIENT_SECRET is not set); {}"
         "nexar: no key (NEXAR_CLIENT_ID, NEXAR_CLIENT_SECRET is not set)"
     )
-    assert out[1:5] == [
+    assert out[1:4] == [
         f"       - R1, R2: 200 needed of RC0603FR-0710KL, and mouser has 0, lcsc has 12; {no_key.format('')}",
         "       - warning: J1: PREC003SAAN-RC: every source failed: "
         + no_key.format("mouser: timeout (no answer in 20 s); lcsc: server error (HTTP 503); "),
         "       - warning: C1: no approved alternate is named for CL10B104KB8NNNC",
-        "       - warning: C1: buy-in at JLCPCB, whose supplier has 0: JLCPCB buys it in, 1 to 3 business "
-        "days of review and 9 to 20 of purchasing by its Global Sourcing page",
     ]
+    # the work list: the line no source judged, the pages to read, the command that hands it back
+    assert out[-3].startswith("look up: J1 PREC003SAAN-RC, 100 needed: https://www.digikey.com/en/products/")
+    assert out[-2] == (
+        f"hand back: workcenter stock {proj} --seen <MPN> --at <site> --has <count|yes|no> --url <URL> "
+        "--by agent|person"
+    )
     assert out[-1].startswith("STOCK NOT HELD (1 short, 1 not judged): rc_divider  report ")
     # 12 resistors cover 5 boards: the record's numbers judged again for another count
     assert stock.cmd_stock(stock_args(proj, judge=True, boards=5), cli) == 0
-    assert (
-        "       - warning: R1, R2: buy-in at JLCPCB, whose supplier has 12: " not in capsys.readouterr().out
-    )
+    assert "STOCK HELD, 1 NOT JUDGED" in capsys.readouterr().out
     # the record's numbers are the invented ones of tests/samples/stock, as each adapter reads them
     kept = {tuple(n["refs"]): n["parts"][0]["answers"] for n in record(BOARDS / "fail-stock-short")["lines"]}
     mouser = Wire({"mouser": (200, {}, sample("mouser-partnumber.json"))})
