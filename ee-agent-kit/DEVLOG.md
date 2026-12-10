@@ -39,6 +39,22 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-10 — No router places a via under a text of the legend
+
+A dense board routed with 0 open connections and 0 DRC errors and its
+gates were still red. The router had put a via under a silkscreen text,
+and the legend check fails a text with a hole under it. No router reads
+the silkscreen. `design --route` now hands every router a keep-off for
+vias under each text that stays where it is. Its size is the text's box
+as the legend check measures it, drawn in by the via's ring. FreeRouting
+gets it in the DSN and Tracewright in its copy of the board. The
+design's own board holds none. On a fixture whose only way for a via is
+under a text, both routers put it there before and clear of the text
+now. The DSN changed, so FreeRouting's session changed on boards where
+a keep-off met its route.
+
+Evidence: `tests/test_boardrouter.py` (39 tests) on wip/speed-tracewright.
+
 ## 2026-12-10 — `design --route` takes a router that reads the board file
 
 The bake-off showed Tracewright finishing dense boards only when it read

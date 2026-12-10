@@ -118,14 +118,14 @@ def test_the_router_gets_a_copy_of_the_board_and_its_copper_joins_the_design(tmp
 @routes
 def test_the_command_names_the_passes_the_threads_a_budget_inside_the_limit_and_the_layers(tmp_path):
     """Rule 2. `--passes` is the router's `--iters`, `--threads` its `--threads` (4 when none is named:
-    its own default is the machine's CPU count), `--timeout 200` a `--time` budget of 190 s, so it ends
+    its own default is the machine's CPU count), `--timeout 200` a `--time` budget of 150 s, so it ends
     by itself before Via stops it, and `--layers` the routing layers. No `--rip-up`: copper stays."""
     env = tracewright(tmp_path)
     code, text = route(tmp_path, env, "--router", "tracewright", "--passes", 7, "--timeout", 200)
     assert code == 0, text
     argv = board_calls(tmp_path)[0]["argv"]
     assert argv[0] == "route" and "--rip-up" not in argv
-    assert option(argv, "--iters") == "7" and option(argv, "--time") == "190"
+    assert option(argv, "--iters") == "7" and option(argv, "--time") == "150"
     assert option(argv, "--threads") == "4" and option(argv, "--layers") == "F.Cu,B.Cu"
     code, text = route(tmp_path, env, "--router", "tracewright", "--threads", 2)
     assert option(board_calls(tmp_path)[1]["argv"], "--threads") == "2"
@@ -139,7 +139,7 @@ def test_a_plane_layer_is_not_among_the_layers_the_router_may_draw_on():
     d.copper_layers, d.plane_layers = 4, ("In1.Cu",)
     cmd = TW.command(Path("b"), Path("o"), Path("s"), 60, 0, 900, tuple(d.routing_layers()))
     assert option(cmd, "--layers") == "F.Cu,In2.Cu,B.Cu"
-    assert option(cmd, "--time") == "855"
+    assert option(cmd, "--time") == "675"
 
 
 @needs_libs
@@ -295,7 +295,10 @@ def test_the_time_limit_stops_a_board_router_and_nothing_is_read(tmp_path):
     t0 = time.monotonic()
     code, text = route(tmp_path, env, "--router", "tracewright", "--timeout", 2)
     assert code == 1, text
-    assert "route failed: Tracewright stopped at the time limit (2 s); nothing is read" in text
+    assert (
+        "route failed: Tracewright stopped at the time limit (2 s); nothing is read and no board is kept"
+        in text
+    )
     assert time.monotonic() - t0 < 20
     assert not (tmp_path / "out" / "rows.kicad_pcb").exists()
 
@@ -350,9 +353,9 @@ def test_the_same_input_gives_the_same_hashes_and_other_copper_another(tmp_path)
 
 @routes
 def test_a_run_that_ended_at_its_budget_says_a_second_run_may_differ(tmp_path):
-    """Rule 10. `--timeout 200` is a budget of 190 s; statistics that say 190 s say the router was
+    """Rule 10. `--timeout 200` is a budget of 150 s; statistics that say 150 s say the router was
     stopped by it and wrote its best board: the repeat line says so, and claims no repeat."""
-    env = tracewright(tmp_path, seconds=190.0)
+    env = tracewright(tmp_path, seconds=150.0)
     code, text = route(tmp_path, env, "--router", "tracewright", "--timeout", 200)
     assert code == 0, text
     assert (
@@ -564,6 +567,27 @@ def test_auto_keeps_the_first_route_when_the_board_router_is_no_better(tmp_path)
     assert len(kicadgen.board_copper(tmp_path / "out" / "rows.kicad_pcb")["segments"]) == 2
 
 
+@routes
+def test_auto_keeps_the_first_route_when_the_board_router_fails(tmp_path):
+    """Rule 12. FreeRouting joins A and B (1 open); the board router then exits 3 and writes nothing.
+    FreeRouting's board is the one on disk, so its route stands with its own lines and verdict (1
+    unconnected, exit 1), and the `router:` line says the second router failed."""
+    env = tracewright(tmp_path, env=standin(tmp_path, ses=session(["A", "B"])), exit=3)
+    code, text = route(tmp_path, env, "--router", "auto")
+    assert code == 1, text
+    assert "it left 1 connection(s) open; Tracewright failed (Tracewright exited 3" in text
+    assert "): the first route stands" in text and "route failed" not in text
+    assert routed_line(text).startswith("routed: 2 segments, 0 vias")
+    assert "  route: 1 unconnected; first C:" in text and "design rows red: 1 unconnected." in text
+    assert len(kicadgen.board_copper(tmp_path / "out" / "rows.kicad_pcb")["segments"]) == 2
+
+
+def test_the_budget_leaves_a_quarter_of_the_limit_for_the_routers_closing_steps():
+    """Rule 2. The router is told three quarters of the time limit, and 10 s less on a short one: with
+    95 s of 100 s Tracewright was still writing a 176-part board when Via stopped it."""
+    assert [TW.budget(t) for t in (900, 600, 100, 30, 5)] == [675, 450, 75, 20, 1]
+
+
 # ------------------------------------------------------------------ doctor
 
 
@@ -671,14 +695,140 @@ def test_the_dense_board_is_left_open_by_freerouting_and_finished_by_tracewright
     assert r["auto"] == "Tracewright: a dense board (72 connections to make; dense from 60)"
 
 
+# ------------------------------------------------------------------ no via under the legend
+
+
+def under_legend(keep: bool = True) -> kicadgen.Design:
+    """A front resistor and a back resistor 10 mm apart, joined by net A, which needs 1 via, under a text
+    6 mm high that covers both parts and everything between them; the board is free below the text.
+    `keep=False`: the design as it was routed before the keep-off (no area is handed to the router)."""
+    import uuid
+
+    d = kicadgen.Design(name="legend", namespace=uuid.UUID(int=7171), outline=(100.0, 100.0, 130.0, 125.0))
+    d.add("R1", "Device:R", "1k", R0603, sch_at=(30, 30), pcb_at=(110.0, 106.0), nets={"1": "P1", "2": "A"})
+    d.add("R2", "Device:R", "1k", R0603, sch_at=(60, 30), pcb_at=(120.0, 106.0), nets={"1": "A", "2": "P2"},
+          pcb_layer="B.Cu")  # fmt: skip
+    d.place_designators = True  # each designator is laid again after the route: none gets an area
+    d.text("VIAVIA", 115.0, 106.0, size=6.0, thickness=0.5)
+    if not keep:
+        d.legend_keepoffs = lambda: []
+    return d
+
+
+def under_legend_file(tmp_path: Path, keep: bool) -> Path:
+    path = tmp_path / f"legend-{keep}" / "design.py"
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(ROOT / 'tests')!r})\n"
+        "from test_boardrouter import under_legend\n"
+        f"def build():\n    return under_legend({keep!r})\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def holes_under_the_text(pcb: Path) -> list[tuple[float, float]]:
+    """The vias of a written board whose hole enters the box of the text, as the legend check holds it
+    (tools/legend.py `overlap`: a text's box against the square round a via's drill)."""
+    [area] = under_legend().legend_keepoffs()
+    x1, y1, x2, y2 = area["box"]
+    return [
+        at
+        for _net, at, _size, drill in kicadgen.board_copper(pcb)["vias"]
+        if at[0] + drill / 2 > x1
+        and at[0] - drill / 2 < x2
+        and at[1] + drill / 2 > y1
+        and at[1] - drill / 2 < y2
+    ]
+
+
+@needs_libs
+def test_a_router_is_handed_a_via_keep_off_under_each_text_and_the_board_holds_none():
+    """Rule 13. The legend check fails a text whose box a via's hole enters. The text's box, drawn in by
+    the default via's ring of (0.6 - 0.3) / 2 = 0.15 mm, is a rule area with vias forbidden and tracks
+    allowed in the board router's copy, and a `via_keepout` in the DSN; the design's own board has
+    neither. The 2 designators get none: the placer lays them again after the route."""
+    d = under_legend()
+    [area] = d.legend_keepoffs()
+    assert area["what"] == 'text "VIAVIA"' and area["vias_only"] is True
+    x1, y1, x2, y2 = area["box"]
+    assert x1 < 109.0 and x2 > 121.0 and y1 < 103.5 and y2 > 108.5  # both parts and the way between
+    assert area["polygon"] == [
+        (round(x1 + 0.15, 4), round(y1 + 0.15, 4)),
+        (round(x2 - 0.15, 4), round(y1 + 0.15, 4)),
+        (round(x2 - 0.15, 4), round(y2 - 0.15, 4)),
+        (round(x1 + 0.15, 4), round(y2 - 0.15, 4)),
+    ]
+    handed, _project = d.router_board()
+    zone = handed.split('(name "legend keep-off 1")')[1].split("(polygon")[0]
+    assert "(tracks allowed)" in zone and "(vias not_allowed)" in zone
+    [line] = [ln for ln in d.dsn().splitlines() if "via_keepout" in ln]
+    u = 10000
+    corner = f"{round((x1 + 0.15) * u)} {round(-(y1 + 0.15) * u)}"
+    assert line.startswith(f'    (via_keepout "legend keep-off 1" (polygon F.Cu 0 {corner} ')
+    assert "legend keep-off" not in d.board() and d.keepouts == []
+    assert "via_keepout" not in under_legend(keep=False).dsn()
+
+
+@needs_libs
+def test_a_designator_that_stays_where_it_is_gets_an_area_and_a_narrow_box_keeps_its_middle():
+    """Rule 13. Without the placer every designator on the silkscreen stays where the library puts it:
+    each gets an area. A board whose every via has a 0.6 mm ring would draw a 1.15 mm high box in to
+    nothing: its middle stays, 0.01 mm high, so no via's centre stands on the text."""
+    d = board()
+    assert [k["what"] for k in d.legend_keepoffs()] == [f"designator R{n}" for n in range(1, 7)]
+    d.via_size, d.via_drill = 1.5, 0.3
+    area = d.legend_keepoffs()[0]
+    (px1, py1), _, (px2, py2), _ = area["polygon"]
+    assert round(py2 - py1, 4) == 0.01 and px2 - px1 > 0.2
+    d.place_designators = True
+    assert d.legend_keepoffs() == []
+
+
+@routes
+def test_an_open_connection_names_the_text_in_its_way_and_the_other_fix(tmp_path):
+    """Rule 13. The router joins nothing: A stays open, and its 2 ends lie under the text. 1 `legend:`
+    line names the text and says it can be moved."""
+    env = tracewright(tmp_path, tracks=[], total=1, routed=0)
+    code, text = route(tmp_path, env, "--router", "tracewright", design=under_legend_file(tmp_path, True))
+    assert code == 1, text
+    assert (
+        '  legend: the router places no via under a text of the legend, and text "VIAVIA" lie(s) on the '
+        "way of an open connection: move the text (d.text, d.designator) if no placement joins it"
+    ) in text
+    assert "0 keep-off area(s) round holes without copper and 1 under texts of the legend" in text
+
+
+@pytest.mark.parametrize(
+    "router",
+    [
+        pytest.param("freerouting", marks=engine(needs_libs, needs_freerouting)),
+        pytest.param("tracewright", marks=engine(needs_libs, needs_tracewright)),
+    ],
+)
+def test_the_route_puts_a_via_under_the_text_without_the_keep_off_and_none_with_it(tmp_path, router):
+    """Rule 13. Net A needs 1 via and both its pads lie under the text. Without the keep-off the router
+    drops the via under the text, which the legend check fails; with it the via stands clear of the
+    text's box, the connection is made, and the board Via writes holds no keep-off area."""
+    code, said = cli(under_legend_file(tmp_path, False), tmp_path / "without", router)
+    assert code == 0 and said["route"]["unconnected"] == 0, said["route"]
+    assert holes_under_the_text(Path(said["route"]["board"])) != []
+    code, said = cli(under_legend_file(tmp_path, True), tmp_path / "with", router)
+    assert code == 0 and said["route"]["unconnected"] == 0, said["route"]
+    pcb = Path(said["route"]["board"])
+    assert kicadgen.board_copper(pcb)["vias"] != [] and holes_under_the_text(pcb) == []
+    assert "legend keep-off" not in pcb.read_text(encoding="utf-8")
+
+
 def test_every_rule_around_a_board_router_has_its_test_here():
-    """The autoroute skill's "The rules around a board router" numbers 12 rules; each must be held by a
+    """The autoroute skill's "The rules around a board router" numbers 13 rules; each must be held by a
     test of this file whose docstring starts `Rule N.`, as tests/test_routers.py holds the 20 rules
     around a DSN route."""
     skill = (ROOT / ".claude" / "skills" / "autoroute" / "SKILL.md").read_text(encoding="utf-8")
     section = skill.split("## The rules around a board router", 1)[1].split("\n## ", 1)[0]
     rules = {int(n) for n in re.findall(r"^(\d+)\. ", section, re.M)}
-    assert rules == set(range(1, 13))
+    assert rules == set(range(1, 14))
     held = set()
     for name, test in globals().items():
         if name.startswith("test_") and callable(test):

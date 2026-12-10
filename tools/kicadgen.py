@@ -3663,7 +3663,10 @@ class Design:
                     ["filled_areas_thickness", "no"],
                     [
                         "keepout",
-                        ["tracks", "not_allowed" if k.get("copper", True) else "allowed"],
+                        [
+                            "tracks",
+                            "not_allowed" if k.get("copper", True) and not k.get("vias_only") else "allowed",
+                        ],
                         ["vias", "not_allowed" if k.get("copper", True) else "allowed"],
                         ["pads", "allowed"],
                         ["copperpour", "allowed"],
@@ -4119,6 +4122,14 @@ class Design:
             for k in self.keepouts
             if k.get("copper", True)  # the router moves no part: a parts-only area is not its business
             for layer in k["layers"]
+        ]
+        # No via under a text of the legend (legend_keepoffs): a via passes every layer, so 1 via
+        # keepout on the top layer, as for a keepout on a plane layer.
+        keepouts += [
+            f'    (via_keepout "{k["name"]}" (polygon {routing[0]} 0 '
+            + " ".join(f"{c(px)} {c(-py)}" for px, py in k["polygon"])
+            + "))"
+            for k in self.legend_keepoffs()
         ]
         layer_defs = [
             f"    (layer {layer} (type signal) (property (index {i})))" for i, layer in enumerate(routing)
@@ -4598,14 +4609,80 @@ class Design:
                 )
         return out
 
+    def legend_keepoffs(self) -> list[dict]:
+        """Areas only a router is handed, where it places no via: under each text of the legend. The
+        legend check (tools/legend.py, `overlap`) fails a text whose box a via's hole enters, on either
+        face, and no router reads the silkscreen: a route put a via under a board's version text and
+        the DRC gate went red for it with 0 DRC errors. The texts are the board's own as the check
+        reads them (`legend.read_board`): each `text()` and title on a silkscreen, and each designator
+        and value shown there; a designator the placer lays again after the route (place_designators)
+        is left out, since it moves off a via by itself. An area is the text's box drawn in by the
+        narrowest via ring any net uses: a router keeps a via's copper out of an area, and the check
+        asks only the hole out of the box. Tracks pass. The design's own board never holds these
+        areas, and a hand via under a text stays the check's to find."""
+        import legend  # tools/legend.py: the check's own reading of the board's texts and their boxes
+
+        # A design read from a hand-drawn board (tools/boardroute.py) has parts without symbols and
+        # writes no board of its own, so its texts are not read here: `autoroute --apply` hands none.
+        if any(part.symbol is None for part in self.parts):
+            return []
+        ring = min(
+            (size - drill) / 2
+            for size, drill in [
+                (self.via_size, self.via_drill),
+                *((c["via"], c["via_drill"]) for c in self.net_classes.values()),
+            ]
+        )
+        out = []
+        for t in legend.read_board(parse(self.board())).texts:
+            if t.unmeasured:
+                continue
+            if t.kind == "designator" and self.place_designators and t.owner not in self.designators:
+                continue
+            x1, y1, x2, y2 = t.box
+            # Drawn in by the ring, and never to nothing: a box narrower than 2 rings keeps its middle.
+            dx, dy = min(ring, (x2 - x1) / 2 - 0.005), min(ring, (y2 - y1) / 2 - 0.005)
+            x1, y1, x2, y2 = (round(v, 4) for v in (x1 + dx, y1 + dy, x2 - dx, y2 - dy))
+            out.append(
+                {
+                    "polygon": [(x1, y1), (x2, y1), (x2, y2), (x1, y2)],
+                    "layers": tuple(self.copper_names()),
+                    "name": f"legend keep-off {len(out) + 1}",
+                    "parts": False,
+                    "copper": True,
+                    "vias_only": True,
+                    "what": t.what,
+                    "box": tuple(t.box),
+                }
+            )
+        return out
+
+    def texts_in_the_way(self, report: dict, reach: float = 1.0) -> list[str]:
+        """The legend's texts whose keep-off lies within `reach` mm of the straight line between the 2
+        ends of a connection the DRC report lists as open: where a route left connections open, the
+        texts a via could not go under on the way. A text can be moved; a pad cannot."""
+        areas = self.legend_keepoffs()
+        found = []
+        for item in open_items(report):
+            ends = [e["at"] for e in item["ends"]]
+            if len(ends) != 2:
+                continue
+            for k in areas:
+                x1, y1, x2, y2 = k["box"]
+                box = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
+                near = _seg_polygon_dist(ends[0], ends[1], box) <= reach
+                if (near or _inside_polygon(*ends[0], box)) and k["what"] not in found:
+                    found.append(k["what"])
+        return found
+
     def router_board(self) -> tuple[str, str]:
         """The board and the project file a board router is handed, as text: the design's own board
-        with `router_keepoffs()` added as rule areas, and its project with the hole clearance raised to
+        with `router_keepoffs()` and `legend_keepoffs()` added as rule areas, and its project with the hole clearance raised to
         the largest any copper layer asks (a fab's inner drill to copper, M79), since such a router
         reads the project's board-wide numbers and not the rule file beside it. Neither is written into
         the project: the router's copper comes back into the design, which writes its own board."""
         handed = copy.copy(self)
-        handed.keepouts = [*self.keepouts, *self.router_keepoffs()]
+        handed.keepouts = [*self.keepouts, *self.router_keepoffs(), *self.legend_keepoffs()]
         project = json.loads(self.project())
         rules = project["board"]["design_settings"]["rules"]
         rules["min_hole_clearance"] = max(rules["min_hole_clearance"], *self.hole_clearances().values())
@@ -5259,6 +5336,7 @@ def route_board(
         "unrouted": unrouted,
         "violations": None,
         "keepoffs": len(design.router_keepoffs()),
+        "legend_keepoffs": len(design.legend_keepoffs()),
     }
 
 

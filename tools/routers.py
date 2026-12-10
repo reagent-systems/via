@@ -489,9 +489,11 @@ class BoardRouter:
         return True
 
     def budget(self, timeout: int) -> int:
-        """The seconds the router is told it has: it ends by itself, with its best board written,
-        before Via's time limit stops it with nothing read."""
-        return max(1, timeout - max(5, timeout // 20))
+        """The seconds the router is told it has: three quarters of Via's time limit (10 s less on a
+        short one). At its budget Tracewright stops routing and then still writes its board, and those
+        closing steps took more than 5 s on a 176-part board: with a budget of 95 s inside a limit of
+        100 s Via stopped it and nothing was kept."""
+        return max(1, timeout - max(10, timeout // 4))
 
     def command(
         self,
@@ -569,7 +571,8 @@ class BoardRouter:
             said, err = proc.communicate()
             log.write_text((said or "") + "\n" + (err or ""), encoding="utf-8")
             raise RouterTimeout(
-                f"{self.label} stopped at the time limit ({timeout} s); nothing is read; see {log}"
+                f"{self.label} stopped at the time limit ({timeout} s); nothing is read and no board is "
+                f"kept: raise --timeout; see {log}"
             ) from None
         text = (said or "") + "\n" + (err or "")
         log.write_text(text, encoding="utf-8")

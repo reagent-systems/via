@@ -297,15 +297,19 @@ router"). Via does not install it and never fetches it.
 3. `workcenter design design.py --route --router tracewright`. The lines
    are those of the default router, and:
    - `router: Tracewright 0.1.1 on a copy of the board with N keep-off
-     area(s) round holes without copper (<path>)`: the copy it was handed,
+     area(s) round holes without copper and M under texts of the legend
+     (<path>)`: the copy it was handed,
      in `build/route/tracewright/`, with the routed board, `stats.json`
      and, beside the folder, `tracewright.log`.
    - `routed: ... N unrouted`: the router's own count, from its statistics.
    - `repeat: input <hash>, session <hash> (the same input gives the same
      copper)`: 2 runs with 1 input give 1 board, byte for byte (measured,
      "Steps, which router"). `(the router stopped at its time budget:
-     ...)`: it ran to the budget Via gave it inside `--timeout` and wrote
-     its best board; raise `--timeout`.
+     ...)`: it routed until the budget Via gave it (three quarters of
+     `--timeout`) and wrote the board it had then; raise `--timeout`. A
+     run that is still writing at `--timeout` itself is stopped: `route
+     failed: Tracewright stopped at the time limit ...; nothing is read and
+     no board is kept`.
    - `route: N DRC error(s) (<kind> <n>, ...)`: Via's own DRC of the board
      it wrote.
    - `router rule: Tracewright's copper breaks <kind> <n> time(s)
@@ -333,7 +337,8 @@ and prints `router: auto took <router>: <why>`:
   from its hand copper, and the board with fewer open connections stays,
   then the one with fewer DRC errors. `... it left 19 connection(s)
   open; then Tracewright`, or `...; Tracewright left N open with M DRC
-  error(s), no better: the first route stands`.
+  error(s), no better: the first route stands`. When Tracewright fails
+  there, FreeRouting's route stands too, and the line says it failed.
 - Tracewright not installed, or `--order` or `--seed` given: FreeRouting
   alone, and the line says so.
 
@@ -391,6 +396,11 @@ What Tracewright 0.1.1 does not hold, and what Via does about each:
   reads the project file's `min_hole_clearance` and no `.kicad_dru`. Via
   raises that number in the router's copy of the project to the largest
   any layer asks.
+- The legend. No router reads the silkscreen, and the legend check fails
+  a text with a via's hole under it. Via hands every router a via-only
+  keep-off under each text that stays where it is (rule 13 of "The rules
+  around a board router"; FreeRouting gets it as a `via_keepout`). A
+  `legend:` line names a text on the way of a connection left open.
 - A rule with a condition in the rule file (a class-to-class clearance:
   fan-bulb's `HV to logic 0.8 mm`). Via cannot hand it over. The DRC
   finds each break and the `router rule:` line names it.
@@ -566,7 +576,8 @@ The second router:
 
 ## The rules around a board router
 
-The same rules, for a router that reads the board file;
+The same rules, for a router that reads the board file (rule 13 holds
+for the DSN routers too);
 `tests/test_boardrouter.py` holds each with a stand-in
 (`tests/routers/boardstandin.py`).
 
@@ -578,7 +589,7 @@ The same rules, for a router that reads the board file;
    run again, as for a session.
 2. Passes (`--passes`, its `--iters`), threads (`--threads`; 4 when none
    is named, since its own default is the machine's CPU count), a time
-   budget inside `--timeout`, and the routing layers (`--layers`: a plane
+   budget of three quarters of `--timeout`, and the routing layers (`--layers`: a plane
    layer takes no track) are Via's. No `--rip-up`.
 3. Copper the design holds stays as drawn: each net of a hand class is
    named with `--skip-net`, and a routed board that does not start with
@@ -603,6 +614,15 @@ The same rules, for a router that reads the board file;
     is not the router's: the DRC gate judges it, as after any route.
 12. `--router auto` picks by `Design.route_load()` and says which router
     ran and why; where both ran, the better board stays.
+13. No router places a via under a text of the legend: the legend check
+    fails a text whose box a via's hole enters, and no router reads the
+    silkscreen. Each text's box (`d.text`, the title, a designator or value
+    that stays where it is), drawn in by the narrowest via ring, is a
+    via-only rule area in a board router's copy and a `via_keepout` in the
+    DSN (`Design.legend_keepoffs()`); tracks pass, and the design's own
+    board holds none. A designator the placer lays again after the route
+    gets none. Where a connection stays open with such a text on its way,
+    1 `legend:` line names the text: move it (`d.text`, `d.designator`).
 
 ## Known behaviour
 

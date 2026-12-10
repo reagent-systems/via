@@ -4628,6 +4628,8 @@ def cmd_design(args) -> int:
             # Each net left open with a likely cause the design can change (placement, a class), so a
             # fix is made in the design file, not by typing coordinates.
             summary["route"]["open_nets"] = design.why_open(drc) if n else []
+            # The texts of the legend a via was kept from under, on the way of an open connection.
+            summary["route"]["texts_in_the_way"] = design.texts_in_the_way(drc) if n else []
             if n:
                 verdict = EXIT_FAIL
             # The DRC's errors by kind, for a choice between 2 routes and for a board router's verdict.
@@ -4680,8 +4682,23 @@ def cmd_design(args) -> int:
                             (list(design.segments), list(design.vias), list(design.stitches)),
                             score(summary["route"]),
                         )
-                    verdict = routed(second)
-                    if tried and tried[3] <= score(summary["route"]):
+                    try:
+                        verdict = routed(second)
+                        failed = ""
+                    except RuntimeError as exc:
+                        # The second router failed and wrote nothing: the first route's board is the
+                        # one on disk, and it stands with its own verdict.
+                        if not tried:
+                            raise
+                        failed = str(exc)
+                    if failed:
+                        why = (
+                            f"{why}; {routers().find(second).label} failed ({failed}): the first route stands"
+                        )
+                        verdict, kept, (design.segments, design.vias, design.stitches), _ = tried
+                        summary.clear()
+                        summary.update(kept)
+                    elif tried and tried[3] <= score(summary["route"]):
                         # The first route is no worse: its board is written again, and it stands.
                         got = score(summary["route"])
                         why = (
@@ -4769,7 +4786,8 @@ def cmd_design(args) -> int:
                 engine = routers().find(r["router"])
                 print(
                     f"  router: {engine.label} {r['version'] or 'of no stated version'} on a copy of the "
-                    f"board with {r['keepoffs']} keep-off area(s) round holes without copper "
+                    f"board with {r['keepoffs']} keep-off area(s) round holes without copper and "
+                    f"{r['legend_keepoffs']} under texts of the legend "
                     f"({r['board_in']})"
                 )
             print(f"  routed: {r['segments']} segments, {r['vias']} vias, {unrouted}, {rounds}  ({r['log']})")
@@ -4810,6 +4828,16 @@ def cmd_design(args) -> int:
                         print(f"  open: {row['net']} ({row['open']} open, {ends}): {row['cause']}")
                     if len(r.get("open_nets", [])) > len(shown):
                         print(f"  open: {len(r['open_nets']) - len(shown)} more nets; --json lists each")
+                    if r.get("texts_in_the_way"):
+                        texts = r["texts_in_the_way"]
+                        named = ", ".join(texts[:6]) + (
+                            f" and {len(texts) - 6} more" if len(texts) > 6 else ""
+                        )
+                        print(
+                            f"  legend: the router places no via under a text of the legend, and {named} "
+                            "lie(s) on the way of an open connection: move the text (d.text, "
+                            "d.designator) if no placement joins it"
+                        )
                 else:
                     print("  route: 0 unconnected")
             if native and r.get("errors") is not None:
