@@ -81,10 +81,10 @@ change.
    with a C-number on a board of 100 lines or fewer, the thin lines above
    that) and `pcbparts-mouser` (Mouser, for a part JLCPCB lacks, 10 a
    run). The board's maker part numbers go to pcbparts.dev; `--sources
-   jlcpcb` keeps them back, and the jlcparts index finds the C-numbers. An official API is asked first where its key is
-   set in the environment, never in a file
-   (`ee-agent-kit/docs/CONFIGURATION.md`, "`workcenter stock`"): Digi-Key,
-   Mouser, LCSC, Nexar.
+   jlcpcb` keeps them back, and the jlcparts index finds the C-numbers. An
+   official API is asked first where its key is set in the environment,
+   never in a file (`ee-agent-kit/docs/CONFIGURATION.md`, "`workcenter
+   stock`"): Digi-Key, Mouser, LCSC, Nexar.
 3. Run `workcenter stock <project> --boards <N>`. JLCPCB is the assembler
    unless `--assembler none`. It asks each source in order until one has
    the quantity, and always reads JLCPCB's stock. It prints each line with
@@ -102,8 +102,9 @@ change.
    loading fee for Basic and Promotional Extended parts only, so take one
    of those where it does the job. A warning names a part that 1 source
    calls obsolete while another has it: read it before you keep the part.
-   Mouser's `2500 On Order` is no stock. A `suggested:` line names a replacement
-   Mouser offers: it is a candidate, and counts only once approved (step 6).
+   Mouser's `2500 On Order` is no stock. A `suggested:` line names a
+   replacement Mouser offers: it is a candidate, and counts only once
+   approved (step 6).
 5. Take a part the assembler has first. For a short line, choose another
    part and change the design file and the parts row. Or name a second
    source in the row's `Alternates` column and run `stock` again.
@@ -150,8 +151,9 @@ the pages to read, and 1 `hand back:` line with the command.
    with the record. A count that does not cover a larger `--boards` is not
    judged again, and the part is back on the work list.
 
-No source here reads JLCPCB's own parts library: its API's documents open
-only to an account JLCPCB approved. The buy-in delay the line prints is
+JLCPCB's API with a key is not used: its documents open only to an account
+JLCPCB approved. JLCPCB's own count comes from the keyless `jlcpcb` source
+(step 2). The buy-in delay the line prints is
 JLCPCB's Global Sourcing page's, read on 2026-12-10.
 
 ## A project kept as version folders
