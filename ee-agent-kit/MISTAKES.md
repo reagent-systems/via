@@ -2050,3 +2050,21 @@ What happened: Commit b56c330 (branch `speed/blocks`) worked the divider of `tem
 Cost: 1 failed engine run; 1 copy of the file.
 Root cause: The change's author ran no engine test (M339), and the test that ties the 2 files is an engine test. P14 step 1 names the test files of what a change touches; `grep -rn "templates/project" tests/` names this one.
 Process: P14
+
+## M341 — 2026-12-10 — 6 battery blocks passed numbers their own datasheets refuse, and a deck passed a current driven backwards
+What happened: A review of `wip/speed-merge2` found, each with a run: the shunt block's deck drove its current out of the sense resistor's minus side (`ILOAD sp sn`), ngspice read `vout = -2`, and with a greatest alone the deck passed 40 A as it passed 2 A; protect held the cell's discharge limit to the earliest trip (1.01 A) where the latest (1.85 A) is what the cell must carry, and took a cell of 1.2 A; the NTC, held as a resistor in its facts, became the NTC divider's own top resistor and the switch's pull-down; guard let the clamp's 9.2 V reach a gate rated 8 V; the fuse check took any inrush under 100 % of the melting I2t (88 % in the fixture); the switch's Schottky gave 0.39 V at 0.5 A against VOUT's -0.3 V; and the board-design skill's own example raised at its step 3. The tests asserted the reversed deck line and the 88 %.
+Cost: 8 fixes, 3 fixture boards routed again (`pass-block-ntc`, `pass-block-guard`, `pass-block-switch`), `pass-block-protect` RED on `--strict` for 2 items not judged.
+Root cause: Each sum was written from 1 side of its limit and each test asserted what the code printed. A bound with no least, a limit checked at the convenient end of a tolerance, and a figure taken where the datasheet prints none pass any test that copies the output. P28's nodal analysis asks the sign and both ends of every bound; no block's deck or sum had one.
+Process: P28
+
+## M342 — 2026-12-10 — The placer took a hole with no copper for no hole, and its own route line pointed back to hand tracks
+What happened: tools/placer.py and its `check` skipped a pad with no copper layer, so a USB receptacle's NPTH pegs (`*.Mask` alone) were never holes: an 0603 on the back stood on a peg and passed. Its search refined only round the best 0.5 mm point and missed `near C32 to U32 pin 5 within 1 mm` by 25 um on chain(37) with 11 legal places in reach. The route's `open:` line for a router that gave up said `or draw it with d.track`, while the fix the merge itself shipped for the protect board was a placement rule.
+Cost: 3 fixes; the chain(37) case took 80 s a run to find.
+Root cause: The geometry read copper where it meant holes, and the tool's advice was written before placing by rules existed. P5 asks that the words name what exists: the words named the old way.
+Process: P5
+
+## M343 — 2026-12-10 — The keyless stock path passed lines on figures that had failed, followed redirects with keys, and shipped a vendor's count
+What happened: A review of `wip/speed-merge2` found, each with a stand-in send or a loopback server: a thin line passed on the day-old list when JLCPCB's own count failed, and nothing said so; `send` followed a redirect to any host with LCSC's key and DigiKey's bearer token and took that host's body as JLCPCB's count; `--seen --has yes` turned a line JLCPCB's live count read as short into a pass; an odd answer of pcbparts.dev ended the command in a traceback; a code 500 inside JLCPCB's HTTP 200 was `not found`, kept 6 hours; the cache served an answer about another C-number and one stamped in the future, and crashed on an entry with no answer; `--json` sent the part numbers with no notice; and 3 files held JLCPCB counts read live, which the owner's decision keeps out of the repository.
+Cost: 10 fixes and 13 tests in `tests/test_stock_open.py`.
+Root cause: Each source was written for the answer it was seen to give, and the judgement trusted any figure that reached it. P25 asks that a figure from a distributor be judged with what failed beside it; P7 that another tool's output of an unseen shape is refused by name.
+Process: P25
