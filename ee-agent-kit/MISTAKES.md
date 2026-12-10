@@ -2038,3 +2038,15 @@ What happened: `tests/test_stock_open.py::test_the_cache_is_in_the_users_cache_f
 Cost: 1 failed run of the merge's checks and the reading of 1 test; no code was wrong.
 Root cause: The test pinned the clock where it moved it and read the real one where it began. P10 step 7 asks a test that needs the time to pin it; a pin that starts halfway through the test pins the difference to the wall clock, not the time.
 Process: P10
+
+## M339 — 2026-12-10 — 8 fixture boards and a facts file were committed by a session that ran no engine, and the engines refused or broke 13 things
+What happened: Branch `speed/blocks` added the 8 `pass-block-<name>` fixtures, `tests/boards/library/facts/battery-blocks.json` and its tests on a machine with no kicad-cli, ngspice or FreeRouting. On the merged head with the engines: `workcenter design` refused all 8 boards before writing a file (`flagged_nets` named CELL+, CELL-, BAT, +3V3 and VIN, which `power_nets` did not); placed by the block's own rules, the protect board routed with 3 connections open at every spacing from 0.2 to 0.8 mm; and the new facts reached every fixture that shares `tests/boards/library`. DMG2305UX-7's entry names its pins in `transistors`, which `thermal.could_be` did not read, so the entry named no pin and every part with no number could be it: `pass-first-design`, `pass-sim-bus` and `pass-legend-dense` failed `sim --strict`, and 5 tests of `test_designfile.py`, `test_thermal_asked.py`, `test_thermal_asked_boards.py` and `test_thermal_boards.py` failed (one of them on the facts' read date, 2026-12-10, against a clock pinned to 2026-11-17). The branch's STATUS row said what was not run; nothing ran the shared fixtures' tests.
+Cost: 6 fix commits on `wip/speed-merge2`, found 1 merge later and before any push.
+Root cause: A facts file in a shared library is a change to every fixture beside it, and a fixture is only as good as the engine run that made its files. P12 asks for the engine tests of what a change touches; with no engine on the machine they were never run, and nothing marked the branch as not mergeable until they were.
+Process: P12
+
+## M340 — 2026-12-10 — The project template changed and the fixture that is the template did not
+What happened: Commit b56c330 (branch `speed/blocks`) worked the divider of `templates/project/design.py` out with `blockcalc.divider`. `tests/boards/pass-first-design/design.py` is that template byte for byte, and `test_designfile.py::test_the_template_generates_routes_and_passes_erc_and_drc` asserts it; the fixture kept the old file, and the test failed on the merged head (`At index 662 diff: b'k' != b'b'`).
+Cost: 1 failed engine run; 1 copy of the file.
+Root cause: The change's author ran no engine test (M339), and the test that ties the 2 files is an engine test. P14 step 1 names the test files of what a change touches; `grep -rn "templates/project" tests/` names this one.
+Process: P14

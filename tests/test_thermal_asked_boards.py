@@ -114,8 +114,10 @@ def test_with_the_parts_list_elsewhere_the_regulator_is_not_judged_and_no_part_i
     tmp_path,
 ):
     """Finding L7B-2. pass-block-ldo with parts.csv moved to ../parts/catalog.csv (Last Hit's layout) and
-    no sim/thermal.json: U1 has no part number, so no facts entry; its 5 pins are the DBV entry's. The gate
-    cannot say that no part carries a thermal figure: U1 is not judged, a failure under --strict."""
+    no sim/thermal.json: U1 has no part number, so no facts entry; its 5 pins are the DBV entry's, and
+    those of the INA180 and of DMG2305UX-7 (pins 1 to 3), which the battery blocks' facts added to the
+    library. The gate cannot say that no part carries a thermal figure: U1 is not judged, a failure under
+    --strict."""
     project = copy_of(tmp_path)
     (project / "sim" / "thermal.json").unlink()
     (tmp_path / "boards" / "parts").mkdir()
@@ -125,9 +127,10 @@ def test_with_the_parts_list_elsewhere_the_regulator_is_not_judged_and_no_part_i
     asked = [f for f in record["details"]["failures"] if f.startswith("thermal: U1")]
     assert asked == [
         "thermal: U1 not judged: the project has no parts.csv to give its part number and no facts entry "
-        "names it by its symbol, and it has the pins of TLV75533PDBVR (ti-tlv755p.json), whose facts carry "
-        "a thermal figure: give its part number in parts.csv beside the schematic, the file the gate reads "
-        "it from"
+        "names it by its symbol, and it has the pins of INA180A1IDBVR (battery-blocks.json: part 1), "
+        "DMG2305UX-7 (battery-blocks.json: part 8), TLV75533PDBVR (ti-tlv755p.json), whose facts carry a "
+        "thermal figure: give its part number in parts.csv beside the schematic, the file the gate reads it "
+        "from"
     ]
     assert "no part of the board carries" not in record["details"]["thermal"]["board"]["line"]
 

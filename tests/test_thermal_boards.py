@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -956,9 +957,18 @@ def test_a_reading_is_judged_on_the_clock_module_s_day_and_a_day_ahead_for_time_
 
 
 def test_the_shipped_readings_stand_on_a_machine_still_on_the_day_before(monkeypatch):
-    """The 2 packs' junction rules and the TLV755P facts carry 2026-11-18. A machine at UTC-8 whose day
-    is still 2026-11-17 reads them, and so does one at UTC whose day is 2026-11-17."""
-    for moment in ("2026-11-17T20:00:00-08:00", "2026-11-17T01:00:00+00:00"):
+    """The 2 packs' junction rules and the TLV755P facts carry 2026-11-18; the newest reading of the
+    library is the battery blocks' facts, 2026-12-10. A machine at UTC-8 whose day is still the day
+    before the newest reading reads them all, and so does one at UTC whose day is the day before. With
+    2026-11-17 written here, the battery blocks' facts were refused as read after today."""
+    dates = re.findall(
+        r'"(?:read|second_reader)": "(\d{4}-\d{2}-\d{2})"',
+        "".join(p.read_text(encoding="utf-8") for p in [*FACTS.glob("*.json"), *PACKS.glob("*.json")]),
+    )
+    newest = max(datetime.date.fromisoformat(d) for d in dates)
+    assert newest >= datetime.date(2026, 12, 10)
+    before = newest - datetime.timedelta(days=1)
+    for moment in (f"{before}T20:00:00-08:00", f"{before}T01:00:00+00:00"):
         at_wall(monkeypatch, moment)
         for name in ("ecss-q-st-30-11c-rev2.json", "nasa-eee-inst-002.json"):
             ratings.read_pack(PACKS / name)

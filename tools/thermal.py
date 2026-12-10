@@ -476,8 +476,23 @@ def _by_ref(ref: str) -> tuple:
 
 def could_be(part: ratings.Part, hot: list[ratings.Facts]) -> list[ratings.Facts]:
     """The entries with a thermal figure that a part with no part number and no facts entry could be:
-    those whose every pin number is a pin of the part. A part of 2 pins is no regulator of 5."""
-    return [f for f in hot if {n for p in f.data.get("pins", []) for n in p["numbers"]} <= set(part.pins)]
+    those whose every pin number is a pin of the part. A part of 2 pins is no regulator of 5. A
+    transistor names its pins by its ends in `transistors`, a diode in `diodes`; an entry that names no
+    pin at all is no part's: read by `pins` alone, a transistor's entry named none, and every part with
+    no number could be it. A connector's symbol draws a connector, which is no other kind of entry."""
+    out = []
+    # A part drawn by a symbol of KiCad's connector libraries (Connector, Connector_Generic, ...) is a
+    # connector: it could be a connector's entry alone, never a transistor's of as many pins.
+    connector = part.symbol.split(":")[0].startswith("Connector")
+    for f in hot:
+        if connector and f.kind != "connector":
+            continue
+        numbers = {n for p in f.data.get("pins", []) for n in p["numbers"]}
+        for key, ends in (("diodes", ("anode", "cathode")), ("transistors", ("gate", "drain", "source"))):
+            numbers |= {n for unit in f.data.get(key, []) for end in ends for n in ratings._ends(unit[end])}
+        if numbers and numbers <= set(part.pins):
+            out.append(f)
+    return out
 
 
 BY_SYMBOL = (

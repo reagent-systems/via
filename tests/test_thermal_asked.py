@@ -124,12 +124,38 @@ def part(ref: str, pins: int) -> ratings.Part:
 
 def test_a_part_could_be_an_entry_with_a_thermal_figure_only_when_it_has_every_pin_the_entry_names():
     """Finding L7B-2. The DBV entry names pins 1 to 5 (SBVS320D table 4-1, page 3); the DRV entry names
-    pins 1 to 7, the pad 7 among them; BQ21040DBVR names 1 to 6. A part of 5 pins could be the DBV part
-    alone, a part of 2 pins none of them, and a part of 7 pins any of the 3."""
+    pins 1 to 7, the pad 7 among them; BQ21040DBVR names 1 to 6. The library also holds the battery
+    blocks' parts with a thermal figure (battery-blocks.json): the INA180's 1 to 5, the TPS22917's 1 to 6
+    and DMG2305UX-7's 1 to 3, by its ends. A part of 5 pins could be the DBV part, the INA180 or the
+    transistor, a part of 2 pins none of them, and a part of 7 pins any of the 6."""
     hot = [f for f in FACTS_LIST if "thermal" in f.data]
-    assert [f.name for f in thermal.could_be(part("U1", 5), hot)] == ["TLV75533PDBVR"]
+    five = ["INA180A1IDBVR", "DMG2305UX-7", "TLV75533PDBVR"]
+    assert [f.name for f in thermal.could_be(part("U1", 5), hot)] == five
     assert thermal.could_be(part("R1", 2), hot) == []
-    assert len(thermal.could_be(part("U2", 7), hot)) == 3
+    assert len(thermal.could_be(part("U2", 7), hot)) == 6
+
+
+def test_a_transistor_or_a_diode_names_its_pins_by_its_ends_and_an_entry_with_no_pin_is_no_part():
+    """A transistor's facts name its pins in `transistors` and a diode's in `diodes`, not in `pins`: read
+    with `pins` alone, DMG2305UX-7's entry named no pin, so every part of 2 pins with no number could
+    be it, and the SIM gate left the resistors and the capacitor of pass-first-design not judged
+    (2026-12-10). The P-channel transistor names pins 1, 2 and 3 (Diodes DS36196, page 1)."""
+    hot = {"junction_max": 150, "theta_ja": 90, "page": 2}
+    fet = ratings.Facts("q.json", "transistor.mosfet", {"mpn": "Q-1", "thermal": hot,
+                        "transistors": [{"gate": "1", "drain": "3", "source": ["2"]}]})  # fmt: skip
+    diode = ratings.Facts("d.json", "diode.rectifier", {"mpn": "D-1", "thermal": hot,
+                          "diodes": [{"anode": "2", "cathode": "1"}]})  # fmt: skip
+    bare = ratings.Facts("u.json", "ic", {"mpn": "U-1", "thermal": hot})
+    assert thermal.could_be(part("R1", 2), [fet, bare]) == []
+    assert [f.name for f in thermal.could_be(part("Q1", 3), [fet, bare])] == ["Q-1"]
+    assert [f.name for f in thermal.could_be(part("D1", 2), [diode, bare])] == ["D-1"]
+    # A part a connector's symbol draws is a connector: its 3 contacts are no transistor's pins. With
+    # DMG2305UX-7 in the fixtures' library, the 3-pin headers of pass-sim-bus and pass-legend-dense were
+    # said to be possibly it, and `sim --strict` failed both (2026-12-10).
+    header = ratings.Part(
+        "J1", "x", "x:x", "Connector_Generic:Conn_01x03", True, pins={"1": "A", "2": "B", "3": "C"}
+    )
+    assert thermal.could_be(header, [fet, diode, bare]) == []
 
 
 def test_a_part_with_no_number_that_could_carry_a_thermal_figure_is_not_judged_and_not_said_to_carry_none():
