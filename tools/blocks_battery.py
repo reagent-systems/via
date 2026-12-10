@@ -135,17 +135,14 @@ class _Stock:
         held = [
             (s, f, r)
             for s, f, r in held
-            if r is not None
-            and "ohms" not in f.data
-            and "beta" not in f.data
-            and s.mpn not in thermistors
+            if r is not None and "ohms" not in f.data and "beta" not in f.data and s.mpn not in thermistors
         ]
         if nearest and held:
             s, f, r = min(held, key=lambda one: abs(one[2] - ohms))
             if not ohms / 2 <= r <= ohms * 2:
                 raise Refused(
-                    f"{self.block} {self.u}: the stock's nearest fixed resistor to {si(ohms, 'ohm')} for {ref} "
-                    f"is {s.mpn}, {s.value}, not within a factor of 2 of it [{where}]"
+                    f"{self.block} {self.u}: the stock's nearest fixed resistor to {si(ohms, 'ohm')} for "
+                    f"{ref} is {s.mpn}, {s.value}, not within a factor of 2 of it [{where}]"
                 )
             return s, f
         for s, f, r in held:
@@ -293,7 +290,11 @@ def protect(  # noqa: PLR0913, PLR0915
         f"under the typical {si(typ, 'ohm')}, which {fet.mpn}'s datasheet does not bound from below, the "
         f"discharge trips over {si(latest, 'A')}"
     )
-    unjudged[label] = {"parts": pair, "why": why, "source": f"{t['rds_on']['where']}; the cell: {cell.source}"}
+    unjudged[label] = {
+        "parts": pair,
+        "why": why,
+        "source": f"{t['rds_on']['where']}; the cell: {cell.source}",
+    }
     sums.append(f"not judged: {label}: {why} [{unjudged[label]['source']}]")
     rated = fet_facts.data.get("amps_drain")
     most_amps = max(amps, cell.charge_amps)
@@ -906,8 +907,8 @@ def guard(  # noqa: PLR0913, PLR0915
             f"{f1}: the inrush, {si(inrush[0], 'F')} charged to {_g(vin[1])} V through "
             f"{si(inrush[1], 'ohm')}: "
             f"I2t = C x V^2 / (2 x R) = {_g(surge)} A2s, {chosen.more['i2t_share'] * 100:.3g} % of the "
-            f"fuse's, at or under the {pulse_share * 100:g} % a pulse at every plug-in may take; the datasheet "
-            "prints no share for repeated pulses"
+            f"fuse's, at or under the {pulse_share * 100:g} % a pulse at every plug-in may take; the "
+            "datasheet prints no share for repeated pulses"
         )
     q = refs["fet"]
     fets = have.by_mpn(data["reverse"]["fets"])
@@ -992,7 +993,9 @@ def guard(  # noqa: PLR0913, PLR0915
     if network:
         gz, gc, gr = network["clamp"], network["entry"], network["resistor"]
         gp = gc["pins"]
-        a.add(refs["gate_clamp"], gc["symbol"], gc["value"], gc["footprint"], {gp["K"]: out, gp["A"]: gate_net})
+        a.add(
+            refs["gate_clamp"], gc["symbol"], gc["value"], gc["footprint"], {gp["K"]: out, gp["A"]: gate_net}
+        )
         a.add(refs["gate"], "Device:R", gr.value, gr.footprint, {"1": gate_net, "2": gnd_net})
         placement.append(("near", refs["gate_clamp"], q, fp["G"], {"within": 3.0}))
         parts += [(Stock(gc["maker"], gz.mpn, gc["value"], gc["footprint"]), 1), (gr, 1)]

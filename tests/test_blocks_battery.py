@@ -25,7 +25,8 @@ The sums of the fixtures, by hand, with the page each number stands on:
               code is 4095 x 10 / 22 = 1861. It dissipates 3.465^2 / (4 x 12k) = 250 uW at the most.
     guard     Vishay 28747: IR >= 0.5 / 0.7 = 0.714 A, so 0.75 A (page 1), whose pre-arcing I2t is
               0.0020 A2s (page 4); 22 uF charged to 4.2 V through 0.5 ohm is 22e-6 x 17.64 / 1 =
-              0.000388 A2s, 19.4 % of it, under the block's 30 % for a pulse at every plug-in. Diodes DS36196: RDS(on) 0.1 ohm at the most at VGS = -2.5 V, the greatest row
+              0.000388 A2s, 19.4 % of it, under the block's 30 % for a pulse at every plug-in.
+              Diodes DS36196: RDS(on) 0.1 ohm at the most at VGS = -2.5 V, the greatest row
               at or under 3.0 V (page 2): 0.5 A x 0.1 = 50 mV. Vishay 85881, page 2: SMF5V0A stands off 5 V
               and clamps at 9.2 V, under 12 V and over 6 V.
     sensor    TI SNOSD82D: ADD0 on ground is 1001000, 0x48 (page 21). The bus is the I2C block's: 2.2k,
@@ -197,7 +198,8 @@ def test_protect_does_not_judge_the_on_resistance_at_the_gate_a_run_down_cell_gi
     low = unjudged["Q1, Q2: the on-resistance at heat and at a low gate"]
     assert low["parts"] == ["Q1", "Q2"]
     assert low["why"].endswith(
-        "U1 drives the gates to 3.4 V at the least only at a cell of 3.8 V, while the cell runs down to 2.75 V"
+        "U1 drives the gates to 3.4 V at the least only at a cell of 3.8 V, while the cell runs down to "
+        "2.75 V"
     )
     assert unjudged["Q1, Q2: the discharge trip"]["why"] == (
         "under the typical 31 mohm, which CSD17313Q2's datasheet does not bound from below, the discharge "
@@ -251,9 +253,7 @@ def test_shunt_takes_the_pair_that_holds_the_3_equations_and_connects_it_by_kelv
     assert bound["min"] == pytest.approx(2 * 0.005 * 200 * 0.98)  # the gain's 1 % and the resistor's 1 %
 
 
-needs_ngspice = engine(
-    pytest.mark.skipif(shutil.which("ngspice") is None, reason="ngspice is not installed")
-)
+needs_ngspice = engine(pytest.mark.skipif(shutil.which("ngspice") is None, reason="ngspice is not installed"))
 
 
 @needs_ngspice
@@ -354,11 +354,11 @@ def test_switch_refuses_a_flyback_diode_that_pulls_vout_under_its_least(tmp_path
     is taken, with its VF in the sum."""
     import block_battery
 
-    def motor(rules=blocks_battery_rules()):
+    def motor(rules=None):
         return blocks.switch(block_battery.board("t"), vin=block_battery.RAIL, amps=0.5, ambient=60,
                              nets=("+3V3", "MOTOR", "MOTOR_ON", "GND"), inductive=True,
                              stock=block_battery.STOCK, facts=block_battery.FACTS, sch_at=(50.8, 50.8),
-                             rules=rules)  # fmt: skip
+                             rules=rules or blocks_battery_rules())  # fmt: skip
 
     with pytest.raises(blocks.Refused) as exc:
         motor()
@@ -373,7 +373,8 @@ def test_switch_refuses_a_flyback_diode_that_pulls_vout_under_its_least(tmp_path
     block = motor(rules)
     assert (
         "D1: MSS1P3L-M3/89A, 30 V and 1 A, from ground to the output: it carries the load's 500 mA when the "
-        "switch opens, and VF, 0.25 V (a planted figure) at 500 mA, holds VOUT over -0.3 V" in "\n".join(block.sums)
+        "switch opens, and VF, 0.25 V (a planted figure) at 500 mA, holds VOUT over -0.3 V"
+        in "\n".join(block.sums)
     )
 
 
@@ -431,7 +432,9 @@ def test_guard_holds_the_inrush_to_a_share_of_the_fuses_melting_i2t():
         with pytest.raises(blocks.Refused, match=r"at or under 30 % of its pre-arcing I2t"):
             guard((farads, 0.5))
     # a share the design states for itself is the design's to name
-    assert "88.2 % of the fuse's, at or under the 90 %" in "\n".join(guard((100e-6, 0.5), pulse_share=0.9).sums)
+    assert "88.2 % of the fuse's, at or under the 90 %" in "\n".join(
+        guard((100e-6, 0.5), pulse_share=0.9).sums
+    )
 
 
 @needs_libs
@@ -485,8 +488,8 @@ def test_guard_holds_the_gate_under_its_rating_when_the_clamp_is_over_it(tmp_pat
                      nets=("VIN", "VSYS", "GND"), stock=block_battery.STOCK, facts=block_battery.FACTS,
                      sch_at=(50.8, 50.8), rules=rules)  # fmt: skip
     assert str(exc.value).startswith(
-        "guard Q1: the clamp's 9.2 V reaches the gate from the source in a surge, over DMG2305UX-7's 8 V from "
-        "gate to source, and no stocked clamp holds the gate: SMF5V0A-E3-08: the rules hold no breakdown"
+        "guard Q1: the clamp's 9.2 V reaches the gate from the source in a surge, over DMG2305UX-7's 8 V "
+        "from gate to source, and no stocked clamp holds the gate: SMF5V0A-E3-08: the rules hold no breakdown"
     ), str(exc.value)
 
 
@@ -880,3 +883,42 @@ def test_each_fixture_is_routed_whole_and_its_gates_say_what_gated_says(name, tm
         check=False,
     )
     assert again.returncode == strict, again.stdout + again.stderr
+
+
+@needs_libs
+def test_the_board_design_skills_example_builds_as_written():
+    """The example of the board-design skill's step 3, run as its text stands: the guard and the shunt
+    both class VSYS, and the second net_classes raised `VSYS already in class F1_power`."""
+    import re
+
+    import block_battery
+
+    text = (ROOT / ".claude" / "skills" / "board-design" / "SKILL.md").read_text(encoding="utf-8")
+    code = re.search(r"3\. Place by rules\..*?```python\n(.*?)```", text, re.S).group(1)
+    assert "block.finish(d)" in code and "block.net_classes(d)" in code
+    d = block_battery.board("skill")
+    common = {"stock": block_battery.STOCK, "facts": BOARDS / "library" / "facts", "sch_at": (50.8, 50.8)}
+    exec(code, {"d": d, "blocks": blocks, "placer": placer, "common": common})  # noqa: S102
+    classes = {name: c["nets"] for name, c in d.net_classes.items()}
+    assert classes == {
+        "F1_power": ["VBAT", "F1_OUT", "VSYS"],
+        "U2_power": ["VLOAD"],
+        "U2_sense": ["U2_SP", "U2_SN"],
+    }
+    assert not [p.ref for p in d.parts if p.pcb_at is None]
+
+
+def test_a_net_2_blocks_class_stays_in_the_first_class_at_the_wider_width():
+    import block_battery
+
+    d = block_battery.board("t")
+    blocks.Block(
+        "a", [], {"nets": {}}, [], classes={"A_power": {"nets": ["X", "Y"], "width": 0.3}}
+    ).net_classes(d)
+    blocks.Block(
+        "b", [], {"nets": {}}, [], classes={"B_power": {"nets": ["Y", "Z"], "width": 0.5}}
+    ).net_classes(d)
+    blocks.Block("c", [], {"nets": {}}, [], classes={"C_power": {"nets": ["X"], "width": 0.2}}).net_classes(d)
+    assert {k: (c["nets"], c["width"]) for k, c in d.net_classes.items()} == {
+        "A_power": (["X", "Y"], 0.5), "B_power": (["Z"], 0.5),
+    }  # fmt: skip

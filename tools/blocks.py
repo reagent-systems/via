@@ -81,9 +81,19 @@ class Block:
             getattr(rules, name)(*args, **kwargs)
 
     def net_classes(self, d) -> None:
-        """The block's net classes, added to the design: Design.net_class of each."""
+        """The block's net classes, added to the design: Design.net_class of each. A net another block's
+        class holds already stays in that class (a net is in 1 class), which takes the wider of the 2
+        widths: 2 blocks on 1 rail, a guard's output and a shunt's input, both claim it."""
         for name, spec in self.classes.items():
-            d.net_class(name, **spec)
+            nets = []
+            for net in spec["nets"]:
+                other = next((k for k, c in d.net_classes.items() if net in c["nets"] and k != name), None)
+                if other is None:
+                    nets.append(net)
+                elif spec.get("width") is not None and spec["width"] > d.net_classes[other]["width"]:
+                    d.net_classes[other]["width"] = float(spec["width"])
+            if nets:
+                d.net_class(name, **(spec | {"nets": nets}))
 
     def finish(self, d) -> None:
         """The block's own tracks, drawn once its parts stand where they stay (after placer.place): each

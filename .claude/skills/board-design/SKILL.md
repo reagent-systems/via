@@ -59,9 +59,14 @@ sense = blocks.shunt(d, amps=(0.2, 2.0), full_scale=3.3, supply=(3.135, 3.465), 
 for block in (guard, sense):
     block.place(rules)
 placer.place(d, rules)
+for block in (guard, sense):
+    block.finish(d)
+    block.net_classes(d)
 ```
 
 `common` is `stock=STOCK, facts=HERE / "library" / "facts", sch_at=(x, y)`.
+A net 2 blocks both class (VSYS here, the guard's output and the shunt's
+input) stays in the first block's class, at the wider of the 2 widths.
 A block that cannot be built as asked raises `blocks.Refused` with 1 line:
 the value, the limit, the datasheet and its page. Change the number or the
 stock; do not write the block's parts by hand to get round it.
