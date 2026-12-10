@@ -337,13 +337,12 @@ schematic and each line's part number from the parts file. It asks the
 suppliers' official APIs in order: Digi-Key, Mouser, LCSC, Nexar. Each key
 comes from the environment (`ee-agent-kit/docs/CONFIGURATION.md`). A source
 with no key answers `no key`, and the next is asked. Each user brings their
-own keys. The search is live at every run. The answers (stock, price
-breaks, lifecycle) are printed and held in memory for that run only. No
-vendor's count, price, lead time or status is written to a file: the
-suppliers' API terms forbid or limit keeping their data (`RETENTION` in
-`tools/stock.py`; CONFIGURATION.md has the clauses). `stock.json` in the
-project holds the user's lines and part numbers, each alternate's approval,
-each source's state and time, and Via's verdict for each line. `--boards N`
+own keys. The search is live at every run. It prints each line and writes
+`stock.json` in the project: for each line and source the answer as read
+(stock, price breaks, least order, lead time, lifecycle, the supplier's
+number and page, the time), each alternate's approval, and the verdict for
+each line. The record is the user's own, kept on their machine, and each
+source is named as the source of its numbers. `--boards N`
 sets the quantity. `--assembler jlcpcb` also asks LCSC for every line.
 `--all` asks every source. With no key at all it reads nothing and exits 2.
 
@@ -354,8 +353,8 @@ failed. A least order above the need, and a line with no approved
 alternate, are warnings; `--strict` fails on them.
 
 `workcenter stock <project> --judge` and `workcenter gates` read the record
-and ask nobody. They say the verdicts the last live run recorded; a
-quantity is judged again only by a new live run. Nothing is judged when the
+and ask nobody. They judge the recorded numbers again; `--judge --boards N`
+judges them for another count of boards. Nothing is judged when the
 record is older than `--max-age` days (7 by default,
 `WORKCENTER_STOCK_MAX_AGE` for `gates`), or when the schematic or a parts
 file changed after it. A record that is only too old is 1 warning for
@@ -1085,8 +1084,8 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
 - With parts that dissipate power: `sim/thermal.json`, the rating pack and, for each part, its number and the deck measure that prints its power; the part's facts give `thermal` (the `simulate` skill, "A part's temperature")
 - Optional: `verification/` for `workcenter verify` (P28)
 - Optional: `stock.json` beside the schematic, written by `workcenter
-  stock` and kept with the project: part numbers and verdicts, no vendor's
-  number; `gates` and `next` read it
+  stock` and kept with the project: each source's answer and the verdicts;
+  `gates` and `next` read it
 - Optional: `ratings.json` beside the schematic, and `library/facts/*.json`
   in the project's folder or a folder above it, for `workcenter ratings`;
   the `ratings` skill has both formats

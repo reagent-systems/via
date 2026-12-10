@@ -71,7 +71,14 @@ vendor data, a live search. `stock` now prints the answers and keeps them
 in memory. `stock.json` and the 2 report files hold the part numbers and
 the verdicts, and a test fails on a count in any of them.
 
-Evidence: `tests/test_stock.py` (33 tests, 0.5 s); `workcenter stock
+The owner then decided again, with the terms before them: the numbers
+stay in the file. The record is the user's own, on their machine, and the
+use is not commercial. `stock.json` holds each answer as read once more,
+and `--judge --boards N` judges it for another count of boards. Via's
+repository still ships no vendor's data: a test holds every number of the
+fixture to the invented example answers.
+
+Evidence: `tests/test_stock.py` (34 tests, 0.5 s); `workcenter stock
 tests/boards/fail-stock-short --judge` ends `STOCK NOT HELD (1 short, 1 not
 judged)`; branch `speed/stock`.
 

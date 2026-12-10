@@ -554,21 +554,20 @@ def test_no_sentence_of_a_hint_or_of_a_step_is_over_20_words(tmp_path, monkeypat
         answer(unrouted)
         (unrouted / "parts.csv").unlink()
 
-    def stocked(name: str, verdict: str, said: str) -> Path:
+    def stocked(name: str, answers: dict) -> Path:
         """A project whose gates passed, with the record of a stock run of 1 line read now."""
         proj = project(name, passed)
-        part = {"mpn": "RC0603FR-0710KL", "role": "primary", "answers": {"mouser": {"state": "ok"}}}
+        part = {"mpn": "RC0603FR-0710KL", "role": "primary", "answers": answers}
         line = {"refs": ["R1"], "qty": 1, "need": 5, "value": "10k", "footprint": "R_0603", "parts": [part]}
-        line |= {"verdict": verdict, "said": said}
         read = cli.stock().now().isoformat(timespec="seconds")
-        made = {"version": 2, "read": read, "boards": 5, "assembler": "", "order": ["mouser"]}
+        made = {"version": 3, "read": read, "boards": 5, "assembler": "", "order": ["mouser"]}
         made |= {"inputs": {"parts": [], "files": {}}, "lines": [line]}
         (proj / "stock.json").write_text(json.dumps(made), encoding="utf-8")
         os.utime(proj / "stock.json", (0, 0))  # older than the gates' report, which reads no snapshot
         return proj
 
-    answer(stocked("short", "fail", "R1: 5 needed of RC0603FR-0710KL, and no source that answered has them"))
-    answer(stocked("unasked", "not judged", "R1: RC0603FR-0710KL: every source failed: mouser: timeout"))
+    answer(stocked("short", {"mouser": {"state": "ok", "stock": 2, "offers": []}}))
+    answer(stocked("unasked", {"mouser": {"state": "timeout", "why": "no answer in 20 s"}}))
 
     texts = [do for _, do, _ in guide.HINTS]
     texts += [text for step in steps for text in (step.next, step.why, step.done_when)]

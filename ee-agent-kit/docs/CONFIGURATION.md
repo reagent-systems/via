@@ -246,28 +246,15 @@ API's documents open only to an account JLCPCB approved.
 
 ### What is kept of a source's answer
 
-Each user brings their own key. Via ships no key, no vendor's data and no
-parts database, and no command walks a vendor's categories. `stock`
-searches live at each run, holds the answers in memory and prints them.
-It writes no vendor's count, price, lead time, status or supplier number
-to `stock.json`, `build/stock/report.md` or `build/stock/report.json`, for
-any source. Those files hold the user's part numbers, each alternate's
-approval, each source's state and time, and Via's verdict for each line.
-`RETENTION` in `tools/stock.py` holds this table.
-
-| Source | Its terms, read 2026-12-10 | Via keeps |
-|---|---|---|
-| `digikey` | DigiKey API User Agreement, section 5.1(e): no use of the data "to update or create your own database of information". Section 5.1(d): no bulk download, and no providing a means to one. Section 3.2(iv): no disclosure to third parties. Section 3.1.4: DigiKey is named as the source of its data. | nothing on disk; the run prints the source line |
-| `mouser` | Mouser's API terms, section 4, as a search engine quotes it: no "cache, record, pre-fetch, or otherwise store". Mouser's page refused the fetch, so a person must read the page. | nothing on disk |
-| `nexar` | Altium API License Terms of Use, section 1.2(vi): no storing "for more than twenty-four (24) hours". Section 1.6: no historical trends in pricing and inventory. | nothing on disk |
-| `lcsc` | LCSC's API pages state no term on storing an answer. Unstated is taken as not allowed. | nothing on disk |
-
-This is not legal advice. 2 questions are for a lawyer before a public
-release:
-
-1. Is an open-source adapter "a means to bulk download" under DigiKey's
-   section 5.1(d)? `stock` asks only for the part numbers of 1 board.
-2. Does holding an answer in memory for 1 run meet Mouser's section 4?
+`stock` searches live at each run and writes each answer as read into
+`<project>/stock.json`: the stock count, price breaks and currency, the
+least order and its multiple, the lead time, the lifecycle, the supplier's
+part number and page, the time read, and a replacement Mouser suggests.
+The record is the user's own, kept on their machine, and each source is
+named as the source of its numbers. Each user brings their own key, and
+what a key holder may keep is in that source's own API terms. Via ships no
+key, no vendor's data and no parts database: the fixtures' numbers are
+invented.
 
 ## `tools/enginelock.py` (the engine lock)
 

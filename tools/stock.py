@@ -1,13 +1,13 @@
 """stock — each line of a board's parts list against the suppliers' stock, searched live at each run.
 
 `workcenter stock <project>` reads the schematic's lines (kicad-cli's netlist, grouped by value and
-footprint as `procure` groups them), takes each line's part number from the parts files and asks the
-sources in order. The answers (stock, price breaks, lifecycle) stay in memory for that run and are
-printed for the person who ran it. No vendor's number is written to a file: the suppliers' API terms
-forbid or limit keeping their data (RETENTION). `stock.json` in the project holds what is the user's
-and Via's: each line and its part numbers, each alternate's approval, each source's state with its
-time, and the verdict for each line. `workcenter stock <project> --judge` and `workcenter gates` read
-that record and its age and ask nobody; a quantity is judged again only by a new live run.
+footprint as `procure` groups them), takes each line's part number from the parts files, asks the
+sources in order and writes `stock.json` in the project: for each line and each part of it, each
+source's answer as it was read (stock, price breaks, least order, lead time, lifecycle, the supplier's
+number and page, the time read) and the verdict for the line. The record is the user's own, kept on
+their machine; each source is named as the source of its numbers. `workcenter stock <project> --judge`
+and `workcenter gates` read that file and nothing else: no network, no engine. `--judge --boards N`
+judges the recorded numbers for another count of boards.
 
 A source is 1 object with a name, the environment variables it needs and `ask(mpn, env, send)`, which
 returns an answer and never raises: `ok`, `not found`, or the name of what went wrong (`no key`,
@@ -43,7 +43,7 @@ from pathlib import Path
 import clock
 
 SNAPSHOT = "stock.json"
-VERSION = 2  # 1 kept each vendor's counts and prices in the file; 2 keeps none
+VERSION = 3  # 2 held verdicts and no number of a source; 3 holds each answer as read, and the verdicts
 MAX_AGE_DAYS = 7.0  # a snapshot older than this judges nothing; an order asks for 1
 AGE_ENV = "WORKCENTER_STOCK_MAX_AGE"
 ORDER_ENV = "WORKCENTER_STOCK_SOURCES"
@@ -375,6 +375,7 @@ class Mouser(Source):
                         part.get("LifecycleStatus"),
                     ),
                     "moq": whole(part.get("Min")),
+                    "multiple": whole(part.get("Mult")),
                     "lead": part.get("LeadTime") or "",
                     "suggested": str(part.get("SuggestedReplacement") or "").strip(),
                     "url": part.get("ProductDetailUrl", ""),
@@ -552,6 +553,7 @@ class Lcsc(Source):
                     "lifecycle": "",
                     "pack": product.get("packageType") or "",
                     "moq": whole(product.get("minimumOrderQuantity")),
+                    "multiple": whole(product.get("incrementQuantity")),
                     "url": product.get("productDetailURL", ""),
                 }
             )
@@ -573,33 +575,8 @@ def sources() -> dict[str, Source]:
     return {s.name: s for s in (DigiKey(), Mouser(), Lcsc(), Nexar())}
 
 
-# How long each source's terms let its answers be kept, as read on 2026-12-10, and Via's own rule
-# under them: no vendor's count, price, lead time, status word or supplier number goes into a file,
-# for any source. A run holds the answers in memory and prints them; stock.json holds the user's part
-# numbers and Via's verdicts (record_of). Not legal advice: ee-agent-kit/docs/CONFIGURATION.md.
-RETENTION = {
-    "mouser": (
-        "this run, in memory",
-        'Mouser API terms, section 4, as a search engine quotes it ("cache, record, pre-fetch, or '
-        "otherwise store any portion of the Mouser Electronics Content\"); Mouser's page refused the fetch",
-    ),
-    "digikey": (
-        "this run, in memory",
-        'DigiKey API User Agreement, section 5.1(e): no use of the data "to update or create your own '
-        'database of information"; section 3.2(iv): no disclosure to third parties',
-    ),
-    "nexar": (
-        "24 hours by its terms; Via keeps none",
-        'Altium API License Terms of Use, section 1.2(vi): not "to cache and/or store data for more '
-        'than twenty-four (24) hours"; section 1.6: no historical trends in pricing and inventory',
-    ),
-    "lcsc": (
-        "this run, in memory",
-        "LCSC's API pages state no term on storing an answer; unstated is taken as not allowed",
-    ),
-}
-# The line a run prints for each source that answered. DigiKey API User Agreement, section 3.1.4: "You
-# must clearly and conspicuously attribute DigiKey as the source of all DigiKey Data."
+# The line a run prints, and its report holds, for each source that answered: each source is named as
+# the source of its numbers. The record is the user's own, kept on their machine.
 ATTRIBUTION = {
     "digikey": "stock, prices and status marked digikey are DigiKey's data, from the DigiKey API",
     "mouser": "stock, prices and status marked mouser are Mouser's data, from the Mouser Search API",
@@ -929,8 +906,6 @@ class Judged:
     state: str  # pass | fail | not judged | nothing
     text: str
     warnings: list[str] = field(default_factory=list)
-    kept: str = ""  # `text` with no number of a vendor in it: what a file may hold
-    kept_warnings: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -990,15 +965,13 @@ def _failed(answers: dict) -> str:
 
 
 def judge_line(line: dict, order: list[str], assembler: Assembler | None) -> Judged:
-    """1 line, from the answers a run holds in memory. The primary and each approved alternate count;
-    the first of them that a source holds in the quantity, with no lifecycle on its way out, is named
-    with the source. `text` is for the terminal of the person who ran it. `kept` is the same finding
-    with no number, price or status word of a vendor: the only form that is written to a file."""
+    """1 line, from each source's answer. The primary and each approved alternate count; the first of
+    them that a source holds in the quantity, with no lifecycle on its way out, is named with the
+    source."""
     label, need = _label(line), line["need"]
     if line.get("why"):
         nothing = line["why"].startswith("nothing")
-        text = f"{label}: {line['why']}"
-        return Judged("nothing" if nothing else "not judged", text, [], text, [])
+        return Judged("nothing" if nothing else "not judged", f"{label}: {line['why']}")
     primary = line["parts"][0]
     counted = [p for p in line["parts"] if p["role"] == "primary" or p.get("approved") == "yes"]
     left = "".join(
@@ -1021,47 +994,37 @@ def judge_line(line: dict, order: list[str], assembler: Assembler | None) -> Jud
     ]
     failed = _failed(primary["answers"])
     warnings: list[str] = []
-    kept_warnings: list[str] = []
     if lives:
         part, name, got = lives[0]
         which = part["mpn"] + (f", the approved alternate of {primary['mpn']}" if part is not primary else "")
         text = f"{label}: {need} needed, {got['stock']} at {name} ({which})"
-        kept = f"{label}: {need} needed, in stock at {name} ({which})"
         state = "pass"
         least = min((o["moq"] for o in got["offers"] if o.get("moq") and o["stock"] >= need), default=0)
         if least > need:
             warnings.append(f"{label}: {name} sells {least} at the least, and {need} are needed")
-            kept_warnings.append(f"{label}: the least order at {name} is above the {need} needed")
         if len(counted) == 1:
-            single = f"{label}: no approved alternate is named for {primary['mpn']}"
-            warnings.append(single)
-            kept_warnings.append(single)
+            warnings.append(f"{label}: no approved alternate is named for {primary['mpn']}")
     elif has:
         part, name, got = has[0]
         text = f"{label}: {part['mpn']} is {_life(got, need)} at {name}, which has {got['stock']}"
-        kept = f"{label}: {part['mpn']} is on its way out at {name}, the only source that has it"
         state = "fail"
     elif answered:
         held = ", ".join(
             f"{name} has {got.get('stock', 0)}" + (f" of {part['mpn']}" if part is not primary else "")
             for part, name, got in answered
         )
-        names = ", ".join(dict.fromkeys(name for _, name, _ in answered))
-        text = f"{label}: {need} needed of {primary['mpn']}, and {held}"
-        kept = f"{label}: {need} needed of {primary['mpn']}, and no source that answered has them ({names})"
-        text, kept = (t + (f"; {failed}" if failed else "") for t in (text, kept))
+        text = f"{label}: {need} needed of {primary['mpn']}, and {held}" + (f"; {failed}" if failed else "")
         state = "fail"
     else:
-        text = kept = f"{label}: {primary['mpn']}: every source failed: {failed or 'none was asked'}"
+        text = f"{label}: {primary['mpn']}: every source failed: {failed or 'none was asked'}"
         state = "not judged"
-    text, kept = text + left, kept + left
+    text += left
     if assembler and state == "pass":  # a line nobody has is not to buy in anywhere
-        said, kept_said = _at_assembler(counted, need, assembler)
-        text, kept = f"{text}; {said}", f"{kept}; {kept_said}"
+        said = _at_assembler(counted, need, assembler)
+        text += f"; {said}"
         if not said.startswith("in "):
             warnings.append(f"{label}: {said}")
-            kept_warnings.append(f"{label}: {kept_said}")
-    return Judged(state, text, warnings, kept, kept_warnings)
+    return Judged(state, text, warnings)
 
 
 def _life(got: dict, need: int) -> str:
@@ -1069,27 +1032,21 @@ def _life(got: dict, need: int) -> str:
     return next((o.get("lifecycle") or "" for o in got.get("offers", []) if o.get("stock", 0) >= need), "")
 
 
-def _at_assembler(counted: list[dict], need: int, assembler: Assembler) -> tuple[str, str]:
-    """What the assembler's supplier holds of a line: in its stock, to buy in, or not judged. The
-    second text names no count: it is the one a file may hold."""
+def _at_assembler(counted: list[dict], need: int, assembler: Assembler) -> str:
+    """What the assembler's supplier holds of a line: in its stock, to buy in, or not judged."""
     best, failed = None, ""
     for part in counted:
         for name in assembler.sources:
             got = part["answers"].get(name, {})
             if got.get("state") == "ok" and got.get("stock", 0) >= need:
-                said = f"in stock at {name}, {assembler.name}'s supplier ({part['mpn']}"
-                return f"{said}, {got['stock']})", f"{said})"
+                return f"in stock at {name}, {assembler.name}'s supplier ({part['mpn']}, {got['stock']})"
             if got.get("state") in ANSWERED:
                 best = max(best or 0, got.get("stock", 0))
             elif part["role"] == "primary":
                 failed = f"{name}: {got.get('state', 'not asked')}"
     if best is None:
-        said = f"stock at {assembler.name}'s supplier not judged ({failed or 'not asked'})"
-        return said, said
-    return (
-        f"buy-in at {assembler.name}, whose supplier has {best}: {assembler.buy_in}",
-        f"buy-in at {assembler.name}: {assembler.buy_in}",
-    )
+        return f"stock at {assembler.name}'s supplier not judged ({failed or 'not asked'})"
+    return f"buy-in at {assembler.name}, whose supplier has {best}: {assembler.buy_in}"
 
 
 def max_age(text: str | None) -> float:
@@ -1105,36 +1062,25 @@ def max_age(text: str | None) -> float:
     return days
 
 
-def judge_live(snapshot: dict) -> Judgement:
-    """The judgement of the answers a run holds in memory."""
+def judge_live(snapshot: dict, boards: int | None = None) -> Judgement:
+    """The judgement of a run's answers, in memory or as the record holds them. `boards`: for that
+    many boards in place of the run's own count; each line's need is its quantity times it."""
     assembler = ASSEMBLERS.get(snapshot.get("assembler") or "")
-    lines = [judge_line(line, snapshot["order"], assembler) for line in snapshot["lines"]]
-    return Judgement(lines, "", snapshot["read"], snapshot["boards"])
-
-
-KEPT_OF_AN_ANSWER = ("state", "why", "read", "via")
+    count = boards or snapshot["boards"]
+    lines = [
+        judge_line({**line, "need": line["qty"] * count}, snapshot["order"], assembler)
+        for line in snapshot["lines"]
+    ]
+    return Judgement(lines, "", snapshot["read"], count)
 
 
 def record_of(snapshot: dict, made: Judgement) -> dict:
-    """What a run writes to stock.json: the user's own lines and part numbers, each alternate's
-    approval, each source's state for each part with its time, and Via's verdict for each line. No
-    count, price, lead time, status word, supplier number or answer id of a vendor: RETENTION."""
-    lines = []
-    for line, judged in zip(snapshot["lines"], made.lines, strict=True):
-        parts = [
-            {
-                **{k: v for k, v in part.items() if k != "answers"},
-                "answers": {
-                    name: {k: got[k] for k in KEPT_OF_AN_ANSWER if k in got}
-                    for name, got in part["answers"].items()
-                },
-            }
-            for part in line["parts"]
-        ]
-        lines.append({**line, "parts": parts, "verdict": judged.state, "said": judged.kept})
-    kept = {**snapshot, "lines": lines}
-    kept["warnings"] = [w for judged in made.lines for w in judged.kept_warnings]
-    return kept
+    """What a run writes to stock.json: every answer as it was read, and the verdict for each line."""
+    lines = [
+        {**line, "verdict": judged.state, "said": judged.text}
+        for line, judged in zip(snapshot["lines"], made.lines, strict=True)
+    ]
+    return {**snapshot, "lines": lines}
 
 
 def read_record(path: Path) -> dict | str:
@@ -1151,21 +1097,24 @@ def read_record(path: Path) -> dict | str:
         if not all(isinstance(v, str) for v in files.values()) or not all(isinstance(p, str) for p in parts):
             raise TypeError("inputs")
         for line in data["lines"]:
-            assert line["verdict"] in ("pass", "fail", "not judged", "nothing") and isinstance(
-                line["said"], str
-            )
+            int(line["qty"])
+            if not line.get("why"):
+                assert line["parts"][0]["role"] == "primary"
             for part in line["parts"]:
-                assert part["role"] in ("primary", "alternate")
-        assert isinstance(data["boards"], int) and isinstance(data.get("warnings", []), list)
+                assert isinstance(part["mpn"], str) and isinstance(part["answers"], dict)
+                assert part["role"] == "primary" or part["approved"] in ("yes", "no", "not judged")
+                for got in part["answers"].values():
+                    assert got["state"] != "ok" or isinstance(got["stock"], int)
+        assert isinstance(data["order"], list) and isinstance(data["boards"], int)
     except (KeyError, TypeError, ValueError, AssertionError, IndexError, AttributeError) as exc:
         return f"{path.name} is no record of a run: {type(exc).__name__} {exc}".rstrip()
     return data
 
 
-def judge(cli, project_dir: Path, days: float = MAX_AGE_DAYS) -> Judgement:
-    """What the project's stock.json says, as it lies there: the verdict a live run recorded for each
-    line, while the record is no older than `days` and of the files there now. No network, no engine,
-    and no quantity judged again: the record holds no vendor's count."""
+def judge(cli, project_dir: Path, days: float = MAX_AGE_DAYS, boards: int | None = None) -> Judgement:
+    """The judgement of the project's stock.json as it lies there, for its own count of boards or for
+    `boards`: each line against the numbers the last live run read, while the record is no older than
+    `days` and of the files there now. No network, no engine."""
     data = read_record(project_dir / SNAPSHOT)
     if isinstance(data, str):
         return Judgement([], data)
@@ -1173,7 +1122,7 @@ def judge(cli, project_dir: Path, days: float = MAX_AGE_DAYS) -> Judgement:
     if read.tzinfo is None:
         read = read.replace(tzinfo=datetime.UTC)
     age = (now() - read).total_seconds() / 86400
-    made = Judgement([], "", data["read"], data["boards"])
+    made = Judgement([], "", data["read"], boards or data["boards"])
     parts = [project_dir / p for p in data["inputs"]["parts"]]
     named = any(p["role"] == "alternate" for line in data["lines"] for p in line["parts"])
     stale = changed(data["inputs"]["files"], input_files(cli.ratings(), cli, project_dir, parts, named))
@@ -1185,9 +1134,7 @@ def judge(cli, project_dir: Path, days: float = MAX_AGE_DAYS) -> Judgement:
         made.why = f"the record is {age:.1f} days old, and {days:g} at the most are asked"
         made.expired = True
     else:
-        made.lines = [Judged(line["verdict"], line["said"], [], line["said"]) for line in data["lines"]]
-        if made.lines:
-            made.lines[0].warnings = made.lines[0].kept_warnings = list(data.get("warnings", []))
+        made.lines = judge_live(data, boards).lines
     return made
 
 
@@ -1231,9 +1178,7 @@ def state(cli, project) -> Held:
     ):
         if re.fullmatch(pattern, said, re.S):
             why = re.sub(pattern, why, said, flags=re.S)
-            return Held(
-                True, False, why, [line.kept for line in made.lines if line.state == "fail"], made.expired
-            )
+            return Held(True, False, why, made.failures, made.expired)
     return Held(True, False, said, [], made.expired)
 
 
@@ -1252,13 +1197,12 @@ SHOWN = 20  # the most lines the command prints of each kind; the report file ho
 
 
 def markdown(made: Judgement, project_name: str, days: float) -> str:
-    """The judgement as a page, from the texts a file may hold: every line by its verdict."""
+    """The whole judgement as a page: every line by its state."""
     out = [f"# Stock: {project_name}", "", made.verdict, ""]
     if made.read:
         out += [
-            f"Read {made.read}, for {made.boards} board{'s' * (made.boards != 1)}. The page holds Via's "
-            f"verdict for each line and no vendor's count or price: `workcenter stock` prints those. A "
-            f"record older than {days:g} days judges nothing.",
+            f"From `{SNAPSHOT}`, read {made.read}, for {made.boards} board{'s' * (made.boards != 1)}. "
+            f"A record older than {days:g} days judges nothing.",
             "",
         ]
     for state_, title in (
@@ -1267,23 +1211,18 @@ def markdown(made: Judgement, project_name: str, days: float) -> str:
         ("pass", "In stock"),
         ("nothing", "Nothing to ask"),
     ):
-        found = [line.kept for line in made.lines if line.state == state_]
+        found = [line.text for line in made.lines if line.state == state_]
         if found:
             out += [f"## {title}: {len(found)}", "", *[f"- {text}" for text in found], ""]
-    kept = [w for line in made.lines for w in line.kept_warnings]
-    if kept:
-        out += ["## Warnings", "", *[f"- {w}" for w in kept], ""]
+    if made.warnings:
+        out += ["## Warnings", "", *[f"- {w}" for w in made.warnings], ""]
     return "\n".join(out)
 
 
-def result_of(cli, made: Judgement, strict: bool, page: Path | None, kept: bool = False):
+def result_of(cli, made: Judgement, strict: bool, page: Path | None):
     """A judgement as a Result of Via's kind: fail on a short line and on a record that judges
-    nothing, and with --strict on what was not judged and on each warning. `kept`: with the texts a
-    file may hold, in place of those for the terminal."""
-    said = (lambda line: line.kept) if kept else (lambda line: line.text)
-    short = [said(line) for line in made.lines if line.state == "fail"]
-    left = [made.why] if made.why else [said(line) for line in made.lines if line.state == "not judged"]
-    named = [w for line in made.lines for w in (line.kept_warnings if kept else line.warnings)]
+    nothing, and with --strict on what was not judged and on each warning."""
+    short, left, named = made.failures, made.unjudged, made.warnings
     failures = short + (left if strict or made.why else []) + (named if strict else [])
     warnings = ([] if strict or made.why else left) + ([] if strict else named)
     more = len(failures) + len(warnings) - SHOWN
@@ -1304,7 +1243,7 @@ def result_of(cli, made: Judgement, strict: bool, page: Path | None, kept: bool 
         "warnings": warnings,
         "verdict": made.verdict,
         "read": made.read,
-        "lines": [{"verdict": line.state, "said": said(line)} for line in made.lines],
+        "lines": [{"verdict": line.state, "said": line.text} for line in made.lines],
     }
     return cli.Result("stock", "pass" if held else "fail", summary, details, [str(page)] if page else [])
 
@@ -1387,23 +1326,23 @@ def gate_stock(args, cli, project, out: Path):
         if not (project.dir / SNAPSHOT).is_file():
             how = f"`workcenter stock {project.dir}` reads the sources and writes one"
             return cli.Result("stock", "skip", f"no {SNAPSHOT} in the project: {how}")
-        made, said = judge(cli, project.dir, days), []
+        made = judge(cli, project.dir, days, args.boards)
+        data = read_record(project.dir / SNAPSHOT)
+        said = heard(data) if isinstance(data, dict) and made.lines else []
     else:
         snapshot = lookup(args, cli, project, folder)
         if not isinstance(snapshot, dict):
             return snapshot
         made, said = judge_live(snapshot), heard(snapshot)
-        # The answers stay in memory. The file takes the lines, the part numbers and Via's verdicts.
         record = json.dumps(record_of(snapshot, made), indent=1) + "\n"
         (project.dir / SNAPSHOT).write_text(record, encoding="utf-8")
     folder.mkdir(parents=True, exist_ok=True)
     page = folder / "report.md"
-    page.write_text(markdown(made, project.name, days), encoding="utf-8")
-    kept = result_of(cli, made, args.strict, page, kept=True)
-    (folder / "report.json").write_text(json.dumps(vars(kept), indent=2), encoding="utf-8")
-    shown = result_of(cli, made, args.strict, page)
-    shown.details["heard"] = said
-    return shown
+    page.write_text(markdown(made, project.name, days) + "".join(f"{line}\n" for line in said), "utf-8")
+    result = result_of(cli, made, args.strict, page)
+    result.details["heard"] = said
+    (folder / "report.json").write_text(json.dumps(vars(result), indent=2), encoding="utf-8")
+    return result
 
 
 def cmd_stock(args, cli) -> int:
@@ -1424,10 +1363,9 @@ def register(sub, cli) -> None:
         "stock",
         help="search each parts line's stock, price breaks and lifecycle live at the suppliers' official "
         "APIs and judge it: a line no source has in the quantity fails, a line every source failed on "
-        "is not judged, an approved alternate counts. The answers are printed and held in memory only; "
-        "<project>/stock.json takes the part numbers and the verdicts, no vendor's number. --judge "
-        "reads that record and asks nobody; writes netlist.xml, report.md and report.json into "
-        "<out>/stock/",
+        "is not judged, an approved alternate counts. <project>/stock.json takes each answer as read and "
+        "the verdicts. --judge reads that record and asks nobody; with --boards N it judges the "
+        "recorded numbers for N boards; writes netlist.xml, report.md and report.json into <out>/stock/",
     )
     p.add_argument("project", help="project directory or a .kicad_pro/.kicad_sch/.kicad_pcb file")
     p.add_argument("--out", help="output directory (default <project>/build)")

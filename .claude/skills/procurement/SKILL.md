@@ -81,9 +81,9 @@ change.
 3. Run `workcenter stock <project> --boards <N> --assembler jlcpcb`. It asks
    each source in order until one has the quantity. It always asks LCSC,
    which JLCPCB's parts come from. It prints each line with the counts it
-   read. The counts and prices stay in memory: the suppliers' terms forbid
-   or limit storing them. `stock.json` in the project takes the part
-   numbers, each source's state and time, and the verdict for each line.
+   read and writes `stock.json` in the project: each line, each source's
+   answer as read (stock, price breaks, least order, lead time, lifecycle,
+   supplier number), the time, and the verdict for each line.
 4. Read the lines. `short`: a source answered and none has the quantity,
    or the only source that has it calls the part obsolete or not for new
    designs. `not judged`: every source failed; the line names each failure.
@@ -101,17 +101,16 @@ change.
    The alternate stands on the primary's row, so the row names 1 footprint
    for both. Via reads no package drawing: check the land pattern yourself.
 7. Keep `stock.json` with the project. `workcenter stock <project> --judge`
-   and `workcenter gates` read it and ask no source: they say the verdicts
-   of the last live run. A record older than 7 days judges nothing; before
-   an order run `stock` again and use `--max-age 1`.
+   and `workcenter gates` read it and ask no source. `--judge --boards N`
+   judges the recorded numbers for another count of boards. A record older
+   than 7 days judges nothing; before an order run `stock` again and use
+   `--max-age 1`.
 8. `workcenter gates` prints `STOCK held` or `STOCK not held: <why>` for a
    project with a `stock.json`. A stock that is not held is 1 warning, and
    `RED (stock not held)` with `--strict`. A record that is only too old is
    a warning and never RED.
-9. Never copy a count or a price from the run's output into a file of the
-   project or a document: the terms that forbid storing them bind you too
-   (`ee-agent-kit/docs/CONFIGURATION.md`, "What is kept of a source's
-   answer").
+9. The record is the user's own, kept on their machine. Name each source
+   as the source of its numbers where you quote them.
 
 No source here reads JLCPCB's own parts library: its API's documents open
 only to an account JLCPCB approved. The buy-in delay the line prints is
