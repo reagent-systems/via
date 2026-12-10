@@ -798,6 +798,8 @@ def test_an_open_connection_names_the_text_in_its_way_and_the_other_fix(tmp_path
         "way of an open connection: move the text (d.text, d.designator) if no placement joins it"
     ) in text
     assert "0 keep-off area(s) round holes without copper and 1 under texts of the legend" in text
+    # Its `open:` line says nothing of --seed, which a board router does not take.
+    assert "  open: A " in text and "--seed" not in text, text
 
 
 @pytest.mark.parametrize(

@@ -2543,7 +2543,7 @@ class Design:
             if net not in have
         ]
 
-    def why_open(self, report: dict) -> list[dict]:
+    def why_open(self, report: dict, seed: bool = True) -> list[dict]:
         """What a route left open, 1 row per net with a likely cause the design can change: the net's
         class is routed by hand; its class's track is too wide to reach an end pad; an end pad is walled
         in (every way out within EXIT_REACH mm meets another net's copper on every layer it is on); or
@@ -2551,7 +2551,8 @@ class Design:
         and those nets are named). Else the router gave up with room left. Read after a route, from the
         DRC report of the board written with the route's copper. A class too wide for an end pad is
         named last: FreeRouting 1.9.0 necks a track down at the pad, so it is the cause only where no
-        other is seen."""
+        other is seen. With `seed` False (a board router, which takes no --seed) the last cause leads
+        straight to the placement."""
         rows: dict[str, dict] = {}
         boxes = self.pad_boxes()
         layers = self.routing_layers()
@@ -2567,10 +2568,12 @@ class Design:
                 row["ends"] = names
                 row["mm"] = round(math.hypot(bx - ax, by - ay), 2)
             if not row["cause"]:
-                row["cause"] = self._open_cause(net, item["ends"], boxes, layers)
+                row["cause"] = self._open_cause(net, item["ends"], boxes, layers, seed)
         return list(rows.values())
 
-    def _open_cause(self, net: str, ends: list[dict], boxes: list[PadBox], layers: list[str]) -> str:
+    def _open_cause(
+        self, net: str, ends: list[dict], boxes: list[PadBox], layers: list[str], seed: bool = True
+    ) -> str:
         spec = self.class_of(net)
         if spec.get("route") == "hand":
             return f"class {spec['name']} is routed by hand: draw it with d.track and d.via"
@@ -2665,8 +2668,9 @@ class Design:
         # run, and a hand track is the way back to coordinates typed into the design.
         parts = sorted({e["ref"] for e in ends if e.get("ref")}, key=str)
         named = " and ".join(parts) if parts else "the parts at its ends"
+        again = "route again with --seed; if it stays open, give " if seed else "give "
         return (
-            "the router gave up with room left: route again with --seed; if it stays open, give "
+            f"the router gave up with room left: {again}"
             f"{named} room or turn them (rules.margin, rules.rotations, a near rule) and place again; "
             "draw it with d.track only where no placement holds it"
         )

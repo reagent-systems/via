@@ -4708,7 +4708,9 @@ def cmd_design(args) -> int:
             summary["route"].update(unconnected=n, open=first, board=str(pcb))
             # Each net left open with a likely cause the design can change (placement, a class), so a
             # fix is made in the design file, not by typing coordinates.
-            summary["route"]["open_nets"] = design.why_open(drc) if n else []
+            # A board router takes no --seed: its causes go straight to the placement.
+            seed = name not in routers().BOARD_ROUTERS
+            summary["route"]["open_nets"] = design.why_open(drc, seed=seed) if n else []
             # The texts of the legend a via was kept from under, on the way of an open connection.
             summary["route"]["texts_in_the_way"] = design.texts_in_the_way(drc) if n else []
             if n:

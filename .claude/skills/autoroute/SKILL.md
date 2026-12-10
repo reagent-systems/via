@@ -71,6 +71,8 @@ session (`.ses`). There are 2 ways in:
        again with `--seed`; if it stays open, give the 2 parts it names
        room or turn them (`rules.margin`, `rules.rotations`, a `near`
        rule) and place again. A `d.track` only where no placement holds it.
+       After a board router, which takes no `--seed`, the line goes
+       straight to the placement.
    - `route refused: net <N>: <item>: ... Fix: ...`: the design's hand
      copper holds something FreeRouting 1.9.0 reads with a warning, after
      which it waits at a dialog to its time limit. The route is refused in
