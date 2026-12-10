@@ -370,28 +370,36 @@ and prints `router: auto took <router>: <why>`:
 
 What `workcenter design --route` measured on Via's own boards on
 2026-12-10 on 1 machine (4 CPUs; Tracewright with 4 threads; `--timeout
-600`). `bare` is the board with every `d.track` and `d.via` taken out.
-`To make` is `Design.route_load()`. A cell is unconnected / DRC errors /
-vias / track / seconds of the whole command (for `auto`: the router whose
-board stayed, unconnected / DRC errors / seconds). Each cell was run 2
-times and wrote the same board both times, byte for byte, unless it
-says `1 run`:
+600`), on the tree that holds both the repeatable FreeRouting route and
+the board router. `bare` is the board with every `d.track` and `d.via`
+taken out. `To make` is `Design.route_load()`. A cell is unconnected /
+DRC errors / vias / track / seconds of the whole command (for `auto`: the
+router whose board stayed, unconnected / DRC errors / seconds). Each cell
+was run 2 times and wrote the same board both times, byte for byte,
+unless it says `1 run`:
 
 | Board | To make | `freerouting` | `tracewright` | `auto` |
 |---|---|---|---|---|
-| ring-mouse v0.5 motion | 20 | 0 / 0 / 3 / 128 mm / 12.5 s | 0 / 0 / 9 / 90 mm / 4.7 s | FreeRouting: 0 / 0 / 12.8 s |
-| ring-mouse v0.5 radio | 12 | 0 / 0 / 18 / 134 mm / 14.6 s | 0 / 0 / 18 / 90 mm / 6.9 s | FreeRouting: 0 / 0 / 15.5 s |
-| ring-mouse v0.5 radio, bare | 29 | 19 / 0 / 6 / 124 mm / 17.4 s | 1 / 0 / 16 / 108 mm / 10.1 s | FreeRouting, then Tracewright: 1 / 0 / 26.3 s |
-| `placed_boards.node()` | 28 | 0 / 0 / 1 / 229 mm / 9.9 s | 0 / 0 / 10 / 149 mm / 3.0 s | FreeRouting: 0 / 0 / 10.1 s |
-| `placed_boards.mcu()` | 27 | 1 / 0 / 3 / 196 mm / 8.2 s | 0 / 0 / 10 / 133 mm / 3.3 s | FreeRouting, then Tracewright: 0 / 0 / 9.4 s |
-| `placed_boards.radio()` | 33 | 0 / 0 / 14 / 113 mm / 18.5 s | 0 / 0 / 14 / 98 mm / 9.0 s | FreeRouting: 0 / 0 / 18.8 s |
-| fan-bulb v0.1 driver | 27 | 0 / 0 / 65 / 826 mm / 113.5 s | 0 / 2 / 72 / 746 mm / 8.8 s | FreeRouting: 0 / 0 / 107.5 s |
-| fan-bulb v0.1 driver, bare | 77 | 37 / 0 / 21 / 610 mm / 154.5 s | 0 / 7 / 60 / 770 mm / 9.4 s | Tracewright: 0 / 7 / 9.2 s |
-| fan-bulb v0.1 brain, bare | 72 | 3 / 0 / 63 / 966 mm / 182.3 s (1 run) | 0 / 0 / 84 / 883 mm / 47.2 s | Tracewright: 0 / 0 / 44.6 s (1 run) |
-| universal-controller v0.3, bare | 333 | no session in 600 s (the bake-off's run) | 0 / 0 / 390 / 5690 mm / 144.8 s (1 run, `--rounds 1`) | not run (333 is above 60: Tracewright alone) |
+| ring-mouse v0.5 motion | 20 | 0 / 0 / 3 / 128 mm / 13.6 s | 0 / 0 / 9 / 90 mm / 5.2 s | FreeRouting: 0 / 0 / 12.9 s |
+| ring-mouse v0.5 radio | 12 | 0 / 0 / 18 / 134 mm / 15.2 s | 0 / 0 / 18 / 90 mm / 7.0 s | FreeRouting: 0 / 0 / 15.6 s |
+| ring-mouse v0.5 radio, bare | 29 | 19 / 0 / 6 / 124 mm / 18.5 s | 1 / 0 / 16 / 108 mm / 10.7 s | FreeRouting, then Tracewright: 1 / 0 / 26.2 s |
+| `placed_boards.node()` | 28 | 0 / 0 / 1 / 229 mm / 10.7 s | 0 / 0 / 10 / 149 mm / 3.6 s | FreeRouting: 0 / 0 / 11.0 s |
+| `placed_boards.mcu()` | 27 | 0 / 0 / 6 / 144 mm / 14.0 s | 0 / 0 / 9 / 135 mm / 3.7 s | FreeRouting: 0 / 0 / 13.8 s |
+| `placed_boards.radio()` | 33 | 0 / 0 / 14 / 113 mm / 22.7 s | 0 / 0 / 14 / 98 mm / 12.4 s | FreeRouting: 0 / 0 / 22.5 s |
+| `placed_boards.driver()` (fan-bulb's driver placed by rules, bare) | 73 | 23 / 0 / 49 / 545 mm / 373.6 s | 0 / 13 / 75 / 657 mm / 18.5 s | Tracewright: 0 / 13 / 21.7 s |
+| fan-bulb v0.1 driver | 27 | 0 / 0 / 65 / 826 mm / 104.4 s | 0 / 2 / 72 / 746 mm / 8.8 s | FreeRouting: 0 / 0 / 105.2 s |
+| fan-bulb v0.1 driver, bare | 77 | 37 / 0 / 21 / 610 mm / 159.7 s | 0 / 7 / 60 / 770 mm / 9.7 s | Tracewright: 0 / 7 / 9.9 s |
+| fan-bulb v0.1 brain, bare (`route_dense.py`) | 72 | 3 / 0 / 63 / 966 mm / 182.2 s | 0 / 0 / 84 / 883 mm / 44.2 s | Tracewright: 0 / 0 / 46.1 s |
+| the 8 `pass-block-<name>` boards (`block_battery.by_rules`) | 6 to 18 | 0 / 0 on each, 0 to 2 vias, 5.4 to 8.2 s | 0 / 0 on each, 0 to 7 vias, 2.0 to 4.2 s | FreeRouting on each: 0 / 0, 5.4 to 10.2 s |
+| universal-controller v0.3, bare | 333 | no session in 600 s (the bake-off's run) | 0 / 0 / 390 / 5690 mm / 144.8 s (1 run, `--rounds 1`, on the board router's own branch) | not run (333 is above 60: Tracewright alone) |
 
-- The 2 and 7 DRC errors on fan-bulb's driver are its rule file's `HV to
-  logic 0.8 mm`, each named in a `router rule:` line.
+- The 2, 7 and 13 DRC errors on fan-bulb's driver are its rule file's
+  `HV to logic 0.8 mm`, each named in a `router rule:` line. FreeRouting
+  is handed that rule by the driver's own `dsn()` (a `class_class` rule
+  between LNK and the logic); Tracewright reads no rule file and no such
+  rule, so the driver placed by rules is finished by neither router: 23
+  open with FreeRouting, 13 errors with Tracewright (`gates`: RED on DRC
+  for those 13).
 - On the bare radio Tracewright counts 3 connections open and KiCad's DRC
   1. Both numbers are printed (`3 unrouted` on the `routed:` line, `route:
   1 unconnected`); why the router's is higher was not looked into.
@@ -404,11 +412,12 @@ says `1 run`:
   for byte, with the names of either kind.
 
 `auto` is not the default. The default stays `freerouting`: `auto` wrote
-FreeRouting's own board on the 5 boards FreeRouting finished and a
+FreeRouting's own board on the 14 boards FreeRouting finished and a
 board with fewer open connections on the 4 it did not, but on fan-bulb's
-driver bare that board holds 7 DRC errors where FreeRouting's holds 0
-(and 37 open connections), and no other routed fixture of the test suite
-was compared.
+driver bare and on its driver placed by rules that board holds 7 and 13
+DRC errors where FreeRouting's holds 0 (and 37 and 23 open connections).
+The brain board bare and the ntc block, each routed by Tracewright, went
+through `workcenter gates`: GREEN.
 
 What Tracewright 0.1.1 does not hold, and what Via does about each:
 
