@@ -354,7 +354,8 @@ def test_the_refusal_takes_under_a_second_and_is_in_the_json(tmp_path):
     assert summary["seconds"] < 1.0
 
 
-@needs_libs
+# The stand-in router answers, and the design step then counts what is open with kicad-cli.
+@engine(needs_libs)
 def test_a_board_the_router_reads_is_routed_as_before(tmp_path):
     env = standin(tmp_path, ses=session(["A", "B", "C"]))
     proc = run_design(tmp_path, env, "loop_with_a_stem_on_its_side")
