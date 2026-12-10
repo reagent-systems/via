@@ -1,0 +1,33 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "nets": {
+    "+3V3": {
+      "volts": [
+        3.135,
+        3.465
+      ],
+      "source": "the input of the switch block U1"
+    },
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference"
+    },
+    "MOTOR_ON": {
+      "volts": [
+        0,
+        3.465
+      ],
+      "source": "a signal of the 3.3 V supply's logic, from the header: 0 V to the supply"
+    },
+    "MOTOR": {
+      "volts": [
+        0,
+        3.465
+      ],
+      "source": "the switch's output: 0 V to its input"
+    }
+  }
+}

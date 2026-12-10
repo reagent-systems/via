@@ -1,0 +1,22 @@
+shunt: the current-sense block U1 (INA180A4IDBVR), written by tools/blocks_battery.py
+* R1 carries the greatest current, 2 A; EU1 is the amplifier drawn as its gain, 200.
+* The bound is the least of the ADC's full scale and the amplifier's swing, 3.105 V.
+* The sums:
+*   R1: R = VFS / (IMAX x GAIN) = 3.105 V / (2 A x 200) = 0.007763 ohm, E24's next under is 0.0075 ohm; VOUT = 2 A x 0.0075 ohm x 200 = 3 V; P = 2^2 x 0.0075 = 0.03 W [TI SBOS741H, section 9.1.2, equations 1, 2 and 3, page 22]; the stock's WSKW06125L000FEA is 5 mohm
+*   U1: VOUT = 2 A x 5 mohm x 200 = 2 V at the greatest current, under 3.105 V, the least of the ADC's 3.3 V and VS - 0.03 V [TI SBOS741H, equation 2, page 22; TI SBOS741H, section 7.5, VSP, MAX, VS - 0.03 V, page 8]
+*   R1: P = 2 A^2 x 5 mohm = 20 mW, under WSKW06125L000FEA's 1 W [TI SBOS741H, equation 1, page 22; Vishay WSKW0612, document 30332, page 1: 1.0 W; 5L000 is 0.005 ohm and F is 1 %]
+*   U1: VOUT = 200 mV at the least current, over 5 mV [TI SBOS741H, equation 3, page 22; TI SBOS741H, section 7.5, VSN, MAX, GND + 0.005 V, page 8]; that current makes 1 mV across R1, and the offset, 500 uV at the most, is 50 % of that [TI SBOS741H, section 7.5, VOS at VIN+ = 12 V, MAX, 500 uV, page 8]
+*   U1: the scale is 1 V/A; the gain's 1 % and the resistor's 1 % make 2 % at the most [TI SBOS741H, section 7.5, EG, MAX, TA = -40 C to 125 C, page 8]
+*   C1: VJ0603Y104KXJCW1BC, 100n, rated 16 V, on 3.46 V [TI SBOS741H, section 9.1.1, a bypass capacitor of at least 0.1 uF, close to the device pins, page 21]
+*   R1: IN+ and IN- go to its sense pads, 2 and 3, on U1_SP and U1_SN [Vishay WSKW0612, document 30332, page 2: 4 terminal Kelvin connections; pads 1 and 4 carry the current and pads 2 and 3 sense it, as KiCad's Device:R_Shunt names them]
+ILOAD sp sn DC 2
+R1 sp sn 0.005
+VCM sn 0 DC 0
+EU1 out 0 sp sn 200
+RLOAD out 0 10k
+.control
+op
+let vout = v(out)
+print vout
+.endc
+.end

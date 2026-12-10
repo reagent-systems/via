@@ -1,4 +1,7 @@
-"""pass-block-ntc: the ntc block on its board, a 10 kohm NTC on a 12 bit ADC from -20 C to 60 C."""
+"""pass-block-ntc: the ntc block on its board, a 10 kohm NTC on a 12 bit ADC from -20 C to 60 C.
+
+Its parts are placed by the block's own rules round the headers (block_battery.by_rules).
+"""
 
 from __future__ import annotations
 
@@ -11,4 +14,4 @@ import block_battery  # noqa: E402
 
 
 def build():
-    return block_battery.build("ntc")
+    return block_battery.by_rules("ntc")

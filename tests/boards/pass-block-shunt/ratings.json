@@ -1,0 +1,49 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "nets": {
+    "U1_SP": {
+      "volts": [
+        3.0,
+        4.2
+      ],
+      "source": "a sense pad of R1, on the line of the shunt block U1: bus=(3, 4.2)"
+    },
+    "U1_SN": {
+      "volts": [
+        2.99,
+        4.2
+      ],
+      "source": "a sense pad of R1, on the line of the shunt block U1: bus=(3, 4.2), less 10 mV at 2 A"
+    },
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference"
+    },
+    "+3V3": {
+      "volts": [
+        3.135,
+        3.465
+      ],
+      "source": "the supply on the header: 3.3 V less and plus 5 %, this fixture's own"
+    },
+    "BAT": {
+      "volts": [
+        3.0,
+        4.2
+      ],
+      "source": "the line on J1: 1 lithium cell"
+    }
+  },
+  "not_judged": {
+    "R1 as a sense resistor": {
+      "parts": [
+        "R1"
+      ],
+      "why": "`workcenter ratings` holds no facts of WSKW06125L000FEA; the shunt block holds its power, 20 mW at 2 A, to its 1 W, with no derating by the pack",
+      "source": "Vishay WSKW0612, document 30332, page 1: 1.0 W; 5L000 is 0.005 ohm and F is 1 %"
+    }
+  }
+}

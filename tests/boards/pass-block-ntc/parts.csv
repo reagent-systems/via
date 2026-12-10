@@ -1,0 +1,4 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+12k,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW060312K0FKEA,,,,
+10k,Resistor_SMD:R_0603_1608Metric,1,Vishay,NTCS0603E3103FLT,,,,
+100n,Capacitor_SMD:C_0603_1608Metric,1,Vishay,VJ0603Y104KXJCW1BC,,,,

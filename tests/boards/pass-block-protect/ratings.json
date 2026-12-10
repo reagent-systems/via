@@ -1,0 +1,33 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "nets": {
+    "CELL+": {
+      "volts": [
+        2.5,
+        4.3
+      ],
+      "source": "the fixture's cell, made up for tests/boards: 2.5 V to 4.3 V, 0.5 A in charge, 3 A in discharge"
+    },
+    "CELL-": {
+      "volts": [
+        -0.115,
+        0.115
+      ],
+      "source": "the cell's negative, 2 transistors from GND: under 115 mV from GND, or U1 opens the transistors [TI SLUSBU9I, section 6.6, VOCD, TA = -40 C to 85 C, -15 mV to 15 mV, page 6]"
+    },
+    "U1_MID": {
+      "volts": [
+        -0.115,
+        0.115
+      ],
+      "source": "between the 2 transistors: under 115 mV from GND, or U1 opens the transistors [TI SLUSBU9I, section 6.6, VOCD, TA = -40 C to 85 C, -15 mV to 15 mV, page 6]"
+    },
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference"
+    }
+  }
+}

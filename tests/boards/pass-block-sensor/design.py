@@ -1,4 +1,7 @@
-"""pass-block-sensor: the sensor block on its board, a TMP117 at 0x48 on a fast-mode bus of 100 pF."""
+"""pass-block-sensor: the sensor block on its board, a TMP117 at 0x48 on a fast-mode bus of 100 pF.
+
+Its parts are placed by the block's own rules round the headers (block_battery.by_rules).
+"""
 
 from __future__ import annotations
 
@@ -11,4 +14,4 @@ import block_battery  # noqa: E402
 
 
 def build():
-    return block_battery.build("sensor")
+    return block_battery.by_rules("sensor")

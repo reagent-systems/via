@@ -1,0 +1,4 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+INA180,Package_TO_SOT_SMD:SOT-23-5,1,Texas Instruments,INA180A4IDBVR,,,,
+5m,Resistor_SMD:R_Shunt_Vishay_WSKW0612,1,Vishay,WSKW06125L000FEA,,,,
+100n,Capacitor_SMD:C_0603_1608Metric,1,Vishay,VJ0603Y104KXJCW1BC,,,,

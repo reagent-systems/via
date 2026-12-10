@@ -1,0 +1,4 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+0.75A,Fuse:Fuse_0603_1608Metric,1,Vishay,MFU0603FF00750P500,,,,
+DMG2305UX,Package_TO_SOT_SMD:SOT-23,1,Diodes Incorporated,DMG2305UX-7,,,,
+SMF5V0A,Diode_SMD:D_SOD-123F,1,Vishay,SMF5V0A-E3-08,,,,

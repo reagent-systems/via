@@ -1,4 +1,7 @@
-"""pass-block-shunt: the shunt block on its board, 0.2 A to 2 A on a 3.3 V ADC."""
+"""pass-block-shunt: the shunt block on its board, 0.2 A to 2 A on a 3.3 V ADC.
+
+Its parts are placed by the block's own rules round the headers (block_battery.by_rules).
+"""
 
 from __future__ import annotations
 
@@ -11,4 +14,4 @@ import block_battery  # noqa: E402
 
 
 def build():
-    return block_battery.build("shunt")
+    return block_battery.by_rules("shunt")

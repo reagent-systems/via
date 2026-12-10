@@ -1,4 +1,7 @@
-"""pass-block-protect: the protect block on its board, a cell of 2.5 V to 4.3 V into 0.5 A."""
+"""pass-block-protect: the protect block on its board, a cell of 2.5 V to 4.3 V into 0.5 A.
+
+Its parts are placed by the block's own rules round the headers (block_battery.by_rules).
+"""
 
 from __future__ import annotations
 
@@ -11,4 +14,4 @@ import block_battery  # noqa: E402
 
 
 def build():
-    return block_battery.build("protect")
+    return block_battery.by_rules("protect")

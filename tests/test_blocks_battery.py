@@ -37,12 +37,14 @@ The sums of the fixtures, by hand, with the page each number stands on:
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 import pytest
+from conftest import engine
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -542,7 +544,7 @@ def test_every_number_of_the_rules_names_where_it_stands():
 
 @needs_libs
 @pytest.mark.parametrize("name", NAMES)
-def test_each_fixture_folder_builds_its_board_or_is_refused(name):
+def test_each_fixture_folder_builds_its_board_or_is_refused(name, tmp_path):
     """pass-block-<name>/design.py builds the board and its files; fail-block-<name>/design.py is refused
     by `workcenter design` on 1 line, and nothing is written."""
     import importlib.util
@@ -552,7 +554,8 @@ def test_each_fixture_folder_builds_its_board_or_is_refused(name):
     spec.loader.exec_module(module)
     d = module.build()
     assert {"ratings.json", "parts.csv"} <= set(d.files) and d.parts
-    out = Path(tempfile.mkdtemp())
+    out = tmp_path / "out"
+    out.mkdir()
     run = subprocess.run(
         [
             sys.executable,
@@ -569,3 +572,130 @@ def test_each_fixture_folder_builds_its_board_or_is_refused(name):
     assert run.returncode != 0
     assert REFUSALS[name][0] in run.stdout + run.stderr, run.stdout + run.stderr
     assert list(out.iterdir()) == []
+
+
+needs_kicad = engine(
+    pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")
+)
+# Each fixture's files beside its design.py, as `workcenter design` writes them; its .kicad_pcb is the
+# routed board, which a run without --route does not write.
+WRITTEN = {
+    "protect": (),
+    "shunt": ("sim/shunt.cir", "sim/shunt.expect.json"),
+    "switch": (),
+    "ntc": ("ntc.csv",),
+    "guard": (),
+    "swd": (),
+    "sensor": ("sim/i2c.cir", "sim/i2c.expect.json", "sim/corners.json"),
+    "display": (),
+}
+# `workcenter ratings` of each fixture: its exit code, its verdict, and its exit code with --strict. The
+# items not judged are the README's: the 4-pad resistor's facts, ISENSE and U1_CT with no span; the
+# debug header and its pads hold nothing to judge, and a run that judges nothing exits 1.
+RATED = {
+    "protect": (0, "RATINGS HELD: protect", 0),
+    "shunt": (0, "RATINGS HELD, 3 NOT JUDGED: shunt", 1),
+    "switch": (0, "RATINGS HELD, 1 NOT JUDGED: switch", 1),
+    "ntc": (0, "RATINGS HELD: ntc", 0),
+    "guard": (0, "RATINGS HELD: guard", 0),
+    "swd": (1, "NOTHING JUDGED", 1),
+    "sensor": (0, "RATINGS HELD: sensor", 0),
+    "display": (0, "RATINGS HELD, 1 NOT JUDGED: display", 1),
+}
+
+
+@needs_kicad
+@needs_libs
+@pytest.mark.parametrize("name", NAMES)
+def test_each_fixture_is_what_its_design_file_writes_and_its_ratings_are_judged(name, tmp_path):
+    """`workcenter design` writes the committed schematic, project, ratings.json, parts.csv and the
+    block's own files, and `workcenter ratings` of the fixture says what RATED says."""
+    out = tmp_path / name
+    made = subprocess.run(
+        [
+            sys.executable,
+            str(CLI),
+            "design",
+            str(BOARDS / f"pass-block-{name}" / "design.py"),
+            "--out",
+            str(out),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert made.returncode == 0, made.stdout + made.stderr
+    for rel in (f"{name}.kicad_sch", f"{name}.kicad_pro", "ratings.json", "parts.csv", *WRITTEN[name]):
+        assert (out / rel).read_bytes() == (BOARDS / f"pass-block-{name}" / rel).read_bytes(), rel
+    code, verdict, strict = RATED[name]
+    for flag, want in (([], code), (["--strict"], strict)):
+        run = subprocess.run(
+            [sys.executable, str(CLI), "ratings", str(BOARDS / f"pass-block-{name}"), "--out",
+             str(tmp_path / f"r{len(flag)}"), *flag],
+            capture_output=True,
+            text=True,
+            check=False,
+        )  # fmt: skip
+        assert run.returncode == want, run.stdout + run.stderr
+        assert verdict in run.stdout + run.stderr, run.stdout + run.stderr
+
+
+# Each fixture's gates once a `ratings` run holds its record: ERC's status, the verdict's first word, and
+# the exit code with --strict. The switch's QOD, tied to VOUT as SLVSDW8B section 9.3.3 (page 15) allows,
+# is an open collector on KiCad's power output: KiCad's ERC calls that pin pair an error, and Via has no
+# way to accept 1 ERC item, so the 2 boards with the switch stay RED. The --strict REDs: the shunt's deck
+# has no corners.json and no thermal row for U1, the guard no deck for Q1's junction, the swd board
+# nothing judged by `ratings`; the switch and the display stay RED on ERC.
+GATED = {
+    "protect": ("pass", "GREEN", 0),
+    "shunt": ("pass", "GREEN", 1),
+    "switch": ("fail", "RED", 1),
+    "ntc": ("pass", "GREEN", 0),
+    "guard": ("pass", "GREEN", 1),
+    "swd": ("pass", "GREEN", 1),
+    "sensor": ("pass", "GREEN", 0),
+    "display": ("fail", "RED", 1),
+}
+
+
+@needs_kicad
+@pytest.mark.parametrize("name", NAMES)
+def test_each_fixture_is_routed_whole_and_its_gates_say_what_gated_says(name, tmp_path):
+    """The committed board is routed whole: DRC passes with 0 errors and 0 unconnected. ERC, the verdict
+    and the strict run are GATED's; a deck the block writes passes SIM."""
+    boards = tmp_path / "boards"
+    boards.mkdir()
+    (boards / "library").symlink_to(BOARDS / "library")
+    proj = boards / name
+    shutil.copytree(BOARDS / f"pass-block-{name}", proj, ignore=shutil.ignore_patterns("build"))
+    rated = subprocess.run(
+        [sys.executable, str(CLI), "ratings", str(proj)], capture_output=True, text=True, check=False
+    )
+    assert rated.returncode == RATED[name][0], rated.stdout + rated.stderr
+    erc, verdict, strict = GATED[name]
+    run = subprocess.run(
+        [sys.executable, str(CLI), "--json", "gates", str(proj), "--out", str(tmp_path / "g")],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert run.returncode == (0 if verdict == "GREEN" else 1), run.stdout + run.stderr
+    assert any(line.startswith(f"{verdict}") for line in run.stderr.splitlines()), run.stderr
+    records = {r["gate"]: r for r in json.loads(run.stdout)}
+    assert records["erc"]["status"] == erc
+    if erc == "fail":
+        assert records["erc"]["summary"] == "1 errors, 0 warnings"
+        assert "Pins of type Open collector and Power output are connected" in json.dumps(records["erc"])
+    else:
+        assert records["drc"]["status"] == "pass"
+        assert records["drc"]["summary"].startswith("0 errors, 0 warnings (0 unconnected, 0 parity)")
+        assert records["export"]["status"] == "pass"
+        decks = any(rel.startswith("sim/") for rel in WRITTEN[name])
+        assert records["sim"]["status"] == ("pass" if decks else "skip")
+    again = subprocess.run(
+        [sys.executable, str(CLI), "gates", str(proj), "--out", str(tmp_path / "s"), "--strict"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert again.returncode == strict, again.stdout + again.stderr

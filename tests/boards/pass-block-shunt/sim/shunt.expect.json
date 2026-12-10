@@ -1,0 +1,6 @@
+{
+  "vout": {
+    "max": 3.105,
+    "source": "the ADC's full scale and U1's swing [TI SBOS741H, section 7.5, VSP, MAX, VS - 0.03 V, page 8]"
+  }
+}

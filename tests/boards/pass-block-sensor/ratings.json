@@ -1,0 +1,19 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "nets": {
+    "+3V3": {
+      "volts": [
+        3.135,
+        3.465
+      ],
+      "source": "the bus voltage of the I2C block R1 R2: i2c(volts=(3.135, 3.465))"
+    },
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference"
+    }
+  }
+}

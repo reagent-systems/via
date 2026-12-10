@@ -1,4 +1,7 @@
-"""pass-block-switch: the switch block on its board, 0.5 A into a motor behind 47 uF."""
+"""pass-block-switch: the switch block on its board, 0.5 A into a motor behind 47 uF.
+
+Its parts are placed by the block's own rules round the headers (block_battery.by_rules).
+"""
 
 from __future__ import annotations
 
@@ -11,4 +14,4 @@ import block_battery  # noqa: E402
 
 
 def build():
-    return block_battery.build("switch")
+    return block_battery.by_rules("switch")
