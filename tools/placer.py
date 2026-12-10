@@ -22,7 +22,8 @@ What a placed board holds:
 
     courtyards  no 2 courtyards on 1 face nearer than `spacing` (the board's clearance, raised to the fab's
                 least, unless the rules say another), and the `margin` the rules give either part; a part with
-                a hole through the board takes the other face at each drilled pad, not under its body
+                a hole through the board takes the other face at each hole (a peg with no copper too),
+                not under its body
     outline     every courtyard inside the outline, every pad `min_copper_edge_clearance` inside it: the
                 rectangle with its rounded corners, or the polygon of a design that draws its own
                 (`outline_polygon`, with `hole_polygons` where it has them); an `edge` part's courtyard may
@@ -204,7 +205,7 @@ class Shape:
     pads: list[tuple[float, float, float, float, str, str]]  # dx, dy, half w, half h, pcb net, number
     through: bool  # a hole through the board: the part takes the other face too, at each hole's pad
     copper: Box  # the box round every pad
-    drilled: list[Box] = field(default_factory=list)  # each drilled pad's copper
+    drilled: list[Box] = field(default_factory=list)  # each drilled pad's copper, or its hole
     # Each fine-pitch row's fan-out room, the side it is on, and its pins on nets: (from, to, net) along it.
     rooms: list[tuple[Box, str, list[tuple[float, float, str]]]] | None = None
 
@@ -242,13 +243,16 @@ def _shape(d: kicadgen.Design, part: kicadgen.Part, rot: float, layer: str, open
     through = False
     drilled: list[Box] = []
     for pad in fp.pads:
-        if not any(lay.endswith(".Cu") for lay in pad.layers):
-            continue
+        copper = any(lay.endswith(".Cu") for lay in pad.layers)
         dx, dy = _turn(pad.x, pad.y, rot, back)
         w, h = (pad.h, pad.w) if round((pad.angle + rot) % 180) == 90 else (pad.w, pad.h)
         if pad.kind in ("thru_hole", "np_thru_hole"):
+            # A hole goes through the board whatever its layers: a connector's peg is an NPTH with
+            # `*.Mask` alone, no copper, and drills through the part on the other face all the same.
             through = True
-            drilled.append((dx - w / 2, dy - h / 2, dx + w / 2, dy + h / 2))
+            drilled.append(_hole_box(pad, dx, dy, w, h, copper))
+        if not copper:
+            continue
         net = part.nets.get(pad.number)
         name = d.pcb_net_name(net) if net else open_nets.get((part.ref, pad.number), "")
         pads.append((dx, dy, w / 2, h / 2, name, pad.number))
@@ -269,6 +273,33 @@ def _shape(d: kicadgen.Design, part: kicadgen.Part, rot: float, layer: str, open
         court = (-0.5, -0.5, 0.5, 0.5)
     copper = (min(xs), min(ys), max(xs), max(ys)) if xs else court
     return Shape(court, pads, through, copper, drilled)
+
+
+def _hole_box(pad, dx: float, dy: float, w: float, h: float, copper: bool) -> Box:
+    """A drilled pad's box relative to the part's centre: its copper, or its hole (its drill, else its
+    size) when it has none."""
+    if not copper and pad.drill > 0:
+        w = h = pad.drill
+    return (dx - w / 2, dy - h / 2, dx + w / 2, dy + h / 2)
+
+
+def _holes(part: kicadgen.Part) -> list[tuple[str, Box]]:
+    """Each drilled pad of a placed part on the board, copper or none: its name and its box."""
+    px, py = part.pcb_at
+    back = part.pcb_layer == "B.Cu"
+    out = []
+    for pad in part.footprint.pads:
+        if pad.kind in ("thru_hole", "np_thru_hole"):
+            dx, dy = _turn(pad.x, pad.y, part.pcb_rot, back)
+            turned = round((pad.angle + part.pcb_rot) % 180) == 90
+            w, h = (pad.h, pad.w) if turned else (pad.w, pad.h)
+            box = _hole_box(pad, dx, dy, w, h, any(lay.endswith(".Cu") for lay in pad.layers))
+            x, y = px + dx, py + dy
+            label = (
+                f"pad {pad.number}" if pad.number else f"the hole at ({fmt(round(x, 3))}, {fmt(round(y, 3))})"
+            )
+            out.append((label, (px + box[0], py + box[1], px + box[2], py + box[3])))
+    return out
 
 
 def escape_depth(pins: int, track: float, clearance: float, via: float) -> float:
@@ -1284,15 +1315,7 @@ def check(d: kicadgen.Design, rules: Rules, b: _Board | None = None) -> list[str
     through = {
         p.ref: any(pad.kind in ("thru_hole", "np_thru_hole") for pad in p.footprint.pads) for p in placed
     }
-    drilled = {
-        p.ref: [
-            x
-            for x in d.pad_boxes(only=p)
-            if x.kind in ("thru_hole", "np_thru_hole") and x.layer == p.pcb_layer
-        ]
-        for p in placed
-        if through[p.ref]
-    }
+    drilled = {p.ref: _holes(p) for p in placed if through[p.ref]}
     for i, p in enumerate(placed):
         for q in placed[i + 1 :]:
             if not (p.pcb_layer == q.pcb_layer or through[p.ref] or through[q.ref]):
@@ -1302,11 +1325,11 @@ def check(d: kicadgen.Design, rules: Rules, b: _Board | None = None) -> list[str
                 need = b.spacing + b.margin.get(p.ref, 0.0) + b.margin.get(q.ref, 0.0)
                 fixed = " (both fixed)" if p.ref in b.fixed and q.ref in b.fixed else ""
                 for holed, other in ((p, q), (q, p)):
-                    for h in drilled.get(holed.ref, ()):
-                        g = _gap((h.x1, h.y1, h.x2, h.y2), boxes[other.ref])
+                    for label, h in drilled.get(holed.ref, ()):
+                        g = _gap(h, boxes[other.ref])
                         if g < need - 1e-3:
                             out.append(
-                                f"holes: {holed.ref} pad {h.number} comes through the board "
+                                f"holes: {holed.ref} {label} comes through the board "
                                 f"{fmt(round(g, 3))} mm from {other.ref}'s courtyard, under the spacing "
                                 f"{fmt(round(need, 3))} mm{fixed}"
                             )

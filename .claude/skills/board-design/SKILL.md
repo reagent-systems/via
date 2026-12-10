@@ -362,8 +362,9 @@ stock; do not write the block's parts by hand to get round it.
    `outline_polygon`, and `hole_polygons` where it has holes) is read as
    drawn: every courtyard inside the polygon, every pad the edge
    clearance inside it. A part with pins through the board takes the
-   other face only at its drilled pads, so a part on the back may stand
-   under a header's or a lying capacitor's body.
+   other face only at its holes, so a part on the back may stand under a
+   header's or a lying capacitor's body. A hole counts with no copper too:
+   a USB receptacle's pegs are NPTH holes with `*.Mask` alone.
 
    Set `d.place_designators = True`: packed
    parts leave the library's designators on pads. Read the result

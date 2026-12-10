@@ -274,6 +274,47 @@ def test_a_part_on_the_back_may_stand_under_a_header_s_body_and_never_on_its_pin
     assert any(line.startswith(said) for line in lines)
 
 
+USB_C = "Connector_USB:USB_C_Receptacle_HCTL_HC-TYPE-C-16P-01A"
+
+
+def usb_board() -> kicadgen.Design:
+    """KiCad's HCTL USB-C fixed on the front: its 2 pegs are NPTH holes of 0.65 mm with `*.Mask` alone,
+    no copper, 2.89 mm either side of its centre and 2.605 mm above it."""
+    d = kicadgen.Design(
+        "peg", uuid.UUID("0c5a2f7e-41d6-4b8e-a3f9-5d27c1e08b65"), outline=(100, 100, 120, 115)
+    )
+    d.add("J1", "Connector:USB_C_Receptacle_USB2.0_16P", "USB", USB_C, sch_at=(0, 0), pcb_at=(110.0, 106.0),
+          nets={"A4": "VBUS", "B4": "VBUS", "A1": "GND", "B1": "GND"})  # fmt: skip
+    d.add("R1", "Device:R", "1k", R0603, sch_at=(0, 0), nets={"1": "VBUS", "2": "SENSE"})
+    return d
+
+
+def test_a_part_on_the_back_never_stands_on_a_peg_hole_with_no_copper():
+    """R1 on the back at (107.41, 103.395), turned 90, holds J1's left peg in its courtyard: check said
+    nothing and the placer called the place legal, since a hole with no copper layer was no hole to them."""
+    d = usb_board()
+    parts = {p.ref: p for p in d.parts}
+    parts["R1"].pcb_at, parts["R1"].pcb_layer, parts["R1"].pcb_rot = (107.41, 103.395), "B.Cu", 90
+    assert placer.check(d, placer.Rules()) == [
+        "holes: J1 the hole at (107.11, 103.395) comes through the board 0 mm from R1's courtyard, under the "
+        "spacing 0.2 mm (both fixed)"
+    ]
+    rules = placer.Rules()
+    rules.side("R1", "B.Cu")
+    b = placer._Board(usb_board(), rules)
+    b.put("J1", 110.0, 106.0, 0.0)
+    assert not b.legal("R1", 107.41, 103.395, 90)
+    assert b.legal("R1", 107.41, 109.0, 90)  # below the pegs, under the body: the other face is free
+    # Pulled to the pin beside the peg, it is placed clear of the hole.
+    d = usb_board()
+    rules.near("R1", "J1", "A4", 1.0)
+    assert placer.place(d, rules).problems == []
+    r1 = d.courtyard_box({p.ref: p for p in d.parts}["R1"])
+    for x in (110.0 - 2.89, 110.0 + 2.89):
+        peg = (x - 0.325, 106.0 - 2.605 - 0.325, x + 0.325, 106.0 - 2.605 + 0.325)
+        assert placer._gap(r1, peg) >= 0.2 - 1e-6
+
+
 def test_a_chip_moves_with_the_parts_its_near_rules_hold():
     """U1 is placed first, by J1, the only part its nets know then. 6 resistors held within 3 mm of
     its output each run 50 mm to the 2 headers at the far end: 6 nets pull the chip and its parts right,
