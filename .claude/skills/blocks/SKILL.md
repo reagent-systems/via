@@ -41,7 +41,7 @@ cover is your own schematic, and `workcenter ratings` judges it.
 | `blocks.shunt(d, amps=(least, greatest), full_scale=, supply=, bus=, nets=(source, load, out, supply, gnd))` | the current range, the ADC's full scale, the amplifier's supply, the line's voltage | an output over the swing or the full scale; a least current under the offset; a resistor over its power |
 | `blocks.switch(d, vin=, amps=, ambient=, nets=(in, out, on, gnd), load_farads=, inrush=, inductive=)` | the load, the capacitance behind the switch and its inrush, whether the load is a coil | over 2 A; a junction over 125 C; no stocked capacitor for CT |
 | `blocks.ntc(d, vref=, bits=, celsius=, nets=(ref, adc, gnd))` | the ADC's reference and bits, the temperatures to read | 2 temperatures on 1 code; a temperature outside the NTC's range |
-| `blocks.guard(d, vin=, amps=, withstand=, inrush=(farads, ohms), nets=(in, out, gnd))` | the input's range, the load, what the parts behind take | no stocked fuse for the load and the inrush; an input over the gate's 8 V; a clamp over `withstand` |
+| `blocks.guard(d, vin=, amps=, withstand=, inrush=(farads, ohms), pulse_share=0.3, nets=(in, out, gnd))` | the input's range, the load, what the parts behind take | no stocked fuse for the load with the inrush at or under `pulse_share` of its pre-arcing I2t; an input over the gate's 8 V; a clamp over `withstand` |
 | `blocks.swd(d, nets=(vtref, swdio, swclk, gnd), reset=, swo=, pads=)` | the nets | fewer pad refs than signals |
 | `blocks.sensor(d, ic=, address=, volts=, speed=, nets=(sda, scl, supply, gnd), farads=)` | the address, the bus's speed and capacitance | an address the IC does not answer at; what `blocks.i2c` refuses |
 | `blocks.display(d, connector=, pins=, supply_pins=, vin=, amps=, ambient=, nets=(in, on, gnd))` | each contact's net from the display's datasheet, its current | a contact the connector lacks; what `blocks.switch` refuses |
@@ -82,7 +82,7 @@ What these blocks do not do:
 | `ldo(vin, vout, amps, dropout, theta_ja, ambient, junction_max)` | VDO, PD and TJ | TI SLVA079, equations 1, 10 and 11 |
 | `capacitor(farads, tolerance=, kept=)` | the least value that gives an effective capacitance | Vishay document 28372 |
 | `buck_output(vin, vout, hertz, henries, ripple_volts)` | COUT(min) = dIL / (8 x fS x dVOUT) | TI SLVA477C, equations 2 and 12 |
-| `fuse(amps, i2t=)` and `inrush_i2t(farads, volts, ohms)` | IR x 0.7 at or over the load, pre-arcing I2t over the inrush's | Vishay document 28747, pages 1 and 4 |
+| `fuse(amps, i2t=, pulse=0.3)` and `inrush_i2t(farads, volts, ohms)` | IR x 0.7 at or over the load, the inrush's I2t at or under `pulse` of the pre-arcing I2t (30 % by default: the block's own margin for a pulse at every plug-in, since the datasheet prints no share for repeated pulses) | Vishay document 28747, pages 1 and 4 |
 | `ntc(r25, beta, vref, bits, celsius=)` | R(T) = R25 x exp(B x (1/T - 1/298.15)), the ADC code at each temperature | Vishay document 29056, page 1, for R25 and B25/85 |
 | `rc(hertz, ohms=)` | fc = 1 / (2 pi R C) | Vishay document 28372 for the series |
 | `pullup(volts, farads)` | RP(min) and RP(max) | TI SLVA689A, equations 1 and 6, table 2-1 |

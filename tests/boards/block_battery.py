@@ -155,7 +155,7 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
         header(d, "J2", "OUT", ["VSYS", "GND"], (104.0, 122.0), 101.6)
         flag(d, "VIN", "GND")
         block = blocks.guard(
-            d, vin=(3.0, 4.2), amps=0.5, withstand=6.0 if fault else 12.0, inrush=(100e-6, 0.5),
+            d, vin=(3.0, 4.2), amps=0.5, withstand=6.0 if fault else 12.0, inrush=(22e-6, 0.5),
             nets=("VIN", "VSYS", "GND"), **common,
         )  # fmt: skip
         own["VSYS"] = {"volts": [0, 4.2], "source": "the guard's output: 0 V to its input's greatest"}

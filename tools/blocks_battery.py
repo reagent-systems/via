@@ -842,6 +842,7 @@ def guard(  # noqa: PLR0913, PLR0915
     sch_at: tuple[float, float],
     pcb_at: tuple[float, float] | None = None,
     inrush: tuple[float, float] | None = None,
+    pulse_share: float = blockcalc.PULSE_SHARE,
     refs: dict[str, str] | None = None,
     width: float | None = None,
     rules: Path = RULES,
@@ -849,7 +850,8 @@ def guard(  # noqa: PLR0913, PLR0915
     """An input's protection between `nets` = (the input, the protected output, ground): a fuse, a
     P-channel transistor that blocks a reversed input (TI SLVA139, figure 3), and a clamp on the output.
     `vin` is the input's range, `amps` the load, `withstand` the greatest voltage the parts behind it
-    take, and `inrush` = (the capacitance charged at plug-in, the resistance it charges through)."""
+    take, and `inrush` = (the capacitance charged at plug-in, the resistance it charges through), held to
+    `pulse_share` of the fuse's pre-arcing I2t (blockcalc.PULSE_SHARE: the block's own margin)."""
     refs = {"fuse": "F1", "fet": "Q1", "clamp": "D1"} | (refs or {})
     f1 = refs["fuse"]
     _free("guard", d, refs)
@@ -866,7 +868,7 @@ def guard(  # noqa: PLR0913, PLR0915
     listed = tuple((f.data["amps"], melt[f.data["amps"]]) for _, f in fuses if f.data["amps"] in melt)
     surge = blockcalc.inrush_i2t(inrush[0], vin[1], inrush[1]) if inrush else 0.0
     try:
-        chosen = blockcalc.fuse(amps, surge, listed, data["fuse"]["share"]["value"])
+        chosen = blockcalc.fuse(amps, surge, listed, data["fuse"]["share"]["value"], pulse_share)
     except blockcalc.Unfit as exc:
         held = ", ".join(si(r, "A") for r, _ in sorted(listed)) or "none of the MFU 0603 table"
         raise Refused(f"guard {f1}: {str(exc).removeprefix('fuse: ')}; the stock's ratings: {held}") from None
@@ -881,8 +883,8 @@ def guard(  # noqa: PLR0913, PLR0915
             f"{f1}: the inrush, {si(inrush[0], 'F')} charged to {_g(vin[1])} V through "
             f"{si(inrush[1], 'ohm')}: "
             f"I2t = C x V^2 / (2 x R) = {_g(surge)} A2s, {chosen.more['i2t_share'] * 100:.3g} % of the "
-            "fuse's; "
-            "the datasheet prints no share for repeated pulses"
+            f"fuse's, at or under the {pulse_share * 100:g} % a pulse at every plug-in may take; the datasheet "
+            "prints no share for repeated pulses"
         )
     q = refs["fet"]
     fets = have.by_mpn(data["reverse"]["fets"])

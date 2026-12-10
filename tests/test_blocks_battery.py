@@ -24,8 +24,8 @@ The sums of the fixtures, by hand, with the page each number stands on:
               10k x exp(3435 x (1/293.15 - 1/298.15)) = 12.17 kohm; the stock's nearest is 12k. At 25 C the
               code is 4095 x 10 / 22 = 1861. It dissipates 3.465^2 / (4 x 12k) = 250 uW at the most.
     guard     Vishay 28747: IR >= 0.5 / 0.7 = 0.714 A, so 0.75 A (page 1), whose pre-arcing I2t is
-              0.0020 A2s (page 4); 100 uF charged to 4.2 V through 0.5 ohm is 100e-6 x 17.64 / 1 =
-              0.001764 A2s. Diodes DS36196: RDS(on) 0.1 ohm at the most at VGS = -2.5 V, the greatest row
+              0.0020 A2s (page 4); 22 uF charged to 4.2 V through 0.5 ohm is 22e-6 x 17.64 / 1 =
+              0.000388 A2s, 19.4 % of it, under the block's 30 % for a pulse at every plug-in. Diodes DS36196: RDS(on) 0.1 ohm at the most at VGS = -2.5 V, the greatest row
               at or under 3.0 V (page 2): 0.5 A x 0.1 = 50 mV. Vishay 85881, page 2: SMF5V0A stands off 5 V
               and clamps at 9.2 V, under 12 V and over 6 V.
     sensor    TI SNOSD82D: ADD0 on ground is 1001000, 0x48 (page 21). The bus is the I2C block's: 2.2k,
@@ -384,14 +384,33 @@ def test_ntc_takes_the_resistor_nearest_the_middle_and_writes_the_table():
 
 
 @needs_libs
+def test_guard_holds_the_inrush_to_a_share_of_the_fuses_melting_i2t():
+    """100 uF through 0.5 ohm at 4.2 V took 88 % of the 0.75 A fuse's pre-arcing I2t, and 110 uF 97 %,
+    and both passed: each plug-in ages a film fuse near its melting I2t."""
+    import block_battery
+
+    def guard(inrush, **kw):
+        return blocks.guard(block_battery.board("t"), vin=(3.0, 4.2), amps=0.5, withstand=12.0,
+                            inrush=inrush, nets=("VIN", "VSYS", "GND"), stock=block_battery.STOCK,
+                            facts=block_battery.FACTS, sch_at=(50.8, 50.8), **kw)  # fmt: skip
+
+    for farads in (100e-6, 110e-6):
+        with pytest.raises(blocks.Refused, match=r"at or under 30 % of its pre-arcing I2t"):
+            guard((farads, 0.5))
+    # a share the design states for itself is the design's to name
+    assert "88.2 % of the fuse's, at or under the 90 %" in "\n".join(guard((100e-6, 0.5), pulse_share=0.9).sums)
+
+
+@needs_libs
 def test_guard_takes_the_fuse_the_transistor_and_the_clamp_and_wires_them_in_this_order():
     d = build("guard")
     text = "\n".join(d.block.sums)
     assert (
-        "F1: IR >= 0.5 A / 0.7 = 0.7143 A; 0.75 A is the least rating with a pre-arcing I2t, 0.002 A2s, over "
-        "the inrush's 0.001764 A2s: MFU0603FF00750P500 [Vishay MFU, document 28747, page 1"
+        "F1: IR >= 0.5 A / 0.7 = 0.7143 A; 0.75 A is the least rating whose pre-arcing I2t, 0.002 A2s, takes "
+        "the inrush's 0.0003881 A2s, 19.4 % of it, at or under 30 %: MFU0603FF00750P500 [Vishay MFU, "
+        "document 28747, page 1"
     ) in text
-    assert "I2t = C x V^2 / (2 x R) = 0.001764 A2s, 88.2 % of the fuse's" in text
+    assert "I2t = C x V^2 / (2 x R) = 0.0003881 A2s, 19.4 % of the fuse's, at or under the 30 %" in text
     assert "RDS(on) is 100 mohm at the most at VGS = -2.5 V; it drops 500 mA x 100 mohm = 50 mV" in text
     assert "D1: SMF5V0A-E3-08 stands off 5 V, the input reaches 4.2 V; it clamps at 9.2 V with 21.7 A" in text
     parts = refs_of(d)

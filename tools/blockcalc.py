@@ -284,28 +284,46 @@ def inrush_i2t(farads: float, volts: float, ohms: float) -> float:
     return farads * volts**2 / (2 * ohms)
 
 
-def fuse(
-    amps: float, i2t: float = 0.0, ratings: tuple[tuple[float, float], ...] = MFU0603, share: float = 0.7
+# The share of a fuse's pre-arcing I2t an inrush may take. An inrush comes at every plug-in, and each
+# pulse near the melting I2t ages the element; Vishay 28747 prints the I2t at 10 x IR alone (page 4) and
+# no share for repeated pulses. 0.3 is the design's own margin, not a maker's number: a design with a
+# fuse maker's pulse table states its share with `pulse=` and names that table.
+PULSE_SHARE = 0.3
+PULSE_SOURCE = (
+    "the inrush held to 30 % of the pre-arcing I2t, the block's own margin for a pulse at every plug-in: "
+    "Vishay 28747 prints no share for repeated pulses"
+)
+
+
+def fuse(  # noqa: PLR0913
+    amps: float,
+    i2t: float = 0.0,
+    ratings: tuple[tuple[float, float], ...] = MFU0603,
+    share: float = 0.7,
+    pulse: float = PULSE_SHARE,
 ) -> Calc:
     """The least rated current that carries `amps` for good and lets the inrush pass: IR x `share` at
-    or over the load (0.7 for Vishay's MFU), and the fuse's pre-arcing I2t over the inrush's `i2t`.
-    `ratings` is the maker's list of (rated current, pre-arcing I2t). `error` is the share of the
-    permissible current left over; `more` holds the fuse's I2t and the share of it the inrush takes."""
+    or over the load (0.7 for Vishay's MFU), and the inrush's `i2t` at or under `pulse` of the fuse's
+    pre-arcing I2t (PULSE_SHARE). `ratings` is the maker's list of (rated current, pre-arcing I2t).
+    `error` is the share of the permissible current left over; `more` holds the fuse's I2t and the share
+    of it the inrush takes."""
     need = amps / share
     for rated, melt in sorted(ratings):
-        if rated * share >= amps * (1 - 1e-9) and melt > i2t:
+        if rated * share >= amps * (1 - 1e-9) and i2t <= pulse * melt * (1 + 1e-9):
+            took = f", {i2t / melt * 100:.3g} % of it, at or under {pulse * 100:g} %" if i2t else ""
             return Calc(
                 rated,
                 (rated * share - amps) / (rated * share),
-                FUSE_SOURCE,
-                f"IR >= {_g(amps)} A / {share:g} = {_g(need)} A; {_g(rated)} A is the least rating with a "
-                f"pre-arcing I2t, {_g(melt)} A2s, over the inrush's {_g(i2t)} A2s",
+                FUSE_SOURCE + ("; " + PULSE_SOURCE if i2t and pulse == PULSE_SHARE else ""),
+                f"IR >= {_g(amps)} A / {share:g} = {_g(need)} A; {_g(rated)} A is the least rating whose "
+                f"pre-arcing I2t, {_g(melt)} A2s, takes the inrush's {_g(i2t)} A2s{took}",
                 {"i2t": melt, "i2t_share": i2t / melt},
             )
     raise Unfit(
-        f"fuse: no rating carries {_g(amps)} A (IR >= {_g(need)} A) with a pre-arcing I2t over {_g(i2t)} "
-        "A2s; "
-        f"the greatest is {_g(max(r for r, _ in ratings))} A [{FUSE_SOURCE}]"
+        f"fuse: no rating carries {_g(amps)} A (IR >= {_g(need)} A) with the inrush's {_g(i2t)} A2s at or "
+        f"under {pulse * 100:g} % of its pre-arcing I2t; "
+        f"the greatest is {_g(max(r for r, _ in ratings))} A [{FUSE_SOURCE}"
+        f"{'; ' + PULSE_SOURCE if pulse == PULSE_SHARE else ''}]"
     )
 
 

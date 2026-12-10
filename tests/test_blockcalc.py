@@ -172,8 +172,14 @@ def test_the_fuse_carries_the_load_at_0_7_of_its_rating_and_lets_the_inrush_pass
     assert got.error == pytest.approx((0.525 - 0.5) / 0.525)
     surge = blockcalc.inrush_i2t(100e-6, 5.0, 0.5)
     assert surge == pytest.approx(0.0025)
+    # at or under 30 % of the pre-arcing I2t: 0.0025 / 0.3 = 0.00833 A2s, so 2.0 A (0.0101 A2s)
     got = blockcalc.fuse(0.5, surge)
+    assert got.value == 2.0 and got.more["i2t_share"] == pytest.approx(0.0025 / 0.0101)
+    assert "30 % of the pre-arcing I2t" in got.source
+    got = blockcalc.fuse(0.5, surge, pulse=0.9)
     assert got.value == 1.0 and got.more["i2t_share"] == pytest.approx(0.0025 / 0.0028)
+    with pytest.raises(blockcalc.Unfit, match=r"at or under 30 % of its pre-arcing I2t"):
+        blockcalc.fuse(0.5, 0.25)
     assert "document 28747, page 1" in got.source
     with pytest.raises(blockcalc.Unfit, match="no rating carries 4 A"):
         blockcalc.fuse(4.0)
