@@ -430,7 +430,7 @@ def test_the_cache_is_in_the_users_cache_folder_holds_each_source_its_hours_and_
 ):
     env = {"XDG_CACHE_HOME": str(tmp_path / "cache")}
     # the answers are kept at noon: a run of this test after 13:00 on the machine's clock kept them
-    # later than the 7 hours on below, and found them still fresh
+    # later than the 7 hours on below, and found them still fresh (M338)
     monkeypatch.setattr(stock.clock, "stamp", lambda: NOON.timestamp())
     send = wire()
     first = run_of(send, cache=stockopen.Cache(env))

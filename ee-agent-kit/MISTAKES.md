@@ -2032,3 +2032,9 @@ What happened: Commit b56c330 (branch `speed/blocks`) gave `blocks.Block` 3 fiel
 Cost: 1 commit on the work branch with a broken block, found 1 run later and before any push; 1 fix commit (`port=port`).
 Root cause: The author ran the tests of the block modules he edited (`blocks.py`, `blocks_i2c.py`) and of the new ones, and took the 4 other block modules as untouched. A field added to a class is a change to every module that builds that class, and a dataclass built by position moves with it. P14 step 1 asks for the test files of what the change touches, and `grep -rn "Block(" tools/` names them.
 Process: P14
+
+## M338 — 2026-12-10 — A cache test pinned the clock for its later reads and not for its first write
+What happened: `tests/test_stock_open.py::test_the_cache_is_in_the_users_cache_folder_holds_each_source_its_hours_and_fresh_skips_it` (branch `speed/stock-keyless`) kept JLCPCB's answer at the machine's own `clock.stamp()`, then set the clock to 19:00 UTC on 2026-12-10 (`NOON` and 7 hours) and asserted that the 6-hour answer was asked again. It passed where it was written, before 13:00 UTC. On the merge branch `wip/speed-merge2`, run at 13:51 UTC, the kept answer was under 6 hours old at the pinned 19:00 and the test failed: `assert [] == ['cart.jlcpcb.com']`. From that hour on it fails on every machine.
+Cost: 1 failed run of the merge's checks and the reading of 1 test; no code was wrong.
+Root cause: The test pinned the clock where it moved it and read the real one where it began. P10 step 7 asks a test that needs the time to pin it; a pin that starts halfway through the test pins the difference to the wall clock, not the time.
+Process: P10
