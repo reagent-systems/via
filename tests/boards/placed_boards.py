@@ -1,4 +1,4 @@
-"""3 boards placed by rules (tools/placer.py) instead of by typed coordinates, for tests/test_placer.py.
+"""4 boards placed by rules (tools/placer.py) instead of by typed coordinates, for tests/test_placer.py.
 
 Each is a board of Via's own, built as its own design file builds it; then every part the design placed by
 a typed coordinate is let go (its `pcb_at` set to None), and the rules below say what the coordinates
@@ -10,6 +10,9 @@ meant. The parts the mechanics fix (the connectors, the radio module) keep their
            the programming header on the right edge, 11 parts placed
     radio  examples/ring-mouse/v0.1/radio/design.py: an STM32WB5MMG module on a tile 15.6 x 12 mm,
            4 layers; the module and the 2 edge joints fixed, 15 parts placed, 5 of them on the back
+    driver examples/fan-bulb/v0.1/driver/design.py: a lamp's mains driver on a cone with 2 tongues,
+           4 layers, a net class with 0.8 mm of clearance; none of its hand tracks, the 15 parts of
+           DRIVER_FIXED fixed, 41 parts placed, each on the face the design names
 
     workcenter design <a file whose build() returns placed_boards.radio()> --route
 """
@@ -161,14 +164,14 @@ def driver_rules() -> placer.Rules:
         ("U1", "Q1", "D1", "R1", "R2", "C5", "R5", "R6", "C7"),
         ("U2", "Q2", "D2", "R3", "R4", "C6", "R7", "R8", "C8"),
     ):
-        r.near(q, u, "4", 5.0)
+        r.near(q, u, "4", 9.0)
         r.near(rcs, q, "3", 3.0)
         r.near(rt, u, "8", 3.0)
         r.near(cdd, u, "6", 3.0)
         r.near(rb, u, "7", 3.0)
         r.near(cl, u, "7", 4.0)
         r.near(ra, u, "7", 5.0)
-        r.near(dio, q, "2", 4.0)
+        r.near(dio, q, "2", 8.0)
     # The bus divider for the brain's ADC, and each Hall switch's capacitor.
     r.group("R13", "R14", "R15", "C16")
     r.near("C16", "R15", "1", 2.0)

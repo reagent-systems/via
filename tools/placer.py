@@ -11,6 +11,7 @@ A design file states what must hold and the placer finds where each part goes:
     rules.near("C1", "U1", pin="1", within=1.0)    # C1's pad on U1 pin 1's net, 1.0 mm from that pad
     rules.decouple("U2", within=1.5)               # each capacitor across U2's supply, by a supply pin
     rules.side("U3", "B.Cu")
+    rules.apart("AC_L", "AC_N", mm=0.8)            # these nets' pads 0.8 mm from every other net's
     placer.place(d, rules)                          # in build(), after every d.add and before any d.track
 
 A part added with `pcb_at` is FIXED: a connector, a cell or a hole where the mechanics put it. The placer
@@ -21,10 +22,14 @@ What a placed board holds:
 
     courtyards  no 2 courtyards on 1 face nearer than `spacing` (the board's clearance, raised to the fab's
                 least, unless the rules say another), and the `margin` the rules give either part; a part with
-                a hole through the board takes both faces
-    outline     every courtyard inside the outline (rounded corners too), every pad `min_copper_edge_
-                clearance` inside it; an `edge` part's courtyard may pass its edge by `overhang`
+                a hole through the board takes the other face at each drilled pad, not under its body
+    outline     every courtyard inside the outline, every pad `min_copper_edge_clearance` inside it: the
+                rectangle with its rounded corners, or the polygon of a design that draws its own
+                (`outline_polygon`, with `hole_polygons` where it has them); an `edge` part's courtyard may
+                pass its edge by `overhang`
     keep-outs   no courtyard in a parts keep-out on its face, nor in a cutout
+    clearance   2 parts' pads on 2 nets no nearer than the larger of the nets' class clearances, where a
+                class asks more than the board, and than what `apart` says of a net
     near        the gap from the named pin's pad to the part's nearest pad (one on the pin's net where it has
                 one), copper to copper, at most `within`
     edge        the part's courtyard on that edge of the outline
@@ -34,11 +39,20 @@ and, among the places that hold all of that, the placer looks for the shortest a
 pads joined by their minimum spanning tree, the ratsnest KiCad draws, summed over the nets. A net the
 design pours (`d.zone`) weighs a quarter: the pour joins its pads.
 
+Room for the router, beside `spacing` and `margin`: a row of 4 pads or more that no track passes between
+(a QFN's, a TSSOP's) gets fan-out room in front of it, by its pitch and the count of its pins on nets
+(`escape_depth`; `rules.escape(ref, mm)` for another depth, `escape_room` to read it). A pad of another
+part that stands in that room in front of a pin of another net costs 20 mm of airwire for each mm it
+reaches in, so a capacitor goes to the end of its `near` rule's reach, and beside the row, not across it.
+A `near` rule outranks the room: where 1 is missed, its part may stand in the room, and where 1 is missed
+still, every part may.
+
 How: fixed parts first; then each free part in turn, the part most bound to what is placed first (a part
 with a `near` rule whose partner is placed comes before every other), on a grid of `grid` mm round the
 place its placed nets pull it to, at each angle it may take; every candidate that breaks a rule above is
 refused, and of the rest the one with the least cost is taken. `passes` rounds then take each free part
-up again and put it down where it costs least, and swap 2 free parts of 1 footprint where that costs less.
+up again and put it down where it costs least, swap 2 free parts of 1 footprint where that costs less,
+and move a part with the parts its `near` rules hold, as 1 piece, where that saves 2 mm of airwire or more.
 No randomness: every list is walked in a fixed order, so 1 input gives 1 board, byte for byte.
 
 The verdict is honest: after placing, every rule is checked again on the Design's own geometry
@@ -67,6 +81,11 @@ NEAR_PENALTY = 1000.0  # cost per mm a `near` rule is missed by: any place that 
 CELL = 4.0  # mm: the side of a square of the map of which parts stand where
 REACH = 3.0  # mm searched past the nearest legal place: the cost can fall further out, not by much
 ESCAPE_PENALTY = 20.0  # cost per mm a pad reaches into another net's pin's way out: under a `near` rule
+CLUSTER_STEPS = (0.5, 1.0, 2.0, 4.0)  # mm a chip and its parts are tried at, in each of 8 directions
+CLUSTER_MOVES = 40  # moves of 1 cluster in 1 round, at most
+# The least a move of a chip with its parts must save, in mm of airwire. Moves that saved 0.5 to 1.6 mm
+# on tests/boards/placed_boards.py's mcu left 1 connection open at 4 router settings of 4; none did without.
+CLUSTER_GAIN = 2.0
 ROW_PINS = 4  # a row of fewer pads has no fan-out room: an end pin leaves sideways
 EPS = 1e-6
 
@@ -1095,9 +1114,75 @@ def _attempt(
             b.put(ref, found[1], found[2], found[3])
             moved |= found[0] < before - EPS
         moved |= _swaps(b, stuck)
+        for members in _clusters(b, stuck):
+            for _ in range(CLUSTER_MOVES):
+                if not _move_cluster(b, members):
+                    break
+                moved = True
         if not moved:
             break
     return b, stuck
+
+
+def _clusters(b: _Board, stuck: list[str]) -> list[list[str]]:
+    """Each free part that `near` rules hold free parts by, first, then those parts, and the parts held
+    by them: what moves as 1 piece. A cluster with a part on an edge, or with none of a place, stays."""
+    held: dict[str, list[str]] = {}
+    for n in b.nears:
+        if n.ref in b.free and n.to in b.free:
+            held.setdefault(n.to, []).append(n.ref)
+    out = []
+    for chip in sorted(held, key=_natural):
+        members = [chip]
+        for m in members:  # grows as it is walked
+            members += [r for r in sorted(held.get(m, ()), key=_natural) if r not in members]
+        if not any(m in stuck or m in b.rules.edges for m in members):
+            out.append(members)
+    return out
+
+
+def _move_cluster(b: _Board, members: list[str]) -> bool:
+    """Move a chip and the parts held by it as 1 piece to where the piece costs least: CLUSTER_STEPS mm
+    in each of 8 directions, at each quarter turn round the chip, where that saves CLUSTER_GAIN or more.
+    No part of it moves against another, so every `near` rule inside it holds as before. True where a
+    move was made."""
+    was = {m: b.at[m] for m in members}
+    before = sum(b.cost(m, *was[m]) for m in members)
+    cx, cy, _ = was[members[0]]
+    for m in members:
+        b.take(m)
+    best: tuple[float, dict] | None = None
+    shifts = [(0.0, 0.0)] + [
+        (i * step, j * step)
+        for step in CLUSTER_STEPS
+        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
+    ]
+    for quarter in range(4):
+        spots = {}
+        for m in members:
+            ox, oy, rot = was[m][0] - cx, was[m][1] - cy, (was[m][2] + 90.0 * quarter) % 360
+            for _ in range(quarter):
+                ox, oy = oy, -ox
+            if rot in b.angles[m]:
+                spots[m] = (ox, oy, rot)
+        if len(spots) < len(members):
+            continue
+        for dx, dy in shifts if quarter else shifts[1:]:
+            at = {
+                m: (round(cx + dx + ox, 4), round(cy + dy + oy, 4), rot) for m, (ox, oy, rot) in spots.items()
+            }
+            if not all(b.legal(m, *at[m]) for m in members):
+                continue
+            for m in members:
+                b.put(m, *at[m])
+            cost = sum(b.cost(m, *at[m]) for m in members)
+            for m in members:
+                b.take(m)
+            if cost < (best[0] if best else before - CLUSTER_GAIN) - EPS:
+                best = (cost, at)
+    for m in members:
+        b.put(m, *(best[1][m] if best else was[m]))
+    return best is not None
 
 
 def place(d: kicadgen.Design, rules: Rules) -> Placement:

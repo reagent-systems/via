@@ -288,7 +288,36 @@ project and routes it with FreeRouting. No GUI at any step.
    the board room, or fix the part by hand. A block that places its own
    parts (`blocks.mcu`) is let go with `r.free("U1", ...)`. Courtyards
    that touch leave the router no way between them; `r.margin("U1", 0.5)` keeps room round a
-   fine-pitch part for its escape. Set `d.place_designators = True`: packed
+   part on every side.
+
+   Room the placer leaves by itself: a row of 4 pads or more that no
+   track passes between (a QFN, a TSSOP, an LGA module) gets fan-out
+   room in front of it, by its pitch and its pins on nets: 1.0 mm for 2
+   pins, 1.45 mm for 3 or 4, 1.8 mm for 5 or more, at a 0.25 mm track, a
+   0.2 mm clearance and a 0.6 mm via. A pad that would stand there in
+   front of another net's pin goes to the end of its `near` rule's reach
+   or beside the row. So give a decoupling capacitor at a fine-pitch
+   chip a reach of 2 mm, not 1: at 1 mm it stands in the room, since a
+   `near` rule outranks it. `r.escape("U1", 1.2)` sets another depth, 0
+   none; `placer.escape_room(d, "U1")` gives the rooms of a placed part.
+   A part and the parts its `near` rules hold move as 1 piece where that
+   shortens the airwire by 2 mm or more.
+
+   Clearances the placer holds between 2 parts' pads: a net class's own
+   (`d.net_class("HV", [...], clearance=0.8)`), and what the board's rule
+   file says and no class does, stated once:
+   `r.apart("LNK_SW", "LNK_FB", mm=0.8)` keeps those nets' pads 0.8 mm
+   from every net outside the list. A pair too near is 1 `place:` line
+   with the 2 pads.
+
+   An outline the design draws itself (a `Design` subclass with its own
+   `outline_polygon`, and `hole_polygons` where it has holes) is read as
+   drawn: every courtyard inside the polygon, every pad the edge
+   clearance inside it. A part with pins through the board takes the
+   other face only at its drilled pads, so a part on the back may stand
+   under a header's or a lying capacitor's body.
+
+   Set `d.place_designators = True`: packed
    parts leave the library's designators on pads. Read the result
    with `workcenter render` and kistack's `placement_audit` as for a hand
    placement; hand tracks (`d.pad_at`) follow the parts wherever they land.

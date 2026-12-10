@@ -274,6 +274,52 @@ def test_a_part_on_the_back_may_stand_under_a_header_s_body_and_never_on_its_pin
     assert any(line.startswith(said) for line in lines)
 
 
+def test_a_chip_moves_with_the_parts_its_near_rules_hold():
+    """U1 is placed first, by J1, the only part its nets know then. 6 resistors held within 3 mm of
+    its output each run 50 mm to the 2 headers at the far end: 6 nets pull the chip and its parts right,
+    3 pull them left. No part alone can go: the rules hold each to the chip, and the chip to each. The
+    chip and its 7 parts go together, to the headers, and every rule still holds."""
+    d = chain(1, outline=(100.0, 100.0, 160.0, 125.0))
+    rules = chain_rules(1)
+    for j, (ref, y) in enumerate((("J2", 105.0), ("J3", 115.0))):
+        nets = {str(k): f"OUT{3 * j + k}" for k in (1, 2, 3)}
+        d.add(ref, "Connector_Generic:Conn_01x03", "OUT", HEADER, sch_at=(0, 0), pcb_at=(157.0, y), nets=nets)
+    for k in range(1, 7):
+        d.add(f"R{k + 2}", "Device:R", "33", R0603, sch_at=(0, 0), nets={"1": "Y1", "2": f"OUT{k}"})
+        rules.near(f"R{k + 2}", "U1", "4", 3.0)
+    result = placer.place(d, rules)
+    assert result.problems == []
+    assert overlaps(d) == []
+    u1 = next(p for p in d.parts if p.ref == "U1")
+    assert u1.pcb_at[0] > 140.0, u1.pcb_at
+    assert result.airwire < 200.0, result.airwire
+
+
+def test_the_lamp_s_driver_is_placed_on_its_own_outline_with_its_mains_clearances():
+    """examples/fan-bulb's driver: a cone with 2 tongues, 4 layers, 56 parts on 2 faces, 10 nets of a
+    class with 0.8 mm of clearance. 41 parts are placed by rules. Every line left names a fact of the
+    15 parts the lamp's mechanics fix (2 chokes and a Hall switch whose courtyards pass the edge, 3
+    capacitors 0.1 mm apart): no rule of a placed part is missed, none is without a place, and no pad
+    stands nearer a mains net's than 0.8 mm."""
+    import placed_boards
+
+    d = placed_boards.driver()
+    fixed = placed_boards.DRIVER_FIXED
+    for line in d.placement["problems"]:
+        what, _, rest = line.partition(": ")
+        assert what in ("courtyards", "outline"), line
+        named = [w.removesuffix("'s") for w in rest.split()[:3] if w[:1].isupper()]
+        assert named and all(ref in fixed for ref in named), line
+    assert d.placement["placed"] == 56 and d.placement["seconds"] < 60
+    assert d.plane_vias_missed == []
+    placed = [b for b in d.pad_boxes() if b.ref not in fixed]
+    hv = {"/" + n for n in d.net_classes["HV"]["nets"]} | {n for n in d.net_classes["HV"]["nets"]}
+    for a in placed:
+        for b in d.pad_boxes():
+            if a.ref != b.ref and a.layer == b.layer and a.net != b.net and (a.net in hv or b.net in hv):
+                assert gap(a, b) >= 0.8 - 1e-6, (a.ref, a.number, b.ref, b.number)
+
+
 def far_from(d: kicadgen.Design, nets: tuple[str, ...], others=None) -> float:
     """The least gap from a pad on 1 of `nets` to a pad of another part on another net (1 of `others`,
     where given), on 1 face."""
