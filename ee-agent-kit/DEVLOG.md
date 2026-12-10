@@ -39,6 +39,44 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-10 — The 4 speed pieces ran on the real engines for the first time
+
+The 4 pieces of the speed effort were built on machines with no KiCad
+and no ngspice. I ran their tests and their commands on a machine that
+has both, and FreeRouting 1.9.0. 2 tests failed. The route guard refused
+a test board of an older test: its wall of track ended 0.25 mm from the
+board edge, inside the edge clearance. The board was wrong, and its wall
+now ends at the clearance. The second test handed the design step a
+made-up route summary that lacked 2 fields the step has printed since
+2026-12-08. That test failed before the 4 pieces too.
+
+The measured times are in docs/CONFIGURATION.md. `check` takes 6.78 s on
+the smallest board and 0.26 s when nothing changed. `pictures` on a
+4-board version takes 573.84 s in turn, 409.51 s side by side and 0.38 s
+when nothing changed. `verify` after `gates` took all 47 runs on a small
+board. On a board with a slow deck it took 131 of 259 and saved almost
+nothing: the deck includes a maker's library with the word `limit(`, and
+such a deck's runs are never kept. I tried ngspice 42 on that word. It
+reads a clamp of 3 arguments as a random draw: `limit(5, 0, 1)` is 4 or 6
+from run to run. So the rule is right. The slow deck uses a subcircuit
+that has no such call, and its 4 runs printed the same numbers.
+
+3 faults came out of the runs, each fixed with a test first. `verify
+--init` ran every deck for 565.83 s without the engine lock. `pictures`
+wrote its record in the order the boards ended. `finish` left no result
+in the timing log. I also ran ERC, DRC and a 3D render of 1 project
+together 20 times. The reports and the project's files were those of a
+run in turn. The code still runs them in turn: 20 runs on 1 board do not
+prove it for every board.
+
+What I did not do: `finish` never got past the gates on an example
+version, since 1 board of the one I chose is RED. This machine has no
+KiCad 3D models, so every still marked `strict` failed.
+
+Evidence: branch `wip/speed-merge1`; `tests/test_finish.py` (18 tests),
+`tests/test_simreuse.py` (6), `tests/test_pictures.py` (5),
+`tests/test_enginelock.py`; the times from 1 run each, behind 1 lock.
+
 ## 2026-12-10 — The parts' stock is read before the board is routed
 
 An order had 9 lines with no stock at the assembler, and each was bought

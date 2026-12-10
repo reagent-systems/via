@@ -1018,8 +1018,10 @@ the init files, ngspice's environment variables and the ngspice program.
 `verify` takes a run whose hash is the same, with its log, and starts
 ngspice for every other; its summary and `sim_runs` in its record say how
 many it took. A deck that draws random numbers, and a run that wrote a
-file of its own, are never kept. `verify --fresh` starts ngspice for every
-run. `gates`, `sim` and `measure` never take a run: they keep theirs.
+file of its own, are never kept. A deck draws one when its text, or a file
+it includes, holds such a word (`agauss`, `limit`, `rndseed`, ...): ngspice
+reads a maker's `limit(x, low, high)` as a draw too. `verify --fresh`
+starts ngspice for every run. `gates`, `sim` and `measure` never take a run: they keep theirs.
 
 The owner's decisions are part of the package. A requirement the owner
 withdrew moves to the requirements' Withdrawn table (`| ID | Date |

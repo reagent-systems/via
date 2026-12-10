@@ -156,7 +156,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--fetch` | sources | off | Read each row's URL once more under Via's own user agent into `<out>/sources/fetched/` and report each as same, changed, new, refused, gone or unreachable; a refusal is never retried. The library is not written. |
 | `--package DIR` | verify | `<project>/verification` | The verification package (`PROCESSES.md` P28): requirements, system, simulations, calculations, traceability. |
 | `--init` | verify | off | Copy `templates/verification/` into the package and a writeup per `sim/*.cir` into `simulations/<deck>/`, never over a file that exists. `BRIEF.md` and `FACTS.md`, the helpers' brief and facts file, stay out. The new files fail the check until each `<!-- fill ... -->` is written. |
-| `--fresh` | verify | off | Start ngspice for every run. Without it `verify` takes a run from `<out>/sim/reuse/`, where the SIM gate keeps each of its ngspice runs, when the hash of all the run read is the same (`tools/simreuse.py`: the deck, every file of its folder, every file its text names, the init files, ngspice's environment variables, the ngspice program); the summary says how many it took. |
+| `--fresh` | verify | off | Start ngspice for every run. Without it `verify` takes a run from `<out>/sim/reuse/`, where the SIM gate keeps each of its ngspice runs, when the hash of all the run read is the same (`tools/simreuse.py`: the deck, every file of its folder, every file its text names, the init files, ngspice's environment variables, the ngspice program); the summary says how many it took. No run is kept of a deck whose text, or a file it includes, holds a word that draws a random number (`agauss`, `gauss`, `aunif`, `unif`, `sgauss`, `sunif`, `limit`, `rnd`, `rndseed`), in a subcircuit the deck never uses too. ngspice 42 reads a maker's clamp `limit(x, low, high)` in a `.param` or a `.func` as its own `limit(nominal, spread)`: `limit(5, 0, 1)` is 4 in one run and 6 in another, with `set ngbehavior=ps` too. |
 | `--boards LIST` | procure, costs | `1,10` | Units to price, comma-separated; each gets its cheapest order and totals per supplier; for costs, a column each in the totals table, the largest also judging stock. |
 | `--step` | gates, export | off | Also export a STEP model. |
 | `--fab NAME` | gates, drc, legend | none | Also check a fab's limits: a rule set in `rules/` (`sierra-circuits-web`, `jlcpcb-2layer`, `pcbway-standard`, `oshpark-2layer`) or a `.kicad_dru` path, laid over the project's own rules on a copy in `<out>/fab-<name>/`. A design file's `fab` field does the same for good (`rules/README.md`). |
@@ -299,6 +299,13 @@ Last Hit v0.16: the wall time of 1 run. The Last Hit rows of `sim`, `measure` an
 a 2nd copy that keeps `library/` and `parts/` beside `v0.16/`, where all 12 decks ran; each of those
 exited 1 on the board's own findings.
 
+The rows of `pictures`, `check` and `finish`, and the second times of `mutate` and `verify`, were
+measured on 2026-12-10 on this machine (4 processors) with the lock on, each run alone, on copies of
+the fixtures and of the examples `fan-bulb/v0.1` (with its `library/`), `ring-mouse/v0.5` and
+`fire-alarm-communicator/v0.1`. KiCad's 3D models are not installed here: a still of a board whose
+manifest says `strict` failed on the parts drawn without a body, and a failed picture is drawn again
+at each run.
+
 | Command | Takes the lock | Measured | On |
 |---|---|---|---|
 | `design --route` | yes | 5.25 s | pass-first-design |
@@ -308,16 +315,16 @@ exited 1 on the board's own findings.
 | `legend` | yes: it starts no engine, but judges every text against every other | 6.14 s; 14.95 s (`--show --place`); 0.26 s | a copy of basalt v0.3 (179 parts); the same; pass-legend-dense |
 | `export` | yes | 2.52 s; 4.98 s | pass-rc-divider; Last Hit v0.16 |
 | `render` | yes | 38.93 s | pass-rc-divider |
-| `pictures` | yes: it runs `render` for each board, the boards side by side under the 1 lock the run holds | not measured | |
-| `check` | yes: it routes, and runs ERC, DRC and SIM as written | not measured | |
-| `finish` | yes: it holds the turn for `gates`, `pictures`, `verify` and the other commands it starts, which run inside it | not measured | |
+| `pictures` | yes: it runs `render` for each board, the boards side by side under the 1 lock the run holds | 573.84 s (`--force --jobs 1`); 409.51 s (`--force`, 4 boards at once); 0.38 s (nothing changed: 9 of 9 pictures kept); 110.77 s (the 4 boards' stills drawn again, 5 of 9 kept) | fan-bulb v0.1: 4 boards, 9 pictures |
+| `check` | yes: it routes, and runs ERC, DRC and SIM as written | 6.78 s; 0.26 s (nothing changed); 6.21 s (1 part moved in `design.py`: generate, route and DRC ran). 14.42 s; 1.24 s; 12.12 s | pass-first-design. ring-mouse v0.5 `motion`, whose legend fails: a failed stage runs again each time |
+| `finish` | yes: it holds the turn for `gates`, `pictures`, `verify` and the other commands it starts, which run inside it | 4.58 s; 589.01 s | pass-rc-divider with a verification package (`gates` 3.8 s, `verify --strict` 0.5 s on the gates' 47 runs); fan-bulb v0.1 (the 4 boards' gates: `driver`'s took 571.6 s, 567.0 s of them its 252 corner runs, and are RED, so no later step ran) |
 | `copper` | yes | 16.45 s | pass-copper-strip |
 | `highspeed` | yes | 10.58 s | pass-highspeed |
 | `fields` | yes | 10.22 s | pass-fields-microstrip |
 | `inspect map` | yes | 7.00 s | Last Hit v0.16 |
 | `chip` (all but `chip init`) | yes | 38.17 s (`chip gates`) | tests/chips/pass-counter |
-| `mutate` | yes | 1210.74 s (`--jobs 4`) | Last Hit v0.16 firmware |
-| `verify` (not `--init`) | yes: it runs the decks again, or each run the gates did not keep | 11.23 s (every run started, as `--fresh` does now) | Last Hit v0.16 (12 decks) |
+| `mutate` | yes | 1210.74 s (`--jobs 4`); 1.90 s and 2.08 s (4 at once, the default), 5.86 s and 6.63 s (`--jobs 1`) | Last Hit v0.16 firmware; 16 mutations of the fire-alarm example's firmware |
+| `verify` | yes: it runs the decks again, or each run the gates did not keep; `--init` too, which writes the package and then judges it | 11.23 s (every run started, as `--fresh` does now); 0.47 s (47 of 47 runs taken), 0.56 s (`--fresh`); 566.13 s (`--init`, 131 of 259 runs taken) | Last Hit v0.16 (12 decks); pass-rc-divider with a package, after `gates`; fan-bulb v0.1 `driver`, after `gates`: the 128 runs not kept are its `led_channel` deck's, which includes a maker's library that calls `limit(` |
 | `autoroute` | yes: FreeRouting, as `design --route` | not measured | |
 | `bench` | yes: it routes each board with each router | not measured | |
 | `ci` | yes: it replays a workflow, `make verify` among its steps | not measured | |

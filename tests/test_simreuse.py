@@ -4,7 +4,8 @@ A run is the same when the deck's text, every file of the folder it runs in, eve
 the init files and the ngspice program are what they were (tools/simreuse.py). The engine here is a
 stand-in (conftest.stand_in): it reads the RC divider's 2 resistors and the temperature from the deck,
 prints the output voltage as ngspice does, and leaves 1 line for each run in the file NGSPICE_RUNS
-names, so a test counts the runs a command started.
+names, so a test counts the runs a command started. The last 2 tests run ngspice itself and skip
+without it.
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import stand_in
+from conftest import engine, engine_absent, engine_program, stand_in
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools" / "workcenter"
@@ -257,3 +258,77 @@ def test_a_run_that_wrote_a_file_of_its_own_is_not_kept(tmp_path):
     assert sorted(p.name for p in (tmp_path / "store").iterdir()) == ["a" * 64 + ".json", "a" * 64 + ".log"]
     simreuse.Store(tmp_path / "store", read=False).prune()
     assert not list((tmp_path / "store").iterdir())
+
+
+# ------------------------------------------------------------------ ngspice itself
+
+
+needs_ngspice = engine(pytest.mark.skipif(engine_absent("ngspice"), reason="ngspice is not installed"))
+
+
+@needs_ngspice
+def test_with_ngspice_itself_verify_takes_the_gates_runs_and_judges_as_a_fresh_run_does(tmp_path):
+    """The stand-in above prints what this file wrote for it. Here ngspice runs the divider's deck and
+    its corners, the store keeps what ngspice itself printed and logged, and a package judged on the
+    kept runs is the package judged on runs started again: the record differs only in its seconds and
+    in what it says of the runs it took."""
+    project = project_with_package(tmp_path)
+    code, sim = run("sim", project)
+    assert code == 0, sim
+    kept = len(list((project / "build" / "sim" / simreuse.FOLDER).glob("*.json")))
+    assert kept == sim["details"]["corners"]["runs"] + 1 > 10
+    store = project / "build" / "sim" / simreuse.FOLDER
+    logs = {p: p.read_bytes() for p in (project / "build" / "sim").rglob("*.log") if store not in p.parents}
+    assert logs
+
+    code, verify = run("verify", project)
+    assert code == 0, verify
+    runs = verify["details"]["sim_runs"]
+    assert runs["taken"] >= kept - 2 and runs["run"] <= 4, runs
+    assert "runs taken from an earlier run of the same deck, files and engine" in verify["summary"]
+    assert {p: p.read_bytes() for p in logs} == logs
+
+    code, fresh = run("verify", project, "--fresh")
+    assert code == 0, fresh
+    assert "sim_runs" not in fresh["details"] and "ngspice:" not in fresh["summary"]
+    assert judged(fresh) == judged(verify)
+
+
+LIMIT = """* a maker's clamp, as ngspice reads it
+.param x = limit(5, 0, 1)
+v1 a 0 {x}
+r1 a 0 1k
+.control
+op
+print v(a)
+.endc
+.end
+"""
+
+
+@needs_ngspice
+def test_ngspice_itself_draws_a_number_for_a_limit_of_3_arguments_so_such_a_deck_has_no_key(tmp_path):
+    """A maker's model written for PSpice clamps with `limit(x, low, high)`. ngspice has 1 `limit`,
+    of a nominal value and a spread, and reads the 3 arguments as that: `limit(5, 0, 1)` is 4 in one
+    run and 6 in another, with `set ngbehavior=ps` too (ngspice 42, 2026-12-10). So the word alone,
+    whatever its arguments, leaves a deck without a key: no run of it is taken for another."""
+    for folder, init in ((tmp_path / "plain", ""), (tmp_path / "ps", "set ngbehavior=ps\n")):
+        folder.mkdir()
+        (folder / "limit.cir").write_text(LIMIT, encoding="utf-8")
+        if init:
+            (folder / ".spiceinit").write_text(init, encoding="utf-8")
+        env = {**os.environ, "HOME": str(folder), "USERPROFILE": str(folder)}
+        seen = set()
+        for _ in range(24):
+            proc = subprocess.run(
+                [engine_program("ngspice"), "-b", "limit.cir"],
+                cwd=folder,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            (line,) = [ln for ln in proc.stdout.splitlines() if ln.startswith("v(a) = ")]
+            seen.add(float(line.split("=")[1]))
+        assert seen == {4.0, 6.0}, (folder.name, seen)
+        assert simreuse.key(folder / "limit.cir", folder, engine_program("ngspice")) is None
