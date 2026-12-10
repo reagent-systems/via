@@ -3,3 +3,4 @@
 - `--router auto` writes the first route's board again, with its islands, when the second router fails in a later round: the board on disk is the one the lines and the verdict describe.
 - After a board router, KiCad's DRC of the written board is the verdict on open connections, and `--router auto` chooses by it: a DRC count of 0 is no longer read as "no count". Where the router's own count differs, 1 line names both.
 - `router rule:` lines tell the router's copper from the design's by geometry: a hand track split where the router joined it stays the design's, and a router track that starts on a hand track's end is the router's.
+- The legend's via keep-off is drawn in less, so a via the router stands off a corner of it keeps its hole out of the text's box too; a via Via reserves beside an island and each stitching via keep out of the same areas.

@@ -21,6 +21,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from conftest import engine, router_absent, stand_in
@@ -931,26 +932,23 @@ def holes_under_the_text(pcb: Path) -> list[tuple[float, float]]:
 @needs_libs
 def test_a_router_is_handed_a_via_keep_off_under_each_text_and_the_board_holds_none():
     """Rule 13. The legend check fails a text whose box a via's hole enters. The text's box, drawn in by
-    the default via's ring of (0.6 - 0.3) / 2 = 0.15 mm, is a rule area with vias forbidden and tracks
-    allowed in the board router's copy, and a `via_keepout` in the DSN; the design's own board has
-    neither. The 2 designators get none: the placer lays them again after the route."""
+    0.6 / (2 sqrt 2) - 0.3 / 2 = 0.0621 mm for the default via, is a rule area with vias forbidden and
+    tracks allowed in the board router's copy, and a `via_keepout` in the DSN; the design's own board
+    has neither. The 2 designators get none: the placer lays them again after the route."""
     d = under_legend()
     [area] = d.legend_keepoffs()
     assert area["what"] == 'text "VIAVIA"' and area["vias_only"] is True
     x1, y1, x2, y2 = area["box"]
     assert x1 < 109.0 and x2 > 121.0 and y1 < 103.5 and y2 > 108.5  # both parts and the way between
-    assert area["polygon"] == [
-        (round(x1 + 0.15, 4), round(y1 + 0.15, 4)),
-        (round(x2 - 0.15, 4), round(y1 + 0.15, 4)),
-        (round(x2 - 0.15, 4), round(y2 - 0.15, 4)),
-        (round(x1 + 0.15, 4), round(y2 - 0.15, 4)),
-    ]
+    (ax1, ay1), (ax2, _), (_, ay2), _ = area["polygon"]
+    for drawn_in in (ax1 - x1, ay1 - y1, x2 - ax2, y2 - ay2):
+        assert 0.0619 < round(drawn_in, 6) <= 0.0621, drawn_in
     handed, _project = d.router_board()
     zone = handed.split('(name "legend keep-off 1")')[1].split("(polygon")[0]
     assert "(tracks allowed)" in zone and "(vias not_allowed)" in zone
     [line] = [ln for ln in d.dsn().splitlines() if "via_keepout" in ln]
     u = 10000
-    corner = f"{round((x1 + 0.15) * u)} {round(-(y1 + 0.15) * u)}"
+    corner = f"{round(ax1 * u)} {round(-ay1 * u)}"
     assert line.startswith(f'    (via_keepout "legend keep-off 1" (polygon F.Cu 0 {corner} ')
     assert "legend keep-off" not in d.board() and d.keepouts == []
     assert "via_keepout" not in under_legend(keep=False).dsn()
@@ -963,12 +961,71 @@ def test_a_designator_that_stays_where_it_is_gets_an_area_and_a_narrow_box_keeps
     nothing: its middle stays, 0.01 mm high, so no via's centre stands on the text."""
     d = board()
     assert [k["what"] for k in d.legend_keepoffs()] == [f"designator R{n}" for n in range(1, 7)]
-    d.via_size, d.via_drill = 1.5, 0.3
+    d.via_size, d.via_drill = 3.0, 0.3
     area = d.legend_keepoffs()[0]
     (px1, py1), _, (px2, py2), _ = area["polygon"]
-    assert round(py2 - py1, 4) == 0.01 and px2 - px1 > 0.2
+    assert 0.01 <= round(py2 - py1, 4) <= 0.0102 and px2 - px1 > 0.2
     d.place_designators = True
     assert d.legend_keepoffs() == []
+
+
+@needs_libs
+def test_a_via_clear_of_the_area_at_a_corner_is_clear_of_the_text():
+    """Rule 13. A router keeps a via's copper out of the area; the legend check keeps the square round
+    its hole out of the text's box. A via that stands off a corner of the area diagonally, its copper
+    0.005 mm clear of it (0.6 / 0.3 mm at (116.7484, 117.9157) beside a 1.5 mm text "V2" at (115, 117)),
+    put its hole 0.084 mm into the box of an area drawn in by the ring. Now that via touches the area,
+    and every via whose copper clears the area, at each corner and each edge, clears the text."""
+    import legend
+
+    d = under_legend()
+    d.text("V2", 115.0, 117.0, size=1.5, thickness=0.2)
+    area = next(k for k in d.legend_keepoffs() if k["what"] == 'text "V2"')
+    poly, box = area["polygon"], area["box"]
+    size, drill = d.via_size, d.via_drill
+
+    def keeps_out(x: float, y: float) -> bool:
+        # Design.keepout_at, the test every via Via places passes, on this area alone.
+        return kicadgen.Design.keepout_at(SimpleNamespace(keepouts=[area]), x, y, size / 2) is not None
+
+    def hole(x: float, y: float) -> tuple[float, float, float, float]:
+        return (x - drill / 2, y - drill / 2, x + drill / 2, y + drill / 2)
+
+    assert keeps_out(116.7484, 117.9157)
+    assert legend.overlap(box, hole(116.7484, 117.9157)) is not None
+    (x1, y1), (x2, _), (_, y2), _ = poly
+    reach = size / 2 + 0.0005
+    for cx, cy, sx, sy in ((x1, y1, -1, -1), (x2, y1, 1, -1), (x2, y2, 1, 1), (x1, y2, -1, 1)):
+        for step in range(91):
+            th = math.radians(step)
+            x, y = cx + sx * reach * math.cos(th), cy + sy * reach * math.sin(th)
+            assert not keeps_out(x, y), (x, y)
+            assert legend.overlap(box, hole(x, y)) is None, (x, y, step)
+    for x, y in (((x1 + x2) / 2, y1 - reach), ((x1 + x2) / 2, y2 + reach), (x1 - reach, (y1 + y2) / 2)):
+        assert not keeps_out(x, y) and legend.overlap(box, hole(x, y)) is None
+
+
+@needs_libs
+def test_via_s_own_vias_keep_out_from_under_a_text_too():
+    """Rule 13. A via Via places itself is a via to the legend check too. C is poured; a via reserved
+    beside R5's pad 2 (an island's pad) goes to its first free spot, 0.1 mm below the pad, unless a
+    text lies there: with a text over that spot it takes another spot clear of the text's area. The
+    stitch search (tools/kicadchild.py) is handed each text's area among its keepouts."""
+    free = board(zone=True)
+    assert free.reserve_vias(["R5.2"]) == 1
+    first = free.vias[-1][1]
+    d = board(zone=True)
+    d.place_designators = True
+    d.text("ST", first[0], first[1], size=1.0, thickness=0.15)
+    [area] = d.legend_keepoffs()
+    assert kicadgen._area_at([area], *first, d.via_size / 2) is not None
+    assert d.reserve_vias(["R5.2"]) == 1
+    net, at, size, _drill = d.vias[-1]
+    assert net == d.pcb_net_name("C") and at != first
+    assert kicadgen._area_at([area], *at, size / 2) is None
+    keepouts = kicadgen._stitch_request(d, Path("x"))["keepouts"]
+    assert [k["name"] for k in keepouts] == ["legend keep-off 1"]
+    assert keepouts[0]["polygon"] == [list(p) for p in area["polygon"]]
 
 
 @routes

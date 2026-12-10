@@ -677,10 +677,14 @@ for the DSN routers too);
 13. No router places a via under a text of the legend: the legend check
     fails a text whose box a via's hole enters, and no router reads the
     silkscreen. Each text's box (`d.text`, the title, a designator or value
-    that stays where it is), drawn in by the narrowest via ring, is a
-    via-only rule area in a board router's copy and a `via_keepout` in the
-    DSN (`Design.legend_keepoffs()`); tracks pass, and the design's own
-    board holds none. A designator the placer lays again after the route
+    that stays where it is), drawn in by size / (2 sqrt 2) - drill / 2 of
+    the via where that is least (so a via that stands off a corner of the
+    area keeps its hole's square out of the box too), is a via-only rule
+    area in a board router's copy and a `via_keepout` in the DSN
+    (`Design.legend_keepoffs()`); tracks pass, and the design's own board
+    holds none. Via's own vias keep out of the same areas: a via reserved
+    beside an island's pad, and each stitching via (the stitch search is
+    handed them as keepouts). A designator the placer lays again after the route
     gets none. Where a connection stays open with such a text on its way,
     1 `legend:` line names the text: move it (`d.text`, `d.designator`).
 14. The guard round a route holds before a board router too: hand copper

@@ -1780,6 +1780,8 @@ class Design:
         redone around the new vias. Returns how many vias were placed.
         """
         boxes = self.pad_boxes()
+        # A reserved via is a router's via to the legend check: none under a text (legend_keepoffs).
+        legend = self.legend_keepoffs()
         placed = 0
         for name in pads:
             ref, _, number = name.partition(".")
@@ -1800,9 +1802,8 @@ class Design:
                 )
             ]
             for vx, vy in spots:
-                if self._via_fits(
-                    vx, vy, r, drill, pad.net, boxes
-                ):  # the fixed tracks count, the routed ones are gone
+                # The fixed tracks count, the routed ones are gone.
+                if self._via_fits(vx, vy, r, drill, pad.net, boxes) and _area_at(legend, vx, vy, r) is None:
                     self.vias.append((pad.net, (round(vx, 3), round(vy, 3)), spec["via"], drill))
                     placed += 1
                     break
@@ -2290,14 +2291,7 @@ class Design:
     def keepout_at(self, x: float, y: float, r: float) -> str | None:
         """The name of the first keepout a via of radius `r` at (x, y) would touch, or None. An area
         made with `copper=False` lets vias through."""
-        for k in self.keepouts:
-            if not k.get("copper", True):
-                continue
-            poly = k["polygon"]
-            edges = zip(poly, poly[1:] + poly[:1], strict=True)
-            if _inside_polygon(x, y, poly) or min(_seg_dist((x, y), a, b) for a, b in edges) < r:
-                return k["name"]
-        return None
+        return _area_at(self.keepouts, x, y, r)
 
     @staticmethod
     def circle(cx: float, cy: float, r: float, n: int = 24) -> list[tuple[float, float]]:
@@ -4770,23 +4764,31 @@ class Design:
         the DRC gate went red for it with 0 DRC errors. The texts are the board's own as the check
         reads them (`legend.read_board`): each `text()` and title on a silkscreen, and each designator
         and value shown there; a designator the placer lays again after the route (place_designators)
-        is left out, since it moves off a via by itself. An area is the text's box drawn in by the
-        narrowest via ring any net uses: a router keeps a via's copper out of an area, and the check
-        asks only the hole out of the box. Tracks pass. The design's own board never holds these
-        areas, and a hand via under a text stays the check's to find."""
+        is left out, since it moves off a via by itself. An area is the text's box drawn in by
+        size/(2 sqrt 2) - drill/2 of the via of any net where that is least: a router keeps a via's
+        copper out of an area, and the check asks the square round the hole out of the box, also
+        where the via stands off a corner of the area. Tracks pass. The design's own board never
+        holds these areas, and a hand via under a text stays the check's to find."""
         import legend  # tools/legend.py: the check's own reading of the board's texts and their boxes
 
         # A design read from a hand-drawn board (tools/boardroute.py) has parts without symbols and
         # writes no board of its own, so its texts are not read here: `autoroute --apply` hands none.
         if any(part.symbol is None for part in self.parts):
             return []
+        # How far in the area may be drawn. The check holds the square round a via's hole (half side
+        # drill/2) against the box; a router keeps the via's copper (radius size/2) out of the area. At
+        # a corner a via stands off the area's corner diagonally, so its hole's square stays out of
+        # the box only when the area's corner lies within size/2 of the corner of the box grown by
+        # drill/2: drawn in by size/(2 sqrt 2) - drill/2 at most (less than the ring, which holds only
+        # along the edges), for every via in use. Below 0 the area stands out of the box.
         ring = min(
-            (size - drill) / 2
+            size / (2 * math.sqrt(2)) - drill / 2
             for size, drill in [
                 (self.via_size, self.via_drill),
                 *((c["via"], c["via_drill"]) for c in self.net_classes.values()),
             ]
         )
+        ring = math.floor(ring * 10000) / 10000  # the corners are written to 0.1 um, never further in
         # The texts are read from the board without its tracks and vias: they do not move the texts,
         # and hand copper on a net no pad carries cannot be written (dsn() of a board the route guard
         # refuses raised a KeyError here).
@@ -4803,9 +4805,11 @@ class Design:
             if t.kind == "designator" and self.place_designators and t.owner not in self.designators:
                 continue
             x1, y1, x2, y2 = t.box
-            # Drawn in by the ring, and never to nothing: a box narrower than 2 rings keeps its middle.
+            # Drawn in, and never to nothing: a box narrower than twice that keeps its middle. Each
+            # corner is rounded outward to 0.1 um, so the area never ends up smaller than the rule.
             dx, dy = min(ring, (x2 - x1) / 2 - 0.005), min(ring, (y2 - y1) / 2 - 0.005)
-            x1, y1, x2, y2 = (round(v, 4) for v in (x1 + dx, y1 + dy, x2 - dx, y2 - dy))
+            x1, y1 = (math.floor(round(v * 10000, 6)) / 10000 for v in (x1 + dx, y1 + dy))
+            x2, y2 = (math.ceil(round(v * 10000, 6)) / 10000 for v in (x2 - dx, y2 - dy))
             out.append(
                 {
                     "polygon": [(x1, y1), (x2, y1), (x2, y2), (x1, y2)],
@@ -4931,7 +4935,7 @@ def _kicadchild():
     return kicadchild
 
 
-def _stitch_request(design: Design, pcb: Path) -> dict:
+def _stitch_request(design: Design, pcb: Path, legend: list[dict] | None = None) -> dict:
     """What the stitch search needs of the design, as JSON (tools/kicadchild.py stitch): once per poured
     net, its via and that via's reach on each copper layer; the copper layers; the keepouts; every
     track; every pad's box. The design does not change during a round but for the vias it gains, and the
@@ -4950,16 +4954,32 @@ def _stitch_request(design: Design, pcb: Path) -> dict:
         "pcb": str(pcb),
         "copper": copper,
         "nets": nets,
-        **_blocker_data(design, design.pad_boxes()),
+        **_blocker_data(design, design.pad_boxes(), legend),
     }
 
 
-def _blocker_data(design: Design, boxes: list[PadBox]) -> dict:
-    """The keepouts, tracks and pads a stitching via keeps clear of, as JSON."""
+def _area_at(areas: list[dict], x: float, y: float, r: float) -> str | None:
+    """The name of the first of `areas` a via of radius `r` at (x, y) would touch, or None; an area made
+    with `copper=False` lets vias through."""
+    for k in areas:
+        if not k.get("copper", True):
+            continue
+        poly = k["polygon"]
+        edges = zip(poly, poly[1:] + poly[:1], strict=True)
+        if _inside_polygon(x, y, poly) or min(_seg_dist((x, y), a, b) for a, b in edges) < r:
+            return k["name"]
+    return None
+
+
+def _blocker_data(design: Design, boxes: list[PadBox], legend: list[dict] | None = None) -> dict:
+    """The keepouts, tracks and pads a stitching via keeps clear of, as JSON. The keepouts are the
+    design's and the legend's via keep-offs (`Design.legend_keepoffs()`, or `legend` where the caller
+    read them once): a stitching via under a text fails the legend check as a router's does."""
+    legend = design.legend_keepoffs() if legend is None else legend
     return {
         "keepouts": [
             {"name": k["name"], "polygon": [list(p) for p in k["polygon"]], "copper": k.get("copper", True)}
-            for k in design.keepouts
+            for k in (*design.keepouts, *legend)
         ],
         "segments": [[n, list(a), list(b), w, ly] for n, a, b, w, ly in design.segments],
         "boxes": [
@@ -4984,8 +5004,9 @@ def stitch_zones(design: Design, pcb: Path, rounds: int = 6) -> int:
     child = _kicadchild()
     added = 0
     left: list[list[str]] = []
+    legend = design.legend_keepoffs()  # the texts do not move between rounds
     for _ in range(rounds):
-        request = _stitch_request(design, pcb)
+        request = _stitch_request(design, pcb, legend)
         try:
             said = child.run("stitch", request)
         except child.Missing as exc:
