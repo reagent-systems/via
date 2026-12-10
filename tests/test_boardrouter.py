@@ -261,11 +261,15 @@ def test_a_via_that_is_not_through_fails_the_route(tmp_path, monkeypatch, kind):
 def test_a_pour_or_a_moved_part_the_router_wrote_fails_the_route(tmp_path, monkeypatch):
     """Rule 3. The design writes its own pours and places its own parts: a pour the router added, or a
     part it moved, would be lost or would leave its copper beside the pads. Either fails the route."""
-    raw = '(zone (net 5) (net_name "/B") (layer "B.Cu") (polygon (pts (xy 101 101) (xy 104 101) (xy 104 104))))'
+    raw = (
+        '(zone (net 5) (net_name "/B") (layer "B.Cu") (polygon (pts (xy 101 101) (xy 104 101) (xy 104 104))))'
+    )
     standin_env(tmp_path, monkeypatch, tracks=wires(["B", "C"]), raw=[raw])
     with pytest.raises(RuntimeError, match=r"Tracewright drew a pour on /B \(B\.Cu\)"):
         kicadgen.route(board(), tmp_path / "build", router="tracewright")
-    standin_env(tmp_path, monkeypatch, tracks=wires(["B", "C"]), sub=[["\t\t(at 110 105)\n", "\t\t(at 111 105)\n"]])
+    standin_env(
+        tmp_path, monkeypatch, tracks=wires(["B", "C"]), sub=[["\t\t(at 110 105)\n", "\t\t(at 111 105)\n"]]
+    )
     with pytest.raises(RuntimeError, match="Tracewright moved or changed R1, a part the design places"):
         kicadgen.route(board(), tmp_path / "build", router="tracewright")
 
@@ -275,7 +279,9 @@ def test_copper_on_a_net_the_design_lacks_is_a_failed_route_not_a_crash(tmp_path
     """Rule 6. The router writes a track on /ZZ: RuntimeError, so `design --route` prints 1 `route
     failed:` line and `--router auto` can keep its first route."""
     standin_env(tmp_path, monkeypatch, tracks=[["/ZZ", "F.Cu", 101, 101, 102, 101, 0.25]])
-    with pytest.raises(RuntimeError, match="Tracewright drew copper on net '/ZZ', which is not in the design"):
+    with pytest.raises(
+        RuntimeError, match="Tracewright drew copper on net '/ZZ', which is not in the design"
+    ):
         kicadgen.route(board(), tmp_path / "build", router="tracewright")
 
 
@@ -475,7 +481,7 @@ def test_a_rule_the_routers_copper_breaks_is_named_with_its_count(tmp_path):
         r"  router rule: Tracewright's copper breaks clearance \d+ time\(s\) \(.*0\.2000 mm\)", line
     )
     assert "a rule Tracewright was handed; route with --router freerouting" in line and " on B: " in line
-    assert 'It is the router\'s limit, not the placement\'s; draw a net by hand only in a hand class' in line
+    assert "It is the router's limit, not the placement's; draw a net by hand only in a hand class" in line
     assert re.search(r"design rows red: \d+ DRC error\(s\) of the router's copper\.", text)
 
 

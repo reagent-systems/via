@@ -4863,7 +4863,9 @@ def cmd_design(args) -> int:
         red.append(f"{len(summary['sim_problems'])} simulation problem(s)")
     route_now = summary.get("route", {})
     # A board router's own count gives way to the DRC of the board it wrote (routed() judges so too).
-    drc_judges = route_now.get("router") in routers().BOARD_ROUTERS and route_now.get("unconnected") is not None
+    drc_judges = (
+        route_now.get("router") in routers().BOARD_ROUTERS and route_now.get("unconnected") is not None
+    )
     if route_now.get("unrouted") and not drc_judges:
         red.append(f"{summary['route']['unrouted']} unrouted")
     elif summary.get("route", {}).get("unconnected"):

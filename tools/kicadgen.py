@@ -5244,7 +5244,9 @@ def _hand_track(net: str, said: str, at: tuple[float, float], hand: list, board:
     fits = [
         s
         for s in board
-        if s[0] == net and s[4] == layer and abs(math.hypot(s[2][0] - s[1][0], s[2][1] - s[1][1]) - length) < 0.002
+        if s[0] == net
+        and s[4] == layer
+        and abs(math.hypot(s[2][0] - s[1][0], s[2][1] - s[1][1]) - length) < 0.002
     ]
     ends = [s for s in fits if min(math.hypot(p[0] - at[0], p[1] - at[1]) for p in s[1:3]) < 0.002]
     fits = ends or [s for s in fits if _seg_dist(at, s[1], s[2]) < 0.002]
@@ -5259,7 +5261,9 @@ def _hand_track(net: str, said: str, at: tuple[float, float], hand: list, board:
     )
 
 
-def router_breaks(report: dict, hand_segments: list, hand_vias: list, board_segments: list = ()) -> list[dict]:
+def router_breaks(
+    report: dict, hand_segments: list, hand_vias: list, board_segments: list = ()
+) -> list[dict]:
     """The rules a router's copper broke, from KiCad's DRC of the routed board: 1 row per kind and
     rule, with the count, the nets of the router's tracks and vias in it, and `file_rule` when the rule
     is one of the project's rule file (<name>.kicad_dru), which a board router does not read. An error
@@ -5722,7 +5726,9 @@ def route_board(
             (
                 s
                 for s in before["segments"]
-                if s[0] == net and s[4] == layer and _seg_dist(a, s[1], s[2]) < 0.03
+                if s[0] == net
+                and s[4] == layer
+                and _seg_dist(a, s[1], s[2]) < 0.03
                 and _seg_dist(b, s[1], s[2]) < 0.03
             ),
             None,
@@ -5751,7 +5757,11 @@ def route_board(
         )
     if after["footprints"] != before["footprints"]:
         moved = next(
-            (f"{a[0] or b[0]}" for a, b in zip(before["footprints"], after["footprints"]) if a != b),
+            (
+                f"{a[0] or b[0]}"
+                for a, b in zip(before["footprints"], after["footprints"], strict=False)
+                if a != b
+            ),
             "a footprint",
         )
         raise RuntimeError(f"{engine.label} moved or changed {moved}, a part the design places; {out}")
