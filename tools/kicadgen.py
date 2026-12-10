@@ -2644,7 +2644,17 @@ class Design:
                     f"no lane: the line between the ends meets other nets' copper on every layer ({shown}); "
                     "place the parts nearer or leave a lane"
                 )
-        return wide or "the router gave up with room left: route again with --seed, or draw it with d.track"
+        if wide:
+            return wide
+        # Placement first: the open ends' parts given room or turned is what holds a route on the next
+        # run, and a hand track is the way back to coordinates typed into the design.
+        parts = sorted({e["ref"] for e in ends if e.get("ref")}, key=str)
+        named = " and ".join(parts) if parts else "the parts at its ends"
+        return (
+            "the router gave up with room left: route again with --seed; if it stays open, give "
+            f"{named} room or turn them (rules.margin, rules.rotations, a near rule) and place again; "
+            "draw it with d.track only where no placement holds it"
+        )
 
     def class_of(self, pcb_net: str) -> dict:
         for name, spec in self.net_classes.items():

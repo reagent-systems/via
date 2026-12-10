@@ -1253,6 +1253,7 @@ def place(d: kicadgen.Design, rules: Rules) -> Placement:
         seen = [m[0] for m in best[1].missed()]
         crowded = crowded | tight if tight - crowded and not crowded else everyone
     _, b, stuck = best
+    _repair(b, stuck)
     # A part with no legal place: at the point its nets pull it to, so the check names what it breaks.
     for ref in stuck:
         tx, ty = b.target(ref)
@@ -1274,6 +1275,47 @@ def place(d: kicadgen.Design, rules: Rules) -> Placement:
     )
     d.placement = result.report()
     return result
+
+
+def _repair(b: _Board, stuck: list[str]) -> None:
+    """The last pass over each `near` rule still missed: best_place searches the fine grid only round
+    the best point of its 0.5 mm grid, and a place within reach can lie between. Each missed part is
+    tried on the fine grid in a window of its reach and its own size round its partner's pin, at each
+    angle it may take; the least cost place that holds every `near` rule of the part is kept, and only
+    where the rules missed on the board are then fewer."""
+    for ref, _, to in b.missed():
+        if ref not in b.free or ref in stuck or ref in b.rules.edges or ref not in b.at:
+            continue
+        before = len(b.missed())
+        mine = [n for n in b.nears if ref in (n.ref, n.to)]
+        n = next(n for n in mine if n.ref == ref and n.to == to)
+        tx, ty, trot = b.at[to]
+        pin = next(p for p in b.shape(to, trot).pads if p[5] == n.pin)
+        px, py = b.snap(tx + pin[0]), b.snap(ty + pin[1])
+        was = b.at[ref]
+        b.take(ref)
+        found = None
+        for rot in b.angles[ref]:
+            sh = b.shape(ref, rot)
+            span = n.within + max(sh.court[2] - sh.court[0], sh.court[3] - sh.court[1])
+            steps = int(math.ceil(span / b.grid))
+            for i in range(-steps, steps + 1):
+                for j in range(-steps, steps + 1):
+                    x, y = round(px + i * b.grid, 4), round(py + j * b.grid, 4)
+                    if not b.legal(ref, x, y, rot):
+                        continue
+                    gaps = [(m, b.pad_gap(ref, x, y, rot, m)) for m in mine]
+                    if any(g is not None and g > m.within + 1e-3 for m, g in gaps):
+                        continue
+                    c = b.cost(ref, x, y, rot)
+                    if found is None or c < found[0] - EPS:
+                        found = (c, x, y, rot)
+        if found is None:
+            b.put(ref, *was)
+            continue
+        b.put(ref, *found[1:])
+        if len(b.missed()) >= before:
+            b.put(ref, *was)
 
 
 def _swaps(b: _Board, stuck: list[str]) -> bool:

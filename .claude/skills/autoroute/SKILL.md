@@ -65,7 +65,10 @@ session (`.ses`). There are 2 ways in:
        move the part or the copper of those nets.
      - `no lane: the line between the ends meets other nets' copper on
        every layer (<nets>); ...`: place the parts nearer, or leave a lane.
-     - `the router gave up with room left: ...`: no cause found here.
+     - `the router gave up with room left: ...`: no cause found here. Route
+       again with `--seed`; if it stays open, give the 2 parts it names
+       room or turn them (`rules.margin`, `rules.rotations`, a `near`
+       rule) and place again. A `d.track` only where no placement holds it.
    - `route refused: net <N>: <item>: ... Fix: ...`: the design's hand
      copper holds something FreeRouting 1.9.0 reads with a warning, after
      which it waits at a dialog to its time limit. The route is refused in

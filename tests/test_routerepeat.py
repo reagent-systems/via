@@ -267,8 +267,11 @@ def test_why_open_names_the_copper_that_walls_a_pad_in_and_the_nets_across_the_o
     [row] = d.why_open(
         drc_open(("/VIN", ("R1", "1", *d.pad_at("R1", "1")), ("R2", "1", *d.pad_at("R2", "1"))))
     )
-    assert (
-        row["cause"] == "the router gave up with room left: route again with --seed, or draw it with d.track"
+    # Placement first: the tool's own words lead back to rules, not to a hand track.
+    assert row["cause"] == (
+        "the router gave up with room left: route again with --seed; if it stays open, give R1 and R2 room "
+        "or turn them (rules.margin, rules.rotations, a near rule) and place again; draw it with d.track "
+        "only where no placement holds it"
     )
 
 

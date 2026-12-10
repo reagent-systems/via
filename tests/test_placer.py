@@ -469,6 +469,25 @@ def test_no_other_part_s_pad_stands_in_a_row_s_fan_out_room():
     assert near != []
 
 
+def test_a_near_rule_missed_by_the_coarse_grid_is_found_on_the_fine_grid_round_its_pin():
+    """best_place refines only round the best 0.5 mm point: chain(37) on 90 x 60 mm missed `near C32 to
+    U32 pin 5 within 1 mm` by 25 um (77 s, 2026-12-10) with 11 legal places within reach. The last pass
+    searches the fine grid round the pin. Here C1 stands just out of its reach, and the pass brings it in."""
+    d = chain(1)
+    b = placer._Board(d, chain_rules(1))
+    b.put("J1", 102.5, 112.5, 0.0)
+    b.put("U1", 115.0, 112.5, 0.0)
+    near = next(n for n in b.nears if n.ref == "C1")
+    pin = next(p for p in b.shape("U1", 0.0).pads if p[5] == near.pin)
+    # 1.8 mm above pin 5 its pads are 1.025 mm from the pin's, as C32's were from U32's
+    b.put("C1", round(115.0 + pin[0], 4), round(112.5 + pin[1] - 1.8, 4), 0.0)
+    assert b.pad_gap("C1", *b.at["C1"], near) == pytest.approx(1.025)
+    assert [m[0] for m in b.missed()] == ["C1"]
+    placer._repair(b, [])
+    assert b.missed() == []
+    assert b.pad_gap("C1", *b.at["C1"], near) <= near.within + 1e-3
+
+
 def test_a_near_rule_tighter_than_the_fan_out_room_still_holds():
     d = shifter()
     rules = placer.Rules()
