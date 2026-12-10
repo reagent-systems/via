@@ -415,6 +415,15 @@ def test_the_blocks_own_rules_place_its_parts_with_no_problem(name):
 
 
 @needs_libs
+@pytest.mark.parametrize("name", NAMES)
+def test_every_flagged_net_of_a_board_is_drawn_by_a_power_symbol(name):
+    """`workcenter design` refuses a PWR_FLAG on a net no power symbol draws (Design.check_power_nets),
+    before it writes a file: each board names a symbol for every net it flags."""
+    for placed in (True, False):
+        build(name, placed=placed).check_power_nets()
+
+
+@needs_libs
 def test_a_placed_protector_draws_the_links_under_its_2_transistors():
     d = build("protect", placed=False)
     rules = placer.Rules()
@@ -423,7 +432,8 @@ def test_a_placed_protector_draws_the_links_under_its_2_transistors():
     before = len(d.segments)
     d.block.finish(d)
     assert len(d.segments) - before == 4
-    assert {net for net, *_ in d.segments[before:]} == {"/U1_MID", "/CELL-", "GND"}
+    # CELL- carries a PWR_FLAG, so it is a power net and named as GND is, with no sheet path.
+    assert {net for net, *_ in d.segments[before:]} == {"/U1_MID", "CELL-", "GND"}
     assert d.block.links == [
         ("Q1", "U1_MID", "8", "6"),
         ("Q1", "CELL-", "7", "4"),

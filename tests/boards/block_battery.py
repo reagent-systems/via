@@ -61,6 +61,9 @@ CELL = blocks.Cell(
     source="the fixture's cell, made up for tests/boards: 2.5 V to 4.3 V, 0.5 A in charge, 3 A in discharge",
 )
 NAMES = ("protect", "shunt", "switch", "ntc", "guard", "swd", "sensor", "display")
+# The symbol of KiCad's power library that draws each flagged net: a PWR_FLAG stands on a power symbol, and
+# `workcenter design` refuses a flagged net with none (Design.check_power_nets).
+POWER = {"GND": "GND", "+3V3": "+3V3", "CELL+": "+BATT", "CELL-": "-BATT", "BAT": "+BATT", "VIN": "VCC"}
 
 
 def board(name: str) -> kicadgen.Design:
@@ -72,6 +75,12 @@ def board(name: str) -> kicadgen.Design:
     )
     d.power_nets = {"GND": "GND"}
     return d
+
+
+def flag(d, *nets: str) -> None:
+    """A PWR_FLAG on each of `nets`, each drawn by its power symbol (POWER), before the block adds a part."""
+    d.flagged_nets = list(nets)
+    d.power_nets |= {net: POWER[net] for net in nets}
 
 
 def header(d, ref: str, value: str, nets: list[str], at: tuple[float, float], y: float) -> None:
@@ -102,7 +111,7 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
     if name == "protect":
         header(d, "J1", "CELL", ["CELL+", "CELL-"], (104.0, 106.0), 76.2)
         header(d, "J2", "PACK", ["CELL+", "GND"], (104.0, 122.0), 101.6)
-        d.flagged_nets = ["CELL+", "CELL-", "GND"]
+        flag(d, "CELL+", "CELL-", "GND")
         block = blocks.protect(
             d, cell=CELL, amps=1.5 if fault else 0.5, nets=("CELL+", "CELL-", "GND"), **common
         )
@@ -110,7 +119,7 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
     elif name == "shunt":
         header(d, "J1", "LINE", ["BAT", "LOAD"], (104.0, 106.0), 76.2)
         header(d, "J2", "ADC", ["+3V3", "ISENSE", "GND"], (104.0, 120.0), 101.6)
-        d.flagged_nets = ["+3V3", "GND", "BAT"]
+        flag(d, "+3V3", "GND", "BAT")
         block = blocks.shunt(
             d, amps=(0.2, 4.0 if fault else 2.0), full_scale=3.3, supply=RAIL, bus=(3.0, 4.2),
             nets=("BAT", "LOAD", "ISENSE", "+3V3", "GND"), **common,
@@ -121,7 +130,7 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
     elif name == "switch":
         header(d, "J1", "IN", ["+3V3", "MOTOR_ON", "GND"], (104.0, 106.0), 76.2)
         header(d, "J2", "MOTOR", ["MOTOR", "GND"], (104.0, 122.0), 101.6)
-        d.flagged_nets = ["+3V3", "GND"]
+        flag(d, "+3V3", "GND")
         block = blocks.switch(
             d, vin=RAIL, amps=2.5 if fault else 0.5, ambient=60, nets=("+3V3", "MOTOR", "MOTOR_ON", "GND"),
             load_farads=47e-6, inrush=0.15, inductive=True, **common,
@@ -132,7 +141,7 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
         }
     elif name == "ntc":
         header(d, "J1", "ADC", ["+3V3", "TEMP", "GND"], (104.0, 106.0), 76.2)
-        d.flagged_nets = ["+3V3", "GND"]
+        flag(d, "+3V3", "GND")
         block = blocks.ntc(
             d, vref=RAIL, bits=4 if fault else 12, celsius=(30, 31) if fault else (-20, 0, 25, 45, 60),
             nets=("+3V3", "TEMP", "GND"), filter_farads=100e-9, **common,
@@ -144,7 +153,7 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
     elif name == "guard":
         header(d, "J1", "IN", ["VIN", "GND"], (104.0, 106.0), 76.2)
         header(d, "J2", "OUT", ["VSYS", "GND"], (104.0, 122.0), 101.6)
-        d.flagged_nets = ["VIN", "GND"]
+        flag(d, "VIN", "GND")
         block = blocks.guard(
             d, vin=(3.0, 4.2), amps=0.5, withstand=6.0 if fault else 12.0, inrush=(100e-6, 0.5),
             nets=("VIN", "VSYS", "GND"), **common,
@@ -152,7 +161,7 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
         own["VSYS"] = {"volts": [0, 4.2], "source": "the guard's output: 0 V to its input's greatest"}
     elif name == "swd":
         header(d, "J2", "TARGET", ["+3V3", "GND"], (104.0, 106.0), 76.2)
-        d.flagged_nets = ["+3V3", "GND"]
+        flag(d, "+3V3", "GND")
         block = blocks.swd(
             d, nets=("+3V3", "SWDIO", "SWCLK", "GND"), reset="NRST", sch_at=common["sch_at"],
             pcb_at=common["pcb_at"], refs={"pads": "TP1 TP2"} if fault else None,
@@ -161,7 +170,7 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
     elif name == "sensor":
         header(d, "J1", "3V3 IN", ["+3V3", "GND"], (104.0, 106.0), 76.2)
         header(d, "J2", "I2C", ["SDA", "SCL"], (104.0, 122.0), 101.6)
-        d.flagged_nets = ["+3V3", "GND"]
+        flag(d, "+3V3", "GND")
         block = blocks.sensor(
             d, ic="TMP117AIDRVR", address=0x50 if fault else 0x48, volts=RAIL, speed="fast",
             nets=("SDA", "SCL", "+3V3", "GND"), farads=100e-12, **common,
@@ -170,7 +179,7 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
     elif name == "display":
         header(d, "J2", "IN", ["+3V3", "DISP_ON", "GND"], (104.0, 106.0), 76.2)
         header(d, "J3", "BUS", ["SCL", "SDA", "RES"], (104.0, 122.0), 101.6)
-        d.flagged_nets = ["+3V3", "GND"]
+        flag(d, "+3V3", "GND")
         block = blocks.display(
             d, connector="FH12-10S-0.5SH(55)", pins={"1": "GND", "3": "SCL", "4": "SDA", "5": "RES"},
             supply_pins=("11",) if fault else ("2",), vin=RAIL, amps=0.05, ambient=60, inrush=0.1,
@@ -185,4 +194,19 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
         "parts.csv": blocks.parts_csv(block.rows + rows),
         **block.files,
     }
+    return d
+
+
+def by_rules(name: str) -> kicadgen.Design:
+    """The board of 1 block, its parts placed by the block's own rules (tools/placer.py) round the
+    headers, its own tracks drawn and its net classes on: what pass-block-<name> builds and routes."""
+    import placer
+
+    d = build(name, placed=False)
+    d.place_designators = True
+    rules = placer.Rules()
+    d.block.place(rules)
+    placer.place(d, rules)
+    d.block.finish(d)
+    d.block.net_classes(d)
     return d
