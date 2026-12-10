@@ -394,10 +394,14 @@ def blocked() -> kicadgen.Design:
     d.track("GUARD", [(px, py), (px, y1), (x1, y1), (x1, y2), (px, y2), (px, py)], "F.Cu")
     # The wall: x = 125 from edge to edge on both faces, each half ending at a via level with R7's
     # pad 2, which a track ties on. Every piece ends where another does: no T for the router to read.
+    # Its copper stands the edge clearance from the outline, the DRC's own limit, so no track passes
+    # between it and the edge: an end 0.25 mm from the edge, as this wall had, breaks that clearance,
+    # and `design --route` refuses such a board before the router starts (Design.route_problems).
     y = d.pad_at("R7", "2")[1]
+    inset = d.edge_clearance + d.track_width / 2
     for layer in ("F.Cu", "B.Cu"):
-        d.track("WALL", [(125.0, 100.25), (125.0, y)], layer)
-        d.track("WALL", [(125.0, y), (125.0, 119.75)], layer)
+        d.track("WALL", [(125.0, 100.0 + inset), (125.0, y)], layer)
+        d.track("WALL", [(125.0, y), (125.0, 120.0 - inset)], layer)
     d.via("WALL", 125.0, y)
     d.track("WALL", [d.pad_at("R7", "2"), (125.0, y)], "F.Cu")
     return d
