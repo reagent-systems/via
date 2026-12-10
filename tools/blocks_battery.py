@@ -233,18 +233,52 @@ def protect(  # noqa: PLR0913, PLR0915
             raise Refused(f"protect {u}: {line}: {word} would trip the protector [{where}]")
         sums.append(f"{refs['dsg']}, {refs['chg']}: {line}: {word} does not trip it [{where}]")
     trip = (g["ocd"]["value"] - g["ocd_tolerance"]["value"]) / (2 * most)
-    if trip > cell.discharge_amps:
+    # The cell is held to the latest the protector can trip: VOCD at its greatest over the least
+    # on-resistance. SLPS260E prints no least, so the typical stands in for it; a part under typical
+    # trips later still.
+    latest = (g["ocd"]["value"] + g["ocd_tolerance"]["value"]) / (2 * typ)
+    line = (
+        f"the discharge trips from {si(trip, 'A')}, at {si(most, 'ohm')} a transistor, and by "
+        f"({_g(g['ocd']['value'])} V + {_g(g['ocd_tolerance']['value'])} V) / (2 x {si(typ, 'ohm')}) = "
+        f"{si(latest, 'A')} with the typical, the datasheet's least being unprinted"
+    )
+    where = f"{g['short']}, {g['ocd_rule']}; {g['ocd_tolerance']['where']}; {t['rds_on']['where']}"
+    if latest > cell.discharge_amps * (1 + ratings.EPS):
         raise Refused(
-            f"protect {u}: the discharge trips at {si(trip, 'A')} with the transistors' greatest "
-            f"on-resistance, over the {si(cell.discharge_amps, 'A')} the cell gives [{g['short']}, "
-            f"{g['ocd_rule']}; the cell: {cell.source}]"
+            f"protect {u}: {line}: over the {si(cell.discharge_amps, 'A')} the cell gives, which the cell "
+            f"carries before the protector opens [{where}; the cell: {cell.source}]"
         )
     sums.append(
-        f"{u}: the discharge trips from {si(trip, 'A')}, at {si(most, 'ohm')} a transistor, and at "
-        f"{si((g['ocd']['value'] + g['ocd_tolerance']['value']) / (2 * typ), 'A')} with the typical "
-        f"{si(typ, 'ohm')}; the cell gives {si(cell.discharge_amps, 'A')}. The on-resistance is at "
-        f"{t['rds_on']['celsius']:g} C: its rise with heat is not judged [{g['short']}, {g['derating_rule']}]"
+        f"{u}: {line}; the cell gives {si(cell.discharge_amps, 'A')}. The on-resistance is at "
+        f"{t['rds_on']['celsius']:g} C: its rise with heat is not judged [{where}; {g['derating_rule']}]"
     )
+    # SLUSBU9I 9.2.2 asks the on-resistance derated for heat and gate drive; SLPS260E gives its MAX at 1
+    # temperature and 1 gate voltage, and the BQ29700 its gate drive at 1 cell voltage, while the cell
+    # runs down to UVP: there DOUT and COUT give about the cell's own voltage, under the 3 V of the MAX.
+    # The UVP check above holds the cell's least under the threshold, so the cell runs down to UVP.
+    run_down = g["uvp"]["value"] - g["uvp_tolerance"]["value"]
+    pair = [refs["dsg"], refs["chg"]]
+    label = f"{refs['dsg']}, {refs['chg']}: the on-resistance at heat and at a low gate"
+    why = (
+        f"the drops above are worked out at RDS(on) MAX at {t['rds_on']['celsius']:g} C and VGS = "
+        f"{_g(t['rds_on']['gate_volts'])} V; {fet.mpn}'s datasheet gives no MAX above "
+        f"{t['rds_on']['celsius']:g} C or under VGS = {_g(t['rds_on']['gate_volts'])} V, and {u} drives "
+        f"the gates to {_g(drive['value'])} V at the least only at a cell of {_g(drive['at_cell'])} V, "
+        f"while the cell runs down to {_g(run_down)} V"
+    )
+    source = (
+        f"{g['short']}, {g['derating_rule']}; {t['rds_on']['where']}; {g['short']}, {drive['where']}; "
+        f"{g['uvp_tolerance']['where']}"
+    )
+    unjudged = {label: {"parts": pair, "why": why, "source": source}}
+    sums.append(f"not judged: {label}: {why} [{source}]")
+    label = f"{refs['dsg']}, {refs['chg']}: the discharge trip"
+    why = (
+        f"under the typical {si(typ, 'ohm')}, which {fet.mpn}'s datasheet does not bound from below, the "
+        f"discharge trips over {si(latest, 'A')}"
+    )
+    unjudged[label] = {"parts": pair, "why": why, "source": f"{t['rds_on']['where']}; the cell: {cell.source}"}
+    sums.append(f"not judged: {label}: {why} [{unjudged[label]['source']}]")
     rated = fet_facts.data.get("amps_drain")
     most_amps = max(amps, cell.charge_amps)
     if isinstance(rated, (int, float)) and most_amps > rated:
@@ -310,7 +344,8 @@ def protect(  # noqa: PLR0913, PLR0915
                 "source": f"the cell's negative, 2 transistors from {pack}: {across}",
             },
             n_mid: {"volts": [-ocd_high, ocd_high], "source": f"between the 2 transistors: {across}"},
-        }
+        },
+        "not_judged": unjudged,
     }
     return Block("protect", sums, entries, rows, {}, placement, _class(u, "power", [neg, pack, n_mid], width),
                  links)  # fmt: skip

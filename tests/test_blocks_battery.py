@@ -8,7 +8,8 @@ The sums of the fixtures, by hand, with the page each number stands on:
               2.75 V, over its 2.5 V (pages 3 and 6). 2 CSD17313Q2 of 42 mohm at the most (TI SLPS260E
               page 3): 2 x 0.042 x 0.5 A = 42 mV, under VOCD at the least, 0.1 - 0.015 = 85 mV (pages 3
               and 6, section 9.2.2 on page 19). 1.5 A gives 126 mV and trips it. The discharge trips from
-              0.085 / 0.084 = 1.012 A.
+              0.085 / 0.084 = 1.012 A, and by 0.115 / 0.062 = 1.855 A with the typical 31 mohm: the cell's
+              3 A is over it.
     shunt     TI SBOS741H: the INA180A4's gain is 200 (page 4); VSP is VS - 0.03 V (page 8), so the
               output's top is the least of the ADC's 3.3 V and 3.135 - 0.03 = 3.105 V. 2 A x 5 mohm x 200 =
               2.0 V (equation 2, page 22); 2^2 x 0.005 = 20 mW (equation 1); 0.2 A x 5 mohm x 200 = 0.2 V,
@@ -145,8 +146,8 @@ def test_protect_holds_the_thresholds_to_the_cell_and_the_transistors_to_the_cur
     assert "U1: UVP = 2.8 V - 0.05 V = 2.75 V, within the cell's least voltage, 2.5 V" in text
     assert "Q1, Q2: 2 x 42 mohm x 500 mA = 42 mV, and VOCD is 0.1 V - 0.015 V = 85 mV at the least" in text
     assert (
-        "the discharge trips from 1.01 A, at 42 mohm a transistor, and at 1.85 A with the typical 31 mohm"
-        in text
+        "the discharge trips from 1.01 A, at 42 mohm a transistor, and by (0.1 V + 0.015 V) / (2 x 31 mohm) "
+        "= 1.85 A with the typical, the datasheet's least being unprinted; the cell gives 3 A" in text
     )
     parts = refs_of(d)
     assert parts["R1"] == ("330", {"1": "CELL+", "2": "U1_BAT"})
@@ -165,6 +166,43 @@ def test_protect_holds_the_thresholds_to_the_cell_and_the_transistors_to_the_cur
     ]  # fmt: skip
     nets = d.block.ratings["nets"]
     assert nets["CELL+"]["volts"] == [2.5, 4.3] and nets["CELL-"]["volts"] == pytest.approx([-0.115, 0.115])
+
+
+@needs_libs
+def test_protect_holds_the_cell_to_the_latest_trip_not_the_earliest():
+    """A cell that gives 1.2 A carries up to 1.85 A before the BQ29700 opens 2 typical transistors: the
+    block took it while it held the cell to the earliest trip, 1.01 A."""
+    import block_battery
+
+    cell = blocks.Cell(volts=(2.5, 4.3), charge_amps=0.5, discharge_amps=1.2, source="a cell of 1.2 A")
+    d = block_battery.board("t")
+    with pytest.raises(blocks.Refused) as exc:
+        blocks.protect(d, cell=cell, amps=0.5, nets=("CELL+", "CELL-", "GND"), stock=block_battery.STOCK,
+                       facts=block_battery.FACTS, sch_at=(50.8, 50.8))  # fmt: skip
+    assert str(exc.value).startswith(
+        "protect U1: the discharge trips from 1.01 A, at 42 mohm a transistor, and by (0.1 V + 0.015 V) / "
+        "(2 x 31 mohm) = 1.85 A with the typical, the datasheet's least being unprinted: over the 1.2 A the "
+        "cell gives"
+    ), str(exc.value)
+    fits = blocks.Cell(volts=(2.5, 4.3), charge_amps=0.5, discharge_amps=1.9, source="a cell of 1.9 A")
+    blocks.protect(block_battery.board("t"), cell=fits, amps=0.5, nets=("CELL+", "CELL-", "GND"),
+                   stock=block_battery.STOCK, facts=block_battery.FACTS, sch_at=(50.8, 50.8))  # fmt: skip
+
+
+@needs_libs
+def test_protect_does_not_judge_the_on_resistance_at_the_gate_a_run_down_cell_gives():
+    """The drops are worked out at RDS(on) MAX at VGS = 3 V, and the BQ29700's 3.4 V is at a cell of 3.8 V;
+    near UVP, 2.75 V, the gates get about the cell's own voltage: not judged, with the typical's trip."""
+    unjudged = build("protect").block.ratings["not_judged"]
+    low = unjudged["Q1, Q2: the on-resistance at heat and at a low gate"]
+    assert low["parts"] == ["Q1", "Q2"]
+    assert low["why"].endswith(
+        "U1 drives the gates to 3.4 V at the least only at a cell of 3.8 V, while the cell runs down to 2.75 V"
+    )
+    assert unjudged["Q1, Q2: the discharge trip"]["why"] == (
+        "under the typical 31 mohm, which CSD17313Q2's datasheet does not bound from below, the discharge "
+        "trips over 1.85 A"
+    )
 
 
 @needs_libs
@@ -509,7 +547,7 @@ def netlist_of(d: kicadgen.Design) -> ratings.Netlist:
 
 # What `ratings.judge` says of each board: its verdict, and the count it holds and does not judge.
 RATINGS = {
-    "protect": ("RATINGS HELD", 14, 0),
+    "protect": ("RATINGS HELD, 2 NOT JUDGED", 14, 2),
     "shunt": ("RATINGS HELD, 3 NOT JUDGED", 8, 3),
     "switch": ("RATINGS HELD, 1 NOT JUDGED", 12, 1),
     "ntc": ("RATINGS HELD", 5, 0),
@@ -621,7 +659,7 @@ WRITTEN = {
 # items not judged are the README's: the 4-pad resistor's facts, ISENSE and U1_CT with no span; the
 # debug header and its pads hold nothing to judge, and a run that judges nothing exits 1.
 RATED = {
-    "protect": (0, "RATINGS HELD: protect", 0),
+    "protect": (0, "RATINGS HELD, 2 NOT JUDGED: protect", 1),
     "shunt": (0, "RATINGS HELD, 3 NOT JUDGED: shunt", 1),
     "switch": (0, "RATINGS HELD, 1 NOT JUDGED: switch", 1),
     "ntc": (0, "RATINGS HELD: ntc", 0),
@@ -673,9 +711,10 @@ def test_each_fixture_is_what_its_design_file_writes_and_its_ratings_are_judged(
 # is an open collector on KiCad's power output: KiCad's ERC calls that pin pair an error, and Via has no
 # way to accept 1 ERC item, so the 2 boards with the switch stay RED. The --strict REDs: the shunt's deck
 # has no corners.json and no thermal row for U1, the guard no deck for Q1's junction, the swd board
-# nothing judged by `ratings`; the switch and the display stay RED on ERC.
+# nothing judged by `ratings`, the protector its 2 items not judged (the on-resistance at a run-down
+# cell's gate drive, the trip under the typical); the switch and the display stay RED on ERC.
 GATED = {
-    "protect": ("pass", "GREEN", 0),
+    "protect": ("pass", "GREEN", 1),
     "shunt": ("pass", "GREEN", 1),
     "switch": ("fail", "RED", 1),
     "ntc": ("pass", "GREEN", 0),

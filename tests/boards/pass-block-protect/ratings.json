@@ -29,5 +29,23 @@
       ],
       "source": "the reference"
     }
+  },
+  "not_judged": {
+    "Q1, Q2: the on-resistance at heat and at a low gate": {
+      "parts": [
+        "Q1",
+        "Q2"
+      ],
+      "why": "the drops above are worked out at RDS(on) MAX at 25 C and VGS = 3 V; CSD17313Q2's datasheet gives no MAX above 25 C or under VGS = 3 V, and U1 drives the gates to 3.4 V at the least only at a cell of 3.8 V, while the cell runs down to 2.75 V",
+      "source": "TI SLUSBU9I, section 9.2.2, page 20: the total on-resistance takes the worst case of the FETs' on-resistance, its derating for temperature and the gate drive; CSD17313Q2 datasheet, SLPS260E, section 5.1, RDS(on) at VGS = 3 V, TYP and MAX, at 25 C, page 3; TI SLUSBU9I, section 6.5, VOH of COUT and DOUT at BAT = 3.8 V, MIN, page 5; section 6.6, VUVP, TA = 25 C, -50 mV to 50 mV, page 6"
+    },
+    "Q1, Q2: the discharge trip": {
+      "parts": [
+        "Q1",
+        "Q2"
+      ],
+      "why": "under the typical 31 mohm, which CSD17313Q2's datasheet does not bound from below, the discharge trips over 1.85 A",
+      "source": "CSD17313Q2 datasheet, SLPS260E, section 5.1, RDS(on) at VGS = 3 V, TYP and MAX, at 25 C, page 3; the cell: the fixture's cell, made up for tests/boards: 2.5 V to 4.3 V, 0.5 A in charge, 3 A in discharge"
+    }
   }
 }
