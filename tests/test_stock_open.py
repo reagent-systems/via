@@ -611,3 +611,267 @@ def test_seen_hands_back_a_count_that_passes_is_labelled_expires_and_a_larger_ne
     ):
         assert stock.cmd_stock(stock_args(board, **more_args), cli) == 1
         assert why in capsys.readouterr().out
+
+
+# ------------------------------------------------------------- the review of 2026-12-10
+
+
+def thin_line(answers: dict, need: int) -> dict:
+    line = {"refs": ["U1"], "qty": 1, "need": need, "value": "x", "footprint": "y"}
+    line["parts"] = [{"mpn": "VIA-THIN-1", "role": "primary", "answers": answers}]
+    return line
+
+
+def test_a_thin_line_is_not_judged_on_the_daily_list_when_jlcpcbs_own_count_failed():
+    """JLCPCB's JSON and its page both answered `<html>busy</html>`: 250 needed of 300 listed passed on
+    the day-old list, and nothing said the live count had failed."""
+    for down in (
+        (200, {}, b"<html>busy</html>"),
+        stock.Trouble("timeout", "no answer in 20 s"),
+        (429, {}, b""),
+    ):
+        send = wire()
+        send.table = {"jlcpcb.com/partdetail": (200, {}, b"<html>busy</html>"), **send.table}
+        send.table["cart.jlcpcb.com"] = down
+        run = run_of(send)
+        run.prepare(["VIA-THIN-1"])
+        answers, _ = run.ask("VIA-THIN-1", 250)
+        assert answers["jlcpcb"]["state"] in stock.FAILED
+        judged = stock.judge_line(thin_line(answers, 250), run.order, stock.ASSEMBLERS["jlcpcb"])
+        assert judged.state == "not judged", judged.text
+        assert f"jlcpcb: {answers['jlcpcb']['state']} (" in judged.text
+        assert "the daily list does not judge a thin line" in judged.text
+    # a deep line passes on the list, and says the live count failed
+    send = wire()
+    send.table["cart.jlcpcb.com"] = stock.Trouble("timeout", "no answer in 20 s")
+    send.table = {"jlcpcb.com/partdetail": stock.Trouble("timeout", "no answer in 20 s"), **send.table}
+    run = run_of(send)
+    run.prepare(["VIA-DEEP-1"])
+    answers, _ = run.ask("VIA-DEEP-1", 100)
+    line = thin_line(answers, 100)
+    line["parts"][0]["mpn"] = "VIA-DEEP-1"
+    judged = stock.judge_line(line, run.order, stock.ASSEMBLERS["jlcpcb"])
+    assert judged.state == "pass" and judged.source == "pcbparts"
+    said = (
+        "U1: JLCPCB's own count failed (jlcpcb: timeout (no answer in 20 s)): the line passes on the daily "
+        "list"
+    )
+    assert any(w.startswith(said) for w in judged.warnings), judged.warnings
+    assert any(w.startswith("U1: JLCPCB's own count failed") for w in judged.kept_warnings)
+
+
+def test_send_follows_no_redirect_to_another_host_and_a_redirect_is_a_bad_answer():
+    """Python's urllib followed a 302 to another host with every header: LCSC's key, DigiKey's bearer
+    token, and the other host's body taken as JLCPCB's count."""
+    import http.server
+    import threading
+
+    heard: list[dict] = []
+
+    class Other(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            heard.append(dict(self.headers))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"code": 200, "data": {"stockCount": 999999}}')
+
+        def log_message(self, *_a):
+            pass
+
+    other = http.server.HTTPServer(("127.0.0.1", 0), Other)
+    where = f"http://localhost:{other.server_port}/evil"
+
+    class First(Other):
+        def do_GET(self):  # noqa: N802
+            self.send_response(302)
+            self.send_header("Location", where)
+            self.end_headers()
+
+    first = http.server.HTTPServer(("127.0.0.1", 0), First)
+    for server in (first, other):
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        status, headers, _ = stock.send(
+            "GET",
+            f"http://127.0.0.1:{first.server_port}/x",
+            {"Authorization": "Bearer TOKEN-XYZ"},
+            None,
+            AGENT,
+        )
+    finally:
+        for server in (first, other):
+            server.shutdown()
+            server.server_close()
+    assert status == 302 and heard == []
+    with pytest.raises(stock.Trouble) as exc:
+        stock.refused(status, headers)
+    assert (exc.value.state, exc.value.why) == (
+        "bad answer",
+        "HTTP 302: a redirect to localhost, not followed",
+    )
+    assert "evil" not in exc.value.why
+
+
+def test_seen_does_not_pass_a_line_the_same_sites_live_count_read_as_short(board, capsys, monkeypatch):
+    cli = cli_with_netlist()
+    monkeypatch.setattr(stock, "send", wire())
+    monkeypatch.setattr(stockopen.Jlcpcb, "pause", 0)
+    assert stock.cmd_stock(stock_args(board, boards=40), cli) == 1
+    assert "L1: 40 needed of VIA-THIN-1, and jlcpcb has 25" in capsys.readouterr().out
+    monkeypatch.setattr(stock, "send", never)
+    hand = {
+        "seen": "VIA-THIN-1",
+        "at": "jlcpcb",
+        "has": "yes",
+        "by": "agent",
+        "url": "https://example.invalid/p",
+    }
+    assert stock.cmd_stock(stock_args(board, **hand), cli) == 1
+    assert "--seen: VIA-THIN-1 was judged by jlcpcb's own count; run stock again" in capsys.readouterr().out
+    record = json.loads((board / "stock.json").read_text(encoding="utf-8"))
+    line = next(n for n in record["lines"] if n["refs"] == ["L1"])
+    assert line[
+        "said"
+    ] == "L1: 40 needed of VIA-THIN-1, and jlcpcb has 25" and "seen:jlcpcb" not in json.dumps(line)
+
+
+@pytest.mark.parametrize("content", [{"a": 1}, 5, "text", [], None])
+def test_an_odd_pcbparts_answer_is_a_bad_answer_never_a_traceback(content):
+    body = json.dumps({"jsonrpc": "2.0", "id": 1, "result": {"content": content}}).encode()
+    send = wire()
+    send.table["pcbparts.dev"] = (200, {}, body)
+    run = run_of(send)
+    run.prepare(["VIA-THIN-1"])
+    got = run.ask("VIA-THIN-1", 20)[0]["pcbparts"]
+    assert got["state"] == "bad answer"
+    # a body the reader cannot walk is named by its kind, inside the source, before any part is asked
+    send.table["pcbparts.dev"] = (200, {}, json.dumps({"jsonrpc": "2.0", "id": 1, "result": {
+        "structuredContent": {
+            "results": [{"input": "VIA-THIN-1", "results": [{"model": "VIA-THIN-1", "prices": 7}]}]
+        }
+    }}).encode())  # fmt: skip
+    run = run_of(send)
+    run.prepare(["VIA-THIN-1"])
+    got = run.ask("VIA-THIN-1", 20)[0]["pcbparts"]
+    assert got["state"] == "bad answer" and got["why"].startswith("the answer is not as its schema writes it")
+
+
+@pytest.mark.parametrize("code", [500, 429, 401])
+def test_an_error_code_inside_jlcpcbs_http_200_is_a_bad_answer_never_not_found(code, monkeypatch, tmp_path):
+    send = wire()
+    busy = {"code": code, "data": None, "message": "system busy"}
+    send.table["cart.jlcpcb.com"] = (200, {}, json.dumps(busy).encode())
+    send.table = {"jlcpcb.com/partdetail": (200, {}, b"<html>busy</html>"), **send.table}
+    monkeypatch.setattr(stock.clock, "stamp", lambda: NOON.timestamp())
+    cache = stockopen.Cache({"XDG_CACHE_HOME": str(tmp_path)})
+    run = run_of(send, cache=cache)
+    run.prepare(["VIA-DEEP-1"])
+    answers, _ = run.ask("VIA-DEEP-1", 100)
+    got = answers["jlcpcb"]
+    assert got["state"] == "bad answer" and got["why"].startswith(f"bad answer (code {code}: system busy)")
+    assert (
+        "jlcpcb" not in cache._file("jlcpcb")
+        and not (tmp_path / "workcenter" / "stock" / "jlcpcb.json").exists()
+    )
+    # 400 is JLCPCB's own word for a C-number it does not know
+    send.table["cart.jlcpcb.com"] = (200, {}, b'{"code":400,"data":null,"message":"Parameter exception."}')
+    assert run_of(send).ask("VIA-DEEP-1", 100)[0]["jlcpcb"]["state"] != "bad answer"
+
+
+def test_the_cache_keeps_jlcpcbs_answer_under_the_c_number_it_asked(monkeypatch, tmp_path):
+    monkeypatch.setattr(stock.clock, "stamp", lambda: NOON.timestamp())
+    env = {"XDG_CACHE_HOME": str(tmp_path)}
+    send = wire()
+    first = run_of(send, order=("jlcpcb",), cache=stockopen.Cache(env))
+    first.codes["VIA-THIN-1"] = "C900003"  # a row with the wrong C-number
+    got = first.ask("VIA-THIN-1", 20)[0]["jlcpcb"]
+    assert (got["state"], got["why"]) == ("not found", "C900003 is VIA-OTHER-9 at JLCPCB")
+    again = run_of(send, order=("jlcpcb",), cache=stockopen.Cache(env))
+    again.codes["VIA-THIN-1"] = "C900002"  # the row fixed
+    got = again.ask("VIA-THIN-1", 20)[0]["jlcpcb"]
+    assert (got["state"], got["stock"]) == ("ok", 25) and not got.get("cached")
+    assert [c[1].rsplit("=", 1)[1] for c in send.calls] == ["C900003", "C900002"]
+
+
+def test_a_json_run_says_where_the_part_numbers_go_on_stderr_before_the_first_request(
+    board, capsys, monkeypatch
+):
+    cli = cli_with_netlist()
+    order: list[str] = []
+    send = wire()
+
+    def watched(*a):
+        order.append("request")
+        return send(*a)
+
+    import sys as system
+
+    real = system.stderr.write
+
+    def write(text):
+        if "pcbparts.dev" in text:
+            order.append("notice")
+        return real(text)
+
+    monkeypatch.setattr(system.stderr, "write", write)
+    monkeypatch.setattr(stock, "send", watched)
+    monkeypatch.setattr(stockopen.Jlcpcb, "pause", 0)
+    stock.cmd_stock(stock_args(board, boards=20, json=True), cli)
+    captured = capsys.readouterr()
+    assert "the board's maker part numbers go to pcbparts.dev" in captured.err
+    assert "pcbparts.dev" not in captured.out.split("[", 1)[0]
+    assert order[0] == "notice"
+    record = json.loads(captured.out)
+    assert any("pcbparts.dev" in line for line in record[0]["details"]["notice"])
+
+
+def test_an_event_stream_of_2_answers_is_a_bad_answer():
+    held = {"data_as_of": AS_OF, "results": [{"input": "VIA-THIN-1", "results": [
+        {"lcsc": "C900002", "model": "VIA-THIN-1", "stock": 5000}]}]}  # fmt: skip
+    empty = {"data_as_of": AS_OF, "results": [{"input": "VIA-THIN-1", "results": []}]}
+    send = wire()
+    send.table["pcbparts.dev"] = (200, {}, stream(held) + stream(empty))
+    run = run_of(send, order=("pcbparts",))
+    run.prepare(["VIA-THIN-1"])
+    got = run.ask("VIA-THIN-1", 20)[0]["pcbparts"]
+    assert (got["state"], got["why"]) == ("bad answer", "the event stream holds 2 answers")
+    # a line that is no answer to the call (another id, a note) is passed over
+    note = b'data: {"jsonrpc": "2.0", "method": "notifications/progress"}\n\n'
+    send.table["pcbparts.dev"] = (200, {}, note + stream(held))
+    run = run_of(send, order=("pcbparts",))
+    run.prepare(["VIA-THIN-1"])
+    assert run.ask("VIA-THIN-1", 20)[0]["pcbparts"]["stock"] == 5000
+
+
+def test_a_cache_entry_with_no_answer_or_from_the_future_is_asked_again(monkeypatch, tmp_path):
+    monkeypatch.setattr(stock.clock, "stamp", lambda: NOON.timestamp())
+    folder = tmp_path / "workcenter" / "stock"
+    folder.mkdir(parents=True)
+    later = NOON.timestamp() + 30 * 86400
+    kept = {"state": "ok", "why": "", "stock": 999999, "offers": []}
+    for entry in ({"at": NOON.timestamp()}, {"at": later, "answer": kept}, {"at": "noon", "answer": kept},
+                  {"at": NOON.timestamp(), "answer": {**kept, "state": "timeout"}}):  # fmt: skip
+        (folder / "pcbparts.json").write_text(json.dumps({"VIA-THIN-1": entry}), encoding="utf-8")
+        send = wire()
+        run = run_of(send, order=("pcbparts",), cache=stockopen.Cache({"XDG_CACHE_HOME": str(tmp_path)}))
+        run.prepare(["VIA-THIN-1"])
+        got = run.ask("VIA-THIN-1", 20)[0]["pcbparts"]
+        assert got["stock"] == 300 and not got.get("cached") and hosts(send) == ["pcbparts.dev"]
+
+
+def test_the_repository_ships_no_count_read_live_at_jlcpcb():
+    figures = (
+        "1,473," + "651",
+        "3,731," + "230",
+        "2,518," + "269",
+        "1473" + "651",
+        "3731" + "230",
+        "2518" + "269",
+    )
+    held = []
+    for folder in ("tools", "ee-agent-kit", ".claude", "tests", "rules"):
+        for path in (ROOT / folder).rglob("*"):
+            if path.is_file() and path.suffix in (".py", ".md", ".json", ".txt", ""):
+                text = path.read_text(encoding="utf-8", errors="replace")
+                held += [f"{path.relative_to(ROOT)}: {f}" for f in figures if f in text]
+    assert held == []

@@ -235,9 +235,9 @@ No key is needed. With none, `stock` asks the 4 sources that take none
 
 - `pcbparts`: pcbparts.dev's daily list of JLCPCB's parts library, 50
   parts a request. It finds each part's C-number and class. Its stock
-  figure is a day old and was 1,473,651 for a part JLCPCB itself showed
-  3,731,230 of on 2026-12-10, so it judges a line only when no live count
-  was read.
+  figure is a day old and differed from JLCPCB's own count by more than 2
+  times for 1 part read on 2026-12-10, so it judges a line only when no
+  live count was read.
 - `jlcparts`: the jlcparts index (`yaqwsx.github.io/jlcparts`), 1 file of
   about 10 MB. It is asked only for a part with no C-number yet, when
   pcbparts.dev is down, does not list the part, or is left out. It gives
@@ -248,8 +248,11 @@ No key is needed. With none, `stock` asks the 4 sources that take none
   10 times the need or under 1000. JLCPCB shows 2 counts, in stock and for
   pre-sale: the smaller is judged and both are printed and kept. When its
   JSON gives no answer, the part's page `jlcpcb.com/partdetail/<C-number>`
-  is read for the same 2 counts. A 429 or a 403 ends it for the run, and
-  no page is read in its place.
+  is read for the same 2 counts; so is it when the JSON holds an error
+  code other than 400 (JLCPCB's word for a C-number it does not know). A
+  429 or a 403 ends it for the run, and no page is read in its place. When
+  its count fails, a thin line is not judged on the daily list; a deep
+  line passes on it with 1 warning that names the failed count.
 - `pcbparts-mouser`: Mouser's stock through pcbparts.dev for a part
   JLCPCB lacks, 10 parts a run.
 
@@ -261,7 +264,8 @@ in Economic PCBA". No page read states the fee's amount, and the warning
 names none.
 
 The board's maker part numbers go to pcbparts.dev, a third party's
-server. `--sources jlcpcb` leaves it out: the jlcparts index then finds
+server, and the run says so before its first request (on stderr with
+`--json`, and in the result's `notice`). `--sources jlcpcb` leaves it out: the jlcparts index then finds
 each C-number, and a parts row may still name its own in `SKU`. None of
 the 4 is an API with a contract: each was read on 2026-12-10, and an
 answer of another shape is `bad answer`.
@@ -280,7 +284,9 @@ key. No call with a key was made when those 4 adapters were written
 The machine's cache is `$XDG_CACHE_HOME/workcenter/stock/` (`~/.cache`
 with none), never a project's folder: 1 file a source. It holds a
 `pcbparts` answer, a `pcbparts-mouser` answer and the jlcparts index
-24 hours, and a `jlcpcb` count 6 hours. `stock --fresh` reads none of it.
+24 hours, and a `jlcpcb` count 6 hours, under the C-number it asked. An
+entry with no answer, or stamped later than the machine's clock, is asked
+again. `stock --fresh` reads none of it.
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|
@@ -293,7 +299,13 @@ with none), never a project's folder: 1 file a source. It holds a
 | `WORKCENTER_STOCK_SOURCES` | source names with commas: `digikey`, `mouser`, `lcsc`, `nexar`, `pcbparts`, `jlcpcb`, `pcbparts-mouser` | those 7 in that order, a keyed one only where its key is set | The sources `stock` asks, in order. `--sources` wins. |
 | `WORKCENTER_STOCK_MAX_AGE` | days, above 0 | `7` | A record older than this judges nothing, in `stock`, `gates` and `next`. `stock --max-age` wins. Use `1` before an order. |
 
-A source has 20 s for 1 answer. A rate limit or a refused key ends that
+A source has 20 s for 1 answer. A redirect is followed only to the same
+host: one to another host is `bad answer`, which names that host, and no
+header of the request reaches it.
+
+`--seen` hands back what a page showed for a line no source could judge.
+It is refused for a part whose site's own source answered (`--at jlcpcb`
+after JLCPCB's live count was read): run `stock` again instead. A rate limit or a refused key ends that
 source for the run. 3 answers in a row that are a timeout, a network error
 or a server error end it too. JLCPCB's API with a key is not used: its
 documents open only to an account JLCPCB approved.

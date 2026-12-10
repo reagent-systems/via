@@ -38,6 +38,7 @@ import http.client
 import json
 import os
 import re
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -88,14 +89,35 @@ def now() -> datetime.datetime:
     return datetime.datetime.fromtimestamp(clock.stamp(), datetime.UTC)
 
 
+class _SameHost(urllib.request.HTTPRedirectHandler):
+    """A redirect is followed only to the same scheme and host. urllib's own handler follows one to any
+    host with every header the request carried (LCSC's key, DigiKey's bearer token) and takes that
+    host's body as the source's answer; a redirect elsewhere comes back as its 3xx, which `refused`
+    names."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        old, new = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
+        if (old.scheme, old.netloc) != (new.scheme, new.netloc):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OPENER = urllib.request.build_opener(_SameHost)
+
+
+def _urlopen(request: urllib.request.Request, timeout: float):
+    return _OPENER.open(request, timeout=timeout)
+
+
 def send(method: str, url: str, headers: dict, body: bytes | None, agent: str) -> tuple[int, dict, bytes]:
     """1 HTTPS request: (status, headers with lower-case names, body). An HTTP error status is an
-    answer and comes back as one; no answer at all is Trouble."""
+    answer and comes back as one; no answer at all is Trouble. A redirect to another host or scheme is
+    not followed: its 3xx comes back."""
     try:
         request = urllib.request.Request(
             url, data=body, headers={"User-Agent": agent, **headers}, method=method
         )
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as resp:
+        with _urlopen(request, timeout=TIMEOUT) as resp:
             return resp.status, {k.lower(): v for k, v in resp.headers.items()}, resp.read()
     except urllib.error.HTTPError as exc:
         return exc.code, {k.lower(): v for k, v in exc.headers.items()}, exc.read()
@@ -114,7 +136,12 @@ def send(method: str, url: str, headers: dict, body: bytes | None, agent: str) -
 
 
 def refused(status: int, headers: dict) -> None:
-    """Raise the Trouble an HTTP status names; a status that carries an answer raises nothing."""
+    """Raise the Trouble an HTTP status names; a status that carries an answer raises nothing. A 3xx is
+    a redirect `send` did not follow: the host it names is said, never its address, which may hold a
+    key (Mouser's does)."""
+    if 300 <= status < 400:  # noqa: PLR2004
+        host = urllib.parse.urlsplit(str(headers.get("location", ""))).hostname or "no host"
+        raise Trouble("bad answer", f"HTTP {status}: a redirect to {host}, not followed")
     if status == 429:
         after = headers.get("retry-after", "")
         raise Trouble("rate limit", "HTTP 429" + (f", retry after {after} s" if after else ""))
@@ -1174,6 +1201,15 @@ def judge_line(line: dict, order: list[str], assembler: Assembler | None) -> Jud
             )
             warnings.append(body)
             kept_warnings.append(body)
+        live = part["answers"].get("jlcpcb", {})
+        if name == "pcbparts" and live.get("state") in FAILED:
+            failed_live = (
+                f"{label}: JLCPCB's own count failed (jlcpcb: {live['state']} ({live.get('why', '')}))"
+            )
+            warnings.append(f"{failed_live}: the line passes on the daily list of {read or 'no date'}")
+            kept_warnings.append(
+                f"{label}: JLCPCB's own count failed ({live['state']}): the line passes on the daily list"
+            )
         if len(counted) == 1:
             single = f"{label}: no approved alternate is named for {primary['mpn']}"
             warnings.append(single)
@@ -1235,9 +1271,24 @@ def _counted(answers: dict, need: int) -> dict:
     """A part's answers as the judgement counts them. JLCPCB's own count stands in place of the daily
     list of the same shelves. A figure someone saw that is above 0 and under the need is unknown: it
     was read for another count of boards, and nothing says what the page holds now."""
+    import stockopen
+
     out = dict(answers)
-    if out.get("jlcpcb", {}).get("state") in ANSWERED and "pcbparts" in out:
+    live, listed = out.get("jlcpcb", {}), out.get("pcbparts", {})
+    if live.get("state") in ANSWERED and "pcbparts" in out:
         out["pcbparts"] = {"state": "not asked", "why": "JLCPCB's own count was read"}
+    elif (
+        live.get("state") in FAILED
+        and listed.get("state") == "ok"
+        and listed.get("stock", 0) < max(stockopen.DEEP_TIMES * need, stockopen.DEEP_LEAST)
+    ):
+        # The daily list is a finder, not a count: a thin line is judged on JLCPCB's own count, and
+        # with that count failed it is not judged at all.
+        out["pcbparts"] = {
+            "state": "unknown",
+            "why": f"jlcpcb: {live['state']} ({live.get('why', '')}): the daily list does not judge a thin "
+            f"line, {listed['stock']} listed for {need}",
+        }
     for name, got in answers.items():
         if name.startswith(SEEN) and got.get("state") == "ok" and 0 < got["stock"] < need:
             out[name] = {"state": "unknown", "why": f"{got['stock']} were seen, and {need} are needed"}
@@ -1548,12 +1599,17 @@ def lookup(args, cli, project, folder: Path):
 
     run = Run(known, order, dict(os.environ), send, cli.FETCH_AGENT, always, args.all)
     run.cache = stockopen.Cache(dict(os.environ), args.fresh)
-    if not args.json:
-        for line in notice(known, order, assembler):
-            print(line)
+    said = notice(known, order, assembler)
+    # Before the first request, whatever the output: with --json the notice goes to stderr, so the
+    # part numbers never leave the machine unsaid, and the result keeps it.
+    for line in said:
+        print(line, file=sys.stderr if args.json else sys.stdout)
     folder.mkdir(parents=True, exist_ok=True)
     try:
-        return collect(cli, project, folder, parts, boards, assembler, run)
+        got = collect(cli, project, folder, parts, boards, assembler, run)
+        if isinstance(got, dict):
+            got["notice"] = said
+        return got
     except FileNotFoundError:
         raise  # kicad-cli itself: `timed` names the engine
     except (ValueError, OSError) as exc:
@@ -1639,6 +1695,17 @@ def seen(args, cli, project):
             raise ValueError(
                 f"--seen: {args.seen} is no part of the record, or an alternate that is not approved"
             )
+        # A hand-back fills what no source could read. Where the site's own source answered (JLCPCB's
+        # live count, Mouser's API), a page read by hand does not outrank it: `yes` writes the need as
+        # the count, and a line that source read as short would pass on it.
+        site = args.at.strip().lower()
+        for _line, part in parts:
+            for source, got in part["answers"].items():
+                ours = source == site or source.endswith("-" + site)
+                if ours and not source.startswith(SEEN) and got.get("state") in ANSWERED:
+                    raise ValueError(
+                        f"--seen: {part['mpn']} was judged by {source}'s own count; run stock again"
+                    )
     except ValueError as exc:
         return cli.Result("stock", "fail", "a flag is not as the command reads it", {"failures": [str(exc)]})
     for line, part in parts:
@@ -1754,6 +1821,7 @@ def gate_stock(args, cli, project, out: Path, for_log: list | None = None):
         snapshot = lookup(args, cli, project, folder)
         if not isinstance(snapshot, dict):
             return snapshot
+        told = snapshot.pop("notice", [])
         made = judge_live(snapshot)
         said = table(snapshot, made) + heard(snapshot) + worklist(snapshot, made, hostos_word(project))
         record = json.dumps(record_of(snapshot, made), indent=1) + "\n"
@@ -1763,6 +1831,8 @@ def gate_stock(args, cli, project, out: Path, for_log: list | None = None):
     page.write_text(markdown(made, project.name, days) + "".join(f"{line}\n" for line in said), "utf-8")
     result = result_of(cli, made, args.strict, page)
     result.details["heard"] = said
+    if not (args.judge or args.seen) and told:
+        result.details["notice"] = told
     (folder / "report.json").write_text(json.dumps(vars(result), indent=2), encoding="utf-8")
     if for_log is not None:
         for_log.append(result_of(cli, made, args.strict, page, kept=True))

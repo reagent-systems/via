@@ -243,7 +243,7 @@ def test_no_answer_from_a_source_is_named_and_never_raised(trouble, state):
 
 
 def test_send_names_a_timeout_and_a_network_error_and_hands_back_an_http_error(monkeypatch):
-    """`send` over a urlopen that does not open: the 3 ways a request ends without a body to read."""
+    """`send` over an opener that does not open: the 3 ways a request ends without a body to read."""
 
     def raising(exc):
         def urlopen(request, timeout):
@@ -252,11 +252,11 @@ def test_send_names_a_timeout_and_a_network_error_and_hands_back_an_http_error(m
 
         return urlopen
 
-    monkeypatch.setattr(stock.urllib.request, "urlopen", raising(urllib.error.URLError(TimeoutError())))
+    monkeypatch.setattr(stock, "_urlopen", raising(urllib.error.URLError(TimeoutError())))
     with pytest.raises(stock.Trouble) as caught:
         stock.send("GET", "https://example.invalid/x", {}, None, AGENT)
     assert (caught.value.state, caught.value.why) == ("timeout", "no answer in 20 s")
-    monkeypatch.setattr(stock.urllib.request, "urlopen", raising(urllib.error.URLError("no such host")))
+    monkeypatch.setattr(stock, "_urlopen", raising(urllib.error.URLError("no such host")))
     with pytest.raises(stock.Trouble) as caught:
         stock.send("GET", "https://example.invalid/x", {}, None, AGENT)
     assert (caught.value.state, caught.value.why) == ("network error", "no such host")
@@ -266,7 +266,7 @@ def test_send_names_a_timeout_and_a_network_error_and_hands_back_an_http_error(m
     headers = email.message.Message()
     headers["Retry-After"] = "5"
     error = urllib.error.HTTPError("https://example.invalid/x", 429, "Too Many", headers, io.BytesIO(b"{}"))
-    monkeypatch.setattr(stock.urllib.request, "urlopen", raising(error))
+    monkeypatch.setattr(stock, "_urlopen", raising(error))
     assert stock.send("GET", "https://example.invalid/x", {}, None, AGENT) == (
         429,
         {"retry-after": "5"},

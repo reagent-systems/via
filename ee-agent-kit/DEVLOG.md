@@ -195,8 +195,8 @@ numbers go to pcbparts.dev and how to keep them back. I probed each
 service with 5 requests before I wrote a line. A real run judged 2 of 3
 parts in 2 requests and 0.6 s; the third, a header only Digi-Key sells,
 went to the work list, and `--seen` took its count back. The daily list
-and JLCPCB's own count differed for 1 part: 1,473,651 against 3,731,230
-in stock and 2,518,269 for pre-sale.
+and JLCPCB's own count differed by more than 2 times for 1 part, read on
+2026-12-10.
 
 That difference changed the rule the same day. A second session built on
 the first. On a board of 100 lines or fewer, `stock` now reads JLCPCB's

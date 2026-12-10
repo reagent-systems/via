@@ -7,10 +7,10 @@ holds parts in stock only. `jlcparts` finds a C-number in the jlcparts index, 1 
 copy of JLCPCB's parts list, when pcbparts.dev gave none; no stock is read from it. `jlcpcb` reads
 JLCPCB's own count for 1 C-number from the JSON its parts library shows a visitor, or from the part's
 page when that gives no answer. On a board of 100 lines or fewer it reads every line that has a
-C-number, 1 request a second: the daily list is a finder, not a count (1,473,651 listed against
-3,731,230 in stock for 1 part on 2026-12-10). Above 100 lines it reads the thin lines only: those whose
-listed stock is under 10 times the need or under 1000. It judges on the smaller of the 2 counts JLCPCB
-shows, in stock and for pre-sale, and keeps both. `pcbparts-mouser` asks pcbparts.dev
+C-number, 1 request a second: the daily list is a finder, not a count (it differed from JLCPCB's own
+count by more than 2 times for 1 part read on 2026-12-10). Above 100 lines it reads the thin lines
+only: those whose listed stock is under 10 times the need or under 1000. It judges on the smaller of
+the 2 counts JLCPCB shows, in stock and for pre-sale, and keeps both. `pcbparts-mouser` asks pcbparts.dev
 for Mouser's stock of a part JLCPCB does not list, 10 parts a run at the most: that lookup shares a
 small daily limit among all its users.
 
@@ -62,11 +62,23 @@ def tool(call, name: str, arguments: dict) -> dict:
     except UnicodeDecodeError:
         raise Trouble("bad answer", "the body is no UTF-8") from None
     data = [line[5:].strip() for line in text.splitlines() if line.startswith("data:")]
-    whole_answer = read_json((data[0] if data else text).encode())
+    if data:
+        # Every `data:` line is read: the one answer to this call is the JSON-RPC response of id 1. A
+        # stream of 2 such answers, or of none, is no answer to take.
+        sent = [read_json(line.encode()) if line.startswith("{") else None for line in data]
+        answers = [
+            a for a in sent if isinstance(a, dict) and a.get("id") == 1 and ("result" in a or "error" in a)
+        ]
+        if len(answers) != 1:
+            raise Trouble("bad answer", f"the event stream holds {len(answers)} answers")
+        whole_answer = answers[0]
+    else:
+        whole_answer = read_json(text.encode())
     result = whole_answer.get("result") if isinstance(whole_answer, dict) else None
     if not isinstance(result, dict):
         raise Trouble("bad answer", "the answer holds no result")
-    content = result.get("content") or [{}]
+    content = result.get("content")
+    content = content if isinstance(content, list) and content else [{}]
     words = str(content[0].get("text", "")) if isinstance(content[0], dict) else ""
     if result.get("isError"):
         limited = "limit" in words.lower() or "quota" in words.lower()
@@ -97,12 +109,20 @@ class PcbParts(Source):
         for start in range(0, len(ask), 50):
             try:
                 held = tool(call, "jlc_get_parts", {"parts": ask[start : start + 50]})
+                for row in held["results"]:
+                    if isinstance(row, dict):
+                        self.found[str(row.get("input", "")).upper()] = (row, str(held.get("data_as_of", "")))
             except Trouble as exc:
                 self.trouble = exc
                 return
-            for row in held["results"]:
-                if isinstance(row, dict):
-                    self.found[str(row.get("input", "")).upper()] = (row, str(held.get("data_as_of", "")))
+            except Exception as exc:
+                # Run.prepare is outside Source.ask's net: an answer of a shape no schema writes (an
+                # object where a list stands) is named by its kind, as Source.ask names it, never a
+                # traceback. Its own words may hold a piece of the answer.
+                self.trouble = Trouble(
+                    "bad answer", f"the answer is not as its schema writes it ({type(exc).__name__})"
+                )
+                return
 
     def read(self, mpn: str, env: dict, call) -> dict:
         if mpn.upper() not in self.found:
@@ -242,6 +262,11 @@ class Jlcpcb(Source):
     def __init__(self) -> None:
         self.code, self.asked = "", 0
 
+    def cache_key(self, mpn: str) -> str:
+        """The cache keeps an answer under the C-number it asked: a row whose C-number is fixed asks
+        again, and an answer about another part is never served for it."""
+        return f"{mpn}@{self.code}"
+
     def skip(self, mpn: str, need: int, answers: dict, run) -> str:
         listed = answers.get("pcbparts", {})
         deep = listed.get("state") == "ok" and listed["stock"] >= max(DEEP_TIMES * need, DEEP_LEAST)
@@ -272,9 +297,17 @@ class Jlcpcb(Source):
                 raise
             return self.page(mpn, call, exc)
         data = held.get("data") if isinstance(held, dict) else None
-        # a C-number JLCPCB does not know: `code` 400 inside HTTP 200, or an object of nulls
-        if not isinstance(held, dict) or held.get("code") != 200 or not isinstance(data, dict):
+        if not isinstance(held, dict):
+            return self.page(mpn, call, Trouble("bad answer", "the body is no JSON object"))
+        # A C-number JLCPCB does not know is `code` 400 inside HTTP 200 (or 200 with an object of
+        # nulls, below). Any other code is JLCPCB failing to answer (a busy system, a limit), never
+        # a count of 0: the part's page is read in its place.
+        code = held.get("code")
+        if code == 400 and not isinstance(data, dict):
             return answer("not found", f"JLCPCB knows no {self.code}", body=body)
+        if code != 200 or not isinstance(data, dict):
+            said = " ".join(str(held.get("message") or "no message").split())[:120]
+            return self.page(mpn, call, Trouble("bad answer", f"code {code}: {said}"))
         if not data.get("componentCode") or not same(data.get("componentModelEn"), mpn):
             said = data.get("componentModelEn") or "no part"
             return answer("not found", f"{self.code} is {said} at JLCPCB", body=body)
@@ -387,15 +420,27 @@ class Cache:
         return self.held[name]
 
     def get(self, source: Source, key: str) -> dict | None:
+        """The kept answer, while it is an answer (a state that says what the source holds) read at
+        most the source's hours ago. An entry with no answer, or stamped later than now (a clock set
+        back), holds nothing: the source is asked."""
         hours = getattr(source, "cache_hours", 0)
+        key = source.cache_key(key) if hasattr(source, "cache_key") else key
         entry = None if self.fresh or not hours else self._file(source.name).get(key.upper())
-        if not isinstance(entry, dict) or stock.clock.stamp() - entry.get("at", 0) > hours * 3600:
+        if not isinstance(entry, dict) or not isinstance(entry.get("answer"), dict):
+            return None
+        at = entry.get("at")
+        if not isinstance(at, (int, float)) or isinstance(at, bool):
+            return None
+        if not 0 <= stock.clock.stamp() - at <= hours * 3600:
+            return None
+        if entry["answer"].get("state") not in stock.ANSWERED:
             return None
         return {**entry["answer"], "cached": True}
 
     def put(self, source: Source, key: str, got: dict) -> None:
         if not getattr(source, "cache_hours", 0) or got.get("state") not in stock.ANSWERED:
             return
+        key = source.cache_key(key) if hasattr(source, "cache_key") else key
         self._file(source.name)[key.upper()] = {"at": stock.clock.stamp(), "answer": got}
         try:
             self.folder.mkdir(parents=True, exist_ok=True)
