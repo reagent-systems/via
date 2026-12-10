@@ -4138,6 +4138,25 @@ class Design:
             ]
         )
 
+    def _session_scale(self, routes: Node, declared: float) -> float:
+        """The scale of a session that has no placement block to take it from: the declared one, else 10
+        times it, whichever puts every point of its wires and vias on the board. FreeRouting writes its
+        numbers at 10 times the declared resolution; Tracewright 0.1.1 does the same and writes no
+        placement block (measured on ring-mouse v0.5 motion: at the declared scale its tracks came out
+        10 times too long and off the board). With neither scale on the board, the declared one."""
+        points = []
+        for net in children(child(routes, "network_out") or [], "net"):
+            for wire in children(net, "wire"):
+                path = child(wire, "path")
+                vals = atoms(path) if path is not None else []
+                points += [(float(vals[i]), float(vals[i + 1])) for i in range(2, len(vals) - 1, 2)]
+            points += [(float(atoms(v)[1]), float(atoms(v)[2])) for v in children(net, "via")]
+        x1, y1, x2, y2 = self.outline
+        for scale in (declared, declared * 10):
+            if all(x1 <= u / scale <= x2 and y1 <= -v / scale <= y2 for u, v in points):
+                return scale
+        return declared
+
     def merge_ses(self, text: str) -> tuple[int, int]:
         """Read a Specctra session and append its wires and vias to the board. Returns (segments, vias) added."""
         ses = parse(text)
@@ -4152,6 +4171,7 @@ class Design:
         # FreeRouting declares one resolution and writes coordinates at another. The placement block
         # echoes component positions we know, so the real scale comes from there when it is present.
         placement = child(ses, "placement")
+        scaled = False
         for comp in children(placement, "component") if placement else []:
             for pl in children(comp, "place"):
                 vals = atoms(pl)
@@ -4163,10 +4183,13 @@ class Design:
                             f"session placement of {part.ref} is not a uniform scale of the design"
                         )
                     unit_per_mm = sx
+                    scaled = True
                     break
             else:
                 continue
             break
+        if not scaled:
+            unit_per_mm = self._session_scale(routes, unit_per_mm)
 
         def mm(v: str) -> float:
             return float(v) / unit_per_mm

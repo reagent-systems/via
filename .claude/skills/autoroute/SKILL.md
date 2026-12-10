@@ -276,6 +276,75 @@ ROADMAP item 5).
 4. KiCadRoutingTools is not behind the interface: it reads and writes a
    `.kicad_pcb`, not a DSN, so the DSN rules below would not reach it.
 
+## Steps, several routers on 1 DSN
+
+`workcenter bench <copy>/design.py... --out <scratch>/dsnbench --contestants routers.json --repeat 2 --time-limit 600`
+hands every router a copy of 1 DSN per board and judges each session the
+same way (`tools/dsnbench.py`). Use it to compare a router Via does not
+install with the ones it does; it installs nothing.
+
+1. Write `routers.json`, a list of contestants:
+   ```json
+   [
+     {"name": "freerouting-1.9.0", "router": "freerouting"},
+     {"name": "fastroute", "command": ["/opt/x/fastroute", "-de", "{dsn}", "-do", "{ses}", "-mp", "60", "--max-time=580"]},
+     {"name": "tracewright", "command": ["/opt/x/tracewright", "-de", "{dsn}", "-do", "{ses}", "--time", "580"]}
+   ]
+   ```
+   `router` names a router of `tools/routers.py`, run with Via's own
+   command line (`--passes`, `--threads`); `command` is any program that
+   reads `-de` and writes `-do`, with `{dsn}`, `{ses}` and `{dir}` (the
+   run's folder) replaced. A name of 2 entries, a command without
+   `{dsn}` or `{ses}`, or a router Via does not have is refused (exit 1).
+2. One line per run: `bench <board> <name> run <n>: <s> s, <u> unconnected,
+   <e> DRC errors, <v> vias, <mm> mm of track`. A session is read with
+   `merge_ses` into a fresh load of the design, the board is written with
+   its pours filled and stitched, and KiCad's DRC counts what it finds.
+   `no session` or `error` is a run not judged: exit 2.
+3. A run past `--time-limit` is asked to stop (SIGTERM to its group), then
+   killed 10 s later. fastroute and Tracewright write their best board on
+   that signal, so a stopped run can still be judged; its time cell says
+   `(stopped)`. FreeRouting writes its session only at the end.
+4. `<out>/dsnbench.md`: 1 row per run (time, peak memory, unconnected,
+   DRC errors and their kinds, vias, track length, the session's hash,
+   whether run N wrote run 1's session), then the best run of each board.
+   Each run's folder `<out>/<board>/<name>/<n>/` holds its DSN copy, the
+   session, `router.log`, the board with `drc.json`, and `run.json`.
+5. The bench's numbers say which router joins more; a router becomes a
+   board's default only by the rule of "Steps, the routing benchmark".
+
+What the bake-off of 2026-12-10 measured on Via's own boards (1 DSN per
+board, 600 s limit, each run twice; every pair wrote the same session or
+board both times, except fastroute stopped by its own 580 s budget on
+universal-controller, 313 and 320 vias, and Tracewright DSN on
+snapdragon, 494 and 492 vias, at 518 and 548 s).
+Unconnected / DRC errors / time; `bare` is the board with every `d.track`
+and `d.via` taken out:
+
+| Board | FreeRouting 1.9.0 | FreeRouting 2.6.0 | fastroute 0.2.0 | Tracewright 0.1.1 DSN | Tracewright 0.1.1 native |
+|---|---|---|---|---|---|
+| ring-mouse v0.5 motion | 0 / 0 / 8.8 s | 0 / 0 / 7.4 s | 0 / 0 / 0.8 s * | 0 / 0 / 0.4 s | 0 / 0 / 0.4 s |
+| ring-mouse v0.5 radio, bare | 19 / 0 / 11.2 s | 2 / 0 / 84.7 s | 18 / 0 / 4.0 s * | 17 / 1 / 2.6 s | 1 / 0 / 5.4 s |
+| fan-bulb v0.1 driver, bare | 37 / 0 / 160.6 s | 0 / 0 / 89.5 s | 20 / 0 / 18.2 s * | 0 / 9 / 24.8 s | 0 / 5 / 5.0 s |
+| universal-controller v0.3, bare | no session in 600 s | no session in 600 s | 6 / 0 / 580 s * | 6 / 0 / 565 s | 0 / 0 / 375 s |
+| snapdragon-dev-board v0.2, bare | no session in 600 s | no session in 600 s | 22 / 59 / 580 s * | 11 / 199 / 518 s | 0 / 199 / 74 s |
+
+`*` fastroute on a copy of the DSN whose padstack names have no `.`:
+it ports FreeRouting's `name.replaceAll("\\.\\d+", "")`, so Via's
+`Pad_rect_0.625x0.35_SMD` and `Pad_rect_0.35x0.625_SMD` become 1 padstack
+and it routes into pads (on Via's DSN as written: 1 / 11, 17 / 8, 20 / 17
+on the first 3 boards). Tracewright reads no keepout area and no
+`class_class` clearance from a DSN (the driver's 9 errors are its "HV to
+logic 0.8 mm" rule); native, it reads the board and its rules. In both
+modes it broke the fab's inner hole-to-copper rule on snapdragon (199
+errors of Sierra's 13 mil `inner drill to copper`). fastroute's 580 s is
+its own `--max-time` budget: it wrote its best board then.
+fastroute narrows tracks below the class width to reach pads
+(snapdragon: 57 `track_width` errors). Tracewright's native
+output is a `.kicad_pcb`, not a session, so `design --route` cannot take it
+yet. Peak memory: FreeRouting 0.5 to 1.2 GB, Tracewright DSN 7.1 GB on
+universal-controller.
+
 ## The rules around a route
 
 These are Via's, not the router's. A second router runs inside
@@ -362,7 +431,9 @@ The second router:
 - FreeRouting writes session coordinates at 10 times the declared
   resolution. The merge takes the scale from the session's placement
   block, which echoes component positions it knows. Trust the DRC, not
-  the resolution token.
+  the resolution token. A session with no placement block (Tracewright
+  0.1.1 writes none, with FreeRouting's 10-times numbers) is read at the
+  declared scale or 10 times it, whichever puts every point on the board.
 - The engine is FreeRouting 1.9.0. Release 2.1.0 checks GitHub for
   updates and, when that fails, sleeps forever after routing without
   saving the session; `install.sh` pins 1.9.0 for that reason. Pass

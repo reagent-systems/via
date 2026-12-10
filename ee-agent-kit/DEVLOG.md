@@ -39,6 +39,27 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-10 — 4 routers on 1 DSN: a newer router finishes boards FreeRouting 1.9.0 leaves open
+
+Most of the time on a board went into tracks an agent typed by hand where
+FreeRouting 1.9.0 gave up. We asked whether a newer router finishes those
+boards. `workcenter bench --contestants` now hands several routers a copy of
+1 DSN per board, reads each session back the way `design --route` does,
+and lets KiCad's DRC count what is left. We ran FreeRouting 1.9.0 and
+2.6.0, fastroute 0.2.0 and Tracewright 0.1.1, each twice, on Via's example
+boards with their hand tracks taken out. Every router wrote the same
+output both times. On the fan-bulb driver FreeRouting 2.6.0 joined all
+106 connections in 90 s where 1.9.0 left 37 open; Tracewright, run on the
+board file itself, joined every connection of the driver and of the
+176-part universal-controller in 6 minutes. 2 things in Via's DSN broke
+the newer routers: fastroute merges padstacks whose names differ only
+after a decimal point, and Tracewright's session has no placement block,
+so Via read it 10 times too large; the second is fixed. No new router is
+installed yet: this was an evaluation.
+
+Evidence: `tests/test_dsnbench.py` (20 tests) on wip/speed-bakeoff; the
+runs' table in the autoroute skill, "Steps, several routers on 1 DSN".
+
 ## 2026-12-08 — A design file can place its parts by rules
 
 A board took about 8 hours with Via, and much of it went on typed
