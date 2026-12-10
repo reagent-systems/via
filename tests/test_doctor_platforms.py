@@ -30,7 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools" / "workcenter"
 MAC_CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 BUNDLED = Path("Contents/Frameworks/Python.framework/Versions/Current/bin/python3")
-# The rows doctor has at main cea464d, in order, on a root with no chip engines.
+# The rows doctor has at main cea464d, in order, on a root with no chip engines, and the board router's
+# row after the second router's.
 ROWS_TODAY = [
     "kicad-cli",
     "ngspice",
@@ -38,6 +39,7 @@ ROWS_TODAY = [
     "java",
     "freerouting",
     "freerouting2",
+    "tracewright",
     "venv",
     "requirements",
     "xvfb",
