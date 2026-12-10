@@ -400,8 +400,9 @@ no wider, the same dielectric, and `ratings` holding with it (the
 Via by its name (`pack:<name>`), so it judges the same in another checkout.
 It writes `netlist.xml`, `report.md` and `report.json` into `build/stock/`.
 Its line of the timing log names no count, price or status word of a
-source; `stock.json` and the 2 reports hold them. A key with a line break, a space at an end or a control character is
-`no key`, named by its variable; no output and no file holds a key's value.
+source; `stock.json` and the 2 reports hold them. A key with a line break,
+a space at an end or a control character is `no key`, named by its
+variable; no output and no file holds a key's value.
 
 Not a gate: `workcenter placement <check> <board> [args]` runs one of
 kistack's layout-placement checks on the board file (`pin_sides`,
