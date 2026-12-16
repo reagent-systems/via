@@ -1423,7 +1423,11 @@ written for the project, or a 3D body comes from a vendor.
    value on the schematic names the part those rows are for, copied from
    `sources.csv`, never typed from memory: a 2835 LED named after another
    maker's family sat on a board whose datasheet and model were
-   Bridgelux's (M211).
+   Bridgelux's (M211). A part's facts for `workcenter ratings` start from
+   `workcenter ratings <project> --facts-skeleton <REF> --out
+   library/facts/<part>.json`, which takes every pin from the symbol and
+   the source's SHA256 from this row and leaves `FILL` where the
+   datasheet's numbers go; no script of one's own writes them (M355).
 2. Keep each file as the vendor publishes it, its notice intact; a model
    that ngspice reads differently is translated into a copy in `build/`,
    never in the library. The row records what the file itself prints: the

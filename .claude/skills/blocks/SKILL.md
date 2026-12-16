@@ -128,7 +128,7 @@ writes it as a Value. A sum no value answers raises `blockcalc.Unfit` with 1 lin
 ## Steps
 
 1. Write the facts of each part you stock into `library/facts/`, as the
-   `ratings` skill says. Then run `workcenter ratings --facts <REF>` on a board
+   `ratings` skill says. Then run `workcenter ratings --facts-skeleton <REF>` on a board
    that holds the part, or read the facts file again against the datasheet.
 2. In `design.py`, call the block after your own parts:
 

@@ -39,6 +39,25 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — `ratings --facts-skeleton` writes a part's facts to fill, every pin and the source in it
+
+The OBD2 board's designer spent about 7 minutes writing the facts of an
+ESP32 module of 65 pins and 4 other ICs with a script of their own, and
+the ratings runs after it were refused one fault at a time. `workcenter
+ratings <project> --facts-skeleton U1 --out library/facts/<part>.json` now
+writes the entry: the part's number, a kind guessed from its reference,
+every pin of its symbol grouped by name (the module's 24 GND pads are 1
+pin), a role guessed from each pin's KiCad type, the source's document,
+URL, revision and SHA256 from the part's datasheet row in
+`library/sources.csv`, and `FILL` wherever the datasheet's numbers, pages
+and the reading date go. The loader refuses the first `FILL` by its place
+(`pin EN: abs: 1`), so an unfilled entry cannot pass; once filled it
+loads. It never writes over a file that is there.
+
+Evidence: tests/test_ratings_cli.py (2 new tests on an ESP32-S3-MINI-1 from
+KiCad's symbol, both failed before the change) and tests/test_ratings.py
+(2 new, 1 changed), tests/test_ratings_edges.py (1 changed); the 12 mutations SK01 to SK09 and FL01 to FL03 of tests/ratings_mutations.py, all caught; M355.
+
 ## 2026-12-16 — `verify --init` writes the package's numbers from its run
 
 The OBD2 board's designer spent about 6 minutes writing a script that

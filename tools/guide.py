@@ -62,8 +62,8 @@ HINTS: list[tuple[str, str, str]] = [
     # `workcenter ratings`: its lines begin with their status, and a file it does not take with its name.
     (
         r"^ratings: .*no facts for ",
-        "Write the part's facts from its datasheet. `workcenter ratings <project> --facts <REF>` prints "
-        "the entry to fill.",
+        "Write the part's facts from its datasheet. `workcenter ratings <project> --facts-skeleton <REF> "
+        "--out library/facts/<part>.json` writes the entry to fill.",
         f'{RATINGS}, "Steps"',
     ),
     (
@@ -87,8 +87,8 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (
         r"^ratings: not judged .* and has no facts",
-        "Write the facts of the part the line names. `workcenter ratings <project> --facts <REF>` "
-        "prints the entry to fill.",
+        "Write the facts of the part the line names. `workcenter ratings <project> --facts-skeleton "
+        "<REF> --out library/facts/<part>.json` writes the entry to fill.",
         f'{RATINGS}, "Steps"',
     ),
     (

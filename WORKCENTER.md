@@ -914,8 +914,12 @@ the page too. The last line is `RATINGS HELD`,
 `workcenter gates` reads this record (see the Verdicts); a record of other
 files than the ones there now is not held. Exit
 1 on a failure, on a run that judged nothing, on a file the command does
-not take, and with `--strict` on what was not judged. `--facts REF` prints
-an entry of facts to fill for 1 part. It writes `build/ratings/netlist.xml`,
+not take, and with `--strict` on what was not judged. `--facts-skeleton REF`
+(`--facts REF`) writes an entry of facts to fill for 1 part: every pin of
+its symbol grouped by name, a role guessed from each pin's KiCad type, the
+source from its datasheet row of `library/sources.csv`, and `FILL` in every
+number, which the loader refuses by its place; printed, or written to
+`--out FILE.json`, never over a file that is there. It writes `build/ratings/netlist.xml`,
 `report.md` (every line, the holds too) and `report.json`. It judges steady
 voltages and stated currents: no transient, no temperature, nothing of the
 board. `ratings.json` may state a part's heat, `"U1": {"watts": 0.4,
