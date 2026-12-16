@@ -39,6 +39,29 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — `verify --init` writes the package's numbers from its run
+
+The OBD2 board's designer spent about 6 minutes writing a script that
+turned the decks' runs into 43 requirements and 15 results tables, because
+`verify --init` copied templates with a fill marker in every table. Now
+`--init` fills what the run knows: each new deck writeup's results table
+(nominal, least and greatest over the corners with the corner of each,
+the expect bound, its source, and whether it holds), and in a new package
+one requirement and one traceability row per expect bound with its
+verdict. The numbers come from `verify`'s own run, not `build/gates.json`:
+the gates search each corner envelope only on the bound's side, and
+`verify` searches both. A results table in this form is held cell by cell
+to the run and to the expect file, so a bound changed later is named. The
+requirement's words, its inspection clause, the nodal analysis and the
+calculations keep their fill markers.
+
+Evidence: tests/test_verify.py (2 new tests, both failed before the
+change); a copy of the OBD2 board (obd-solar v0.1, 17 decks) with its
+package removed: `verify --init` in 56 s, 56 requirements, 266 quoted
+values matching the run, 0 mismatches, every remaining problem a prose
+fill marker, the block diagram's missing image or the board's own thermal
+failures; `verify` again gives the same problems; M354.
+
 ## 2026-12-16 — The protect block judges its transistors at heat, and the owner may accept a not-judged line
 
 The OBD2 board's designer replaced `blocks.protect` by hand because it
