@@ -583,9 +583,24 @@ that board for each figure. The 2s2p figure is SPRA953D's best-case
 estimate, not a bound: a part held on it is held with no margin, and its
 `thermal` line says so. The 2 boards are `1s0p` (the low-k board of
 JESD 51-3) and `2s2p` (the high-k board of JESD 51-7), as SPRA953D names
-them (table 3-1, note 11, page 9). A figure whose board the facts do not
-name holds no part. Every printed `thermal` line names the board. JESD51
-itself was not read: JEDEC refused Via's client name.
+them (table 3-1, note 11, page 9). Every printed `thermal` line names
+the board. JESD51 itself was not read: JEDEC refused Via's client name.
+
+Many datasheets name no board: TI's thermal tables often cite SPRA953
+only "for more information about thermal metrics", which names no board
+for them. Write no `boards` then, and never delete a figure the datasheet
+gives. The gate takes a theta_ja whose board the facts do not name 2
+times: TJ = TA + 2 x RthetaJA x power. That figure may be the 2s2p best
+case, and figure 1-1 of SPRA953D (section 1.2, page 3) counts its 50 %
+shift from the 1s figure: SOIC 8 Cu, 216 C/W on 1s against 108 C/W on
+2s2p. So the 1s figure can be 2 times the 2s2p one, and the factor is 2,
+not 1.5. The part is held only when that junction is under the limit;
+over it, the part fails, and its line says `taken 2 times` with the
+source. The record names the board `unnamed` and carries `margin`, and
+`assumes` says so. This is stricter than a named figure, which is taken
+once. Any other figure on no named board (theta_jc, theta_jb, psi_jt,
+psi_jb) still holds no part: SPRA953D bounds the board's effect on
+RthetaJA alone.
 
 Where the project knows the case, the board or the package top's
 temperature (measured, or computed by `workcenter copper`), the gate takes

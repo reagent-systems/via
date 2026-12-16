@@ -468,6 +468,28 @@ def test_workcenter_next_sends_a_hot_part_and_an_unjudged_one_to_the_skill_s_sec
     assert guide.hint("sim", "thermal.json: pack is missing")[1].endswith('"A part\'s temperature"')
 
 
+def test_workcenter_next_says_a_theta_ja_taken_2_times_is_met_by_the_design_or_the_datasheet_s_board():
+    """A junction over the limit with theta_ja on no board taken 2 times (SPRA953D, section 1.2, figure
+    1-1, page 3) is met by the design, or by the board the datasheet's table names: never by deleting the
+    figure. A figure other than theta_ja on no board names the board or another figure."""
+    import guide
+
+    over = (
+        "thermal: Q1 (Q-1) at 60 C ambient: junction 100 C, over 85 C (as written): 60 C + 2 x 40 C/W x "
+        "0.5 W of ldo.p_u1, theta_ja and junction_max of x, p 2, theta_ja on no board its facts name, "
+        "taken 2 times: ...; limit 85 C"
+    )
+    do, read = guide.hint("sim", over)
+    assert do.startswith("The datasheet names no test board for theta_ja, so the gate takes it 2 times")
+    assert "Never delete a thermal figure" in do and read.endswith('"A part\'s temperature"')
+    unboarded = (
+        "thermal: Q1 (Q-1) not held: its facts (q.json) name no JEDEC board for theta_jb: write `boards` "
+        "in `thermal` from the datasheet's thermal table"
+    )
+    do, read = guide.hint("sim", unboarded)
+    assert do.startswith("Write the board the datasheet's thermal table names") and "Never delete" in do
+
+
 # ---------------------------------------------------------------- the SIM gate
 
 

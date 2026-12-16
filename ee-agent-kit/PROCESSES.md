@@ -910,7 +910,11 @@ When: a change is about to be called done.
    case with a nested board (M224 to M228). For a circuit block: each
    value a chosen part gives is held to the spec, each spec limit to the
    datasheet's own equation for it, and each item the block cannot judge
-   goes where a command prints it (M238 to M243, M245 to M247).
+   goes where a command prints it (M238 to M243, M245 to M247). A check
+   that refuses a number its document gives (a figure on no named test
+   board) names the sourced way it can be judged, with a margin read from
+   the document itself, never only a line no true fact can clear: such a
+   dead end rewards deleting the true fact (M351).
 
 7. A branch put on `main` without a pull request (a board repository's
    version, on the owner's word) goes by a fast-forward push, never by

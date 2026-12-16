@@ -587,7 +587,10 @@ rules. A part past its limit fails on 1 line with the part, the ambient,
 the junction, the sum, the board of the figure, the limit and the worst
 run. Every printed junction names the JEDEC board of its figure, and a
 part held on theta_ja on the 2s2p board says it is held with no margin. A
-figure whose board the facts do not name holds no part. A part with no
+theta_ja whose board the facts do not name is taken 2 times (SPRA953D,
+section 1.2, figure 1-1, page 3: the 1s figure is as much as 2 times the
+2s2p one), and the record names the board `unnamed` with its `margin`; any
+other figure whose board the facts do not name holds no part. A part with no
 figure the gate can use, or no facts, is not judged: a warning, a failure
 with `--strict`. So is a part whose deck's corners were not all run (a
 `skip`, `temperature: false`, a deck block that leaves out a temperature of

@@ -1,9 +1,11 @@
 """The board of the charger block's fixtures: 4.75 V to 5.25 V in on J1, the block of
 tools/blocks_charger.py, the cell on J2 and the system's supply on J3.
 
-`build(amps)` returns the design with the fast charge current `amps`. pass-block-charger asks 0.15 A, and
-the block takes 3.6k for RISET; refuse-block-charger-2x asks 0.3 A, and the block refuses it: 1.8k would
-heat the charger to 160 C at 40 C. tests/test_blocks_charger.py works out both by hand.
+`build(amps)` returns the design with the fast charge current `amps`. pass-block-charger asks 0.08 A, and
+the block takes 6.8k for RISET: the SIM gate takes the charger's theta_ja, on no board its datasheet
+names, 2 times, and at 0.15 A (3.6k) that gave 160 C at 40 C. refuse-block-charger-2x asks 0.3 A, and the
+block refuses it: 1.8k would heat the charger to 160 C at 40 C. tests/test_blocks_charger.py works out
+each by hand.
 """
 
 from __future__ import annotations
@@ -26,6 +28,7 @@ PACK = "ecss-q-st-30-11c-rev2"
 STOCK = [
     blocks.Stock("Vishay", "CRCW06031K80FKEA", "1.8k", R_0603),
     blocks.Stock("Vishay", "CRCW06033K60FKEA", "3.6k", R_0603),
+    blocks.Stock("Vishay", "CRCW06036K80FKEA", "6.8k", R_0603),
     blocks.Stock("Vishay", "CRCW060310K0FKEA", "10k", R_0603),
     blocks.Stock("Vishay", "CRCW0603330RFKEA", "330", R_0603),
     blocks.Stock("Vishay", "CRCW06032K20FKEA", "2.2k", R_0603),

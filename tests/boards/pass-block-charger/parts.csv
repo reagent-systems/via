@@ -1,6 +1,6 @@
 Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
 BQ21040,Package_TO_SOT_SMD:SOT-23-6,1,Texas Instruments,BQ21040DBVR,,,,
-3.6k,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW06033K60FKEA,,,,
+6.8k,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW06036K80FKEA,,,,
 10k,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW060310K0FKEA,,,,
 10u 10V,Capacitor_SMD:C_0603_1608Metric,2,Samsung,CL10A106KP8NNN,,,,
 BQ29700,Package_SON:WSON-6_1.5x1.5mm_P0.5mm,1,Texas Instruments,BQ29700DSER,,,,

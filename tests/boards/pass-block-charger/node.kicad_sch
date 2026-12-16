@@ -3053,7 +3053,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "3.6k"
+		(property "Value" "6.8k"
 			(at 62.23 82.55 0)
 			(effects
 				(font

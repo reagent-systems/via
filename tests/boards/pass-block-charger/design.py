@@ -1,4 +1,4 @@
-"""pass-block-charger: the charger block of tests/boards/block_charger.py at 0.15 A; RISET is 3.6k."""
+"""pass-block-charger: the charger block of tests/boards/block_charger.py at 0.08 A; RISET is 6.8k."""
 
 from __future__ import annotations
 
@@ -11,4 +11,4 @@ import block_charger  # noqa: E402
 
 
 def build():
-    return block_charger.build(0.15)
+    return block_charger.build(0.08)

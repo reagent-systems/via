@@ -39,6 +39,24 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — A theta_ja with no named test board is judged 2 times
+
+The OBD2 board's strict run ended red because 3 TI datasheets give
+theta_ja and name no test board. The gate could not hold such a part
+whatever its junction, and the designer spent about 9.5 minutes looking
+for a board and thinking about deleting the figures. Now the gate takes
+that theta_ja 2 times. SPRA953D's figure 1-1 shows a 2s2p figure as
+little as half the 1s one, so 1.5 times, the factor first proposed, was
+too small. On the OBD2 board U4 is now held at 84.7 C, and U2 (105.4 C)
+and U3 (109.7 C) fail with the sum on their lines: a design change, not
+a dead end. The charger block's fixture asked 0.15 A, which gives
+160.5 C by this rule; it now asks 0.08 A and is held at 104.4 C.
+
+Evidence: tests/test_thermal_boards.py 82 passed (4 new),
+test_thermal.py 50, test_thermal_model.py 14000 cases agreed,
+test_blocks_charger.py 38; `workcenter sim --strict` on the OBD2 board;
+M351.
+
 ## 2026-12-16 — Parallel `fetch --row` calls keep every row
 
 The OBD2 board's designer started `fetch --row` calls in the

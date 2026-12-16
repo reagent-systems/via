@@ -13,9 +13,14 @@ use for a system board a misapplication with erroneous results (section 1.1, pag
 is the heat sink, and RthetaJA changes with it. A JEDEC 2s2p board gives a best case, a 1s board a
 typical one, and as much as a 50 % RthetaJA variation comes of that choice alone (section 1.2, page 3).
 EIA/JESD51 defines how RthetaJA is measured, not this estimate. So every judged part carries
-`assumes`, which names the board of each figure it used, and a figure whose board the facts do not name
-holds no part. A part held on theta_ja on the 2s2p board is held on SPRA953D's best-case estimate, not
-a bound, with no margin: its record (`no_margin`) and its line say so.
+`assumes`, which names the board of each figure it used. A theta_ja whose board the facts do not name may
+be the 2s2p best case, and figure 1-1 (page 3) counts that 50 % shift from the 1s figure (SOIC 8 Cu, 216
+and 108 C/W): the 1s figure is then 2 times it. So such a theta_ja is taken 2 times (TJ = TA + 2 x
+RthetaJA x power), which is stricter than a named 2s2p or 1s0p figure taken once; its record names the
+board `unnamed` and the margin (`margin`), and its line says so. Any other figure whose board the facts
+do not name holds no part: SPRA953D bounds the board's effect on RthetaJA alone. A part held on theta_ja
+on the 2s2p board is held on SPRA953D's best-case estimate, not a bound, with no margin: its record
+(`no_margin`) and its line say so.
 
 Where the project states the case, the board or the package top's temperature at a run's ambient
 (`from`: measured, or computed as `workcenter copper` computes a board), the junction there is that
@@ -150,6 +155,16 @@ NO_MARGIN = (
     f"held on theta_ja on {ratings.BOARDS['2s2p']} with no margin: SPRA953D calls that board a best case, "
     "not a bound, and gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards "
     "(section 1.2, page 3)"
+)
+# A theta_ja on a board the facts do not name is taken this many times: SPRA953D gives as much as a 50 %
+# RthetaJA variation between the 1s and 2s2p boards (section 1.2, page 3), and figure 1-1 counts the
+# shift from the 1s figure (SOIC 8 Cu: 216 C/W on 1s, 108 C/W on 2s2p, 50 %), so a 2s2p figure is as
+# little as half the 1s one.
+UNNAMED_MARGIN = 2.0
+UNNAMED_SOURCE = "SPRA953D, section 1.2, figure 1-1, page 3"
+UNNAMED_SAID = (
+    "taken 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the "
+    "2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W)"
 )
 MEASURE_RE = re.compile(r"([A-Za-z_]\w*)\.([A-Za-z_]\w*)")
 WRITTEN = "as written"  # the label of the run of a deck as written
@@ -382,7 +397,7 @@ def _board(figure: str, term: dict) -> str:
     """Where a figure was measured, as a failure line says it."""
     boards = term.get("boards", {})
     if figure not in boards:
-        return f"{figure} on no board its facts name"
+        return f"{figure} on no board its facts name" + (f", {UNNAMED_SAID}" if figure == "theta_ja" else "")
     return f"{figure} on {ratings.BOARDS[boards[figure]]} ({ratings._p(boards['page'])})"
 
 
@@ -393,8 +408,9 @@ def assumes(figure: str, term: dict) -> str:
     if figure == "theta_ja":
         if figure not in boards:
             return (
-                f"theta_ja {value:g} C/W: its facts name no JEDEC board it was measured on, so it holds no "
-                "part; a board unlike the test board changes it (SPRA953D, section 1.1, page 2)"
+                f"theta_ja {value:g} C/W: its facts name no JEDEC board it was measured on, so the junction "
+                f"takes it 2 times: {UNNAMED_SAID.removeprefix('taken 2 times: ')}; a board unlike the test "
+                "board changes it (SPRA953D, section 1.1, page 2)"
             )
         return (
             f"theta_ja {value:g} C/W was measured on {ratings.BOARDS[boards[figure]]} "
@@ -789,6 +805,8 @@ def judge(
         # a junction over the limit by equation 5 fails whatever else is set aside.
         sink = part.stated.heat_sink if part.stated else None
         sunk = sink is not None
+        # A theta_ja on a board the facts do not name is taken 2 times (UNNAMED_MARGIN).
+        margin = UNNAMED_MARGIN if "theta_ja" in term and "theta_ja" not in term.get("boards", {}) else 1.0
         rows, unstated = [], []
         for label, ambient, m in ran:
             if isinstance(ambient, str):
@@ -802,8 +820,11 @@ def judge(
                 figure, junction = "theta_jc", -math.inf  # equation 5 alone gives this run's junction
             else:
                 figure, start = how
-                junction = start + term[figure] * watts
+                times = margin if figure == "theta_ja" else 1.0
+                junction = start + times * term[figure] * watts
             row = {"run": label, "ambient": ambient, "watts": watts, "figure": figure}
+            if how is not None and figure == "theta_ja" and margin != 1.0:
+                row["margin"] = margin
             if how is not None and figure != "theta_ja":
                 row["from"] = start
             if sunk:
@@ -817,6 +838,8 @@ def judge(
                         row["beside"] = {"figure": figure, "equation": before, "junction": junction}
                         if "from" in row:
                             row["beside"]["from"] = row.pop("from")
+                        if "margin" in row:
+                            row["beside"]["margin"] = row.pop("margin")
                     row["figure"] = "theta_jc"
                 junction = max(junction, row["sink_junction"])
             rows.append({**row, "junction": junction})
@@ -855,7 +878,8 @@ def judge(
         # asked for too, as before the record named equation 5's figure.
         beside = [r["beside"]["figure"] for r in rows if "beside" in r]
         used = list(dict.fromkeys([r["figure"] for r in rows] + beside + (["theta_jc"] if sunk else [])))
-        unboarded = [f for f in used if f not in term.get("boards", {})]
+        # A theta_ja on no named board was taken 2 times; every other figure on no named board holds no part.
+        unboarded = [f for f in used if f not in term.get("boards", {}) and f != "theta_ja"]
         not_judged += [
             f"{name} not held: its facts ({entry.where}) name no JEDEC board for {f}: write `boards` in "
             "`thermal` from the datasheet's thermal table"
@@ -922,7 +946,9 @@ def judge(
             "facts": entry.where,
             "theta_ja": term.get("theta_ja"),
             "figures": {f: term[f] for f in used},
-            "boards": {f: term.get("boards", {}).get(f) for f in used},
+            "boards": {
+                f: term.get("boards", {}).get(f, "unnamed" if f == "theta_ja" else None) for f in used
+            },
             "junction_max": rated,
             "limit": most,
             "limit_source": said,
@@ -932,8 +958,9 @@ def judge(
             "worst": worst,
             "runs": len(rows),
             # Held only when every run and every corner was judged, each on a figure whose board the
-            # facts name and that SPRA953D bounds, no stated temperature was set aside, and none gives a
-            # junction under the 2s2p best case; None when some were not.
+            # facts name (or theta_ja on no named board, taken 2 times) and that SPRA953D bounds, no
+            # stated temperature was set aside, and none gives a junction under the 2s2p best case; None
+            # when some were not.
             "held": False
             if over
             else (
@@ -950,6 +977,8 @@ def judge(
                 else True
             ),
         }
+        if "theta_ja" in used and margin != 1.0:
+            parts[ref]["margin"] = {"theta_ja": margin, "source": UNNAMED_SOURCE}
         if ja_board == "2s2p" and any(r["figure"] == "theta_ja" and r.get("equation") != "5" for r in rows):
             # SPRA953D calls the 2s2p figure a best case, with as much as a 50 % RthetaJA variation from
             # the board alone (section 1.2, page 3): a part judged on it stands with no margin.
@@ -987,6 +1016,8 @@ def judge(
                 f"({part.stated.source})"
             )
             through = f"{term[figure]:g} C/W"
+            if worst.get("margin"):
+                through = f"{worst['margin']:g} x {through}"
             if worst.get("equation") == "5":
                 through = (
                     f"({term[figure]:g} C/W + theta_cs {sink.theta_cs:g} C/W + theta_sa "
