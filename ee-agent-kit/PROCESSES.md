@@ -1275,9 +1275,13 @@ after any change to what the boards look like in that version.
    (`render --strict`: a part the 3D views draw without a body fails its
    board, and nothing of that board is copied; give the part its body,
    M52), the GIFs, the scenes, then the copies into `docs/` and
-   `docs/layers/`. It exits 1 on any failure. A still shows the board's
-   own stackup colours: kicad-cli draws its preset's green unless it is
-   given `--use-board-stackup-colors`, which Via passes (M134).
+   `docs/layers/`. A strict board with such a part fails the run before
+   any engine starts, in under a second, and the line names the folder
+   each body was looked for in; `workcenter doctor`'s `3dmodels` row says
+   ahead when the 3D library holds no body (M348). It exits 1 on any
+   failure. A still shows the board's own stackup colours: kicad-cli
+   draws its preset's green unless it is given
+   `--use-board-stackup-colors`, which Via passes (M134).
 4. The README shows the GIFs beside the stills and the layer sheets, and
    names `workcenter pictures <version>` and its `pictures.json`, which
    the next version copies with the folder and so draws the same way.

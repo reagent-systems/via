@@ -2092,3 +2092,9 @@ What happened: After `--router auto` and Tracewright were merged, PROCESSES.md P
 Cost: The SPEED effort's own goal (no typed copper where a router can finish) contradicted by its binding steps; 1 review round.
 Root cause: The merge changed the code and the skill's router section, and no step asked for every procedure that names hand routing to be read again when a router is added.
 Process: P4
+
+## M348 — 2026-12-16 — Pictures drew every board before failing on parts that had no 3D body
+What happened: `workcenter pictures` on a version whose strict boards name library bodies, on a machine with no KiCad 3D library, drew each board's stills and turning GIFs and only then failed each board on `N parts drawn without a 3D body`. The verdict needed no picture: `parts_without_body` reads it from the board file and the disk. On a copy of fan-bulb v0.1 the 4 boards' stills took 110.77 s before that line (STATUS.md, 2026-12-10); `workcenter doctor` said nothing about the missing library.
+Cost: About 2 minutes of engine time per failed run, and a diagnosis and a second run after it.
+Root cause: The render judged the bare parts after drawing, where the record of the parts was written, and P23 asked for no check of the bodies before the pictures. `render --strict` and `pictures` now fail a strict board before any engine starts, naming the folder each body was looked for in; doctor's `3dmodels` row says ahead that the library holds no body; P23 step 3 names both.
+Process: P23

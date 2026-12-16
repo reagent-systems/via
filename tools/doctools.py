@@ -1246,13 +1246,25 @@ def cmd_pictures(args, cli) -> int:
     # 2 boards' lanes are drawn at once, under the 1 engine lock this run holds; the scenes are
     # drawn in turn after them.
     pictures: list[Picture] = []
+    bare: list[str] = []
     for b in manifest.get("boards", []):
         project = cli.find_project(str(vdir / b.get("path", ".")))
         name, prefix = b.get("name", project.name), b.get("prefix", "")
         if not args.frames:
             pictures.append(stills(project, b, name, prefix))
+            # A strict board's stills draw its 3D views, and their render fails on a part drawn without
+            # a body: that verdict is read from the board and the disk, before any engine starts.
+            missing = cli.parts_without_body(project) if b.get("strict", True) and project.pcb else []
+            if missing:
+                bare.append(f"{name}: render fail: {cli.bare_line(missing)}")
         pictures += [spin(project, s) for s in b.get("spins", [])]
     pictures += [scene(s) for s in manifest.get("scenes", [])]
+    if bare:
+        summary = bare[0] + (f" (and {len(bare) - 1} more: `failures`)" if len(bare) > 1 else "")
+        summary += "; nothing drawn"
+        return finish(
+            cli, cli.Result("pictures", "fail", summary, {"failures": bare, "notes": notes}), t0, args
+        )
     record_file = vdir / "build" / "pictures" / PICTURES_RECORD
     record: dict = {}
     # The framing check draws other frames into another folder: it reads no record and writes none.

@@ -104,7 +104,10 @@ the step is done. Run it whenever the next step is not plain.
    project kept as version folders, `workcenter gates <board> --report
    <version>/docs/gates.md` writes each board's table and deck list into
    the report between its markers, and `workcenter pictures <version>`
-   draws and copies every picture P23 asks for.
+   draws and copies every picture P23 asks for. A strict board with a part
+   that has no 3D body fails it before any engine starts, on 1 line that
+   names the part and the folder its body was looked for in; `workcenter
+   doctor`'s `3dmodels` row says when the 3D library holds no body.
 8. A generated design (`design.py`, see `board-design`) is fixed in the
    Python and regenerated with `workcenter design design.py --route`,
    never by editing the `.kicad_*` files.
