@@ -576,6 +576,15 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
         # `workcenter ratings` prints each as not judged, and its --strict fails on them
         "not_judged": unjudged,
     }
+    sums.append(
+        thermal.block_step(
+            pair_refs,
+            fet.mpn,
+            "transistors in the cell's path",
+            fet_facts,
+            f"this block's deck prints the power of {u} alone",
+        )
+    )
     files = charger_deck(
         u, ic, refs["iset"], ohms, k_max, vin_high, vbat, icc, cell, hot, theta, limit, limit_where, chip,
         short, sums, pack, iset[1].data["tolerance"], iset[1].source, (amb_low, amb_high),

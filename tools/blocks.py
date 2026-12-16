@@ -24,6 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import ratings
+import thermal
 
 CITES = {
     "ti-slva477c": "equations 1, 2, 3, 4 and 11; sections 3, 6 and 7",
@@ -543,6 +544,15 @@ def buck(  # noqa: PLR0913, PLR0915
             }
         }
     }
+    sums.append(
+        thermal.block_step(
+            u,
+            ic,
+            f"a regulator: its facts give the family {chip_facts.data['family']}",
+            chip_facts,
+            "this block's deck is a lossless stage that prints no power of it",
+        )
+    )
     files = buck_deck(
         u, ic, vin_high, vout, amps, hertz, inductor, coil, f, outs, *out_cap, chip_facts, short, sums
     )

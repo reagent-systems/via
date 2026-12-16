@@ -218,6 +218,14 @@ count as a second reading.
 | `link`, `testpoint`, `mechanical` | | |
 | `ic` | `family`: `digital`, `linear`, `regulator.linear` or `regulator.switching`; `pins` | `needs`, `switching` |
 
+The SIM gate reads the kind, the family and the pins' roles to decide
+which parts are power parts (the `simulate` skill, A part's temperature):
+a regulator's family, a `feedback` pin, a `regulated` pin that feeds a
+load, an `output` pin that feeds another part's supply, a rectifier or a
+MOSFET in a supply's path. Enter them as the datasheet says; a power part
+needs `thermal` from the datasheet's thermal table, and a power part with
+no facts fails the SIM gate too.
+
 A resistor's, a capacitor's or an inductor's value is read from the
 schematic's Value: `4k7`, `100n`, `100 nF`, `2.2u XAL4020`. Without a
 number there, or with a bare number before a second value (`0402 10k`),

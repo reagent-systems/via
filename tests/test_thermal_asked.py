@@ -286,33 +286,34 @@ def project_at(cli, folder: Path, sch: bool):
     return cli.Project(folder, "node", None, schematic if sch else None, None)
 
 
-def test_a_project_with_no_facts_says_so_in_1_line_and_starts_no_engine(tmp_path, monkeypatch):
-    """No library/facts: no part carries a thermal figure. kicad-cli is pointed at nothing, so a run that
-    asked for it would say so: the 1 line is the whole answer."""
+NO_CLI = (
+    "thermal: which parts of the board carry a thermal figure is not judged: no-such-kicad-cli is not on "
+    "PATH to read the schematic's parts"
+)
+
+
+def test_a_project_with_no_facts_still_reads_its_schematic_for_power_parts(tmp_path, monkeypatch):
+    """No library/facts: no part carries a thermal figure, but a part with no facts may be a power part
+    (a regulator of KiCad's Regulator_Linear library), which the schematic's parts tell. kicad-cli is
+    pointed at nothing, so the board's parts are not judged, and the line says so: a project with no facts
+    no longer passes as one with nothing to ask (the owner's decision of 2026-12-16)."""
     cli = load_cli()
     monkeypatch.setattr(cli, "KICAD_CLI", "no-such-kicad-cli")
     project = project_at(cli, tmp_path / "board", sch=True)
     record, unjudged = cli.thermal_board(project, tmp_path / "out", None)
-    assert unjudged == []
-    assert record["line"] == (
-        "thermal: the project has no library/facts, so no part of the board carries a thermal figure and "
-        "none is asked for; `workcenter ratings` names the parts with no facts"
-    )
+    assert unjudged == [NO_CLI] and record["line"] is None
 
 
-def test_facts_with_no_thermal_figure_say_so_in_1_line_and_start_no_engine(tmp_path, monkeypatch):
-    """A library whose 1 entry, a capacitor, carries no `thermal`: nothing is asked for."""
+def test_facts_with_no_thermal_figure_still_read_the_schematic_for_power_parts(tmp_path, monkeypatch):
+    """A library whose 1 entry, a capacitor, carries no `thermal`: nothing carries a figure, and the
+    schematic's parts are read all the same for power parts."""
     cli = load_cli()
     monkeypatch.setattr(cli, "KICAD_CLI", "no-such-kicad-cli")
     (tmp_path / "library" / "facts").mkdir(parents=True)
     (tmp_path / "library" / "facts" / "c.json").write_text(json.dumps(CAP.data), encoding="utf-8")
     project = project_at(cli, tmp_path / "board", sch=True)
     record, unjudged = cli.thermal_board(project, tmp_path / "out", None)
-    assert unjudged == []
-    assert record["line"] == (
-        "thermal: no facts entry of library/facts carries a thermal figure (1 entry), so no part of the "
-        "board is asked for"
-    )
+    assert unjudged == [NO_CLI] and record["line"] is None
 
 
 def test_a_project_with_no_schematic_names_no_part_of_a_board(tmp_path):
@@ -416,8 +417,14 @@ def test_a_stray_row_comes_before_the_part_it_leaves_out(tmp_path, monkeypatch):
     monkeypatch.setattr(ratings, "export_netlist", lambda *a: (net, ""))
     monkeypatch.setattr(ratings, "facts_of", lambda *a: TLV)
     record, unjudged = cli.thermal_board(project, tmp_path / "out", {"U2": "TLV75533PDBVR"})
-    assert unjudged == [record["strays"]["U2"]["line"], *record["not_judged"]]
-    assert len(unjudged) == 2 and unjudged[1].startswith("thermal: U1 (TLV75533PDBVR) not judged")
+    # U1, a regulator by its facts' family, is a power part: its line is a failure, and the stray that
+    # leaves it out fails before it (the owner's decision of 2026-12-16).
+    assert unjudged == [] and record["strays_fail"] is True
+    assert record["failures"][0] == record["strays"]["U2"]["line"]
+    assert len(record["failures"]) == 2 and record["failures"][1].startswith(
+        "thermal: U1 (TLV75533PDBVR) is a power part (a regulator: its facts give the family "
+        "regulator.linear)"
+    )
 
 
 def test_a_project_with_no_deck_still_asks_for_the_parts_that_carry_a_thermal_figure(tmp_path, monkeypatch):

@@ -1063,6 +1063,7 @@ def sim_gate(
         # With no deck no power is given, so every part of the board whose facts carry a thermal
         # figure is not judged all the same (roadmap item 7).
         board, hot = thermal_board(project, out / "sim" / "thermal", None) if only is None else ({}, [])
+        hot = board.get("failures", []) + hot
         record = {"thermal": {"board": board}} if board else {}
         if asked or hot:
             wants = [f"{len(asked)} decks"] if asked else []
@@ -1491,20 +1492,24 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     pins are those of an entry with a figure, is not judged; a row for a reference the board does not fit
     is named (`strays`, with the number its row names), and gate_sim does not judge it. With no
     schematic, an entry with a figure whose part number a deck names is asked for (tools/thermal.py,
-    `from_decks`). kicad-cli reads the schematic's parts only when a facts entry of the library carries
-    `thermal`."""
+    `from_decks`). Every power part of the board (tools/thermal.py, `power_parts`) that is not judged is
+    in the record's `failures`, plain or strict: the rule reads the schematic's parts with kicad-cli, the
+    facts and ratings.json, so a board whose facts cannot be read fails."""
     th, rt = thermal(), ratings()
     library = rt.find_facts(project.dir)
-    if library is None:
-        return {"line": th.NO_LIBRARY}, []
-    try:
-        facts = rt.read_facts(library)
-    except (ValueError, OSError) as exc:
-        return {"line": None}, [th.UNREAD.format(why=f"library/facts: {exc}")]
-    if not any("thermal" in f.data for f in facts):
-        return {"line": th.no_figure(len(facts))}, []
+    facts = []
+    if library is not None:
+        try:
+            facts = rt.read_facts(library)
+        except (ValueError, OSError) as exc:
+            # Which parts are power parts rests on the facts: a board whose facts cannot be read is not
+            # one with none.
+            return {"line": None, "failures": [th.UNREAD_POWER.format(why=f"library/facts: {exc}")]}, []
     hot = [f for f in facts if "thermal" in f.data]
+    quiet = {"line": th.NO_LIBRARY if library is None else th.no_figure(len(facts))}
     if not project.sch:
+        if not hot:
+            return quiet, []
         # No board to read: the decks give the power, so an entry with a figure whose number a deck
         # names is asked for (a project that simulates before layout).
         decks = {
@@ -1540,10 +1545,34 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
         if entries[ref] == ("", None):
             # No number and no entry: the gate cannot tell which part it is, so it may be one with a figure.
             maybe[ref] = th.could_be(part, hot)
-    board = th.asked(entries, named, maybe, "parts.csv" if listed.is_file() else None, tuple(refused))
+    stated, watts = thermal_stated(project.dir / "ratings.json")
+    symbols = Path(hostos.kicad_dirs()["symbols"])
+    kicad_libraries = frozenset(p.stem for p in symbols.glob("*.kicad_sym")) if symbols.is_dir() else None
+    power = th.power_parts(net, entries, stated, watts, kicad_libraries)
+    if not hot and not power:
+        return {**quiet, "power": {}}, unread
+    board = th.asked(entries, named, maybe, "parts.csv" if listed.is_file() else None, tuple(refused), power)
     # A stray row comes before the parts left out: a row under the wrong reference leaves its part out,
     # and moving the row clears both lines, so `next` names the stray's step first.
-    return board, unread + [s["line"] for s in board["strays"].values()] + board["not_judged"]
+    strays = [] if board.get("strays_fail") else [s["line"] for s in board["strays"].values()]
+    return board, unread + strays + board["not_judged"]
+
+
+def thermal_stated(path: Path) -> tuple[tuple[str, ...], dict[str, float]]:
+    """What ratings.json says that the thermal rule reads: the nets it states, and the heat it states for
+    a part or a pad (`parts.<ref>.watts`). A file that cannot be read gives neither: `workcenter ratings`
+    refuses it."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        nets = tuple(k for k in data.get("nets", {}) if isinstance(k, str))
+        watts = {
+            k: float(v["watts"])
+            for k, v in data.get("parts", {}).items()
+            if isinstance(v, dict) and isinstance(v.get("watts"), (int, float))
+        }
+    except (OSError, ValueError, AttributeError, TypeError):
+        return (), {}
+    return nets, watts
 
 
 BUNDLE_RUN = "run.sp"

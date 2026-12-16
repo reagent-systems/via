@@ -432,6 +432,21 @@ HINTS: list[tuple[str, str, str]] = [
         "ee-agent-kit/docs/ENGINES.md",
     ),
     (
+        r"^sim: thermal: \S+ \(.*\) is a power part \(",
+        "A power part fails until it is judged. Read its datasheet's thermal table (the ratings skill). "
+        "Then write `thermal` into its facts: junction_max, theta_ja and each figure's JEDEC board, with "
+        "pages. Print its power from a deck at every run (step 2). Name it in sim/thermal.json with that "
+        "measure (step 3). Never change its facts' kind, family or pins to take it out of the rule. A "
+        "datasheet with no thermal figure leaves it not judged: say so to the owner.",
+        f'{SIMULATE}, "A part\'s temperature"',
+    ),
+    (
+        r"^sim: thermal: which parts of the board are power parts is not known",
+        "Correct the facts the line names (the ratings skill), then run the gate again. The gate reads "
+        "which parts are power parts from them.",
+        f'{SIMULATE}, "A part\'s temperature"',
+    ),
+    (
         r"^sim: thermal: .* not judged: its facts .* sim/thermal\.json names no row for it",
         "Write the part's row in sim/thermal.json, as the line gives it (step 3). Name the deck's measure "
         "that prints its power at every run, and where that power comes from. Print the power in a deck "

@@ -914,7 +914,11 @@ When: a change is about to be called done.
    that refuses a number its document gives (a figure on no named test
    board) names the sourced way it can be judged, with a margin read from
    the document itself, never only a line no true fact can clear: such a
-   dead end rewards deleting the true fact (M351).
+   dead end rewards deleting the true fact (M351). A check that judges
+   only what a designer wrote down (a figure, a row, a facts file) is
+   attacked by leaving each out: the part that should be judged is found
+   by the gate from the project's own files, and leaving its input out
+   fails, never passes (M357).
 
 7. A branch put on `main` without a pull request (a board repository's
    version, on the owner's word) goes by a fast-forward push, never by

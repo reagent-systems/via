@@ -69,6 +69,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 import ratings
+import simneeds
 from simcorners import TEMP_MATCH
 
 # The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
@@ -96,6 +97,11 @@ NO_SCHEMATIC = (
     "names are judged"
 )
 UNREAD = "thermal: which parts of the board carry a thermal figure is not judged: {why}"
+# The facts decide which parts are power parts: facts that cannot be read leave none known not to be one.
+UNREAD_POWER = (
+    "thermal: which parts of the board are power parts is not known, so none is known to be judged: {why}: "
+    "correct the facts (the ratings skill)"
+)
 ROW = '"{ref}": {{"mpn": "{mpn}", "watts": "<deck>.<measure>", "source": "<how the deck gives its power>"}}'
 JUNCTION = ratings.JUNCTION
 FIGURES = ratings.FIGURES
@@ -534,12 +540,325 @@ def _names_its_part(row_mpn: str, mpn: str, entry: ratings.Facts | None, maybe: 
     return any(f.speaks_of(row_mpn, "", "") >= 2 for f in maybe)
 
 
+# A power part (the owner's decision of 2026-12-16: a power part with no thermal figure fails the gate).
+# The rule, as the simulate skill states it: a part is a power part when its facts call it a regulator
+# (family regulator.linear or regulator.switching, or a feedback pin), say it holds a rail another part
+# takes current from (a regulated pin whose net carries a part that is no resistor and no capacitor: a
+# charger, a power path) or passes a supply (an output pin on a net that feeds another part's supply pin:
+# a load switch), or are a rectifier or a MOSFET whose channel reaches a supply or the ground at both ends
+# with no resistor between; when ratings.json states its heat; or, with no facts, when its
+# symbol is of 1 of KiCad's power libraries, is a transistor or a diode of the same path, or is an IC of a
+# library that is no KiCad library. Nothing here takes a wattage: no document Via holds gives one under
+# which a part's heat does not matter, and no part is held on a bound of its dissipation in place of a
+# deck's measure.
+POWER_FAMILIES = ("regulator.linear", "regulator.switching")
+POWER_LIBRARIES = {
+    "Regulator_Linear": "a linear regulator",
+    "Regulator_Switching": "a switching regulator",
+    "Regulator_Controller": "a regulator's controller",
+    "Regulator_Current": "a current regulator",
+    "Regulator_SwitchedCapacitor": "a switched-capacitor converter",
+    "Converter_ACDC": "an AC-DC converter",
+    "Converter_DCDC": "a DC-DC converter",
+    "Converter_DCDC_Isolated": "a DC-DC converter",
+    "Battery_Management": "a battery charger or its protection",
+    "Power_Management": "a power-path or load switch IC",
+    "Driver_FET": "a gate driver",
+    "Driver_LED": "an LED driver",
+    "Driver_Motor": "a motor driver",
+    "Transistor_Power_Module": "a power module",
+}
+# The libraries whose parts are transistors or diodes: one is a power part in a supply or load path.
+PATH_LIBRARIES = (
+    "Transistor_FET",
+    "Transistor_FET_Other",
+    "Transistor_BJT",
+    "Transistor_IGBT",
+    "Diode",
+    "Diode_Bridge",
+    "Triac_Thyristor",
+)
+# KiCad's Device library draws a transistor as Q_..., a diode as D...; an LED, a zener and a TVS pass no
+# supply's current (a clamp's facts are diode.clamp, which is no power part).
+DEVICE_PATH_RE = re.compile(r"Device:(?:Q_\w*|D(?:_\w*)?)")
+NOT_A_PATH_RE = re.compile(r"LED|Zener|TVS", re.I)
+# Parts a supply's current passes through whole: a fuse, a ferrite, an inductor, a switch, a link.
+LINK_KINDS = ("fuse", "ferrite", "inductor", "switch", "link")
+LINK_SYMBOL_RE = re.compile(r"Device:(?:L(?:_\w*)?|Fuse\w*|Polyfuse\w*|FerriteBead\w*)")
+# What stands on a rail without being a load of it: a resistor, a capacitor, a test point.
+QUIET_KINDS = ("resistor", "capacitor", "testpoint", "mechanical", "crystal")
+QUIET_SYMBOL_RE = re.compile(r"Device:(?:R|C|Thermistor|Crystal)\w*|Connector:TestPoint\w*|Mechanical:.*")
+GATE_NAMES = ("G", "GATE", "B", "BASE")
+IC_REF_RE = re.compile(r"(?:U|IC)\d+\w*")
+SHUNT_OHMS = 1.0  # a resistor of 1 ohm or less is a shunt or a link: a supply's current passes it
+
+
+def _library(part: ratings.Part) -> str:
+    return part.symbol.split(":", 1)[0]
+
+
+def _ends_of(part: ratings.Part, entry: ratings.Facts | None, names: dict[str, str]) -> list[list[str]]:
+    """The 2 ends of each channel a transistor or a diode has, as pin numbers: from its facts, or with no
+    facts every pin but a gate or a base, by the symbol's pin names."""
+    if entry is not None and entry.kind == "diode.rectifier":
+        return [[ratings._ends(u["anode"])[0], ratings._ends(u["cathode"])[0]] for u in entry.data["diodes"]]
+    if entry is not None and entry.kind == "transistor.mosfet":
+        return [
+            [ratings._ends(u["drain"])[0], ratings._ends(u["source"])[0]] for u in entry.data["transistors"]
+        ]
+    if entry is not None:
+        return []
+    pins = [p for p in sorted(part.pins) if names.get(p, "").upper() not in GATE_NAMES]
+    return [pins] if len(pins) >= 2 else []
+
+
+def _in_path(part: ratings.Part, entry: ratings.Facts | None) -> bool:
+    """Whether a part is a transistor or a diode, as its facts or, with none, its symbol say."""
+    if entry is not None:
+        return entry.kind in ("diode.rectifier", "transistor.mosfet")
+    if NOT_A_PATH_RE.search(part.symbol.split(":", 1)[-1]):
+        return False
+    return _library(part) in PATH_LIBRARIES or bool(DEVICE_PATH_RE.fullmatch(part.symbol))
+
+
+def _passes(part: ratings.Part, entry: ratings.Facts | None) -> bool:
+    """Whether a supply's current passes a part whole: a link, a fuse, a ferrite, an inductor, a switch,
+    a shunt of 1 ohm or less, a transistor or a rectifier."""
+    if entry is not None and entry.kind.partition(".")[0] in LINK_KINDS:
+        return True
+    if entry is not None and entry.kind == "resistor" or entry is None and part.symbol.startswith("Device:R"):
+        ohms = ratings.part_value(part.value)
+        return ohms is not None and ohms <= SHUNT_OHMS
+    return entry is None and bool(LINK_SYMBOL_RE.fullmatch(part.symbol)) or _in_path(part, entry)
+
+
+def _quiet(part: ratings.Part, entry: ratings.Facts | None) -> bool:
+    """Whether a part on a rail takes no load's current from it: a resistor, a capacitor, a test point."""
+    if entry is not None:
+        return entry.kind.partition(".")[0] in QUIET_KINDS
+    return bool(QUIET_SYMBOL_RE.fullmatch(part.symbol)) or bool(
+        re.fullmatch(r"(?:R|C|TP|RT|TH)\d+", part.ref)
+    )
+
+
+def _supply_nets(net: ratings.Netlist, entries: dict, stated: tuple[str, ...]) -> set[str]:
+    """The nets a supply's current starts or ends on: the ground, a rail (simneeds.is_rail), a net
+    ratings.json states, a net a connector's pin or a battery stands on, and a net an IC's facts call a
+    supply or a regulated pin's."""
+    out = set()
+    said = {n.lstrip("/") for n in stated}
+    for name, nodes in net.nets.items():
+        bare = name.rsplit("/", 1)[-1]
+        if simneeds.GROUND_RE.fullmatch(bare) or simneeds.is_rail(name, nodes) or name.lstrip("/") in said:
+            out.add(name)
+            continue
+        for node in nodes:
+            part = net.parts[node.ref]
+            entry = entries.get(node.ref, ("", None))[1]
+            if entry is None:
+                hit = _library(part).startswith("Connector") or part.symbol.startswith("Device:Battery")
+            elif entry.kind == "connector":
+                pins = entry.data.get("pins", [])
+                hit = not pins or any(
+                    node.pin in p["numbers"] and p["outside"] in ("source", "load") for p in pins
+                )
+            elif entry.kind == "ic":
+                hit = any(
+                    node.pin in p["numbers"] and p["role"] in ("supply", "regulated")
+                    for p in entry.data["pins"]
+                )
+            else:
+                hit = False
+            if hit:
+                out.add(name)
+                break
+    return out
+
+
+def _reaches(net: ratings.Netlist, entries: dict, start: str, skip: str, supplies: set[str]) -> str | None:
+    """The first supply net a current from `start` reaches through parts it passes whole, not through
+    the part `skip`; None when it reaches none."""
+    seen, todo = set(), [start]
+    while todo:
+        name = todo.pop(0)
+        if name in seen:
+            continue
+        seen.add(name)
+        if name in supplies:
+            return name
+        for node in net.nets.get(name, []):
+            if node.ref == skip:
+                continue
+            part = net.parts[node.ref]
+            entry = entries.get(node.ref, ("", None))[1]
+            if _passes(part, entry):
+                todo += [n for p, n in part.pins.items() if p != node.pin]
+    return None
+
+
+def _takes_supply(node: ratings.Node, entries: dict) -> bool:
+    """Whether a pin takes a supply's current: KiCad's power input, or a supply pin by its facts."""
+    entry = entries.get(node.ref, ("", None))[1]
+    if entry is not None and entry.kind == "ic":
+        return any(node.pin in p["numbers"] and p["role"] == "supply" for p in entry.data["pins"])
+    return node.kind == "power_in"
+
+
+def _carries_a_rail(net: ratings.Netlist, entries: dict, ref: str, part: ratings.Part, pins: list) -> str:
+    """Why an IC that is no regulator by its family carries a supply's current, or "": a regulated pin
+    on a net another part takes current from (a charger's cell, a power path's output), or an output pin
+    on a net that feeds other parts' supply pins (a load switch)."""
+    for pin in pins:
+        for number in pin["numbers"]:
+            rail = part.pins.get(number)
+            nodes = [n for n in net.nets.get(rail, []) if n.ref != ref]
+            if pin["role"] == "regulated":
+                loads = sorted(
+                    {n.ref for n in nodes if not _quiet(net.parts[n.ref], entries.get(n.ref, ("", None))[1])},
+                    key=_by_ref,
+                )
+                if loads:
+                    return (
+                        f"it holds a rail other parts take current from: its facts call pin {pin['name']} "
+                        f"regulated, and {rail} carries {', '.join(loads)}"
+                    )
+            if pin["role"] == "output":
+                fed = sorted({n.ref for n in nodes if _takes_supply(n, entries)}, key=_by_ref)
+                if fed:
+                    return (
+                        f"it passes a supply to other parts: its facts call pin {pin['name']} an output, and "
+                        f"{rail} feeds the supply pins of {', '.join(fed)}"
+                    )
+    return ""
+
+
+def power_parts(
+    net: ratings.Netlist,
+    entries: dict[str, tuple[str, ratings.Facts | None]],
+    stated: tuple[str, ...] = (),
+    watts: dict[str, float] | None = None,
+    kicad_libraries: frozenset[str] | None = None,
+) -> dict[str, str]:
+    """The power parts of a board, each with why it is one (the rule above POWER_FAMILIES). `entries`
+    maps each part to its number and its facts entry (None: none); `stated` names the nets ratings.json
+    states; `watts` the heat ratings.json states for a part or a pin of it; `kicad_libraries` the names of
+    KiCad's own symbol libraries (None: not known, so a part of another library is not asked about)."""
+    watts = watts or {}
+    names = {ref: {} for ref in net.parts}
+    for nodes in net.nets.values():
+        for node in nodes:
+            names[node.ref][node.pin] = node.name
+    supplies = _supply_nets(net, entries, stated)
+    out = {}
+    for ref in sorted(net.parts, key=_by_ref):
+        if ref not in entries:
+            continue  # 2 entries speak of it as closely: its own line names it
+        part, entry = net.parts[ref], entries[ref][1]
+        heat = sum(w for key, w in watts.items() if key.partition(".")[0] == ref)
+        if entry is not None and entry.kind == "ic":
+            family = entry.data["family"]
+            pins = entry.data["pins"]
+            fed = [p["name"] for p in pins if p["role"] == "feedback"]
+            if family in POWER_FAMILIES:
+                out[ref] = f"a regulator: its facts give the family {family}"
+                continue
+            if fed:
+                out[ref] = f"a regulator: its facts give it a feedback pin, {fed[0]}"
+                continue
+            why = _carries_a_rail(net, entries, ref, part, pins)
+            if why:
+                out[ref] = why
+                continue
+        if entry is None and _library(part) in POWER_LIBRARIES:
+            out[ref] = (
+                f"{POWER_LIBRARIES[_library(part)]}: its symbol {part.symbol} is of KiCad's "
+                f"{_library(part)} library, and it has no facts entry"
+            )
+            continue
+        if _in_path(part, entry):
+            for ends in _ends_of(part, entry, names):
+                reached = [
+                    _reaches(net, entries, part.pins[p], ref, supplies) for p in ends if p in part.pins
+                ]
+                if len(reached) >= 2 and all(reached):
+                    diode = (
+                        entry.kind.startswith("diode")
+                        if entry
+                        else bool(re.match(r"Diode|Device:D", part.symbol))
+                    )
+                    what = "a diode" if diode else "a transistor"
+                    out[ref] = (
+                        f"{what} in a supply or load path: its ends reach {reached[0]} and {reached[1]} "
+                        "with no resistor between"
+                    )
+                    break
+            if ref in out:
+                continue
+        if heat > 0:
+            out[ref] = f"ratings.json states its heat, {heat:g} W"
+            continue
+        if (
+            entry is None
+            and kicad_libraries is not None
+            and IC_REF_RE.fullmatch(ref)
+            and _library(part) not in kicad_libraries
+        ):
+            out[ref] = (
+                f"it has no facts entry, and its symbol {part.symbol} is of no KiCad library, so the rule "
+                "cannot tell that it is no regulator or charger"
+            )
+    return out
+
+
+POWER_TABLE = (
+    "the datasheet's thermal table (junction_max, theta_ja and the JEDEC board of each figure, with the "
+    "pages)"
+)
+POWER_NAME = "then name it in sim/thermal.json with the deck measure that gives its watts"
+
+
+def block_step(refs: str, mpn: str, why: str, entry: ratings.Facts | None, files: str) -> str:
+    """What a block says of a power part it adds that its own files leave the SIM gate unable to judge:
+    the part, why it is one (the rule above POWER_FAMILIES) and the step that satisfies the gate."""
+    lack = (
+        ""
+        if entry is not None and "thermal" in entry.data
+        else f"write `thermal` into its facts ({entry.where if entry else 'none yet'}) from {POWER_TABLE}; "
+    )
+    return (
+        f"{refs} ({mpn}): a power part of the SIM gate's thermal check ({why}), and {files}: {lack}print its "
+        "power from a deck at every run and name it in sim/thermal.json with that measure (the simulate "
+        "skill, A part's temperature, steps 1 to 3); until then the SIM gate fails on it"
+    )
+
+
+def power_line(ref: str, number: str, why: str, entry: ratings.Facts | None, named: bool) -> str:
+    """The failure of a power part that is not judged: the part, why it is one, and the step."""
+    row = "" if named else ": " + ROW.format(ref=ref, mpn=number or "<part number>")
+    if entry is None:
+        return (
+            f"thermal: {ref} ({number or 'no part number'}) is a power part ({why}) and is not judged: "
+            f"write its facts from its datasheet (the ratings skill) with `thermal` from {POWER_TABLE}, "
+            f"{POWER_NAME}{row}"
+        )
+    if "thermal" not in entry.data:
+        return (
+            f"thermal: {ref} ({number}) is a power part ({why}) and is not judged: its facts ({entry.where}) "
+            f"carry no thermal figure: write `thermal` into them from {POWER_TABLE}, {POWER_NAME}{row}"
+        )
+    return (
+        f"thermal: {ref} ({number}) is a power part ({why}) and is not judged: {_carries(entry)}, and "
+        f"sim/thermal.json names no row for it: name it with the deck measure that gives its watts{row}"
+    )
+
+
 def asked(
     entries: dict[str, tuple[str, ratings.Facts | None]],
     named: dict[str, str] | None,
     maybe: dict[str, list[ratings.Facts]] | None = None,
     parts: str | None = "parts.csv",
     unread: tuple[str, ...] = (),
+    power: dict[str, str] | None = None,
 ) -> dict:
     """The parts of the board that can get hot, and those sim/thermal.json leaves out: {"line", "asked",
     "unplanned", "not_judged", "failures", "mismatched", "strays"}; a stray is a row for a reference that
@@ -580,6 +899,16 @@ def asked(
             + (remedy or f", {BY_SYMBOL}")
         )
     held = {ref for ref in named if ref not in mismatched}
+    # A power part fails until it is judged: its facts carry a figure and its row names its watts.
+    power, failed, first = power or {}, [], len(failures)
+    for ref in sorted(power, key=_by_ref):
+        if ref in mismatched or ref not in entries:
+            continue
+        mpn, entry = entries[ref]
+        if entry is not None and "thermal" in entry.data and ref in held:
+            continue
+        failed.append(ref)
+        failures.append(power_line(ref, mpn or (entry.name if entry else ""), power[ref], entry, ref in held))
     # A row for a reference the board does not carry, or marks not fitted, is no part of the board: the
     # gate does not judge it (tools/workcenter leaves it out of judge()), and names it with its number.
     # A file with no row is refused, so the line says to delete the file when the row is its only one.
@@ -592,6 +921,11 @@ def asked(
         }
         for ref in sorted(set(named) - set(entries) - set(unread), key=_by_ref)
     }
+    # A stray row leaves its part out: with a power part failing, the stray fails too and comes first, so
+    # `next` names its step, and moving the row clears both lines.
+    strays_fail = bool(failed and strays)
+    if strays_fail:
+        failures[first:first] = [s["line"] for s in strays.values()]
     hot = sorted(
         (ref for ref, (_, f) in entries.items() if f is not None and "thermal" in f.data), key=_by_ref
     )
@@ -599,9 +933,9 @@ def asked(
     # figures (judge() reads them by the row's number): it carries a figure, and its number is the row's.
     by_row = sorted((ref for ref in maybe if ref in entries and ref in held), key=_by_ref)
     unsure = sorted((ref for ref in maybe if ref in entries and ref not in held), key=_by_ref)
-    left = [ref for ref in hot if ref not in held and ref not in mismatched]
+    left = [ref for ref in hot if ref not in held and ref not in mismatched and ref not in failed]
     not_judged = []
-    for ref in [r for r in unsure if r not in mismatched]:
+    for ref in [r for r in unsure if r not in mismatched and r not in failed]:
         could = maybe[ref]
         listed = ", ".join(f"{f.name} ({f.where})" for f in could)
         why = (
@@ -615,7 +949,22 @@ def asked(
             "the schematic, the file the gate reads it from"
         )
     unplanned = sorted({*left, *(r for r in unsure if r not in mismatched)}, key=_by_ref)
-    record = {"unplanned": unplanned, "failures": failures, "mismatched": mismatched, "strays": strays}
+    unplanned = sorted({*unplanned, *(r for r in failed if r not in held)}, key=_by_ref)
+    record = {
+        "unplanned": unplanned,
+        "failures": failures,
+        "mismatched": mismatched,
+        "strays": strays,
+        "strays_fail": strays_fail,
+        "power": dict(sorted(power.items(), key=lambda kv: _by_ref(kv[0]))),
+    }
+    judged = [r for r in power if r not in failed and r not in mismatched]
+    said_power = (
+        f"; {len(power)} power part{'s' if len(power) != 1 else ''} by the rule: "
+        f"{', '.join(record['power'])}, {len(judged)} of them judged"
+        if power
+        else ""
+    )
     carrying = sorted([*hot, *by_row], key=_by_ref)
     if not carrying:
         bare = sum(1 for _, f in entries.values() if f is None)
@@ -631,7 +980,7 @@ def asked(
                 f"{len(unsure)} part{'s' if len(unsure) != 1 else ''} with no part number may: "
                 f"{', '.join(unsure)}"
             )
-        return {"line": line, "asked": [], "not_judged": not_judged, **record}
+        return {"line": line + said_power, "asked": [], "not_judged": not_judged, **record}
     for ref in left:
         mpn, entry = entries[ref]
         if not mpn and _by_symbol_only(entry):
@@ -657,7 +1006,7 @@ def asked(
         line += f"; {ref} has no part number from a parts file: {named[ref]} is its row's in sim/thermal.json"
     if unsure:
         line += f"; {len(unsure)} more with no part number may: {', '.join(unsure)}"
-    return {"line": line, "asked": carrying, "not_judged": not_judged, **record}
+    return {"line": line + said_power, "asked": carrying, "not_judged": not_judged, **record}
 
 
 def _carries(entry: ratings.Facts) -> str:

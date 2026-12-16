@@ -947,7 +947,8 @@ def test_each_fixture_is_what_its_design_file_writes_and_its_ratings_are_judged(
 # way to accept 1 ERC item, so the 2 boards with the switch stay RED. The --strict REDs: the shunt's deck
 # has no corners.json and no thermal row for U1, the guard no deck for Q1's junction, the swd board
 # nothing judged by `ratings`, the protector its 2 items not judged (the on-resistance at a run-down
-# cell's gate drive, the trip under the typical); the switch and the display stay RED on ERC.
+# cell's gate drive, the trip under the typical) and, since M357, SIM on its Q1 and Q2, power parts whose
+# facts carry no thermal figure; the switch and the display stay RED on ERC.
 GATED = {
     "protect": ("pass", "GREEN", 1),
     "shunt": ("pass", "GREEN", 1),

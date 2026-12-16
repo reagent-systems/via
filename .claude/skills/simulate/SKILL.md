@@ -612,6 +612,39 @@ SPRA953D calls theta_jb useful for a first-pass estimation only, and gives
 no bound on the junction it gives (section 4, page 10), so a junction from
 theta_jb holds no part. Prefer psi_jb or psi_jt.
 
+A power part must be judged (the owner's decision of 2026-12-16). The
+rule, which the gate applies by itself from the schematic's parts, the
+facts and `ratings.json`: a part is a power part when its facts call it a
+regulator (family `regulator.linear` or `regulator.switching`, or a
+`feedback` pin), say it holds a rail another part takes current from (a
+`regulated` pin on a net that carries a part that is no resistor,
+capacitor or test point: a charger, a power path) or passes a supply (an
+`output` pin on a net that feeds another part's supply pin: a load
+switch), or are a `diode.rectifier` or a `transistor.mosfet` whose
+channel reaches a supply or the ground at both ends with no resistor
+between; when `ratings.json` states its heat (`parts.<ref>.watts`); or,
+with no facts entry, when KiCad's `Regulator_*`, `Converter_*`,
+`Battery_Management`, `Power_Management`, `Driver_FET`, `Driver_LED`,
+`Driver_Motor` or `Transistor_Power_Module` library draws it, when it is
+a transistor or a diode (not an LED, a zener or a TVS) in such a path, or
+when it is an IC (reference `U` or `IC`) drawn from a library KiCad does
+not ship. A supply is the ground, a rail (`+3V3`, `VBAT`, a net with a
+power input pin), a net `ratings.json` states, a net a connector or a
+battery stands on, or a pin the facts call `supply` or `regulated`; a
+link, a fuse, a ferrite, an inductor, a switch, a shunt of 1 ohm or less,
+a transistor and a rectifier pass the path on. No wattage decides it: no
+document Via holds gives a dissipation under which a part's heat does not
+matter, and a rise can be worked only from a figure the part may lack.
+So no part is held on a bound of its dissipation in place of a deck's
+measure. A power part that is not judged (no facts, no `thermal`, or no
+row in `sim/thermal.json`) fails the gate, plain or `--strict`, on 1 line
+that names the part, why it is one and the step. Facts the gate cannot
+read fail it too: no part is then known not to be a power part. Taking
+out a figure, a row, a facts file or the kind never turns such a board
+GREEN. Never change a part's kind, family or pins to take it out of the
+rule. A datasheet that prints no thermal figure leaves the part not
+judged: say so to the owner.
+
 1. Give the part its thermal facts, in the facts file `workcenter
    ratings` reads (`library/facts/`, the `ratings` skill). Copy the
    figures from the datasheet's thermal table, in C/W, the absolute
@@ -699,7 +732,7 @@ theta_jb holds no part. Prefer psi_jb or psi_jt.
    entry with a thermal figure, may be that part: it is not judged. A
    project with no deck is asked for its parts all the same. No power
    decides it: a part is asked for because its facts carry a thermal
-   figure. A board with no such part says so in 1
+   figure, and a power part by the rule above, figure or not. A board with no such part says so in 1
    line and passes. A row's `mpn` is how the gate finds the facts, so a
    part whose facts entry names it by its symbol alone cannot be judged:
    give it a number in `parts.csv` and an entry that names the number. A
@@ -721,6 +754,9 @@ theta_jb holds no part. Prefer psi_jb or psi_jt.
    | Line | What to do |
    |---|---|
    | `thermal: U1 (MPN) at 85 C ambient: junction 124.97 C, over 110 C (...)` | The part runs too hot at that corner. Take power off it (a lower input voltage, a switching regulator, a lighter load), or choose a package with a lower figure. Never widen the corner. |
+   | `thermal: U2 (MPN) is a power part (a regulator: its facts give the family regulator.switching) and is not judged: its facts (...) carry no thermal figure: ...` | Write `thermal` from the datasheet's thermal table into the facts the line names, print the part's power from a deck (step 2) and write the row the line gives (step 3). A failure, plain or strict. |
+   | `thermal: U3 (no part number) is a power part (... its symbol ... is of KiCad's Battery_Management library, and it has no facts entry) ...` | Write the part's facts with `thermal` (the `ratings` skill), then its row. |
+   | `thermal: which parts of the board are power parts is not known ...` | Correct the facts the line names; a failure until they are read. |
    | `thermal: U1 (MPN) not judged: no facts entry names ...` | Write the part's facts from its datasheet (the `ratings` skill). |
    | `... not judged: its facts give no thermal figure` | Add `thermal` from the datasheet's thermal table. |
    | `thermal: U1 (MPN) at 60 C ambient: junction 111.01 C, over 110 C (...): board 100 C at 60 C ambient (source) + ...` | The stated temperature puts the part too hot. Take power off it, or cool the board where the part stands. |
@@ -751,7 +787,8 @@ theta_jb holds no part. Prefer psi_jb or psi_jt.
    | `thermal: U1: ldo.p_u1 is -0.17 W ...` | The deck's sum has a sign wrong: a part's dissipation is not under 0. |
    | `thermal.json: ...` | The file is wrong in the place the line names. |
 
-   A not judged line is a warning, and fails `--strict`. A part with a
+   A not judged line is a warning, and fails `--strict`; a power part's
+   line is a failure either way. A part with a
    run or a corner not judged is not held, even when the runs judged are
    under the limit.
 5. `--json` holds each part under `details.thermal.parts`: the figures
@@ -764,8 +801,9 @@ theta_jb holds no part. Prefer psi_jb or psi_jt.
    that equation 5 judged names `theta_jc` as its figure, with
    `equation` `5`; what theta_ja or the stated case gave there stands
    under `beside`. `details.thermal.board` holds the board's line, the
-   parts whose facts carry a thermal figure (`asked`) and those the file
-   leaves out (`unplanned`).
+   parts whose facts carry a thermal figure (`asked`), those the file
+   leaves out (`unplanned`) and each power part with why it is one
+   (`power`).
 
 ## Checks
 

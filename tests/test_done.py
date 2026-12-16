@@ -480,7 +480,9 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     a load stated in ratings.json, has no load-step deck (User round 1, G), the SIM gate's own line, which
     a strict run fails on. The 2 lines print together, the ratings line last before the verdict. With the
     453k resistor's row taken out of parts.csv the ratings run again leaves something not judged: a
-    strict run says so, and a plain run counts it as a second warning."""
+    strict run says so, and a plain run counts it as a further warning. Since the owner's decision of
+    2026-12-16 U1, a regulator by its facts' family with no thermal figure, is a power part not judged:
+    with no deck SIM skips, so its line is 1 more warning of a plain run and a failure of a strict one."""
     proj = node(tmp_path / "a")
     shutil.copytree(BOARDS / "library", tmp_path / "a" / "library")  # the facts, above the project
     held = run("ratings", proj, "--strict")
@@ -489,7 +491,8 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     green = run("gates", proj)
     lines = green.stdout.splitlines()
     assert lines[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", green.stdout
-    assert green.returncode == 0 and lines[-1].startswith("GREEN with 1 warning "), green.stdout
+    assert green.returncode == 0 and lines[-1].startswith("GREEN with 2 warnings "), green.stdout
+    assert "thermal: U1 (TLV62569DBVR) is a power part" in green.stdout
     assert deckless in green.stdout
     strict = run("gates", proj, "--strict")
     lines = strict.stdout.splitlines()
@@ -512,7 +515,7 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     assert lines[-2].startswith("RATINGS not held: ") and lines[-2].endswith(f"(workcenter ratings {proj})")
     plain = run("gates", proj)
     lines = plain.stdout.splitlines()
-    assert plain.returncode == 0 and lines[-1].startswith("GREEN with 2 warnings "), plain.stdout
+    assert plain.returncode == 0 and lines[-1].startswith("GREEN with 3 warnings "), plain.stdout
     assert lines[-2].startswith("RATINGS not held: ") and lines[-2].endswith(f"(workcenter ratings {proj})")
 
 
@@ -557,10 +560,14 @@ def test_the_real_record_names_the_files_its_run_read(tmp_path):
     green = run("gates", proj)
     assert green.returncode == 0 and green.stdout.splitlines()[-2].startswith("RATINGS held:"), green.stdout
     assert green.stdout.splitlines()[-1].startswith("GREEN with 4 warnings "), green.stdout
+    # U1 has no number and no facts entry here, and KiCad's Regulator_Switching library draws it: a power
+    # part (the owner's decision of 2026-12-16), whose line takes the place of the line that it may be 1 of
+    # the entries with a figure.
     thermal = [line.strip() for line in green.stdout.splitlines() if "warning: thermal:" in line]
-    assert [line.split(" not judged:")[0] for line in thermal] == [
-        f"- warning: thermal: {ref}" for ref in ("U1", "U2", "U3")
+    assert [line.split(" not judged:")[0] for line in thermal[1:]] == [
+        f"- warning: thermal: {ref}" for ref in ("U2", "U3")
     ], green.stdout
+    assert thermal[0].startswith("- warning: thermal: U1 (no part number) is a power part"), green.stdout
     (tmp_path / "a" / "library" / "facts" / "passives.json").unlink()
     gone = run("gates", proj, "--strict")
     assert gone.returncode == 1, gone.stdout

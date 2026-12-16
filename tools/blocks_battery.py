@@ -389,6 +389,12 @@ def protect(  # noqa: PLR0913, PLR0915
         },
         "not_judged": unjudged,
     }
+    sums.append(
+        thermal.block_step(
+            f"{refs['dsg']}, {refs['chg']}", fet.mpn, "transistors in the cell's path", fet_facts,
+            "this block writes no deck",
+        )
+    )  # fmt: skip
     return Block("protect", sums, entries, rows, {}, placement, _class(u, "power", [neg, pack, n_mid], width),
                  links)  # fmt: skip
 
@@ -876,6 +882,19 @@ def switch(  # noqa: PLR0913, PLR0915
         f"{chip['layout']}]"
     )
     entries = {"nets": {vin_net: {"volts": [vin[0], vin[1]], "source": f"the input of the switch block {u}"}}}
+    own = next((f for f in ratings.read_facts(facts) if f.speaks_of(chip["mpn"], "", "") >= 2), None)
+    sums.append(
+        thermal.block_step(
+            u, chip["mpn"], f"a load switch: its output feeds {out}", own, "this block writes no deck",
+        )
+    )  # fmt: skip
+    if diode:
+        sums.append(
+            thermal.block_step(
+                refs["diode"], diode[0].mpn, f"a diode from {gnd} to {out}", diode[1],
+                "this block writes no deck",
+            )
+        )  # fmt: skip
     return Block("switch", sums, entries, blocks.rows_of(parts), {}, placement,
                  _class(u, "power", [vin_net, out], width))  # fmt: skip
 
@@ -1132,6 +1151,12 @@ def guard(  # noqa: PLR0913, PLR0915
     placement.insert(0, ("group", *a.refs))
     rows = blocks.rows_of(parts)
     entries = {"nets": {vin_net: {"volts": [vin[0], vin[1]], "source": f"the input of the guard block {f1}"}}}
+    sums.append(
+        thermal.block_step(
+            q, fet.mpn, f"a transistor in the supply's path, {fused} to {out}", fet_facts,
+            "this block writes no deck",
+        )
+    )  # fmt: skip
     return Block(
         "guard", sums, entries, rows, {}, placement, _class(f1, "power", [vin_net, fused, out], width)
     )

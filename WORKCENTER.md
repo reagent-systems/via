@@ -163,7 +163,7 @@ file: it needs nothing else.
 |---|---|---|---|
 | ERC | `workcenter erc <project>` | 0 errors in the ERC report | layout |
 | DRC | `workcenter drc <project>` | 0 errors, 0 unconnected items, 0 parity errors, 0 legend failures; with the project's fab rules (`<name>.kicad_dru`) when its design names a fab | export |
-| SIM | `workcenter sim <project>` | every `sim/*.cir` runs clean with no analysis aborted, every `*.expect.json` bound holds as written and at every corner of `sim/corners.json`, every overlap `sim/frequency-plan.json` shows is answered, every part `sim/thermal.json` names keeps its junction under its pack's derated limit at every run, every part of the board whose facts carry a thermal figure is named in `sim/thermal.json` (a warning; a failure with --strict), and every library model a deck includes is unchanged since its `sources.csv` row, and every I2C line with a pull-up and every regulator with a load stated in ratings.json has a deck that names it (a warning; a failure with --strict) | export |
+| SIM | `workcenter sim <project>` | every `sim/*.cir` runs clean with no analysis aborted, every `*.expect.json` bound holds as written and at every corner of `sim/corners.json`, every overlap `sim/frequency-plan.json` shows is answered, every part `sim/thermal.json` names keeps its junction under its pack's derated limit at every run, every part of the board whose facts carry a thermal figure is named in `sim/thermal.json` (a warning; a failure with --strict), every power part of the board is judged (a failure), and every library model a deck includes is unchanged since its `sources.csv` row, and every I2C line with a pull-up and every regulator with a load stated in ratings.json has a deck that names it (a warning; a failure with --strict) | export |
 | EXPORT | `workcenter export <project>` | gerbers, drill, BOM, schematic PDF, placement file (each part at its place and rotation), an assembly page per side that holds a part (DNP parts hidden; each designator of that side drawn, read from the page's text), IPC-2581 produced, and each of the last 3 read back against the board; with `panel.json`, a KiKit panel of rows x cols boards in a closed outline at least their size, and its Gerbers | hand-off to fabrication |
 | ALL | `workcenter gates <project>` | the 4 gates above in order, none red, none skipped for a missing engine | a board is called done |
 
@@ -607,6 +607,20 @@ the board does not fit is named and not judged. With no schematic, the
 gate asks for the facts entries with a figure whose part number a deck
 names. With decks and no `sim/thermal.json`, SIM prints that no junction
 is judged; that line is no warning, and the board's line follows it.
+A power part must be judged (the owner's decision of 2026-12-16). SIM
+decides which parts are power parts from the schematic, the facts and
+`ratings.json` alone: a regulator by its facts' family or a feedback pin,
+an IC whose regulated pin feeds a load or whose output feeds another
+part's supply (a charger, a power path, a load switch), a rectifier or a
+MOSFET whose channel reaches a supply or the ground at both ends with no
+resistor between, a part whose heat `ratings.json` states, and with no
+facts a part of KiCad's regulator, converter, battery, power-management
+or driver libraries, a transistor or a diode in such a path, or an IC of a
+library KiCad does not ship (the `simulate` skill gives the rule in 1
+sentence). A power part with no facts, no `thermal` or no row fails SIM,
+with or without `--strict`, on 1 line that names the part, why it is one
+and the step; facts SIM cannot read fail it too. No part is held on a
+bound of its dissipation in place of a deck's measure.
 `workcenter gates` prints
 each part's thermal line, and its `--report` writes them under the deck
 table.

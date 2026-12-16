@@ -34,11 +34,15 @@ needs_engines = engine(
         reason="ngspice or kicad-cli is not installed",
     )
 )
+# U1 is a regulator by its facts' family, so a power part: not judged, it fails, plain or strict (the owner's
+# decision of 2026-12-16).
 UNPLANNED = (
-    "thermal: U1 (TLV75533PDBVR) not judged: its facts (ti-tlv755p.json) carry junction_max 150 C and "
-    "theta_ja 231.1 C/W, theta_jc 118.4 C/W, theta_jb 64.4 C/W, psi_jt 28.4 C/W and psi_jb 63.8 C/W (p 4 "
-    "and 5), and sim/thermal.json names no row for it"
+    "thermal: U1 (TLV75533PDBVR) is a power part (a regulator: its facts give the family regulator.linear) "
+    "and is not judged: its facts (ti-tlv755p.json) carry junction_max 150 C and theta_ja 231.1 C/W, "
+    "theta_jc 118.4 C/W, theta_jb 64.4 C/W, psi_jt 28.4 C/W and psi_jb 63.8 C/W (p 4 and 5), and "
+    "sim/thermal.json names no row for it"
 )
+POWER_SAID = "; 1 power part by the rule: U1, {} of them judged"
 
 
 def copy_of(tmp_path: Path, board: str = "pass-block-ldo") -> Path:
@@ -85,8 +89,31 @@ def test_a_part_with_thermal_facts_and_no_row_is_not_judged_and_the_same_board_w
     assert heated["parts"]["U1"]["held"] is True
     assert heated["board"]["line"] == (
         "thermal: 1 part of the board carries a thermal figure in its facts: U1; sim/thermal.json names 1 "
-        "of them"
+        "of them" + POWER_SAID.format(1)
     )
+
+
+@needs_engines
+def test_the_same_board_with_the_regulator_s_figure_taken_out_fails_plain_and_strict(tmp_path):
+    """pass-block-ldo passes a plain `sim` with U1 judged. The same board with `thermal` taken out of U1's
+    facts (ti-tlv755p.json), its row kept: U1 is a power part with no figure, and the board fails without
+    --strict on 1 line that names the step. Taking a figure out never turns a board GREEN."""
+    project = copy_of(tmp_path)
+    code, held = sim_loose(project, tmp_path / "held")
+    assert code == 0 and held["status"] == "pass", held["details"]
+    facts = tmp_path / "boards" / "library" / "facts" / "ti-tlv755p.json"
+    raw = json.loads(facts.read_text(encoding="utf-8"))
+    raw.pop("thermal")
+    facts.write_text(json.dumps(raw), encoding="utf-8")
+    code, bare = sim_loose(project, tmp_path / "bare")
+    assert code == 1 and bare["status"] == "fail"
+    assert [f for f in bare["details"]["failures"] if f.startswith("thermal: U1")] == [
+        "thermal: U1 (TLV75533PDBVR) is a power part (a regulator: its facts give the family "
+        "regulator.linear) and is not judged: its facts (ti-tlv755p.json) carry no thermal figure: write "
+        "`thermal` into them from the datasheet's thermal table (junction_max, theta_ja and the JEDEC board "
+        "of each figure, with the pages), then name it in sim/thermal.json with the deck measure that gives "
+        "its watts"
+    ]
 
 
 @needs_engines
@@ -106,7 +133,9 @@ def test_a_row_that_names_the_wson_part_for_the_board_s_sot_23_part_fails(tmp_pa
         "(the simulate skill, A part's temperature, step 3)"
     ) in record["details"]["failures"]
     assert record["details"]["thermal"]["parts"]["U1"]["held"] is False
-    assert record["details"]["thermal"]["board"]["line"].endswith("sim/thermal.json names 0 of them")
+    assert record["details"]["thermal"]["board"]["line"].endswith(
+        "sim/thermal.json names 0 of them" + POWER_SAID.format(0)
+    )
 
 
 @needs_engines
@@ -125,12 +154,16 @@ def test_with_the_parts_list_elsewhere_the_regulator_is_not_judged_and_no_part_i
     code, record = sim(project, tmp_path / "out")
     assert code == 1
     asked = [f for f in record["details"]["failures"] if f.startswith("thermal: U1")]
+    # With no number and no facts entry, U1 is a power part by its library, Regulator_Linear: its 1 line
+    # asks for its facts, in place of the line that it may be 1 of 3 entries.
     assert asked == [
-        "thermal: U1 not judged: the project has no parts.csv to give its part number and no facts entry "
-        "names it by its symbol, and it has the pins of INA180A1IDBVR (battery-blocks.json: part 1), "
-        "DMG2305UX-7 (battery-blocks.json: part 8), TLV75533PDBVR (ti-tlv755p.json), whose facts carry a "
-        "thermal figure: give its part number in parts.csv beside the schematic, the file the gate reads it "
-        "from"
+        "thermal: U1 (no part number) is a power part (a linear regulator: its symbol "
+        "Regulator_Linear:TLV75533PDBV is of KiCad's Regulator_Linear library, and it has no facts entry) "
+        "and is not judged: write its facts from its datasheet (the ratings skill) with `thermal` from the "
+        "datasheet's thermal table (junction_max, theta_ja and the JEDEC board of each figure, with the "
+        "pages), then name it in sim/thermal.json with the deck measure that gives its watts: "
+        '"U1": {"mpn": "<part number>", "watts": "<deck>.<measure>", "source": "<how the deck gives its '
+        'power>"}'
     ]
     assert "no part of the board carries" not in record["details"]["thermal"]["board"]["line"]
 
@@ -216,10 +249,15 @@ def test_a_row_for_a_reference_the_board_does_not_carry_is_named_and_not_judged(
     plan = json.loads(path.read_text(encoding="utf-8"))
     plan["parts"] = {"U2": plan["parts"]["U1"]}
     path.write_text(json.dumps(plan), encoding="utf-8")
-    loose = stray_is_not_judged(tmp_path, project, "U2")
-    assert [w[:52] for w in loose["details"]["warnings"] if w.startswith("thermal: U1")] == [
-        "thermal: U1 (TLV75533PDBVR) not judged: its facts (t"
-    ]
+    # U1 is a power part (a regulator by its facts' family): left out, it fails, plain or strict, and the
+    # stray that leaves it out fails before it, so `next` answers the stray first (the owner's decision of
+    # 2026-12-16).
+    code, loose = sim_loose(project, tmp_path / "loose")
+    assert code == 1 and loose["details"]["thermal"]["parts"] == {}
+    thermal = [f for f in loose["details"]["failures"] if f.startswith("thermal: ")]
+    assert thermal[0] == stray("U2", "TLV75533PDBVR") and thermal[1].startswith(UNPLANNED), thermal
+    assert not [f for f in loose["details"]["failures"] if " junction " in f], loose["details"]
+    assert not [w for w in loose["details"]["warnings"] if w.startswith("thermal: U2")]
 
 
 @needs_engines
@@ -241,21 +279,27 @@ def test_a_row_for_a_part_marked_not_fitted_is_not_judged_and_deleting_the_file_
 
 
 @needs_engines
-def test_pass_sim_bus_in_place_names_its_made_up_regulator_and_passes_strict(tmp_path):
+def test_pass_sim_bus_in_place_fails_on_its_made_up_regulator_alone(tmp_path):
     """tests/boards/pass-sim-bus, in place beside tests/boards/library. Its U1 is the fixture's own
     made-up regulator (sim/models/fixreg.lib) on KiCad's TLV75533PDBV symbol. With no parts list, U1 had
     no number and the pins of TLV75533PDBVR's entry, which carries a thermal figure, so the gate could not
     tell and failed --strict. Its parts.csv gives U1 the number FIXREG, which no facts entry names: a part
-    with no facts, asked for nothing, and the fixture is GREEN under `sim --strict` again."""
+    with no facts, and the fixture was GREEN under `sim --strict` again until M357."""
     code, record = sim(BOARDS / "pass-sim-bus", tmp_path / "out")
-    assert code == 0 and record["status"] == "pass", record
-    assert not record["details"].get("failures"), record["details"]
+    # Since the owner's decision of 2026-12-16 U1 is a power part: KiCad's Regulator_Linear library draws
+    # it and no facts entry names FIXREG. FIXREG is made up and has no datasheet, so no figure can be read:
+    # the fixture fails SIM on that 1 line, and on nothing else.
+    assert code == 1 and record["status"] == "fail", record
+    assert [f[:90] for f in record["details"]["failures"]] == [
+        "thermal: U1 (FIXREG) is a power part (a linear regulator: its symbol Regulator_Linear:TLV7"
+    ], record["details"]
     board = record["details"]["thermal"]["board"]
     assert board["line"] == (
         "thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for "
-        "(7 parts; 6 with no facts entry, which `workcenter ratings` names)"
+        "(7 parts; 6 with no facts entry, which `workcenter ratings` names); 1 power part by the rule: U1, 0 "
+        "of them judged"
     ), board
-    assert board["unplanned"] == [] and board["asked"] == []
+    assert board["unplanned"] == ["U1"] and board["asked"] == []
 
 
 @needs_engines
@@ -281,6 +325,10 @@ def test_a_board_with_no_deck_still_asks_for_its_charger_s_junction(tmp_path):
     shutil.rmtree(project / "sim")
     code, record = sim(project, tmp_path / "out")
     assert code == 1 and record["status"] == "fail"
+    # U1 holds the cell's rail and Q1, Q2 stand in the cell's path: all 3 are power parts (the owner's
+    # decision of 2026-12-16), and Q1 and Q2's facts carry no thermal figure.
     assert [f[:46] for f in record["details"]["failures"]] == [
-        "thermal: U1 (BQ21040DBVR) not judged: its fact"
+        "thermal: Q1 (CSD17313Q2) is a power part (a tr",
+        "thermal: Q2 (CSD17313Q2) is a power part (a tr",
+        "thermal: U1 (BQ21040DBVR) is a power part (it ",
     ]

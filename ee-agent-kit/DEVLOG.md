@@ -39,6 +39,22 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — A power part with no thermal figure fails the SIM gate
+
+3 timed design runs of 1 OBD2 product showed the thermal check judged only the parts a designer gave a
+thermal figure. 2 boards ended strict GREEN with their buck and their charger never judged; one of them
+put its own charger at about 105 C against an 85 C limit in its README. The owner decided that a power
+part with no figure fails the gate. The SIM gate now finds the power parts itself, from the schematic, the
+facts and ratings.json: regulators, chargers, power paths and load switches by their facts, rectifiers
+and MOSFETs in a supply's path, a part whose heat ratings.json states, and, with no facts, KiCad's power
+libraries, transistors and diodes in such a path, and ICs of a project's own library. Each one not judged
+fails SIM, plain or strict, on 1 line that says why it is a power part and what to write. Facts the gate
+cannot read fail it too. No wattage decides it, as no document Via holds gives one. On copies of the 3
+runs it names main's U2 and U3 and round4's U2 and U3, with their diodes and protection transistors. 5
+fixtures and 12 example folders changed verdict; none had its datasheet in its library, so none was given
+a figure, and their tests now expect the failure. Evidence: tests/test_thermal_power.py (8 tests, each
+failed before the change); M357.
+
 ## 2026-12-16 — Round 4's review: a curve cut short, a line the facts can close, and FILL counted
 
 Reviewers built the protect block at 0.9 A with figure 8 of the transistor's datasheet cut to 100 C and

@@ -212,6 +212,14 @@ def test_0_15_a_takes_3_6k_and_holds_every_sum():
         f"C3: 100n 16V on BAT, rated 16 V, the 100 nF BQ29700DSER asks [{FILTER_C}]",
         "not judged: C3: the value it keeps: BQ29700DSER asks 100 nF on BAT and states no value it must keep "
         f"at the cell's voltage [{FILTER_C}]",
+        # The owner's decision of 2026-12-16: a power part with no thermal figure fails the SIM gate. The
+        # 2 transistors' facts carry none and the deck prints U1's power alone, so the block names the step.
+        "Q1, Q2 (CSD17313Q2): a power part of the SIM gate's thermal check (transistors in the cell's "
+        "path), and this block's deck prints the power of U1 alone: write `thermal` into its facts "
+        "(ti-csd17313q2.json) from the datasheet's thermal table (junction_max, theta_ja and the JEDEC "
+        "board of each figure, with the pages); print its power from a deck at every run and name it in "
+        "sim/thermal.json with that measure (the simulate skill, A part's temperature, steps 1 to 3); until "
+        "then the SIM gate fails on it",
     ]
 
 
@@ -646,12 +654,19 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
         text=True,
         check=False,
     )
-    assert run.returncode == 0, run.stdout + run.stderr
+    # Since the owner's decision of 2026-12-16 Q1 and Q2, transistors in the cell's path, are power parts:
+    # CSD17313Q2's facts carry no thermal figure (its datasheet is not in the fixtures' library) and the
+    # deck prints the power of U1 alone. SIM fails on their 2 lines, the gates stop there and end RED: the
+    # honest verdict until the figure and a deck measure of their power are there.
+    assert run.returncode == 1, run.stdout + run.stderr
     said = run.stderr.splitlines()
-    assert said[-2] == f"RATINGS not held: 4 not judged (workcenter ratings {proj})", run.stderr
-    assert said[-1].startswith("GREEN with "), run.stderr
+    assert said[-1].startswith("RED"), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
-    assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
+    assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
+    assert [f[:60] for f in records["sim"]["details"]["failures"]] == [
+        "thermal: Q1 (CSD17313Q2) is a power part (a transistor in a ",
+        "thermal: Q2 (CSD17313Q2) is a power part (a transistor in a ",
+    ]
     assert records["drc"]["summary"] == (
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
         "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged"
