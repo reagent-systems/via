@@ -207,6 +207,87 @@ def test_protect_does_not_judge_the_on_resistance_at_the_gate_a_run_down_cell_gi
     )
 
 
+# CSD17313Q2's curves as `workcenter curve` reads them from SLPS260E (sha256 a833a4cc...), 2026-12-16:
+# figure 8, page 6, frame 93.90,547.82,281.37,680.66, x lin:-75:175, y lin:0.6:1.8, path #175 (VGS = 4.5 V);
+# figure 7, page 5, frame 344.55,164.10,532.71,297.46, x lin:0:10, y lin:0:80 mohm, path #49 (TC = 25 C).
+# RthetaJA 67 C/W at the most and TJ 150 C: section 5.2 and the Absolute Maximum Ratings, page 3 and 1.
+HOT = {
+    "gate_volts": 4.5,
+    "share": [[-55, 0.794], [-25, 0.875], [25, 1.0], [75, 1.218], [125, 1.428], [150, 1.549]],
+    "figure": "figure 8, normalized on-state resistance vs temperature, ID = 4 A",
+    "page": 6,
+}
+GATE = {
+    "celsius": 25,
+    "ohms": [[2.2, 0.0649], [2.4, 0.0447], [2.6, 0.0378], [2.8, 0.0341], [3.0, 0.0314], [3.4, 0.0292],
+             [4.0, 0.0271], [4.5, 0.026], [8.0, 0.0241]],
+    "figure": "figure 7, on-state resistance vs gate-to-source voltage, TC = 25 C, ID = 4 A",
+    "page": 5,
+}  # fmt: skip
+THERMAL = {"junction_max": 150, "theta_ja": 67, "page": [1, 3]}
+
+
+def curved_facts(tmp_path: Path, **keys) -> Path:
+    """The fixture's facts, CSD17313Q2's with `keys` added."""
+    import block_battery
+
+    folder = tmp_path / "facts"
+    shutil.copytree(block_battery.FACTS, folder)
+    path = folder / "ti-csd17313q2.json"
+    path.write_text(json.dumps(json.loads(path.read_text(encoding="utf-8")) | keys), encoding="utf-8")
+    return folder
+
+
+def protect_with(facts: Path, amps: float = 0.5):
+    import block_battery
+
+    return blocks.protect(block_battery.board("t"), cell=block_battery.CELL, amps=amps,
+                          nets=("CELL+", "CELL-", "GND"), stock=block_battery.STOCK, facts=facts,
+                          sch_at=(50.8, 50.8))  # fmt: skip
+
+
+@needs_libs
+def test_protect_judges_the_on_resistance_at_heat_from_the_maker_s_curve(tmp_path):
+    """With figure 8 and the part's RthetaJA the block holds the drop at the hottest the BQ29700 runs, 85 C,
+    plus the transistor's own heat; the low gate stays not judged, now with the least VGS figure 7 lets the
+    drop hold at; the trip has no least RDS(on) to stand on, as before."""
+    block = protect_with(curved_facts(tmp_path, rds_on_celsius=HOT, rds_on_gate=GATE, thermal=THERMAL))
+    unjudged = block.ratings["not_judged"]
+    assert sorted(unjudged) == ["Q1, Q2: the discharge trip", "Q1, Q2: the on-resistance at a low gate"]
+    text = "\n".join(block.sums)
+    assert (
+        "Q1, Q2: at 85 C ambient and 2 x 67 C/W x 13.3 mW of its own, 86.8 C: figure 8 gives 1.27 x" in text
+    )
+    assert "2 x 42 mohm x 1.27 x 500 mA = 53.2 mV, under VOCD's 85 mV at the least" in text
+    assert "page 6" in text
+    low = unjudged["Q1, Q2: the on-resistance at a low gate"]["why"]
+    said = "the drop at 86.8 C stays under 85 mV down to VGS = 2.4 V on figure 7 (page 5, typical, at 25 C)"
+    assert said in low
+
+
+@needs_libs
+def test_protect_without_the_part_s_heating_leaves_the_heat_not_judged(tmp_path):
+    """The curve alone gives no temperature over the ambient: with no RthetaJA the entry stays as before."""
+    block = protect_with(curved_facts(tmp_path, rds_on_celsius=HOT, rds_on_gate=GATE))
+    unjudged = block.ratings["not_judged"]
+    assert sorted(unjudged) == [
+        "Q1, Q2: the discharge trip", "Q1, Q2: the on-resistance at heat and at a low gate",
+    ]  # fmt: skip
+    why = unjudged["Q1, Q2: the on-resistance at heat and at a low gate"]["why"]
+    assert why.endswith("page 6) and no thermal theta_ja, so its own heat over the ambient is not known")
+
+
+@needs_libs
+def test_protect_refuses_a_drop_the_hot_on_resistance_pushes_past_the_trip(tmp_path):
+    hot = {**HOT, "share": [[25, 1.0], [75, 1.9], [125, 2.4]]}
+    with pytest.raises(blocks.Refused) as exc:
+        protect_with(curved_facts(tmp_path, rds_on_celsius=hot, rds_on_gate=GATE, thermal=THERMAL))
+    said = str(exc.value)
+    assert said.startswith("protect U1: Q1, Q2: at 85 C ambient") and "\n" not in said
+    assert "would trip the protector" in said and "figure 8, normalized on-state resistance" in said
+    assert "page 6" in said
+
+
 @needs_libs
 def test_protect_refuses_a_cell_its_thresholds_do_not_fit():
     import block_battery

@@ -91,7 +91,12 @@ skill says how blocks work; this skill is the charger's own steps.
    the command prints each as `not judged`: the last line is
    `RATINGS HELD, 4 NOT JUDGED`, exit 0. `--strict` fails on them: no
    number in the datasheets judges them, so the block cannot close them. Name
-   each in the version's README.
+   each in the version's README. The owner may accept one by its key (the
+   text before its first `: `) under `accepted` with rule `stated` (the
+   ratings skill, step 7); it then prints as `accepted`, and `--strict`
+   passes it. The protect block (`blocks.protect`) judges the transistors'
+   heat from the maker's curves when their facts give them (the blocks
+   skill); this block does not yet.
 6. Run `workcenter design design.py --route`, then `workcenter gates .`. The
    SIM gate runs `sim/charger.cir` at each corner of `sim/corners.json`: the
    charge current against the cell's, the charger's power against the power

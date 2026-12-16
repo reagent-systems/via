@@ -64,6 +64,23 @@ What these blocks do not do:
 - `workcenter ratings` takes no facts of a 4-pad resistor. The shunt block
   holds the resistor's power itself and writes a `not_judged` entry.
 - The switch's CT net has no span, so `ratings` prints 1 line not judged.
+- The protector writes 2 `not_judged` entries: `Q1, Q2: the on-resistance at
+  heat and at a low gate` and `Q1, Q2: the discharge trip`. The first splits
+  when the transistor's facts give `rds_on_celsius` (the maker's normalized
+  RDS(on) against the case temperature, read with `workcenter curve`; SLPS260E
+  figure 8, page 6, for CSD17313Q2), `rds_on_gate` (RDS(on) against VGS,
+  figure 7, page 5) and a `thermal` theta_ja: the block holds the drop at
+  RDS(on) MAX times the curve's share at 85 C, the BQ29700's hottest ambient,
+  plus the transistor's own heat (theta_ja taken 2 times on no named board),
+  and refuses on 1 line, with the curve's page, a drop that trips the
+  protector or a junction past its limit. The low gate stays not judged as
+  `Q1, Q2: the on-resistance at a low gate`: SLUSBU9I prints the gate drive
+  only at a cell of 3.8 V. With `rds_on_gate` its line names the least VGS at
+  which figure 7's typical curve holds the drop. The trip stays not judged:
+  SLPS260E prints no RDS(on) MIN. The owner may accept either by its key in
+  `ratings.json` (the ratings skill, step 7). Fig. 8 draws VGS = 4.5 V and 8 V
+  only; at 3 V figure 7 gives 45.0 / 31.4 = 1.43 between 25 C and 125 C, where
+  figure 8's 4.5 V line gives 1.43 too.
 - The display's connector has no datasheet in the index. The block holds
   no rating of its contacts.
 - The fixtures `pass-block-<name>` hold `design.py` alone. Their boards were

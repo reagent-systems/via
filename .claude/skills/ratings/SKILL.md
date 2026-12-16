@@ -111,7 +111,15 @@ parts, each entry read from its datasheet.
    neither is accepted until each entry says which it means, with words of
    that failure's line: `"line": "pin IN"`. Facts that number the pins
    differently are no stress and cannot be accepted: the page names no
-   rule under that failure.
+   rule under that failure. A `not judged` line that `ratings.json`'s
+   `not_judged` or a block wrote, and that no document can judge, is the
+   owner's to accept too: rule `stated`, the part first named under the
+   item, and the item's key whole as `line`, as
+   `{"part": "Q1", "rule": "stated", "line": "Q1, Q2: the discharge trip",
+   "why": "...", "by": "the owner's decision of 2026-12-16"}`. It then
+   prints as `accepted: <why>`, never as `hold`, and `--strict` passes it.
+   An entry of rule `stated` with no `line`, or whose key no not-judged
+   line starts with, fails the run.
 8. The last line is the verdict: `RATINGS HELD`, `RATINGS HELD, N NOT
    JUDGED`, `NOTHING JUDGED` or `RATINGS NOT HELD`. Run with `--strict` in
    CI once nothing is left not judged: what is not judged then fails.
