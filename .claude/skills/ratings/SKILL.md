@@ -211,9 +211,11 @@ count as a second reading.
 | `resistor` | `tolerance` (0.01 for 1 %), `watts`, `volts` | `ohms` |
 | `capacitor.ceramic`, `.tantalum`, `.film`, `.electrolytic` | | `volts`, `tolerance`, `farads`, `dielectric`, `kept`: pairs `[volts, share of the value kept]` from the DC bias curve; `kept_celsius`: pairs `[celsius, share against 25 C]`, which the SIM gate alone reads |
 | `inductor` | `tolerance`, `amps_saturation` | `henries`, `amps_rms`, `kept`: pairs `[amps, share of the value kept]`, which the SIM gate alone reads; `ohms_dc`: the DC resistance at the most, which a buck block's dropout sum reads |
-| `diode.rectifier` (rectifier, switching, Schottky) | `diodes`: `[{"anode": "2", "cathode": "1"}]`, `volts_reverse` | `amps_forward`: held to the current the project states for the part |
+| `diode.rectifier` (rectifier, switching, Schottky) | `diodes`: `[{"anode": "2", "cathode": "1"}]`, `volts_reverse` | `amps_forward`: held to the current the project states for the part; `volts_forward`: `{"volts": the MAX, "amps": the IF it is given at, "page"}`, which the SIM gate's thermal check holds a rectifier's row to |
 | `diode.clamp` (zener, TVS) | `diodes`, `volts_standoff` | |
-| `transistor.mosfet` | `transistors`: `[{"gate": "1", "drain": "3", "source": "2"}]`, `volts_drain_source`, `volts_gate_source` | `amps_drain`: a number, or pairs `[celsius, amps]` when the datasheet states it at 2 temperatures; held to the current the project states. `watts` |
+| `diode.led` | `diodes`, `amps_forward`: held to the current the project states | `volts_reverse`, held against the part's own rating; `volts_forward`; `thermal` |
+| `transistor.mosfet` | `transistors`: `[{"gate": "1", "drain": "3", "source": "2"}]`, `volts_drain_source`, `volts_gate_source` | `amps_drain`: a number, or pairs `[celsius, amps]` when the datasheet states it at 2 temperatures; held to the current the project states. `watts`; `ohms_on`: `{"ohms": the RDS(on) MAX, "celsius": 25, "gate_volts", "page"}`, which the SIM gate's thermal check holds a MOSFET's row to |
+| `transistor.bjt` | `transistors`: `[{"base": "1", "collector": "2", "emitter": "3"}]`, `volts_collector_emitter` (VCEO), held against the part's own rating | `amps_collector`: held to the current the project states, against the part's own rating. `watts` |
 | `connector` | | `pins`: `[{"numbers": ["1"], "outside": "source"}]`, with `source`, `load` or `nothing` |
 | `fuse.cartridge`, `fuse.cermet` (metal film on ceramic), `fuse` (any other style) | `amps`: the rated current, held to the current the project states for the part | `volts` |
 | `ferrite`, `switch` | | `amps`: held to the current the project states. `volts` |
@@ -286,9 +288,12 @@ name share an entry, as `"numbers": ["2", "5"]`.
   as `amps_saturation_min`, or both.
   An end that names a `feedback` pin is the output's net. `from` and
   `to` are 2 pins, and a need asks for more than 0.
-- `switching`, for a buck converter:
+- `switching`, for a switching regulator:
   `{"topology": "buck", "hertz": [1.5e6, 1.5e6], "page": 5}`, and
-  `efficiency` when the datasheet states one.
+  `efficiency` when the datasheet states one. The topology is 1 of `buck`,
+  `boost`, `buck-boost`, `inverting`, `sepic`, `flyback` or `cuk`: the
+  command works out a buck's inductor, and reads every topology's
+  `efficiency` (a load's power through it, and the SIM gate's least heat).
 
 Recorded and held to nothing yet: `volts` of a fuse, a ferrite and a
 switch; `amps` of an `output`, `io` and `open_drain` pin; `watts` of a

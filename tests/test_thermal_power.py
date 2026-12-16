@@ -272,7 +272,9 @@ def test_facts_that_cannot_be_read_fail_the_board_and_do_not_pass_it_as_one_with
         "thermal: which parts of the board are power parts is not known, so none is known to be judged: "
         "library/facts: ti-tlv62569.json: kind:"
     )
-    assert guide.hint("sim", board["failures"][0])[0].startswith("Correct the facts the line names")
+    assert guide.hint("sim", board["failures"][0])[0].startswith(
+        "Correct the facts or the schematic the line names"
+    )
 
 
 # ------------------------------------------------------------------ round 5 review (M358)
@@ -662,7 +664,7 @@ def test_a_project_library_charger_whose_cell_pin_is_called_analog_supply_or_io_
         b, facts = charger_board(bat)
         power = thermal.power_parts(b.net, entries_of(b, {"U3": facts}), (), {}, ALL_KICAD)
         assert list(power) == ["U3"], (bat, power)
-        assert power["U3"].startswith(f"it carries a load's current: its facts call pin BAT {bat['role']}")
+        assert power["U3"].startswith("it carries a load's current: its facts call pin "), power
     # An io pin its facts give 15 mA is a signal's.
     b, facts = charger_board({"name": "BAT", "role": "io", "amps": 0.015})
     assert thermal.power_parts(b.net, entries_of(b, {"U3": facts}), (), {}, ALL_KICAD) == {}
@@ -725,8 +727,11 @@ def test_a_regulator_s_least_heat_is_worked_at_its_greatest_input_and_one_it_can
     floor, unworked = thermal.floors(b.net, entries, {"VCHG": (4.75, 5.5)}, {"J3.1": 1.0})
     assert floor == {} and unworked["U3"].startswith("its least heat needs its charge current")
     floor, unworked = thermal.floors(b.net, entries, {"VCHG": (4.75, 5.5)}, {"U3.10": 0.5})
-    assert floor["U3"][0] == pytest.approx((5.5 - 4.16) * 0.5) and unworked == {}
-    # A switcher: (1 - its efficiency) x the power its output gives, or not judged with none.
+    assert floor == {} and unworked["U3"].startswith("its least heat is at the start of its fast charge")
+    volts = {"VCHG": (4.75, 5.5), "BATT+": (3.0, 4.2)}
+    floor, unworked = thermal.floors(b.net, entries, volts, {"U3.10": 0.5})
+    assert floor["U3"][0] == pytest.approx((5.5 - 3.0) * 0.5) and unworked == {}
+    # A switcher: the power its output gives x (1 / its efficiency - 1), or not judged with none.
     board = buck_board()
     entries = entries_of(board, {"U1": BUCK, "U2": LOGIC})
     floor, unworked = thermal.floors(board.net, entries, {"+3V3": (3.2, 3.4)}, {"R3.2": 0.5})
@@ -734,7 +739,7 @@ def test_a_regulator_s_least_heat_is_worked_at_its_greatest_input_and_one_it_can
     term = {**BUCK.data["switching"], "efficiency": 0.9}
     entries["U1"] = ("TLV62569DBVR", ratings.Facts(BUCK.where, BUCK.kind, {**BUCK.data, "switching": term}))
     floor, unworked = thermal.floors(board.net, entries, {"+3V3": (3.2, 3.4)}, {"U2.16": 0.5})
-    assert floor["U1"][0] == pytest.approx(0.1 * 3.2 * 0.5) and unworked == {}
+    assert floor["U1"][0] == pytest.approx(3.2 * 0.5 * (1 / 0.9 - 1)) and unworked == {}
 
 
 def test_a_row_s_measure_must_be_a_power_the_deck_computes():
@@ -773,3 +778,315 @@ def test_a_part_named_for_lack_of_facts_alone_says_facts_can_take_it_out():
         "D2", "SS34", "a diode in a supply or load path: its ends reach A and B", None, False
     )
     assert "take it out of the rule" not in line
+
+
+# Third review. The figures below that no document above gives are made up for the tests and say so.
+
+
+def fet_facts(**more) -> ratings.Facts:
+    """A MOSFET's facts, made up: gate 1, source 2, drain 3, as an SOT-23 AO3400A-like part."""
+    data = {
+        "kind": "transistor.mosfet", "mpn": "FET-SOT23", "volts_drain_source": 30, "volts_gate_source": 12,
+        "transistors": [{"gate": "1", "source": "2", "drain": "3"}], **more,
+    }  # fmt: skip
+    return ratings.Facts("fet.json", "transistor.mosfet", data)
+
+
+def heater_board(ohms: str) -> Board:
+    """A resistor `ohms` from +12V to HEAT on the board, switched by Q1 from HEAT to GND, Q1's gate from
+    a header's PWM pin through 100 ohm."""
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x03", {
+        "1": ("+12V", "", "passive"), "2": ("GND", "", "passive"), "3": ("PWM", "", "passive"),
+    })  # fmt: skip
+    b.add("R1", "Device:R", {"1": ("+12V", "", "passive"), "2": ("HEAT", "", "passive")}, ohms)
+    b.add("R2", "Device:R", {"1": ("PWM", "", "passive"), "2": ("GATE", "", "passive")}, "100")
+    b.add("Q1", "Transistor_FET:AO3400A", {
+        "1": ("GATE", "G", "input"), "2": ("GND", "S", "passive"), "3": ("HEAT", "D", "passive"),
+    })  # fmt: skip
+    return b
+
+
+def test_a_transistor_that_switches_a_resistor_load_is_in_its_path_and_one_behind_a_pull_up_is_not():
+    """Third review, finding 1: a resistor over 1 ohm stopped the path, so an AO3400A switching a 4.7 ohm
+    heater from +12V (2.55 A) was no power part, and SIM --strict passed. A resistor that passes 100 mA
+    or more at its rail's volts is a load. The same transistor behind a 10k pull-up (1.2 mA) is not."""
+    power = thermal.power_parts(
+        heater_board("4R7").net, entries_of(heater_board("4R7"), {}), (), {}, ALL_KICAD
+    )
+    assert power["Q1"] == (
+        "a transistor in a supply or load path: its ends reach GND and +12V through R1 (4R7), 2.55 A to "
+        "+12V at 12 V: a resistor a load's current passes"
+    ), power
+    b = heater_board("10k")
+    assert "Q1" not in thermal.power_parts(b.net, entries_of(b, {}), (), {}, ALL_KICAD)
+    # A rail with no volts in its name takes those ratings.json states.
+    b = heater_board("10")
+    for part in b.net.parts.values():
+        part.pins = {k: "VHEAT" if v == "+12V" else v for k, v in part.pins.items()}
+    b.net.nets["VHEAT"] = b.net.nets.pop("+12V")
+    entries = entries_of(b, {"Q1": fet_facts()})
+    assert "Q1" not in thermal.power_parts(b.net, entries, (), {}, ALL_KICAD, {"VHEAT": (0.5, 0.9)})
+    assert "Q1" in thermal.power_parts(b.net, entries, (), {}, ALL_KICAD, {"VHEAT": (11.4, 12.6)})
+
+
+def test_a_level_shifter_s_transistor_is_reached_through_no_gate():
+    """Third review, finding 10 (a false alarm): _reaches walked through a transistor's gate, so Q5,
+    whose drain holds a 10k pull-up and Q1's gate, was a power part by Q1's channel."""
+    b = heater_board("4R7")
+    b.net.parts["R2"].value = "10k"
+    b.add("Q5", "Transistor_FET:2N7002", {
+        "1": ("EN", "G", "input"), "2": ("GND", "S", "passive"), "3": ("GATE", "D", "passive"),
+    })  # fmt: skip
+    b.add("R3", "Device:R", {"1": ("+12V", "", "passive"), "2": ("GATE", "", "passive")}, "10k")
+    power = thermal.power_parts(b.net, entries_of(b, {}), (), {}, ALL_KICAD)
+    assert "Q1" in power and "Q5" not in power, power
+
+
+def test_an_led_string_behind_a_boost_and_its_rectifier_with_no_rail_stated_are_power_parts():
+    """Third review, findings 6 and 7: an LED stopped every path, so a boost's LEDs at 150 mA were no
+    power parts, and with their output net not stated its rectifier D1 was none either. An LED passes its
+    string's current; a rectifier whose cathode holds a reservoir capacitor to the ground, fed from a
+    rail, makes a rail of its own. An indicator LED behind 1k is no power part."""
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("VIN", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("L1", "Device:L", {"1": ("VIN", "", "passive"), "2": ("SW", "", "passive")}, "10u")
+    b.add("D1", "Device:D_Schottky", {"1": ("VLED", "K", "passive"), "2": ("SW", "A", "passive")})
+    b.add("C2", "Device:C", {"1": ("VLED", "", "passive"), "2": ("GND", "", "passive")}, "1u")
+    b.add("D2", "Device:LED", {"1": ("MID", "K", "passive"), "2": ("VLED", "A", "passive")})
+    b.add("D3", "Device:LED", {"1": ("FB", "K", "passive"), "2": ("MID", "A", "passive")})
+    b.add("R1", "Device:R", {"1": ("FB", "", "passive"), "2": ("GND", "", "passive")}, "1.33")
+    b.add("R9", "Device:R", {"1": ("+3V3", "", "passive"), "2": ("IND", "", "passive")}, "1k")
+    b.add("D9", "Device:LED", {"1": ("GND", "K", "passive"), "2": ("IND", "A", "passive")})
+    power = thermal.power_parts(b.net, entries_of(b, {}), (), {}, ALL_KICAD, {"VIN": (3.0, 4.2)})
+    assert sorted(power, key=thermal._by_ref) == ["D1", "D2", "D3"], power
+    assert power["D3"].startswith("an LED in a supply or load path: its ends reach GND and VIN through R1"), (
+        power
+    )
+    # Behind a sense resistor that passes no load's current at the board's greatest volts, the LEDs are
+    # not reached, and D1 still is by its reservoir C2.
+    b.net.parts["R1"].value = "100"
+    power = thermal.power_parts(b.net, entries_of(b, {}), (), {}, ALL_KICAD, {"VIN": (3.0, 4.2)})
+    assert power == {
+        "D1": "a diode in a supply or load path: its ends reach VLED and VIN with no resistor between"
+    }, power
+    b.net.parts["R1"].value = "1.33"
+    # An LED's facts take a thermal figure now: kind diode.led.
+    led = ratings._facts("led.json", {
+        "kind": "diode.led", "mpn": "LED-1206", "diodes": [{"anode": "2", "cathode": "1"}],
+        "amps_forward": 0.2,
+        "source": {"document": "made up", "read": "2026-12-16", "second_reader": "no"},
+        "thermal": {"junction_max": 125, "theta_ja": 300, "page": 1},
+    })  # fmt: skip
+    power = thermal.power_parts(b.net, entries_of(b, {"D2": led}), (), {}, ALL_KICAD, {"VIN": (3.0, 4.2)})
+    assert "D2" in power and thermal.asked(entries_of(b, {"D2": led}), None, power=power)["asked"] == ["D2"]
+
+
+def test_a_part_on_an_ic_package_with_a_connector_s_symbol_or_facts_cannot_leave_the_rule():
+    """Third review, finding 11: an LDO drawn with Connector_Generic:Conn_01x05 and facts of kind
+    connector passed gates --strict. A part on a package of KiCad's own libraries that its symbol or its
+    facts call a connector is a power part the rule cannot tell, and the line asks for facts of what its
+    package holds (a connector's facts take no thermal figure). A header on a header's footprint is not."""
+    b = buck_board()
+    del b.net.parts["U1"]
+    b.add("U1", "Connector_Generic:Conn_01x05", {
+        "1": ("+5V", "", "passive"), "2": ("GND", "", "passive"), "3": ("+5V", "", "passive"),
+        "5": ("+3V3", "", "passive"),
+    })  # fmt: skip
+    b.net.parts["U1"].footprint = "Package_TO_SOT_SMD:SOT-23-5"
+    connector = ratings._facts("lm1117.json", {
+        "kind": "connector", "mpn": "LM1117MPX-3.3",
+        "source": {"document": "made up", "read": "2026-12-16", "second_reader": "no"},
+    })  # fmt: skip
+    for facts in ({}, {"U1": connector}):
+        entries = entries_of(b, facts)
+        power = thermal.power_parts(b.net, entries, (), {}, ALL_KICAD)
+        assert power["U1"].endswith(thermal.MASKED) and "SOT-23-5" in power["U1"], power
+        line = thermal.asked(entries, None, power=power)["failures"][0]
+        assert "write its facts from its datasheet as what its package holds" in line, line
+    b.net.parts["U1"].footprint = "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical"
+    assert "U1" not in thermal.power_parts(b.net, entries_of(b, {"U1": connector}), (), {}, ALL_KICAD)
+
+
+def test_a_transistor_or_diode_drawn_with_a_simulation_or_mechanical_symbol_or_as_a_tvs_in_series():
+    """Third review, finding 12: with no facts, D1 drawn as Simulation_SPICE:D or Mechanical:
+    Heatsink_Pad_2Pin, and Q2 as Simulation_SPICE:NMOS, were no power parts; a TVS symbol with clamp
+    facts in series between 2 rails was none either. By reference and footprint they are; a clamp with
+    neither end on the ground stands in its path, and one to the ground does not."""
+    for symbol in ("Simulation_SPICE:D", "Mechanical:Heatsink_Pad_2Pin"):
+        b = Board()
+        b.add(
+            "J1", "Connector_Generic:Conn_01x02", {"1": ("VIN", "", "passive"), "2": ("GND", "", "passive")}
+        )
+        b.add("D1", symbol, {"1": ("+5V", "K", "passive"), "2": ("VIN", "A", "passive")})
+        assert "D1" in thermal.power_parts(b.net, entries_of(b, {}), (), {}, ALL_KICAD), symbol
+    b = motor_board()
+    b.add("Q2", "Simulation_SPICE:NMOS", {
+        "1": ("MOT-", "D", "passive"), "2": ("GATE", "G", "input"), "3": ("GND", "S", "passive"),
+    })  # fmt: skip
+    assert "Q2" in thermal.power_parts(b.net, entries_of(b, {}), (), {}, ALL_KICAD)
+    clamp = ratings._facts("tvs.json", {
+        "kind": "diode.clamp", "mpn": "TVS-SMA", "diodes": [{"anode": "2", "cathode": "1"}],
+        "volts_standoff": 24,
+        "source": {"document": "made up", "read": "2026-12-16", "second_reader": "no"},
+    })  # fmt: skip
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("VIN", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("D1", "Device:D_TVS", {"1": ("+5V", "K", "passive"), "2": ("VIN", "A", "passive")})
+    b.add("D9", "Device:D_TVS", {"1": ("VIN", "K", "passive"), "2": ("GND", "A", "passive")})
+    for facts in ({}, {"D1": clamp, "D9": clamp}):
+        power = thermal.power_parts(b.net, entries_of(b, facts), (), {}, ALL_KICAD)
+        assert "D1" in power and "D9" not in power, (facts, power)
+
+
+def test_a_charger_s_cell_pin_called_supply_with_its_leakage_stays_a_power_part():
+    """Third review, finding 13: BAT written `supply` with 5 uA, its leakage, took the charger out: a
+    supply or analog pin's own small current says nothing of which way a cell's current flows."""
+    b, facts = charger_board({"name": "BAT", "role": "supply", "amps": 0.000005, "operating": [0, 4.3]})
+    power = thermal.power_parts(b.net, entries_of(b, {"U3": facts}), (), {}, ALL_KICAD)
+    assert list(power) == ["U3"], power
+    # A CAN transceiver of the same library, VCC (80 mA) from the header's rail and VIO from a
+    # regulator's +3V3, stands between 1 source and a rail no source feeds: no power part (round4's U6).
+    b.add("U6", "OBD:TCAN1042V", {
+        "3": ("VCHG", "VCC", "power_in"), "2": ("GND", "GND", "power_in"), "5": ("+3V3", "VIO", "power_in"),
+    })  # fmt: skip
+    b.add("C9", "Device:C", {"1": ("+3V3", "", "passive"), "2": ("GND", "", "passive")}, "1u")
+    can = ic_facts("TCAN1042V", "linear", [
+        pin("3", "VCC", "supply", amps=0.08), pin("2", "GND", "ground"),
+        pin("5", "VIO", "supply", amps=0.0003),
+    ])  # fmt: skip
+    power = thermal.power_parts(b.net, entries_of(b, {"U3": facts, "U6": can}), (), {}, ALL_KICAD)
+    assert list(power) == ["U3"], power
+
+
+def test_a_mosfet_s_and_a_rectifier_s_least_heat_is_held_and_one_their_facts_cannot_give_fails():
+    """Third review, finding 3: floors() worked ICs alone, so a MOSFET's row modelled at its typical
+    RDS(on) at 25 C passed at 105 C where its greatest RDS(on) at heat gives 134 C. A MOSFET's floor is
+    I^2 x its greatest RDS(on) (`ohms_on`), risen by its `rds_on_celsius` share at the junction its row
+    gives; a rectifier's is I x its greatest forward voltage. With no current, no `ohms_on`, no curve or
+    no `volts_forward` the row fails as not judged."""
+    b = heater_board("4R7")
+    curve = {"gate_volts": 4.5, "share": [[25, 1.0], [125, 1.5]], "figure": "made up", "page": 1}
+    fet = fet_facts(ohms_on={"ohms": 0.05, "celsius": 25, "gate_volts": 4.5, "page": 1}, rds_on_celsius=curve)
+    entries = entries_of(b, {"Q1": fet})
+    floor, unworked = thermal.floors(b.net, entries, {}, {})
+    assert floor == {} and unworked["Q1"].startswith("its least heat needs the current through it")
+    floor, unworked = thermal.floors(b.net, entries, {}, {"Q1": 2.027})
+    assert (
+        unworked == {}
+        and floor["Q1"][0] == pytest.approx(2.027**2 * 0.05)
+        and floor["Q1"][2] == curve["share"]
+    )
+    # The deck's 44 mohm at 25 C: 0.18 W, a junction of 105.18 C, where the share is 1.4: under the floor.
+    row = {"worst": {"watts": 2.027**2 * 0.044, "junction": 105.18}}
+    line = thermal.under_floor("Q1", row, floor["Q1"], "hbridge.p_q1")
+    assert line and "x 1.4, its rds_on_celsius share at 105.2 C" in line, line
+    honest = {"worst": {"watts": 2.027**2 * 0.05 * 1.6, "junction": 140}}
+    assert thermal.under_floor("Q1", honest, floor["Q1"], "hbridge.p_q1") is None
+    for facts, said in (
+        (fet_facts(), "state no `ohms_on`"),
+        (fet_facts(ohms_on=fet.data["ohms_on"]), "state no `rds_on_celsius`"),
+    ):
+        _, unworked = thermal.floors(b.net, entries_of(b, {"Q1": facts}), {}, {"Q1": 2.0})
+        assert said in unworked["Q1"], unworked
+    rect = ratings._facts("d.json", {
+        "kind": "diode.rectifier", "mpn": "SS34", "diodes": [{"anode": "2", "cathode": "1"}],
+        "volts_reverse": 40,
+        "volts_forward": {"volts": 0.5, "amps": 3, "page": 2},
+        "source": {"document": "made up", "read": "2026-12-16", "second_reader": "no"},
+    })  # fmt: skip
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("VIN", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("D1", "Diode:SS34", {"1": ("+5V", "K", "passive"), "2": ("VIN", "A", "passive")})
+    floor, unworked = thermal.floors(b.net, entries_of(b, {"D1": rect}), {}, {"D1": 3.0})
+    assert floor["D1"][0] == pytest.approx(1.5) and unworked == {}
+    floor, unworked = thermal.floors(b.net, entries_of(b, {"D1": rect}), {}, {"D1": 1.0})
+    assert floor == {} and "write `volts_forward` at a current no greater" in unworked["D1"]
+
+
+def test_a_charger_s_floor_is_at_the_cell_s_least_and_an_external_pass_controller_s_at_its_drive():
+    """Third review, findings 2 and 9: a charger's floor was taken at its regulation voltage, about half
+    its heat at the start of fast charge (MCP73831: 0.22 W where 0.49 W at 2.8 V); it is taken at the
+    least ratings.json states on the cell. A linear controller whose output drives a transistor's base
+    asked for the pass transistor's heat on itself; it asks for the drive current, and names it."""
+    b, facts = charger_board({"name": "BAT", "role": "regulated", "volts": [4.168, 4.232], "amps": 0.5})
+    entries = entries_of(b, {"U3": facts})
+    floor, _ = thermal.floors(b.net, entries, {"VCHG": (4.75, 5.25), "BATT+": (2.8, 4.232)}, {"U3.10": 0.2})
+    assert floor["U3"][0] == pytest.approx((5.25 - 2.8) * 0.2), floor
+    assert "less 2.8 V, the least ratings.json states on BATT+" in floor["U3"][1]
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("+12V", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("U1", "Regulator_Linear:LM723_DIP14", {
+        "12": ("+12V", "V+", "power_in"), "7": ("GND", "V-", "power_in"), "10": ("BASE", "VOUT", "output"),
+    })  # fmt: skip
+    b.add("Q1", "Transistor_BJT:BD139", {
+        "1": ("+5V", "E", "passive"), "2": ("+12V", "C", "passive"), "3": ("BASE", "B", "input"),
+    })  # fmt: skip
+    b.add("J2", "Connector_Generic:Conn_01x02", {"1": ("+5V", "", "passive"), "2": ("GND", "", "passive")})
+    lm723 = ic_facts("LM723", "regulator.linear", [
+        pin("12", "V+", "supply"), pin("7", "V-", "ground"), pin("10", "VOUT", "regulated", volts=[5.6, 5.8]),
+    ])  # fmt: skip
+    entries = entries_of(b, {"U1": lm723})
+    floor, unworked = thermal.floors(b.net, entries, {"+12V": (11.4, 12.6)}, {"J2.1": 0.5})
+    assert floor == {} and "drives into the base or gate of Q1" in unworked["U1"], unworked
+    floor, unworked = thermal.floors(b.net, entries, {"+12V": (11.4, 12.6)}, {"U1.10": 0.0125})
+    assert (
+        floor["U1"][0] == pytest.approx((12.6 - 5.6) * 0.0125) and "the drive into the base" in floor["U1"][1]
+    )
+    # The pass transistor is a power part, and its facts take a thermal figure now: kind transistor.bjt.
+    bjt = ratings._facts("bd139.json", {
+        "kind": "transistor.bjt", "mpn": "BD139",
+        "transistors": [{"emitter": "1", "collector": "2", "base": "3"}], "volts_collector_emitter": 80,
+        "source": {"document": "made up", "read": "2026-12-16", "second_reader": "no"},
+        "thermal": {"junction_max": 150, "theta_ja": 100, "page": 1},
+    })  # fmt: skip
+    entries = entries_of(b, {"U1": lm723, "Q1": bjt})
+    power = thermal.power_parts(b.net, entries, (), {}, ALL_KICAD)
+    assert power["Q1"].startswith("a transistor in a supply or load path: its ends reach +12V and +5V"), power
+
+
+def test_any_switcher_s_topology_takes_its_efficiency_and_its_floor_is_its_loss_over_it():
+    """Third review, findings 4 and 8: the facts refused a `switching` term of any topology but buck, so
+    a boost or a buck-boost could never be judged; and its floor (1 - eta) x Pout was eta times the loss
+    Pout x (1 / eta - 1)."""
+    raw = {**BUCK.data, "switching": {**BUCK.data["switching"], "topology": "buck-boost", "efficiency": 0.8}}
+    facts = ratings._facts("bb.json", raw)
+    assert facts.data["switching"]["topology"] == "buck-boost"
+    with pytest.raises(ratings.Refusal, match="topology: one of buck, boost"):
+        ratings._facts("bb.json", {**raw, "switching": {**raw["switching"], "topology": "magic"}})
+    board = buck_board()
+    entries = entries_of(board, {"U1": facts, "U2": LOGIC})
+    floor, _ = thermal.floors(board.net, entries, {"+3V3": (3.2, 3.4)}, {"U2.16": 0.5})
+    assert floor["U1"][0] == pytest.approx(1.6 * (1 / 0.8 - 1))
+
+
+def test_dnp_on_the_schematic_alone_and_a_schematic_that_cannot_be_read_fail_plain(tmp_path, monkeypatch):
+    """Third review, findings 14 and 16: a schematic kicad-cli refuses (2 parts called C1) left the rule
+    a warning, and plain gates GREEN; a part the schematic marks DNP and the board places was left out."""
+    cli = load_cli()
+    project = tmp_path / "board"
+    project.mkdir()
+    (project / "node.kicad_sch").write_text("(kicad_sch)", encoding="utf-8")
+    (project / "node.kicad_pcb").write_text(
+        '(kicad_pcb\n\t(footprint "Package_TO_SOT_SMD:SOT-23-5"\n\t\t(property "Reference" "U1")\n'
+        "\t\t(attr smd)\n\t)\n"
+        '\t(footprint "Device:R"\n\t\t(property "Reference" "R5")\n\t\t(attr smd dnp)\n\t)\n)\n',
+        encoding="utf-8",
+    )
+    found = cli.find_project(str(project))
+    assert cli.board_dnp(found, ["U1", "R5"]) == [
+        "thermal: U1: the schematic marks it not fitted (DNP) and the board places it, so which parts of the "
+        "built board are power parts is not known: update the board from the schematic (its DNP), or fit the "
+        "part on the schematic"
+    ]
+    assert cli.board_dnp(found, ["R5"]) == []
+    monkeypatch.setattr(cli, "KICAD_CLI", sys.executable)
+
+    def refuse(*_):
+        raise ValueError("node.kicad_sch: the schematic holds 2 parts with the reference C1")
+
+    monkeypatch.setattr(ratings, "export_netlist", refuse)
+    record, unjudged = cli.thermal_board(found, tmp_path / "out", None)
+    assert unjudged == [] and record["failures"] == [
+        thermal.UNREAD_BOARD.format(why="node.kicad_sch: the schematic holds 2 parts with the reference C1")
+    ]

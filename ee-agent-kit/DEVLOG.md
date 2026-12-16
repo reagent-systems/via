@@ -39,6 +39,20 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — The power-part rule, attacked a third time
+
+A third reviewer drew the loads an honest designer draws: a heater as a power resistor, LEDs behind a
+boost, a regulator on a header's symbol. Each hid its driver from the rule, and a charger's floor taken at
+its regulation voltage passed a 143 C junction. Some steps could not be done at all: a boost's efficiency
+and a bipolar transistor's figure had no place in the facts. Now a resistor that passes a load's current
+and an LED carry a path, the facts take an LED, a bipolar transistor, a MOSFET's greatest RDS(on), a
+rectifier's forward voltage and any topology's efficiency, and the floors use them at the worst case. A
+schematic the gate cannot read, 2 facts entries for 1 part and a DNP the board does not share fail.
+
+Evidence: tests/test_thermal_power.py (12 new tests, all failing before the change),
+tests/test_thermal_asked.py and tests/test_thermal_asked_boards.py (4 tests changed to the new failures);
+M360.
+
 ## 2026-12-16 — The power-part rule, attacked a second time
 
 A second reviewer found that a transistor with no facts and a gate resistor was never a power part: the

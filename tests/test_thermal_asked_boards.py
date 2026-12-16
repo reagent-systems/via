@@ -271,6 +271,17 @@ def test_a_row_for_a_part_marked_not_fitted_is_not_judged_and_deleting_the_file_
     text = sch.read_text(encoding="utf-8")
     head = text.rindex("(dnp no)", 0, text.index('(property "Reference" "U1"'))
     sch.write_text(text[:head] + "(dnp yes)" + text[head + len("(dnp no)") :], encoding="utf-8")
+    # Third review: the schematic alone marking U1 not fitted leaves the board placing it, and the gate
+    # fails on that; the board marked as the schematic is, the row is a stray.
+    code, record = sim_loose(project, tmp_path / "schematic-only")
+    assert code == 1 and record["details"]["failures"][0].startswith(
+        "thermal: U1: the schematic marks it not fitted (DNP) and the board places it"
+    ), record["details"]["failures"]
+    pcb = project / "node.kicad_pcb"
+    board = pcb.read_text(encoding="utf-8")
+    at = board.index('(property "Reference" "U1"')
+    attr = board.index("(attr smd)", at)
+    pcb.write_text(board[:attr] + "(attr smd dnp)" + board[attr + len("(attr smd)") :], encoding="utf-8")
     stray_is_not_judged(tmp_path, project, "U1")
     (project / "sim" / "thermal.json").unlink()
     code, record = sim_loose(project, tmp_path / "deleted")
@@ -307,13 +318,17 @@ def test_pass_legend_dense_in_place_is_what_it_was_before_the_rule(tmp_path):
     """tests/boards/pass-legend-dense, in place beside tests/boards/library: a legend fixture with no deck.
     Before item 7's rule `sim --strict` skipped it (no sim/*.cir). Its U1, a made-up 8-pin part on an
     SOIC-8, had no number and the pins of 3 entries with a thermal figure, and the rule failed it. Its
-    parts.csv gives U1 the number FIXTURE-IC-SOIC-8, which no facts entry names: it skips again, on the
-    same line and with the same exit, 2. The record gains the board's thermal line."""
+    parts.csv gives U1 the number FIXTURE-IC-SOIC-8, which no facts entry names, and it skipped again.
+    Third review: U1 is drawn with Connector_Generic:Conn_01x08 on KiCad's SOIC-8 package, and a part
+    on an IC's package whose symbol says nothing of it may be a regulator: the rule names it, and the
+    gate fails on that 1 line. FIXTURE-IC-SOIC-8 is made up and has no datasheet, as FIXREG."""
     code, record = sim(BOARDS / "pass-legend-dense", tmp_path / "out")
-    assert code == 2 and record["status"] == "skip", record
-    assert record["summary"] == "no sim/*.cir in project", record
-    assert not record["details"].get("failures"), record["details"]
-    assert record["details"]["thermal"]["board"]["unplanned"] == []
+    assert code == 1 and record["status"] == "fail", record
+    assert record["summary"] == "no sim/*.cir in project, and the schematic asks for 1 junction", record
+    assert [f[:160] for f in record["details"]["failures"]] == [
+        "thermal: U1 (FIXTURE-IC-SOIC-8) is a power part (its symbol Connector_Generic:Conn_01x08 says "
+        "nothing of what it is, and its footprint Package_SO:SOIC-8_3.9x4.9mm_P1.27mm is a"[:160]
+    ], record["details"]["failures"]
 
 
 @needs_engines

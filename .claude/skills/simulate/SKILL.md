@@ -633,15 +633,26 @@ net that reaches a cell, a load or a connector while another of its
 supply pins stands on another rail (a charger's cell pin by another
 name); each net is followed through a shunt of 1 ohm or less, a fuse, a
 ferrite, a link, a jumper, a net tie, an inductor, a switch, a
-transistor's channel (not its gate or base) and a rectifier; when it is
-a transistor or a diode, by its facts (`diode.rectifier`,
-`transistor.mosfet`), by its symbol whatever kind its facts give, or by
-its facts' kind of any library (a diode of a project's library then
-only with neither end on the ground), but not an LED, a zener or a TVS
-by its name or its series (`SMAJ`, `P6KE`, `BZX`...), nor a diode
-across a relay's coil or a motor's winding with a supply at 1 end at
-the most, whose channel reaches a supply or the ground at both ends
-with no resistor between; when
+transistor's channel (not its gate or base), a rectifier and an LED;
+when it is a transistor, a diode or an LED, by its facts
+(`diode.rectifier`, `diode.clamp`, `diode.led`, `transistor.mosfet`,
+`transistor.bjt`), by its symbol whatever kind its facts give, or, with
+no facts and a symbol that says nothing of it (`Simulation_SPICE`,
+`Mechanical`, `Graphic`), by its reference (`Q`, `D`) or its footprint;
+a clamp (a zener or a TVS by its name or its series, `SMAJ`, `P6KE`,
+`BZX`..., or a diode its facts call a clamp drawn by no KiCad path
+symbol) only with neither end on the ground; not a diode across a
+relay's coil or a motor's winding with a supply at 1 end at the most;
+whose channel reaches 2 supplies, or the ground and a supply, with no
+resistor between, or through a resistor that passes 100 mA or more at
+its rail's volts (`ratings.json`'s, its name's, or for the ground or a
+net with none the board's greatest: a heater, an LED string's resistor),
+or, for a rectifier fed from a rail, with its cathode on a reservoir
+capacitor to the ground (a boost's output); when a part on a package of
+KiCad's own libraries (`Package_*`, `Diode_*`) is drawn with a
+connector's or a mechanical symbol or given a connector's facts (the
+rule cannot tell it is no regulator; its line asks for the facts of what
+the package holds); when
 `ratings.json` states its heat (`parts.<ref>.watts`); or, with no facts
 entry, when KiCad's `Battery_Management`, `Power_Management`, `Driver`,
 `Driver_FET`, `Driver_LED`, `Driver_Motor`, `Amplifier_Audio`,
@@ -669,25 +680,42 @@ the file skips or runs at no temperature) fails the gate, plain or
 `--strict`, on 1 line that names the part, why it is one and the step.
 Only a run you leave out yourself (`--deck`, `--nominal`) stays a
 warning. Facts the gate cannot read fail it too: no part is then known
-not to be a power part. A row's measure must be a power the deck
+not to be a power part, and so does a schematic it cannot read (no
+kicad-cli, 2 parts of 1 reference), a part 2 facts entries speak of as
+closely, and a part the schematic marks not fitted (DNP) that the board
+places. A row's measure must be a power the deck
 computes: its `let` or `meas`, and those it reads, multiply a voltage or
 a current (by a current, or by a load you worked out) or read a device's
 power (`@q1[p]`); a constant, a current alone or a voltage alone fails as
-not judged. A regulator's or a charger's row is
-held to the least heat it gives at its worst input, from its facts and
-`ratings.json`: a linear regulator's (its greatest input less its least
-output) times the load stated on its output (TI SLVA079, equation 11,
-page 11); a charger's (an IC with a `regulated` pin of 100 mA or more)
-the same drop times the charge current stated on that pin
-(`"U3.10": {"amps": 0.5, ...}`, from the datasheet's equation that sets
-it): where the cell meets its regulation voltage the current is still
-the whole; a switcher's (1 - the `efficiency` of its facts' `switching`
-term, the greatest the datasheet gives at the load) times the power its
-output gives its stated loads (TI SLVA477C, section 2). A measure under
-it at every run is not the part's heat, and fails; so run the deck at
-the greatest input. With no load, no charge current or no efficiency
-stated the least heat cannot be worked, and the row fails as not
-judged. Taking out a figure, a row, a facts file, a deck or the
+not judged. A regulator's, a charger's, a MOSFET's or a rectifier's
+row is held to the least heat it gives at its worst input, from its
+facts and `ratings.json`: a linear regulator's (its greatest input less
+its least output) times the load stated on its output (TI SLVA079,
+equation 11, page 11), or, for a controller whose output drives a pass
+transistor's base or gate, times the drive current stated on that pin
+(the pass transistor is a power part of its own); a charger's (an IC
+with a `regulated` pin of 100 mA or more) its greatest input less the
+least volts `ratings.json` states on the cell's net, times the charge
+current stated on that pin (`"U3.10": {"amps": 0.5, ...}`, from the
+datasheet's equation that sets it): the fast charge starts with the
+cell at its least, above the precharge threshold, with the whole
+current, so run the deck with the cell there, not at its regulation
+voltage, and state the cell's span from that threshold; a switcher's,
+of any topology, the power its output gives its stated loads times (1 /
+the `efficiency` of its facts' `switching` term - 1), the efficiency
+the greatest the datasheet gives at the load (TI SLVA477C, section 2:
+its input power is its output power over its efficiency); a MOSFET's
+the square of the current `ratings.json` states through it
+(`parts.<ref>.amps`) times its greatest RDS(on) (`ohms_on`), risen by
+its `rds_on_celsius` share at the junction its row gives; a rectifier's
+that current times its greatest forward voltage at a current no greater
+(`volts_forward`). A measure under it at every run is not the part's
+heat, and fails; so run the deck at the greatest input, the greatest
+RDS(on) and the greatest forward voltage. With no load, no charge
+current, no cell span, no efficiency, no current, no `ohms_on`, no
+`rds_on_celsius` or no `volts_forward` stated the least heat cannot be
+worked, and the row fails as not judged: each is a number only a
+document gives. Taking out a figure, a row, a facts file, a deck or the
 kind never turns such a board GREEN. Never change a part's kind, family,
 pins or reference to take it out of the rule. The gate has no way to
 accept a power part it cannot judge: a part whose datasheet prints no
@@ -811,7 +839,8 @@ owner.
    | `thermal: U1 (MPN) at 85 C ambient: junction 124.97 C, over 110 C (...)` | The part runs too hot at that corner. Take power off it (a lower input voltage, a switching regulator, a lighter load), or choose a package with a lower figure. Never widen the corner. |
    | `thermal: U2 (MPN) is a power part (a regulator: its facts give the family regulator.switching) and is not judged: its facts (...) carry no thermal figure: ...` | Write `thermal` from the datasheet's thermal table into the facts the line names, print the part's power from a deck (step 2) and write the row the line gives (step 3). A failure, plain or strict. |
    | `thermal: U3 (no part number) is a power part (... its symbol ... is of KiCad's Battery_Management library, and it has no facts entry) ...` | Write the part's facts with `thermal` (the `ratings` skill), then its row. |
-   | `thermal: which parts of the board are power parts is not known ...` | Correct the facts the line names; a failure until they are read. |
+   | `thermal: which parts of the board are power parts is not known ...` | Correct the facts or the schematic the line names, or run where kicad-cli is; a failure until they are read. |
+   | `thermal: U1: the schematic marks it not fitted (DNP) and the board places it ...` | Update the board from the schematic (or regenerate it), or fit the part on the schematic. A failure. |
    | `thermal: U1 (MPN) not judged: no facts entry names ...` | Write the part's facts from its datasheet (the `ratings` skill). |
    | `... not judged: its facts give no thermal figure` | Add `thermal` from the datasheet's thermal table. |
    | `thermal: U1 (MPN) at 60 C ambient: junction 111.01 C, over 110 C (...): board 100 C at 60 C ambient (source) + ...` | The stated temperature puts the part too hot. Take power off it, or cool the board where the part stands. |

@@ -287,8 +287,8 @@ def project_at(cli, folder: Path, sch: bool):
 
 
 NO_CLI = (
-    "thermal: which parts of the board carry a thermal figure is not judged: no-such-kicad-cli is not on "
-    "PATH to read the schematic's parts"
+    "thermal: which parts of the board are power parts is not known, so none is known to be judged: "
+    "no-such-kicad-cli is not on PATH to read the schematic's parts: run the gate where KiCad is"
 )
 
 
@@ -296,12 +296,14 @@ def test_a_project_with_no_facts_still_reads_its_schematic_for_power_parts(tmp_p
     """No library/facts: no part carries a thermal figure, but a part with no facts may be a power part
     (a regulator of KiCad's Regulator_Linear library), which the schematic's parts tell. kicad-cli is
     pointed at nothing, so the board's parts are not judged, and the line says so: a project with no facts
-    no longer passes as one with nothing to ask (the owner's decision of 2026-12-16)."""
+    no longer passes as one with nothing to ask (the owner's decision of 2026-12-16). Third review: the
+    line fails plain, as facts that cannot be read do; it was a warning, and `sim` with no kicad-cli
+    passed with a power part not judged."""
     cli = load_cli()
     monkeypatch.setattr(cli, "KICAD_CLI", "no-such-kicad-cli")
     project = project_at(cli, tmp_path / "board", sch=True)
     record, unjudged = cli.thermal_board(project, tmp_path / "out", None)
-    assert unjudged == [NO_CLI] and record["line"] is None
+    assert record["failures"] == [NO_CLI] and unjudged == [] and record["line"] is None
 
 
 def test_facts_with_no_thermal_figure_still_read_the_schematic_for_power_parts(tmp_path, monkeypatch):
@@ -313,7 +315,7 @@ def test_facts_with_no_thermal_figure_still_read_the_schematic_for_power_parts(t
     (tmp_path / "library" / "facts" / "c.json").write_text(json.dumps(CAP.data), encoding="utf-8")
     project = project_at(cli, tmp_path / "board", sch=True)
     record, unjudged = cli.thermal_board(project, tmp_path / "out", None)
-    assert unjudged == [NO_CLI] and record["line"] is None
+    assert record["failures"] == [NO_CLI] and unjudged == [] and record["line"] is None
 
 
 def test_a_project_with_no_schematic_names_no_part_of_a_board(tmp_path):
@@ -366,8 +368,8 @@ def test_with_no_schematic_a_part_number_a_deck_names_whose_facts_carry_a_figure
 
 
 def test_a_schematic_kicad_cli_cannot_read_leaves_the_board_s_parts_not_judged(tmp_path, monkeypatch):
-    """Thermal facts and a schematic, and no kicad-cli: which parts carry a figure is not judged, 1 line
-    with the reason; --strict fails on it as on every not-judged line."""
+    """Thermal facts and a schematic, and no kicad-cli: which parts are power parts is not known, 1 line
+    with the reason, a failure plain or strict (third review: it was a warning)."""
     cli = load_cli()
     monkeypatch.setattr(cli, "KICAD_CLI", "no-such-kicad-cli")
     (tmp_path / "library" / "facts").mkdir(parents=True)
@@ -375,10 +377,7 @@ def test_a_schematic_kicad_cli_cannot_read_leaves_the_board_s_parts_not_judged(t
     project = project_at(cli, tmp_path / "board", sch=True)
     record, unjudged = cli.thermal_board(project, tmp_path / "out", None)
     assert record["line"] is None
-    assert unjudged == [
-        "thermal: which parts of the board carry a thermal figure is not judged: no-such-kicad-cli is not "
-        "on PATH to read the schematic's parts"
-    ]
+    assert record["failures"] == [NO_CLI] and unjudged == []
 
 
 def test_the_row_of_a_fitted_part_whose_facts_are_refused_is_no_stray(tmp_path, monkeypatch):
@@ -402,7 +401,9 @@ def test_the_row_of_a_fitted_part_whose_facts_are_refused_is_no_stray(tmp_path, 
     named = {"U1": "TLV75533PDBVR", "U2": "TLV75533PDBVR"}
     record, unjudged = cli.thermal_board(project, tmp_path / "out", named)
     assert record["strays"] == {}
-    assert unjudged == ["thermal: U2 not judged: 2 entries speak of U2 as closely"]
+    # Third review: a part 2 entries speak of as closely may be a power part by either: it fails plain.
+    assert record["failures"][0] == "thermal: U2 not judged: 2 entries speak of U2 as closely", record
+    assert "thermal: U2 not judged: 2 entries speak of U2 as closely" not in unjudged
 
 
 def test_a_stray_row_comes_before_the_part_it_leaves_out(tmp_path, monkeypatch):
@@ -477,7 +478,7 @@ def test_workcenter_next_names_the_step_each_new_thermal_line_asks_for():
     mismatch = thermal.asked({"U1": ("TLV75533PDBVR", TLV)}, {"U1": "TLV75533PDRVR"})["failures"][0]
     symbol = thermal.asked({"U1": ("", SYMBOL_ONLY)}, None)["not_judged"][0]
     stray = thermal.asked({}, {"U2": "TLV75533PDBVR"})["strays"]["U2"]["line"]
-    unread = thermal.UNREAD.format(why="kicad-cli is not on PATH to read the schematic's parts")
+    unread = thermal.UNREAD_BOARD.format(why="kicad-cli is not on PATH to read the schematic's parts")
     generic, _ = guide.hint("sim", "thermal: x")
     said = {
         name: guide.hint("sim", line)[0]

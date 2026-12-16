@@ -1567,7 +1567,8 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     schematic, an entry with a figure whose part number a deck names is asked for (tools/thermal.py,
     `from_decks`). Every power part of the board (tools/thermal.py, `power_parts`) that is not judged is
     in the record's `failures`, plain or strict: the rule reads the schematic's parts with kicad-cli, the
-    facts and ratings.json, so a board whose facts cannot be read fails."""
+    facts and ratings.json, so a board whose facts or schematic cannot be read fails, as does a part 2
+    facts entries speak of as closely and a part the schematic marks not fitted that the board places."""
     th, rt = thermal(), ratings()
     library = rt.find_facts(project.dir)
     facts = []
@@ -1591,22 +1592,23 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
         }
         board = th.from_decks(decks, hot, named)
         return board, board["not_judged"]
+    # Which parts are power parts rests on the schematic: a board whose schematic cannot be read is not
+    # one with none.
     if not shutil.which(KICAD_CLI):
-        return {"line": None}, [
-            th.UNREAD.format(why=f"{KICAD_CLI} is not on PATH to read the schematic's parts")
-        ]
+        why = f"{KICAD_CLI} is not on PATH to read the schematic's parts: run the gate where KiCad is"
+        return {"line": None, "failures": [th.UNREAD_BOARD.format(why=why)]}, []
     folder.mkdir(parents=True, exist_ok=True)
     try:
         net, stderr = rt.export_netlist(project, folder, sys.modules[__name__])
         if net is None:
-            return {"line": None}, [
-                th.UNREAD.format(why=f"kicad-cli wrote no netlist: {stderr.strip()[-200:]}")
-            ]
+            why = f"kicad-cli wrote no netlist: {stderr.strip()[-200:]}"
+            return {"line": None, "failures": [th.UNREAD_BOARD.format(why=why)]}, []
         listed = project.dir / "parts.csv"
         rows = rt.parts_rows([listed], sys.modules[__name__]) if listed.is_file() else []
         mpns = rt.part_numbers(net, rows)
     except (ValueError, OSError) as exc:
-        return {"line": None}, [th.UNREAD.format(why=str(exc))]
+        return {"line": None, "failures": [th.UNREAD_BOARD.format(why=str(exc))]}, []
+    placed = board_dnp(project, net.absent)
     entries, maybe, unread, refused = {}, {}, [], []
     for ref, part in net.parts.items():
         try:
@@ -1619,21 +1621,44 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
             # No number and no entry: the gate cannot tell which part it is, so it may be one with a figure.
             maybe[ref] = th.could_be(part, hot)
     stated, watts = thermal_stated(project.dir / "ratings.json")
+    loads = thermal_loads(project.dir / "ratings.json")
     symbols = Path(hostos.kicad_dirs()["symbols"])
     kicad_libraries = frozenset(p.stem for p in symbols.glob("*.kicad_sym")) if symbols.is_dir() else None
-    power = th.power_parts(net, entries, stated, watts, kicad_libraries)
+    power = th.power_parts(net, entries, stated, watts, kicad_libraries, loads[0])
+    # A part 2 facts entries speak of as closely may be a power part by either: it fails, as facts that
+    # cannot be read do. So does a part the board places that the schematic leaves out (DNP).
+    refusals = unread + placed
     if not hot and not power:
-        return {**quiet, "power": {}}, unread
+        return {**quiet, "power": {}, "failures": refusals}, []
     board = th.asked(entries, named, maybe, "parts.csv" if listed.is_file() else None, tuple(refused), power)
-    # The least heat a linear regulator gives by its facts and ratings.json: a row's measure under it at
-    # every run is not the part's heat (sim_gate fails it).
-    board["floors"], board["unworked"] = th.floors(
-        net, entries, *thermal_loads(project.dir / "ratings.json"), power
-    )
+    board["failures"] = refusals + board["failures"]
+    # The least heat a regulator, a charger, a MOSFET or a rectifier gives by its facts and ratings.json:
+    # a row's measure under it at every run is not the part's heat (sim_gate fails it).
+    board["floors"], board["unworked"] = th.floors(net, entries, *loads, power)
     # A stray row comes before the parts left out: a row under the wrong reference leaves its part out,
     # and moving the row clears both lines, so `next` names the stray's step first.
     strays = [] if board.get("strays_fail") else [s["line"] for s in board["strays"].values()]
-    return board, unread + strays + board["not_judged"]
+    return board, strays + board["not_judged"]
+
+
+def board_dnp(project: Project, absent: list[str]) -> list[str]:
+    """A failure for the parts the schematic marks not fitted (DNP) that the board places (its footprint
+    carries no `dnp`): the board is built with them, and the thermal rule read the schematic without."""
+    if not absent or project.pcb is None or not project.pcb.is_file():
+        return []
+    th, placed = thermal(), []
+    for block in footprint_blocks(project.pcb.read_text(encoding="utf-8", errors="replace")):
+        ref = re.search(r'\(property\s+"Reference"\s+"((?:[^"\\]|\\.)*)"', block)
+        if ref and ref.group(1) in absent and not re.search(r"\(attr\b[^)]*\bdnp\b", block):
+            placed.append(ref.group(1))
+    if not placed:
+        return []
+    refs, it = ", ".join(sorted(set(placed), key=th._by_ref)), "it" if len(placed) == 1 else "them"
+    return [
+        f"thermal: {refs}: the schematic marks {it} not fitted (DNP) and the board places {it}, so which "
+        "parts of the built board are power parts is not known: update the board from the schematic (its "
+        "DNP), or fit the part on the schematic"
+    ]
 
 
 def thermal_loads(path: Path) -> tuple[dict[str, tuple[float, float]], dict[str, float]]:
@@ -1649,7 +1674,7 @@ def thermal_loads(path: Path) -> tuple[dict[str, tuple[float, float]], dict[str,
         amps = {
             k: float(v["amps"])
             for k, v in data.get("parts", {}).items()
-            if "." in k and isinstance(v, dict) and isinstance(v.get("amps"), (int, float))
+            if isinstance(v, dict) and isinstance(v.get("amps"), (int, float))
         }
     except (OSError, ValueError, AttributeError, TypeError):
         return {}, {}

@@ -426,7 +426,8 @@ HINTS: list[tuple[str, str, str]] = [
         f'{SIMULATE}, "A part\'s temperature"',
     ),
     (
-        r"^sim: thermal: which parts of the board carry a thermal figure is not judged: \S+ is not on PATH",
+        r"^sim: thermal: which parts of the board are power parts is not known, so none is known to be "
+        r"judged: \S+ is not on PATH",
         "Install the toolchain: kicad-cli reads the schematic's parts. Run `{installer}`, then "
         "`workcenter doctor` prints ok. Then run the gate again.",
         "ee-agent-kit/docs/ENGINES.md",
@@ -446,14 +447,20 @@ HINTS: list[tuple[str, str, str]] = [
         r"heat)|.* W it dissipates at the least)",
         "The row's measure is not shown to be the part's heat. Print its input power less its output power "
         "from the deck: a voltage times a current. Run the deck at the greatest input. State what the line "
-        "asks, from its document: a load, a charge current or an efficiency. Then name that measure in the "
-        "row (step 3).",
+        "asks, from its document: a load, a charge current, a cell's least volts or an efficiency. An "
+        "RDS(on) or a forward voltage too. Then name that measure in the row (step 3).",
         f'{SIMULATE}, "A part\'s temperature"',
     ),
     (
         r"^sim: thermal: which parts of the board are power parts is not known",
-        "Correct the facts the line names (the ratings skill), then run the gate again. The gate reads "
-        "which parts are power parts from them.",
+        "Correct the facts or the schematic the line names (the ratings skill), then run the gate again. "
+        "The gate reads which parts are power parts from them.",
+        f'{SIMULATE}, "A part\'s temperature"',
+    ),
+    (
+        r"^sim: thermal: .*: the schematic marks .* not fitted \(DNP\) and the board places",
+        "Make the board and the schematic agree on which parts are fitted. Update the board from the "
+        "schematic in KiCad, or regenerate it from its design file. Then run the gate again.",
         f'{SIMULATE}, "A part\'s temperature"',
     ),
     (

@@ -1131,15 +1131,24 @@ OTHER = {
     "connector": ((), ("pins",)),
     # a rectifier, a switching or a Schottky diode is rated for a reverse voltage; a clamp (a zener, a
     # TVS) stands off its working voltage and conducts above it
-    "diode.rectifier": (("diodes", "volts_reverse"), ("amps_forward", "thermal")),
+    # `volts_forward`: the datasheet's greatest forward voltage at a forward current, {"volts", "amps",
+    # "page"}; the SIM gate's thermal check holds a rectifier's heat to it (tools/thermal.py, `floors`)
+    "diode.rectifier": (("diodes", "volts_reverse"), ("amps_forward", "thermal", "volts_forward")),
     "diode.clamp": (("diodes", "volts_standoff"), ("thermal",)),
+    # an LED: its forward current, its reverse voltage when the datasheet gives one, and its thermal
+    # figure (the SIM gate asks one of an LED in a supply's or a load's path)
+    "diode.led": (("diodes", "amps_forward"), ("volts_reverse", "thermal", "volts_forward")),
     # `rds_on_celsius`: the maker's normalized RDS(on) against the case temperature, {"gate_volts",
     # "share": [celsius, share of RDS(on) at 25 C], "figure", "page"}; `rds_on_gate`: RDS(on) against VGS,
-    # {"celsius", "ohms": [volts, ohms], "figure", "page"}. tools/blocks_battery.py reads both.
+    # {"celsius", "ohms": [volts, ohms], "figure", "page"}. tools/blocks_battery.py reads both. `ohms_on`:
+    # the datasheet's greatest RDS(on), {"ohms", "celsius", "gate_volts", "page"}; the SIM gate's thermal
+    # check holds a MOSFET's heat to it, risen by `rds_on_celsius` (tools/thermal.py, `floors`).
     "transistor.mosfet": (
         ("transistors", "volts_drain_source", "volts_gate_source"),
-        ("amps_drain", "watts", "thermal", "rds_on_celsius", "rds_on_gate"),
+        ("amps_drain", "watts", "thermal", "rds_on_celsius", "rds_on_gate", "ohms_on"),
     ),
+    # a bipolar transistor: its units' base, collector and emitter, VCEO, IC and its thermal figure
+    "transistor.bjt": (("transistors", "volts_collector_emitter"), ("amps_collector", "watts", "thermal")),
     "ic": (("family", "pins"), ("needs", "switching", "thermal")),
 }
 # The figures of a datasheet's thermal table, in C/W, as TI SPRA953D names them: the junction to the
@@ -1150,6 +1159,9 @@ FIGURES = ("theta_ja", "theta_jc", "theta_jb", "psi_jt", "psi_jb")
 # JESD51 itself was not read: JEDEC refused Via's client name on 2026-11-17 and 2026-11-18.
 BOARDS = {"1s0p": "the low-k 1s0p board of JESD 51-3", "2s2p": "the high-k 2s2p board of JESD 51-7"}
 FAMILIES = ("digital", "linear", "regulator.linear", "regulator.switching")
+# The topologies a switching regulator's `switching` term takes: the command works out a buck's inductor,
+# and reads every topology's `efficiency` (a load's power over it, and the SIM gate's least heat).
+TOPOLOGIES = ("buck", "boost", "buck-boost", "inverting", "sepic", "flyback", "cuk")
 # The keys that hold a rating, or a value a current is divided by. Each is above 0: a stress is a share
 # of its rating, and 0 V, 0 W, 0 A, 0 F and 0 H are wrong facts and no division. `ohms` may be 0, a link.
 RATED = (
@@ -1528,7 +1540,13 @@ def _facts(where: str, raw: object) -> Facts:
                 _number(f"{where}: {key}: {pairs}", point[1], above=0)
             if xs != sorted(set(xs)):
                 raise Refusal(f"{where}: {key}: the {unit} rise from pair to pair")
-    for key, ends in (("diodes", ("anode", "cathode")), ("transistors", ("gate", "drain", "source"))):
+    for key, ends in (
+        ("diodes", ("anode", "cathode")),
+        (
+            "transistors",
+            ("base", "collector", "emitter") if kind == "transistor.bjt" else ("gate", "drain", "source"),
+        ),
+    ):
         if key in data:
             if not isinstance(data[key], list) or not data[key]:
                 raise Refusal(f"{where}: {key}: a list is asked")
@@ -1538,6 +1556,15 @@ def _facts(where: str, raw: object) -> Facts:
                         _names(f"{where}: {key} {i}: {end}", one[end])
                     else:
                         _text(f"{where}: {key} {i}: {end}", one[end])
+    for key, asks in (
+        ("ohms_on", ("ohms", "celsius", "gate_volts", "page")),
+        ("volts_forward", ("volts", "amps", "page")),
+    ):
+        if key in data:
+            term = _keys(f"{where}: {key}", data[key], asks)
+            for name in asks[:-1]:
+                _number(f"{where}: {key}: {name}", term[name], above=None if name == "celsius" else 0)
+            _page(f"{where}: {key}", term["page"])
     if "thermal" in data:
         # the greatest junction temperature and the figures, all on the pages `page` names
         term = _keys(f"{where}: thermal", data["thermal"], ("junction_max", "page"), (*FIGURES, "boards"))
@@ -1582,8 +1609,11 @@ def _facts(where: str, raw: object) -> Facts:
                 raise Refusal(f"{here}: the family is {data['family']}, not regulator.switching")
             term = _keys(here, data["switching"], ("topology", "hertz", "page"), ("efficiency",))
             _page(here, term["page"])
-            if term["topology"] != "buck":
-                raise Refusal(f"{here}: topology: `buck` is the 1 topology the command computes")
+            if term["topology"] not in TOPOLOGIES:
+                raise Refusal(
+                    f"{here}: topology: one of {', '.join(TOPOLOGIES)} is asked; the command computes a "
+                    "buck's inductor, and of any other its `efficiency` alone"
+                )
             if _span(f"{here}: hertz", term["hertz"])[0] <= 0:
                 raise Refusal(f"{here}: hertz: the least frequency is above 0")
             if "efficiency" in term and _number(f"{here}: efficiency", term["efficiency"], 0, 1) == 0:
@@ -1707,18 +1737,21 @@ def model_of(facts: Facts, part: Part) -> Model:
     if kind == "connector":
         quiet = [n for pin in data.get("pins", []) if pin["outside"] != "source" for n in pin["numbers"]]
         return Model(quiet=frozenset(_held_pins(facts, part, quiet)))
-    if kind.startswith("diode") or kind == "transistor.mosfet":
+    if kind.startswith(("diode", "transistor")):
         # An end with several pins is 1 node inside the part: its pins are linked, and the first one
         # stands for the end.
         one_way = kind.startswith("diode")
-        first, second = ("anode", "cathode") if one_way else ("drain", "source")
+        bjt = kind == "transistor.bjt"
+        first, second = (
+            ("anode", "cathode") if one_way else ("collector", "emitter") if bjt else ("drain", "source")
+        )
         units = data["diodes" if one_way else "transistors"]
         groups = [_ends(unit[end]) for unit in units for end in unit]
         _held_pins(facts, part, [p for group in groups for p in group])
         return Model(
             links=[(group[0], other) for group in groups for other in group[1:]],
             passes=[(_ends(unit[first])[0], _ends(unit[second])[0], one_way) for unit in units],
-            quiet=frozenset(p for unit in units for p in _ends(unit.get("gate", []))),
+            quiet=frozenset(p for unit in units for p in _ends(unit.get("base" if bjt else "gate", []))),
         )
     named = _held_pins(facts, part, [n for pin in data["pins"] for n in pin["numbers"]])
     missing = sorted(set(part.pins) - set(named))
@@ -2122,8 +2155,9 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                 quiet = [n for p in data.get("pins", []) if p["outside"] == "nothing" for n in p["numbers"]]
                 if node.pin not in quiet:
                     return True
-            elif kind == "transistor.mosfet":
-                if node.pin not in [p for t in data["transistors"] for p in _ends(t["gate"])]:
+            elif kind.startswith("transistor"):
+                drive = "base" if kind == "transistor.bjt" else "gate"
+                if node.pin not in [p for t in data["transistors"] for p in _ends(t[drive])]:
                     return True
             elif not kind.startswith("capacitor") and kind not in ("testpoint", "mechanical"):
                 return True
@@ -2293,6 +2327,23 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                         continue
                 if kind == "diode.rectifier":
                     ratio(ref, "diode.reverse", label, volts, data["volts_reverse"], "V")
+                elif kind == "diode.led":
+                    if "volts_reverse" not in data:
+                        continue  # an LED's datasheet that gives no reverse voltage: nothing to hold
+                    if isinstance(volts, str):
+                        out.append(Finding("not judged", ref, "diode.reverse", f"{label}: {volts}"))
+                        continue
+                    off = data["volts_reverse"]
+                    text = (
+                        f"{label}: {si(volts, 'V')} can stand across it in reverse, and it is rated {off:g} V"
+                    )
+                    judged(
+                        ref,
+                        "diode.reverse",
+                        volts <= off + EPS,
+                        text,
+                        f"{found.source}: the part's own rating",
+                    )
                 elif isinstance(volts, str):
                     out.append(Finding("not judged", ref, "diode.standoff", f"{label}: {volts}"))
                 else:
@@ -2332,6 +2383,40 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                 ratio(
                     ref, "mosfet.gate_source", label, gap(spans, gate, source), data["volts_gate_source"], "V"
                 )
+        elif kind == "transistor.bjt":
+            if ref in project.amps and "amps_collector" in data:
+                amps, rated = project.amps[ref], data["amps_collector"]
+                text = (
+                    f"{name_of(ref)} collector current: the project states {si(amps, 'A')}, rated "
+                    f"{si(rated, 'A')}"
+                )
+                judged(
+                    ref,
+                    "bjt.collector_current",
+                    amps - rated <= EPS,
+                    text,
+                    f"{found.source}: the part's own rating",
+                )
+            elif ref in project.amps:
+                unrated(ref, "bjt.collector_current")
+            for unit in data["transistors"]:
+                collector, emitter = (part.pins[_ends(unit[end])[0]] for end in ("collector", "emitter"))
+                label = (
+                    f"{name_of(ref)} collector {collector} to emitter {emitter}{wired(collector, emitter)}"
+                )
+                volts = gap(spans, collector, emitter)
+                if isinstance(volts, str):
+                    out.append(Finding("not judged", ref, "bjt.collector_emitter", f"{label}: {volts}"))
+                    continue
+                rated = data["volts_collector_emitter"]
+                text = f"{label}: {si(volts, 'V')} can stand across it, and it is rated {rated:g} V (VCEO)"
+                judged(
+                    ref,
+                    "bjt.collector_emitter",
+                    volts <= rated + EPS,
+                    text,
+                    f"{found.source}: the part's own rating",
+                )
         elif kind == "ic":
             _judge_ic(
                 net,
@@ -2352,7 +2437,7 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                 tie,
             )
     for ref, found in of.items():
-        if found.kind == "ic" and "switching" in found.data:
+        if found.kind == "ic" and found.data.get("switching", {}).get("topology") == "buck":
             _judge_buck(net, ref, of, spans, project, notes, judged, out, rails, loads)
     for key, amps in project.amps.items():  # a current behind a pin of an IC stands in no line
         ref, _, number = key.partition(".")
@@ -3192,7 +3277,17 @@ def part_numbers(net: Netlist, rows: list) -> dict[str, str]:
 # through a resistor, an inductor, a diode, a transistor, a fuse, a ferrite and a switch, the load
 # behind a connector's pin, and the voltage across a capacitor and a resistor. The current behind an
 # output pin of an IC is taken and held to nothing yet: the report's notes name it.
-CURRENT_KINDS = ("resistor", "inductor", "diode.rectifier", "transistor.mosfet", "fuse", "ferrite", "switch")
+CURRENT_KINDS = (
+    "resistor",
+    "inductor",
+    "diode.rectifier",
+    "diode.led",
+    "transistor.mosfet",
+    "transistor.bjt",
+    "fuse",
+    "ferrite",
+    "switch",
+)
 VOLTAGE_KINDS = ("capacitor", "resistor")
 # A regulated pin's current is a charger's charge current: the SIM gate's thermal check reads it
 # (tools/thermal.py, `floors`).

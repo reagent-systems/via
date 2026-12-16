@@ -613,26 +613,40 @@ decides which parts are power parts from the schematic, the facts and
 whatever its facts say, a regulator by its facts' family or a feedback
 pin, an IC whose regulated pin feeds a load or whose output feeds another
 part's supply or a load (a charger, a power path, a load switch, a
-driver), a transistor or a diode, by its facts or its symbol, whose
-channel reaches a supply or the ground at both ends with no resistor
-between, a part whose heat `ratings.json` states, and with no facts a part
+driver), a transistor, a diode or an LED, by its facts, its symbol, or
+with a simulation, mechanical or graphic symbol its reference or
+footprint, whose channel reaches 2 supplies with no resistor between or
+through a resistor that passes 100 mA or more at its rail's volts (a
+heater, an LED string), a part on an IC's, a transistor's or a diode's
+package that its symbol or facts call a connector, a part whose heat
+`ratings.json` states, and with no facts a part
 of KiCad's battery, power-management, driver, audio amplifier, transistor
 array or solid-state relay libraries, or any part but a passive, a
 connector or a mechanical part of a library KiCad does not ship (the
 `simulate` skill gives the rule). A power part the gate did not judge at
 every run (no facts, no `thermal`, no row, no deck, no figure it can use)
 fails SIM, with or without `--strict`, on 1 line that names the part, why
-it is one and the step; facts SIM cannot read fail it too. A row whose
+it is one and the step; facts SIM cannot read fail it too, as do a
+schematic it cannot read (no kicad-cli, 2 parts of 1 reference), a part
+2 facts entries speak of as closely, and a part the schematic marks DNP
+that the board places. A row whose
 measure the deck does not compute as a power (a constant, a current
-alone or a voltage alone) fails. A regulator's or a charger's row is held to the least
+alone or a voltage alone) fails. A regulator's, a charger's, a MOSFET's
+or a rectifier's row is held to the least
 heat it gives at its worst input: a linear regulator's (greatest input
-less least output) times its stated load, a charger's the same drop
-times the charge current `ratings.json` states on its regulated pin, a
-switcher's (1 - the efficiency its facts give) times its output's
-stated power; a measure under it fails, and a row whose least heat
-cannot be worked (no load, no charge current, no efficiency stated) is
+less least output) times its stated load (a pass transistor's
+controller: its stated drive current), a charger's its greatest input
+less the least volts `ratings.json` states on the cell, times the charge
+current it states on its regulated pin, a switcher's of any topology its
+output's stated power times (1 / the efficiency its facts give - 1), a
+MOSFET's its stated current squared times its facts' greatest RDS(on)
+(`ohms_on`) risen by `rds_on_celsius` at its row's junction, a
+rectifier's its stated current times its greatest forward voltage
+(`volts_forward`); a measure under it fails, and a row whose least heat
+cannot be worked (a number only a document gives is not stated) is
 not judged and fails. No part is held on a bound of its dissipation in
-place of a deck's measure.
+place of a deck's measure. The facts take a `diode.led` and a
+`transistor.bjt` kind, with `thermal`.
 `workcenter gates` prints
 each part's thermal line, and its `--report` writes them under the deck
 table.

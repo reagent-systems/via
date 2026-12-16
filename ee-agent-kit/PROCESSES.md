@@ -925,7 +925,12 @@ When: a change is about to be called done.
    on the boards an honest designer draws by default (a gate resistor, a
    load on the board, a jumper, a project's own symbol), and a number it
    holds a measure to is worked at the worst case, never at the case that
-   flatters the measure (M359).
+   flatters the measure (M359). Every kind of part it can name has a
+   facts kind that takes the figure it asks for, and every step a line
+   asks for is one the facts accept; a load drawn as a resistor or an
+   LED, a part drawn with a symbol that says nothing of it, and an input
+   it cannot read (a schematic, 2 facts entries, a DNP the board does not
+   share) are attacked too (M360).
 
 7. A branch put on `main` without a pull request (a board repository's
    version, on the owner's word) goes by a fast-forward push, never by

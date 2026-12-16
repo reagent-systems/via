@@ -3216,8 +3216,9 @@ REGULATOR_NEEDS = regulator(needs=[OUT_CAP])  # 500 nF from OUT to GND
             "x.json: switching: the family is digital, not regulator.switching",
         ),
         (
-            changed(SWITCHER, "switching", "topology", to="boost"),
-            "x.json: switching: topology: `buck` is the 1 topology the command computes",
+            changed(SWITCHER, "switching", "topology", to="magic"),
+            "x.json: switching: topology: one of buck, boost, buck-boost, inverting, sepic, flyback, cuk is "
+            "asked; the command computes a buck's inductor, and of any other its `efficiency` alone",
         ),
         (
             changed(SWITCHER, "switching", "hertz", to=[0, 1e6]),
