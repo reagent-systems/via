@@ -576,6 +576,22 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
         # `workcenter ratings` prints each as not judged, and its --strict fails on them
         "not_judged": unjudged,
     }
+    # The charge current on the IC's charging pin: the SIM gate's thermal check holds the deck's power of
+    # it to (the greatest input less the cell's regulation voltage) x this current (tools/thermal.py,
+    # `floors`).
+    charging = [
+        p
+        for p in chip_facts.data["pins"]
+        if p["role"] == "regulated" and isinstance(p.get("amps"), (int, float))
+        and p["amps"] >= thermal.SIGNAL_AMPS
+    ]  # fmt: skip
+    if charging:
+        entries["parts"] = {
+            f"{u}.{charging[0]['numbers'][0]}": {
+                "amps": round(i_high, 6),
+                "source": f"the charge current of the charger block {u} at the most: {kiset_where}",
+            }
+        }
     sums.append(
         thermal.block_step(
             pair_refs,

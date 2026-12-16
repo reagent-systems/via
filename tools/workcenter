@@ -1450,6 +1450,23 @@ def sim_gate(
             if low:
                 failures.append(low)
                 row["held"] = False
+        # A row's measure is the part's heat only when the deck computes a power, and, for a regulator or
+        # a charger, only when its least heat at the worst input can be worked to hold the measure to.
+        for ref, row in heated["parts"].items():
+            if ref not in heat.parts:
+                continue
+            named = f"{heat.parts[ref].deck}.{heat.parts[ref].measure}"
+            deck = sim_dir / f"{heat.parts[ref].deck}.cir"
+            text = deck.read_text(encoding="utf-8", errors="replace") if deck.is_file() else None
+            lines = []
+            if text is not None and not th.computes_power(text, heat.parts[ref].measure):
+                lines.append(th.not_a_power(ref, named))
+            why = (board.get("unworked") or {}).get(ref)
+            if why:
+                lines.append(th.unworked_line(ref, why, named))
+            if lines:
+                failures += lines
+                row["held"] = False
         warned = [w for w in warned if w not in unjudged]
         ready = board.get("power_ready") or []
         if ready and board.get("line"):
@@ -1610,7 +1627,9 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     board = th.asked(entries, named, maybe, "parts.csv" if listed.is_file() else None, tuple(refused), power)
     # The least heat a linear regulator gives by its facts and ratings.json: a row's measure under it at
     # every run is not the part's heat (sim_gate fails it).
-    board["floors"] = th.floors(net, entries, *thermal_loads(project.dir / "ratings.json"))
+    board["floors"], board["unworked"] = th.floors(
+        net, entries, *thermal_loads(project.dir / "ratings.json"), power
+    )
     # A stray row comes before the parts left out: a row under the wrong reference leaves its part out,
     # and moving the row clears both lines, so `next` names the stray's step first.
     strays = [] if board.get("strays_fail") else [s["line"] for s in board["strays"].values()]

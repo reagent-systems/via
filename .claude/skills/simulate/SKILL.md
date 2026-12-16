@@ -624,27 +624,40 @@ charger, a power path), or passes a supply or a load's current (an
 `output` or `switched` pin on a net that feeds another part's supply pin,
 a motor, a relay, a speaker or a lamp: a load switch, a driver; or a
 connector or a cell, unless its facts give the pin under 100 mA, a
-signal's, for a part of a power library or of no KiCad library, and at
-100 mA or more for any part; an `open_drain` pin the same way, a
-connector only at 100 mA or more); each net is followed through a shunt
-of 1 ohm or less, a fuse, a ferrite, a link, an inductor, a switch, a
-transistor's channel (not its gate) and a rectifier; when it is a
-transistor or a diode, by its facts (`diode.rectifier`,
-`transistor.mosfet`) or by its symbol whatever kind its facts give (not
-an LED, a zener or a TVS by its name or its series, `SMAJ`, `P6KE`,
-`BZX`..., nor a diode across a relay's coil), whose channel reaches a
-supply or the ground at both ends with no resistor between; when
+signal's, for a part of a power library or of no KiCad library or a pin
+its symbol draws as a power output, and at 100 mA or more for any part;
+an `open_drain` pin the same way, a connector only at 100 mA or more),
+or, for a part of a power library or of no KiCad library, carries one by
+a `supply`, `analog` or `io` pin with no current or 100 mA or more on a
+net that reaches a cell, a load or a connector while another of its
+supply pins stands on another rail (a charger's cell pin by another
+name); each net is followed through a shunt of 1 ohm or less, a fuse, a
+ferrite, a link, a jumper, a net tie, an inductor, a switch, a
+transistor's channel (not its gate or base) and a rectifier; when it is
+a transistor or a diode, by its facts (`diode.rectifier`,
+`transistor.mosfet`), by its symbol whatever kind its facts give, or by
+its facts' kind of any library (a diode of a project's library then
+only with neither end on the ground), but not an LED, a zener or a TVS
+by its name or its series (`SMAJ`, `P6KE`, `BZX`...), nor a diode
+across a relay's coil or a motor's winding with a supply at 1 end at
+the most, whose channel reaches a supply or the ground at both ends
+with no resistor between; when
 `ratings.json` states its heat (`parts.<ref>.watts`); or, with no facts
 entry, when KiCad's `Battery_Management`, `Power_Management`, `Driver`,
 `Driver_FET`, `Driver_LED`, `Driver_Motor`, `Amplifier_Audio`,
 `Transistor_Array` or `Relay_SolidState` library draws it, or
 `Power_Protection` draws it with a power output pin (an over-voltage
-switch, not an ESD array), or when it is any part but a passive, a
+switch, not an ESD array), when any other part but a connector draws a
+power output pin that feeds a supply pin or a load (a TPS2500 of
+`Interface_USB`), when `Reference_Voltage` draws it with passive pins
+alone (a TL431 shunt), or when it is any part but a passive, a
 connector or a mechanical part (by its reference, with passive pins
-alone) drawn from a library KiCad does not ship, whatever its reference.
-A supply is the ground, a rail (`+3V3`, `VBAT`, a net with a power input
-pin), a net `ratings.json` states, a net a connector or a battery stands
-on, or a pin the facts call `supply` or `regulated`. No wattage decides
+alone) drawn from a library KiCad does not ship, whatever its reference;
+facts whose pins show it passes no supply's or load's current take such
+a part out. A supply is the ground, a rail (`+3V3`, `VBAT`, a net with a
+power input pin), a net `ratings.json` states, a net a connector, a
+battery or a load on the board (a motor, a relay, a speaker, a lamp, a
+heater) stands on, or a pin the facts call `supply` or `regulated`. No wattage decides
 it: no document Via holds gives a dissipation under which a part's heat
 does not matter, and a rise can be worked only from a figure the part
 may lack. So no part is held on a bound of its dissipation in place of a
@@ -656,11 +669,25 @@ the file skips or runs at no temperature) fails the gate, plain or
 `--strict`, on 1 line that names the part, why it is one and the step.
 Only a run you leave out yourself (`--deck`, `--nominal`) stays a
 warning. Facts the gate cannot read fail it too: no part is then known
-not to be a power part. A linear regulator's row is held to the least
-heat its facts and `ratings.json` give, (its least input less its
-greatest output) times the load stated on its output rail (TI SLVA079,
-equation 11, page 11): a measure under it at every run is not the part's
-heat, and fails. Taking out a figure, a row, a facts file, a deck or the
+not to be a power part. A row's measure must be a power the deck
+computes: its `let` or `meas`, and those it reads, multiply a voltage or
+a current (by a current, or by a load you worked out) or read a device's
+power (`@q1[p]`); a constant, a current alone or a voltage alone fails as
+not judged. A regulator's or a charger's row is
+held to the least heat it gives at its worst input, from its facts and
+`ratings.json`: a linear regulator's (its greatest input less its least
+output) times the load stated on its output (TI SLVA079, equation 11,
+page 11); a charger's (an IC with a `regulated` pin of 100 mA or more)
+the same drop times the charge current stated on that pin
+(`"U3.10": {"amps": 0.5, ...}`, from the datasheet's equation that sets
+it): where the cell meets its regulation voltage the current is still
+the whole; a switcher's (1 - the `efficiency` of its facts' `switching`
+term, the greatest the datasheet gives at the load) times the power its
+output gives its stated loads (TI SLVA477C, section 2). A measure under
+it at every run is not the part's heat, and fails; so run the deck at
+the greatest input. With no load, no charge current or no efficiency
+stated the least heat cannot be worked, and the row fails as not
+judged. Taking out a figure, a row, a facts file, a deck or the
 kind never turns such a board GREEN. Never change a part's kind, family,
 pins or reference to take it out of the rule. The gate has no way to
 accept a power part it cannot judge: a part whose datasheet prints no

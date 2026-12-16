@@ -77,6 +77,10 @@
     }
   },
   "parts": {
+    "U1.2": {
+      "amps": 0.087641,
+      "source": "the charge current of the charger block U1 at the most: TI SLUSCE2D, equation 1, page 13; bq21040 datasheet, SLUSCE2D, section 7.5, Electrical Characteristics, KISET, its 3 rows of current (60 mA to 1000 mA, 25 mA to 60 mA, 10 mA to 25 mA), MIN, TYP and MAX, page 5"
+    },
     "J3.1": {
       "amps": 1.0,
       "source": "the system's load on J3: 1 A at the most, this fixture's own"

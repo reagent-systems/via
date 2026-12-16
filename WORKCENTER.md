@@ -622,10 +622,17 @@ connector or a mechanical part of a library KiCad does not ship (the
 `simulate` skill gives the rule). A power part the gate did not judge at
 every run (no facts, no `thermal`, no row, no deck, no figure it can use)
 fails SIM, with or without `--strict`, on 1 line that names the part, why
-it is one and the step; facts SIM cannot read fail it too. A linear
-regulator's row whose measure gives less than its drop times its stated
-load fails. No part is held on a bound of its dissipation in place of a
-deck's measure.
+it is one and the step; facts SIM cannot read fail it too. A row whose
+measure the deck does not compute as a power (a constant, a current
+alone or a voltage alone) fails. A regulator's or a charger's row is held to the least
+heat it gives at its worst input: a linear regulator's (greatest input
+less least output) times its stated load, a charger's the same drop
+times the charge current `ratings.json` states on its regulated pin, a
+switcher's (1 - the efficiency its facts give) times its output's
+stated power; a measure under it fails, and a row whose least heat
+cannot be worked (no load, no charge current, no efficiency stated) is
+not judged and fails. No part is held on a bound of its dissipation in
+place of a deck's measure.
 `workcenter gates` prints
 each part's thermal line, and its `--report` writes them under the deck
 table.

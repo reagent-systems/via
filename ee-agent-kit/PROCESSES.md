@@ -921,7 +921,11 @@ When: a change is about to be called done.
    fails, never passes (M357). It is attacked too with true inputs that
    steer it (facts written as the datasheet says, a reference, a kind),
    and with the input it judges from taken away (the decks): each leaves
-   the part judged or the gate failing (M358).
+   the part judged or the gate failing (M358). Its helpers are attacked
+   on the boards an honest designer draws by default (a gate resistor, a
+   load on the board, a jumper, a project's own symbol), and a number it
+   holds a measure to is worked at the worst case, never at the case that
+   flatters the measure (M359).
 
 7. A branch put on `main` without a pull request (a board repository's
    version, on the owner's word) goes by a fast-forward push, never by

@@ -293,7 +293,8 @@ ALL_KICAD = frozenset(
     {
         "Regulator_Linear", "Regulator_Switching", "Battery_Management", "Power_Management", "Driver_Motor",
         "Amplifier_Audio", "Transistor_Array", "Power_Protection", "Diode", "Device", "Connector_Generic",
-        "Relay", "Transistor_FET", "Interface_Expansion", "Amplifier_Current",
+        "Relay", "Transistor_FET", "Interface_Expansion", "Amplifier_Current", "Motor", "Jumper",
+        "Transistor_BJT",
     }
 )  # fmt: skip
 
@@ -514,8 +515,8 @@ def test_a_fuel_gauge_whose_facts_feed_nothing_is_no_power_part():
 
 def test_a_linear_regulator_s_row_under_its_drop_times_its_stated_load_fails():
     """Finding (pre-existing): a row's watts named `ldo.p_q`, 0.2 mW, held the hot LDO at 30 C. The
-    floor (4.75 V less 3.3495 V, the most its facts give OUT) x 0.1 A stated on J2.1 = 0.1401 W fails it;
-    the deck's p_u1, 0.68 W, passes. With no load stated there is no floor."""
+    floor (5.25 V, the greatest input, less 3.2505 V, the least its facts give OUT) x 0.1 A stated on J2.1
+    = 0.1999 W fails it; the deck's p_u1, 0.68 W, passes."""
     b = Board()
     b.add("U1", "Regulator_Linear:TLV75533PDBV", {
         "1": ("+5V", "IN", "power_in"), "2": ("GND", "GND", "power_in"), "5": ("+3V3", "OUT", "power_out"),
@@ -523,12 +524,11 @@ def test_a_linear_regulator_s_row_under_its_drop_times_its_stated_load_fails():
     b.add("J2", "Connector_Generic:Conn_01x02", {"1": ("+3V3", "", "passive"), "2": ("GND", "", "passive")})
     b.add("C1", "Device:C", {"1": ("+3V3", "", "passive"), "2": ("GND", "", "passive")}, "1u")
     entries = entries_of(b, {"U1": LDO})
-    floor = thermal.floors(b.net, entries, {"+5V": (4.75, 5.25)}, {"J2.1": 0.1})
-    assert floor["U1"][0] == pytest.approx((4.75 - 3.3495) * 0.1)
+    floor, unworked = thermal.floors(b.net, entries, {"+5V": (4.75, 5.25)}, {"J2.1": 0.1})
+    assert unworked == {} and floor["U1"][0] == pytest.approx((5.25 - 3.2505) * 0.1)
     low = thermal.under_floor("U1", {"worst": {"watts": 0.00021}}, floor["U1"], "ldo.p_q")
-    assert low.startswith("thermal: U1: ldo.p_q gives at most 0.00021 W, under the 0.1401 W it dissipates")
+    assert low.startswith("thermal: U1: ldo.p_q gives at most 0.00021 W, under the 0.1999 W it dissipates")
     assert thermal.under_floor("U1", {"worst": {"watts": 0.68}}, floor["U1"], "ldo.p_u1") is None
-    assert thermal.floors(b.net, entries, {"+5V": (4.75, 5.25)}, {}) == {}
 
 
 def test_a_power_part_judge_leaves_not_judged_fails_and_a_nominal_run_stays_a_warning():
@@ -545,3 +545,231 @@ def test_a_power_part_judge_leaves_not_judged_fails_and_a_nominal_run_stays_a_wa
     parts = {"U5": {"held": None}, "U2": {"held": True}}
     power = {"U2": "a regulator", "U3": "a charger", "U5": "a regulator"}
     assert cli.power_unjudged(power, parts, warned) == [no_ja]
+
+
+def motor_board() -> Board:
+    """A 3 A motor M1 from +5V to MOT- on the board, switched by Q2 from MOT- to GND, Q2's gate held up
+    from +5V through R2, 10k: the board `c_motorj` of the second review, as a netlist."""
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("+5V", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("M1", "Motor:Motor_DC", {"1": ("+5V", "+", "passive"), "2": ("MOT-", "-", "passive")})
+    b.add("R2", "Device:R", {"1": ("+5V", "", "passive"), "2": ("GATE", "", "passive")}, "10k")
+    return b
+
+
+def test_a_transistor_with_no_facts_whose_gate_or_base_goes_through_a_resistor_is_in_its_path():
+    """Second review, finding 1: power_parts gave _ends_of the whole board's pin names, so a gate pin
+    was never dropped, and a gate behind 10k reached no supply: an AO3400A with no facts switching a
+    header's motor, and a BJT whose base an MCU pin drives through 1k, were no power parts."""
+    b = motor_board()
+    b.add("J2", "Connector_Generic:Conn_01x02", {"1": ("+5V", "", "passive"), "2": ("MOT-", "", "passive")})
+    b.add("Q2", "Transistor_FET:AO3400A", {
+        "1": ("GATE", "G", "input"), "2": ("GND", "S", "passive"), "3": ("MOT-", "D", "passive"),
+    })  # fmt: skip
+    b.add("R3", "Device:R", {"1": ("IO5", "", "passive"), "2": ("BASE", "", "passive")}, "1k")
+    b.add("Q3", "Transistor_BJT:MMBT3904", {
+        "1": ("BASE", "B", "input"), "2": ("GND", "E", "passive"), "3": ("MOT-", "C", "passive"),
+    })  # fmt: skip
+    power = thermal.power_parts(b.net, entries_of(b, {}), (), {}, ALL_KICAD)
+    assert power["Q2"].startswith("a transistor in a supply or load path: its ends reach GND and MOT-"), power
+    assert power["Q3"].startswith("a transistor in a supply or load path"), power
+
+
+def test_a_transistor_that_switches_a_load_on_the_board_is_in_its_path_and_its_flyback_is_not():
+    """Second review, finding 4: only a connector made a load's end a supply, so a CSD17313Q2 with its
+    facts switching a motor drawn on the board was no power part. The motor's flyback diode, across the
+    winding alone, stays out."""
+    b = motor_board()
+    b.add("Q2", "Device:Q_NMOS", {
+        "1": ("MOT-", "D", "passive"), "3": ("GATE", "G", "input"), "4": ("GND", "S", "passive"),
+    })  # fmt: skip
+    b.add("D1", "Device:D_Schottky", {"1": ("+5V", "K", "passive"), "2": ("MOT-", "A", "passive")})
+    power = thermal.power_parts(b.net, entries_of(b, {"Q2": FET}), (), {}, ALL_KICAD)
+    assert sorted(power) == ["Q2"], power
+    assert power["Q2"].startswith("a transistor in a supply or load path: its ends reach MOT- and GND")
+
+
+def test_a_relay_s_contacts_across_a_series_diode_do_not_take_it_out():
+    """Second review, finding 8: any relay with pins on both of a series diode's nets took the diode
+    out as a flyback. A diode whose 2 ends stand on supplies (+5V and a header) is in series; one across
+    the coil alone stays a flyback."""
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("+5V", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("D2", "Diode:SS34", {"1": ("VSW", "K", "passive"), "2": ("+5V", "A", "passive")})
+    b.add("J3", "Connector_Generic:Conn_01x02", {"1": ("VSW", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("K1", "Relay:G5V-1", {
+        "1": ("+5V", "", "passive"), "2": ("COIL", "", "passive"), "5": ("+5V", "", "passive"),
+        "10": ("VSW", "", "passive"),
+    })  # fmt: skip
+    b.add("D6", "Diode:1N4148W", {"1": ("+5V", "K", "passive"), "2": ("COIL", "A", "passive")})
+    power = thermal.power_parts(b.net, entries_of(b, {}), (), {}, ALL_KICAD)
+    assert "D2" in power and "D6" not in power, power
+
+
+def test_a_closed_jumper_or_a_net_tie_in_the_path_does_not_hide_a_series_diode():
+    """Second review, finding 6: a supply's current passes a bridged solder jumper and a net tie whole,
+    so a Schottky behind either to a header is in its path."""
+    for symbol in ("Jumper:SolderJumper_2_Bridged", "Device:NetTie_2"):
+        b = Board()
+        b.add(
+            "J1", "Connector_Generic:Conn_01x02", {"1": ("+5V", "", "passive"), "2": ("GND", "", "passive")}
+        )
+        b.add("D2", "Diode:SS34", {"1": ("DOUT", "K", "passive"), "2": ("+5V", "A", "passive")})
+        b.add("JP1", symbol, {"1": ("DOUT", "", "passive"), "2": ("LOAD5", "", "passive")})
+        b.add(
+            "J3", "Connector_Generic:Conn_01x02", {"1": ("LOAD5", "", "passive"), "2": ("GND", "", "passive")}
+        )
+        power = thermal.power_parts(b.net, entries_of(b, {}), (), {}, ALL_KICAD)
+        assert "D2" in power, (symbol, power)
+
+
+def test_a_project_library_schottky_written_as_a_clamp_in_series_is_in_its_path_and_its_tvs_is_not():
+    """Second review, finding 7: a Schottky of the project's library whose facts say diode.clamp left
+    the rule, as only a KiCad symbol put a clamp in a path. Now a diode its facts name is judged by its
+    ends: in series from VBUS to VCHG it is in its path; a clamp of the same library to GND is not."""
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("VBUS", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("D4", "OBD:D_Schottky", {"1": ("VCHG", "K", "passive"), "2": ("VBUS", "A", "passive")})
+    b.add("J2", "Connector_Generic:Conn_01x02", {"1": ("VCHG", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("D9", "OBD:D_Clamp", {"1": ("VBUS", "K", "passive"), "2": ("GND", "A", "passive")})
+    power = thermal.power_parts(b.net, entries_of(b, {"D4": CLAMP, "D9": CLAMP}), (), {}, ALL_KICAD)
+    assert "D4" in power and "D9" not in power, power
+
+
+def charger_board(bat: dict) -> tuple[Board, dict]:
+    """A project-library charger U3 from VCHG to the cell's connector J3, its BAT pin as `bat` says."""
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("VCHG", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("U3", "OBD:BQ24210DQC", {
+        "1": ("VCHG", "VBUS", "power_in"), "3": ("GND", "VSS", "power_in"), "10": ("BATT+", "BAT", "passive"),
+    })  # fmt: skip
+    b.add("J3", "Connector_Generic:Conn_01x02", {"1": ("BATT+", "", "passive"), "2": ("GND", "", "passive")})
+    facts = ic_facts("BQ24210DQCR", "linear", [
+        pin("1", "VBUS", "supply", amps=0.0012), pin("3", "VSS", "ground"), {"numbers": ["10"], **bat},
+    ])  # fmt: skip
+    return b, facts
+
+
+def test_a_project_library_charger_whose_cell_pin_is_called_analog_supply_or_io_stays_a_power_part():
+    """Second review, finding 3: one word in a project library's facts, BAT `regulated` written
+    `analog`, `supply` or `io`, took the charger out of the rule, and RATINGS still held. A pin with no
+    current or 100 mA or more to a cell's connector, with its supply on another rail, keeps it in."""
+    for bat in (
+        {"name": "BAT", "role": "analog"},
+        {"name": "BAT", "role": "supply"},
+        {"name": "BAT", "role": "io", "amps": 0.8},
+    ):
+        b, facts = charger_board(bat)
+        power = thermal.power_parts(b.net, entries_of(b, {"U3": facts}), (), {}, ALL_KICAD)
+        assert list(power) == ["U3"], (bat, power)
+        assert power["U3"].startswith(f"it carries a load's current: its facts call pin BAT {bat['role']}")
+    # An io pin its facts give 15 mA is a signal's.
+    b, facts = charger_board({"name": "BAT", "role": "io", "amps": 0.015})
+    assert thermal.power_parts(b.net, entries_of(b, {"U3": facts}), (), {}, ALL_KICAD) == {}
+
+
+def test_a_power_ic_of_an_unlisted_kicad_library_is_asked_for_by_its_power_output_or_as_a_shunt():
+    """Second review, finding 5: a TPS2500 (Interface_USB) with no facts, its USB pin a power output to a
+    header, and a TL431 (Reference_Voltage, passive pins alone) with no facts were never asked for; with
+    facts that call USB an output and give no current, the TPS2500 was not either, as Interface_USB is no
+    power library. A USB socket's power pin is a connector's, not a supply."""
+    b = Board()
+    b.add("U2", "Interface_USB:TPS2500DRC", {
+        "3": ("+5V", "IN", "power_in"), "5": ("GND", "GND", "power_in"), "9": ("VUSB", "USB", "power_out"),
+    })  # fmt: skip
+    b.add("J3", "Connector_Generic:Conn_01x02", {"1": ("VUSB", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("U4", "Reference_Voltage:TL431DBZ", {
+        "1": ("V2V5", "K", "passive"), "2": ("V2V5", "REF", "passive"), "3": ("GND", "A", "passive"),
+    })  # fmt: skip
+    b.add(
+        "J4", "Connector:USB_B_Micro", {"1": ("VBUS", "VBUS", "power_out"), "5": ("GND", "GND", "power_in")}
+    )
+    b.add("U5", "Interface_Expansion:TCA9534PW", {
+        "8": ("GND", "GND", "power_in"), "16": ("VBUS", "VCC", "power_in"),
+    })  # fmt: skip
+    kicad = ALL_KICAD | {"Interface_USB", "Reference_Voltage", "Connector"}
+    power = thermal.power_parts(b.net, entries_of(b, {}), (), {}, kicad)
+    assert sorted(power) == ["U2", "U4"], power
+    assert power["U2"].startswith("it passes a supply: its symbol Interface_USB:TPS2500DRC draws pin 9")
+    facts = ic_facts("TPS2500DRCR", "linear", [
+        pin("3", "IN", "supply", amps=0.001), pin("5", "GND", "ground"), pin("9", "USB", "output"),
+    ])  # fmt: skip
+    power = thermal.power_parts(b.net, entries_of(b, {"U2": facts}), (), {}, kicad)
+    assert power["U2"] == "it drives a load: its facts call pin USB an output, and VUSB reaches J3", power
+
+
+def test_a_regulator_s_least_heat_is_worked_at_its_greatest_input_and_one_it_cannot_work_fails():
+    """Second review, finding 2: the floor was worked at the least input, and with no load stated it was
+    none, so a row at a mild input or a measure of nothing held. Now it is (the greatest input less the
+    least output) x the load; with no load, a charger with no charge current stated and a switcher with
+    no efficiency in its facts, it cannot be worked, and the gate fails the row as not judged."""
+    b = Board()
+    b.add("U1", "Regulator_Linear:TLV75533PDBV", {
+        "1": ("+5V", "IN", "power_in"), "2": ("GND", "GND", "power_in"), "5": ("+3V3", "OUT", "power_out"),
+    })  # fmt: skip
+    b.add("J2", "Connector_Generic:Conn_01x02", {"1": ("+3V3", "", "passive"), "2": ("GND", "", "passive")})
+    entries = entries_of(b, {"U1": LDO})
+    floor, unworked = thermal.floors(b.net, entries, {"+5V": (4.0, 5.5)}, {"J2.1": 0.2})
+    assert floor["U1"][0] == pytest.approx((5.5 - 3.2505) * 0.2) and unworked == {}
+    floor, unworked = thermal.floors(b.net, entries, {"+5V": (4.0, 5.5)}, {})
+    assert floor == {} and unworked == {
+        "U1": "its least heat needs its load, and ratings.json states none on +3V3"
+    }
+    line = thermal.unworked_line("U1", unworked["U1"], "ldo.p_q")
+    assert line.startswith("thermal: U1: not judged: ldo.p_q cannot be held to the least heat U1 gives")
+    # A charger: the drop at the charge current ratings.json states on its BAT pin, not the cell's loads.
+    b, facts = charger_board(
+        {"name": "BAT", "role": "regulated", "volts": [4.16, 4.23], "amps": 0.8, "from": "VBUS"}
+    )
+    entries = entries_of(b, {"U3": facts})
+    floor, unworked = thermal.floors(b.net, entries, {"VCHG": (4.75, 5.5)}, {"J3.1": 1.0})
+    assert floor == {} and unworked["U3"].startswith("its least heat needs its charge current")
+    floor, unworked = thermal.floors(b.net, entries, {"VCHG": (4.75, 5.5)}, {"U3.10": 0.5})
+    assert floor["U3"][0] == pytest.approx((5.5 - 4.16) * 0.5) and unworked == {}
+    # A switcher: (1 - its efficiency) x the power its output gives, or not judged with none.
+    board = buck_board()
+    entries = entries_of(board, {"U1": BUCK, "U2": LOGIC})
+    floor, unworked = thermal.floors(board.net, entries, {"+3V3": (3.2, 3.4)}, {"R3.2": 0.5})
+    assert floor == {} and unworked["U1"].startswith("its least heat needs its efficiency")
+    term = {**BUCK.data["switching"], "efficiency": 0.9}
+    entries["U1"] = ("TLV62569DBVR", ratings.Facts(BUCK.where, BUCK.kind, {**BUCK.data, "switching": term}))
+    floor, unworked = thermal.floors(board.net, entries, {"+3V3": (3.2, 3.4)}, {"U2.16": 0.5})
+    assert floor["U1"][0] == pytest.approx(0.1 * 3.2 * 0.5) and unworked == {}
+
+
+def test_a_row_s_measure_must_be_a_power_the_deck_computes():
+    """Second review, finding 2 (a, b): a back-feed current in A and a constant were taken as a part's
+    watts. A measure is a power when what defines it multiplies a voltage or a current (a drop times a
+    worked-out load, as round4's decks write it); `v(in) * 40u` is one, and the floor holds it."""
+    deck = "\n".join([
+        ".control", "op",
+        "let p_u1 = -v(in) * i(vin) - v(out) * i(vu1)", "let p_q = v(in) * 40u", "let p_x = 0.01",
+        "let back = i(vcar)", "let pin = v(in) * i(vin)", "let p_net = pin - 0.1",
+        "meas tran p_avg avg par('v(sw)*i(l1)')", "let p_dev = @q1[p]",
+        ".endc",
+    ])  # fmt: skip
+    yes = ("p_u1", "pin", "p_net", "p_avg", "p_dev", "p_q", "p_drop")
+    deck += "\nmeas tran vb_avg find v(vbata) at=2.5m\nlet p_drop = (vb_avg - 3.3) * 0.134\nlet vin = v(in)"
+    assert [m for m in yes if not thermal.computes_power(deck, m)] == []
+    assert [m for m in ("p_x", "back", "vin", "missing") if thermal.computes_power(deck, m)] == []
+    line = thermal.not_a_power("U3", "charge.back")
+    assert line.startswith("thermal: U3: not judged: charge.back is no power the deck computes")
+    for said in (line, thermal.unworked_line("U3", "its least heat needs its load", "charge.p_u3")):
+        do, _ = guide.hint("sim", said)
+        assert do.startswith("The row's measure is not shown to be the part's heat"), (said, do)
+
+
+def test_a_part_named_for_lack_of_facts_alone_says_facts_can_take_it_out():
+    """Second review, finding 9: a part named a power part for its library alone (an EMC2305 of
+    Driver_Motor with no facts) is told that facts whose pins pass no supply's current take it out; a
+    diode in a path is not."""
+    line = thermal.power_line(
+        "U3", "EMC2305",
+        "a motor driver: its symbol Driver_Motor:EMC2305 is of KiCad's Driver_Motor library, "
+        "and it has no facts entry", None, False,
+    )  # fmt: skip
+    assert line.endswith("take it out of the rule"), line
+    line = thermal.power_line(
+        "D2", "SS34", "a diode in a supply or load path: its ends reach A and B", None, False
+    )
+    assert "take it out of the rule" not in line

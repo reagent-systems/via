@@ -3194,7 +3194,9 @@ def part_numbers(net: Netlist, rows: list) -> dict[str, str]:
 # output pin of an IC is taken and held to nothing yet: the report's notes name it.
 CURRENT_KINDS = ("resistor", "inductor", "diode.rectifier", "transistor.mosfet", "fuse", "ferrite", "switch")
 VOLTAGE_KINDS = ("capacitor", "resistor")
-LOAD_ROLES = ("output", "io", "open_drain")
+# A regulated pin's current is a charger's charge current: the SIM gate's thermal check reads it
+# (tools/thermal.py, `floors`).
+LOAD_ROLES = ("output", "io", "open_drain", "regulated")
 
 
 def check_stated(project: Project, net: Netlist, mpns: dict[str, str], facts: list[Facts]) -> None:

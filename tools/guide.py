@@ -442,6 +442,15 @@ HINTS: list[tuple[str, str, str]] = [
         f'{SIMULATE}, "A part\'s temperature"',
     ),
     (
+        r"^sim: thermal: \S+: (?:not judged: .*(?:is no power the deck computes|cannot be held to the least "
+        r"heat)|.* W it dissipates at the least)",
+        "The row's measure is not shown to be the part's heat. Print its input power less its output power "
+        "from the deck: a voltage times a current. Run the deck at the greatest input. State what the line "
+        "asks, from its document: a load, a charge current or an efficiency. Then name that measure in the "
+        "row (step 3).",
+        f'{SIMULATE}, "A part\'s temperature"',
+    ),
+    (
         r"^sim: thermal: which parts of the board are power parts is not known",
         "Correct the facts the line names (the ratings skill), then run the gate again. The gate reads "
         "which parts are power parts from them.",

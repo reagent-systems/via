@@ -39,6 +39,19 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — The power-part rule, attacked a second time
+
+A second reviewer found that a transistor with no facts and a gate resistor was never a power part: the
+rule read every pin name on the board but its own, so no gate was dropped. A motor or a heater drawn on the
+board hid its driver, a jumper hid a series diode, and one word in a project library's facts hid a
+charger. A row could name a current, or a deck run at the least input, and pass. Now the rule drops each
+part's own gate, counts a load on the board as a supply end, follows jumpers, and asks for a power output
+that feeds something in any library. A row's measure must be a power, and a regulator's or a charger's
+is held to its heat at the greatest input; where that cannot be worked the row fails as not judged.
+
+Evidence: tests/test_thermal_power.py (11 new tests, all failing before the change),
+tests/test_thermal_asked_boards.py (1 engine test, failing before); M359.
+
 ## 2026-12-16 — The power-part rule's own ways out, closed
 
 Reviewers attacked yesterday's power-part rule and found 8 ways a designer could still reach GREEN.

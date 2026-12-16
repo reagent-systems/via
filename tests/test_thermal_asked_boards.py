@@ -332,3 +332,50 @@ def test_a_board_with_no_deck_still_asks_for_its_charger_s_junction(tmp_path):
         "thermal: Q2 (CSD17313Q2) is a power part (a tr",
         "thermal: U1 (BQ21040DBVR) is a power part (it ",
     ]
+
+
+@needs_engines
+def test_a_row_whose_measure_is_no_power_or_whose_least_heat_cannot_be_worked_fails(tmp_path):
+    """Second review, finding 2 (b, c), on pass-block-ldo: its row pointed at `p_q = v(in) * 40u`, with
+    the load taken out of ratings.json, held U1 at 30 C; and a deck run at 4.0 V, the least of a 4.0 V to
+    5.5 V input, held it under its heat at 5.5 V; a row on a current alone held too. Now the first fails
+    as no floor can be worked, the second on the floor worked at the greatest input, the third as no
+    power; the fixture as written holds."""
+    project = copy_of(tmp_path)
+    deck = project / "sim" / "ldo.cir"
+    deck.write_text(
+        deck.read_text().replace("print iout vout p_u1", "let p_q = v(in) * 40u\nprint iout vout p_u1 p_q")
+    )
+    plan = json.loads((project / "sim" / "thermal.json").read_text())
+    plan["parts"]["U1"]["watts"] = "ldo.p_q"
+    (project / "sim" / "thermal.json").write_text(json.dumps(plan))
+    rated = json.loads((project / "ratings.json").read_text())
+    load = rated.pop("parts")
+    (project / "ratings.json").write_text(json.dumps(rated))
+    code, record = sim(project, tmp_path / "a")
+    assert code == 1
+    assert [f for f in record["details"]["failures"] if f.startswith("thermal: U1")] == [
+        "thermal: U1: not judged: ldo.p_q cannot be held to the least heat U1 gives at its worst input, as "
+        "its least heat needs its load, and ratings.json states none on +3V3",
+    ]
+    plan["parts"]["U1"]["watts"] = "ldo.iout"
+    (project / "sim" / "thermal.json").write_text(json.dumps(plan))
+    code, record = sim(project, tmp_path / "i")
+    assert code == 1 and [f for f in record["details"]["failures"] if f.startswith("thermal: U1")][0] == (
+        "thermal: U1: not judged: ldo.iout is no power the deck computes: no `let` or `meas` it is made of "
+        "multiplies a voltage or a current or reads a device's power; name the measure that gives its whole "
+        "dissipation, its input power less its output power"
+    )
+    # The honest measure at the least input: under its heat at the greatest input.
+    plan["parts"]["U1"]["watts"] = "ldo.p_u1"
+    (project / "sim" / "thermal.json").write_text(json.dumps(plan))
+    rated["parts"] = load
+    rated["nets"]["+5V"]["volts"] = [4.0, 5.5]
+    (project / "ratings.json").write_text(json.dumps(rated))
+    deck.write_text(deck.read_text().replace("VIN in 0 DC 5.25", "VIN in 0 DC 4.0"))
+    code, record = sim(project, tmp_path / "c")
+    low = [f for f in record["details"]["failures"] if f.startswith("thermal: U1")]
+    assert code == 1 and len(low) == 1 and low[0].startswith("thermal: U1: ldo.p_u1 gives at most 0.07"), low
+    assert "(5.5 V on +5V, its greatest, less 3.2505 V, the least its facts give OUT) x 0.1 A" in low[0]
+    code, record = sim(copy_of(tmp_path / "fixture"), tmp_path / "f")
+    assert not [f for f in record["details"]["failures"] if f.startswith("thermal: U1")], record

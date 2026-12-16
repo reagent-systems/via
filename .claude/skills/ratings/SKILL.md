@@ -173,7 +173,9 @@ Correct the file at that place and run again.
 - `ambient`: the highest air temperature. A limit that falls with
   temperature is judged there; without it, as under the temperature where
   it starts to fall, and the report says so.
-- `parts`: `REF.PIN` with `amps` is the load behind a connector's pin.
+- `parts`: `REF.PIN` with `amps` is the load behind a connector's pin,
+  or behind an IC's output, io, open-drain or regulated pin (a
+  charger's charge current, which the SIM gate's thermal check reads).
   `REF` with `amps` is the current through a part that the board cannot
   say: a sense resistor's, an inductor's peak, a rectifier diode's, a
   transistor's drain current, a fuse's, a ferrite's, a switch's. State
