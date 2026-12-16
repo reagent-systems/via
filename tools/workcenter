@@ -3412,7 +3412,24 @@ def cmd_procure(args) -> int:
 # ----------------------------------------------------------------- sources
 
 SOURCES_COLUMNS = ("MPN", "Kind", "URL", "File", "Revision")
-SOURCE_KINDS = ("datasheet", "spice", "step")
+SOURCE_KINDS = ("datasheet", "spice", "step", "page")
+# A maker's web page kept as its bytes (kind `page`): the one source of some makers' curves (Samsung's
+# weblib page holds its DC bias and temperature series). Kept only under these names, and these names
+# hold only a page, so an HTML body under a .pdf, .lib or .step name is still refused (body_wrong).
+PAGE_SUFFIXES = (".html", ".htm")
+
+
+def page_name_wrong(kind: str, name: str) -> str:
+    """Why a file of `kind` cannot be kept under `name`, or "": a page under a .html name, and a .html
+    name for a page only."""
+    is_page_name = Path(name).suffix.lower() in PAGE_SUFFIXES
+    if kind == "page" and not is_page_name:
+        return f"a page is kept under a .html name, not {Path(name).name}"
+    if kind != "page" and is_page_name:
+        return f"a .html file is kept as a page (--kind page), not as a {kind}"
+    return ""
+
+
 # Reference letters of the parts a circuit simulation needs a model for: each needs a spice row,
 # with a file or a note saying why there is none.
 SIMULATED_REFS = ("U", "Q", "D")
@@ -3472,7 +3489,7 @@ class SourceRow:
     the file kept for it (relative to sources.csv), and what that file must hold."""
 
     mpn: str
-    kind: str  # datasheet | spice | step
+    kind: str  # datasheet | spice | step | page
     url: str
     file: str  # empty: none exists, and the note says why
     member: str  # the file inside a zip at URL
@@ -3716,6 +3733,11 @@ def body_wrong(name: str, head: bytes, size: int, content_type: str = "") -> str
     )
     if size == 0:
         return "an empty file (0 bytes)"
+    if suffix in PAGE_SUFFIXES:
+        start = body_start(head[:BODY_HEAD])
+        if start.startswith(b"<") and not start.startswith(b"<?xml"):
+            return ""
+        return f"a file that starts {start[:16]!r}, not an HTML page"
     mime = content_type.split(";")[0].strip().lower()
     if mime in ("text/html", "application/xhtml+xml"):
         return f"an HTML page (Content-Type {mime}), not {what}"
@@ -3801,6 +3823,9 @@ def check_source(row: SourceRow, library: Path, work: Path) -> tuple[dict, list[
         return facts, problems, warnings
     digest = file_sha256(path)
     facts["sha256"] = digest
+    if misnamed := page_name_wrong(row.kind, row.file):
+        problems.append(f"{tag}: {row.file}: {misnamed} ({row.source})")
+        return facts, problems, warnings
     # A row written before fetch judged its bodies may keep a web page or an empty file: judged from
     # the first bytes and the size alone, and the row is judged on nothing more (not its SHA256).
     with path.open("rb") as fh:
@@ -3996,8 +4021,8 @@ def gate_sources(
         f"Every part on `{project.sch.name}` against `{sources}`: its datasheet, SPICE model and 3D body,"
         " each file's revision as it prints it.",
         "",
-        "| Refs | MPN | Datasheet | SPICE | 3D |",
-        "|---|---|---|---|---|",
+        "| Refs | MPN | Datasheet | SPICE | 3D | Page |",
+        "|---|---|---|---|---|---|",
     ]
     for e in parts_out:
         by = {k: [cell(f) for f in e["rows"] if f["kind"] == k] for k in SOURCE_KINDS}
@@ -4121,7 +4146,7 @@ def cmd_sources(args) -> int:
 
 SOURCES_HEADER = ("MPN", "Kind", "URL", "File", "Member", "Revision", "Dated", "Subckt", "Ngspice", "SHA256")
 SOURCES_HEADER += ("Checked", "Note")
-KIND_BY_SUFFIX = {".pdf": "datasheet", ".step": "step", ".stp": "step"}
+KIND_BY_SUFFIX = {".pdf": "datasheet", ".step": "step", ".stp": "step", ".html": "page", ".htm": "page"}
 KIND_BY_SUFFIX |= {s: "spice" for s in (".lib", ".mod", ".cir", ".sub", ".spi", ".sp", ".ckt", ".subckt")}
 # Lines of a datasheet's text that may carry its revision and date, shown to the reader filling the row.
 REVISION_RE = re.compile(r"\b(rev(ision)?\b|rev\.|version\b|v\.\d|\d{4}-\d{2}\b|©|copyright\b)", re.I)
@@ -4236,6 +4261,8 @@ def cmd_fetch(args) -> int:
         return fail("--url goes with --file; a URL alone is the first argument")
     if kind and kind not in SOURCE_KINDS:
         return fail(f"--kind {kind!r} is not one of {', '.join(SOURCE_KINDS)}")
+    if kind and (misnamed := page_name_wrong(kind, dest.name)):
+        return fail(f"{misnamed}; nothing fetched")
     library = sources.parent if sources else dest.parent.parent
     if not dest.is_relative_to(library):
         return fail(f"{dest} is not under the library {library} that {sources} describes")
@@ -4524,7 +4551,21 @@ def inside(p: dict, frame: tuple[float, float, float, float]) -> bool:
 
 
 def cmd_curve(args) -> int:
-    """List a PDF page's paths, or map the curves inside a frame onto the plot's axes."""
+    """List a PDF page's paths, or map the curves inside a frame onto the plot's axes; or print a kept
+    Samsung weblib page's DC bias and temperature series as the facts' shares, with its SHA256."""
+    if bool(args.pdf) == bool(args.samsung_page):
+        raise SystemExit("curve: name a PDF or --samsung-page, not both")
+    if args.samsung_page:
+        page = Path(args.samsung_page).resolve()
+        if not page.is_file():
+            raise SystemExit(f"curve: {page} not found")
+        try:
+            series = partdata().samsung_page(page.read_text(encoding="utf-8", errors="replace"))
+        except (ValueError, KeyError, TypeError) as exc:
+            print(f"curve: {page.name}: {exc}", file=sys.stderr)
+            return EXIT_FAIL
+        print(json.dumps({"file": str(page), "sha256": file_sha256(page), **series}))
+        return EXIT_PASS
     pdf = Path(args.pdf).resolve()
     if not pdf.is_file():
         raise SystemExit(f"curve: {pdf} not found")
@@ -7378,17 +7419,22 @@ def command(argv: list[str] | None = None) -> int:
     )
     p = sub.add_parser(
         "fetch",
-        help="GET one datasheet, SPICE model or 3D body once, under Via's own name, into --to "
-        "(or take a file a person downloaded, with --file and --url); refuse a body that is empty, cut "
-        "short, or a web page; print its sources.csv row; --row appends it to the library's sources.csv, "
-        "starting <project>/library/sources.csv when there is none. Writes those 2 files only",
+        help="GET one datasheet, SPICE model, 3D body or maker's web page once, under Via's own name, into "
+        "--to (or take a file a person downloaded, with --file and --url); refuse a body that is empty, cut "
+        "short, or a web page under any name but a page's .html; print its sources.csv row; --row appends "
+        "it to the library's sources.csv, starting <project>/library/sources.csv when there is none. Writes "
+        "those 2 files only",
     )
     p.add_argument("url", nargs="?", help="the maker's URL for the file")
     p.add_argument("--file", help="a file a person downloaded from --url: copied into --to, not fetched")
     p.add_argument("--url", dest="from_url", help="with --file: the URL the person downloaded it from")
     p.add_argument("--to", required=True, help="where the library keeps it: <library>/<maker>/<file>")
     p.add_argument("--mpn", help="the manufacturer part number the row names")
-    p.add_argument("--kind", help="datasheet, spice or step (default: from the file's suffix)")
+    p.add_argument(
+        "--kind",
+        help="datasheet, spice, step or page (a maker's web page, kept under a .html name; default: from "
+        "the file's suffix)",
+    )
     p.add_argument("--member", help="the file inside a zip at the URL")
     p.add_argument(
         "--sources", help="the library's sources.csv (default: the nearest sources.csv at or above --to)"
@@ -7403,7 +7449,12 @@ def command(argv: list[str] | None = None) -> int:
         help="a PDF page's vector paths grouped by stroke; with --frame, --x and --y each curve inside the "
         "frame as data on the plot's axes. Writes nothing",
     )
-    p.add_argument("pdf", help="the datasheet")
+    p.add_argument("pdf", nargs="?", help="the datasheet")
+    p.add_argument(
+        "--samsung-page",
+        help="a Samsung weblib page kept with `fetch --kind page`: print its DCBias, TCC and BiasTCC series "
+        "as kept, kept_celsius and kept_celsius_at, with the page's SHA256 for the facts' source",
+    )
     p.add_argument("--page", type=int, default=1, help="the page, counted from 1 (default 1)")
     p.add_argument("--frame", type=curve_frame, help="the plot's frame in PDF points: x0,y0,x1,y1")
     p.add_argument("--x", type=curve_axis, help="the x axis from x0 to x1: log:MIN:MAX or lin:MIN:MAX")

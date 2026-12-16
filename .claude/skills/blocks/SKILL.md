@@ -296,7 +296,14 @@ lets the block move to it when the junction runs hot.
      over temperature (`kept_celsius`) that does not cover the ambient, or
      what it keeps at the pin's voltage and the worst ambient less its
      tolerance not over 0.47 uF. Stock a part that holds, with its facts and
-     its curves.
+     its curves. A maker that publishes its curves only on a web page
+     (Samsung's weblib page holds its DC bias and temperature series) is
+     kept as that page: `workcenter fetch <url> --to
+     library/samsung/<MPN>.html --kind page --mpn <MPN> --row`, then
+     `workcenter curve --samsung-page library/samsung/<MPN>.html` prints
+     `kept`, `kept_celsius` and `kept_celsius_at` with the page's SHA256 for
+     the facts' `source`. The SIM gate holds that SHA256 against the kept
+     page, as it does a PDF; a row that keeps no file leaves it not judged.
    - `ldo U1: a load of 0 A`: give the load you draw.
 3. Read `block.sums` in `sim/ldo.cir` after `* The sums:`. A line
    `U1: <MPN> passed over: ...` names an IC the block tried first. The line
