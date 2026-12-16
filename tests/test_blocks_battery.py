@@ -289,6 +289,43 @@ def test_protect_refuses_a_drop_the_hot_on_resistance_pushes_past_the_trip(tmp_p
 
 
 @needs_libs
+@pytest.mark.parametrize(
+    "share", [[[100, 1.323], [125, 1.428], [150, 1.549]], [[30, 1.02], [75, 1.218], [150, 1.549]]]
+)
+def test_protect_refuses_a_curve_that_starts_past_25_c_or_the_ambient(tmp_path, share):
+    """A curve cut short below (figure 8 from 100 C) once read its first point at 25 C and at the ambient,
+    a share of 1.0 at heat: 0.9 A then passed a pair the whole curve trips at 97.1 mV."""
+    first = share[0][0]
+    hot = {**HOT, "share": share}
+    with pytest.raises(blocks.Refused) as exc:
+        protect_with(curved_facts(tmp_path, rds_on_celsius=hot, thermal=THERMAL), amps=0.9)
+    said = str(exc.value)
+    assert f"figure 8, normalized on-state resistance vs temperature, ID = 4 A starts at {first} C" in said
+    assert "give its points from 25 C" in said and "\n" not in said
+    with pytest.raises(blocks.Refused, match="97.1 mV, over VOCD's 85 mV"):
+        protect_with(curved_facts(tmp_path / "whole", rds_on_celsius=HOT, thermal=THERMAL), amps=0.9)
+
+
+@needs_libs
+def test_protect_says_the_curve_s_gate_voltage_where_it_differs_from_the_max_s(tmp_path):
+    block = protect_with(curved_facts(tmp_path, rds_on_celsius=HOT, thermal=THERMAL))
+    assert "page 6 (drawn at VGS = 4.5 V, its share taken for the MAX at 3 V)" in "\n".join(block.sums)
+
+
+@needs_libs
+def test_protect_marks_the_heat_line_as_the_facts_to_fill_and_the_others_not(tmp_path):
+    """The heat line without the curve or theta_ja is bounded by the maker's figure 8 and section 5.2: it
+    carries `fill`, so `workcenter ratings` refuses the owner's acceptance of it."""
+    unjudged = protect_with(curved_facts(tmp_path)).ratings["not_judged"]
+    assert unjudged["Q1, Q2: the on-resistance at heat and at a low gate"]["fill"] == (
+        "CSD17313Q2's rds_on_celsius (its normalized RDS(on) against temperature) and thermal theta_ja"
+    )
+    assert "fill" not in unjudged["Q1, Q2: the discharge trip"]
+    judged = protect_with(curved_facts(tmp_path / "hot", rds_on_celsius=HOT, thermal=THERMAL))
+    assert all("fill" not in entry for entry in judged.ratings["not_judged"].values())
+
+
+@needs_libs
 def test_protect_refuses_a_cell_its_thresholds_do_not_fit():
     import block_battery
 

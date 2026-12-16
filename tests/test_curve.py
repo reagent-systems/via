@@ -212,3 +212,12 @@ def test_a_page_that_is_not_there_and_a_frame_without_axes(tmp_path):
     assert code == 1 and "go together" in text
     code, _, text = curve("curve", pdf, "--frame", "0,0,10,10", "--x", "lin:0:1", "--y", "lin:0:1")
     assert code == 1 and "no path" in text
+
+
+def test_curve_with_neither_input_asks_for_1_and_with_both_refuses_both(tmp_path):
+    code, _, text = curve("curve")
+    assert code == 1 and "curve: name a PDF or --samsung-page, 1 of them" in text, text
+    page = tmp_path / "page.html"
+    page.write_text("<html></html>", encoding="utf-8")
+    code, _, text = curve("curve", tmp_path / "plot.pdf", "--samsung-page", page)
+    assert code == 1 and "curve: name a PDF or --samsung-page, not both" in text, text

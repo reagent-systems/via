@@ -3591,6 +3591,7 @@ def test_a_part_of_no_kind_its_reference_names_lists_its_pins_from_3_pins_on():
     net = ratings.read_netlist(NETLIST)
     capacitor = ratings.skeleton(net, "C1", "")
     assert capacitor["kind"] == "FILL" and "pins" not in capacitor
+    assert [capacitor[k] for k in ("volts", "farads", "tolerance", "dielectric")] == ["FILL"] * 4
     three = NETLIST.replace('ref="U1"', 'ref="Q1"').replace(
         '"PA0_3" pintype="bidirectional"', '"PA0_3" pintype="passive"'
     )
@@ -3600,19 +3601,50 @@ def test_a_part_of_no_kind_its_reference_names_lists_its_pins_from_3_pins_on():
     assert [p["role"] for p in part["pins"]] == ["io", "io", "ground"]
 
 
+def test_every_facts_file_s_fills_are_counted_in_1_refusal(tmp_path):
+    """1 run names every file that holds `FILL`, with its count and its first place, and the kind line
+    names the kinds: a designer no longer needs a run for each of an ESP32's 302."""
+    net = ratings.read_netlist(NETLIST)
+    folder = tmp_path / "facts"
+    folder.mkdir()
+    mcu = ratings.skeleton(net, "U1", "MCU-1")
+    (folder / "u1.json").write_text(json.dumps(mcu), encoding="utf-8")
+    cap = ratings.skeleton(net, "C1", "")
+    (folder / "c1.json").write_text(json.dumps(cap), encoding="utf-8")
+    with pytest.raises(ratings.Refusal) as caught:
+        ratings.read_facts(folder)
+    head, c1, u1 = str(caught.value).splitlines()
+    n_mcu, n_cap = len(list(ratings._fills(mcu))), len(list(ratings._fills(cap)))
+    assert n_cap == 9 and n_mcu > 10
+    assert head == f"{n_mcu + n_cap} `FILL` to read in 2 facts entries"
+    assert c1.startswith(
+        f"c1.json: {n_cap} `FILL` to read, the first at kind: write its kind, 1 of resistor, "
+    )
+    assert "capacitor.ceramic" in c1 and "transistor.mosfet" in c1 and "page" not in c1
+    assert u1 == (
+        f"u1.json: {n_mcu} `FILL` to read, the first at family: write what the datasheet gives, with its page"
+    )
+    result = ratings.refusal(ratings.Refusal(str(caught.value)), types.SimpleNamespace(Result=lambda *a: a))
+    assert result[3]["failures"] == [head, c1, u1]
+
+
 def test_an_entry_with_fill_is_refused_at_its_first_fill_and_by_the_pin_s_name():
     net = ratings.read_netlist(NETLIST)
     entry_ = ratings.skeleton(net, "U1", "MCU-1")
     with pytest.raises(ratings.Refusal) as caught:
         ratings._facts("mcu.json", entry_)
+    count = len(list(ratings._fills(entry_)))
     assert str(caught.value) == (
-        "mcu.json: family: `FILL` stands here: write what the datasheet gives, with its page"
+        f"mcu.json: {count} `FILL` to read, the first at family: "
+        "write what the datasheet gives, with its page"
     )
     entry_ |= {
         "family": "digital",
         "source": {"document": "MCU-1 datasheet", "read": "2026-12-01", "second_reader": "no"},
     }
-    with pytest.raises(ratings.Refusal, match=r"^mcu\.json: pin [^:]+: abs: 1: `FILL` stands here"):
+    with pytest.raises(
+        ratings.Refusal, match=r"^mcu\.json: \d+ `FILL` to read, the first at pin [^:]+: abs: 1: write"
+    ):
         ratings._facts("mcu.json", entry_)
     # a text that holds the word among others is no placeholder
     assert ratings._unfilled({"note": "FILL the tank"}) is None
@@ -3718,6 +3750,41 @@ def test_an_acceptance_of_a_not_judged_line_that_is_not_there_fails(tmp_path, li
     (fail,) = found(report, "fail")
     assert fail.startswith("fail C1: ratings.json accepts the not-judged line ")
     assert ratings.verdict(report, strict=True)[1] == 1
+
+
+def test_a_not_judged_line_the_facts_can_close_is_not_the_owner_s_to_accept(tmp_path):
+    """The heat line names what the maker publishes and the facts lack (`fill`): its remedy is the facts,
+    so an acceptance of it fails --strict, and the line stays not judged."""
+    net, mpns = circuit(C1=("10u", "C-25V", {"1": "V12", "2": "GND"}))
+    heat = "Q1, Q2: the on-resistance at a low gate"
+    accepted = {("C1", "stated"): [(heat, "w (the owner's decision of 2026-12-16)")]}
+    project = stated_project(accepted)
+    project.fill = {("C1", heat): "FET-1's rds_on_celsius and thermal theta_ja"}
+    report = ratings.judge(net, mpns, library(tmp_path, ceramic("C-25V", 25)), project, NASA)
+    assert found(report, "accepted") == [] and len(found(report, "not judged")) == 2
+    (fail,) = found(report, "fail")
+    assert fail == (
+        f"fail C1: ratings.json accepts the not-judged line `{heat}`, which the maker's documents bound: "
+        "write FET-1's rds_on_celsius and thermal theta_ja in the facts, and the line is judged; take the "
+        "entry out"
+    )
+    assert ratings.verdict(report, strict=True)[1] == 1
+
+
+def test_ratings_json_reads_a_not_judged_line_s_fill(tmp_path):
+    net, _ = circuit(C1=("10u", "C-25V", {"1": "V12", "2": "GND"}))
+    data = {
+        "pack": "nasa-eee-inst-002",
+        "nets": {"V12": {"volts": [11.4, 12.6], "source": "J1"}},
+        "not_judged": {TRIP: {"parts": ["C1"], "why": "no curve", "source": "DS-1", "fill": "its curve"}},
+    }
+    path = tmp_path / "ratings.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert ratings.read_project(path, net).fill == {("C1", TRIP): "its curve"}
+    data["not_judged"][TRIP]["fill"] = ""
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(ratings.Refusal, match="not_judged: Q1, Q2: the discharge trip: fill"):
+        ratings.read_project(path, net)
 
 
 def test_ratings_json_takes_an_acceptance_of_a_not_judged_line(tmp_path):

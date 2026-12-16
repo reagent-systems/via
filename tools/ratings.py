@@ -989,6 +989,9 @@ class Project:
     watts: dict[str, float] = field(default_factory=dict)
     # (part, text, source): what a block or the designer states it could not judge, printed as not judged
     unjudged: list[tuple[str, str, str]] = field(default_factory=list)
+    # (part, key) -> what the facts lack that the maker publishes: a not-judged line with `fill` is the
+    # facts' to close, never the owner's to accept
+    fill: dict[tuple[str, str], str] = field(default_factory=dict)
 
 
 def read_project(path: Path, net: Netlist) -> Project:
@@ -1070,9 +1073,10 @@ def read_project(path: Path, net: Netlist) -> Project:
         first[(*key, piece)] = i
         accepted.setdefault(key, []).append((piece, words))
     unjudged: list[tuple[str, str, str]] = []
+    fill: dict[tuple[str, str], str] = {}
     for key, raw in _object(f"{name}: not_judged", data.get("not_judged", {}), "item").items():
         where = f"{name}: not_judged: {key}"
-        entry = _keys(where, raw, ("parts", "why", "source"))
+        entry = _keys(where, raw, ("parts", "why", "source"), ("fill",))
         refs = entry["parts"]
         if (
             not isinstance(refs, list)
@@ -1082,8 +1086,10 @@ def read_project(path: Path, net: Netlist) -> Project:
             raise Refusal(f"{where}: parts: a list of parts of the schematic is asked")
         why, source = _text(f"{where}: why", entry["why"]), _text(f"{where}: source", entry["source"])
         unjudged.append((refs[0], f"{key}: {why}", source))
+        if "fill" in entry:
+            fill[(refs[0], key)] = _text(f"{where}: fill", entry["fill"])
     pack = _text(f"{name}: pack", data["pack"])
-    return Project(pack, ambient, nets, amps, accepted, volts, watts, unjudged)
+    return Project(pack, ambient, nets, amps, accepted, volts, watts, unjudged, fill)
 
 
 # ---------------------------------------------------------------- the facts of a part
@@ -1387,8 +1393,14 @@ FILL = "FILL"
 
 def _unfilled(value: object, path: tuple[str, ...] = ()) -> tuple[str, ...] | None:
     """The place of the first `FILL` in an entry, in the file's order: a pin of `pins` by its name."""
+    return next(_fills(value, path), None)
+
+
+def _fills(value: object, path: tuple[str, ...] = ()):
+    """The place of every `FILL` in an entry, in the file's order."""
     if value == FILL:
-        return path
+        yield path
+        return
     items: list[tuple[tuple[str, ...], object]] = []
     if isinstance(value, dict):
         items = [((*path, str(k)), v) for k, v in value.items()]
@@ -1397,17 +1409,36 @@ def _unfilled(value: object, path: tuple[str, ...] = ()) -> tuple[str, ...] | No
             named = path[-1:] == ("pins",) and isinstance(v, dict) and isinstance(v.get("name"), str)
             items.append(((*path[:-1], f"pin {v['name']}") if named else (*path, str(i)), v))
     for place, v in items:
-        found = _unfilled(v, place)
-        if found is not None:
-            return found
-    return None
+        yield from _fills(v, place)
+
+
+# Places a skeleton fills that are no number of the datasheet's, so they carry no page.
+NO_PAGE = {("kind",), ("source", "document"), ("source", "url"), ("source", "sha256"), ("source", "read")}
+
+
+def _fill_line(where: str, places: list[tuple[str, ...]]) -> str:
+    """1 line for a file's `FILL`s: how many stand, and the first by its place with what it asks."""
+    first = places[0]
+    at = ": ".join(first) or "the entry"
+    count = f"{len(places)} `{FILL}` to read, the first at {at}"
+    if first == ("kind",):
+        asks = f"write its kind, 1 of {', '.join([*PASSIVE, *OTHER])}"
+    elif first in NO_PAGE:
+        asks = {
+            "document": "write the datasheet's name",
+            "url": "write where the datasheet is published",
+            "sha256": "write the datasheet file's SHA256",
+            "read": "write the day it was read, as 2026-12-01",
+        }[first[-1]]
+    else:
+        asks = "write what the datasheet gives, with its page"
+    return f"{where}: {count}: {asks}"
 
 
 def _facts(where: str, raw: object) -> Facts:
-    place = _unfilled(raw)
-    if place is not None:
-        at = ": ".join(place) or "the entry"
-        raise Refusal(f"{where}: {at}: `{FILL}` stands here: write what the datasheet gives, with its page")
+    places = list(_fills(raw))
+    if places:
+        raise Refusal(_fill_line(where, places))
     kind = raw.get("kind") if isinstance(raw, dict) else None
     if not isinstance(kind, str) or (kind not in PASSIVE and kind not in OTHER):
         raise Refusal(f"{where}: kind: one of {', '.join([*PASSIVE, *OTHER])} is asked")
@@ -1563,6 +1594,18 @@ def _facts(where: str, raw: object) -> Facts:
 def read_facts(folder: Path) -> list[Facts]:
     """Every entry of every *.json in a facts folder. A file holds 1 part, or {"parts": [...]}."""
     out = []
+    unread = []  # every file's FILLs, named at once: 1 run names them all, not 1 a run
+    for path in sorted(folder.glob("*.json")):
+        data = _json(path)
+        if isinstance(data, dict) and set(data) == {"parts"} and isinstance(data["parts"], list):
+            entries = [(f"{path.name}: part {i}", raw) for i, raw in enumerate(data["parts"], start=1)]
+        else:
+            entries = [(path.name, data)]
+        unread += [(name, places) for name, raw in entries if (places := list(_fills(raw)))]
+    if unread:
+        total = sum(len(places) for _, places in unread)
+        head = f"{total} `{FILL}` to read in {len(unread)} facts entr{'y' if len(unread) == 1 else 'ies'}"
+        raise Refusal("\n".join([head, *(_fill_line(name, places) for name, places in unread)]))
     for path in sorted(folder.glob("*.json")):
         data = _json(path)
         if isinstance(data, dict) and set(data) == {"parts"}:
@@ -2327,6 +2370,18 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
     for ref, rule in project.accepted:
         if rule == "stated":  # a not-judged line the owner accepts by its key: no failure, no stress
             for piece, words in entries((ref, rule)):
+                if (ref, piece) in project.fill:
+                    out.append(
+                        Finding(
+                            "fail",
+                            ref,
+                            "accepted",
+                            f"{ref}: ratings.json accepts the not-judged line `{piece}`, which the maker's "
+                            f"documents bound: write {project.fill[(ref, piece)]} in the facts, and the line "
+                            "is judged; take the entry out",
+                        )
+                    )
+                    continue
                 lines_of = [
                     f
                     for f in out
@@ -3116,7 +3171,8 @@ def export_netlist(project, folder: Path, cli) -> tuple[Netlist | None, str]:
 
 def refusal(exc: Exception, cli):
     """A file or a flag the command does not take, as a Result of Via's kind."""
-    return cli.Result("ratings", "fail", "a file is not as the command reads it", {"failures": [str(exc)]})
+    lines = str(exc).splitlines() or [str(exc)]
+    return cli.Result("ratings", "fail", "a file is not as the command reads it", {"failures": lines})
 
 
 def part_numbers(net: Netlist, rows: list) -> dict[str, str]:
@@ -3249,6 +3305,8 @@ def skeleton(net: Netlist, ref: str, mpn: str, row=None) -> dict:
     if kind in PASSIVE or kind in OTHER:
         required, _ = PASSIVE.get(kind) or OTHER[kind]
         entry |= {key: FILL for key in required if key != "pins"}
+    elif letters and letters.group(0).upper() == "C":  # its kind is the reader's: ceramic, tantalum, ...
+        entry |= {key: FILL for key in ("volts", "farads", "tolerance", "dielectric")}
     entry["source"] = source
     ordered = sorted(groups.items(), key=lambda g: min(_natural(n.pin) for n in g[1]))
     if kind == "connector":
