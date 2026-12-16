@@ -227,3 +227,73 @@ def test_a_row_needs_a_library_and_a_part_number(site, tmp_path):
     assert code == 0, report
     assert fresh.read_text(encoding="utf-8").splitlines()[0] == HEADER
     assert [r.mpn for r in load_cli().read_sources(fresh)] == ["ACME-R"]
+
+
+def start_fetch(*args: object) -> subprocess.Popen:
+    return subprocess.Popen(
+        [sys.executable, str(CLI), "--json", "fetch", *map(str, args)],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env={**os.environ, **PINNED},
+    )
+
+
+def kept(pdf: Path, lib: Path, mpn: str) -> list[object]:
+    """`fetch --row` arguments that keep a file a person downloaded as the datasheet of `mpn`."""
+    url = f"https://example.com/{pdf.name}"
+    return ["--file", pdf, "--url", url, "--to", lib / "acme" / pdf.name, "--mpn", mpn, "--row"]
+
+
+def test_parallel_rows_all_land_and_no_part_file_is_left(site, tmp_path):
+    """8 `fetch --row` started at once against 1 library, as a shell's `&` starts them: each row lands,
+    the rows read back as a library, and no temporary file is left (M350)."""
+    _, _, lib = site
+    pdfs = []
+    for n in range(8):
+        pdf = tmp_path / "downloads" / f"p{n}.pdf"
+        pdf.parent.mkdir(exist_ok=True)
+        pdf.write_bytes(b"%PDF-1.7\n" + f"part {n}\n".encode() * 2000)
+        pdfs.append(pdf)
+    procs = [start_fetch(*kept(pdf, lib, f"P{n}")) for n, pdf in enumerate(pdfs)]
+    outs = [p.communicate(timeout=120) for p in procs]
+    assert [p.returncode for p in procs] == [0] * 8, outs
+    rows = load_cli().read_sources(lib / "sources.csv")
+    assert sorted(r.mpn for r in rows) == sorted(["ACME-1"] + [f"P{n}" for n in range(8)])
+    assert (lib / "sources.csv").read_bytes().startswith(f"{HEADER}\r\n{OLD_ROW}\r\n".encode())
+    left = sorted(p.name for p in lib.rglob("*") if p.is_file())
+    assert left == sorted(["sources.csv"] + [f"p{n}.pdf" for n in range(8)]), left
+
+
+def test_a_holder_killed_under_the_lock_leaves_the_library_whole(site, tmp_path):
+    """A process that dies holding the library's lock leaves sources.csv as it was, and the next
+    `fetch --row` waits for the lock, then appends its row once the kernel frees it."""
+    _, _, lib = site
+    before = (lib / "sources.csv").read_bytes()
+    holder = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            "import os, sys, time; sys.path.insert(0, sys.argv[1]); import hostos;"
+            "fd = os.open(sys.argv[2], os.O_RDWR | os.O_CREAT); hostos.lock_file(fd, wait=True);"
+            "print('held', flush=True); time.sleep(600)",
+            str(ROOT / "tools"),
+            str(lib / "sources.csv.lock"),
+        ],
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    assert holder.stdout.readline().strip() == "held"
+    pdf = tmp_path / "p9.pdf"
+    pdf.write_bytes(b"%PDF-1.7\npart 9\n")
+    waiting = start_fetch(*kept(pdf, lib, "P9"))
+    with pytest.raises(subprocess.TimeoutExpired):
+        waiting.wait(timeout=2)  # it waits for the lock: the row is not written past it
+    assert (lib / "sources.csv").read_bytes() == before
+    holder.kill()
+    holder.wait()
+    assert (lib / "sources.csv").read_bytes() == before
+    out, err = waiting.communicate(timeout=60)
+    assert waiting.returncode == 0, (out, err)
+    assert [r.mpn for r in load_cli().read_sources(lib / "sources.csv")] == ["ACME-1", "P9"]
+    assert not list(lib.glob("*.part"))

@@ -788,7 +788,10 @@ and nothing is written.
 `--file <path> --url <url>` keeps a file a person downloaded instead: it is
 judged the same way, copied, hashed, and its row's Note says Via
 did not fetch it. `--row` with `--mpn` appends the row and refuses a second
-row of one kind for one part. With no `sources.csv` at or above `--to`,
+row of one kind for one part. The append holds an exclusive lock on
+`sources.csv.lock` beside the file (removed when it is freed), reads the
+rows again under it and writes through its own `sources.csv.<pid>.part`, so
+several `fetch --row` calls started at once each keep their row. With no `sources.csv` at or above `--to`,
 and `--to` under a folder named `library`, it starts that folder's
 `sources.csv` with its header and prints `sources: started <path>`. For a
 part before any board names it; `workcenter sources` then checks the row

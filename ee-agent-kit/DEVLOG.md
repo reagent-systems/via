@@ -39,6 +39,22 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — Parallel `fetch --row` calls keep every row
+
+The OBD2 board's designer started `fetch --row` calls in the
+background, and rows went missing: each call read `sources.csv`, appended
+its row and replaced the file through 1 shared temporary file, so the
+last replace won. `workcenter sources` then failed with 61 problems and
+2 scripts rebuilt the rows, about 5 minutes. Now the append holds a lock
+on the library, reads the rows again under it, and writes through a
+temporary file of its own. 8 calls started at once kept 6 rows before
+the change and all 8 after it.
+
+Evidence: tests/test_fetch.py 8 passed (2 new); on a copy of Last Hit
+v0.18's library with 8 datasheet rows taken out, 8 calls at once kept 2
+rows before (each exited 0) and 8 after, in 1.5 s, and `sources` passed
+with 0 problems; M350.
+
 ## 2026-12-16 — A placement is kept between design runs
 
 The placer gives 1 board for 1 input, and every design run found it

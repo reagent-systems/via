@@ -1410,7 +1410,9 @@ written for the project, or a 3D body comes from a vendor.
    short, a web page, or a `.pdf` that does not start `%PDF` is refused and
    nothing is written. A file no site will serve is downloaded by a person
    and kept with `workcenter fetch --file <file> --url <url> --to ... --mpn
-   <MPN> --row`; its row says Via did not fetch it. The part's
+   <MPN> --row`; its row says Via did not fetch it. Several `fetch --row`
+   calls may run at once: each appends under the library's lock and
+   reads the rows again under it, so no row is lost (M350). The part's
    value on the schematic names the part those rows are for, copied from
    `sources.csv`, never typed from memory: a 2835 LED named after another
    maker's family sat on a board whose datasheet and model were
