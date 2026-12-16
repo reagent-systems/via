@@ -39,6 +39,27 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — The protect block judges its transistors at heat, and the owner may accept a not-judged line
+
+The OBD2 board's designer replaced `blocks.protect` by hand because it
+always wrote 2 not-judged lines into `ratings.json`, and `ratings
+--strict` could never pass them. Now a transistor's facts may give the
+maker's RDS(on) curves (`rds_on_celsius`, `rds_on_gate`, each with its
+figure and page, as `workcenter curve` reads them). With them and a
+theta_ja the block holds the drop at 85 C plus the part's own heat, and
+refuses a drop that would trip the protector on 1 line naming the curve's
+page. The low gate drive and the trip stay not judged: no document bounds
+them. The owner can now accept such a line by its key in `accepted`, with
+rule `stated` and a dated decision; it prints as `accepted`, and a key
+that matches no line fails.
+
+Evidence: tests/test_blocks_battery.py (3 new tests) and
+tests/test_ratings.py (6 new); 8 of the 9 were run and failed before the
+change, the facts reader's 1 was written with them; a copy of
+`pass-block-protect` with CSD17313Q2's figures 7 and 8 in its facts,
+regenerated and run with `ratings --strict`: 2 not judged, then 2
+accepted and exit 0, then 1 fail for a key that is not there; M353.
+
 ## 2026-12-16 — A maker's web page is kept as a library file
 
 Samsung publishes a capacitor's DC bias and temperature curves only in

@@ -32,6 +32,7 @@ from pathlib import Path
 import blockcalc
 import blocks
 import ratings
+import thermal
 from blocks import Block, Refused, Stock
 
 CITES = {
@@ -261,9 +262,13 @@ def protect(  # noqa: PLR0913, PLR0915
             f"protect {u}: {line}: over the {si(cell.discharge_amps, 'A')} the cell gives, which the cell "
             f"carries before the protector opens [{where}; the cell: {cell.source}]"
         )
+    hot = _hot(u, refs, g, t, fet, fet_facts, amps, cell.charge_amps)
+    heat = (
+        "its rise with heat is judged below" if isinstance(hot, tuple) else "its rise with heat is not judged"
+    )
     sums.append(
         f"{u}: {line}; the cell gives {si(cell.discharge_amps, 'A')}. The on-resistance is at "
-        f"{t['rds_on']['celsius']:g} C: its rise with heat is not judged [{where}; {g['derating_rule']}]"
+        f"{t['rds_on']['celsius']:g} C: {heat} [{where}; {g['derating_rule']}]"
     )
     # SLUSBU9I 9.2.2 asks the on-resistance derated for heat and gate drive; SLPS260E gives its MAX at 1
     # temperature and 1 gate voltage, and the BQ29700 its gate drive at 1 cell voltage, while the cell
@@ -271,18 +276,32 @@ def protect(  # noqa: PLR0913, PLR0915
     # The UVP check above holds the cell's least under the threshold, so the cell runs down to UVP.
     run_down = g["uvp"]["value"] - g["uvp_tolerance"]["value"]
     pair = [refs["dsg"], refs["chg"]]
-    label = f"{refs['dsg']}, {refs['chg']}: the on-resistance at heat and at a low gate"
-    why = (
-        f"the drops above are worked out at RDS(on) MAX at {t['rds_on']['celsius']:g} C and VGS = "
-        f"{_g(t['rds_on']['gate_volts'])} V; {fet.mpn}'s datasheet gives no MAX above "
-        f"{t['rds_on']['celsius']:g} C or under VGS = {_g(t['rds_on']['gate_volts'])} V, and {u} drives "
-        f"the gates to {_g(drive['value'])} V at the least only at a cell of {_g(drive['at_cell'])} V, "
-        f"while the cell runs down to {_g(run_down)} V"
-    )
-    source = (
-        f"{g['short']}, {g['derating_rule']}; {t['rds_on']['where']}; {g['short']}, {drive['where']}; "
-        f"{g['uvp_tolerance']['where']}"
-    )
+    if isinstance(hot, tuple):
+        heat_sums, held, low_why = hot
+        sums += heat_sums
+        label = f"{refs['dsg']}, {refs['chg']}: the on-resistance at a low gate"
+        why = (
+            f"{u} drives the gates to {_g(drive['value'])} V at the least only at a cell of "
+            f"{_g(drive['at_cell'])} V, while the cell runs down to {_g(run_down)} V, and {g['short']} "
+            f"prints no least drive there{low_why}"
+        )
+        source = (
+            f"{g['short']}, {g['derating_rule']}; {g['short']}, {drive['where']}; "
+            f"{g['uvp_tolerance']['where']}{held}"
+        )
+    else:
+        label = f"{refs['dsg']}, {refs['chg']}: the on-resistance at heat and at a low gate"
+        why = (
+            f"the drops above are worked out at RDS(on) MAX at {t['rds_on']['celsius']:g} C and VGS = "
+            f"{_g(t['rds_on']['gate_volts'])} V; {fet.mpn}'s datasheet gives no MAX above "
+            f"{t['rds_on']['celsius']:g} C or under VGS = {_g(t['rds_on']['gate_volts'])} V, and {u} drives "
+            f"the gates to {_g(drive['value'])} V at the least only at a cell of {_g(drive['at_cell'])} V, "
+            f"while the cell runs down to {_g(run_down)} V{hot}"
+        )
+        source = (
+            f"{g['short']}, {g['derating_rule']}; {t['rds_on']['where']}; {g['short']}, {drive['where']}; "
+            f"{g['uvp_tolerance']['where']}"
+        )
     unjudged = {label: {"parts": pair, "why": why, "source": source}}
     sums.append(f"not judged: {label}: {why} [{source}]")
     label = f"{refs['dsg']}, {refs['chg']}: the discharge trip"
@@ -366,6 +385,99 @@ def protect(  # noqa: PLR0913, PLR0915
     }
     return Block("protect", sums, entries, rows, {}, placement, _class(u, "power", [neg, pack, n_mid], width),
                  links)  # fmt: skip
+
+
+def _along(points: list, x: float) -> float | None:
+    """A curve's value at x, by a line between its 2 points round it; the first point's below the curve,
+    None past its last point, where the curve ends."""
+    if x <= points[0][0]:
+        return points[0][1]
+    for (x0, y0), (x1, y1) in zip(points, points[1:], strict=False):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return None
+
+
+def _hot(u, refs, g, t, fet, fet_facts, amps, charge_amps):  # noqa: PLR0913
+    """The 2 transistors' drops at heat, from the maker's normalized RDS(on) curve (`rds_on_celsius`):
+    RDS(on) MAX x the curve's share at the hottest the protector runs plus the part's own heat by its
+    theta_ja, iterated. Returns (the sums, the curve's source, words for the low gate's line) when judged;
+    refuses a drop that trips the protector or a junction past its limit; returns the words why the heat
+    is not judged when the facts lack a curve or a theta_ja."""
+    data = fet_facts.data
+    curve, gate, term = data.get("rds_on_celsius"), data.get("rds_on_gate"), data.get("thermal") or {}
+    if curve is None:
+        return ""
+    if "theta_ja" not in term:
+        return (
+            f"; its facts give a curve of RDS(on) with heat ({curve['figure']}, page {curve['page']}) and no "
+            "thermal theta_ja, so its own heat over the ambient is not known"
+        )
+    most = t["rds_on"]["value"][1]
+    pair = f"{refs['dsg']}, {refs['chg']}"
+    ambient = g["ambient"]["value"][1]
+    boards = term.get("boards", {})
+    margin = thermal.UNNAMED_MARGIN if "theta_ja" not in boards else 1.0
+    theta = term["theta_ja"]
+    current = max(amps, charge_amps)
+    page = f"{fet_facts.source}, {curve['figure']}, page {curve['page']}"
+    where = f"{page}; thermal theta_ja, {ratings._p(term['page'])}" + (
+        f"; {thermal.UNNAMED_SAID}" if margin != 1.0 else ""
+    )
+    celsius = ambient
+    for _ in range(50):  # the share rises with heat and the heat with the share: a few steps settle it
+        share = _along(curve["share"], celsius)
+        if share is None:
+            last = curve["share"][-1][0]
+            raise Refused(
+                f"protect {u}: {pair} reach {_g(round(celsius, 1))} C, past the {_g(last)} C where "
+                f"{curve['figure']} ends [{page}]"
+            )
+        share /= _along(curve["share"], t["rds_on"]["celsius"]) or 1.0
+        watts = current**2 * most * share
+        after = ambient + margin * theta * watts
+        if abs(after - celsius) < 1e-6:
+            break
+        celsius = after
+    heat = (
+        f"{pair}: at {_g(ambient)} C ambient and {_g(margin)} x {_g(theta)} C/W x {si(watts, 'W')} of its "
+        f"own, {round(celsius, 1):g} C: {curve['figure'].split(',')[0]} gives {share:.3g} x RDS(on) at "
+        f"{_g(t['rds_on']['celsius'])} C"
+    )
+    if celsius > term["junction_max"]:
+        raise Refused(
+            f"protect {u}: {heat}, over the junction's {_g(term['junction_max'])} C "
+            f"[{where}; {g['short']}, {g['ambient']['where']}]"
+        )
+    out = []
+    worst: tuple[float, float] | None = None  # (the least VOCx over its drop, that VOCx)
+    for name, amps_now, rule, word in (
+        ("ocd", amps, "ocd_rule", "the product's greatest current"),
+        ("occ", charge_amps, "occ_rule", "the cell's greatest charge current"),
+    ):
+        least = g[name]["value"] - g[f"{name}_tolerance"]["value"]
+        drop = 2 * most * share * amps_now
+        line = (
+            f"{heat}; 2 x {si(most, 'ohm')} x {share:.3g} x {si(amps_now, 'A')} = {si(drop, 'V')}, "
+            f"{'under' if drop < least else 'over'} V{name.upper()}'s {si(least, 'V')} at the least"
+        )
+        cites = f"{where}; {g['short']}, {g[rule]}; {g['ambient']['where']}; {t['rds_on']['where']}"
+        if drop >= least:
+            raise Refused(f"protect {u}: {line}: {word} would trip the protector [{cites}]")
+        out.append(f"{line}; {fet.mpn} gives off {si(amps_now**2 * most * share, 'W')} [{cites}]")
+        worst = min(worst or (least / drop, least), (least / drop, least))
+    low = ""
+    if gate is not None:
+        at = _along(gate["ohms"], t["rds_on"]["gate_volts"])
+        ratio, least = worst
+        holds = [v for v, r in gate["ohms"] if at and r / at < ratio]
+        if holds:
+            low = (
+                f"; the drop at {round(celsius, 1):g} C stays under {si(least, 'V')} down to VGS = "
+                f"{_g(min(holds))} V on {gate['figure'].split(',')[0]} (page {gate['page']}, typical, at "
+                f"{_g(gate['celsius'])} C)"
+            )
+    return out, f"; {page}", low
 
 
 # ---------------------------------------------------------------- shunt

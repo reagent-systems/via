@@ -1057,6 +1057,11 @@ def read_project(path: Path, net: Netlist) -> Project:
             raise Refusal(f"{where}: by: {said}") from None
         if "line" in entry and not (isinstance(entry["line"], str) and entry["line"].strip()):
             raise Refusal(f"{where}: line: words of the failure's line are asked")
+        if entry["rule"] == "stated" and "line" not in entry:
+            raise Refusal(
+                f"{where}: line: an acceptance of rule `stated` names the not-judged line by its key, as "
+                "`not_judged` or the block wrote it"
+            )
         words = f"{_text(f'{where}: why', entry['why'])} ({entry['by']})"
         key = (_text(f"{where}: part", entry["part"]), _text(f"{where}: rule", entry["rule"]))
         piece = entry.get("line", "")
@@ -1122,9 +1127,12 @@ OTHER = {
     # TVS) stands off its working voltage and conducts above it
     "diode.rectifier": (("diodes", "volts_reverse"), ("amps_forward", "thermal")),
     "diode.clamp": (("diodes", "volts_standoff"), ("thermal",)),
+    # `rds_on_celsius`: the maker's normalized RDS(on) against the case temperature, {"gate_volts",
+    # "share": [celsius, share of RDS(on) at 25 C], "figure", "page"}; `rds_on_gate`: RDS(on) against VGS,
+    # {"celsius", "ohms": [volts, ohms], "figure", "page"}. tools/blocks_battery.py reads both.
     "transistor.mosfet": (
         ("transistors", "volts_drain_source", "volts_gate_source"),
-        ("amps_drain", "watts", "thermal"),
+        ("amps_drain", "watts", "thermal", "rds_on_celsius", "rds_on_gate"),
     ),
     "ic": (("family", "pins"), ("needs", "switching", "thermal")),
 }
@@ -1441,6 +1449,27 @@ def _facts(where: str, raw: object) -> Facts:
             _number(f"{where}: {key}: fraction", pair[1], most=1.5, above=0)
         if xs != sorted(set(xs)):
             raise Refusal(f"{where}: {key}: the {unit} rise from pair to pair")
+    for key, at, unit, pairs in (
+        ("rds_on_celsius", "gate_volts", "celsius", "share"),
+        ("rds_on_gate", "celsius", "volts", "ohms"),
+    ):
+        if key in data:
+            curve = _keys(f"{where}: {key}", data[key], (at, pairs, "figure", "page"))
+            _number(f"{where}: {key}: {at}", curve[at])
+            _text(f"{where}: {key}: figure", curve["figure"])
+            _page(f"{where}: {key}", curve["page"])
+            points = curve[pairs]
+            if (
+                not isinstance(points, list)
+                or len(points) < 2
+                or not all(isinstance(p, list) and len(p) == 2 for p in points)
+            ):
+                raise Refusal(f"{where}: {key}: {pairs}: 2 or more pairs [{unit}, {pairs}] are asked")
+            xs = [_number(f"{where}: {key}: {unit}", p[0]) for p in points]
+            for point in points:
+                _number(f"{where}: {key}: {pairs}", point[1], above=0)
+            if xs != sorted(set(xs)):
+                raise Refusal(f"{where}: {key}: the {unit} rise from pair to pair")
     for key, ends in (("diodes", ("anode", "cathode")), ("transistors", ("gate", "drain", "source"))):
         if key in data:
             if not isinstance(data[key], list) or not data[key]:
@@ -2269,6 +2298,28 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
     # meets 2 accepts neither: the second is a failure the owner has not seen. One that meets none
     # fails the run, unless its part is not judged now.
     for ref, rule in project.accepted:
+        if rule == "stated":  # a not-judged line the owner accepts by its key: no failure, no stress
+            for piece, words in entries((ref, rule)):
+                lines_of = [
+                    f
+                    for f in out
+                    if f.status == "not judged"
+                    and f.rule == "stated"
+                    and f.part == ref
+                    and piece
+                    and f.text.startswith(f"{piece}: ")
+                ]
+                if len(lines_of) == 1:
+                    lines_of[0].status = "accepted"
+                    lines_of[0].text = f"{lines_of[0].text}; accepted: {words}"
+                else:
+                    text = (
+                        f"{ref}: ratings.json accepts the not-judged line `{piece}`, and no such line stands"
+                    )
+                    out.append(
+                        Finding("fail", ref, "accepted", f"{text}: take the entry out or name its key")
+                    )
+            continue
         for piece, words in entries((ref, rule)):
             hits = met.get((ref, rule, piece), [])
             text = f"{ref}: ratings.json accepts a failure of {rule}"

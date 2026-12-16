@@ -3632,3 +3632,110 @@ def test_the_facts_are_the_nearest_library_at_or_above_a_folder(tmp_path):
     assert ratings.find_facts(project_dir) == tmp_path / "library" / "facts"
     (tmp_path / "boards" / "library" / "facts").mkdir(parents=True)
     assert ratings.find_facts(project_dir) == tmp_path / "boards" / "library" / "facts"
+
+
+# ---------------------------------------------------------------- a not-judged line the owner accepts
+
+TRIP = "Q1, Q2: the discharge trip"
+
+
+def stated_project(accepted: dict) -> ratings.Project:
+    unjudged = [
+        ("C1", f"{TRIP}: the datasheet prints no least on-resistance", "DS-1, p 3"),
+        ("C1", "Q1, Q2: the on-resistance at a low gate: no least gate drive", "DS-2, p 5"),
+    ]
+    return ratings.Project("t", None, {"V12": (11.4, 12.6), **GND}, {}, accepted, unjudged=unjudged)
+
+
+def test_a_not_judged_line_the_owner_accepts_by_its_key_is_printed_as_accepted(tmp_path):
+    """A line a block cannot judge from any document is the owner's to accept, by its key and a dated
+    decision: it is then `accepted`, and no longer `not judged`."""
+    net, mpns = circuit(C1=("10u", "C-25V", {"1": "V12", "2": "GND"}))
+    words = "the cell's maker holds the trip (the owner's decision of 2026-12-16)"
+    accepted = {("C1", "stated"): [(TRIP, words)]}
+    report = ratings.judge(net, mpns, library(tmp_path, ceramic("C-25V", 25)), stated_project(accepted), NASA)
+    assert found(report, "accepted") == [
+        f"accepted {TRIP}: the datasheet prints no least on-resistance; accepted: {words} [DS-1, p 3]"
+    ]
+    assert found(report, "not judged") == [
+        "not judged Q1, Q2: the on-resistance at a low gate: no least gate drive [DS-2, p 5]"
+    ]
+    assert found(report, "fail") == []
+    both = {**accepted, ("C1", "stated"): [(TRIP, words), ("Q1, Q2: the on-resistance at a low gate", words)]}
+    report = ratings.judge(net, mpns, library(tmp_path, ceramic("C-25V", 25)), stated_project(both), NASA)
+    assert found(report, "not judged") == [] and len(found(report, "accepted")) == 2
+    assert ratings.verdict(report, strict=True) == ("RATINGS HELD", 0)
+    page = ratings.markdown(report, strict=True)
+    assert "## Accepted: 2" in page and f"- {TRIP}: the datasheet prints no least" in page
+
+
+@pytest.mark.parametrize("line", ["Q1, Q2: the charge trip", "", "Q1, Q2"])
+def test_an_acceptance_of_a_not_judged_line_that_is_not_there_fails(tmp_path, line):
+    """The key must name 1 not-judged line whole: a key that is gone, none, or a piece of 2 keys fails."""
+    net, mpns = circuit(C1=("10u", "C-25V", {"1": "V12", "2": "GND"}))
+    accepted = {("C1", "stated"): [(line, "x (the owner's decision of 2026-12-16)")]}
+    report = ratings.judge(net, mpns, library(tmp_path, ceramic("C-25V", 25)), stated_project(accepted), NASA)
+    assert found(report, "accepted") == []
+    assert len(found(report, "not judged")) == 2
+    (fail,) = found(report, "fail")
+    assert fail.startswith("fail C1: ratings.json accepts the not-judged line ")
+    assert ratings.verdict(report, strict=True)[1] == 1
+
+
+def test_ratings_json_takes_an_acceptance_of_a_not_judged_line(tmp_path):
+    net, _ = circuit(C1=("10u", "C-25V", {"1": "V12", "2": "GND"}))
+    data = {
+        "pack": "nasa-eee-inst-002",
+        "nets": {"V12": {"volts": [11.4, 12.6], "source": "J1"}},
+        "not_judged": {TRIP: {"parts": ["C1"], "why": "no least", "source": "DS-1"}},
+        "accepted": [
+            {
+                "part": "C1",
+                "rule": "stated",
+                "line": TRIP,
+                "why": "w",
+                "by": "the owner's decision of 2026-12-16",
+            }
+        ],
+    }
+    path = tmp_path / "ratings.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    project = ratings.read_project(path, net)
+    assert project.accepted == {("C1", "stated"): [(TRIP, "w (the owner's decision of 2026-12-16)")]}
+    data["accepted"][0].pop("line")
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(
+        ratings.Refusal, match="accepted: entry 1: line: an acceptance of rule `stated` names"
+    ):
+        ratings.read_project(path, net)
+
+
+def test_a_transistor_s_on_resistance_curves_are_facts_with_their_figure_and_page(tmp_path):
+    fet = {
+        "kind": "transistor.mosfet",
+        "mpn": "FET-1",
+        "source": READ,
+        "transistors": [{"gate": "1", "drain": "2", "source": "3"}],
+        "volts_drain_source": 30,
+        "volts_gate_source": 8,
+        "rds_on_celsius": {
+            "gate_volts": 4.5,
+            "share": [[25, 1.0], [125, 1.43]],
+            "figure": "figure 8",
+            "page": 6,
+        },
+        "rds_on_gate": {"celsius": 25, "ohms": [[2.5, 0.04], [3.0, 0.031]], "figure": "figure 7", "page": 5},
+    }
+    (got,) = library(tmp_path, fet)
+    assert got.data["rds_on_celsius"]["share"] == [[25, 1.0], [125, 1.43]]
+    for key, bad, said in (
+        (
+            "rds_on_celsius",
+            {**fet["rds_on_celsius"], "share": [[125, 1.4], [25, 1.0]]},
+            "rise from pair to pair",
+        ),
+        ("rds_on_celsius", {**fet["rds_on_celsius"], "page": 0}, "page"),
+        ("rds_on_gate", {**fet["rds_on_gate"], "ohms": [[3.0, 0]]}, "2 or more pairs"),
+    ):
+        with pytest.raises(ratings.Refusal, match=said):
+            library(tmp_path, {**fet, key: bad})

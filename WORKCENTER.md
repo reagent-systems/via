@@ -902,7 +902,12 @@ fuse no row covers, or that ECSS grants no share (clause 6.17.1a), fails
 over its own rating, and at or under it its derating is not judged. An
 entry of facts that gives a pin's name to another number
 than the schematic's symbol does fails too. A line is `fail`, `accepted`,
-`not judged` or `hold`. A line that holds a stress to a limit names the
+`not judged` or `hold`. An `accepted` entry with rule `stated` and a
+not-judged item's key as `line` accepts that not-judged line, by the
+owner's dated decision; a key no not-judged line starts with fails.
+A `transistor.mosfet` entry may give `rds_on_celsius` and `rds_on_gate`,
+the maker's RDS(on) curves with their figure and page; `blocks.protect`
+reads them. A line that holds a stress to a limit names the
 limit's document; a pack's rule, a pin's limit and a needed part name
 the page too. The last line is `RATINGS HELD`,
 `RATINGS HELD, N NOT JUDGED`, `NOTHING JUDGED` or `RATINGS NOT HELD`.
