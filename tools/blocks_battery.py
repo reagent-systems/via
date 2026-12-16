@@ -303,6 +303,12 @@ def protect(  # noqa: PLR0913, PLR0915
             f"{g['uvp_tolerance']['where']}"
         )
     unjudged = {label: {"parts": pair, "why": why, "source": source}}
+    if not isinstance(hot, tuple):
+        # The maker publishes RDS(on) against temperature and RthetaJA: the heat is the facts' to close,
+        # and `workcenter ratings` refuses the owner's acceptance of this line.
+        unjudged[label]["fill"] = (
+            f"{fet.mpn}'s rds_on_celsius (its normalized RDS(on) against temperature) and thermal theta_ja"
+        )
     sums.append(f"not judged: {label}: {why} [{source}]")
     label = f"{refs['dsg']}, {refs['chg']}: the discharge trip"
     why = (
@@ -388,9 +394,11 @@ def protect(  # noqa: PLR0913, PLR0915
 
 
 def _along(points: list, x: float) -> float | None:
-    """A curve's value at x, by a line between its 2 points round it; the first point's below the curve,
-    None past its last point, where the curve ends."""
-    if x <= points[0][0]:
+    """A curve's value at x, by a line between its 2 points round it; None before its first point or past
+    its last, where the curve says nothing."""
+    if x < points[0][0]:
+        return None
+    if x == points[0][0]:
         return points[0][1]
     for (x0, y0), (x1, y1) in zip(points, points[1:], strict=False):
         if x <= x1:
@@ -421,9 +429,19 @@ def _hot(u, refs, g, t, fet, fet_facts, amps, charge_amps):  # noqa: PLR0913
     theta = term["theta_ja"]
     current = max(amps, charge_amps)
     page = f"{fet_facts.source}, {curve['figure']}, page {curve['page']}"
+    rated, volts = t["rds_on"]["celsius"], t["rds_on"]["gate_volts"]
+    if curve["gate_volts"] != volts:  # a normalized curve is drawn at 1 VGS; its share is said as taken
+        page += f" (drawn at VGS = {_g(curve['gate_volts'])} V, its share taken for the MAX at {_g(volts)} V)"
     where = f"{page}; thermal theta_ja, {ratings._p(term['page'])}" + (
         f"; {thermal.UNNAMED_SAID}" if margin != 1.0 else ""
     )
+    first = curve["share"][0][0]
+    if first > min(rated, ambient):
+        raise Refused(
+            f"protect {u}: {pair}: {curve['figure']} starts at {_g(first)} C and the block reads it at "
+            f"{_g(rated)} C, where RDS(on) MAX is given, and from the {_g(ambient)} C ambient up: give its "
+            f"points from {_g(min(rated, ambient))} C [{page}; {t['rds_on']['where']}]"
+        )
     celsius = ambient
     for _ in range(50):  # the share rises with heat and the heat with the share: a few steps settle it
         share = _along(curve["share"], celsius)
@@ -433,7 +451,7 @@ def _hot(u, refs, g, t, fet, fet_facts, amps, charge_amps):  # noqa: PLR0913
                 f"protect {u}: {pair} reach {_g(round(celsius, 1))} C, past the {_g(last)} C where "
                 f"{curve['figure']} ends [{page}]"
             )
-        share /= _along(curve["share"], t["rds_on"]["celsius"]) or 1.0
+        share /= _along(curve["share"], rated)
         watts = current**2 * most * share
         after = ambient + margin * theta * watts
         if abs(after - celsius) < 1e-6:

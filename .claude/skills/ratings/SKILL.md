@@ -71,8 +71,9 @@ parts, each entry read from its datasheet.
    passive and bidirectional: io; input: input; no_connect: nc), the source
    from the part's datasheet row of `library/sources.csv` with its SHA256,
    `second_reader` `no`, and `FILL` in every number, page and date. The
-   loader refuses a `FILL` at its place (`pin EN: abs: 1: `FILL` stands
-   here`), so an unfilled entry cannot pass, and it never writes over a file
+   loader names every file's `FILL`s in 1 refusal, each file's count and
+   its first place (`u1.json: 26 `FILL` to read, the first at family`), so
+   an unfilled entry cannot pass, and it never writes over a file
    that is there. Without `--out` it prints the entry. Open the datasheet
    the project's `library/` holds (PROCESSES.md P27). Hold each guessed role
    against the datasheet's pin table (a buck's SW pin is `switched`, its FB
@@ -132,7 +133,10 @@ parts, each entry read from its datasheet.
    "why": "...", "by": "the owner's decision of 2026-12-16"}`. It then
    prints as `accepted: <why>`, never as `hold`, and `--strict` passes it.
    An entry of rule `stated` with no `line`, or whose key no not-judged
-   line starts with, fails the run.
+   line starts with, fails the run. A not-judged entry with `fill` names
+   what the facts lack that the maker publishes (the protect block's heat
+   line without `rds_on_celsius` or a theta_ja): accepting it fails the
+   run; write the facts and the line is judged.
 8. The last line is the verdict: `RATINGS HELD`, `RATINGS HELD, N NOT
    JUDGED`, `NOTHING JUDGED` or `RATINGS NOT HELD`. Run with `--strict` in
    CI once nothing is left not judged: what is not judged then fails.

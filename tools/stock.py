@@ -102,11 +102,13 @@ class _SameHost(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-_OPENER = urllib.request.build_opener(_SameHost)
+_OPENER: list = []  # built on the first request: building it at import reads the platform's certificates
 
 
 def _urlopen(request: urllib.request.Request, timeout: float):
-    return _OPENER.open(request, timeout=timeout)
+    if not _OPENER:
+        _OPENER.append(urllib.request.build_opener(_SameHost))
+    return _OPENER[0].open(request, timeout=timeout)
 
 
 def send(method: str, url: str, headers: dict, body: bytes | None, agent: str) -> tuple[int, dict, bytes]:

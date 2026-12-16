@@ -4790,7 +4790,8 @@ def cmd_curve(args) -> int:
     """List a PDF page's paths, or map the curves inside a frame onto the plot's axes; or print a kept
     Samsung weblib page's DC bias and temperature series as the facts' shares, with its SHA256."""
     if bool(args.pdf) == bool(args.samsung_page):
-        raise SystemExit("curve: name a PDF or --samsung-page, not both")
+        said = "not both" if args.pdf else "1 of them"
+        raise SystemExit(f"curve: name a PDF or --samsung-page, {said}")
     if args.samsung_page:
         page = Path(args.samsung_page).resolve()
         if not page.is_file():

@@ -39,6 +39,19 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — Round 4's review: a curve cut short, a line the facts can close, and FILL counted
+
+Reviewers built the protect block at 0.9 A with figure 8 of the transistor's datasheet cut to 100 C and
+up. The block read the curve's first point at 25 C and at the 85 C ambient, so it saw no rise with heat,
+and passed a pair the whole curve trips. The block now refuses a curve that does not reach 25 C and the
+ambient. The heat line written without the curve now says what the facts lack, and the ratings gate
+fails an owner's acceptance of it: the maker publishes the curve, so the facts close it. The facts
+loader now names every file's FILL in 1 run, each with its count and its first place, where it named 1
+place a run. A malformed place-cache entry is placed again, and `workcenter curve` with no input asks
+for 1. Evidence: 6 new tests in test_blocks_battery.py and test_ratings.py, 1 in test_ratings.py for the
+count, 4 in test_placer.py and 1 in test_curve.py, each failed before; the stub cli of
+test_ratings_edges.py has the stage clock its 5 tests lacked; M356.
+
 ## 2026-12-16 — `ratings --facts-skeleton` writes a part's facts to fill, every pin and the source in it
 
 The OBD2 board's designer spent about 7 minutes writing the facts of an

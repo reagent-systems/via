@@ -766,12 +766,12 @@ def test_facts_skeleton_lists_every_pin_and_is_refused_until_it_is_filled(tmp_pa
     # unfilled, the run refuses the file at its first FILL
     code, text = say("ratings", project)
     assert code == 1, text
-    assert "esp32-s3-mini-1.json: family: `FILL` stands here" in text, text
+    assert "esp32-s3-mini-1.json: " in text and "`FILL` to read, the first at family: write" in text, text
 
     entry["family"] = "digital"
     out.write_text(json.dumps(entry), encoding="utf-8")
     code, text = say("ratings", project)
-    assert code == 1 and "esp32-s3-mini-1.json: source: read: `FILL` stands here" in text, text
+    assert code == 1 and "`FILL` to read, the first at source: read: write the day it was read" in text, text
 
     out.write_text(json.dumps(filled(entry)), encoding="utf-8")
     code, text = say("ratings", project)

@@ -1312,11 +1312,21 @@ def _write_cache(path: Path, key: str, b: _Board, stuck: list[str]) -> None:
 
 def _from_cache(d: kicadgen.Design, rules: Rules, entry: dict) -> tuple[_Board, list[str]] | None:
     """The board of a cache entry: fixed parts where the design puts them, free ones where the entry
-    does. None for an entry that does not name every free part, which is placed again."""
+    does. None for an entry that does not name every free part, or names one in a shape other than
+    [x, y, rotation, layer], which is placed again."""
     b = _Board(d, rules)
     placed, stuck = entry.get("placed"), entry.get("stuck", [])
     if not isinstance(placed, dict) or sorted(placed) != sorted(b.free):
         return None
+    for ref in b.free:  # a hand-edited or foreign entry of the wrong shape is a miss, not the design's fault
+        place = placed[ref]
+        if (
+            not isinstance(place, list)
+            or len(place) != 4
+            or not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in place[:3])
+            or place[3] not in ("F.Cu", "B.Cu")
+        ):
+            return None
     for ref in b.fixed:
         part = b.parts[ref]
         if part.pcb_at is not None:

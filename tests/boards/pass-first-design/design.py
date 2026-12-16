@@ -26,7 +26,7 @@ HEADER = "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
 
 # A value is worked out, not typed: tools/blockcalc.py takes the target, gives the standard value, its
 # error and the formula's source. 5 V down to 2.5 V with about 20 kohm in all: 10k and 10k, 0 % off.
-#   python3 -c "import sys; sys.path.insert(0, 'tools'); import blockcalc; print(blockcalc.divider(5, 2.5, total=20e3))"
+#   python3 -c "import sys; sys.path.insert(0, 'tools'); import blockcalc; print(blockcalc.divider(5, 2.5, total=20e3))"  # noqa: E501
 DIVIDER = blockcalc.divider(5.0, 2.5, total=20e3)
 R_TOP, R_BOTTOM = (blockcalc.text(ohms) for ohms in DIVIDER.value)
 

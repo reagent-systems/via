@@ -648,6 +648,20 @@ def test_a_cached_place_is_checked_again_and_its_problem_named(tmp_path):
                for p in second.problems), second.problems  # fmt: skip
 
 
+@pytest.mark.parametrize("place", [[109.6, 100.0], [1, 2, "x", "F.Cu"], [1, 2, 0, "In1.Cu"], "C1"])
+def test_a_cached_place_of_the_wrong_shape_is_a_miss_not_a_refusal_of_the_design(tmp_path, place):
+    """A hand-edited entry once failed `workcenter design` on the design file's place() line."""
+    cache = tmp_path / "place-cache.json"
+    _, first, _ = _place_cached(cache, 1)
+    entries = json.loads(cache.read_text(encoding="utf-8"))
+    (key,) = entries
+    entries[key]["placed"]["C1"] = place
+    cache.write_text(json.dumps(entries), encoding="utf-8")
+    _, second, _ = _place_cached(cache, 1)
+    assert second.cached is False and second.problems == first.problems
+    assert _place_cached(cache, 1)[1].cached is True  # written again whole
+
+
 def test_no_cache_is_read_or_written_unless_one_is_named(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     d = chain(1)
