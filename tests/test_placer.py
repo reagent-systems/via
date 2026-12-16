@@ -12,6 +12,7 @@ taken out and rules put in; their hand placements are the comparison.
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import os
 import subprocess
@@ -579,3 +580,121 @@ def test_via_s_own_boards_placed_by_rules_hold_every_rule_with_less_airwire(boar
             assert (p.pcb_at, p.pcb_rot) == was[p.ref]
     assert placer.check(hand, rules) != []
     assert placer.airwire(d) < placer.airwire(hand)
+
+
+# ---- the placement cache (M349): 1 input placed once, its place read back, its rules checked again
+
+
+def _place_cached(cache: Path, blocks: int = 4, change=None) -> tuple:
+    d = chain(blocks)
+    rules = chain_rules(blocks)
+    if change:
+        change(d, rules)
+    t0 = time.monotonic()
+    result = placer.place(d, rules, cache=cache)
+    return d, result, time.monotonic() - t0
+
+
+def test_unchanged_inputs_are_placed_once_and_read_back_byte_for_byte(tmp_path):
+    cache = tmp_path / "build" / "place-cache.json"
+    d1, first, t1 = _place_cached(cache, 6)
+    assert first.cached is False and d1.placement["cached"] is False
+    assert cache.is_file()
+    d2, second, t2 = _place_cached(cache, 6)
+    assert second.cached is True and d2.placement["cached"] is True
+    assert d2.board() == d1.board()
+    assert second.problems == first.problems
+    assert second.placed == first.placed
+    assert t2 < 0.1 * t1, (t1, t2)
+
+
+def test_a_changed_rule_or_fixed_part_places_again_and_a_value_or_sheet_place_does_not(tmp_path):
+    cache = tmp_path / "place-cache.json"
+    _place_cached(cache)
+
+    def within(d, rules):
+        rules.nears[0].within = 1.4
+
+    def fixed(d, rules):
+        next(p for p in d.parts if p.ref == "J1").pcb_at = (102.5, 113.5)
+
+    def value_and_sheet(d, rules):
+        r1 = next(p for p in d.parts if p.ref == "R1")
+        r1.value = "47"
+        next(p for p in d.parts if p.ref == "C1").sch_at = (25.4, 12.7)
+
+    assert _place_cached(cache, change=within)[1].cached is False
+    assert _place_cached(cache, change=fixed)[1].cached is False
+    d, result, _ = _place_cached(cache, change=value_and_sheet)
+    assert result.cached is True
+    plain = chain(4)
+    placer.place(plain, chain_rules(4))
+    assert {p.ref: p.pcb_at for p in d.parts} == {p.ref: p.pcb_at for p in plain.parts}
+
+
+def test_a_cached_place_is_checked_again_and_its_problem_named(tmp_path):
+    """The verdict is never read from the cache: a place that breaks a rule on a hit is named."""
+    cache = tmp_path / "place-cache.json"
+    d, first, _ = _place_cached(cache, 1)
+    assert first.problems == []
+    entries = json.loads(cache.read_text(encoding="utf-8"))
+    (key,) = entries
+    u1 = entries[key]["placed"]["U1"]
+    entries[key]["placed"]["C1"] = list(u1)  # C1 on top of U1, as a stale or tampered entry would put it
+    cache.write_text(json.dumps(entries), encoding="utf-8")
+    _, second, _ = _place_cached(cache, 1)
+    assert second.cached is True
+    assert any(p.startswith("courtyards: C1 and U1 overlap") or p.startswith("courtyards: U1 and C1 overlap")
+               for p in second.problems), second.problems  # fmt: skip
+
+
+def test_no_cache_is_read_or_written_unless_one_is_named(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    d = chain(1)
+    assert placer.place(d, chain_rules(1)).cached is False
+    assert placer.place(chain(1), chain_rules(1)).cached is False
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_workcenter_design_keeps_the_cache_in_build_and_check_reads_it(tmp_path):
+    (tmp_path / "design.py").write_text(
+        "import sys\n"
+        f"sys.path[:0] = [{str(ROOT / 'tests')!r}]\n"
+        "import placer, test_placer as t\n\n"
+        "def build():\n"
+        "    d = t.chain(1)\n"
+        "    placer.place(d, t.chain_rules(1))\n"
+        "    return d\n",
+        encoding="utf-8",
+    )
+
+    def run(*extra: str) -> list[str]:
+        out = subprocess.run(
+            [sys.executable, str(CLI), "design", str(tmp_path / "design.py"), *extra],
+            capture_output=True,
+            text=True,
+            timeout=600,
+            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+        )
+        assert out.returncode == 0, out.stdout + out.stderr
+        return [line for line in out.stdout.splitlines() if line.startswith("  placed: ")]
+
+    assert "cached" not in run()[0]
+    cache = tmp_path / "build" / "place-cache.json"
+    assert cache.is_file()
+    board = (tmp_path / "chain.kicad_pcb").read_bytes()
+    assert "cached" in run()[0]
+    assert (tmp_path / "chain.kicad_pcb").read_bytes() == board
+    assert "cached" not in run("--no-cache")[0]
+    before = sorted(p.name for p in tmp_path.rglob("*"))
+    stamp = cache.stat().st_mtime_ns
+    check = subprocess.run(
+        [sys.executable, str(CLI), "design", str(tmp_path / "design.py"), "--check", "--json"],
+        capture_output=True,
+        text=True,
+        timeout=600,
+        env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
+    )
+    assert json.loads(check.stdout)["design"]["placement"]["cached"] is True, check.stdout
+    assert sorted(p.name for p in tmp_path.rglob("*")) == before
+    assert cache.stat().st_mtime_ns == stamp

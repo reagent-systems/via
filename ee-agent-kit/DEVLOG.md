@@ -39,6 +39,19 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — A placement is kept between design runs
+
+The placer gives 1 board for 1 input, and every design run found it
+again: on the OBD2 board 27 to 85 s a run, also when only a resistor's
+value had changed. Now `place` hashes what it reads and keeps the places
+in `build/place-cache.json`. On a hit it puts the parts there and checks
+every rule again, so a broken rule is still named. On a copy of that
+board, 87 parts, `design` took 59.9 s placing and 24 s on a hit (the
+placement 0.04 s), with the same board byte for byte; `design --check`,
+which `next` runs, 24.4 s.
+
+Evidence: tests/test_placer.py 30 passed (5 new); M349.
+
 ## 2026-12-16 — Pictures fail at once on a part with no 3D body
 
 A strict board fails its pictures when a part has no 3D body. That

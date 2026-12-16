@@ -56,6 +56,15 @@ up again and put it down where it costs least, swap 2 free parts of 1 footprint 
 and move a part with the parts its `near` rules hold, as 1 piece, where that saves 2 mm of airwire or more.
 No randomness: every list is walked in a fixed order, so 1 input gives 1 board, byte for byte.
 
+The cache: given a file (`place(d, rules, cache=path)`, or `CACHE`, which `workcenter design` sets to
+`build/place-cache.json` beside the project or in --out), `place` hashes what the placer reads (each
+board part's reference, footprint pads and courtyard, symbol pins, nets, face, and a fixed part's place
+and angle; the Rules; the outline, its corners and own polygon, cutouts, parts keep-outs, pours, net
+classes, power nets, the board's rules, track and via; and the source of placer.py and kicadgen.py)
+and keeps each answer's places under that hash. A value, a field or a schematic place is no input.
+On a hit the parts are put where the entry says and `check` runs on them as on every placement: the
+places are read back, the verdict never is. The report says `cached`.
+
 The verdict is honest: after placing, every rule is checked again on the Design's own geometry
 (`courtyard_box`, `pad_box`), and each rule that does not hold is 1 line in `Placement.problems`, naming
 the rule and the measure. `place` writes the report into `d.placement`; `workcenter design` prints each
@@ -67,10 +76,15 @@ Standard library only.
 
 from __future__ import annotations
 
+import dataclasses
+import hashlib
+import json
 import math
+import os
 import re
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import kicadgen
 from kicadgen import _polygon_meets_box, fmt
@@ -89,6 +103,8 @@ CLUSTER_MOVES = 40  # moves of 1 cluster in 1 round, at most
 CLUSTER_GAIN = 2.0
 ROW_PINS = 4  # a row of fewer pads has no fan-out room: an end pin leaves sideways
 EPS = 1e-6
+CACHE: Path | None = None  # the cache file place() reads and writes when it is given none; None: no cache
+CACHE_ENTRIES = 8  # answers kept in 1 file, the newest last: a design toggled between 2 states hits both
 
 Box = tuple[float, float, float, float]
 
@@ -216,6 +232,7 @@ class Placement:
     problems: list[str]
     airwire: float  # mm, every net's minimum spanning tree over its pads
     seconds: float
+    cached: bool = False  # the places were read from the cache; the problems were checked again
 
     def report(self) -> dict:
         return {
@@ -223,6 +240,7 @@ class Placement:
             "problems": list(self.problems),
             "airwire_mm": round(self.airwire, 2),
             "seconds": round(self.seconds, 2),
+            "cached": self.cached,
         }
 
 
@@ -1216,7 +1234,101 @@ def _move_cluster(b: _Board, members: list[str]) -> bool:
     return best is not None
 
 
-def place(d: kicadgen.Design, rules: Rules) -> Placement:
+def _source(name: str) -> str:
+    return hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
+
+
+def placement_key(d: kicadgen.Design, rules: Rules) -> str:
+    """The hash of everything `place` reads: 2 designs with 1 key are placed alike, byte for byte."""
+    parts = []
+    for p in d.parts:
+        if not (p.on_board and p.footprint):
+            continue
+        fixed = p.pcb_at is not None and p.ref not in rules.freed
+        parts.append(
+            {
+                "ref": p.ref,
+                "footprint": p.footprint.lib_id,
+                "pads": [dataclasses.astuple(pad) for pad in p.footprint.pads],
+                "courtyard": p.footprint.courtyard,
+                "pins": [(pin.number, pin.name, pin.etype) for pin in p.symbol.pins],
+                "nets": sorted(p.nets.items()),
+                "layer": p.pcb_layer,
+                "at": (p.pcb_at, p.pcb_rot % 360) if fixed else None,
+            }
+        )
+    own = type(d).outline_polygon is not kicadgen.Design.outline_polygon
+    board = d.board_rules()
+    shape = None
+    if own:
+        shape = (
+            d.outline_polygon(0.0, 16),
+            d.outline_polygon(board["min_copper_edge_clearance"], 16),
+            [list(h) for h in getattr(d, "hole_polygons", list)()],
+        )
+    design = {
+        "parts": parts,
+        "outline": d.outline,
+        "corners": d._corner_radii(),
+        "shape": shape,
+        "cutouts": d.cutouts,
+        "keepouts": [(k["polygon"], k["layers"]) for k in d.keepouts if k.get("parts")],
+        "pours": sorted({d.pcb_net_name(z["net"]) for z in d.zones}),
+        "classes": {k: (v["clearance"], sorted(v["nets"])) for k, v in sorted(d.net_classes.items())},
+        "power": sorted(d.power_nets.items()),
+        "nets": d.net_names(),
+        "board": board,
+        "clearance": d.clearance,
+        "track": d.track_width,
+        "via": d.via_size,
+        "rules": dataclasses.asdict(rules),
+        "source": (_source("placer.py"), _source("kicadgen.py")),
+    }
+    text = json.dumps(design, sort_keys=True, default=repr, separators=(",", ":"))
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _read_cache(path: Path) -> dict:
+    try:
+        entries = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):  # none yet, or a file cut short: placed again and written whole
+        return {}
+    return entries if isinstance(entries, dict) else {}
+
+
+def _write_cache(path: Path, key: str, b: _Board, stuck: list[str]) -> None:
+    entries = _read_cache(path)
+    entries.pop(key, None)
+    entries[key] = {
+        "placed": {r: [*b.at[r], b.layer[r]] for r in b.free},
+        "stuck": list(stuck),
+    }
+    keep = dict(list(entries.items())[-CACHE_ENTRIES:])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(keep, indent=1) + "\n", encoding="utf-8")
+    os.replace(tmp, path)  # a reader never sees half a file
+
+
+def _from_cache(d: kicadgen.Design, rules: Rules, entry: dict) -> tuple[_Board, list[str]] | None:
+    """The board of a cache entry: fixed parts where the design puts them, free ones where the entry
+    does. None for an entry that does not name every free part, which is placed again."""
+    b = _Board(d, rules)
+    placed, stuck = entry.get("placed"), entry.get("stuck", [])
+    if not isinstance(placed, dict) or sorted(placed) != sorted(b.free):
+        return None
+    for ref in b.fixed:
+        part = b.parts[ref]
+        if part.pcb_at is not None:
+            b.put(ref, part.pcb_at[0], part.pcb_at[1], part.pcb_rot % 360)
+    for ref in b.free:
+        x, y, rot, layer = placed[ref]
+        b.layer[ref] = layer
+        b.put(ref, float(x), float(y), float(rot))
+    return b, [r for r in stuck if r in b.free]
+
+
+def place(d: kicadgen.Design, rules: Rules, cache: Path | None = None) -> Placement:
     """Place every free part of `d` by `rules`, write each part's place into the design, check every rule
     on the result, and keep the report in `d.placement`.
 
@@ -1225,8 +1337,45 @@ def place(d: kicadgen.Design, rules: Rules) -> Placement:
     room of the part it names: the placement starts again with the missed rules' parts free to stand in
     a room, and where a rule is missed still, with every part free to. The attempt kept is the one that
     leaves the fewest parts without a place, then misses the fewest `near` rules, then lets the fewest
-    parts into a room, then has the least airwire."""
+    parts into a room, then has the least airwire.
+
+    With a cache file (`cache`, else `CACHE`), places found for the same inputs before are read back
+    from it instead (`placement_key`), and every rule is checked on them all the same."""
     t0 = time.monotonic()
+    path = Path(cache) if cache is not None else CACHE
+    key = placement_key(d, rules) if path is not None else ""
+    hit = None
+    if path is not None:
+        entry = _read_cache(path).get(key)
+        hit = _from_cache(d, rules, entry) if isinstance(entry, dict) else None
+    if hit is not None:
+        b, stuck = hit
+    else:
+        b, stuck = _search(d, rules)
+        if path is not None:
+            _write_cache(path, key, b, stuck)
+    for ref in b.free:
+        x, y, rot = b.at[ref]
+        part = b.parts[ref]
+        part.pcb_at, part.pcb_rot, part.pcb_layer = (x, y), rot, b.layer[ref]
+    problems = [
+        f"{ref}: no legal place on the board for its courtyard; put where its nets pull it, breaking a rule"
+        for ref in stuck
+    ]
+    problems += check(d, rules, b)
+    result = Placement(
+        {r: (*b.at[r][:2], b.at[r][2], b.layer[r]) for r in sorted(b.at, key=_natural)},
+        problems,
+        airwire(d),
+        time.monotonic() - t0,
+        hit is not None,
+    )
+    d.placement = result.report()
+    return result
+
+
+def _search(d: kicadgen.Design, rules: Rules) -> tuple[_Board, list[str]]:
+    """The placement itself: the attempts, the repair, and each part with no legal place put down."""
     best = None
     shapes: dict = {}  # each part's shape at each angle, shared by the attempts
     crowded: frozenset = frozenset()
@@ -1258,23 +1407,7 @@ def place(d: kicadgen.Design, rules: Rules) -> Placement:
     for ref in stuck:
         tx, ty = b.target(ref)
         b.put(ref, b.snap(tx), b.snap(ty), b.angles[ref][0])
-    for ref in b.free:
-        x, y, rot = b.at[ref]
-        part = b.parts[ref]
-        part.pcb_at, part.pcb_rot, part.pcb_layer = (x, y), rot, b.layer[ref]
-    problems = [
-        f"{ref}: no legal place on the board for its courtyard; put where its nets pull it, breaking a rule"
-        for ref in stuck
-    ]
-    problems += check(d, rules, b)
-    result = Placement(
-        {r: (*b.at[r][:2], b.at[r][2], b.layer[r]) for r in sorted(b.at, key=_natural)},
-        problems,
-        airwire(d),
-        time.monotonic() - t0,
-    )
-    d.placement = result.report()
-    return result
+    return b, stuck
 
 
 def _repair(b: _Board, stuck: list[str]) -> None:
