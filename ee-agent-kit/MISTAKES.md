@@ -2098,3 +2098,9 @@ What happened: `workcenter pictures` on a version whose strict boards name libra
 Cost: About 2 minutes of engine time per failed run, and a diagnosis and a second run after it.
 Root cause: The render judged the bare parts after drawing, where the record of the parts was written, and P23 asked for no check of the bodies before the pictures. `render --strict` and `pictures` now fail a strict board before any engine starts, naming the folder each body was looked for in; doctor's `3dmodels` row says ahead that the library holds no body; P23 step 3 names both.
 Process: P23
+
+## M349 — 2026-12-16 — Every design run placed the board again when nothing the placer reads had changed
+What happened: In the timed OBD2 board run, 29 `workcenter design` runs took 1327 s of machine time. The `load` stage took 18 to 88 s, almost all of it `placer.place` (`placed: 84 parts by rules [57.38s]`, `[84.81s]`), against 2.4 s for a run that stopped before it. About 7 runs between 13.4 and 20.5 min failed on Python errors after a 61 s placement, every resistor value changed from 37 to 60 min placed the board again (27 to 39 s), and `workcenter next` spent 34 s of its 35 s in `design --check`, 3 times. The placer is deterministic: each of those runs found the places of the run before.
+Cost: Most of the 1327 s, and an agent waiting on each value change.
+Root cause: `place` kept nothing between runs, and no step asked what a run must redo when its inputs have not changed. `place` now hashes what it reads (`placer.placement_key`) and keeps the places in `build/place-cache.json` (or `--out`); on a hit it puts each part where the entry says and runs `check` as on every placement, so the verdict is derived again and never read back. `design --check` reads the project's cache from a copy; `--no-cache` places again. P4 step 1 names it.
+Process: P4

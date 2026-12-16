@@ -196,6 +196,11 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
 1. Regenerate from the design file in the same command. A DSN from an
    earlier generation routes against parts that have moved and ships
    shorts that look like the router's fault.
+   A design placed by rules reads its places from
+   `build/place-cache.json` when nothing the placer reads changed (a
+   value or a schematic place is not read) and checks every rule on them
+   again; `placed: ... cached` says so, and `--no-cache` places again
+   (M349).
 2. P3's "Done when" holds on this exact design.
 3. One route per design change. Its verdict is the exit code: `workcenter
    design` exits 1 on a hand via its own check refuses (a `via:` line)

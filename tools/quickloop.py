@@ -358,7 +358,8 @@ def design_rows(code: int, summary: dict, took: dict[str, float]) -> list[dict]:
             row(
                 "place",
                 "fail" if placed.get("problems") else "pass",
-                f"{placed.get('placed')} parts by rules, {placed.get('airwire_mm')} mm of airwire",
+                f"{placed.get('placed')} parts by rules, {placed.get('airwire_mm')} mm of airwire"
+                + (", the places read from build/place-cache.json" if placed.get("cached") else ""),
                 placed.get("problems", []),
                 float(placed.get("seconds", 0.0)),
             )
@@ -412,7 +413,9 @@ def router_key(cli, name: str) -> str:
     return "router " + " ".join(f"{n} {routers.find(n).version() or 'absent'}" for n in names)
 
 
-def run_design(cli, design: Path, router: str | None = None) -> tuple[int, dict, dict[str, float]]:
+def run_design(
+    cli, design: Path, router: str | None = None, no_cache: bool = False
+) -> tuple[int, dict, dict[str, float]]:
     """`workcenter design <design> --route --router <router>`, in this process, its summary read and
     nothing printed. A design file Python itself refuses (a syntax error, a name that is not there) is 1
     `file:` line."""
@@ -420,6 +423,7 @@ def run_design(cli, design: Path, router: str | None = None) -> tuple[int, dict,
         command="design", design=str(design), out=None, route=True, json=True, check=False, **ROUTE
     )
     args.router, args.rules_only, args.reuse = router or cli.routers().DEFAULT, False, True
+    args.no_cache = no_cache
     before = len(timings.stages())
     said = io.StringIO()
     try:
@@ -545,7 +549,7 @@ def cmd_check(args, cli) -> int:
         # (30 to 130 s) must not be recorded as the one these stages are of.
         before, started = digests([*read_before, *reads], reads), time.time_ns()
         with watching() as seen:
-            code, summary, took = run_design(cli, design, router)
+            code, summary, took = run_design(cli, design, router, getattr(args, "no_cache", False))
         for r in design_rows(code, summary, took):
             rows[r["stage"]] = r
         # The record holds the modules the step imported and the files it opened this time. A file it
@@ -937,6 +941,11 @@ def register(sub, cli) -> None:
         choices=(*cli.routers().ROUTERS, *cli.routers().BOARD_ROUTERS, cli.routers().AUTO),
         default=cli.routers().DEFAULT,
         help="the router of the route stage, as `design --route --router` takes it (default freerouting)",
+    )
+    p.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="place by the rules again, as `design --no-cache` does, not from build/place-cache.json",
     )
     p.set_defaults(run=lambda a: cmd_check(a, cli))
 

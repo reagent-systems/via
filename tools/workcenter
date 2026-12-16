@@ -4631,10 +4631,14 @@ def cmd_design(args) -> int:
     """Build a kicadgen design file into a KiCad project, routing it when asked."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import kicadgen
+    import placer
 
     design_path = Path(args.design).resolve()
     out_dir = Path(args.out).resolve() if args.out else design_path.parent
     t0 = time.monotonic()
+    # A design placed by rules reads the places found for the same inputs before from build/ (M349);
+    # the rules are checked on them as on every placement.
+    placer.CACHE = None if getattr(args, "no_cache", False) else out_dir / "build" / "place-cache.json"
     try:
         with timings.stage("load"):
             design = kicadgen.load_design(design_path)
@@ -4657,6 +4661,8 @@ def cmd_design(args) -> int:
             print(f"  file: {problem}")
             print(f"design {design_path.parent.name} red: {red}. Nothing is written: correct the file first.")
         return EXIT_FAIL
+    finally:
+        placer.CACHE = None
     summary: dict = {
         "design": str(design_path),
         "name": design.name,
@@ -4947,7 +4953,7 @@ def cmd_design(args) -> int:
         )
         pl = summary.get("placement")
         if pl:
-            wire = f"{pl['airwire_mm']} mm of airwire"
+            wire = f"{pl['airwire_mm']} mm of airwire" + (", cached" if pl.get("cached") else "")
             print(f"  placed: {pl['placed']} parts by rules, {wire}  [{pl['seconds']}s]")
             for problem in pl["problems"]:
                 print(f"  place: {problem}")
@@ -5797,6 +5803,11 @@ def check_design(args) -> int:
         raise SystemExit("design: --check --out names the design's own folder; name a scratch folder")
     with contextlib.ExitStack() as stack:
         out_dir = keep or Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="workcenter-check-")))
+        # The project's placement cache is read, from a copy: --check writes nothing in the project (M349).
+        mine = project_dir / "build" / "place-cache.json"
+        if mine.is_file() and not getattr(args, "no_cache", False):
+            (out_dir / "build").mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(mine, out_dir / "build" / "place-cache.json")
         run_args = argparse.Namespace(**{**vars(args), "out": str(out_dir), "route": False, "check": False})
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed) if args.json else contextlib.nullcontext():
@@ -7443,6 +7454,13 @@ def command(argv: list[str] | None = None) -> int:
         help="regenerate into a temporary folder (or --out) and compare the .kicad_pro, the .kicad_sch and "
         "the library tables with the design's own; exit 1 on a difference or a failed design step. "
         "Writes nothing in the project",
+    )
+    p.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="place by the rules again, neither reading nor writing build/place-cache.json; by default a "
+        "design placed by tools/placer.py reads the places found for the same inputs before, and every "
+        "rule is checked on them again",
     )
     p.add_argument(
         "--rules-only",

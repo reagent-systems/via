@@ -344,6 +344,17 @@ stock; do not write the block's parts by hand to get round it.
    that touch leave the router no way between them; `r.margin("U1", 0.5)` keeps room round a
    part on every side.
 
+   A placement is kept: `workcenter design` (and `design --check`, which
+   `next` runs) reads the places found for the same inputs from
+   `build/place-cache.json`, and `placed:` ends in `cached`. The key is
+   everything the placer reads (each part's footprint, pins, nets and
+   face, a fixed part's place, the rules, the outline, keep-outs,
+   cutouts, pours, classes and the board's rules, and the placer's own
+   source); a value, a field or a schematic place is not in it, so a
+   changed resistor value places in well under a second. Every rule is
+   checked again on a cached place, so a `place:` line is never hidden.
+   `--no-cache` places again.
+
    Room the placer leaves by itself: a row of 4 pads or more that no
    track passes between (a QFN, a TSSOP, an LGA module) gets fan-out
    room in front of it, by its pitch and its pins on nets: 1.0 mm for 2
