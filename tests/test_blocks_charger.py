@@ -619,10 +619,13 @@ def test_the_fixture_at_twice_the_current_is_refused_by_design_with_the_line(tmp
 @needs_kicad
 def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     """ERC, DRC (0 unconnected: the router and the block's 2 tracks under each transistor finished), SIM
-    and EXPORT pass. Over the corners of R1 (1 %) and the ambient (0 C and 40 C), by hand: the charge
-    current runs from 590 / 3636 = 0.162266 A to 590 / 3564 = 0.165544 A, and U1's power from
-    2.75 x 0.162266 + 0.00525 = 0.451482 W to 0.460496 W; its junction at 40 C reaches
-    40 + 130.8 x 0.460496 = 100.233 C.
+    and EXPORT pass. The fixture asks 0.08 A, and the block takes 6.8k (540 / 0.08 = 6750 ohm). Over the
+    corners of R1 (1 %) and the ambient (0 C and 40 C), by hand: the charge current runs from 590 / 6868 =
+    0.0859057 A to 590 / 6732 = 0.0876411 A, and U1's power from 2.75 x 0.0859057 + 0.00525 = 0.241491 W
+    to 0.246263 W. SLUSCE2D's thermal table (section 7.4, page 4) names no JEDEC board, so theta_ja is
+    taken 2 times (SPRA953D, section 1.2, figure 1-1, page 3): its junction at 40 C reaches
+    40 + 2 x 130.8 x 0.246263 = 104.42 C, under ECSS's 110 C, and U1 is held. At 0.15 A it reached
+    40 + 2 x 130.8 x 0.460496 = 160.47 C and failed.
 
     The fixture's ratings are held with 4 not judged by design (the block hands them to `ratings`), so
     after a `ratings` run the gates say they are not held: a plain run is GREEN with that 1 warning, and a
@@ -656,29 +659,23 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     runs = json.loads((tmp_path / "sim" / "corners" / "charger" / "runs.json").read_text(encoding="utf-8"))
     amps = [r["measures"]["ichg"] for r in runs]
     watts = [r["measures"]["p_u1"] for r in runs]
-    assert (min(amps), max(amps)) == pytest.approx((0.162266, 0.165544), rel=1e-4)
-    assert (min(watts), max(watts)) == pytest.approx((0.451482, 0.460496), rel=1e-4)
+    assert (min(amps), max(amps)) == pytest.approx((0.0859057, 0.0876411), rel=1e-4)
+    assert (min(watts), max(watts)) == pytest.approx((0.241491, 0.246263), rel=1e-4)
     u1 = records["sim"]["details"]["thermal"]["parts"]["U1"]
-    # Judged, not held: SLUSCE2D's thermal table (section 7.4, page 4) names no JEDEC board, so the facts
-    # give no `boards` and theta_ja holds no part (the SIM gate's thermal check, roadmap item 7).
+    # Held on theta_ja taken 2 times: the facts give no `boards` (the SIM gate's thermal check).
     assert (u1["worst"]["run"], u1["worst"]["junction"], u1["limit"], u1["held"]) == (
         "40 C, R1 -1 %",
-        pytest.approx(100.233, abs=1e-3),
+        pytest.approx(104.4224, abs=1e-3),
         110.0,
-        None,
+        True,
     )
-    not_held = (
-        "thermal: U1 (BQ21040DBVR) not held: its facts (ti-bq21040.json) name no JEDEC board for theta_ja: "
-        "write `boards` in `thermal` from the datasheet's thermal table"
-    )
-    assert records["sim"]["details"]["thermal"]["not_judged"] == [not_held], records["sim"]["details"]
-    # The 2 warnings. C1 and C2 hold their makers' data and the deck runs no capacitor, so no deck runs
-    # them on it (roadmap item 4's line). U1's junction is judged and not held, as above. The deck holds
-    # nothing that moves with temperature, and is not warned of it: sim/thermal.json names it, so the
-    # ambient's corners are there for the junction, which the thermal check works out at each (the SIM
-    # gate's `heated`, from the linear regulator block).
+    assert u1["boards"] == {"theta_ja": "unnamed"} and u1["margin"]["theta_ja"] == 2.0
+    assert records["sim"]["details"]["thermal"]["not_judged"] == [], records["sim"]["details"]
+    # The 1 warning of SIM. C1 and C2 hold their makers' data and the deck runs no capacitor, so no deck
+    # runs them on it (roadmap item 4's line). The deck holds nothing that moves with temperature, and is
+    # not warned of it: sim/thermal.json names it, so the ambient's corners are there for the junction,
+    # which the thermal check works out at each (the SIM gate's `heated`, from the linear regulator block).
     assert records["sim"]["details"]["warnings"] == [
         "not judged: C1 and C2 hold their makers' data, and no deck holds a capacitor or an inductor: a deck "
         "runs a board part on it only under the part's reference",
-        not_held,
     ]

@@ -375,6 +375,24 @@ HINTS: list[tuple[str, str, str]] = [
         f'{SIMULATE}, "Steps"',
     ),
     (
+        r"^sim: thermal: .* junction \S+ C, over .*theta_ja on no board its facts name, taken 2 times",
+        "The datasheet names no test board for theta_ja, so the gate takes it 2 times. A 2s2p figure is as "
+        "little as half the 1s one (SPRA953D, section 1.2, figure 1-1, page 3). If the datasheet's thermal "
+        "table names the JEDEC board, write it in `boards` with its page. "
+        "The figure is then taken once. "
+        "Otherwise take power off the part or choose a package with a lower RthetaJA. "
+        f"Never delete a thermal figure the datasheet gives. {RULE}",
+        f'{SIMULATE}, "A part\'s temperature"',
+    ),
+    (
+        r"^sim: thermal: .* not held: its facts .* name no JEDEC board for ",
+        "Write the board the datasheet's thermal table names for that figure (its footnote) in `boards`, "
+        "with its page. SPRA953D bounds no other figure's board effect, so such a figure holds no part. "
+        "Else give theta_ja, or state the temperature that figure starts from. Never "
+        "delete a thermal figure the datasheet gives.",
+        f'{SIMULATE}, "A part\'s temperature"',
+    ),
+    (
         r"^sim: thermal: .* junction \S+ C, over ",
         "The part runs past its derated junction limit at that corner. Take power off it, or choose a "
         f"package with a lower RthetaJA. Never narrow the corner. {RULE}",

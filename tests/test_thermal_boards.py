@@ -43,7 +43,7 @@ import thermal  # noqa: E402
 # The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
 CITES = {
     "ti-sbvs320": "sections 5.1 and 5.4, footnote 2, pages 4 and 5",
-    "ti-spra953d": "sections 1.1 to 5.1, equations 4, 5, 6, 8 and 9, table 3-1, pages 2 to 11",
+    "ti-spra953d": "sections 1.1 to 5.1, equations 4, 5, 6, 8 and 9, figure 1-1, table 3-1, pages 2 to 11",
     "ecss-q-st-30-11c-rev2": "clause 6.21.2, table 6-21, page 57",
     "nasa-eee-inst-002": "section M4, table 4, page 10 of 10; section S1, pages 12 and 13 of 13",
 }
@@ -197,26 +197,97 @@ def test_a_failure_and_the_assumption_name_the_board_of_the_figure(tmp_path):
     )
 
 
-def test_a_figure_whose_board_the_facts_do_not_name_holds_no_part_and_still_fails_one_over(tmp_path):
-    """Q-1, a MOSFET, theta_ja 100 C/W, Tjmax 150 C: ECSS's limit (clause 6.29.2, table 6-36, page 76)
-    is the lower of 110 C and 150 - 40 = 110 C. At 25 C and 0.5 W: 25 + 100 x 0.5 = 75 C, inside, yet
-    not held: no board is named. At 0.9 W: 25 + 90 = 115 C, over: it fails."""
+UNNAMED = {"junction_max": 125, "theta_ja": 40, "page": 2}
+LIMIT_85 = (
+    "limit 85 C, the least of 110 C and 125 C - 40 C (ecss-q-st-30-11c-rev2, clause 6.29.2, table 6-36, "
+    "page 76)"
+)
+TAKEN_2 = (
+    "theta_ja on no board its facts name, taken 2 times: SPRA953D gives as much as a 50 % RthetaJA "
+    "variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, "
+    "figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W)"
+)
+
+
+def test_a_theta_ja_whose_board_the_facts_do_not_name_is_taken_2_times_and_fails_over_the_limit(tmp_path):
+    """SPRA953D, section 1.2, page 3: 'as much as a 50% RthetaJA variation can be expected as a function
+    of 1s vs 2s2p test card construction alone'. Figure 1-1 counts the shift from the 1s figure: SOIC 8 Cu,
+    216 C/W on 1s and 108 C/W on 2s2p, a 50 % shift. A figure on a board the facts do not name may be the
+    2s2p best case, and the 1s figure is then up to 2 times it. Q-1 with theta_ja 40 C/W and Tjmax 125 C:
+    ECSS's limit is the lower of 110 C and 125 - 40 = 85 C. At 60 C and 0.5 W: 60 + 2 x 40 x 0.5 = 100 C,
+    over 85 C. At 0.4 W, 60 + 1.5 x 40 x 0.4 = 84 C would be held: 60 + 2 x 40 x 0.4 = 92 C fails."""
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s"}})
-    judged = thermal.judge(plan, runs_at(("as written", 25.0, 0.5)), facts_with(BASE), ECSS)
-    assert judged["failures"] == []
-    assert judged["not_judged"] == [
-        "thermal: Q1 (Q-1) not held: its facts (q.json) name no JEDEC board for theta_ja: write `boards` in "
-        "`thermal` from the datasheet's thermal table"
+    judged = thermal.judge(plan, runs_at(("as written", 60.0, 0.5)), facts_with(UNNAMED), ECSS)
+    assert judged["failures"] == [
+        "thermal: Q1 (Q-1) at 60 C ambient: junction 100 C, over 85 C (as written): 60 C + 2 x 40 C/W x "
+        "0.5 W of ldo.p_u1, theta_ja and junction_max of a datasheet made up for the tests, A, p 2, "
+        f"{TAKEN_2}; {LIMIT_85}"
     ]
+    assert judged["not_judged"] == []
     part = judged["parts"]["Q1"]
-    assert part["held"] is None and part["worst"]["junction"] == 75
-    assert part["assumes"].startswith("theta_ja 100 C/W: its facts name no JEDEC board it was measured on")
-    judged = thermal.judge(plan, runs_at(("as written", 25.0, 0.9)), facts_with(BASE), ECSS)
-    assert judged["failures"][0].endswith(
-        "theta_ja on no board its facts name; limit 110 C, the least of 110 C and 150 C - 40 C "
-        "(ecss-q-st-30-11c-rev2, clause 6.29.2, table 6-36, page 76)"
-    )
+    assert part["held"] is False and part["worst"]["junction"] == pytest.approx(100)
+    assert part["boards"] == {"theta_ja": "unnamed"}
+    assert part["margin"] == {"theta_ja": 2.0, "source": "SPRA953D, section 1.2, figure 1-1, page 3"}
+    judged = thermal.judge(plan, runs_at(("as written", 60.0, 0.4)), facts_with(UNNAMED), ECSS)
+    assert judged["parts"]["Q1"]["worst"]["junction"] == pytest.approx(92)
     assert judged["parts"]["Q1"]["held"] is False
+
+
+def test_a_theta_ja_whose_board_the_facts_do_not_name_holds_a_part_under_the_limit_taken_2_times(tmp_path):
+    """At 60 C and 0.3 W: 60 + 2 x 40 x 0.3 = 84 C, under 85 C: held, with the board unnamed, the margin
+    of 2 and its source on the record, and an `assumes` that says so."""
+    plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s"}})
+    judged = thermal.judge(plan, runs_at(("as written", 60.0, 0.3)), facts_with(UNNAMED), ECSS)
+    assert judged["failures"] == [] and judged["not_judged"] == []
+    part = judged["parts"]["Q1"]
+    assert part["held"] is True and part["worst"]["junction"] == pytest.approx(84)
+    assert part["worst"]["margin"] == 2.0
+    assert part["boards"] == {"theta_ja": "unnamed"}
+    assert part["margin"]["theta_ja"] == 2.0
+    assert "no_margin" not in part
+    assert part["assumes"] == (
+        "theta_ja 40 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 "
+        "times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the "
+        "2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and "
+        "108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2)"
+    )
+    line = thermal.lines({"thermal": judged})[0]
+    assert line.startswith("thermal Q1: junction 84 C as written (60 C)")
+    assert "the junction takes it 2 times" in line
+
+
+def test_a_named_2s2p_theta_ja_is_judged_with_no_margin_as_before(tmp_path):
+    """At 60 C and 0.3 W on the 2s2p board: 60 + 40 x 0.3 = 72 C, held, and said to be held with no margin."""
+    plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s"}})
+    term = {**UNNAMED, "boards": {"theta_ja": "2s2p", "page": 2}}
+    part = thermal.judge(plan, runs_at(("as written", 60.0, 0.3)), facts_with(term), ECSS)["parts"]["Q1"]
+    assert part["worst"]["junction"] == pytest.approx(72) and "margin" not in part["worst"]
+    assert part["held"] is True and part["no_margin"] is True and "margin" not in part
+    assert part["boards"] == {"theta_ja": "2s2p"}
+
+
+def test_a_figure_other_than_theta_ja_whose_board_the_facts_do_not_name_holds_no_part(tmp_path):
+    """SPRA953D bounds the variation of RthetaJA alone (section 1.2, page 3): a theta_jb with no board is
+    still not held. A board stated at 26 C with 25 C air, 0.5 W: 26 + 20 x 0.5 = 36 C."""
+    plan = plan_of(
+        tmp_path,
+        {
+            "Q1": {
+                "mpn": "Q-1",
+                "watts": "ldo.p_u1",
+                "source": "s",
+                "from": {"figure": "theta_jb", "celsius": {"25": 26}, "source": "measured"},
+            }
+        },
+    )
+    term = {"junction_max": 150, "theta_jb": 20, "page": 2}
+    judged = thermal.judge(plan, runs_at(("as written", 25.0, 0.5)), facts_with(term), ECSS)
+    assert judged["failures"] == []
+    assert (
+        "thermal: Q1 (Q-1) not held: its facts (q.json) name no JEDEC board for theta_jb: write `boards` in "
+        "`thermal` from the datasheet's thermal table"
+    ) in judged["not_judged"]
+    assert judged["parts"]["Q1"]["held"] is None
 
 
 # ---------------------------------------------------------------- a stated case, board or top temperature
