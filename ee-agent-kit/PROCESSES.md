@@ -918,7 +918,10 @@ When: a change is about to be called done.
    only what a designer wrote down (a figure, a row, a facts file) is
    attacked by leaving each out: the part that should be judged is found
    by the gate from the project's own files, and leaving its input out
-   fails, never passes (M357).
+   fails, never passes (M357). It is attacked too with true inputs that
+   steer it (facts written as the datasheet says, a reference, a kind),
+   and with the input it judges from taken away (the decks): each leaves
+   the part judged or the gate failing (M358).
 
 7. A branch put on `main` without a pull request (a board repository's
    version, on the owner's word) goes by a fast-forward push, never by

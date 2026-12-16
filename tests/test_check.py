@@ -842,7 +842,8 @@ def test_the_kept_sessions_are_the_newest_few(tmp_path, monkeypatch):
 # ----------------------------------------------------------- the real engines
 
 
-def run_check(folder: Path, *words: str) -> tuple[int, dict]:
+def run_check(folder: Path, *words: str, summaries: bool = False) -> tuple[int, dict]:
+    """`check`'s exit code and each stage's status, or with `summaries` (status, summary)."""
     proc = subprocess.run(
         [sys.executable, str(CLI), "check", str(folder), "--json", *words],
         capture_output=True,
@@ -852,6 +853,10 @@ def run_check(folder: Path, *words: str) -> tuple[int, dict]:
     )
     assert proc.stdout.lstrip().startswith("{"), proc.stdout + proc.stderr
     data = json.loads(proc.stdout)
+    if summaries:
+        return proc.returncode, {
+            row["stage"]: (row["status"], row.get("summary", "")) for row in data["stages"]
+        }
     return proc.returncode, {row["stage"]: row["status"] for row in data["stages"]}
 
 
@@ -932,7 +937,9 @@ def test_a_facts_file_a_block_reads_from_the_library_above_generates_again(tmp_p
 @needs_engines
 def test_a_changed_row_of_the_parts_file_runs_sim_again(tmp_path):
     """`fail-sim-bias` fails SIM on the maker's curve of the capacitor its parts file names. With the
-    row gone the deck passes on the written value; with the row back, SIM runs again and fails."""
+    row gone the deck passes on the written value; with the row back, SIM runs again and fails. Its U1,
+    a power part with no thermal figure (M357), fails SIM on its own line both times, so the count of
+    SIM's failures tells the 2 runs apart: 1, then 2."""
     folder = tmp_path / "fail-sim-bias"
     shutil.copytree(BOARDS / "fail-sim-bias", folder)
     (folder / "design.py").unlink()
@@ -940,8 +947,8 @@ def test_a_changed_row_of_the_parts_file_runs_sim_again(tmp_path):
     rows = [row for row in listed.splitlines() if "CL10A106KP8NNN" not in row]
     assert len(rows) == len(listed.splitlines()) - 1
     (folder / "parts.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
-    code, first = run_check(folder)
-    assert first["sim"] == "pass", first
+    code, first = run_check(folder, summaries=True)
+    assert first["sim"][0] == "fail" and "1 decks, 1 failures" in first["sim"][1], first
     (folder / "parts.csv").write_text(listed, encoding="utf-8")
-    code, second = run_check(folder)
-    assert code == 1 and second["sim"] == "fail", second
+    code, second = run_check(folder, summaries=True)
+    assert code == 1 and second["sim"][0] == "fail" and "1 decks, 2 failures" in second["sim"][1], second

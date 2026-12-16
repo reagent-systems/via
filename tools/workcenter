@@ -1063,17 +1063,22 @@ def sim_gate(
         # With no deck no power is given, so every part of the board whose facts carry a thermal
         # figure is not judged all the same (roadmap item 7).
         board, hot = thermal_board(project, out / "sim" / "thermal", None) if only is None else ({}, [])
-        hot = board.get("failures", []) + hot
+        # A power part that is not judged fails the gate, plain or strict: taking the decks out judges
+        # none of them, so the gate fails rather than skips (the owner's decision of 2026-12-16).
+        power = list(board.get("failures", []))
         record = {"thermal": {"board": board}} if board else {}
-        if asked or hot:
+        if asked or hot or power:
+            junctions = len(hot) + len(power)
             wants = [f"{len(asked)} decks"] if asked else []
-            wants += [f"{len(hot)} junction{'s' if len(hot) != 1 else ''}"] if hot else []
+            wants += [f"{junctions} junction{'s' if junctions != 1 else ''}"] if junctions else []
             said = f"no sim/*.cir in project, and the schematic asks for {' and '.join(wants)}"
+            failures = asked + power + hot if strict else power
+            warnings = [] if strict else asked + hot
             return Result(
                 "sim",
-                "fail" if strict else "skip",
+                "fail" if failures else "skip",
                 said,
-                {**record, "failures": asked + hot} if strict else {**record, "warnings": asked + hot},
+                {**record, "failures": failures, **({"warnings": warnings} if warnings else {})},
             )
         return Result("sim", "skip", "no sim/*.cir in project", record)
     if only is not None:
@@ -1425,6 +1430,34 @@ def sim_gate(
         heated["not_judged"] = heated["not_judged"] + board_unjudged
         warned += board_unjudged
         failures += board.get("failures", [])
+        # A power part is judged when judge() held it or failed it at every run, not when its facts carry
+        # a figure: one judge() left not judged fails, plain or strict. Only a run this command was told
+        # to leave out (--deck, --nominal) stays a warning.
+        asked_power = set(board.get("power_failed") or [])
+        unjudged = power_unjudged(
+            {r: w for r, w in (board.get("power") or {}).items() if r not in asked_power},
+            heated["parts"],
+            warned,
+        )
+        failures += unjudged
+        for ref, floor in (board.get("floors") or {}).items():
+            row = heated["parts"].get(ref)
+            low = (
+                th.under_floor(ref, row, floor, f"{heat.parts[ref].deck}.{heat.parts[ref].measure}")
+                if row
+                else None
+            )
+            if low:
+                failures.append(low)
+                row["held"] = False
+        warned = [w for w in warned if w not in unjudged]
+        ready = board.get("power_ready") or []
+        if ready and board.get("line"):
+            done = [r for r in ready if (heated["parts"].get(r) or {}).get("held", None) is not None]
+            done = [r for r in done if not any(line_of(r, w) for w in unjudged)]
+            board["line"] = board["line"].replace(
+                f", {len(ready)} of them judged", f", {len(done)} of them judged"
+            )
         for ref in board.get("mismatched", []):
             if ref in heated["parts"]:
                 heated["parts"][ref]["held"] = False
@@ -1452,6 +1485,29 @@ def sim_gate(
         },
         artifacts,
     )
+
+
+def line_of(ref: str, line: str) -> bool:
+    """Whether a thermal line speaks of the part `ref`."""
+    return line.startswith((f"thermal: {ref} (", f"thermal: {ref}:"))
+
+
+LEFT_OUT = ("(--deck)", "(--nominal)")
+
+
+def power_unjudged(power: dict[str, str], parts: dict, warned: list[str]) -> list[str]:
+    """The not-judged lines of the power parts judge() did not judge whole: each such part's line that
+    says it is not judged or not held, unless every such line is a run this command was told to leave
+    out (--deck, --nominal)."""
+    out = []
+    for ref in power:
+        held = (parts.get(ref) or {}).get("held", None)
+        if held is not None:
+            continue
+        lines = [w for w in warned if line_of(ref, w) and (" not judged" in w or " not held" in w)]
+        if lines and not all(w.endswith(LEFT_OUT) for w in lines):
+            out += [w for w in lines if not w.endswith(LEFT_OUT)]
+    return out
 
 
 def sim_thermal(
@@ -1552,10 +1608,33 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     if not hot and not power:
         return {**quiet, "power": {}}, unread
     board = th.asked(entries, named, maybe, "parts.csv" if listed.is_file() else None, tuple(refused), power)
+    # The least heat a linear regulator gives by its facts and ratings.json: a row's measure under it at
+    # every run is not the part's heat (sim_gate fails it).
+    board["floors"] = th.floors(net, entries, *thermal_loads(project.dir / "ratings.json"))
     # A stray row comes before the parts left out: a row under the wrong reference leaves its part out,
     # and moving the row clears both lines, so `next` names the stray's step first.
     strays = [] if board.get("strays_fail") else [s["line"] for s in board["strays"].values()]
     return board, unread + strays + board["not_judged"]
+
+
+def thermal_loads(path: Path) -> tuple[dict[str, tuple[float, float]], dict[str, float]]:
+    """The net voltages and the pin currents ratings.json states (`nets.<net>.volts`, `parts.<ref>.<pin>.
+    amps`); a file that cannot be read gives neither: `workcenter ratings` refuses it."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        volts = {
+            k.lstrip("/"): (float(v["volts"][0]), float(v["volts"][1]))
+            for k, v in data.get("nets", {}).items()
+            if isinstance(v, dict) and isinstance(v.get("volts"), list) and len(v["volts"]) == 2
+        }
+        amps = {
+            k: float(v["amps"])
+            for k, v in data.get("parts", {}).items()
+            if "." in k and isinstance(v, dict) and isinstance(v.get("amps"), (int, float))
+        }
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {}, {}
+    return volts, amps
 
 
 def thermal_stated(path: Path) -> tuple[tuple[str, ...], dict[str, float]]:

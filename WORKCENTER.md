@@ -609,18 +609,23 @@ names. With decks and no `sim/thermal.json`, SIM prints that no junction
 is judged; that line is no warning, and the board's line follows it.
 A power part must be judged (the owner's decision of 2026-12-16). SIM
 decides which parts are power parts from the schematic, the facts and
-`ratings.json` alone: a regulator by its facts' family or a feedback pin,
-an IC whose regulated pin feeds a load or whose output feeds another
-part's supply (a charger, a power path, a load switch), a rectifier or a
-MOSFET whose channel reaches a supply or the ground at both ends with no
-resistor between, a part whose heat `ratings.json` states, and with no
-facts a part of KiCad's regulator, converter, battery, power-management
-or driver libraries, a transistor or a diode in such a path, or an IC of a
-library KiCad does not ship (the `simulate` skill gives the rule in 1
-sentence). A power part with no facts, no `thermal` or no row fails SIM,
-with or without `--strict`, on 1 line that names the part, why it is one
-and the step; facts SIM cannot read fail it too. No part is held on a
-bound of its dissipation in place of a deck's measure.
+`ratings.json` alone: a part of KiCad's regulator or converter libraries
+whatever its facts say, a regulator by its facts' family or a feedback
+pin, an IC whose regulated pin feeds a load or whose output feeds another
+part's supply or a load (a charger, a power path, a load switch, a
+driver), a transistor or a diode, by its facts or its symbol, whose
+channel reaches a supply or the ground at both ends with no resistor
+between, a part whose heat `ratings.json` states, and with no facts a part
+of KiCad's battery, power-management, driver, audio amplifier, transistor
+array or solid-state relay libraries, or any part but a passive, a
+connector or a mechanical part of a library KiCad does not ship (the
+`simulate` skill gives the rule). A power part the gate did not judge at
+every run (no facts, no `thermal`, no row, no deck, no figure it can use)
+fails SIM, with or without `--strict`, on 1 line that names the part, why
+it is one and the step; facts SIM cannot read fail it too. A linear
+regulator's row whose measure gives less than its drop times its stated
+load fails. No part is held on a bound of its dissipation in place of a
+deck's measure.
 `workcenter gates` prints
 each part's thermal line, and its `--report` writes them under the deck
 table.

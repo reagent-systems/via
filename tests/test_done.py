@@ -476,13 +476,13 @@ def run(*args: object) -> subprocess.CompletedProcess:
 @needs_kicad
 def test_the_real_gates_follow_the_real_ratings(tmp_path):
     """`pass-ratings-node` is held whole (`ratings --strict` prints RATINGS HELD), so the gates say the
-    ratings are held, and a plain run is GREEN with 1 warning: its U1, a `Regulator_Switching` part with
-    a load stated in ratings.json, has no load-step deck (User round 1, G), the SIM gate's own line, which
-    a strict run fails on. The 2 lines print together, the ratings line last before the verdict. With the
-    453k resistor's row taken out of parts.csv the ratings run again leaves something not judged: a
-    strict run says so, and a plain run counts it as a further warning. Since the owner's decision of
-    2026-12-16 U1, a regulator by its facts' family with no thermal figure, is a power part not judged:
-    with no deck SIM skips, so its line is 1 more warning of a plain run and a failure of a strict one."""
+    ratings are held, the ratings line last before the verdict. Its U1, a `Regulator_Switching` part with
+    a load stated in ratings.json, has no load-step deck (User round 1, G), the SIM gate's own line: a
+    warning of a plain run, a failure of a strict one. Since the owner's decision of 2026-12-16 U1, a
+    regulator by its facts' family with no thermal figure, is a power part not judged: with no deck SIM
+    fails on it, plain or strict (M358), so every run here is RED, plain or strict. With the 453k
+    resistor's row taken out of parts.csv the ratings run again leaves something not judged: the
+    ratings line says so, plain or strict."""
     proj = node(tmp_path / "a")
     shutil.copytree(BOARDS / "library", tmp_path / "a" / "library")  # the facts, above the project
     held = run("ratings", proj, "--strict")
@@ -491,9 +491,10 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     green = run("gates", proj)
     lines = green.stdout.splitlines()
     assert lines[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", green.stdout
-    assert green.returncode == 0 and lines[-1].startswith("GREEN with 2 warnings "), green.stdout
-    assert "thermal: U1 (TLV62569DBVR) is a power part" in green.stdout
-    assert deckless in green.stdout
+    assert green.returncode == 1 and lines[-1].startswith("RED: node"), green.stdout
+    assert "FAIL   sim        no sim/*.cir in project" in green.stdout
+    assert "       - thermal: U1 (TLV62569DBVR) is a power part" in green.stdout
+    assert f"- warning: {deckless}" not in green.stdout and deckless in green.stdout
     strict = run("gates", proj, "--strict")
     lines = strict.stdout.splitlines()
     assert lines[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", strict.stdout
@@ -515,7 +516,7 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     assert lines[-2].startswith("RATINGS not held: ") and lines[-2].endswith(f"(workcenter ratings {proj})")
     plain = run("gates", proj)
     lines = plain.stdout.splitlines()
-    assert plain.returncode == 0 and lines[-1].startswith("GREEN with 3 warnings "), plain.stdout
+    assert plain.returncode == 1 and lines[-1].startswith("RED: node"), plain.stdout
     assert lines[-2].startswith("RATINGS not held: ") and lines[-2].endswith(f"(workcenter ratings {proj})")
 
 
@@ -523,8 +524,8 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
 def test_the_real_record_names_the_files_its_run_read(tmp_path):
     """F1 and F2 of the review on real runs. `ratings --strict --parts ../parts/catalog.csv` holds the
     fixture; its record names the catalog and the facts. The catalog without its 453k row, then the
-    catalog put back as it was, then passives.json taken away: RED, GREEN (a plain run, with U1's missing
-    load-step deck its 1 warning), RED."""
+    catalog put back as it was, then passives.json taken away: RED, held (a plain run, RED on SIM alone:
+    U1 is a power part no deck judges, M358), RED."""
     proj = node(tmp_path / "a")
     shutil.copytree(BOARDS / "library", tmp_path / "a" / "library")
     (tmp_path / "a" / "parts").mkdir()
@@ -558,16 +559,16 @@ def test_the_real_record_names_the_files_its_run_read(tmp_path):
     # schematic alone, and this copy keeps them in ../parts/catalog.csv. So U1, U2 and U3 have no number
     # there and the pins of TLV75533PDBVR, whose facts carry a thermal figure: each is not judged.
     green = run("gates", proj)
-    assert green.returncode == 0 and green.stdout.splitlines()[-2].startswith("RATINGS held:"), green.stdout
-    assert green.stdout.splitlines()[-1].startswith("GREEN with 4 warnings "), green.stdout
+    assert green.returncode == 1 and green.stdout.splitlines()[-2].startswith("RATINGS held:"), green.stdout
+    assert green.stdout.splitlines()[-1].startswith("RED: node"), green.stdout
     # U1 has no number and no facts entry here, and KiCad's Regulator_Switching library draws it: a power
     # part (the owner's decision of 2026-12-16), whose line takes the place of the line that it may be 1 of
-    # the entries with a figure.
+    # the entries with a figure, and fails SIM with no deck (M358). U2 and U3 stay warnings.
     thermal = [line.strip() for line in green.stdout.splitlines() if "warning: thermal:" in line]
-    assert [line.split(" not judged:")[0] for line in thermal[1:]] == [
+    assert [line.split(" not judged:")[0] for line in thermal] == [
         f"- warning: thermal: {ref}" for ref in ("U2", "U3")
     ], green.stdout
-    assert thermal[0].startswith("- warning: thermal: U1 (no part number) is a power part"), green.stdout
+    assert "- thermal: U1 (no part number) is a power part" in green.stdout, green.stdout
     (tmp_path / "a" / "library" / "facts" / "passives.json").unlink()
     gone = run("gates", proj, "--strict")
     assert gone.returncode == 1, gone.stdout

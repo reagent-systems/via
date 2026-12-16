@@ -39,6 +39,21 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — The power-part rule's own ways out, closed
+
+Reviewers attacked yesterday's power-part rule and found 8 ways a designer could still reach GREEN.
+Taking the decks out made a hot board GREEN. Writing true facts took a motor driver, a load switch and a
+regulator out of the rule. A sense resistor hid a charger's cell, a new reference hid a charger, and 2
+kinds of KiCad library were never on the list. A figure the gate could not use counted as judged, and a
+row could name any measure. Now the symbol's library decides for regulators whatever the facts say, an
+output that reaches a header or a load counts, each net is followed through shunts and switches, and a
+part the gate did not judge at every run fails. A linear regulator's measure must give at least its drop
+times its stated load. A TVS, a relay's flyback diode and a fuel gauge are no longer named. On copies of
+the 3 runs all 3 boards are RED on SIM alone: main on 8 power parts, round4 on 8, speed on 9, its buck
+and charger over their limits. 8 fixtures with no deck and a power part now fail SIM where it skipped.
+
+Evidence: tests/test_thermal_power.py (11 new tests, 9 of them failed before the change); M358.
+
 ## 2026-12-16 — A power part with no thermal figure fails the SIM gate
 
 3 timed design runs of 1 OBD2 product showed the thermal check judged only the parts a designer gave a

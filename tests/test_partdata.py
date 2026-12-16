@@ -679,6 +679,15 @@ def test_ngspice_takes_the_capacitor_at_its_bias_on_the_maker_s_combined_curve(t
 # ------------------------------------------------------------------ the gate on the fixture
 
 
+# The fixture's U1, a TLV62569 whose facts carry no thermal figure, is a power part (M357): every run of
+# the gate fails on its line. gate() checks that line is there, on its own, and sets it aside, so each
+# test below reads the failures of the makers' data alone; the exit code is then theirs.
+POWER_U1 = (
+    "thermal: U1 (TLV62569DBVR) is a power part (a switching regulator: its symbol Regulator_Switching:"
+    "TLV62569DBV is of KiCad's Regulator_Switching library, and it has no facts entry) and is not judged"
+)
+
+
 def gate(*args: object) -> tuple[int, dict]:
     proc = subprocess.run(
         [sys.executable, str(CLI), "--json", "sim", *map(str, args)],
@@ -687,7 +696,12 @@ def gate(*args: object) -> tuple[int, dict]:
         check=False,
         env={**os.environ},
     )
-    return proc.returncode, json.loads(proc.stdout)[0]
+    result = json.loads(proc.stdout)[0]
+    failures = result["details"]["failures"]
+    power = [f for f in failures if f.startswith(POWER_U1)]
+    assert len(power) == 1 and proc.returncode == 1, (proc.returncode, failures)
+    result["details"]["failures"] = [f for f in failures if f not in power]
+    return (1 if result["details"]["failures"] else 0), result
 
 
 def fixture(tmp_path: Path) -> Path:

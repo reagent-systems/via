@@ -947,14 +947,15 @@ def test_each_fixture_is_what_its_design_file_writes_and_its_ratings_are_judged(
 # way to accept 1 ERC item, so the 2 boards with the switch stay RED. The --strict REDs: the shunt's deck
 # has no corners.json and no thermal row for U1, the guard no deck for Q1's junction, the swd board
 # nothing judged by `ratings`, the protector its 2 items not judged (the on-resistance at a run-down
-# cell's gate drive, the trip under the typical) and, since M357, SIM on its Q1 and Q2, power parts whose
-# facts carry no thermal figure; the switch and the display stay RED on ERC.
+# cell's gate drive, the trip under the typical); the switch and the display stay RED on ERC. Since M358
+# the protector (Q1 and Q2, power parts whose facts carry no thermal figure) and the guard (Q1, a power
+# part with a figure and no deck to give its watts) are RED on SIM plain as well: no deck judges them.
 GATED = {
-    "protect": ("pass", "GREEN", 1),
+    "protect": ("pass", "RED", 1),
     "shunt": ("pass", "GREEN", 1),
     "switch": ("fail", "RED", 1),
     "ntc": ("pass", "GREEN", 0),
-    "guard": ("pass", "GREEN", 1),
+    "guard": ("pass", "RED", 1),
     "swd": ("pass", "GREEN", 1),
     "sensor": ("pass", "GREEN", 0),
     "display": ("fail", "RED", 1),
@@ -992,9 +993,16 @@ def test_each_fixture_is_routed_whole_and_its_gates_say_what_gated_says(name, tm
     else:
         assert records["drc"]["status"] == "pass"
         assert records["drc"]["summary"].startswith("0 errors, 0 warnings (0 unconnected, 0 parity)")
-        assert records["export"]["status"] == "pass"
         decks = any(rel.startswith("sim/") for rel in WRITTEN[name])
-        assert records["sim"]["status"] == ("pass" if decks else "skip")
+        if verdict == "RED":  # SIM fails on a power part no deck judges, and the gates stop there
+            assert records["sim"]["status"] == "fail" and not decks
+            assert all(f.startswith("thermal: Q") for f in records["sim"]["details"]["failures"]), records[
+                "sim"
+            ]
+            assert "export" not in records
+        else:
+            assert records["export"]["status"] == "pass"
+            assert records["sim"]["status"] == ("pass" if decks else "skip")
     again = subprocess.run(
         [sys.executable, str(CLI), "gates", str(proj), "--out", str(tmp_path / "s"), "--strict"],
         capture_output=True,

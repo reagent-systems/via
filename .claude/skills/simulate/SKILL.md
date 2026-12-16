@@ -614,36 +614,59 @@ theta_jb holds no part. Prefer psi_jb or psi_jt.
 
 A power part must be judged (the owner's decision of 2026-12-16). The
 rule, which the gate applies by itself from the schematic's parts, the
-facts and `ratings.json`: a part is a power part when its facts call it a
-regulator (family `regulator.linear` or `regulator.switching`, or a
-`feedback` pin), say it holds a rail another part takes current from (a
-`regulated` pin on a net that carries a part that is no resistor,
-capacitor or test point: a charger, a power path) or passes a supply (an
-`output` pin on a net that feeds another part's supply pin: a load
-switch), or are a `diode.rectifier` or a `transistor.mosfet` whose
-channel reaches a supply or the ground at both ends with no resistor
-between; when `ratings.json` states its heat (`parts.<ref>.watts`); or,
-with no facts entry, when KiCad's `Regulator_*`, `Converter_*`,
-`Battery_Management`, `Power_Management`, `Driver_FET`, `Driver_LED`,
-`Driver_Motor` or `Transistor_Power_Module` library draws it, when it is
-a transistor or a diode (not an LED, a zener or a TVS) in such a path, or
-when it is an IC (reference `U` or `IC`) drawn from a library KiCad does
-not ship. A supply is the ground, a rail (`+3V3`, `VBAT`, a net with a
-power input pin), a net `ratings.json` states, a net a connector or a
-battery stands on, or a pin the facts call `supply` or `regulated`; a
-link, a fuse, a ferrite, an inductor, a switch, a shunt of 1 ohm or less,
-a transistor and a rectifier pass the path on. No wattage decides it: no
-document Via holds gives a dissipation under which a part's heat does not
-matter, and a rise can be worked only from a figure the part may lack.
-So no part is held on a bound of its dissipation in place of a deck's
-measure. A power part that is not judged (no facts, no `thermal`, or no
-row in `sim/thermal.json`) fails the gate, plain or `--strict`, on 1 line
-that names the part, why it is one and the step. Facts the gate cannot
-read fail it too: no part is then known not to be a power part. Taking
-out a figure, a row, a facts file or the kind never turns such a board
-GREEN. Never change a part's kind, family or pins to take it out of the
-rule. A datasheet that prints no thermal figure leaves the part not
-judged: say so to the owner.
+facts and `ratings.json`: a part is a power part when KiCad's
+`Regulator_*`, `Converter_*` or `Transistor_Power_Module` library draws
+it, whatever its facts say; when its facts call it a regulator (family
+`regulator.linear` or `regulator.switching`, or a `feedback` pin), say it
+holds a rail another part takes current from (a `regulated` pin on a net
+that carries a part that is no resistor, capacitor or test point: a
+charger, a power path), or passes a supply or a load's current (an
+`output` or `switched` pin on a net that feeds another part's supply pin,
+a motor, a relay, a speaker or a lamp: a load switch, a driver; or a
+connector or a cell, unless its facts give the pin under 100 mA, a
+signal's, for a part of a power library or of no KiCad library, and at
+100 mA or more for any part; an `open_drain` pin the same way, a
+connector only at 100 mA or more); each net is followed through a shunt
+of 1 ohm or less, a fuse, a ferrite, a link, an inductor, a switch, a
+transistor's channel (not its gate) and a rectifier; when it is a
+transistor or a diode, by its facts (`diode.rectifier`,
+`transistor.mosfet`) or by its symbol whatever kind its facts give (not
+an LED, a zener or a TVS by its name or its series, `SMAJ`, `P6KE`,
+`BZX`..., nor a diode across a relay's coil), whose channel reaches a
+supply or the ground at both ends with no resistor between; when
+`ratings.json` states its heat (`parts.<ref>.watts`); or, with no facts
+entry, when KiCad's `Battery_Management`, `Power_Management`, `Driver`,
+`Driver_FET`, `Driver_LED`, `Driver_Motor`, `Amplifier_Audio`,
+`Transistor_Array` or `Relay_SolidState` library draws it, or
+`Power_Protection` draws it with a power output pin (an over-voltage
+switch, not an ESD array), or when it is any part but a passive, a
+connector or a mechanical part (by its reference, with passive pins
+alone) drawn from a library KiCad does not ship, whatever its reference.
+A supply is the ground, a rail (`+3V3`, `VBAT`, a net with a power input
+pin), a net `ratings.json` states, a net a connector or a battery stands
+on, or a pin the facts call `supply` or `regulated`. No wattage decides
+it: no document Via holds gives a dissipation under which a part's heat
+does not matter, and a rise can be worked only from a figure the part
+may lack. So no part is held on a bound of its dissipation in place of a
+deck's measure. A power part is judged when the gate worked its junction
+at every run and held or failed it; one that is not judged (no facts, no
+`thermal`, no row in `sim/thermal.json`, no deck in the project, facts
+that give no `theta_ja` and no stated temperature to start from, corners
+the file skips or runs at no temperature) fails the gate, plain or
+`--strict`, on 1 line that names the part, why it is one and the step.
+Only a run you leave out yourself (`--deck`, `--nominal`) stays a
+warning. Facts the gate cannot read fail it too: no part is then known
+not to be a power part. A linear regulator's row is held to the least
+heat its facts and `ratings.json` give, (its least input less its
+greatest output) times the load stated on its output rail (TI SLVA079,
+equation 11, page 11): a measure under it at every run is not the part's
+heat, and fails. Taking out a figure, a row, a facts file, a deck or the
+kind never turns such a board GREEN. Never change a part's kind, family,
+pins or reference to take it out of the rule. The gate has no way to
+accept a power part it cannot judge: a part whose datasheet prints no
+thermal figure keeps the board RED until the part is changed for one
+whose datasheet does, or its maker gives the figure; say so to the
+owner.
 
 1. Give the part its thermal facts, in the facts file `workcenter
    ratings` reads (`library/facts/`, the `ratings` skill). Copy the
@@ -655,8 +678,13 @@ judged: say so to the owner.
                "boards": {"theta_ja": "2s2p", "psi_jb": "2s2p", "page": 5}}
    ```
    The figures are `theta_ja`, `theta_jc`, `theta_jb`, `psi_jt` and
-   `psi_jb`. Take the column of the part's package. A row measured on a
-   maker's own board (an EVM row) is no JEDEC board: leave it out.
+   `psi_jb`. Take the column of the part's package. Where the table
+   gives a figure on a JEDEC board and another on the maker's evaluation
+   module (an EVM row), take the JEDEC one and leave the EVM row out.
+   Where the datasheet's only theta_ja is measured on the maker's own pad
+   or board (`mounted on FR4 with 1 inch2 of copper`, a 6 x 6 mm pad), it
+   is the figure to take: write it with no `boards`, and the gate takes it
+   2 times, as for any theta_ja on no named board.
    `thermal` stands on an `ic`, a diode or a MOSFET. A second reader
    compares every number with the datasheet and sets `second_reader`.
 2. Print the part's power from a deck, once per run: its input power
@@ -788,7 +816,8 @@ judged: say so to the owner.
    | `thermal.json: ...` | The file is wrong in the place the line names. |
 
    A not judged line is a warning, and fails `--strict`; a power part's
-   line is a failure either way. A part with a
+   line, and a not judged line of a power part, is a failure either way,
+   but for a run `--deck` or `--nominal` left out. A part with a
    run or a corner not judged is not held, even when the runs judged are
    under the limit.
 5. `--json` holds each part under `details.thermal.parts`: the figures

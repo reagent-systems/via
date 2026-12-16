@@ -221,8 +221,11 @@ count as a second reading.
 The SIM gate reads the kind, the family and the pins' roles to decide
 which parts are power parts (the `simulate` skill, A part's temperature):
 a regulator's family, a `feedback` pin, a `regulated` pin that feeds a
-load, an `output` pin that feeds another part's supply, a rectifier or a
-MOSFET in a supply's path. Enter them as the datasheet says; a power part
+load, an `output`, `switched` or `open_drain` pin that feeds another
+part's supply or a load (an output's `amps` under 100 mA marks a
+signal's), a rectifier or a MOSFET in a supply's path. Enter them as the
+datasheet says; a part of KiCad's regulator libraries is a power part
+whatever its facts say; a power part
 needs `thermal` from the datasheet's thermal table, and a power part with
 no facts fails the SIM gate too.
 

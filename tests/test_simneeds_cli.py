@@ -103,12 +103,12 @@ def board(tmp_path: Path, *drop: str) -> Path:
     return project
 
 
-def next_after_gates(project: Path) -> dict:
+def next_after_gates(project: Path, *words: str) -> dict:
     """`next`'s answer once ratings (whose step comes first: the board has a ratings.json) and the
     gates have run. The ratings run judges no part of this board (no facts), which `next` names after
     the gates' steps."""
     run("ratings", project)
-    run("gates", project)
+    run("gates", project, *words)
     code, text = run("next", project, "--json", "--trust-design")
     assert code == 1, text
     return json.loads(text)
@@ -155,11 +155,16 @@ def test_a_bus_with_no_deck_is_a_warning_and_fails_strict(tmp_path):
 
 
 def test_a_board_with_no_deck_at_all_is_not_green_strict(tmp_path):
-    """Without sim/*.cir: SIM skips with the 2 lines as warnings, so the gates are GREEN with 2 warnings;
-    with --strict SIM fails on the 2 lines, and the gates are RED."""
+    """Without sim/*.cir: SIM fails, plain or strict, on U1, a power part no deck judges (M358): taking
+    the decks out never turns such a board GREEN. Plain, the 2 decks it asks for are warnings; with
+    --strict SIM fails on the 2 lines as well, and the gates are RED."""
     project = board(tmp_path, "i2c_rise", "load_step")
     plain = sim(project)
-    assert (plain["status"], plain["details"]["warnings"]) == ("skip", [I2C_LINE, LDO_LINE, POWER_LINE])
+    assert (plain["status"], plain["details"]["failures"], plain["details"]["warnings"]) == (
+        "fail",
+        [POWER_LINE],
+        [I2C_LINE, LDO_LINE],
+    )
     strict = sim(project, "--strict")
     assert (strict["status"], strict["details"]["failures"]) == ("fail", [I2C_LINE, LDO_LINE, POWER_LINE])
     code, text = run("gates", project, "--strict")
@@ -167,11 +172,13 @@ def test_a_board_with_no_deck_at_all_is_not_green_strict(tmp_path):
 
 
 def test_next_names_the_copy_of_the_deck_the_board_lacks(tmp_path):
-    """After a gates run, `next` names the I2C deck's copy first; its RUN line copies the deck and its
-    bounds. Run as written, the copy holds the template's `* fill:` lines, and the SIM gate fails on
-    each, so a copy never passes unwritten."""
+    """After a gates run with no deck, SIM fails on U1, a power part no deck judges, and `next` names its
+    step. After a `--strict` run the decks the board asks for come first: `next` names the I2C deck's
+    copy; its RUN line copies the deck and its bounds. Run as written, the copy holds the template's
+    `* fill:` lines, and the SIM gate fails on each, so a copy never passes unwritten."""
     project = board(tmp_path, "i2c_rise", "load_step")
-    step = next_after_gates(project)
+    assert next_after_gates(project)["why"] == f"SIM failed: {POWER_LINE}"
+    step = next_after_gates(project, "--strict")
     assert step["next"].startswith("Copy the I2C rise-time deck into sim/.")
     # `mkdir -p` and `cp` once: Windows has neither. `new --deck` copies the same way on every system.
     assert step["run"] == f"workcenter new {project} --deck i2c_rise"

@@ -436,8 +436,9 @@ HINTS: list[tuple[str, str, str]] = [
         "A power part fails until it is judged. Read its datasheet's thermal table (the ratings skill). "
         "Then write `thermal` into its facts: junction_max, theta_ja and each figure's JEDEC board, with "
         "pages. Print its power from a deck at every run (step 2). Name it in sim/thermal.json with that "
-        "measure (step 3). Never change its facts' kind, family or pins to take it out of the rule. A "
-        "datasheet with no thermal figure leaves it not judged: say so to the owner.",
+        "measure (step 3). Never change its facts' kind, family, pins or reference to take it out of the "
+        "rule. A datasheet with no thermal figure keeps the board RED: the gate accepts no such part. "
+        "Tell the owner the part must change, or its maker must give the figure.",
         f'{SIMULATE}, "A part\'s temperature"',
     ),
     (
