@@ -3564,20 +3564,58 @@ def test_a_part_s_number_is_that_of_the_first_row_with_its_value_and_its_footpri
 
 
 def test_an_entry_to_fill_holds_the_part_s_pins_and_nothing_a_reader_did_not_read():
+    """Every fact the datasheet gives is `FILL`, and with no row of sources.csv the source is too."""
     net = ratings.read_netlist(NETLIST)
     entry_ = ratings.skeleton(net, "U1", "MCU-1")
-    assert (entry_["kind"], entry_["mpn"]) == ("", "MCU-1")
+    assert (entry_["kind"], entry_["mpn"], entry_["family"]) == ("ic", "MCU-1", "FILL")
     assert entry_["source"] == {
-        "document": "",
-        "revision": "",
-        "url": "",
-        "sha256": "",
-        "read": "",
+        "document": "FILL",
+        "url": "FILL",
+        "sha256": "FILL",
+        "read": "FILL",
         "second_reader": "no",
     }
-    assert {"numbers": ["3"], "name": "PA0", "role": "", "page": 0} in entry_["pins"]
+    pa0 = {"numbers": ["3"], "name": "PA0", "role": "io", "abs": ["FILL", "FILL"], "swing": ["FILL", "FILL"]}
+    assert pa0 | {"operating": ["FILL", "FILL"], "amps": "FILL", "page": "FILL"} in entry_["pins"]
     passive = ratings.skeleton(net, "R1", "")
     assert passive["symbol"] == "Device:R" and "pins" not in passive and "mpn" not in passive
+    assert (passive["kind"], passive["tolerance"], passive["watts"], passive["volts"]) == (
+        "resistor",
+        *["FILL"] * 3,
+    )
+
+
+def test_a_part_of_no_kind_its_reference_names_lists_its_pins_from_3_pins_on():
+    """A capacitor's kind is FILL (its dielectric is the datasheet's), and its 2 pins are no list. A
+    part of 3 pins whose letters name no kind keeps its pins: the reader may make it an IC."""
+    net = ratings.read_netlist(NETLIST)
+    capacitor = ratings.skeleton(net, "C1", "")
+    assert capacitor["kind"] == "FILL" and "pins" not in capacitor
+    three = NETLIST.replace('ref="U1"', 'ref="Q1"').replace(
+        '"PA0_3" pintype="bidirectional"', '"PA0_3" pintype="passive"'
+    )
+    part = ratings.skeleton(ratings.read_netlist(three), "Q1", "")
+    assert part["kind"] == "FILL" and [p["numbers"] for p in part["pins"]] == [["2"], ["3"], ["4"]]
+    # a passive pin of a part of 3 pins is guessed a signal, a power pin named VSS a ground
+    assert [p["role"] for p in part["pins"]] == ["io", "io", "ground"]
+
+
+def test_an_entry_with_fill_is_refused_at_its_first_fill_and_by_the_pin_s_name():
+    net = ratings.read_netlist(NETLIST)
+    entry_ = ratings.skeleton(net, "U1", "MCU-1")
+    with pytest.raises(ratings.Refusal) as caught:
+        ratings._facts("mcu.json", entry_)
+    assert str(caught.value) == (
+        "mcu.json: family: `FILL` stands here: write what the datasheet gives, with its page"
+    )
+    entry_ |= {
+        "family": "digital",
+        "source": {"document": "MCU-1 datasheet", "read": "2026-12-01", "second_reader": "no"},
+    }
+    with pytest.raises(ratings.Refusal, match=r"^mcu\.json: pin [^:]+: abs: 1: `FILL` stands here"):
+        ratings._facts("mcu.json", entry_)
+    # a text that holds the word among others is no placeholder
+    assert ratings._unfilled({"note": "FILL the tank"}) is None
 
 
 def test_a_pack_is_found_by_its_name_or_by_a_path_from_the_project(tmp_path):

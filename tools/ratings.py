@@ -1380,7 +1380,34 @@ def _needs(where: str, needs: object, names: list[str]) -> None:
             )
 
 
+# What `--facts-skeleton` writes in place of every fact the datasheet gives: no reader takes it for a
+# number, a name or a date, and the loader names its place before any other check.
+FILL = "FILL"
+
+
+def _unfilled(value: object, path: tuple[str, ...] = ()) -> tuple[str, ...] | None:
+    """The place of the first `FILL` in an entry, in the file's order: a pin of `pins` by its name."""
+    if value == FILL:
+        return path
+    items: list[tuple[tuple[str, ...], object]] = []
+    if isinstance(value, dict):
+        items = [((*path, str(k)), v) for k, v in value.items()]
+    elif isinstance(value, list):
+        for i, v in enumerate(value, start=1):
+            named = path[-1:] == ("pins",) and isinstance(v, dict) and isinstance(v.get("name"), str)
+            items.append(((*path[:-1], f"pin {v['name']}") if named else (*path, str(i)), v))
+    for place, v in items:
+        found = _unfilled(v, place)
+        if found is not None:
+            return found
+    return None
+
+
 def _facts(where: str, raw: object) -> Facts:
+    place = _unfilled(raw)
+    if place is not None:
+        at = ": ".join(place) or "the entry"
+        raise Refusal(f"{where}: {at}: `{FILL}` stands here: write what the datasheet gives, with its page")
     kind = raw.get("kind") if isinstance(raw, dict) else None
     if not isinstance(kind, str) or (kind not in PASSIVE and kind not in OTHER):
         raise Refusal(f"{where}: kind: one of {', '.join([*PASSIVE, *OTHER])} is asked")
@@ -3150,22 +3177,110 @@ def check_stated(project: Project, net: Netlist, mpns: dict[str, str], facts: li
             raise Refusal(f"{where}: {ref} is of kind {found.kind}: the command reads no voltage across one")
 
 
-def skeleton(net: Netlist, ref: str, mpn: str) -> dict:
-    """A facts entry for 1 part with its pins from the schematic and every fact left to fill from the
-    datasheet. The command refuses the entry until it is filled: an empty kind, role or source."""
+# A role guessed from KiCad's electrical type of a pin, for the skeleton. A guess: the reader holds each
+# against the datasheet's pin table, and the numbers of every role are `FILL` until read.
+ROLE_OF_TYPE = {
+    "power_in": "supply",
+    "power_out": "output",
+    "passive": "io",
+    "no_connect": "nc",
+    "input": "input",
+    "output": "output",
+    "bidirectional": "io",
+    "tri_state": "io",
+    "open_collector": "open_drain",
+}
+GROUND_RE = re.compile(r"(A|D|P|E|S)?(GND|VSS)\w*|EP|EPAD|PAD", re.I)
+# A kind guessed from a reference's letters; any other part's kind is `FILL`.
+KIND_OF_REF = {"U": "ic", "IC": "ic", "R": "resistor", "L": "inductor", "J": "connector", "P": "connector"}
+KIND_OF_REF |= {"FB": "ferrite", "Y": "crystal", "X": "crystal", "F": "fuse"}
+REF_LETTERS_RE = re.compile(r"[A-Za-z]+")
+
+
+def _natural(number: str) -> tuple:
+    """A pin number's place: 2 before 10, and A1 before A2."""
+    return tuple((0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.findall(r"\d+|\D+", number))
+
+
+def _skeleton_pin(name: str, numbers: list[str], kinds: list[str]) -> dict:
+    """1 pin of the skeleton: its numbers, its name, a role guessed from its types and every key the
+    role asks or takes as `FILL`, `operating` and `amps` among them: a key the datasheet gives no number
+    for is deleted by the reader."""
+    if "power_in" in kinds:
+        role = "ground" if GROUND_RE.fullmatch(name) else "supply"
+    else:
+        role = ROLE_OF_TYPE.get(kinds[0], FILL)
+    pin: dict = {"numbers": numbers, "name": name, "role": role}
+    if role in ROLES:
+        required, optional = ROLES[role]
+        for key in (*required, *(k for k in ("operating", "amps") if k in optional)):
+            if key == "swing":
+                pin[key] = [FILL] * SWING[role]
+            elif key in ("abs", "operating"):
+                pin[key] = [FILL, FILL]
+            else:
+                pin[key] = FILL
+    pin["page"] = FILL  # a ground's and an open pin's page too: every pin is read in the pin table
+    return pin
+
+
+def skeleton(net: Netlist, ref: str, mpn: str, row=None) -> dict:
+    """A facts entry for 1 part: its part number (or its symbol), a kind guessed from its reference,
+    every pin of its symbol grouped by name with a role guessed from its KiCad type, and every fact the
+    datasheet gives as `FILL`, which the loader refuses by its place. `row` is the part's datasheet row
+    of library/sources.csv: the source names its file, URL, revision and SHA256; with none they are
+    `FILL` too. An unfilled skeleton is refused: it cannot pass."""
     part = net.parts[ref]
-    pins: dict[str, list[str]] = {}
+    letters = REF_LETTERS_RE.match(ref)
+    kind = KIND_OF_REF.get(letters.group(0).upper() if letters else "", FILL)
+    groups: dict[str, list[Node]] = {}
     for nodes in net.nets.values():
         for node in nodes:
             if node.ref == ref:
-                pins.setdefault(node.name or node.pin, []).append(node.pin)
-    source = {"document": "", "revision": "", "url": "", "sha256": "", "read": "", "second_reader": "no"}
-    entry = {"kind": "", **({"mpn": mpn} if mpn else {"symbol": part.symbol}), "source": source}
-    if len(part.pins) > 2:
+                groups.setdefault(node.name or node.pin, []).append(node)
+    if row is not None:
+        source = {"document": row.file or f"{row.mpn} {row.kind}"}
+        source |= {k: v for k, v in (("revision", row.revision), ("url", row.url)) if v}
+        source["sha256"] = row.sha256 or FILL
+    else:
+        source = {"document": FILL, "url": FILL, "sha256": FILL}
+    source |= {"read": FILL, "second_reader": "no"}
+    entry: dict = {"kind": kind, **({"mpn": mpn} if mpn else {"symbol": part.symbol})}
+    if kind in PASSIVE or kind in OTHER:
+        required, _ = PASSIVE.get(kind) or OTHER[kind]
+        entry |= {key: FILL for key in required if key != "pins"}
+    entry["source"] = source
+    ordered = sorted(groups.items(), key=lambda g: min(_natural(n.pin) for n in g[1]))
+    if kind == "connector":
         entry["pins"] = [
-            {"numbers": sorted(n), "name": name, "role": "", "page": 0} for name, n in pins.items()
+            {"numbers": sorted((n.pin for n in nodes), key=_natural), "outside": FILL} for _, nodes in ordered
+        ]
+    elif kind == "ic" or (kind == FILL and len(part.pins) > 2):
+        entry["pins"] = [
+            _skeleton_pin(name, sorted((n.pin for n in nodes), key=_natural), [n.kind for n in nodes])
+            for name, nodes in ordered
         ]
     return entry
+
+
+def facts_text(entry: dict) -> str:
+    """An entry as JSON with 1 pin a line: 65 pins stay 65 lines to read down against the pin table."""
+    head = {k: v for k, v in entry.items() if k != "pins"}
+    text = json.dumps(head, indent=2)
+    if "pins" not in entry:
+        return text + "\n"
+    pins = ",\n".join(f"    {json.dumps(pin)}" for pin in entry["pins"])
+    return f'{text[:-2]},\n  "pins": [\n{pins}\n  ]\n}}\n'
+
+
+def datasheet_row(project_dir: Path, mpn: str, cli):
+    """The part's datasheet row of the nearest library/sources.csv, or None: a row that keeps a file
+    before one that keeps none."""
+    found = cli.find_sources(project_dir) if mpn else None
+    if found is None:
+        return None
+    rows = [r for r in cli.read_sources(found) if r.mpn.upper() == mpn.upper() and r.kind == "datasheet"]
+    return next((r for r in rows if r.file), rows[0] if rows else None)
 
 
 def gate_ratings(project, out: Path, parts: list[Path], strict: bool, cli):
@@ -3248,8 +3363,10 @@ def cmd_ratings(args, cli) -> int:
     parts = [Path(p).resolve() for p in args.parts or []]
     if not parts and (project.dir / "parts.csv").is_file():
         parts = [project.dir / "parts.csv"]
+    # with --facts-skeleton, an --out that names a .json file is the file the entry is written to
+    written = Path(args.out).resolve() if args.facts and args.out and args.out.endswith(".json") else None
     try:
-        out = cli.out_dir_for(project, args.out)
+        out = cli.out_dir_for(project, None if written else args.out)
     except OSError as exc:
         folder = Path(args.out).resolve() if args.out else project.dir / "build"
         why = "a file stands there, and a folder is asked" if folder.is_file() else exc.strerror or exc
@@ -3267,6 +3384,7 @@ def cmd_ratings(args, cli) -> int:
             if args.facts not in net.parts:
                 raise SystemExit(f"{args.facts} is no part of the schematic")
             mpn = part_numbers(net, parts_rows(parts, cli)).get(args.facts, "")
+            entry = skeleton(net, args.facts, mpn, datasheet_row(project.dir, mpn, cli))
         except FileNotFoundError as exc:  # kicad-cli itself: a file that is not there is a Refusal
             missing = {"engine_missing": str(exc.filename)}
             return cli.emit(
@@ -3274,7 +3392,20 @@ def cmd_ratings(args, cli) -> int:
             )
         except (ValueError, OSError) as exc:
             return cli.emit([refusal(exc, cli)], args, None)
-        print(json.dumps(skeleton(net, args.facts, mpn), indent=2))
+        text = facts_text(entry)
+        if written is None:
+            print(text, end="")
+            return 0
+        if written.exists():  # a skeleton filled from the datasheet is never written over
+            print(f"{written} is there already: nothing written")
+            return 1
+        try:
+            written.parent.mkdir(parents=True, exist_ok=True)
+            written.write_text(text, encoding="utf-8")
+        except OSError as exc:
+            return cli.emit([refusal(Refusal(f"{written}: {exc.strerror or exc}"), cli)], args, None)
+        unfilled = text.count(f'"{FILL}"')
+        print(f"wrote {written}: {args.facts} {mpn or net.parts[args.facts].symbol}, {unfilled} FILL to read")
         return 0
     result = cli.timed(gate_ratings)(project, out, parts, args.strict, cli)
     if result.status != "skip":  # a refusal and an error leave their record too: `next` reads it
@@ -3314,8 +3445,13 @@ def register(sub, cli) -> None:
         help="write ratings.json beside the schematic when there is none, and judge nothing",
     )
     p.add_argument(
+        "--facts-skeleton",
         "--facts",
+        dest="facts",
         metavar="REF",
-        help="print an empty facts entry for one part, with its pins, to fill from its datasheet",
+        help="write a facts entry for one part to fill from its datasheet: every pin of its symbol grouped "
+        "by name, a role guessed from each pin's type, its source from library/sources.csv, and FILL in "
+        "every number, which the loader refuses; printed, or written to --out FILE.json (never over a "
+        "file that is there). Judges nothing",
     )
     p.set_defaults(run=lambda a: cmd_ratings(a, cli))

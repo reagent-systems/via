@@ -1559,7 +1559,7 @@ def test_an_entry_to_fill_lists_the_numbers_of_a_pin_name_in_order():
         '<node ref="U1" pin="1" pinfunction="VSS_1" pintype="power_in"/>',
     )
     entry_ = ratings.skeleton(ratings.read_netlist(twice), "U1", "")
-    assert {"numbers": ["1", "4"], "name": "VSS", "role": "", "page": 0} in entry_["pins"]
+    assert {"numbers": ["1", "4"], "name": "VSS", "role": "ground", "page": "FILL"} in entry_["pins"]
 
 
 # ---------------------------------------------------------------- the gate
@@ -1925,6 +1925,7 @@ def command(folder: Path, text: str = NETLIST, rows: tuple = (), **flags):
         out_dir_for=out_dir_for,
         emit=emit,
         timed=lambda fn: fn,
+        find_sources=lambda start: None,  # no library/sources.csv: a skeleton's source is FILL
     )
     args = {"project": str(folder), "out": None, "strict": False, "parts": None, "init": False}
     args = types.SimpleNamespace(**{**args, "facts": None, "json": False, **flags})
