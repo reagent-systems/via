@@ -454,3 +454,64 @@ def test_a_deck_that_is_not_there_is_named_with_the_decks_that_are(tmp_path):
     assert code == 1
     assert records[0]["status"] == "error"
     assert records[0]["summary"].endswith("decks are rdiv"), records
+
+
+PAGE = "<!DOCTYPE html>\n<html><head><title>CL10B104KB8NNN</title></head><body>datasheetData</body></html>\n"
+
+
+def test_a_page_row_is_held_by_its_sha256_like_any_file(tmp_path):
+    """A maker's web page kept under a .html name (F5): checked by its SHA256, its revision read in its
+    text; a byte changed is a change, and a page under another name or kind is named."""
+    cli = load_cli()
+    lib = tmp_path / "library"
+    (lib / "samsung").mkdir(parents=True)
+    page = lib / "samsung" / "cl10.html"
+    page.write_text(PAGE, encoding="utf-8")
+    row = cli.SourceRow(
+        "CL10B104KB8NNNC",
+        "page",
+        "https://example.com/cl10",
+        "samsung/cl10.html",
+        "",
+        "CL10B104KB8NNN",
+        "",
+        "",
+        "",
+        sha(page),
+        "2026-12-16",
+        "",
+        "sources.csv:2",
+    )
+    facts, problems, warnings = cli.check_source(row, lib, tmp_path / "w")
+    assert (problems, warnings) == ([], []) and facts["sha256"] == sha(page)
+    page.write_text(PAGE.replace("body>d", "body>D"), encoding="utf-8")
+    _, problems, _ = cli.check_source(row, lib, tmp_path / "w")
+    assert any("cl10.html changed since its row" in p for p in problems), problems
+    page.write_text(PAGE, encoding="utf-8")
+    row.kind = "datasheet"
+    _, problems, _ = cli.check_source(row, lib, tmp_path / "w")
+    assert any("a .html file is kept as a page" in p for p in problems), problems
+    (lib / "samsung" / "cl10.txt").write_text(PAGE, encoding="utf-8")
+    row.kind, row.file = "page", "samsung/cl10.txt"
+    _, problems, _ = cli.check_source(row, lib, tmp_path / "w")
+    assert any("a page is kept under a .html name" in p for p in problems), problems
+
+
+@needs_kicad
+def test_sources_passes_a_library_that_keeps_a_page(tmp_path):
+    sources, parts = library(tmp_path)
+    lib = sources.parent
+    (lib / "samsung").mkdir()
+    (lib / "samsung" / "cl10.html").write_text(PAGE, encoding="utf-8")
+    with sources.open("a", encoding="utf-8") as fh:
+        fh.write(
+            f"CL10B104KB8NNNC,page,https://example.com/cl10,samsung/cl10.html,,CL10B104KB8NNN,,,,"
+            f"{sha(lib / 'samsung' / 'cl10.html')},2026-12-16,\n"
+        )
+    code, records = run(
+        "sources", BOARDS / "pass-rc-divider", "--parts", parts, "--sources", sources, "--out", tmp_path / "o"
+    )
+    assert code == 0, records
+    assert records[0]["details"]["problems"] == []
+    md = (tmp_path / "o" / "sources" / "sources.md").read_text(encoding="utf-8")
+    assert "| Page |" in md and "`samsung/cl10.html`" in md

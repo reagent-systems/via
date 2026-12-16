@@ -5,7 +5,8 @@ curve, and `kept_celsius`, pairs [celsius, share] from its temperature curve; `k
 maker's temperature curve at 1 bias; and `esr` and `esl`, which go in series. An inductor's facts may
 hold `kept`, pairs [amps, share]. The gate takes a curve only from facts that name the part's number
 (`mpn`, or `mpns`; never a pattern) and whose source's SHA256 is a row of the project's
-library/sources.csv for that part: the maker's file. A row that keeps no file leaves that not judged.
+library/sources.csv for that part: the maker's file, a PDF or a web page kept as its bytes (kind `page`).
+A row that keeps no file leaves that not judged.
 
 The gate writes each such part of a deck as ngspice's behavioural element: a capacitor's value times
 `pwl()` of the voltage across it and of `temper`, an inductor's value times `pwl()` of the current
@@ -19,6 +20,7 @@ Standard library only, as the CLI is; it runs no engine (AGENTS.md invariant 14)
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from dataclasses import dataclass
 
@@ -100,9 +102,10 @@ def choose(
             )
             continue
         sha = str(data["source"].get("sha256", "")).lower()
-        row = next(
-            (r for r in rows if sha and r.sha256.lower() == sha and r.mpn.upper() == mpn.upper()), None
-        )
+        # A row that keeps the file is judged before one that keeps none: a part may have a datasheet row
+        # with no file and a page row that keeps the same page's bytes (fetch --kind page).
+        matching = [r for r in rows if sha and r.sha256.lower() == sha and r.mpn.upper() == mpn.upper()]
+        row = next((r for r in matching if r.file), matching[0] if matching else None)
         if row is None:
             refused[ref] = (
                 f"no row of library/sources.csv for {mpn} holds the SHA256 its facts name ({sha[:12]}...)"
@@ -124,6 +127,47 @@ def choose(
         rating = data.get("volts") if kind == "C" else data.get("amps_saturation")
         found[ref] = Curve(ref, kind, kept, celsius, entry.where, row.source, rating, "", bias, esr, esl)
     return found, refused, unjudged
+
+
+SAMSUNG_DATA = "datasheetData = "  # where Samsung's weblib page holds its graphs, as a JSON array
+
+
+def samsung_page(text: str) -> dict:
+    """The DC bias and temperature curves of a Samsung weblib page as the facts write them: `kept`
+    [volts, share] from its DCBias graph, `kept_celsius` [celsius, share against 25 C] from its TCC
+    graph, `kept_celsius_at` {"volts", "kept"} from its BiasTCC graph. Each share is 1 plus the page's
+    percent of change over 100, to 5 decimals (7 for kept_celsius_at), each x to 6 decimals. The page's
+    array is read as JSON data, nothing in it run; a graph whose y is not a change of capacitance
+    (DeltaC) is refused."""
+    at = text.find(SAMSUNG_DATA)
+    if at < 0:
+        raise ValueError(f"no {SAMSUNG_DATA.strip()} in the page: not a Samsung weblib page")
+    graphs, _ = json.JSONDecoder().raw_decode(text[at + len(SAMSUNG_DATA) :])
+    out: dict = {}
+    for g in graphs:
+        for part in g.get("selectPartsList", []):
+            for chart in part.get("chartList", []):
+                key = {
+                    ("DCBias", None): "kept",
+                    ("TCC", "TCC"): "kept_celsius",
+                    ("TCC", "BiasTCC"): "kept_celsius_at",
+                }.get((g.get("graphType"), chart.get("graphSubType")))
+                if key is None:
+                    continue
+                if chart.get("asixYOption") != "DeltaC":
+                    raise ValueError(
+                        f"its {g['graphType']} graph gives {chart.get('asixYOption')!r}, not DeltaC: "
+                        "no change of capacitance"
+                    )
+                digits = 7 if key == "kept_celsius_at" else 5  # its shares lie near 0.3, the others near 1
+                pairs = [
+                    [round(float(d["x"]), 6), round(1 + float(d["y"]) / 100, digits)] for d in chart["data"]
+                ]
+                out.setdefault("mpn", part.get("partsName", ""))
+                out[key] = (
+                    {"volts": float(part["dsBiasVdc"]), "kept": pairs} if key == "kept_celsius_at" else pairs
+                )
+    return out
 
 
 def _bias_refused(bias: dict, kept: list | None) -> str | None:

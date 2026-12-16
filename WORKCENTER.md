@@ -787,7 +787,13 @@ model's `.SUBCKT`, and lines of the file that may carry its revision.
 `Revision` and `Dated` are left for the reader to fill from the file.
 A body that is empty, cut short, served as `text/html`, starting as an
 HTML page, or a `.pdf` that does not start `%PDF` is refused in 1 line
-and nothing is written.
+and nothing is written. A maker's web page that is itself the source (a
+Samsung weblib page, whose graph data holds a capacitor's DC bias and
+temperature curves) is kept with `--kind page` under a `.html` or `.htm`
+name: its bytes as fetched, its SHA256 in the row. A page goes under no
+other name and a `.html` name holds nothing but a page, so an HTML body
+under a `.pdf`, `.lib` or `.step` name is still refused. A page's session
+token makes each fetch a new file; the row and the facts name the one kept.
 `--file <path> --url <url>` keeps a file a person downloaded instead: it is
 judged the same way, copied, hashed, and its row's Note says Via
 did not fetch it. `--row` with `--mpn` appends the row and refuses a second
@@ -811,6 +817,10 @@ A line drawn as a filled outline of its two edges is reduced to its middle.
 pdfminer reads the PDF under the venv. Use it for a curve the decks or the
 calculations take a number from (a fuse's time-current curve, a safe
 operating area), instead of reading the picture by eye.
+`workcenter curve --samsung-page <file>` reads a Samsung weblib page kept
+with `fetch --kind page` and prints its DCBias, TCC and BiasTCC series as
+the facts' `kept`, `kept_celsius` and `kept_celsius_at` (each share 1 plus
+the page's DeltaC in percent over 100), with the file's SHA256.
 
 Not a gate: `workcenter design <design.py> --check` regenerates the design
 into a temporary folder and compares the `.kicad_pro` and `.kicad_sch` with
@@ -1291,7 +1301,8 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
 - Optional: `library/sources.csv` at or above the project, with the files it
   names beside it, for `workcenter sources` and the vendor models a deck
   includes. Columns: `MPN,Kind,URL,File,Member,Revision,Dated,Subckt,Ngspice,SHA256,Checked,Note`;
-  `Kind` is `datasheet`, `spice` or `step`; a row with no `File` needs a `Note`;
+  `Kind` is `datasheet`, `spice`, `step` or `page` (a maker's web page kept
+  under a `.html` name); a row with no `File` needs a `Note`;
   `workcenter fetch --row` adds one, and starts the file with this header when the project has none
 - Optional: a firmware mutation list (JSON, or a Python file with `MUTATIONS`)
   kept with the firmware, for `workcenter mutate`

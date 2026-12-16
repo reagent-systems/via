@@ -39,6 +39,25 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — A maker's web page is kept as a library file
+
+Samsung publishes a capacitor's DC bias and temperature curves only in
+its weblib page, and `fetch` refused every HTML body, so the OBD2 board's
+designer could keep no file for them: the gate left the curves not
+judged, and the designer wrote a scraper of its own and rebuilt 2 blocks
+by hand, about 5 minutes in all. Now `fetch --kind page` keeps the page
+under a `.html` name with its SHA256, `sources` checks it like any file,
+and the SIM gate holds the facts against the kept page. `curve
+--samsung-page` prints the page's series as the facts write them; on
+CL10A106KP8NNN they equal the hand-entered entries point for point. An
+HTML body under a `.pdf`, `.lib` or `.step` name is still refused.
+
+Evidence: tests/test_fetch.py, test_sources.py and test_partdata.py (5
+new tests, each failed before the change); `workcenter sim` on a copy of
+`fail-sim-bias` with the page fetched from Samsung: C2 held to
+sources.csv:4 with no `keeps no file` line, and refused when 1 byte of
+the page changed; M352.
+
 ## 2026-12-16 — A theta_ja with no named test board is judged 2 times
 
 The OBD2 board's strict run ended red because 3 TI datasheets give

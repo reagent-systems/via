@@ -297,3 +297,45 @@ def test_a_holder_killed_under_the_lock_leaves_the_library_whole(site, tmp_path)
     assert waiting.returncode == 0, (out, err)
     assert [r.mpn for r in load_cli().read_sources(lib / "sources.csv")] == ["ACME-1", "P9"]
     assert not list(lib.glob("*.part"))
+
+
+# A maker's web page that holds its part's curves in the page itself, as Samsung's weblib page holds its
+# DC bias and temperature series: its bytes are the maker's file, kept under a .html name.
+PAGE = b"<!DOCTYPE html>\n<html><head><title>CL10B104KB8NNN</title></head>\n"
+PAGE += b"<body>var datasheetData = {};</body></html>\n"
+
+
+def test_a_web_page_is_kept_as_a_page_under_an_html_name(site, tmp_path):
+    """--kind page keeps an HTML body under a .html name and records its SHA256; the same body under a
+    .pdf name is still refused, a page under another name or a .html under another kind too (F5)."""
+    url, served, lib = site
+    (served / "cl10.html").write_bytes(PAGE)
+    dest = lib / "samsung" / "CL10B104KB8NNN.html"
+    code, report = fetch(
+        f"{url}/cl10.html", "--to", dest, "--kind", "page", "--mpn", "CL10B104KB8NNN", "--row"
+    )
+    assert code == 0, report
+    assert dest.read_bytes() == PAGE and report["row"]["Kind"] == "page"
+    assert report["row"]["SHA256"] == sha(PAGE) and report["row"]["File"] == "samsung/CL10B104KB8NNN.html"
+    rows = load_cli().read_sources(lib / "sources.csv")
+    assert (rows[-1].mpn, rows[-1].kind, rows[-1].sha256) == ("CL10B104KB8NNN", "page", sha(PAGE))
+    # a page a person saved, given with --file: the kind is read from the .html name
+    held = tmp_path / "saved.html"
+    held.write_bytes(PAGE)
+    to = lib / "samsung" / "CL10A106KP8NNN.html"
+    code, report = fetch("--file", held, "--url", f"{url}/x", "--to", to, "--mpn", "CL10A106KP8NNN", "--row")
+    assert code == 0 and report["row"]["Kind"] == "page", report
+    # the same body under a datasheet's name is what it always was: a web page where a PDF should be
+    pdf = lib / "samsung" / "CL10B104KB8NNN.pdf"
+    code, report = fetch(f"{url}/cl10.html", "--to", pdf, "--mpn", "CL10B104KB8NNN")
+    assert code == 1 and "an HTML page" in report["error"] and not pdf.exists()
+    code, report = fetch("--file", held, "--url", f"{url}/x", "--to", pdf, "--kind", "page")
+    assert code == 1 and "a page is kept under a .html name" in report["error"], report
+    code, report = fetch(
+        "--file", held, "--url", f"{url}/x", "--to", lib / "s" / "a.html", "--kind", "datasheet"
+    )
+    assert code == 1 and "a .html file is kept as a page" in report["error"], report
+    # a .html name holds a web page: a PDF under it is refused
+    (served / "real.pdf").write_bytes(b"%PDF-1.7\n")
+    code, report = fetch(f"{url}/real.pdf", "--to", lib / "s" / "real.html")
+    assert code == 1 and "not an HTML page" in report["error"], report
