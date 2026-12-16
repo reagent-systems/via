@@ -2689,6 +2689,16 @@ def parts_without_body(project: Project) -> list[dict]:
         p = Path(re.sub(r"\$\{(\w+)\}", var, path))
         return p if p.is_absolute() else project.dir / p
 
+    def place(path: str) -> str:
+        """The folder a body was looked for in: a library variable's value, and whether it was set."""
+        lead = re.match(r"\$\{(\w+3DMODEL_DIR)\}", path)
+        if lead:
+            name = lead.group(1)
+            if name in os.environ:
+                return f"${{{name}}} = {os.environ[name]}"
+            return f"${{{name}}} = {DEFAULT_3DMODEL_DIR} (unset: the installed library)"
+        return str(resolve(path).parent)
+
     bare = []
     for block in footprint_blocks(project.pcb.read_text(encoding="utf-8")):
         models = re.findall(r"\(model " + QUOTED, block)
@@ -2697,9 +2707,42 @@ def parts_without_body(project: Project) -> list[dict]:
         ref = re.search(r'\(property "Reference" ' + QUOTED, block)
         lib = re.match(r"\(footprint " + QUOTED, block)
         bare.append(
-            {"ref": ref.group(1) if ref else "?", "footprint": lib.group(1) if lib else "?", "models": models}
+            {
+                "ref": ref.group(1) if ref else "?",
+                "footprint": lib.group(1) if lib else "?",
+                "models": models,
+                "looked_in": [place(m) for m in models],
+            }
         )
     return bare
+
+
+def bare_line(bare: list[dict]) -> str:
+    """The render's line for the parts its 3D views draw bare, and the folders their bodies were looked
+    for in (at most 3 named)."""
+    places = list(dict.fromkeys(p for b in bare for p in b.get("looked_in", [])))
+    more = f" and {len(places) - 3} more" if len(places) > 3 else ""
+    line = f"{len(bare)} parts drawn without a 3D body: {', '.join(b['ref'] for b in bare)}"
+    return line + (f"; looked for in {'; '.join(places[:3])}{more}" if places else "")
+
+
+def bodies_row() -> dict:
+    """doctor's row for the 3D library: the folder ${KICAD10_3DMODEL_DIR} names (the installed library
+    when unset), and whether it holds a body. Without one, the 3D views draw every part whose footprint
+    names a library body bare, and a strict render or `pictures` fails on it."""
+    name = "KICAD10_3DMODEL_DIR"
+    folder = Path(os.environ.get(name, DEFAULT_3DMODEL_DIR))
+    said = f"${{{name}}} = {folder}" + ("" if name in os.environ else " (unset: the installed library)")
+    shapes = [d for d in folder.iterdir() if d.is_dir()] if folder.is_dir() else []
+    held = any(f.suffix.lower() in (".step", ".stp", ".wrl") for d in shapes for f in d.iterdir())
+    if held:
+        return {"required": False, "ok": True, "line": said}
+    return {
+        "required": False,
+        "ok": False,
+        "line": f"{said} holds no 3D body: a strict `render` or `pictures` fails on every part "
+        "whose footprint names a library body",
+    }
 
 
 def copper_layers(pcb: Path) -> list[str]:
@@ -2762,7 +2805,12 @@ def gate_render(
 ) -> Result:
     """Images of the design: schematic, board top and bottom (2D), board 3D top, bottom and isometric,
     every layer on its own with an overview sheet, and on request a GIF that turns the 3D board round.
-    The record names each part the 3D views draw bare (`parts_without_body`); `strict` fails on one."""
+    The record names each part the 3D views draw bare (`parts_without_body`); `strict` fails on one,
+    before any engine starts: the verdict needs no picture."""
+    if strict and project.pcb and {"3d", "spin"} & set(views):
+        bare = parts_without_body(project)
+        if bare:
+            return Result("render", "fail", bare_line(bare), {"failures": [], "skipped": [], "no_body": bare})
     rdir = out / "render"
     rdir.mkdir(parents=True, exist_ok=True)
     artifacts: list[str] = []
@@ -6777,6 +6825,9 @@ def cmd_doctor(args) -> int:
             "ok": (symbols / "Device.kicad_sym").is_file(),
             "path": str(symbols),
         },
+        # The 3D library the boards' bodies are read from: without it a strict render fails on every
+        # part that names a library body.
+        "3dmodels": bodies_row(),
         "manifest": {
             "required": True,
             "ok": (SRC_DIR / "WORKCENTER.md").is_file(),

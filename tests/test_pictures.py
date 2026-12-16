@@ -13,6 +13,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -334,20 +335,117 @@ def test_a_picture_is_drawn_again_only_when_what_it_is_drawn_from_changed(tmp_pa
 
 
 def test_a_picture_that_failed_is_not_kept(tmp_path, engines):
-    """A board whose part has no 3D body fails its strict render: the next run draws it again, and
-    fails again. A failed scene is run again too."""
+    """A board whose part has no 3D body fails its strict render, before any engine starts, at every
+    run: nothing of it is kept. A failed scene is run again too."""
     v = version(tmp_path)
     (v / "base" / "models" / "r.wrl").unlink()
     write(v / "assembly.py", "import sys\nsys.exit('the scene fell over')\n")
     for _ in range(2):
         code, record, text = pictures(v)
         assert code == 1, text
-        assert "base" in drawn(engines)
+        assert drawn(engines) == set()
         assert record["details"]["failures"][0].startswith("base: render fail: ")
-        assert record["details"]["failures"][-1] == "assembly.py: exit 1: the scene fell over"
-        assert "render display" in record["details"]["drawn"] + record["details"]["kept"]
-    assert "render base" not in record["details"]["kept"]
+        assert "render base" not in record["details"].get("kept", [])
+    write(v / "base" / "models" / "r.wrl", "#VRML V2.0 utf8\n")
+    for _ in range(2):
+        code, record, text = pictures(v)
+        assert code == 1, text
+        assert record["details"]["failures"] == ["assembly.py: exit 1: the scene fell over"]
     assert "scene assembly.py" not in record["details"]["kept"]
+
+
+def test_a_strict_board_without_a_body_fails_at_once_and_draws_nothing(tmp_path, engines):
+    """The 3D views of a strict board draw a part whose body is absent bare, and the render failed on it
+    after drawing the board's every picture (fan-bulb v0.1: 110.77 s of stills, STATUS.md). The same
+    verdict comes before any engine starts, naming the folder the body was looked for in."""
+    v = version(tmp_path)
+    (v / "base" / "models" / "r.wrl").unlink()
+    t0 = time.monotonic()
+    code, record, text = pictures(v)
+    took = time.monotonic() - t0
+    assert code == 1, text
+    assert took < 2, took
+    line = record["details"]["failures"][0]
+    assert line.startswith("base: render fail: 1 parts drawn without a 3D body: R1"), line
+    assert str(v / "base" / "models") in line, line
+    assert calls(engines) == []
+    assert not (v / "base" / "build" / "render").exists()
+    assert not (v / "display" / "build" / "render").exists()
+    assert not (v / "docs").exists()
+    # not strict: drawn as before, the bare part named and not failed on
+    edit_manifest(v, lambda m: m["boards"][0].update(strict=False))
+    code, record, text = pictures(v)
+    assert code == 0, text
+    assert drawn(engines) == {"base", "display", "scene"}
+    # the framing check draws no stills, and its turns were never strict: drawn as before
+    edit_manifest(v, lambda m: m["boards"][0].update(strict=True))
+    code, record, text = pictures(v, "--frames", "2")
+    assert code == 0, text
+    # the body back: the strict run draws as before
+    write(v / "base" / "models" / "r.wrl", "#VRML V2.0 utf8\n")
+    code, record, text = pictures(v)
+    assert code == 0, text
+    assert "render base" in record["details"]["drawn"]
+
+
+def render(board: Path, *extra: str) -> tuple[int, dict, str]:
+    proc = subprocess.run(
+        [sys.executable, str(CLI), "--json", "render", str(board), *extra],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    records = json.loads(proc.stdout) if proc.stdout.strip() else [{}]
+    return proc.returncode, records[0], proc.stdout + proc.stderr
+
+
+def test_render_strict_fails_before_any_engine_and_names_the_library_folder(tmp_path, engines, monkeypatch):
+    """`render --strict` of the 3D views: a part whose library body is absent fails the gate before
+    kicad-cli starts, and the line names where ${KICAD10_3DMODEL_DIR} pointed."""
+    board = version(tmp_path) / "base"
+    pcb = board / "base.kicad_pcb"
+    pcb.write_text(BOARD.replace("${KIPRJMOD}/models/r.wrl", "${KICAD10_3DMODEL_DIR}/R.3dshapes/r.step"))
+    lib = tmp_path / "lib"
+    monkeypatch.setenv("KICAD10_3DMODEL_DIR", str(lib))
+    out = tmp_path / "out"
+    code, record, text = render(board, "--out", str(out), "--views", "3d", "--strict")
+    assert code == 1 and record["status"] == "fail", text
+    assert record["summary"].startswith("1 parts drawn without a 3D body: R1"), record["summary"]
+    assert f"${{KICAD10_3DMODEL_DIR}} = {lib}" in record["summary"], record["summary"]
+    assert calls(engines) == [] and not (out / "render").exists()
+    # not strict: rendered as before, the part named
+    code, record, text = render(board, "--out", str(out), "--views", "3d")
+    assert code == 0, text
+    assert record["summary"].endswith("1 parts drawn without a 3D body: R1"), record["summary"]
+    # the body in the library: the strict run renders
+    write(lib / "R.3dshapes" / "r.step", "x")
+    code, record, text = render(board, "--out", str(out), "--views", "3d", "--strict")
+    assert code == 0, text
+    assert {ln[0] for ln in calls(engines)} == {"start", "end"}
+
+
+def test_doctor_names_a_3d_library_that_holds_no_body(tmp_path, monkeypatch):
+    """The folder ${KICAD10_3DMODEL_DIR} names (the installed library when unset) with no body in it:
+    every part whose footprint names a library body is drawn bare, so the row degrades Via."""
+    import importlib.machinery
+    import types
+
+    loader = importlib.machinery.SourceFileLoader("workcenter_cli", str(CLI))
+    cli = types.ModuleType("workcenter_cli")
+    cli.__file__ = str(CLI)
+    sys.modules[cli.__name__] = cli
+    loader.exec_module(cli)
+    lib = tmp_path / "3dmodels"
+    monkeypatch.setenv("KICAD10_3DMODEL_DIR", str(lib))
+    row = cli.bodies_row()
+    assert not row["ok"] and not row["required"] and not row.get("advisory")
+    assert str(lib) in row["line"] and "KICAD10_3DMODEL_DIR" in row["line"]
+    assert cli.doctor_checks_degraded({"3dmodels": row}) == ["3dmodels"]
+    write(lib / "Resistor_SMD.3dshapes" / "R_0603_1608Metric.step", "x")
+    row = cli.bodies_row()
+    assert row["ok"] and str(lib) in row["line"]
+    monkeypatch.delenv("KICAD10_3DMODEL_DIR")
+    assert cli.DEFAULT_3DMODEL_DIR in cli.bodies_row()["line"]
 
 
 def test_the_framing_check_keeps_nothing_and_records_nothing(tmp_path, engines):

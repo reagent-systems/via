@@ -39,6 +39,20 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-16 — Pictures fail at once on a part with no 3D body
+
+A strict board fails its pictures when a part has no 3D body. That
+answer comes from the board file and the disk, but the run drew every
+still and every turning picture before it gave it. Now the run checks the
+bodies first and fails before any engine starts. On a copy of fan-bulb
+v0.1 on a machine with no 3D library, the failing run took 0.54 s; the
+stills alone had taken 110.77 s before the same failure. The line names
+the folder where each body was looked for. `workcenter doctor` now says
+when the 3D library holds no body. The verdict is the same; only its
+time moved.
+
+Evidence: `tests/test_pictures.py` (10 tests); M348; P23 step 3.
+
 ## 2026-12-10 — The battery blocks met the engines, and 8 boards route whole
 
 The 8 battery blocks were written on a machine with no KiCad, ngspice or
