@@ -33,7 +33,19 @@ deck's writeup, and every quoted number against a fresh ngspice run.
 
 `workcenter verify <project> --init` writes this skeleton from
 `templates/verification/` and a writeup per deck. Every `<!-- fill ... -->`
-fails the check until it is written.
+fails the check until it is written. Run the gates first: `--init` runs
+the decks (taking the gates' kept runs) and fills from that run what no
+person should type: each writeup's results table (nominal, least and
+greatest over the corners with the corner of each, the expect bound, its
+source, the verdict) and, in a new package, one requirement and one
+traceability row per expect bound (the bound's `"req"`, else
+`REQ-<DECK>-NN`). Never write a script that copies numbers out of
+`build/gates.json` (M354): `verify` holds every cell of the generated
+tables to its own run and to the expect files, and names a row whose
+bound changed since. What is left is prose: each requirement's words and
+inspection clause, its source where the bound has none, the nodal
+analysis and the calculations. Merge or renumber the generated IDs to
+your areas as you write them, and keep each row's check.
 
 ## Steps
 

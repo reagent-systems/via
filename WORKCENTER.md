@@ -1090,7 +1090,20 @@ a problem. A FAIL verdict is a finding, not a problem;
 `--strict` fails on a FAIL or an OPEN requirement too, and on decks that
 ran without corners. `--init` copies
 `templates/verification/` into the package, a writeup per deck, never over
-a file that exists. It writes `build/verify.json` and the decks' logs.
+a file that exists, then fills what its own run knows into the files it
+made: each deck writeup's results table, `| Measure | Nominal | Least |
+Least at | Greatest | Greatest at | Bound | Source | Verdict |`, a row per
+measure the deck prints; and, when it made both the requirements and the
+traceability table, a requirement (`"req"` of the bound, else
+`REQ-<DECK>-NN`, method simulation) and a traceability row per expect
+bound, the check the bound itself and the verdict the one `verify`
+computes. The requirement's words, its inspection clause and the prose
+keep their fill markers. A results table in that form is held cell by
+cell: each number and corner to the run, the bound and its source to the
+expect file as it is now, the verdict to the bound at the value as written
+and, unless the bound is judged as written only, at both ends of the
+corners. Every measure such a table names is searched both ways, at
+`--init` too. It writes `build/verify.json` and the decks' logs.
 
 `verify` does not start ngspice for a run the gates have made already.
 The SIM gate keeps each ngspice run in `build/sim/reuse/` under the hash

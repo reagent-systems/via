@@ -554,3 +554,89 @@ def test_an_expect_file_that_is_not_json_is_a_problem_line_not_a_traceback(tmp_p
     (problem,) = failures(json.loads(proc.stdout))
     # the words after "not JSON:" are the JSON reader's own, and they differ between Python versions
     assert problem.startswith("sim: rc_divider.expect.json: not JSON: ")
+
+
+# ----------------------------------------------------------------- --init fills the tables from the run
+
+LOAD_DECK = """* The divider loaded: 5 V through 10k into 10k parallel with 10k.
+V1 in 0 DC 5
+R1 in out 10k tc1=100u
+R2 out 0 10k tc1=-100u
+R3 out 0 10k
+.control
+op
+let vout = v(out)
+let iin = -i(V1)
+print vout iin
+.endc
+.end
+"""
+
+
+def two_deck_project(tmp_path: Path) -> Path:
+    project = tmp_path / "rc"
+    shutil.copytree(BOARDS / "pass-rc-divider", project)
+    sim = project / "sim"
+    (sim / "rc_divider.expect.json").write_text(
+        json.dumps({"vout": {"min": 2.45, "max": 2.55, "source": "the fixture's spec", "req": "REQ-OUT-01"}}),
+        encoding="utf-8",
+    )
+    (sim / "rc_load.cir").write_text(LOAD_DECK, encoding="utf-8")
+    (sim / "rc_load.expect.json").write_text(
+        json.dumps({"iin": {"max": 0.001, "source": "the source's 1 mA"}, "vout": {"min": 1.5}}),
+        encoding="utf-8",
+    )
+    return project
+
+
+@needs_ngspice
+def test_init_fills_the_results_tables_and_the_traceability_rows_from_the_run(tmp_path):
+    project = two_deck_project(tmp_path)
+    code, results = run("verify", project, "--init")
+    assert code == 1
+    pkg = project / "verification"
+    load = (pkg / "simulations" / "rc_load" / "README.md").read_text(encoding="utf-8")
+    divider = (pkg / "simulations" / "rc_divider" / "README.md").read_text(encoding="utf-8")
+    # each deck's results: every measure it printed, with its corner envelope, bound, source and verdict
+    assert "| `rc_load.iin` | 0.0003333333 |" in load and "| <= 0.001 | the source's 1 mA | PASS |" in load
+    assert "| `rc_load.vout` | 1.666667 |" in load and "| >= 1.5 | — | PASS |" in load
+    assert "| `rc_divider.vout` | 2.5 |" in divider
+    assert "| 2.45 to 2.55 | the fixture's spec | PASS |" in divider
+    assert "Requirements: REQ-OUT-01." in divider
+    # one traceability row per expect measure, the deck's own req or an ID of its deck, with its verdict
+    trace = (pkg / "traceability.md").read_text(encoding="utf-8")
+    assert "<!-- fill" not in trace
+    rows = [ln for ln in trace.splitlines() if ln.startswith("| REQ-")]
+    assert [r.split("|")[1].strip() for r in rows] == ["REQ-OUT-01", "REQ-RCLOAD-01", "REQ-RCLOAD-02"]
+    assert "`2.45 <= rc_divider.vout <= 2.55`" in rows[0] and rows[0].rstrip().endswith("| PASS |")
+    assert "`rc_load.iin <= 0.001`" in rows[1]
+    reqs = (pkg / "requirements" / "README.md").read_text(encoding="utf-8")
+    assert "| REQ-RCLOAD-01 |" in reqs and "| simulation |" in reqs and "REQ-PWR-01" not in reqs
+    # what is left is the prose: no quoted number disagrees with the run, and every problem is a fill
+    said = failures(results)
+    assert not [f for f in said if "quote" in f or "the run gives" in f], said
+    assert results[0]["details"]["quoted"] >= 9
+    left = [f for f in said if "still says <!-- fill" not in f]
+    assert left == ["system/README.md: link to block-diagram.svg leads nowhere"], left
+    assert results[0]["details"]["verdicts"]["PASS"] == ["REQ-OUT-01", "REQ-RCLOAD-01", "REQ-RCLOAD-02"]
+    # verify again without --init: the same run, the same numbers
+    code, again = run("verify", project)
+    assert failures(again) == said
+
+
+@needs_ngspice
+def test_a_results_row_whose_bound_changed_since_init_is_flagged(tmp_path):
+    project = two_deck_project(tmp_path)
+    run("verify", project, "--init")
+    (project / "sim" / "rc_load.expect.json").write_text(
+        json.dumps({"iin": {"max": 0.002, "source": "the source's 2 mA"}, "vout": {"min": 1.5}}),
+        encoding="utf-8",
+    )
+    code, results = run("verify", project)
+    stale = [f for f in failures(results) if f.startswith("simulations/rc_load/README.md: rc_load.iin")]
+    assert stale == [
+        "simulations/rc_load/README.md: rc_load.iin bound says <= 0.001, "
+        "sim/rc_load.expect.json says <= 0.002",
+        "simulations/rc_load/README.md: rc_load.iin source says the source's 1 mA, "
+        "sim/rc_load.expect.json says the source's 2 mA",
+    ]

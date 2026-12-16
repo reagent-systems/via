@@ -1954,6 +1954,179 @@ def quoted_matches(cell: str, value: float) -> bool | None:
     return abs(quoted - value) <= half * 1.0001 + 1e-15
 
 
+# A deck writeup's results table as `verify --init` writes it from the run: each measure the deck
+# printed, its value as written, its least and greatest over the corners with the corner of each, its
+# expect bound and that bound's source, and whether the bound holds. `verify` holds every cell to a
+# fresh run and to the expect file as it is now, so a table written by the tool is held as one typed.
+RESULTS_HEADER = (
+    "measure",
+    "nominal",
+    "least",
+    "least at",
+    "greatest",
+    "greatest at",
+    "bound",
+    "source",
+    "verdict",
+)
+NONE_CELL = "—"
+
+
+def num_text(value: float) -> str:
+    return f"{value:.7g}"
+
+
+def bound_text(bounds: dict | None) -> str:
+    """An expect bound in a results table's Bound cell: `<= 1`, `>= 4.9`, `5.13 to 5.47`; a bound judged
+    as written only says so."""
+    if not bounds:
+        return NONE_CELL
+    lo, hi = bounds.get("min"), bounds.get("max")
+    text = (
+        f"{lo:.12g} to {hi:.12g}"
+        if lo is not None and hi is not None
+        else (f">= {lo:.12g}" if lo is not None else f"<= {hi:.12g}")
+    )
+    return text + (" as written" if simcorners().nominal_only(bounds) else "")
+
+
+def check_text(name: str, bounds: dict) -> str:
+    """An expect bound as a traceability check on its measure, in parse_check's form."""
+    lo, hi = bounds.get("min"), bounds.get("max")
+    if lo is not None and hi is not None:
+        return f"{lo:.12g} <= {name} <= {hi:.12g}"
+    return f"{name} >= {lo:.12g}" if lo is not None else f"{name} <= {hi:.12g}"
+
+
+def source_text(bounds: dict | None) -> str:
+    source = str((bounds or {}).get("source", "")).strip()
+    return source.replace("|", "\\|").replace("\n", " ") if source else NONE_CELL
+
+
+def bound_verdict(bounds: dict | None, value: float, span: dict | None) -> str:
+    """PASS when the bound holds as written and, unless it is judged as written only, at both ends of
+    the deck's corners; the SIM gate's own judgement of the bound."""
+    if not bounds:
+        return NONE_CELL
+    ends = [value] + ([span["min"], span["max"]] if span and not simcorners().nominal_only(bounds) else [])
+    lo, hi = bounds.get("min"), bounds.get("max")
+    held = all((lo is None or v >= lo) and (hi is None or v <= hi) for v in ends)
+    return "PASS" if held else "FAIL"
+
+
+def results_rows(deck: str, info: dict, bounds: dict[str, dict], spans: dict[str, dict]) -> list[str]:
+    """A deck's results table, its header and a row for each measure the run printed."""
+    rows = [
+        "| " + " | ".join(h.capitalize() for h in RESULTS_HEADER) + " |",
+        "|" + "---|" * len(RESULTS_HEADER),
+    ]
+    for meas, value in sorted(info.get("measures", {}).items()):
+        name = f"{deck}.{meas}"
+        span = spans.get(name)
+        ends = (
+            [num_text(span["min"]), span["min_at"], num_text(span["max"]), span["max_at"]]
+            if span
+            else [NONE_CELL] * 4
+        )
+        bound = bounds.get(meas)
+        cells = [f"`{name}`", num_text(value), *ends, bound_text(bound), source_text(bound)]
+        cells.append(bound_verdict(bound, value, span))
+        rows.append("| " + " | ".join(cells) + " |")
+    return rows
+
+
+def replace_section(text: str, heading: str, body: list[str]) -> str:
+    """The text with the body under `## heading` replaced, up to the next `## `."""
+    lines = text.splitlines()
+    start = next(i for i, ln in enumerate(lines) if ln.strip().lower() == f"## {heading}")
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    return "\n".join(lines[: start + 1] + ["", *body, ""] + lines[end:]) + "\n"
+
+
+def fill_package(
+    package: Path,
+    created: list[str],
+    decks: dict[str, dict],
+    expects: dict[str, dict[str, dict]],
+    spans: dict[str, dict],
+) -> list[str]:
+    """What `--init` writes from the run into the files it has just made: each deck's results table and,
+    in a package made now, one requirement and one traceability row per expect bound with the run's
+    verdict. The prose (what a requirement means, its inspection clause, the nodal analysis) keeps its
+    fill marker. Returns the files written."""
+    made = {Path(p) for p in created}
+    filled: list[str] = []
+    ids: dict[str, str] = {}  # deck.measure -> its requirement
+    used = {b["req"] for bounds in expects.values() for b in bounds.values() if b.get("req")}
+    for deck in sorted(expects):
+        tag = re.sub(r"[^A-Z0-9]", "", deck.upper())
+        tag = tag if tag[:1].isalpha() else "D" + tag
+        n = 0
+        for meas, b in sorted(expects[deck].items()):
+            if f"{deck}.{meas}" not in {f"{deck}.{m}" for m in decks.get(deck, {}).get("measures", {})}:
+                continue
+            rid = b.get("req")
+            while not rid:
+                n += 1
+                candidate = f"REQ-{tag}-{n:02d}"
+                rid = None if candidate in used else candidate
+            used.add(rid)
+            ids[f"{deck}.{meas}"] = rid
+    writeups: dict[str, Path] = {}
+    for md in sorted(package.glob("simulations/*/README.md")):
+        for deck in decks:
+            if f"sim/{deck}.cir" in md.read_text(encoding="utf-8"):
+                writeups.setdefault(deck, md)
+    for deck, md in sorted(writeups.items()):
+        if md not in made or not decks[deck].get("measures"):
+            continue
+        text = replace_section(
+            md.read_text(encoding="utf-8"),
+            "results",
+            results_rows(deck, decks[deck], expects.get(deck, {}), spans),
+        )
+        named = sorted({rid for name, rid in ids.items() if name.split(".")[0] == deck})
+        if named:
+            text = re.sub(r"Requirements: <!-- fill[^>]*-->\.", f"Requirements: {', '.join(named)}.", text)
+        md.write_text(text, encoding="utf-8")
+        filled.append(str(md))
+    req_md, trace = package / "requirements" / "README.md", package / "traceability.md"
+    if not ids or req_md not in made or trace not in made:
+        return filled
+    by_req: dict[str, list[str]] = {}
+    for name, rid in ids.items():
+        by_req.setdefault(rid, []).append(name)
+    req_rows, trace_rows = [], []
+    for rid in sorted(by_req, key=lambda r: min(by_req[r])):
+        names = sorted(by_req[rid])
+        bounds = [expects[n.split(".")[0]][n.split(".")[1]] for n in names]
+        sources = sorted({source_text(b) for b in bounds} - {NONE_CELL})
+        source = "; ".join(sources) or "<!-- fill: the document, its table and its page -->"
+        limit = "; ".join(f"`{check_text(n, b)}`" for n, b in zip(names, bounds, strict=True))
+        req_rows.append(
+            f"| {rid} | <!-- fill: what {', '.join(names)} must hold, in words --> | {limit} | {source} "
+            "| simulation | <!-- fill: the standard and clause, or the maker's note --> |"
+        )
+    for name, rid in sorted(ids.items(), key=lambda kv: (kv[1], kv[0])):
+        deck, meas = name.split(".")
+        b, value = expects[deck][meas], decks[deck]["measures"][meas]
+        span = spans.get(name)
+        # verify's own judgement of the row: the check at the value as written and at both ends.
+        comparisons = parse_check(check_text(name, b))[1]
+        ends = [value] + ([span["min"], span["max"]] if span else [])
+        verdict = "PASS" if all(check_holds(comparisons, v) for v in ends) else "FAIL"
+        link = writeups[deck].relative_to(package).as_posix() if deck in writeups else None
+        evidence = f"[simulations/{deck}]({link})" if link else NONE_CELL
+        trace_rows.append(f"| {rid} | `{check_text(name, b)}` | {evidence} | {num_text(value)} | {verdict} |")
+    for path, rows in ((req_md, req_rows), (trace, trace_rows)):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        # The template's one placeholder row (REQ-PWR-01) gives way to the rows of the run.
+        at = next(i for i, ln in enumerate(lines) if ln.startswith("| REQ-PWR-01 |"))
+        path.write_text("\n".join(lines[:at] + rows + lines[at + 1 :]) + "\n", encoding="utf-8")
+        filled.append(str(path))
+    return filled
+
+
 def init_package(project: Project, package: Path) -> list[str]:
     """Copy the templates into the package, never over a file that exists; a writeup per deck."""
     created = []
@@ -1994,6 +2167,52 @@ def gate_verify(
         return Result("verify", "skip", f"no {package.name}/ package; `workcenter verify --init` writes one")
     if not shutil.which(NGSPICE):
         return Result("verify", "skip", f"engine missing: {NGSPICE}", {"engine_missing": NGSPICE})
+    # The measures the traceability table's checks and the results tables name: the run looks for each
+    # one's least and greatest value over its deck's corners, so a check is judged at its worst and an
+    # envelope quoted is the one the run gives.
+    trace = package / "traceability.md"
+    checked: set[str] = set()
+    for md in sorted(package.rglob("*.md")):
+        for table in md_tables(md.read_text(encoding="utf-8")):
+            results = tuple(c.lower() for c in table[0]) == RESULTS_HEADER
+            for row in table[1:]:
+                if md == trace and len(row) > 1:
+                    parsed = parse_check(code_span(row[1]) or "")
+                    if parsed:
+                        checked.add(parsed[0])
+                elif results and MEAS_NAME_RE.match(code_span(row[0]) or ""):
+                    checked.add(code_span(row[0]))
+    sim_dir = project.dir / "sim"
+    expects = {
+        exp.name[: -len(".expect.json")]: read_expect(exp)[0]
+        for exp in (sorted(sim_dir.glob("*.expect.json")) if sim_dir.is_dir() else [])
+    }
+    if created:
+        # --init writes a row for every measure a deck prints and every expect bound: they are read
+        # both ways now, as a later run reads them from the tables.
+        checked |= {f"{d}.{m}" for d, bounds in expects.items() for m in bounds}
+    timings.lap("package")
+    with timings.stage("sim"):
+        sim = gate_sim(project, out, both_ways=checked, reuse=not fresh)
+    decks = sim.details.get("decks", {})
+    measures = {f"{d}.{k}": v for d, info in decks.items() for k, v in info.get("measures", {}).items()}
+    if created and set(measures) - checked:
+        # The results tables --init writes name every measure printed; the run that fills them reads
+        # each both ways, as every later run will. The runs already made are taken, not made again.
+        checked |= set(measures)
+        with timings.stage("sim"):
+            sim = gate_sim(project, out, both_ways=checked, reuse=True)
+        decks = sim.details.get("decks", {})
+        measures = {f"{d}.{k}": v for d, info in decks.items() for k, v in info.get("measures", {}).items()}
+    # Each measure's least and greatest value over its deck's corners (sim/corners.json). A check is
+    # judged at both whatever the measure's own expect bound says: `warn` and `"at": "nominal"` are
+    # about that bound, not about the requirement.
+    spans: dict[str, dict] = {}
+    for d, info in decks.items():
+        for k, span in info.get("corners", {}).get("envelope", {}).items():
+            spans[f"{d}.{k}"] = span
+    filled = fill_package(package, created, decks, expects, spans) if created else []
+
     problems: list[str] = []
     mds = sorted(package.rglob("*.md"))
     for rel in VERIFY_FILES:
@@ -2070,29 +2289,8 @@ def gate_verify(
     for rid in sorted(set(requirements) & set(withdrawn)):
         problems.append(f"requirements: {rid} is withdrawn and still in a requirements table")
 
-    # The measures the traceability table's checks name: the run looks for each one's least and
-    # greatest value over its deck's corners, so a check is judged at its worst.
-    trace = package / "traceability.md"
     trace_tables = md_tables(trace.read_text(encoding="utf-8")) if trace.is_file() else []
-    checked: set[str] = set()
-    for table in trace_tables:
-        for row in table[1:]:
-            parsed = parse_check(code_span(row[1]) or "") if len(row) > 1 else None
-            if parsed:
-                checked.add(parsed[0])
-    timings.lap("package")
-    with timings.stage("sim"):
-        sim = gate_sim(project, out, both_ways=checked, reuse=not fresh)
-    decks = sim.details.get("decks", {})
-    measures = {f"{d}.{k}": v for d, info in decks.items() for k, v in info.get("measures", {}).items()}
     problems += [f"sim: {f}" for f in sim.details.get("failures", [])]
-    # Each measure's least and greatest value over its deck's corners (sim/corners.json). A check is
-    # judged at both whatever the measure's own expect bound says: `warn` and `"at": "nominal"` are
-    # about that bound, not about the requirement.
-    spans: dict[str, dict] = {}
-    for d, info in decks.items():
-        for k, span in info.get("corners", {}).get("envelope", {}).items():
-            spans[f"{d}.{k}"] = span
     cornered = sim.details.get("corners") is not None and not sim.details["corners"]["nominal_only"]
     # The decks that ran as written only though the project names corners: skipped with a reason.
     uncornered = {
@@ -2153,6 +2351,43 @@ def gate_verify(
                             )
                         break
                     break
+
+    # A results table in the form --init writes: each cell the run's or the expect file's as it is now,
+    # so a row left behind by a changed bound or a changed deck is named.
+    for md in mds:
+        for table in md_tables(md.read_text(encoding="utf-8")):
+            if tuple(c.lower() for c in table[0]) != RESULTS_HEADER:
+                continue
+            for row in table[1:]:
+                name = code_span(row[0]) or ""
+                if name not in measures or len(row) != len(RESULTS_HEADER):
+                    continue
+                where = f"{md.relative_to(package)}: {name}"
+                deck, meas = name.split(".")
+                bounds, span = expects.get(deck, {}).get(meas), spans.get(name)
+                for i, end in ((2, "min"), (4, "max")):
+                    if not span:
+                        if row[i] != NONE_CELL:
+                            problems.append(f"{where} {RESULTS_HEADER[i]} says {row[i]}, no corner ran")
+                        continue
+                    ok = quoted_matches(row[i], span[end])
+                    if ok:
+                        quoted += 1
+                    else:
+                        said = f"{row[i]}, the run gives {span[end]:.6g}"
+                        problems.append(f"{where} {RESULTS_HEADER[i]} says {said}")
+                    at = span[end + "_at"]
+                    if row[i + 1] != at:
+                        problems.append(
+                            f"{where} {RESULTS_HEADER[i + 1]} says {row[i + 1]}, the run gives {at}"
+                        )
+                exp = f"sim/{deck}.expect.json"
+                for i, now in ((6, bound_text(bounds)), (7, source_text(bounds))):
+                    if row[i] != now:
+                        problems.append(f"{where} {RESULTS_HEADER[i]} says {row[i]}, {exp} says {now}")
+                verdict = bound_verdict(bounds, measures[name], span)
+                if plain_id(row[8]).upper() != verdict:
+                    problems.append(f"{where} verdict says {row[8]}, the run gives {verdict}")
 
     # The traceability table: every requirement, its check recomputed, its verdict the check's.
     verdicts = {v: [] for v in VERDICTS}
@@ -2282,6 +2517,7 @@ def gate_verify(
             "writeups": len([w for w in writeups if w.parent.name != DECK_TEMPLATE.parent.name]),
             "decks": sorted(deck_names),
             "created": created,
+            "filled": filled,
             "failures": failures,
             "problems": len(problems),
             "corners": cornered or not decks,
