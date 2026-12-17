@@ -690,10 +690,13 @@ line that names the part, what (a) and (b) each lack, and the step; no
 step asks for a key the facts' kind refuses (a connector's facts on an
 IC's package are rewritten as what the package holds). No wattage
 decides it: no document Via holds gives a dissipation under which a
-part's heat does not matter. A small part (a logic IC, an ESD array, a
+part's heat does not matter. A small analog part (an ESD array, a
 sensor, a transceiver, an LED at its stated current) needs no deck: its
 facts' `thermal`, each pin's `amps` (the `ratings --facts-skeleton`
-asks both) and the ambient and loads in `ratings.json` bound it. A part
+asks both) and the ambient and loads in `ratings.json` bound it. A
+digital part (a logic IC, a microcontroller, a flash, facts' `family`
+`digital`) has no such bound, as (b) says: it needs a deck that prints
+its power and a row in `sim/thermal.json`. A part
 judged by (a) is judged when the gate worked its junction at every run
 and held or failed it; one that is not (no `theta_ja` and no stated
 temperature to start from, corners the file skips or runs at no

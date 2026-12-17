@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 
 import pytest
-from conftest import linux_only, posix_only, stand_in
+from conftest import engine, engine_absent, linux_only, posix_only, stand_in
 
 # The tests piece A ports to Windows: each kills a run by SIGKILL, reads /proc or asks for the user id.
 KILLS = posix_only("it kills a run by SIGKILL, which Windows' Python lacks (piece A ports it)")
@@ -828,6 +828,11 @@ def test_verify_takes_the_lock_for_the_whole_gate():
 # --- Via's own commands ------------------------------------------------------------------------------
 
 
+# A sim that runs to its end reads the schematic's parts with kicad-cli (its thermal check asks every fitted
+# part) after the stand-in ngspice's runs: a test that lets it end needs kicad-cli.
+needs_kicad_cli = engine(pytest.mark.skipif(engine_absent("kicad-cli"), reason="kicad-cli is not installed"))
+
+
 def sim_project(bench: Bench) -> Path:
     project = bench.tmp / "board"
     shutil.copytree(BOARDS / "pass-rc-divider", project)
@@ -839,6 +844,7 @@ def workcenter(bench: Bench, tag: str, *argv: str, **extra: str) -> subprocess.P
     return bench.start([PY, str(CLI), *argv], tag, **env)
 
 
+@needs_kicad_cli
 def test_two_sim_runs_take_turns_and_the_second_names_the_first(bench):
     """`workcenter sim` takes the lock: a second run waits, names `workcenter sim <project>` as the
     holder, and starts its engine after the first one's ended."""
@@ -901,6 +907,7 @@ def test_a_child_of_a_holder_runs_the_workcenter_at_once(bench):
     assert "waiting" not in bench.err("H")
 
 
+@needs_kicad_cli
 def test_measure_waits_behind_a_sim(bench):
     """`workcenter measure` runs the project's sim, every deck and corner, as `sim` does: it waits while
     `workcenter sim` holds the lock, names it, and starts its engine only after the holder's ended."""

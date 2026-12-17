@@ -40,6 +40,9 @@ from pathlib import Path
 import hostos  # tools/hostos.py, beside this file: the installer each system runs, its shell's quoting
 
 # The workcenter's checkout, whose installer a hint names: the CLI's SRC_DIR, found the same way.
+# The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
+CITES = {"ti-spra953d": "section 1.2, figure 1-1, page 3: a 2s2p theta_ja as little as half the 1s one"}
+
 SRC_DIR = Path(__file__).resolve().parent.parent
 
 GATES = ".claude/skills/board-gates/SKILL.md"

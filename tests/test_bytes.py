@@ -445,7 +445,9 @@ def test_stitch_zones_writes_the_board_with_lf(crlf, tmp_path, monkeypatch):
 
     monkeypatch.setattr(kicadgen, "_kicadchild", lambda: Child)
     monkeypatch.setattr(
-        kicadgen, "_stitch_request", lambda design, pcb: {"nets": [{"net": "GND", "size": 0.6, "drill": 0.3}]}
+        kicadgen,
+        "_stitch_request",
+        lambda design, pcb, legend: {"nets": [{"net": "GND", "size": 0.6, "drill": 0.3}]},
     )
     monkeypatch.setattr(kicadgen, "fill_zones", lambda pcb: {})
     design = types.SimpleNamespace(
@@ -454,6 +456,7 @@ def test_stitch_zones_writes_the_board_with_lf(crlf, tmp_path, monkeypatch):
         class_of=lambda net: {"via": 0.6, "via_drill": 0.3},
         pad_boxes=lambda: [],
         copper_names=lambda: ["F.Cu", "B.Cu"],
+        legend_keepoffs=lambda: [],  # no text of the legend on the stub's board
         vias=[],
         stitches=[],
         board=lambda: "(kicad_pcb\n\t(via)\n)\n",
@@ -472,7 +475,13 @@ def test_route_writes_each_dsn_with_lf(crlf, tmp_path, monkeypatch, order):
         return ""
 
     engine = types.SimpleNamespace(
-        name="stub", absent=lambda: None, run=run, unrouted=lambda text: 0, violations=lambda text: 0
+        name="stub",
+        absent=lambda: None,
+        run=run,
+        unrouted=lambda text: 0,
+        violations=lambda text: 0,
+        version=lambda: "0",
+        repeatable=lambda: False,  # no kept session: the DSN is written and the router run each time
     )
     monkeypatch.setattr(kicadgen.routers, "get", lambda name: engine)
     design = types.SimpleNamespace(
@@ -481,6 +490,9 @@ def test_route_writes_each_dsn_with_lf(crlf, tmp_path, monkeypatch, order):
         merge_ses=lambda text: (0, 0),
         route_stages=lambda: [("fine", ["A"]), ("rest", ["B"])],
         bare_connections=lambda: 0,
+        route_problems=lambda: [],  # no hand copper a router cannot be handed
+        connections=lambda: 2,
+        hand_classes=lambda: "",
     )
     kicadgen.route(design, tmp_path, order=order)
     written = sorted(tmp_path.glob("*.dsn"))

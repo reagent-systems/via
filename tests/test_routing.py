@@ -414,6 +414,11 @@ def test_board_copper_reads_kicadgens_numbered_nets_and_kicad_10s_named_ones(tmp
         "segments": [("/A", (104.175, 105.0), (104.175, 103.0), 0.25, "F.Cu")],
         "vias": [("/A", (104.175, 103.0), 0.6, 0.3)],
         "arcs": 0,
+        # What a board router may not move or add (abb2453): the part's place and side, each via's kind
+        # and layers, and the pours.
+        "footprints": [("R1", (105.0, 105.0), ("F.Cu",))],
+        "via_kinds": [("", ("F.Cu", "B.Cu"))],
+        "zones": [],
     }
     assert kicadgen.board_copper(pcb) == want
     kicadgen.fill_zones(pcb)  # KiCad saves the board in its own format: nets by name

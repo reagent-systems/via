@@ -7,11 +7,11 @@ of sim/thermal.json (a), or fails. No test here starts an engine: each board is 
 and the CLI's thermal_board is run only where it stops before kicad-cli.
 
 The numbers are read from these documents:
-- TLV62569 datasheet SLVSDG1, section 6, page 3: the DBV pins, EN 1, GND 2, SW 3, VIN 4, FB 5
+- TLV62569 datasheet SLVSDG1C, section 6, page 3: the DBV pins, EN 1, GND 2, SW 3, VIN 4, FB 5
   (tests/boards/library/facts/ti-tlv62569.json, family regulator.switching, no thermal figure).
 - TLV755P datasheet SBVS320D, section 5.1, page 4: junction 150 C at the most; section 5.4, page 5:
   RthetaJA 231.1 C/W on the 2s2p board (tests/boards/library/facts/ti-tlv755p.json).
-- CSD17313Q2 datasheet SLPS260, page 1: gate 3, drain 1, 2, 5, 6 and 8, source 4 and 7.
+- CSD17313Q2 datasheet SLPS260E, page 1: gate 3, drain 1, 2, 5, 6 and 8, source 4 and 7.
 - INA180 datasheet SBOS741H, pages 4 and 7: VS 300 uA and OUT 8 mA at the most, junction 150 C,
   RthetaJA 197.1 C/W on no board the facts name (tests/boards/library/facts/battery-blocks.json, part 1).
 - TPS22917 datasheet SLVSDW8B, page 5: VOUT 2 A, junction 125 C, RthetaJA 183 C/W
