@@ -1,0 +1,21 @@
+{
+  "kind": "ic",
+  "mpn": "SPH0641LU4H-1",
+  "family": "digital",
+  "source": {
+    "document": "Knowles SPH0641LU4H-1 datasheet (knowles/SPH0641LU4H-1.pdf, a distributor's copy of the maker's PDF)",
+    "revision": "Revision B, 04/06/2015",
+    "url": "https://akizukidenshi.com/goodsaffix/SPH0641LU4H-1.PDF",
+    "sha256": "a7010712fd96a5f5b1683e0a8d8b5be3cc80b2bddb5f020c7ef6877c7f8f4174",
+    "read": "2026-12-17",
+    "second_reader": "no"
+  },
+  "note": "The datasheet gives no thermal figure: no junction temperature and no theta_ja (its only temperature is the -40 to +100 C range of the absolute maximum ratings, page 2), so no `thermal` is entered. VDD's current is the greatest IDD row of the standard modes, 1000 uA max at 3.072 MHz and 1.8 V (page 3); the datasheet states no row at 3.3 V, and its note on page 4 adds 0.5 x VDD x CLOAD x fCLOCK for the data line's load. DATA lets go (high Z) for the other microphone's half clock (page 8).",
+  "pins": [
+    {"numbers": ["1"], "name": "DATA", "role": "io", "abs": [-0.3, 5.0], "operating": [0, {"pin": "VDD", "plus": 0}], "swing": ["GND", "VDD"], "amps": 0.002, "page": [2, 4]},
+    {"numbers": ["2"], "name": "SEL", "role": "input", "abs": [-0.3, 5.0], "operating": [-0.3, 3.6], "page": [2, 4]},
+    {"numbers": ["3"], "name": "GND", "role": "ground", "page": 9},
+    {"numbers": ["4"], "name": "CLOCK", "role": "input", "abs": [-0.3, 5.0], "operating": [-0.3, 3.6], "page": [2, 4]},
+    {"numbers": ["5"], "name": "VDD", "role": "supply", "abs": [-0.3, 5.0], "operating": [1.62, 3.6], "amps": 0.001, "page": [2, 3]}
+  ]
+}

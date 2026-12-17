@@ -242,6 +242,17 @@ turn-off) and Diodes' US1J. Fitted here, each with its own deck against its data
 Power Integrations publishes no SPICE model for the LNK3205 (PI Expert only), and none of the
 decks puts it in a loop: the 3.3 V rail's decks take its output as a source with its ripple.
 
+The ear and the brain have `parts.csv` with each line's part number (no distributor yet) and
+`ratings.json`; the light and the driver have neither. The SIM gate's thermal rule asks every fitted
+part the tool cannot show small, and no board passes it yet. The ear's and the brain's passives and
+crystal are covered by `workcenter ratings` from their datasheets (`../library/facts/`). Left, by what
+their documents give: the microphones (SPH0641LU4H-1 rev. B), the ESP32-C6-MINI-1, the ESP32-S3 and
+the W25Q128JV print no thermal figure; the light's LEDs give R j-sp only (Bridgelux DS207), its NTC no
+power rating (Murata NCP15, page 2); the driver's LinkSwitch gives theta_ja on its own copper areas,
+no JEDEC board (rev. Q, page 11), its varistor's (TDK) and its chokes' (Fastron 07HVP) datasheets
+refused the fetch, and F1 has no part number. The soldered joints (J) stand on the project's own
+footprints, which the rule asks too.
+
 ## Pin plan
 
 U1, the ESP32-C6-MINI-1-H4 (Espressif datasheet v1.5, Table 3-1; straps Tables 4-1 and 4-3):
@@ -328,22 +339,22 @@ U2, the ESP32-S3R8 (Espressif datasheet v2.2, Tables 2-1 and 2-11):
 | U1 | ESP32-C6-MINI-1-H4 | module | front | Espressif |
 | U2 | ESP32-S3R8 | QFN-56 7 x 7 mm | front | Espressif |
 | U3 | W25Q128JVPJQ | WSON-8 6 x 5 mm | back | Winbond |
-| Y1 | 40 MHz, 10 pF | 2016 | front | crystal |
-| C14, C15 | 12 pF | 0402 | front | crystal load |
-| C1, C4 | 10 uF | 0603 | back, front | |
-| C3, C5, C9, C11, C13 | 1 uF | 0402 | both | |
-| C2, C6, C7, C8, C12, C16 | 100 nF | 0402 | both | |
-| C10 | 10 nF | 0402 | front | |
-| C17 | 47 uF | 1206 | front | the rail's bulk at the brain |
-| R1 to R8 | 10k | 0402 | both | enables, straps, pull-ups, the NTC's divider (R8, 0.1 %) |
+| Y1 | 40 MHz, 10 pF | 2016 | front | TXC 8Y-40.000MEHQ-T |
+| C14, C15 | 12 pF, 50 V, C0G | 0402 | front | crystal load, Murata GRM1555C1H120JA01D |
+| C1, C4 | 10 uF, 25 V, X5R | 0603 | back, front | Murata GRM188R61E106KA73D |
+| C3, C5, C9, C11, C13 | 1 uF, 16 V, X5R | 0402 | both | Murata GRM155R61C105KA12D |
+| C2, C6, C7, C8, C12, C16 | 100 nF, 16 V, X7R | 0402 | both | Murata GRM155R71C104KA88D |
+| C10 | 10 nF, 50 V, X7R | 0402 | front | Murata GRM155R71H103KA88D |
+| C17 | 47 uF, 16 V, X5R | 1206 | front | the rail's bulk at the brain, Murata GRM31CR61C476ME44L |
+| R1 to R8 | 10k, 0.1 % | 0402 | both | enables, straps, pull-ups, the NTC's divider; all 8 Yageo RT0402BRD0710KL, as R8's 0.1 % asks, since `parts.csv` names a part by its Value and Footprint |
 | TP1 to TP10 | test pads | 1.0 mm | back | |
 | J1 to J4 | tongues | | front and back | solder joints to the light disc and the ear |
 | **ear** | | | | |
 | MK1, MK2 | SPH0641LU4H-1 | LGA 3.50 x 2.65 mm | back | Knowles |
-| R2 | 47 ohm | 0402 | back | supply filter |
-| C1 | 2.2 uF | 0402 | back | supply filter |
-| C3, C4 | 100 nF | 0402 | back | at each microphone |
-| R1, R3 | 100k | 0402 | back | PDM_DATA and PDM_CLK held low |
+| R2 | 47 ohm, 1 % | 0402 | back | supply filter, Yageo RC0402FR-0747RL |
+| C1 | 2.2 uF, 16 V, X5R | 0402 | back | supply filter, Murata GRM155R61C225KE11D |
+| C3, C4 | 100 nF, 16 V, X7R | 0402 | back | at each microphone, Murata GRM155R71C104KA88D |
+| R1, R3 | 100k, 1 % | 0402 | back | PDM_DATA and PDM_CLK held low, Yageo RC0402FR-07100KL |
 | J1, J2 | slot pads | | back | solder joints to the brain's top tongue |
 
 ## Regulation and safety

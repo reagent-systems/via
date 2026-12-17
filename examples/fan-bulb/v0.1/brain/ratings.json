@@ -1,0 +1,100 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 85,
+    "source": "the brain in the dome: 0 C to 85 C (sim/corners.json); the ESP32-S3R8 is rated to 85 C (README.md)"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the driver's ground through J1"
+    },
+    "+3V3": {
+      "volts": [
+        3.0,
+        3.6
+      ],
+      "source": "the driver's LinkSwitch rail: held to the ESP32s' 3.0 to 3.6 V VDD rows (sim/rail_3v3.expect.json; ESP32-S3 datasheet v2.2, table 5-2, page 64); U3's FB pin at 1.97 to 2.03 V and 44 to 54 uA (LinkSwitch-TN2 datasheet rev. Q, page 11) with the driver's R10 1.54k over R11 2.49k at 1 % (driver/design.py) set at most 2.03 + 1.555k x (2.03 / 2.465k + 54 uA) = 3.40 V"
+    },
+    "C6_EN": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "R1 to +3V3 and C3 to GND at U1's EN: a pin of U1 or U2 in their 3.3 V I/O domain, supplied from +3V3, with nothing on the net above it: 0 to 3.6 V (ESP32-S3 datasheet v2.2, tables 5-1 and 5-2, page 64; ESP32-C6-MINI-1 datasheet v1.5 likewise)"
+    },
+    "C6_IO8": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "R2 to +3V3 at U1's IO8: a pin of U1 or U2 in their 3.3 V I/O domain, supplied from +3V3, with nothing on the net above it: 0 to 3.6 V (ESP32-S3 datasheet v2.2, tables 5-1 and 5-2, page 64; ESP32-C6-MINI-1 datasheet v1.5 likewise)"
+    },
+    "S3_EN": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "U1's IO7 drives U2's CHIP_PU, R3 to +3V3: a pin of U1 or U2 in their 3.3 V I/O domain, supplied from +3V3, with nothing on the net above it: 0 to 3.6 V (ESP32-S3 datasheet v2.2, tables 5-1 and 5-2, page 64; ESP32-C6-MINI-1 datasheet v1.5 likewise)"
+    },
+    "S3_IO3": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "U2's GPIO3 with R5 to GND: a pin of U1 or U2 in their 3.3 V I/O domain, supplied from +3V3, with nothing on the net above it: 0 to 3.6 V (ESP32-S3 datasheet v2.2, tables 5-1 and 5-2, page 64; ESP32-C6-MINI-1 datasheet v1.5 likewise)"
+    },
+    "HALL_A": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the driver's DRV5033 open drain, pulled to +3V3 by R6 (README.md, pin plan): a pin of U1 or U2 in their 3.3 V I/O domain, supplied from +3V3, with nothing on the net above it: 0 to 3.6 V (ESP32-S3 datasheet v2.2, tables 5-1 and 5-2, page 64; ESP32-C6-MINI-1 datasheet v1.5 likewise)"
+    },
+    "HALL_B": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the driver's DRV5033 open drain, pulled to +3V3 by R7 (README.md, pin plan): a pin of U1 or U2 in their 3.3 V I/O domain, supplied from +3V3, with nothing on the net above it: 0 to 3.6 V (ESP32-S3 datasheet v2.2, tables 5-1 and 5-2, page 64; ESP32-C6-MINI-1 datasheet v1.5 likewise)"
+    },
+    "NTC": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "R8 from +3V3 over the light disc's NTC to GND, at U1's IO0: a pin of U1 or U2 in their 3.3 V I/O domain, supplied from +3V3, with nothing on the net above it: 0 to 3.6 V (ESP32-S3 datasheet v2.2, tables 5-1 and 5-2, page 64; ESP32-C6-MINI-1 datasheet v1.5 likewise)"
+    },
+    "VDD_SPI": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "U2's VDD_SPI, powered by VDD3P3_RTC through RSPI, 14 ohm, for 3.3 V flash (ESP32-S3 datasheet v2.2, table 5-3, page 65): no higher than +3V3"
+    },
+    "FL_CS": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "U2's SPICS0 in the VDD_SPI domain, R4 to VDD_SPI: no higher than VDD_SPI (table 5-3, page 65)"
+    },
+    "XTAL_P": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "U2's XTAL_P in its VDDA domain, 3.0 to 3.6 V (ESP32-S3 datasheet v2.2, table 5-2, page 64)"
+    },
+    "XTAL_N": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "U2's XTAL_N in its VDDA domain, 3.0 to 3.6 V (ESP32-S3 datasheet v2.2, table 5-2, page 64)"
+    }
+  }
+}

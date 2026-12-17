@@ -1,0 +1,6 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+SPH0641LU4H-1,Sensor_Audio:Knowles_LGA-5_3.5x2.65mm,2,Knowles,SPH0641LU4H-1,,,,
+100n,Capacitor_SMD:C_0402_1005Metric,2,Murata,GRM155R71C104KA88D,,,,
+2.2u,Capacitor_SMD:C_0402_1005Metric,1,Murata,GRM155R61C225KE11D,,,,
+47,Resistor_SMD:R_0402_1005Metric,1,Yageo,RC0402FR-0747RL,,,,
+100k,Resistor_SMD:R_0402_1005Metric,2,Yageo,RC0402FR-07100KL,,,,
