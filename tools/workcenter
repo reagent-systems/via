@@ -1435,7 +1435,11 @@ def sim_gate(
         # to leave out (--deck, --nominal) stays a warning.
         asked_power = set(board.get("power_failed") or [])
         unjudged = power_unjudged(
-            {r: w for r, w in (board.get("power") or {}).items() if r not in asked_power},
+            {
+                r: w
+                for r, w in (board.get("power") or {}).items()
+                if r not in asked_power and r not in (board.get("accepted") or {})
+            },
             heated["parts"],
             warned,
         )
@@ -1549,7 +1553,7 @@ def sim_thermal(
     ran = th.Plan(heat.pack, {r: p for r, p in heat.parts.items() if p.deck in heat_runs})
     judged = {"failures": [], "not_judged": [], "parts": {}}
     if ran.parts:
-        judged = th.judge(ran, heat_runs, facts, pack, unrun)
+        judged = th.judge(ran, heat_runs, facts, pack, unrun, board_inner(project))
     unjudged = judged["not_judged"] + [
         f"thermal: {p.ref} ({p.mpn}) not judged: its deck {p.deck} was not run (--deck)" for p in left
     ]
@@ -1608,7 +1612,7 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
         mpns = rt.part_numbers(net, rows)
     except (ValueError, OSError) as exc:
         return {"line": None, "failures": [th.UNREAD_BOARD.format(why=str(exc))]}, []
-    placed = board_dnp(project, net.absent)
+    placed = board_dnp(project, net.absent) + board_only(project, net)
     entries, maybe, unread, refused = {}, {}, [], []
     for ref, part in net.parts.items():
         try:
@@ -1626,11 +1630,12 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     kicad_symbols = frozenset(p.stem for p in symbols.glob("*.kicad_sym")) if symbols.is_dir() else None
     kicad_footprints = frozenset(p.stem for p in footprints.glob("*.pretty")) if footprints.is_dir() else None
     held = thermal_held(project, net, mpns, facts, loads)
+    accepted, accept_problems = th.read_accepted(project.dir / "sim")
     rule = th.asked_parts(net, entries, held, kicad_footprints, kicad_symbols)
     power = rule["asked"]
     # A part 2 facts entries speak of as closely is asked by either: it fails, as facts that cannot be
     # read do. So does a part the board places that the schematic leaves out (DNP).
-    refusals = unread + placed
+    refusals = unread + placed + accept_problems
     said = (
         f"; {len(rule['exempt'])} exempt by nature (fewer than 2 nets, or a connector, a switch or a jumper)"
         f", {len(rule['covered'])} passive{'s' if len(rule['covered']) != 1 else ''} covered by ratings"
@@ -1644,6 +1649,7 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
         power,
         rule["bounded"],
         said,
+        accepted,
     )
     board["failures"] = refusals + board["failures"]
     board["exempt"], board["covered"] = rule["exempt"], rule["covered"]
@@ -1654,6 +1660,41 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     # and moving the row clears both lines, so `next` names the stray's step first.
     strays = [] if board.get("strays_fail") else [s["line"] for s in board["strays"].values()]
     return board, strays + board["not_judged"]
+
+
+def board_only(project: Project, net) -> list[str]:
+    """A failure for each footprint the board places, not marked DNP, with pads on 2 nets or more, that the
+    schematic's netlist does not carry: marked `board_only`, or left on the board. The assembler places
+    it, and the thermal rule and ratings read the schematic without it, so nothing asks its heat."""
+    if project.pcb is None or not project.pcb.is_file():
+        return []
+    th, found = thermal(), []
+    for block in footprint_blocks(project.pcb.read_text(encoding="utf-8", errors="replace")):
+        ref = re.search(r'\(property\s+"Reference"\s+"((?:[^"\\]|\\.)*)"', block)
+        if ref is None or re.search(r"\(attr\b[^)]*\bdnp\b", block):
+            continue
+        nets = {n for n in re.findall(r'\(net\s+(?:\d+\s+)?"((?:[^"\\]|\\.)*)"\)', block) if n}
+        name = ref.group(1)
+        if len(nets) < 2 or (name in net.parts and not re.search(r"\(attr\b[^)]*\bboard_only\b", block)):
+            continue
+        if name in net.absent:
+            continue  # board_dnp names a part the schematic marks not fitted
+        found.append((name, sorted(nets)))
+    return [
+        f"thermal: {name}: the board places it with pads on {len(nets)} nets ({', '.join(nets)}), and the "
+        "schematic's netlist does not carry it (board only, or left on the board), so neither the thermal "
+        "rule nor ratings asks it: put it on the schematic, or mark the footprint DNP"
+        for name, nets in sorted(found, key=lambda f: th._by_ref(f[0]))
+    ]
+
+
+def board_inner(project: Project) -> int | None:
+    """The inner copper layers of the project's board (In1.Cu ...), or None when it has no board."""
+    if project.pcb is None or not project.pcb.is_file():
+        return None
+    text = project.pcb.read_text(encoding="utf-8", errors="replace")
+    head = re.search(r"\(layers\b(.*?)\n\t\)", text, re.S)
+    return len(set(re.findall(r'"In\d+\.Cu"', head.group(1) if head else text)))
 
 
 def board_dnp(project: Project, absent: list[str]) -> list[str]:
@@ -1706,7 +1747,7 @@ def thermal_held(project: Project, net, mpns: dict[str, str], facts: list, loads
             ambient = (hottest, f"the greatest temperature sim/{simcorners().CORNERS_FILE} names")
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    return th.Held(loads[0], loads[1], ambient, pack, findings, why)
+    return th.Held(loads[0], loads[1], ambient, pack, findings, why, board_inner(project))
 
 
 def thermal_loads(path: Path) -> tuple[dict[str, tuple[float, float]], dict[str, float]]:

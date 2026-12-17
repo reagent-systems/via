@@ -421,9 +421,11 @@ WRONG = {
         put("ratings.json", "parts", "J2", to={"amps": 9, "source": "x"}),
         "ratings.json: parts: J2: amps: J2 is a connector: its load is stated for 1 pin, as J2.1",
     ),
-    "a load behind a switched pin": (
-        put("ratings.json", "parts", "U1.3", to={"amps": 9, "source": "x"}),
-        "ratings.json: parts: U1.3: amps: pin 3 of U1 is of role switched: "
+    # A switched pin's load is read (the SIM gate's thermal bound takes it, review 4 of M361); a
+    # feedback pin's is not.
+    "a load behind a feedback pin": (
+        put("ratings.json", "parts", "U1.5", to={"amps": 9, "source": "x"}),
+        "ratings.json: parts: U1.5: amps: pin 5 of U1 is of role feedback: "
         "the command reads no load behind one",
     ),
     "a voltage across an inductor": (

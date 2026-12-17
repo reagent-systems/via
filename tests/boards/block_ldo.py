@@ -2,8 +2,9 @@
 3.3 V out on J2.
 
 `build(amps)` returns the design with the load `amps` on J2, at an ambient of 0 to 30 C. pass-block-ldo
-asks 0.1 A, and the block takes the first stocked IC, TLV75533PDBVR (SOT-23-5); pass-block-ldo-2x asks
-0.2 A, where that IC's junction would pass the pack's 85 C, and the block takes TLV75533PDRVR (WSON-6).
+asks 0.05 A, and the block takes the first stocked IC, TLV75533PDBVR (SOT-23-5); pass-block-ldo-2x asks
+0.1 A, where that IC's junction would pass the pack's 85 C, and the block takes TLV75533PDRVR (WSON-6).
+The board has 2 copper layers, so each IC's 2s2p theta_ja is taken 2 times, as the SIM gate takes it.
 tests/test_blocks_ldo.py works out both by hand.
 """
 

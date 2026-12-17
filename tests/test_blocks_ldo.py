@@ -136,10 +136,14 @@ IN_WHERE = (
 )
 
 
-def design() -> kicadgen.Design:
+def design(copper_layers: int = 4) -> kicadgen.Design:
+    """A bare design. The sums above stand on a board of 4 copper layers, whose 2 inner planes are those of
+    the 2s2p board, so each IC's 2s2p theta_ja is taken once, as the SIM gate takes it there; on 2 layers
+    the gate and the block take it 2 times (tools/thermal.py, `ja_margin`, M362)."""
     d = kicadgen.Design(
         name="t", namespace=uuid.UUID(int=7), outline=(100.0, 100.0, 135.0, 120.0), sheet="A4"
     )
+    d.copper_layers = copper_layers
     d.power_nets = {"+5V": "+5V", "+3V3": "+3V3", "GND": "GND"}
     return d
 
@@ -712,13 +716,30 @@ def test_each_fixture_is_what_its_design_file_writes_and_passes_ratings_strict(n
     assert f",{FIXTURES[name]}," in (BOARDS / name / "parts.csv").read_text(encoding="utf-8")
 
 
-# The junction the SIM gate gives U1 at its worst run, 30 C: 30 + RthetaJA x p_u1, with p_u1 the deck's
+def test_on_a_board_of_2_layers_the_2s2p_figure_is_taken_2_times_as_the_sim_gate_takes_it():
+    """Review 4 of M361: the block took theta_ja once where the SIM gate takes it 2 times, so it built what
+    the gate fails. On a design of 2 copper layers, fewer than the 2 inner planes of the 2s2p board, 0.1 A
+    passes the SOT-23-5 over at 30 + 2 x 231.1 x 0.20003 = 122.45 C and takes the WSON-6 at 30 + 2 x
+    100.2 x 0.20003 = 70.086 C; on 4 layers it takes the SOT-23-5 at 76.227 C."""
+    d = design(copper_layers=2)
+    blocks.ldo(d, vin=(4.75, 5.25), vout=3.3, amps=0.1, ambient=(0, 30), pack="nasa-eee-inst-002",
+               nets=("+5V", "+3V3", "GND"), stock=STOCK, facts=FACTS, sch_at=(76.2, 76.2),
+               pcb_at=(111.0, 108.0))  # fmt: skip
+    assert {p.ref: p.footprint.lib_id for p in d.parts}[
+        "U1"
+    ] == "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm"
+    _, block = ldo(0.1)
+    assert any(line.startswith("U1: TJ = 30 C + 231.1 C/W x 200 mW = 76.227 C") for line in block.sums)
+
+
+# The junction the SIM gate gives U1 at its worst run, 30 C: 30 + 2 x RthetaJA x p_u1, the fixtures' board
+# having 2 copper layers, fewer than the 2 inner planes of the 2s2p board (M362), with p_u1 the deck's
 # input power less its output power, 5.25 x (IOUT + 40e-6) - 3.2505 x IOUT, its output drawn at the least
-# its accuracy gives. At 0.1 A p_u1 = 0.52521 - 0.32505 = 0.20016 W and 30 + 231.1 x 0.20016 = 30 +
-# 46.256976 = 76.256976 C; at 0.2 A p_u1 = 1.05021 - 0.6501 = 0.40011 W and 30 + 100.2 x 0.40011 = 30 +
-# 40.091022 = 70.091022 C. The deck counts the ground current at the whole input, equation 6 at the drop
-# only: 5.25 x 40e-6 - 1.9995 x 40e-6 = 0.13002 mW more.
-JUNCTIONS = {"pass-block-ldo": 76.256976, "pass-block-ldo-2x": 70.091022}
+# its accuracy gives. At 0.05 A p_u1 = 0.26271 - 0.162525 = 0.100185 W and 30 + 2 x 231.1 x 0.100185 =
+# 30 + 46.305507 = 76.305507 C; at 0.1 A p_u1 = 0.52521 - 0.32505 = 0.20016 W and 30 + 2 x 100.2 x 0.20016
+# = 30 + 40.112064 = 70.112064 C. The deck counts the ground current at the whole input, equation 6 at the
+# drop only: 5.25 x 40e-6 - 1.9995 x 40e-6 = 0.13002 mW more.
+JUNCTIONS = {"pass-block-ldo": 76.305507, "pass-block-ldo-2x": 70.112064}
 
 
 def rated_copy(name: str, tmp_path: Path) -> Path:
@@ -745,7 +766,7 @@ NOT_JUDGED = (
     "not judged: C1 and C2 hold their makers' data, and no deck holds a capacitor or an inductor: a deck "
     "runs a board part on it only under the part's reference",
 )
-SHOWN = {"pass-block-ldo": ("TLV75533PDBV", "0.1 A"), "pass-block-ldo-2x": ("TLV75533PDRV", "0.2 A")}
+SHOWN = {"pass-block-ldo": ("TLV75533PDBV", "0.05 A"), "pass-block-ldo-2x": ("TLV75533PDRV", "0.1 A")}
 
 
 @needs_kicad

@@ -22,8 +22,8 @@
   },
   "parts": {
     "J2.1": {
-      "amps": 0.1,
-      "source": "the load on J2: 0.1 A at the most, this fixture's own"
+      "amps": 0.05,
+      "source": "the load on J2: 0.05 A at the most, this fixture's own"
     }
   }
 }

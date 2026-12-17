@@ -2198,6 +2198,30 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
         there take, when the facts state every one. None when another source reaches the net, when a
         pin there takes a current nothing states, or when nothing there takes any."""
 
+        def gated(ref_: str, number: str) -> bool:
+            """Whether a pin's net takes no steady current but at the pin's own part: only capacitors,
+            transistors' gates and IC pins that take none stand on it (a protector's gate drive)."""
+            for other_node in net.nets.get(net.parts[ref_].pins.get(number, ""), []):
+                if other_node.ref == ref_:
+                    continue
+                found_ = of.get(other_node.ref)
+                if found_ is None:
+                    return False
+                if found_.kind.startswith("capacitor"):
+                    continue
+                if found_.kind == "transistor.mosfet" and other_node.pin in [
+                    p for t in found_.data["transistors"] for p in _ends(t["gate"])
+                ]:
+                    continue
+                theirs = (
+                    next((p for p in found_.data["pins"] if other_node.pin in p["numbers"]), None)
+                    if found_.kind == "ic"
+                    else None
+                )
+                if theirs is None or theirs["role"] not in NO_CURRENT:
+                    return False
+            return True
+
         def taken(name: str) -> float | None:
             """What the pins on 1 net take, or None when one of them could feed the net or takes a
             current nothing states: only capacitors, gates, inputs and supply pins may stand there."""
@@ -2227,6 +2251,22 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                 if (node.ref, pin["name"]) not in counted:
                     counted.add((node.ref, pin["name"]))
                     total += pin["amps"]
+                if node.ref not in counted:
+                    # the currents the part gives or takes at its other pins come in at its supply too:
+                    # a pin's load, as ratings.json states it, else its facts' greatest current
+                    counted.add(node.ref)
+                    for out_pin in data["pins"]:
+                        if out_pin["role"] not in FED_ROLES:
+                            continue
+                        stated = [
+                            project.amps[k]
+                            for n in out_pin["numbers"]
+                            if (k := f"{node.ref}.{n}") in project.amps
+                        ]
+                        if stated or isinstance(out_pin.get("amps"), (int, float)):
+                            total += sum(stated) if stated else out_pin["amps"]
+                        elif not all(gated(node.ref, n) for n in out_pin["numbers"]):
+                            return None  # a load nothing states
             return total
 
         lone = [(amps, name) for name in (a, b) if (amps := taken(name)) is not None]
@@ -3317,7 +3357,9 @@ CURRENT_KINDS = (
 VOLTAGE_KINDS = ("capacitor", "resistor")
 # A regulated pin's current is a charger's charge current: the SIM gate's thermal check reads it
 # (tools/thermal.py, `floors`).
-LOAD_ROLES = ("output", "io", "open_drain", "regulated")
+LOAD_ROLES = ("output", "io", "open_drain", "regulated", "switched")
+# The pins of an IC whose current comes in at its supply: a resistor that feeds the supply carries them too.
+FED_ROLES = ("output", "io", "open_drain", "switched", "feedback")
 
 
 def check_stated(project: Project, net: Netlist, mpns: dict[str, str], facts: list[Facts]) -> None:

@@ -75,8 +75,9 @@ SYMBOLS = frozenset({"Connector_Generic", "Connector", "Device", "Jumper", "Swit
 MADE_UP = "made up for the tests"
 
 
-def held(volts=None, amps=None, ambient=85.0, findings=(), pack=None, why="") -> thermal.Held:
-    """What ratings.json and ratings' judgement give the rule: an ambient of 85 C, made up."""
+def held(volts=None, amps=None, ambient=85.0, findings=(), pack=None, why="", inner=None) -> thermal.Held:
+    """What ratings.json and ratings' judgement give the rule: an ambient of 85 C, made up. `inner`: the
+    board's inner copper layers (None: no board read)."""
     return thermal.Held(
         volts or {},
         amps or {},
@@ -84,6 +85,7 @@ def held(volts=None, amps=None, ambient=85.0, findings=(), pack=None, why="") ->
         pack,
         None if findings is None else list(findings),
         why,
+        inner,
     )
 
 
@@ -548,8 +550,15 @@ def test_a_part_of_an_unknown_library_with_no_facts_fails():
 # ------------------------------------------------------------------ the bound (b)
 
 
+# A header's facts, made up: nothing stands behind its signal pins, so they bring an input no current.
+HEADER = made_up("header", {"kind": "connector", "symbol": "Connector_Generic:Conn_01x05", "pins": [
+    {"numbers": ["1"], "outside": "source"}, {"numbers": ["2"], "outside": "source"},
+    {"numbers": ["3", "4", "5"], "outside": "nothing"},
+]})  # fmt: skip
+
+
 def small_board() -> Board:
-    """An INA180 on +3V3, its OUT to a header's pin; the header on KiCad's footprint."""
+    """An INA180 on +3V3, its OUT to a header's pin; the header on KiCad's footprint, its facts `HEADER`."""
     b = Board()
     b.add("U3", "Amplifier_Current:INA180A1", {
         "1": ("SENSE", "OUT", "output"), "2": ("GND", "GND", "power_in"), "5": ("+3V3", "VS", "power_in"),
@@ -569,31 +578,34 @@ def test_a_small_ic_with_its_facts_and_figure_is_bounded_with_no_deck_and_with_n
     same facts with no figure fail, and the step asks for theta_ja."""
     b = small_board()
     given = held({"+3V3": (3.0, 3.6)})
-    out = rule(b, {"U3": AMPLIFIER}, given)
+    out = rule(b, {"U3": AMPLIFIER, "J1": HEADER}, given)
     assert out["asked"] == {} and list(out["bounded"]) == ["U3"], out
     record = out["bounded"]["U3"]
     assert record["watts"] == pytest.approx(3.6 * 0.0003 + 3.6 * 0.008)
     assert record["junction"] == pytest.approx(85 + 2 * 197.1 * record["watts"]) and record["margin"] == 2
-    board = thermal.asked(entries_of(b, {"U3": AMPLIFIER}), None, power=out["asked"], bounded=out["bounded"])
+    board = thermal.asked(
+        entries_of(b, {"U3": AMPLIFIER, "J1": HEADER}), None, power=out["asked"], bounded=out["bounded"]
+    )
     assert board["failures"] == [] and board["not_judged"] == [], board
     assert "1 bounded by their facts: U3" in board["line"]
     assert record["line"].startswith("thermal U3: bounded at 96.78 C, under 150 C, the part's own rating")
     bare = ratings.Facts(AMPLIFIER.where, "ic", {k: v for k, v in AMPLIFIER.data.items() if k != "thermal"})
-    out = rule(b, {"U3": bare}, given)
+    out = rule(b, {"U3": bare, "J1": HEADER}, given)
     assert list(out["asked"]) == ["U3"]
     line = thermal.asked(entries_of(b, {"U3": bare}), None, power=out["asked"])["failures"][0]
     assert line.endswith(
         "(b) its facts (battery-blocks.json: part 1) carry no theta_ja: write `thermal` with theta_ja into "
         "its facts (battery-blocks.json: part 1) from the datasheet's thermal table (junction_max, theta_ja "
-        "and the JEDEC board of each figure, with the pages)"
+        f"and the JEDEC board of each figure, with the pages); {thermal.ACCEPT_STEP}"
     ), line
 
 
-def test_a_made_up_logic_ic_is_bounded_and_each_thing_its_bound_lacks_is_named():
-    """A logic IC, its figures made up: VCC 10 uA, Y 32 mA, junction 150 C, theta_ja 200 C/W on the 2s2p
-    board, taken once. Each fact taken out leaves it unbounded with its step named: no ambient, no supply
-    current, no output current, no theta_ja. No wattage lets it pass: at 1 uW it is still asked with no
-    figure."""
+def test_a_made_up_buffer_ic_is_bounded_and_each_thing_its_bound_lacks_is_named():
+    """A buffer IC of family linear, its figures made up: VCC 10 uA, Y 32 mA, junction 150 C, theta_ja 200
+    C/W on the 2s2p board, taken once on a board of 2 inner planes. Each fact taken out leaves it unbounded
+    with its step named: no ambient, no supply current, no output current, no theta_ja. No wattage lets it
+    pass: at 1 uW it is still asked with no figure. The same facts of family digital have no bound (review 4):
+    a logic part's supply current is static, and its Cpd x V^2 x f rests on a frequency nothing states."""
     b = Board()
     b.add("U5", "74xGxx:74LVC1G17", {
         "2": ("IN", "A", "input"), "3": ("GND", "GND", "power_in"), "4": ("OUT", "Y", "output"),
@@ -609,17 +621,24 @@ def test_a_made_up_logic_ic_is_bounded_and_each_thing_its_bound_lacks_is_named()
                                                       amps=0.032),
     ]  # fmt: skip
     figure = {"junction_max": 150, "theta_ja": 200, "boards": {"theta_ja": "2s2p", "page": 1}, "page": 1}
-    logic = ratings.Facts("logic.json", "ic", {"kind": "ic", "mpn": "LOGIC", "family": "digital",
+    logic = ratings.Facts("logic.json", "ic", {"kind": "ic", "mpn": "LOGIC", "family": "linear",
                                                 "pins": pins, "thermal": figure})  # fmt: skip
-    given = held({"+3V3": (3.0, 3.6)})
-    out = rule(b, {"U5": logic}, given)
+    header = made_up("header3", {"kind": "connector", "symbol": "Connector_Generic:Conn_01x03", "pins": [
+        {"numbers": ["1", "2"], "outside": "nothing"}, {"numbers": ["3"], "outside": "source"}]})  # fmt: skip
+    given = held({"+3V3": (3.0, 3.6)}, inner=2)
+    out = rule(b, {"U5": logic, "J1": header}, given)
     assert list(out["bounded"]) == ["U5"] and out["bounded"]["U5"]["margin"] == 1.0
     assert out["bounded"]["U5"]["junction"] == pytest.approx(85 + 200 * 3.6 * (0.00001 + 0.032))
-    # Unstated, the supply stands at its own absolute limit, 6.5 V: 6.5 x 0.03201 x 200 + 85 = 126.6 C.
-    assert out["bounded"]["U5"]["junction"] < rule(b, {"U5": logic})["bounded"]["U5"]["junction"]
+    # Unstated, the supply spans its own absolute limits, -0.5 V to 6.5 V: 85 + 200 x 7 x 0.03201 = 129.8 C.
+    unstated = rule(b, {"U5": logic, "J1": header}, held(inner=2))["bounded"]["U5"]["junction"]
+    assert unstated == pytest.approx(85 + 200 * 7.0 * 0.03201)
+    digital = ratings.Facts("logic.json", "ic", {**logic.data, "family": "digital"})
+    assert rule(b, {"U5": digital, "J1": header}, given)["asked"]["U5"].startswith(
+        "no bound is worked for a digital part: the supply current its facts give is static"
+    )
 
     def lacking(facts: ratings.Facts, given: thermal.Held) -> str:
-        found = rule(b, {"U5": facts}, given)
+        found = rule(b, {"U5": facts, "J1": header}, given)
         assert list(found["asked"]) == ["U5"], found
         return found["asked"]["U5"]
 
@@ -636,7 +655,7 @@ def test_a_made_up_logic_ic_is_bounded_and_each_thing_its_bound_lacks_is_named()
         "its facts (logic.json) give its output pin Y no `amps`, and ratings.json states"
     ), said
     # ratings.json's own load on the pin stands in for the facts' greatest current.
-    out = rule(b, {"U5": ratings.Facts("logic.json", "ic", {**logic.data, "pins": no_out})},
+    out = rule(b, {"U5": ratings.Facts("logic.json", "ic", {**logic.data, "pins": no_out}), "J1": header},
                held({"+3V3": (3.0, 3.6)}, {"U5.4": 0.002}))  # fmt: skip
     assert out["bounded"]["U5"]["watts"] == pytest.approx(3.6 * 0.00001 + 3.6 * 0.002)
     tiny = ratings.Facts("logic.json", "ic", {**{k: v for k, v in logic.data.items() if k != "thermal"}})
@@ -683,8 +702,9 @@ def test_a_bound_over_the_limit_asks_for_a_deck_and_a_mosfet_switching_a_resisto
 
 def test_a_diode_s_bound_needs_its_stated_current_its_forward_voltage_and_its_reverse_current():
     """An indicator LED at 5 mA, its figures made up: 5 mA x 2.4 V at 20 mA plus its rated 5 V x 10 uA in
-    reverse, at 300 C/W on no board, 2 times: 85 + 2 x 300 x 0.01205 = 92.2 C, under its 125 C. With no
-    stated current, no reverse current or a forward voltage at a lower current, it is not bounded."""
+    reverse at 100 C, at 300 C/W on no board, 2 times: 85 + 2 x 300 x 0.01205 = 92.2 C, under its 125 C.
+    With no stated current, no reverse current, a reverse current at a temperature under the junction (25
+    C, review 4) or a forward voltage at a lower current, it is not bounded."""
     b = Board()
     b.add("D9", "Device:LED", {"1": ("GND", "K", "passive"), "2": ("IND", "A", "passive")},
           footprint="LED_SMD:LED_0603_1608Metric")  # fmt: skip
@@ -694,10 +714,14 @@ def test_a_diode_s_bound_needs_its_stated_current_its_forward_voltage_and_its_re
         "kind": "diode.led", "mpn": "LED-0603", "diodes": [{"anode": "2", "cathode": "1"}],
         "amps_forward": 0.02, "volts_reverse": 5,
         "volts_forward": {"volts": 2.4, "amps": 0.02, "page": 1},
-        "amps_reverse": {"amps": 0.00001, "volts": 5, "celsius": 25, "page": 1},
+        "amps_reverse": {"amps": 0.00001, "volts": 5, "celsius": 100, "page": 1},
         "thermal": {"junction_max": 125, "theta_ja": 300, "page": 1},
     }  # fmt: skip
     led = made_up("led", raw)
+    cold = made_up("led", {**raw, "amps_reverse": {**raw["amps_reverse"], "celsius": 25}})
+    assert rule(b, {"D9": cold}, held(amps={"D9": 0.005}))["asked"]["D9"].startswith(
+        "its facts give amps_reverse at 25 C, under the 92.23 C junction its bound gives"
+    )
     out = rule(b, {"D9": led}, held(amps={"D9": 0.005}))
     assert out["bounded"]["D9"]["watts"] == pytest.approx(0.005 * 2.4 + 5 * 0.00001)
     assert out["bounded"]["D9"]["junction"] == pytest.approx(85 + 2 * 300 * (0.005 * 2.4 + 0.00005))
@@ -748,9 +772,11 @@ PASSIVE_FACTS = {
 
 def test_a_passive_is_covered_only_by_the_ratings_line_its_kind_names():
     """A resistor by resistor.power, a capacitor by capacitor.voltage, an inductor by inductor.heating
-    and a ferrite by ferrite.current, each held (hold, fail or accepted) by ratings from its facts; a
-    crystal by its facts alone. A line not judged, or none written, leaves the part asked, with ratings'
-    own words and the step. With ratings not run, every one but the crystal is asked."""
+    and a ferrite by ferrite.current, each held (hold or accepted) by ratings from its facts; a crystal by
+    its facts alone. A line ratings fails covers nothing (review 4: a resistor at 28 times its rating was
+    counted covered and the plain gates went GREEN): the part is asked, with ratings' line. A line not
+    judged, or none written, leaves the part asked, with ratings' own words and the step. With ratings not
+    run, every one but the crystal is asked."""
     b = passives_board()
     worked = [
         ratings.Finding("hold", "R1", "resistor.power", "R1: 2.5 mW on 100 mW rated"),
@@ -759,7 +785,16 @@ def test_a_passive_is_covered_only_by_the_ratings_line_its_kind_names():
         ratings.Finding("hold", "FB1", "ferrite.current", "FB1: 0.2 A on 1 A rated"),
     ]
     out = rule(b, PASSIVE_FACTS, held(findings=worked))
-    assert sorted(out["covered"]) == ["C1", "FB1", "L1", "R1", "Y1"] and "U1" in out["asked"], out
+    assert sorted(out["covered"]) == ["FB1", "L1", "R1", "Y1"] and "U1" in out["asked"], out
+    assert (
+        out["asked"]["C1"] == "a capacitor: ratings fails its capacitor.voltage line: C1: 5 V on 6.3 V rated"
+    )
+    line = thermal.power_line("C1", "C", out["asked"]["C1"], PASSIVE_FACTS["C1"], False)
+    assert line.endswith("the part is over its rating; change the part or the circuit until `workcenter "
+                         "ratings` holds the line (an entry of ratings.json's `accepted` is the owner's word "
+                         "on it)"), line  # fmt: skip
+    worked[1] = ratings.Finding("hold", "C1", "capacitor.voltage", "C1: 5 V on 10 V rated")
+    out = rule(b, PASSIVE_FACTS, held(findings=worked))
     assert "its ripple's heat is held by no line" in out["covered"]["C1"]
     loose = [
         ratings.Finding("not judged", "R1", "resistor.power", "R1 between +5V and GND: +5V has no span"),
@@ -777,7 +812,9 @@ def test_a_passive_is_covered_only_by_the_ratings_line_its_kind_names():
     assert line.endswith(
         "is not covered: a resistor: ratings does not hold its resistor.power line: R1 between +5V and GND: "
         "+5V has no span: make `workcenter ratings` hold that line from its facts (the ratings skill): state "
-        "what the line lacks, in ratings.json or in its facts"
+        "what the line lacks, in ratings.json (a net's span; for a part between 2 nets that move together, "
+        "as "
+        "a bootstrap capacitor's, the volts across it as parts.R1.volts) or in its facts"
     ), line
     out = rule(b, PASSIVE_FACTS, held(findings=None, why="the project has no ratings.json"))
     assert sorted(out["asked"]) == ["C1", "FB1", "L1", "R1", "U1"] and list(out["covered"]) == ["Y1"]
@@ -1169,3 +1206,301 @@ def test_a_0_ohm_link_and_a_switch_off_their_own_footprints_are_covered_by_their
     assert [(f.status, f.rule) for f in report.findings if f.part == "R7"] == [("hold", "link.current")], (
         report
     )
+
+
+# ------------------------------------------------------------------ review 4 of the reverse form
+
+
+def made_up_regulator(mpn: str, supply: tuple, regulated: tuple, amps: float, extra=()) -> ratings.Facts:
+    """A regulator's facts, its figures made up: a supply pin, a ground on pin 1 and a regulated pin."""
+    return made_up(mpn, {"kind": "ic", "mpn": mpn, "family": "regulator.linear",
+                         "thermal": {"junction_max": 150, "theta_ja": 50, "page": 1}, "pins": [
+        pin(supply[0], supply[1], "supply", abs=supply[2], amps=0.008, page=1),
+        pin("1", "GND", "ground"),
+        pin(regulated[0], regulated[1], "regulated", volts=regulated[2], amps=amps, page=1,
+            **{"from": supply[1]}),
+        *extra,
+    ]})  # fmt: skip
+
+
+def negative_board() -> Board:
+    """A negative regulator from VNEGIN to VNEG, its rails wired out to a header."""
+    b = Board()
+    b.add("U1", "Regulator_Linear:L7905", {
+        "1": ("GND", "GND", "power_in"), "2": ("VNEGIN", "VI", "power_in"), "3": ("VNEG", "VO", "power_out"),
+    }, footprint="Package_TO_SOT_THT:TO-220-3_Vertical")  # fmt: skip
+    return tie(b, "VNEGIN", "VNEG", "GND")
+
+
+def test_a_negative_regulator_and_a_dual_supply_are_bounded_by_their_rails_magnitudes():
+    """Review 4, the critical finding: the bound added signed volts, so an L7905 from -12.6..-11.4 V to
+    -5.2..-4.8 V at 1.5 A showed -0.09 W and passed GREEN, and a part on +/-25 V cancelled its rails. The
+    power in is the sum of each pin's volts times its current, the same from the part's lowest pin: the
+    regulated pin drops |VI| - |VO| on the input's side, (-4.8) - (-12.6) = 7.8 V, x 1.5 A = 11.7 W; the
+    supply pin stands 1.2 V over the lowest, -12.6 V. Figures made up for the test, theta_ja 50 C/W."""
+    b = negative_board()
+    facts = made_up_regulator("NEG-REG", ("2", "VI", [-35, 0.3]), ("3", "VO", [-5.2, -4.8]), 1.5)
+    given = held({"VNEGIN": (-12.6, -11.4), "VNEG": (-5.2, -4.8)}, {"U1.3": 1.5})
+    lack = rule(b, {"U1": facts}, given)["asked"]["U1"]
+    assert lack.startswith("its bound is over its limit: 85 C (made up for the tests) + 2 x 50 C/W x 11.71 W")
+    assert "VI 1.2 V over -12.6 V, its lowest pin's least x 0.008 A + VO 7.8 V x 1.5 A" in lack, lack
+    # Its floor is the same drop, |VI| - |VO|, never a drop of 0 that skips the part without a word.
+    floor, unworked = thermal.floors(b.net, entries_of(b, {"U1": facts}), given.volts, given.amps)
+    assert floor["U1"][0] == pytest.approx(7.8 * 1.5) and unworked == {}, (floor, unworked)
+    assert floor["U1"][1].startswith("(-4.8 V on VNEG, its greatest, less -12.6 V on VNEGIN, its least)")
+    # Spans that give no drop are named, not dropped.
+    same = held({"VNEGIN": (-5.0, -5.0), "VNEG": (-5.0, -5.0)}, {"U1.3": 1.5})
+    level = made_up_regulator("NEG-REG", ("2", "VI", [-35, 0.3]), ("3", "VO", [-5.0, -5.0]), 1.5)
+    floor, unworked = thermal.floors(b.net, entries_of(b, {"U1": level}), same.volts, same.amps)
+    assert floor == {} and unworked["U1"].startswith("its least heat needs a drop from VNEGIN"), unworked
+    # A part on +/-25 V with 0.1 A on each rail: 50 V x 0.1 A from V+ alone, never 25 - 24.
+    d = Board()
+    d.add("U2", "Amplifier_Audio:LM1875", {
+        "1": ("IN", "IN", "input"), "3": ("VM", "V-", "power_in"), "5": ("VP", "V+", "power_in"),
+        "4": ("OUT", "OUT", "output"),
+    }, footprint="Package_TO_SOT_THT:TO-220-5_Vertical")  # fmt: skip
+    tie(d, "VP", "VM", "OUT")
+    d.add("R1", "Device:R", {"1": ("IN", "", "passive"), "2": ("GND", "", "passive")}, "10k")
+    amp = made_up("amp", {"kind": "ic", "mpn": "AMP", "family": "linear",
+                          "thermal": {"junction_max": 150, "theta_ja": 73, "page": 1}, "pins": [
+        pin("5", "V+", "supply", abs=[-0.3, 60], amps=0.1, page=1),
+        pin("3", "V-", "supply", abs=[-60, 0.3], amps=0.1, page=1),
+        pin("1", "IN", "input", abs=[-30, 30], page=1),
+        pin("4", "OUT", "output", abs=[-30, 30], amps=0.001, swing=["V-", "V+"], page=1),
+    ]})  # fmt: skip
+    resistor = made_up(
+        "r10k", {"kind": "resistor", "mpn": "R10K", "tolerance": 0.01, "watts": 0.1, "volts": 50}
+    )
+    lack = rule(d, {"U2": amp, "R1": resistor}, held({"VP": (24, 25), "VM": (-25, -24)}))["asked"]["U2"]
+    assert "V+ 50 V over -25 V, its lowest pin's least x 0.1 A + V- 1 V over -25 V" in lack, lack
+
+
+def cell_charger_board() -> Board:
+    b = Board()
+    b.add("U1", "Battery_Management:MCP73831-2-OT", {
+        "4": ("VCC", "VDD", "power_in"), "2": ("GND", "VSS", "power_in"), "3": ("VBATT", "VBAT", "power_out"),
+    }, footprint="Package_TO_SOT_SMD:SOT-23-5")  # fmt: skip
+    return tie(b, "VCC", "VBATT", "GND")
+
+
+def test_a_regulated_pin_s_net_must_be_stated_for_the_bound():
+    """Review 4: a charger's bound took the drop to its regulated pin's set voltage, 4.168 V, when
+    ratings.json stated nothing on the cell's net; from a 3.0 V cell the drop is 2.0 V. The bound now asks
+    for the net's span, as the floor does; stated at 3.0 to 4.232 V it works the drop from 3.0 V."""
+    b = cell_charger_board()
+    facts = made_up("chg", {"kind": "ic", "mpn": "CHG", "family": "linear",
+                            "thermal": {"junction_max": 150, "theta_ja": 76, "page": 1}, "pins": [
+        pin("4", "VDD", "supply", abs=[-0.3, 7], amps=0.0015, page=1), pin("2", "VSS", "ground"),
+        pin("3", "VBAT", "regulated", volts=[4.168, 4.232], amps=0.25, page=1, **{"from": "VDD"}),
+    ]})  # fmt: skip
+    lack = rule(b, {"U1": facts}, held({"VCC": (4.75, 5.0)}, ambient=25))["asked"]["U1"]
+    assert lack.startswith("ratings.json states no volts on VBATT, the net its regulated pin VBAT drives"), (
+        lack
+    )
+    out = rule(b, {"U1": facts}, held({"VCC": (4.75, 5.0), "VBATT": (3.0, 4.232)}, ambient=25))
+    assert out["bounded"]["U1"]["watts"] == pytest.approx(5.0 * 0.0015 + 2.0 * 0.25), out
+
+
+def sink_board(outside: str) -> Board:
+    b = Board()
+    b.add("U1", "Driver_LED:SINK", {
+        "1": ("VCC", "V+", "power_in"), "2": ("GND", "GND", "power_in"), "4": ("LEDK", "OUT", "input"),
+    }, footprint="Package_TO_SOT_SMD:SOT-23-5")  # fmt: skip
+    b.add("J2", "Connector_Generic:Conn_01x03", {
+        "1": ("VCC", "", "passive"), "2": ("LEDK", "", "passive"), "3": ("GND", "", "passive"),
+    }, footprint="Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical")  # fmt: skip
+    return b
+
+
+def test_a_current_that_enters_an_input_pin_from_its_net_is_counted_or_the_part_is_not_bounded():
+    """Review 4: a sink pin typed `input` by its datasheet took 1 A from an LED string behind a header,
+    and the bound counted 0. What the input's net can bring is counted: a connector's pin with a load
+    outside brings the amps ratings.json states for it, else the bound names that step; a part on the net
+    nothing bounds (no facts, a diode) leaves no bound; a resistor brings its far net's volts over its least
+    ohms; a pin tied to a rail (a connector's source, another IC's supply) takes its own input current.
+    Figures made up for the test."""
+    facts = made_up("sink", {"kind": "ic", "mpn": "SINK", "family": "linear",
+                             "thermal": {"junction_max": 150, "theta_ja": 40, "page": 1}, "pins": [
+        pin("1", "V+", "supply", abs=[-0.3, 5.5], amps=0.01, page=1), pin("2", "GND", "ground"),
+        pin("4", "OUT", "input", abs=[-0.3, 30], page=1),
+    ]})  # fmt: skip
+    header = made_up("j2", {"kind": "connector", "symbol": "Connector_Generic:Conn_01x03", "pins": [
+        {"numbers": ["1", "3"], "outside": "source"}, {"numbers": ["2"], "outside": "load"}]})  # fmt: skip
+    b = sink_board("load")
+    given = held({"VCC": (4.75, 5.25)}, ambient=50)
+    lack = rule(b, {"U1": facts, "J2": header}, given)["asked"]["U1"]
+    assert lack.endswith("state J2.2's amps in ratings.json"), lack
+    out = rule(b, {"U1": facts, "J2": header}, held({"VCC": (4.75, 5.25)}, {"J2.2": 1.0}, ambient=50))
+    assert out["asked"]["U1"].startswith("its bound is over its limit"), out
+    assert "OUT 5.25 V x 1 A (1 A from J2.2, a load outside)" in out["asked"]["U1"]
+    assert rule(b, {"U1": facts}, given)["asked"]["U1"].startswith(
+        "no bound is worked: its input pin OUT stands on LEDK with J2 pin 2 (no facts)"
+    )
+    # Tied to the header's source pin, the pin is on a rail and takes its own input current.
+    b.net.parts["U1"].pins["4"] = "VCC"
+    b.net.nets["LEDK"] = [n for n in b.net.nets["LEDK"] if n.ref != "U1"]
+    b.net.nets["VCC"].append(ratings.Node("U1", "4", "OUT", "input", False))
+    assert "U1" in rule(b, {"U1": facts, "J2": header}, given)["bounded"]
+
+
+def test_a_clamp_is_bounded_under_its_standoff_only_where_ratings_holds_its_standoff():
+    """Review 4: a 5.1 V zener fed from 12 V through 68 ohm, its diode.standoff line failed by ratings,
+    was bounded at its standoff times its reverse current and passed. The clamp's bound now stands only
+    on a held diode.standoff line. Figures made up for the test."""
+    b = Board()
+    b.add("D2", "Device:D_Zener", {"1": ("VZ", "K", "passive"), "2": ("GND", "A", "passive")},
+          footprint="Diode_SMD:D_SMA")  # fmt: skip
+    tie(b, "VZ", "GND")
+    zener = made_up("zener", {"kind": "diode.clamp", "mpn": "Z", "diodes": [{"anode": "2", "cathode": "1"}],
+                              "volts_standoff": 5.4,
+                              "amps_reverse": {"amps": 1e-6, "volts": 5.4, "celsius": 150, "page": 1},
+                              "thermal": {"junction_max": 150, "theta_ja": 100, "page": 1}})  # fmt: skip
+    failed = [
+        ratings.Finding("fail", "D2", "diode.standoff", "D2: 12 V can stand across it, it stands off 5.4 V")
+    ]
+    lack = rule(b, {"D2": zener}, held(findings=failed))["asked"]["D2"]
+    assert lack.startswith("ratings does not hold its diode.standoff line (fail: D2: 12 V can stand"), lack
+    assert "D2" in rule(b, {"D2": zener}, held(findings=[]))["asked"]
+    holds = [ratings.Finding("hold", "D2", "diode.standoff", "D2: 5 V can stand across it")]
+    assert "D2" in rule(b, {"D2": zener}, held(findings=holds))["bounded"]
+
+
+def test_a_part_no_datasheet_figure_holds_is_accepted_only_by_the_owner_under_its_own_number():
+    """Review 4: a part whose datasheet gives no junction_max or theta_ja (BQ29700, ESP32-C3 modules), a
+    4-pad shunt and a relay could never pass, and the step asked for another kind. The step names the
+    owner's `accepted` entry of sim/thermal.json; an entry under the part's own number holds it to nothing
+    and prints its line; one under another number, or for a part the rule does not ask, fails."""
+    b = Board()
+    b.add("R1", "Device:R_Shunt", {"1": ("VIN", "1", "passive"), "2": ("SP", "2", "passive"),
+                                   "3": ("SN", "3", "passive"), "4": ("VLOAD", "4", "passive")}, "5m",
+          footprint="Resistor_SMD:R_Shunt_Vishay_WSK2512_6332Metric_T1.19mm")  # fmt: skip
+    b.add("K1", "Relay:G5V-1", {"1": ("+5V", "1", "passive"), "10": ("COIL", "10", "passive"),
+                                "5": ("COM", "5", "passive"), "2": ("NO", "2", "passive")},
+          footprint="Relay_THT:Relay_SPDT_Omron_G5V-1")  # fmt: skip
+    tie(b, "VIN", "SP", "SN", "VLOAD", "+5V", "COIL", "COM", "NO")
+    shunt = made_up("shunt", {"kind": "resistor", "mpn": "WSK", "tolerance": 0.01, "watts": 1, "volts": 10})
+    relay = made_up("relay", {"kind": "switch", "mpn": "G5V-1-DC5", "amps": 1, "volts": 30})
+    facts = {"R1": shunt, "K1": relay}
+    out = rule(b, facts)
+    assert sorted(out["asked"]) == ["K1", "R1"], out
+    for ref, number in (("R1", "WSK"), ("K1", "G5V-1-DC5")):
+        line = thermal.power_line(ref, number, out["asked"][ref], facts[ref], False)
+        assert "the owner may accept it in sim/thermal.json `accepted`" in line, line
+        assert "an ic, a transistor or a diode" not in line, line
+    entries = entries_of(b, facts)
+    word = {"reason": "I^2 x R at 2 A is 20 mW on 1 W (page 1)", "by": "the owner"}
+    board = thermal.asked(entries, None, power=out["asked"], accepted={"R1": {"mpn": "WSK", **word}})
+    assert not any(f.startswith("thermal: R1 ") for f in board["failures"]), board["failures"]
+    assert any(f.startswith("thermal: K1 (") for f in board["failures"])
+    assert board["accepted"]["R1"].startswith("thermal R1 (WSK): accepted by the owner and held to nothing")
+    assert "1 accepted by the owner: R1" in board["line"]
+    assert board["accepted"]["R1"] in thermal.lines({"thermal": {"board": board}})
+    wrong = thermal.asked(entries, None, power=out["asked"], accepted={"R1": {"mpn": "OTHER", **word}})
+    assert (
+        "thermal: R1: sim/thermal.json accepts it, and the board's part is WSK, and the entry names OTHER: "
+        "take the entry out" in wrong["failures"]
+    )
+    assert guide.hint("sim", wrong["failures"][-1])[0].startswith("Take the `accepted` entry out")
+    stray = thermal.asked(entries, None, power=out["asked"], accepted={"J99": {"mpn": "X", **word}})
+    assert any(f.startswith("thermal: J99: sim/thermal.json accepts it, and the rule does not leave it asked")
+               for f in stray["failures"])  # fmt: skip
+
+
+def test_the_plan_reads_accepted_entries_and_refuses_one_without_its_reason(tmp_path):
+    sim = tmp_path / "sim"
+    sim.mkdir()
+    entry = {"mpn": "WSK", "reason": "20 mW on 1 W", "by": "the owner"}
+    (sim / "thermal.json").write_text(json.dumps({"pack": "p", "accepted": {"R1": entry}}), encoding="utf-8")
+    plan, problems = thermal.read_plan(sim, ["ldo"])
+    assert problems == [] and plan.parts == {} and plan.accepted == {"R1": entry}
+    assert thermal.read_accepted(sim) == ({"R1": entry}, [])
+    (sim / "thermal.json").write_text(
+        json.dumps({"pack": "p", "accepted": {"R1": {"mpn": "WSK", "by": "x"}}}), encoding="utf-8"
+    )
+    assert thermal.read_accepted(sim)[1][0].startswith("thermal.json: accepted: R1: `reason` is missing")
+
+
+def test_a_switched_or_feedback_pin_s_step_names_ratings_json_only_where_ratings_takes_its_load():
+    """Review 4: the line told the designer to state a switched pin's load in ratings.json, which ratings
+    refused. ratings now takes a switched pin's load; a feedback pin's it does not, and its line asks for
+    the facts' current alone."""
+    assert "switched" in ratings.LOAD_ROLES and "feedback" not in ratings.LOAD_ROLES
+    b = Board()
+    b.add("U1", "Regulator_Switching:X", {"1": ("VIN", "VIN", "power_in"), "2": ("GND", "GND", "power_in"),
+                                          "3": ("SW", "SW", "output"), "4": ("FB", "FB", "input")},
+          footprint="Package_TO_SOT_SMD:SOT-23-5")  # fmt: skip
+    tie(b, "VIN", "SW", "FB")
+    base = [pin("1", "VIN", "supply", abs=[-0.3, 6], amps=0.001, page=1), pin("2", "GND", "ground")]
+    more = {"switched": {"swing": ["GND", "VIN"]}, "feedback": {"volts": [0.79, 0.81]}}
+    steps = {"switched": ": state the pin's load in ratings.json",
+             "feedback": ": write the datasheet's greatest current of the pin, with its page"}  # fmt: skip
+    for role, step in steps.items():
+        facts = made_up(
+            "sw",
+            {
+                "kind": "ic",
+                "mpn": "SW",
+                "family": "linear",
+                "thermal": {"junction_max": 150, "theta_ja": 100, "page": 1},
+                "pins": [*base, pin("3", "P", role, abs=[-0.3, 6], page=1, **more[role])],
+            },
+        )
+        lack = rule(b, {"U1": facts}, held({"VIN": (4, 5)}))["asked"]["U1"]
+        assert lack.endswith(step), lack
+        assert ("ratings.json states none" in lack) == (role == "switched")
+
+
+def test_a_bound_over_its_limit_names_what_it_took_from_the_facts_limits():
+    """Review 4: a buffer bounded on its supply pin's absolute limit and its output's facts current went
+    over its limit, and the line offered only a deck; stating the rail and the load in ratings.json bounds
+    it. The line names both, and the step offers them first."""
+    b = Board()
+    b.add("U2", "Buffer:X", {"1": ("+3V3", "VCC", "power_in"), "2": ("GND", "GND", "power_in"),
+                             "4": ("Y", "Y", "output")}, footprint="Package_TO_SOT_SMD:SOT-23-5")  # fmt: skip
+    tie(b, "+3V3", "Y")
+    facts = made_up("buf", {"kind": "ic", "mpn": "BUF", "family": "linear",
+                            "thermal": {"junction_max": 150, "theta_ja": 320, "page": 1}, "pins": [
+        pin("1", "VCC", "supply", abs=[-0.5, 6.5], amps=1e-5, page=1), pin("2", "GND", "ground"),
+        pin("4", "Y", "output", abs=[-0.5, 6.5], amps=0.05, swing=["GND", "VCC"], page=1),
+    ]})  # fmt: skip
+    lack = rule(b, {"U2": facts}, held(ambient=60))["asked"]["U2"]
+    assert lack.endswith("; it took +3V3's volts, U2.4's load from the facts' limits: state them in "
+                         "ratings.json to narrow the bound"), lack  # fmt: skip
+    line = thermal.power_line("U2", "BUF", lack, facts, False)
+    assert "state what the bound took in ratings.json, or print its power from a deck" in line
+    out = rule(b, {"U2": facts}, held({"+3V3": (3.25, 3.35)}, {"U2.4": 0.00136}, ambient=60))
+    assert "U2" in out["bounded"], out
+
+
+def test_a_footprint_the_board_places_off_the_schematic_with_pads_on_2_nets_fails(tmp_path):
+    """Review 4: R9 marked `board_only` across VCC and GND was placed by the assembler and seen by neither
+    the thermal rule nor ratings. A footprint not DNP, with pads on 2 nets or more, that the netlist does
+    not carry fails; a logo with no pads on nets, a footprint marked DNP and one the netlist carries do
+    not."""
+    cli = load_cli()
+    project = tmp_path / "board"
+    project.mkdir()
+    (project / "node.kicad_sch").write_text("(kicad_sch)", encoding="utf-8")
+
+    def footprint(ref: str, attr: str, nets: tuple[str, ...]) -> str:
+        pads = "".join(f'\t\t(pad "{i}" smd rect (net {i} "{n}"))\n' for i, n in enumerate(nets, 1))
+        return f'\t(footprint "R"\n\t\t(property "Reference" "{ref}")\n\t\t(attr {attr})\n{pads}\t)\n'
+
+    (project / "node.kicad_pcb").write_text(
+        '(kicad_pcb\n\t(layers\n\t\t(0 "F.Cu" signal)\n\t\t(2 "B.Cu" signal)\n\t)\n'
+        + footprint("R9", "smd board_only", ("VCC", "GND"))
+        + footprint("R8", "smd", ("VCC", "GND"))
+        + footprint("R7", "smd board_only dnp", ("VCC", "GND"))
+        + footprint("G1", "board_only", ())
+        + footprint("R1", "smd", ("VCC", "OUT"))
+        + ")\n",
+        encoding="utf-8",
+    )
+    found = cli.find_project(str(project))
+    net = ratings.Netlist({"R1": ratings.Part("R1", "10k", "", "Device:R", True)}, {})
+    lines = cli.board_only(found, net)
+    assert [line.split(":")[1].strip() for line in lines] == ["R8", "R9"], lines
+    assert lines[1].startswith("thermal: R9: the board places it with pads on 2 nets (GND, VCC), and the "
+                               "schematic's netlist does not carry it")  # fmt: skip
+    assert cli.board_inner(found) == 0
+    assert guide.hint("sim", lines[1])[0].startswith("Put the footprint on the schematic")

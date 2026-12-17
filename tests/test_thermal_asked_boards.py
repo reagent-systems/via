@@ -21,6 +21,7 @@ from conftest import engine
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import guide  # noqa: E402
+import thermal  # noqa: E402
 
 CLI = ROOT / "tools" / "workcenter"
 BOARDS = ROOT / "tests" / "boards"
@@ -35,10 +36,12 @@ needs_engines = engine(
     )
 )
 # U1 is asked (every fitted part but one the gate shows small, the owner's decision of 2026-12-17), and
-# its bound from its facts is over its limit: not judged by a row, it fails, plain or strict.
+# its bound from its facts lacks the span of +3V3, which its regulated pin drives and ratings.json does not
+# state (M362: a regulated pin's net may stand under its set voltage): not judged by a row, it fails, plain
+# or strict.
 UNPLANNED = (
     "thermal: U1 (TLV75533PDBVR) is asked (every fitted part but one the tool shows small) and is neither "
-    "judged nor bounded: (b) its bound is over its limit: "
+    "judged nor bounded: (b) ratings.json states no volts on +3V3, the net its regulated pin OUT drives: "
 )
 POWER_SAID = (
     "; 1 part asked and not bounded: U1, {} of them judged; 2 exempt by nature (fewer than 2 nets, or a "
@@ -113,7 +116,7 @@ def test_the_same_board_with_the_regulator_s_figure_taken_out_fails_plain_and_st
         "neither judged nor bounded: (a) its facts (ti-tlv755p.json) carry no thermal figure; (b) its facts "
         "(ti-tlv755p.json) carry no theta_ja: write `thermal` with theta_ja into its facts (ti-tlv755p.json) "
         "from the datasheet's thermal table (junction_max, theta_ja and the JEDEC board of each figure, with "
-        "the pages)"
+        f"the pages); {thermal.ACCEPT_STEP}"
     ]
 
 
@@ -255,13 +258,13 @@ def test_a_row_for_a_reference_the_board_does_not_carry_is_named_and_not_judged(
     plan = json.loads(path.read_text(encoding="utf-8"))
     plan["parts"] = {"U2": plan["parts"]["U1"]}
     path.write_text(json.dumps(plan), encoding="utf-8")
-    # U1 is asked and its bound is over its limit: left out, it fails, plain or strict, and the
+    # U1 is asked and its bound lacks +3V3's span: left out, it fails, plain or strict, and the
     # stray that leaves it out fails before it, so `next` answers the stray first (the owner's decision of
     # 2026-12-16).
     code, loose = sim_loose(project, tmp_path / "loose")
     assert code == 1 and loose["details"]["thermal"]["parts"] == {}
-    thermal = [f for f in loose["details"]["failures"] if f.startswith("thermal: ")]
-    assert thermal[0] == stray("U2", "TLV75533PDBVR") and thermal[1].startswith(UNPLANNED), thermal
+    said = [f for f in loose["details"]["failures"] if f.startswith("thermal: ")]
+    assert said[0] == stray("U2", "TLV75533PDBVR") and said[1].startswith(UNPLANNED), said
     assert not [f for f in loose["details"]["failures"] if " junction " in f], loose["details"]
     assert not [w for w in loose["details"]["warnings"] if w.startswith("thermal: U2")]
 
@@ -402,7 +405,9 @@ def test_a_row_whose_measure_is_no_power_or_whose_least_heat_cannot_be_worked_fa
     deck.write_text(deck.read_text().replace("VIN in 0 DC 5.25", "VIN in 0 DC 4.0"))
     code, record = sim(project, tmp_path / "c")
     low = [f for f in record["details"]["failures"] if f.startswith("thermal: U1")]
-    assert code == 1 and len(low) == 1 and low[0].startswith("thermal: U1: ldo.p_u1 gives at most 0.07"), low
-    assert "(5.5 V on +5V, its greatest, less 3.2505 V, the least its facts give OUT) x 0.1 A" in low[0]
+    assert code == 1 and len(low) == 1 and low[0].startswith("thermal: U1: ldo.p_u1 gives at most 0.0376"), (
+        low
+    )
+    assert "(5.5 V on +5V, its greatest, less 3.2505 V, the least its facts give OUT) x 0.05 A" in low[0]
     code, record = sim(copy_of(tmp_path / "fixture"), tmp_path / "f")
     assert not [f for f in record["details"]["failures"] if f.startswith("thermal: U1")], record

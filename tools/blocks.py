@@ -137,6 +137,14 @@ def __getattr__(name: str):
     raise AttributeError(f"module 'blocks' has no attribute {name!r}")
 
 
+def inner_layers(d) -> int | None:
+    """The inner copper layers of the design a block is added to (its `copper_layers` less 2), or None
+    when the design does not say: the SIM gate takes a theta_ja on the 2s2p board once only on a board of
+    2 or more (tools/thermal.py, `ja_margin`)."""
+    layers = getattr(d, "copper_layers", None)
+    return layers - 2 if isinstance(layers, int) else None
+
+
 def load_rules(path: Path) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 

@@ -52,7 +52,8 @@ The gate asks for the parts itself, in the reverse form (`asked_parts`, the owne
 2026-12-17): every fitted part of the board is asked, but one the tool shows carries no heat that
 matters (fewer than 2 nets that reach another part; a connector, a switch or a jumper by its footprint,
 its symbol and its facts; a passive whose ratings line holds; a part bounded from held facts and
-ratings.json), and an asked part that no row of sim/thermal.json judges fails. A part whose facts carry
+ratings.json), and an asked part that no row of sim/thermal.json judges, and that the owner does not
+accept there (`accepted`), fails. A part whose facts carry
 `thermal`, a junction_max and 1 figure at least, and that the bound does not hold, is asked for its row
 on 1 line that names its figures and the row to write. A row whose part number is not the board part's
 fails, as judge() reads the facts by the row's number; a part with no number and no facts entry whose
@@ -68,7 +69,7 @@ from __future__ import annotations
 
 import math
 import re
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import ratings
@@ -166,11 +167,19 @@ EQUATIONS = {
     "4": "SPRA953D, section 2.2, equation 4, page 7",
     "5": EQUATION_5,
 }
-# What a part judged on theta_ja on the 2s2p board stands on.
+# What a part judged on theta_ja on the 2s2p board, taken once on a board with 2 inner planes, stands on.
 NO_MARGIN = (
-    f"held on theta_ja on {ratings.BOARDS['2s2p']} with no margin: SPRA953D calls that board a best case, "
-    "not a bound, and gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards "
-    "(section 1.2, page 3)"
+    f"held on theta_ja on {ratings.BOARDS['2s2p']} with no margin, the board having 2 inner copper layers "
+    "or more: SPRA953D calls that board a best case, not a bound, and gives as much as a 50 % RthetaJA "
+    "variation between the 1s and 2s2p boards (section 1.2, page 3)"
+)
+# The 2s2p board of JESD 51-7 carries 2 buried planes (SPRA953D, section 1.2, page 3: 2 signal layers and 2
+# planes). A board of fewer inner copper layers is not that board: its theta_ja on 2s2p, the best case, is
+# taken 2 times, as one on no named board is.
+PLANES = 2
+FEWER_PLANES = (
+    "taken 2 times: {board}, not the 2 planes of the 2s2p board, whose figure SPRA953D calls a best case, as "
+    "much as 50 % under the 1s board's (section 1.2, figure 1-1, page 3)"
 )
 # A theta_ja on a board the facts do not name is taken this many times: SPRA953D gives as much as a 50 %
 # RthetaJA variation between the 1s and 2s2p boards (section 1.2, page 3), and figure 1-1 counts the
@@ -182,6 +191,25 @@ UNNAMED_SAID = (
     "taken 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the "
     "2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W)"
 )
+
+
+def ja_margin(term: dict, inner: int | None) -> tuple[float, str]:
+    """How many times a part's theta_ja is taken, and why: 2 on no board its facts name, 2 on the 2s2p board
+    when the project's board has fewer than 2 inner copper layers (`inner`; None: no board is read), else
+    1 (SPRA953D, section 1.2, figure 1-1, page 3)."""
+    board = term.get("boards", {}).get("theta_ja")
+    if board is None:
+        return UNNAMED_MARGIN, UNNAMED_SAID
+    if board == "2s2p" and (inner is None or inner < PLANES):
+        said = (
+            "the project has no board to read its inner layers from"
+            if inner is None
+            else f"the board has {inner} inner copper layer{'' if inner == 1 else 's'}"
+        )
+        return UNNAMED_MARGIN, FEWER_PLANES.format(board=said)
+    return 1.0, ""
+
+
 MEASURE_RE = re.compile(r"([A-Za-z_]\w*)\.([A-Za-z_]\w*)")
 WRITTEN = "as written"  # the label of the run of a deck as written
 
@@ -235,18 +263,53 @@ class Part:
 class Plan:
     pack: str
     parts: dict[str, Part]
+    accepted: dict[str, dict] = field(default_factory=dict)
+
+
+# The owner's word on a part the tool cannot hold, because its datasheet gives no figure the rule needs (no
+# junction_max, no theta_ja) or its kind takes none (a resistor or a switch of more than 2 pads, a relay): the
+# part, its number, why, and who accepted it. The gate holds it to nothing, and prints the entry on its own
+# line wherever it prints the board's thermal lines; an entry for a part the rule does not leave asked fails.
+ACCEPT_KEYS = ("mpn", "reason", "by")
+
+
+def _accepted(where: str, raw: object) -> dict[str, dict]:
+    entries = ratings._object(where, raw, "part")
+    out = {}
+    for ref, entry in entries.items():
+        at = f"{where}: {ref}"
+        data = ratings._keys(at, entry, ACCEPT_KEYS)
+        out[ref] = {key: ratings._text(f"{at}: {key}", data[key]) for key in ACCEPT_KEYS}
+    return out
+
+
+def read_accepted(sim_dir: Path) -> tuple[dict[str, dict], list[str]]:
+    """The `accepted` entries of the project's sim/thermal.json: (entries, problems)."""
+    path = sim_dir / PLAN_FILE
+    if not path.is_file():
+        return {}, []
+    try:
+        data = ratings._json(path)
+        if not isinstance(data, dict) or "accepted" not in data:
+            return {}, []
+        return _accepted(f"{PLAN_FILE}: accepted", data["accepted"]), []
+    except ratings.Refusal as exc:
+        message = str(exc)
+        return {}, [message if message.startswith(PLAN_FILE) else f"{PLAN_FILE}: {message}"]
 
 
 def read_plan(sim_dir: Path, decks: list[str]) -> tuple[Plan | None, list[str]]:
-    """The project's sim/thermal.json: (plan, problems). No file is no plan and no problem."""
+    """The project's sim/thermal.json: (plan, problems). No file is no plan and no problem. A file of
+    `accepted` entries alone holds no row."""
     path = sim_dir / PLAN_FILE
     if not path.is_file():
         return None, []
     try:
-        data = ratings._keys(PLAN_FILE, ratings._json(path), ("pack", "parts"))
+        data = ratings._keys(PLAN_FILE, ratings._json(path), ("pack",), ("parts", "accepted"))
         pack = ratings._text(f"{PLAN_FILE}: pack", data["pack"])
-        raw_parts = ratings._object(f"{PLAN_FILE}: parts", data["parts"], "part")
-        if not raw_parts:
+        accepted = _accepted(f"{PLAN_FILE}: accepted", data["accepted"]) if "accepted" in data else {}
+        raw_parts = ratings._object(f"{PLAN_FILE}: parts", data.get("parts", {}), "part")
+        if not raw_parts and not accepted:
             raise ratings.Refusal(f"{PLAN_FILE}: parts: 1 part at least is asked")
         parts = {}
         for ref, raw in raw_parts.items():
@@ -272,7 +335,7 @@ def read_plan(sim_dir: Path, decks: list[str]) -> tuple[Plan | None, list[str]]:
     except ratings.Refusal as exc:
         message = str(exc)
         return None, [message if message.startswith(PLAN_FILE) else f"{PLAN_FILE}: {message}"]
-    return Plan(pack, parts), []
+    return Plan(pack, parts, accepted), []
 
 
 def _stated(where: str, raw: object) -> Stated:
@@ -409,18 +472,27 @@ def _unjudged(name: str, entry: ratings.Facts, part: Part) -> str | None:
     )
 
 
-def _board(figure: str, term: dict) -> str:
+def _board(figure: str, term: dict, inner: int | None = None) -> str:
     """Where a figure was measured, as a failure line says it."""
     boards = term.get("boards", {})
     if figure not in boards:
         return f"{figure} on no board its facts name" + (f", {UNNAMED_SAID}" if figure == "theta_ja" else "")
-    return f"{figure} on {ratings.BOARDS[boards[figure]]} ({ratings._p(boards['page'])})"
+    said = f"{figure} on {ratings.BOARDS[boards[figure]]} ({ratings._p(boards['page'])})"
+    margin, why = ja_margin(term, inner) if figure == "theta_ja" else (1.0, "")
+    return said + (f", {why}" if margin != 1.0 else "")
 
 
-def assumes(figure: str, term: dict) -> str:
+def assumes(figure: str, term: dict, inner: int | None = PLANES) -> str:
     """What a junction from 1 figure rests on: the board it was measured on (SPRA953D, table 3-1, note
-    11, page 9) and the method (sections 1.1 to 5.1)."""
+    11, page 9) and the method (sections 1.1 to 5.1). `inner` is the project's board's inner copper
+    layers (None: no board read), which sets whether a 2s2p theta_ja is taken 2 times (`ja_margin`)."""
     value, boards = term[figure], term.get("boards", {})
+    if figure == "theta_ja" and figure in boards and ja_margin(term, inner)[0] != 1.0:
+        return (
+            f"theta_ja {value:g} C/W was measured on {ratings.BOARDS[boards[figure]]} "
+            f"({ratings._p(boards['page'])}), {ja_margin(term, inner)[1]}; a board unlike the test board "
+            "changes it (SPRA953D, section 1.1, page 2)"
+        )
     if figure == "theta_ja":
         if figure not in boards:
             return (
@@ -564,12 +636,14 @@ def _names_its_part(row_mpn: str, mpn: str, entry: ratings.Facts | None, maybe: 
 #   one by its symbol or its facts.
 # - A resistor, a capacitor, an inductor, a ferrite, a fuse or a crystal by its facts (`PASSIVE_LINES`),
 #   on 2 pins (a crystal of KiCad's Crystal footprints) and no package of an IC, a diode or a transistor:
-#   covered when `workcenter ratings`, from the held facts, holds (hold, fail or accepted) the line its
-#   kind names; where it does not, the part is asked.
+#   covered when `workcenter ratings`, from the held facts, holds (hold or accepted) the line its kind
+#   names; where it does not, or fails it, the part is asked.
 # - Every other part is held by (a), a row of sim/thermal.json judge() holds on a thermal figure of its
 #   facts, its measure held to the floor `floors` works where one can be worked, or by (b), the bound
 #   `bound` works from held ratings and facts alone: its greatest dissipation times theta_ja (2 times on
-#   no named board), from the greatest ambient, under the limit. A part with neither fails.
+#   no named board, or on the 2s2p board on a board of fewer than 2 inner planes), from the greatest
+#   ambient, under the limit. A part with neither fails, unless the owner accepts it in sim/thermal.json
+#   (`accepted`, `ACCEPT_KEYS`).
 # No wattage decides it: no document Via holds gives one under which a part's heat does not matter.
 EXEMPT_FOOTPRINT_RE = re.compile(
     r"(?:Connector(?:_[\w.-]+)?|TerminalBlock(?:_[\w.-]+)?|Button_Switch_[\w.-]+|Jumper|NetTie|Battery):.+"
@@ -582,6 +656,9 @@ PACKAGE_FOOTPRINT_RE = re.compile(
     r"(?:Package_\w+|Diode_\w+|Transistor_\w+|LED_\w+|Module\w*|RF_Module|OptoDevice|Sensor\w*|Converter_\w+|"
     r"Relay_\w+|Inductor_SMD_Wurth|Varistor|Fuse_\w+):.+"
 )
+# KiCad's footprint libraries of a resistor's or a relay's own package, which PACKAGE_FOOTPRINT_RE takes in:
+# facts of a resistor or a switch on one are the part's own.
+OWN_FOOTPRINT_RE = re.compile(r"(?:Relay_\w+|Resistor_\w+):.+")
 # The ratings line that holds each passive kind's heat or its current, from its facts. ratings holds no
 # power or current line of a capacitor: the packs Via holds (EEE-INST-002 section C1, table 4; ECSS-Q-ST-
 # 30-11C Rev.2) derate a capacitor by its voltage, so its capacitor.voltage line is the one that counts;
@@ -598,7 +675,7 @@ PASSIVE_LINES = {
     "switch": ("switch.current",),
     "crystal": (),
 }
-JUDGED = ("hold", "fail", "accepted")  # the statuses of a ratings line that was worked
+JUDGED = ("hold", "accepted")  # the statuses of a ratings line that holds: a `fail` holds nothing
 ASKED = "every fitted part but one the tool shows small"
 # The roles of an IC's pin through which ratings takes no steady current (tools/ratings.py, NO_CURRENT),
 # and a ground, which returns the currents the other pins take.
@@ -618,6 +695,7 @@ class Held:
     pack: ratings.Pack | None
     findings: list | None
     why: str = ""
+    inner: int | None = None  # the board's inner copper layers (None: no board read), for `ja_margin`
 
 
 def _library(part: ratings.Part) -> str:
@@ -703,6 +781,11 @@ def covered(ref: str, kind: str, entry: ratings.Facts, held: Held) -> tuple[bool
         ids |= {r.id for r in held.pack.rules if r.stress in lines}
     mine = [f for f in held.findings if f.part == ref and f.rule in ids]
     worked = [f for f in mine if f.status in JUDGED]
+    failed = [f for f in mine if f.status == "fail"]
+    if failed:
+        # a line ratings fails holds nothing: the part is over its rating, which the thermal rule does not
+        # pass as covered
+        return False, f"ratings fails its {lines[0]} line: {failed[0].text}"
     if worked:
         said = f"ratings holds its {lines[0]} line ({worked[0].status})"
         if kind == "capacitor":
@@ -751,111 +834,339 @@ def _top(
     return min(found) if found else None
 
 
-def _most_watts(ref: str, part: ratings.Part, entry: ratings.Facts, held: Held) -> tuple[float | None, str]:
-    """The greatest heat a part can give, from held facts and ratings.json alone: (watts, how) or (None,
-    what it lacks). An IC: each supply pin's greatest volts (its net's in ratings.json, else its own `abs`)
-    times its greatest current (its facts' `amps`), and each pin that gives or takes a load (output, io,
-    open drain, switched, regulated, feedback) its current (ratings.json's on its pin, else its facts'
-    `amps`) times the most it can drop (the greatest supply volts, or a regulated net's least volts under
-    it, or the pin's net's greatest in ratings.json, and an open drain's own absolute limit); an input,
-    analog, open or ground pin takes no steady current (ratings' NO_CURRENT; the ground returns the
-    others' currents). A diode: its stated current times its
-    forward voltage at a current no less, and its rated reverse voltage times its reverse current, for
-    each unit; a clamp, which ratings holds under its standoff, its standoff times its reverse current. A
-    MOSFET: the most that stands across it (its rated VDS, or its 2 nets' spans) times its stated current.
-    Any other kind has no bound."""
+# The step of a bound the facts and ratings.json cannot work: only (a), a deck's row, holds the part.
+NO_BOUND = "no bound is worked"
+# How a facts amps or an absolute limit the bound took could be narrowed: the keys ratings.json takes.
+LOAD_STATED = ratings.LOAD_ROLES
+
+
+def _rail(pin: dict, pins: list[dict], part: ratings.Part, held: Held) -> tuple[float, float] | None:
+    """The least and greatest volts a supply pin can stand at: its net's span in ratings.json, else its own
+    absolute limits (`_top`, and the low limit of its `abs` when that is a number), else None."""
+    span = _span(part.pins.get(pin["numbers"][0]), held)
+    if span:
+        return span
+    top = _top(pin, pins, part, held)
+    if top is None or not isinstance(pin["abs"][0], (int, float)):
+        return None
+    return (min(float(pin["abs"][0]), top), top)
+
+
+def _rail_net(net: ratings.Netlist, ref: str, name: str, entries: dict) -> bool:
+    """Whether a net is a rail by what stands on it: a connector's pin with a source outside (its facts),
+    or an IC's supply or regulated pin (the part's own: an enable tied to its own supply). A net
+    ratings.json states is not one by that alone: a span is stated for any net."""
+    for node in net.nets.get(name, []):
+        other = entries.get(node.ref, ("", None))[1]
+        if other is None:
+            continue
+        if other.kind == "connector" and any(
+            p["outside"] == "source" and node.pin in p["numbers"] for p in other.data.get("pins", [])
+        ):
+            return True
+        if other.kind == "ic" and any(
+            p["role"] in ("supply", "regulated") and node.pin in p["numbers"] for p in other.data["pins"]
+        ):
+            return True
+    return False
+
+
+def _sink(
+    net: ratings.Netlist, ref: str, pin: dict, part: ratings.Part, entries: dict, held: Held
+) -> tuple[float | None, str]:
+    """The greatest current that can enter an input or analog pin from its net, and how: (amps, how) or
+    (None, why not). A datasheet types a sink pin (a constant-current driver's) as an input as often as
+    not, so the role does not say the pin takes nothing: the net does. A capacitor, another IC's input,
+    analog, open or ground pin, a supply or regulated pin (a pin tied to a rail takes its own input current)
+    and a connector's pin with nothing or a source outside bring none; a connector's pin with a load outside
+    brings the current ratings.json states for it; a resistor brings at most its far net's greatest volts
+    over its least ohms; another IC's driving pin at most its current (ratings.json's, else its facts'
+    `amps`). Any other part on the net (a connector, a diode, a transistor, a part with no facts) can bring
+    a current nothing bounds."""
+    name = part.pins.get(pin["numbers"][0])
+    if name is None or simneeds.GROUND_RE.fullmatch(name.rsplit("/", 1)[-1]):
+        return 0.0, ""
+    if _rail_net(net, ref, name, entries):
+        return 0.0, ""  # a pin tied to a rail takes its own input current; the rail's other parts load it
+    total, how = 0.0, []
+    for node in net.nets.get(name, []):
+        if node.ref == ref:
+            continue
+        other = entries.get(node.ref, ("", None))[1]
+        kind = other.kind if other is not None else ""
+        if kind.startswith("capacitor") or kind in ("testpoint", "mechanical"):
+            continue
+        if kind == "resistor" and len(net.parts[node.ref].pins) == 2:
+            ohms = ratings.part_value(net.parts[node.ref].value)
+            far = next((n for p, n in net.parts[node.ref].pins.items() if p != node.pin), None)
+            span = _span(far, held)
+            if ohms and span is not None:
+                amps = max(abs(span[0]), abs(span[1])) / (ohms * (1 - other.data["tolerance"]))
+                total += amps
+                how.append(f"{amps:.3g} A through {node.ref} from {far}")
+                continue
+            if ohms == 0:
+                return None, f"{node.ref}, a link to {far}"
+            if ohms and span is None:
+                return None, f"{node.ref} to {far}, a net ratings.json states no volts on"
+        if kind == "connector":
+            # what its facts say stands behind the pin: nothing brings no current, and a source is a rail,
+            # which a pin tied to takes its own input current from; a load brings the current ratings.json
+            # states for the pin
+            outside = next((p["outside"] for p in other.data.get("pins", []) if node.pin in p["numbers"]), "")
+            key = f"{node.ref}.{node.pin}"
+            if outside in ("nothing", "source"):
+                continue
+            if outside and key in held.amps:
+                total += held.amps[key]
+                how.append(f"{held.amps[key]:g} A from {key}, a {outside} outside")
+                continue
+            if outside:
+                return None, f"STATE{key}"  # a load whose current ratings.json can state
+            return (
+                None,
+                f"{node.ref} pin {node.pin} (a connector's, its facts say nothing of what stands behind it)",
+            )
+        if kind == "ic":
+            theirs = next((p for p in other.data["pins"] if node.pin in p["numbers"]), None)
+            if theirs is not None and theirs["role"] in (*NO_CURRENT, "supply", "regulated"):
+                continue  # a pin tied to a rail takes its own input current
+            if theirs is not None and theirs["role"] in OUTPUT_ROLES:
+                key = f"{node.ref}.{node.pin}"
+                amps = held.amps.get(key, theirs.get("amps"))
+                if isinstance(amps, (int, float)):
+                    total += amps
+                    how.append(f"{amps:g} A from {node.ref} pin {theirs['name']}")
+                    continue
+        return None, f"{node.ref} pin {node.pin}" + (f" ({kind})" if kind else " (no facts)")
+    return total, ", ".join(how)
+
+
+def _most_watts(
+    net: ratings.Netlist, entries: dict, ref: str, part: ratings.Part, entry: ratings.Facts, held: Held
+) -> tuple[float | None, str, list[str]]:
+    """The greatest heat a part can give, from held facts and ratings.json alone: (watts, how, what it took
+    that ratings.json could state instead) or (None, what it lacks, []).
+
+    An IC: the power in is the sum of each pin's volts times the current into it, which is the same sum with
+    the volts taken from the part's lowest pin (ground or a negative supply), since the currents sum to 0;
+    a pin's term is at most its greatest volts above that lowest times the current it takes. So each supply
+    pin gives (its greatest volts - the part's least) x its greatest current (its facts' `amps`); each pin
+    that gives or takes a load (output, io, open drain, switched, feedback) its current (ratings.json's on
+    its pin, else its facts' `amps`) times the part's whole span (its greatest volts less its least); a
+    regulated pin its current times the most it can drop from a supply: the greater of a supply's greatest
+    less its own least and its own greatest less a supply's least (a negative regulator's |VI| - |VO|), its
+    net's span from ratings.json, which must state it (a charger's cell stands under its set voltage); an
+    input or analog pin what its net can bring into it (`_sink`) times that span. An open or ground pin takes
+    no steady current. A digital part has no bound: the supply current its facts give is static, and its
+    switching power (Cpd x V^2 x f) rests on a frequency no held fact states. A diode: its stated current
+    times its forward voltage at a current no less, and its rated reverse voltage times its reverse current,
+    for each unit; a clamp ratings holds under its standoff (its diode.standoff line holds), its standoff
+    times its reverse current. A MOSFET: the most that stands across it (its rated VDS, or its 2 nets'
+    spans) times its stated current. Any other kind has no bound."""
     kind, data = entry.kind, entry.data
+    took: list[str] = []
     if kind == "ic":
+        if data.get("family") == "digital":
+            return (
+                None,
+                (
+                    f"{NO_BOUND} for a digital part: the supply current its facts give is static, and its "
+                    "switching power, Cpd x V^2 x f and its loads' C x V^2 x f, rests on a frequency no held "
+                    "fact states"
+                ),
+                [],
+            )
         pins = data["pins"]
-        supplies, total, said = [], 0.0, []
+        rails, total, said = [], 0.0, []
         for pin in pins:
             if pin["role"] != "supply":
                 continue
-            top = _top(pin, pins, part, held)
-            if top is None:
-                return None, f"ratings.json states no volts on its supply pin {pin['name']}'s net"
+            span = _rail(pin, pins, part, held)
+            if span is None:
+                return None, f"ratings.json states no volts on its supply pin {pin['name']}'s net", []
             amps = pin.get("amps")
             if not isinstance(amps, (int, float)):
-                return None, (
-                    f"its facts ({entry.where}) give its supply pin {pin['name']} no `amps`: write the "
-                    "datasheet's greatest supply current, with its page"
+                return (
+                    None,
+                    (
+                        f"its facts ({entry.where}) give its supply pin {pin['name']} no `amps`: write the "
+                        "datasheet's greatest supply current, with its page"
+                    ),
+                    [],
                 )
-            supplies.append(top)
-            total += top * amps
-            said.append(f"{pin['name']} {top:g} V x {amps:g} A")
-        if not supplies:
-            return None, f"its facts ({entry.where}) give it no supply pin"
-        top = max(supplies)
+            if _span(part.pins.get(pin["numbers"][0]), held) is None:
+                took.append(f"{part.pins.get(pin['numbers'][0], pin['name'])}'s volts")
+            rails.append((pin, span, amps))
+        if not rails:
+            return None, f"its facts ({entry.where}) give it no supply pin", []
+        grounded = any(p["role"] == "ground" for p in pins)
+        low = min([s[0] for _, s, _ in rails] + ([0.0] if grounded else []))
+        top = max([s[1] for _, s, _ in rails] + ([0.0] if grounded else []))
+        whole = top - low
+        lowest = f" over {low:g} V, its lowest pin's least" if low != 0 else ""
+        for pin, span, amps in rails:
+            total += (span[1] - low) * amps
+            said.append(f"{pin['name']} {span[1] - low:g} V{lowest} x {amps:g} A")
         for pin in pins:
             role = pin["role"]
-            if role in NO_CURRENT or role == "supply":
+            if role in ("nc", "ground", "supply"):
+                continue
+            if role in ("input", "analog"):
+                amps, how = _sink(net, ref, pin, part, entries, held)
+                if amps is None and how.startswith("STATE"):
+                    key = how.removeprefix("STATE")
+                    return (
+                        None,
+                        (
+                            f"its {role} pin {pin['name']} stands on {part.pins.get(pin['numbers'][0])} with "
+                            f"{key}, a "
+                            "connector's pin with a load outside, which can bring it the load's current (a "
+                            "sink "
+                            f"pin's, which a datasheet may type as an input): state {key}'s amps in "
+                            "ratings.json"
+                        ),
+                        [],
+                    )
+                if amps is None:
+                    return (
+                        None,
+                        (
+                            f"{NO_BOUND}: its {role} pin {pin['name']} stands on "
+                            f"{part.pins.get(pin['numbers'][0])} with {how}, which can bring it a current no "
+                            "held fact bounds (a sink pin's, which a datasheet may type as an input)"
+                        ),
+                        [],
+                    )
+                if amps:
+                    total += whole * amps
+                    said.append(f"{pin['name']} {whole:g} V x {amps:.4g} A ({how})")
                 continue
             stated = [held.amps[f"{ref}.{n}"] for n in pin["numbers"] if f"{ref}.{n}" in held.amps]
             amps = sum(stated) if stated else pin.get("amps")
+            key = f"{ref}.{pin['numbers'][0]}"
             if not isinstance(amps, (int, float)):
-                return None, (
-                    f"its facts ({entry.where}) give its {role} pin {pin['name']} no `amps`, and "
-                    "ratings.json "
-                    f"states none on {ref}.{pin['numbers'][0]}: write the datasheet's greatest current of "
-                    "the "
-                    "pin, with its page, or state the pin's load in ratings.json"
+                # only the ways the facts' loader and ratings take: a switched pin's facts take no `amps`,
+                # and ratings.json takes no feedback pin's load
+                state = f", and ratings.json states none on {key}" if role in LOAD_STATED else ""
+                ways = (["write the datasheet's greatest current of the pin, with its page"]
+                        if "amps" in ratings.ROLES[role][1] else [])  # fmt: skip
+                ways += ["state the pin's load in ratings.json"] if role in LOAD_STATED else []
+                step = ", or ".join(ways)
+                return (
+                    None,
+                    (f"its facts ({entry.where}) give its {role} pin {pin['name']} no `amps`{state}: {step}"),
+                    [],
                 )
-            span = _span(part.pins.get(pin["numbers"][0]), held)
-            if role == "regulated" and not span and isinstance(pin.get("volts"), list):
-                span = (float(pin["volts"][0]), float(pin["volts"][1]))  # the output its facts hold it at
-            if role == "regulated" and span:
-                drop = max(0.0, top - span[0])
-            elif role == "open_drain":
-                # an open drain is pulled up from outside: it stands at most at its net's or its own limit
-                own = _top(pin, pins, part, held)
-                drop = max(top, own if own is not None else top)
+            if not stated and role in LOAD_STATED:
+                took.append(f"{key}'s load")
+            rail = part.pins.get(pin["numbers"][0])
+            if role == "regulated":
+                span = _span(rail, held)
+                if span is None:
+                    return (
+                        None,
+                        (
+                            f"ratings.json states no volts on {rail}, the net its regulated pin "
+                            f"{pin['name']} "
+                            "drives: state its span there, the least it stands at under load (a charger's "
+                            "cell "
+                            "at the start of its fast charge, a regulator's output in dropout or at its "
+                            "limit)"
+                        ),
+                        [],
+                    )
+                fed = [s for p, s, _ in rails if p["name"] == pin.get("from")] or [s for _, s, _ in rails]
+                drop = max([0.0] + [max(s[1] - span[0], span[1] - s[0]) for s in fed])
             else:
-                # a pin the part drives stands between its ground and its supply, or where its net is held
-                drop = max(top, span[1]) if span else top
+                # a pin that gives or takes a load stands anywhere between the part's lowest and highest pin,
+                # or where its net is held: an open drain's pull-up can hold it at its own limit
+                span = _span(rail, held)
+                own = _top(pin, pins, part, held) if role == "open_drain" else None
+                drop = max(
+                    [whole] + ([span[1] - low] if span else []) + ([own - low] if own is not None else [])
+                )
             total += drop * amps
             said.append(f"{pin['name']} {drop:g} V x {amps:g} A")
-        return total, " + ".join(said)
+        return total, " + ".join(said), took
     if kind.startswith("diode"):
         units = len(data["diodes"])
         reverse = data.get("amps_reverse")
         if not isinstance(reverse, dict):
-            return None, (
-                f"its facts ({entry.where}) give no `amps_reverse`: write the datasheet's greatest reverse "
-                'current, {"amps": <the MAX>, "volts": <the VR it is given at>, "celsius": <its '
-                "temperature>, "
-                '"page": <page>}'
+            return (
+                None,
+                (
+                    f"its facts ({entry.where}) give no `amps_reverse`: write the datasheet's greatest "
+                    "reverse "
+                    'current, {"amps": <the MAX>, "volts": <the VR it is given at>, "celsius": <its '
+                    "temperature, the hottest the datasheet gives>, "
+                    '"page": <page>}'
+                ),
+                [],
             )
         rated = data.get("volts_standoff") if kind == "diode.clamp" else data.get("volts_reverse")
         if not isinstance(rated, (int, float)):
-            return None, f"its facts ({entry.where}) give no rated reverse voltage (`volts_reverse`)"
+            return None, f"its facts ({entry.where}) give no rated reverse voltage (`volts_reverse`)", []
         back = rated * reverse["amps"]
         how = (
             f"{units} x ({rated:g} V, its rated reverse voltage, x {reverse['amps']:g} A, its reverse "
             f"current at {reverse['celsius']:g} C, {ratings._p(reverse['page'])}"
         )
         if kind == "diode.clamp":
-            return units * back, how + "; a clamp ratings holds under its standoff passes no forward current)"
+            line = _line_of(ref, ("diode.standoff",), held)
+            if line is None or line.status not in JUDGED:
+                said = line.text if line is not None else "ratings wrote no diode.standoff line of it"
+                return (
+                    None,
+                    (
+                        f"ratings does not hold its diode.standoff line ({line.status if line else 'none'}: "
+                        f"{said}): a clamp over its standoff conducts, and its heat is then its current "
+                        "times "
+                        "its clamping voltage"
+                    ),
+                    [],
+                )
+            return (
+                units * back,
+                how + "; a clamp ratings holds under its standoff passes no forward current)",
+                [],
+            )
         if ref not in held.amps:
-            return None, f"ratings.json states no current through it (parts.{ref}.amps)"
+            return None, f"ratings.json states no current through it (parts.{ref}.amps)", []
         amps = held.amps[ref]
         forward = data.get("volts_forward")
         if not isinstance(forward, dict):
-            return None, (
-                f"its facts ({entry.where}) give no `volts_forward`: write the datasheet's greatest forward "
-                'voltage, {"volts": <the MAX>, "amps": <the IF it is given at>, "page": <page>}'
+            return (
+                None,
+                (
+                    f"its facts ({entry.where}) give no `volts_forward`: write the datasheet's greatest "
+                    "forward "
+                    'voltage, {"volts": <the MAX>, "amps": <the IF it is given at>, "page": <page>}'
+                ),
+                [],
             )
         if forward["amps"] < amps * (1 - FLOOR_SLACK):
-            return None, (
-                f"its facts give volts_forward at {forward['amps']:g} A, under the {amps:g} A ratings.json "
-                "states through it: write it at a current no less, from the datasheet's forward curve"
+            return (
+                None,
+                (
+                    f"its facts give volts_forward at {forward['amps']:g} A, under the {amps:g} A "
+                    "ratings.json "
+                    "states through it: write it at a current no less, from the datasheet's forward curve"
+                ),
+                [],
             )
-        return units * (amps * forward["volts"] + back), (
-            f"{how} + {amps:g} A, the current ratings.json states, x {forward['volts']:g} V, its greatest "
-            f"forward voltage at {forward['amps']:g} A, {ratings._p(forward['page'])})"
+        return (
+            units * (amps * forward["volts"] + back),
+            (
+                f"{how} + {amps:g} A, the current ratings.json states, x {forward['volts']:g} V, its "
+                "greatest "
+                f"forward voltage at {forward['amps']:g} A, {ratings._p(forward['page'])})"
+            ),
+            [],
         )
     if kind == "transistor.mosfet":
         if ref not in held.amps:
-            return None, f"ratings.json states no current through it (parts.{ref}.amps)"
+            return None, f"ratings.json states no current through it (parts.{ref}.amps)", []
         amps, units = held.amps[ref], len(data["transistors"])
         volts, whose = data["volts_drain_source"], "its rated VDS"
         unit = data["transistors"][0]
@@ -865,30 +1176,59 @@ def _most_watts(ref: str, part: ratings.Part, entry: ratings.Facts, held: Held) 
             across = max(abs(drain[1] - source[0]), abs(source[1] - drain[0]))
             if across < volts:
                 volts, whose = across, "the most its 2 nets' spans in ratings.json put across it"
-        return units * volts * amps, (
-            f"{units} x {volts:g} V, {whose}, x {amps:g} A, the current ratings.json states"
+        return (
+            units * volts * amps,
+            (f"{units} x {volts:g} V, {whose}, x {amps:g} A, the current ratings.json states"),
+            [],
         )
-    return None, f"no bound is worked for a part of kind {kind}: only a row of sim/thermal.json judges one"
+    return None, f"{NO_BOUND} for a part of kind {kind}: only a row of sim/thermal.json judges one", []
 
 
-def bound(ref: str, part: ratings.Part, entry: ratings.Facts | None, held: Held) -> tuple[dict | None, str]:
+def _line_of(ref: str, lines: tuple[str, ...], held: Held):
+    """The finding of `workcenter ratings` on a part's line of these stresses (a pack's rule of one of them
+    counts), or None."""
+    if held.findings is None:
+        return None
+    ids = set(lines)
+    if held.pack is not None:
+        ids |= {r.id for r in held.pack.rules if r.stress in lines}
+    return next((f for f in held.findings if f.part == ref and f.rule in ids), None)
+
+
+def bound(
+    ref: str,
+    part: ratings.Part,
+    entry: ratings.Facts | None,
+    held: Held,
+    net: ratings.Netlist,
+    entries: dict,
+) -> tuple[dict | None, str]:
     """A part shown under its limit by the tool alone (b): its greatest heat from held facts and
-    ratings.json (`_most_watts`) times its facts' theta_ja (2 times on no board its facts name, as judge()
-    takes it), from the greatest ambient the project states: (record, "") or (None, what it lacks)."""
+    ratings.json (`_most_watts`) times its facts' theta_ja (2 times on no board its facts name, or on the
+    2s2p board when the project's board has fewer than 2 inner planes, as judge() takes it), from the
+    greatest ambient the project states: (record, "") or (None, what it lacks). A diode's reverse current
+    counts only at a temperature no lower than the junction the bound gives: a Schottky's grows many times
+    over that span."""
     if entry is None:
         return None, "it has no facts"
     term = entry.data.get("thermal")
     if not isinstance(term, dict) or "theta_ja" not in term:
-        return None, (
-            f"its facts ({entry.where}) carry no theta_ja"
-            if entry.kind in THERMAL_KINDS
-            else f"its facts ({entry.where}) are of kind {entry.kind}, which takes no thermal figure"
+        if entry.kind in THERMAL_KINDS:
+            return None, f"its facts ({entry.where}) carry no theta_ja"
+        # Facts of a kind with no figure on an IC's, a diode's or a transistor's package call it what it is
+        # not; on a resistor's or a relay's own footprint they are its own (a 4-pad shunt, a relay).
+        on = (
+            f", on {part.footprint}, a package of an IC, a diode or a transistor"
+            if PACKAGE_FOOTPRINT_RE.fullmatch(part.footprint)
+            and not OWN_FOOTPRINT_RE.fullmatch(part.footprint)
+            else ""
         )
+        return None, f"its facts ({entry.where}) are of kind {entry.kind}, which takes no thermal figure{on}"
     if held.ambient is None:
         return None, (
             'ratings.json states no ambient: write `"ambient": {"max": <the greatest C>, "source": ...}`'
         )
-    watts, how = _most_watts(ref, part, entry, held)
+    watts, how, took = _most_watts(net, entries, ref, part, entry, held)
     if watts is None:
         return None, how
     ambient, where = held.ambient
@@ -899,12 +1239,31 @@ def bound(ref: str, part: ratings.Part, entry: ratings.Facts | None, held: Held)
     else:
         most, said = limit(rule, rated)
         said = f"{said} ({held.pack.name}, {rule.where})"
-    margin = UNNAMED_MARGIN if "theta_ja" not in term.get("boards", {}) else 1.0
+    margin, _ = ja_margin(term, held.inner)
     junction = ambient + margin * term["theta_ja"] * watts
     times = f"{margin:g} x " if margin != 1.0 else ""
     sum_said = f"{ambient:g} C ({where}) + {times}{term['theta_ja']:g} C/W x {watts:.4g} W = {junction:.4g} C"
     if junction > most:
-        return None, (f"its bound is over its limit: {sum_said}, over {said}, the greatest heat being {how}")
+        narrow = (
+            f"; it took {', '.join(took)} from the facts' limits: state {'them' if len(took) > 1 else 'it'} "
+            "in ratings.json to narrow the bound"
+            if took
+            else ""
+        )
+        return (
+            None,
+            f"its bound is over its limit: {sum_said}, over {said}, the greatest heat being {how}{narrow}",
+        )
+    reverse = entry.data.get("amps_reverse")
+    if entry.kind.startswith("diode") and isinstance(reverse, dict) and reverse["celsius"] < junction:
+        return None, (
+            f"its facts give amps_reverse at {reverse['celsius']:g} C, under the {junction:.4g} C junction "
+            "its bound gives, and a diode's reverse current grows with its junction: write amps_reverse at a "
+            "temperature no lower, from the datasheet's reverse-current curve (its hottest row)"
+        )
+    read_once = (
+        f"; read once: the facts {entry.where}" if "source" in entry.data and not entry.read_twice else ""
+    )
     return {
         "watts": watts,
         "how": how,
@@ -914,7 +1273,7 @@ def bound(ref: str, part: ratings.Part, entry: ratings.Facts | None, held: Held)
         "ambient": ambient,
         "margin": margin,
         "line": f"thermal {ref}: bounded at {junction:.4g} C, under {said}: {sum_said}; its greatest heat "
-        f"{how}; {assumes('theta_ja', term)}",
+        f"{how}; {assumes('theta_ja', term, held.inner)}{read_once}",
     }, ""
 
 
@@ -947,7 +1306,7 @@ def asked_parts(
             ok, said = covered(ref, kind, entry, held)
             out["covered" if ok else "asked"][ref] = said if ok else f"a {kind}: {said}"
             continue
-        record, lack = bound(ref, part, entry, held)
+        record, lack = bound(ref, part, entry, held, net, entries)
         if record is not None:
             out["bounded"][ref] = record
             continue
@@ -1208,6 +1567,7 @@ def floors(
                 why = f"its least heat needs its load, and ratings.json states none on {rail}"
                 continue
             least, whose = pin["volts"][0], f"the least its facts give {pin['name']}"
+            most = pin["volts"][1]
             if kind == "charger":
                 if rail not in volts:
                     why = (
@@ -1221,14 +1581,27 @@ def floors(
                     volts[rail][0],
                     f"the least ratings.json states on {rail}, where its fast charge runs",
                 )
-            drop = volts[feed][1] - least
+                most = volts[rail][1]
+            # A positive regulator drops its greatest input less its least output; a negative one (its input
+            # under its output) its greatest output less its least input: |VI| - |VO| on the input's side.
+            above, below = volts[feed][1] - least, most - volts[feed][0]
+            drop = max(above, below)
             if drop <= 0:
-                why = ""
+                why = (
+                    f"its least heat needs a drop from {feed} ({volts[feed][0]:g} V to {volts[feed][1]:g} V "
+                    "in "
+                    f"ratings.json) to {rail} ({least:g} V to {most:g} V), and the 2 spans give none: state "
+                    "both as the board holds them"
+                )
                 continue
+            said_drop = (
+                f"({volts[feed][1]:g} V on {feed}, its greatest, less {least:g} V, {whose})"
+                if above >= below
+                else f"({most:g} V on {rail}, its greatest, less {volts[feed][0]:g} V on {feed}, its least)"
+            )
             out[ref] = (
                 drop * load,
-                f"({volts[feed][1]:g} V on {feed}, its greatest, less {least:g} V, {whose}) x {load:g} A, "
-                f"{said} (TI SLVA079, equation 11, page 11)",
+                f"{said_drop} x {load:g} A, {said} (TI SLVA079, equation 11, page 11)",
             )
             break
         if ref not in out and why:
@@ -1385,11 +1758,23 @@ POWER_TABLE = (
     "pages)"
 )
 POWER_NAME = "then name it in sim/thermal.json with the deck measure that gives its watts"
+# The step when the datasheet gives no figure the rule needs, or the part's kind takes none: the tool cannot
+# hold it, and only the owner's word lets the board pass with it.
+ACCEPT_STEP = (
+    "if its datasheet gives none, the tool cannot hold it: the owner may accept it in sim/thermal.json "
+    '`accepted`, {"<ref>": {"mpn": ..., "reason": <what the datasheet gives instead, with its page>, "by": '
+    "<the owner>}} (the simulate skill, A part's temperature), and until then the SIM gate fails on it"
+)
 
 
-def facts_step(entry: ratings.Facts | None, where: str = "") -> str:
+def facts_step(
+    entry: ratings.Facts | None, where: str = "", package: bool = False, accept: bool = True
+) -> str:
     """What a part's facts lack for the bound (b) by themselves, before ratings.json is read, as a step;
-    "" when they lack nothing of their own."""
+    "" when they lack nothing of their own. `package`: the part stands on an IC's, a diode's or a
+    transistor's package, so facts of a kind with no figure call it what it is not. `accept`: name the
+    owner's `accepted` entry for a datasheet that gives no figure (the gate's line does; a block's, which
+    a deck comment carries, names the figure alone)."""
     if entry is None:
         return (
             f"write its facts from its datasheet ({where or 'none yet'}; `workcenter ratings "
@@ -1399,15 +1784,27 @@ def facts_step(entry: ratings.Facts | None, where: str = "") -> str:
             "2 pins is then covered by the ratings line of its kind; any other part takes `thermal` from "
             f"{POWER_TABLE}"
         )
-    if entry.kind not in THERMAL_KINDS:
+    if entry.kind not in THERMAL_KINDS and package:
         return (
-            f"its facts ({entry.where}) are of kind {entry.kind}, which takes no thermal figure: write "
-            "them as "
+            f"its facts ({entry.where}) are of kind {entry.kind}, which takes no thermal figure: write them "
+            "as "
             "what its package holds (an ic, a transistor or a diode, the ratings skill)"
+        )
+    if entry.kind not in THERMAL_KINDS:
+        # Never another kind for a part on its own footprint: the facts say what it is (the simulate skill).
+        return (
+            f"its facts ({entry.where}) are of kind {entry.kind}, which takes no thermal figure, and no "
+            "ratings line covers it on this footprint or this many pins (a resistor or a switch of more than "
+            "2 "
+            "pads, a relay): the tool cannot hold it; the owner may accept it in sim/thermal.json "
+            '`accepted`, {"<ref>": {"mpn": ..., "reason": <its heat as its datasheet bounds it, with the '
+            'page>, "by": <the owner>}} (the simulate skill, A part\'s temperature); until then the SIM gate '
+            "fails on it"
         )
     term = entry.data.get("thermal")
     if not isinstance(term, dict) or "theta_ja" not in term:
-        return f"write `thermal` with theta_ja into its facts ({entry.where}) from {POWER_TABLE}"
+        said = f"write `thermal` with theta_ja into its facts ({entry.where}) from {POWER_TABLE}"
+        return f"{said}; {ACCEPT_STEP}" if accept else said
     if entry.kind == "ic":
         bare = [
             p["name"]
@@ -1432,7 +1829,7 @@ def block_step(refs: str, mpn: str, entry: ratings.Facts | None, files: str) -> 
     """What a block says of a part it adds that the SIM gate's thermal check asks (every part but a
     passive or a connector it shows small): the part, and the step that satisfies the gate, (b) the bound
     its facts give, or (a) a deck's row."""
-    lack = facts_step(entry)
+    lack = facts_step(entry, accept=False)
     held_by = (
         f"(b) its bound: {lack}, and ratings.json then states the ambient and its loads"
         if lack
@@ -1458,9 +1855,21 @@ def power_line(ref: str, number: str, why: str, entry: ratings.Facts | None, nam
     row = "" if named else ": " + ROW.format(ref=ref, mpn=number or "<part number>")
     name = f"thermal: {ref} ({number or 'no part number'}) is asked ({ASKED})"
     if PASSIVE_WHY_RE.match(why):
+        if "ratings fails its" in why:
+            return (
+                f"{name} and is not covered: {why}: the part is over its rating; change the part or the "
+                "circuit until `workcenter ratings` holds the line (an entry of ratings.json's `accepted` is "
+                "the owner's word on it)"
+            )
+        across = (
+            f" (a net's span; for a part between 2 nets that move together, as a bootstrap capacitor's, the "
+            f"volts across it as parts.{ref}.volts)"
+            if why.startswith(("a capacitor", "a resistor"))
+            else ""
+        )
         return (
             f"{name} and is not covered: {why}: make `workcenter ratings` hold that line from its facts (the "
-            "ratings skill): state what the line lacks, in ratings.json or in its facts"
+            f"ratings skill): state what the line lacks, in ratings.json{across} or in its facts"
         )
     lack_a = "sim/thermal.json names no row for it" if not named else "its row is not judged"
     if entry is None or entry.kind not in THERMAL_KINDS or "thermal" not in entry.data:
@@ -1471,9 +1880,13 @@ def power_line(ref: str, number: str, why: str, entry: ratings.Facts | None, nam
             if entry.kind in THERMAL_KINDS
             else f"its facts ({entry.where}) are of kind {entry.kind}, which takes no thermal figure"
         )
-        return f"{name} and is neither judged nor bounded: (a) {lack_a}; (b) {why}: {facts_step(entry)}"
-    if why.startswith(("its bound is over its limit", "no bound is worked")):
+        package = "a package of an IC, a diode or a transistor" in why
+        step = facts_step(entry, "", package)
+        return f"{name} and is neither judged nor bounded: (a) {lack_a}; (b) {why}: {step}"
+    if why.startswith(("its bound is over its limit", NO_BOUND)):
         step = f"print its power from a deck at every run and name it in sim/thermal.json{row or ''}"
+        if "; it took " in why:
+            step = f"state what the bound took in ratings.json, or {step}"
         return f"{name} and is neither judged nor bounded: (b) {why}; (a) {lack_a}: {step}"
     return (
         f"{name} and is neither judged nor bounded: (b) {why}; (a) {lack_a}: do what (b) lacks, or print "
@@ -1490,6 +1903,7 @@ def asked(
     power: dict[str, str] | None = None,
     bounded: dict[str, dict] | None = None,
     said: str = "",
+    accepted: dict[str, dict] | None = None,
 ) -> dict:
     """The parts of the board that can get hot, and those sim/thermal.json leaves out: {"line", "asked",
     "unplanned", "not_judged", "failures", "mismatched", "strays"}; a stray is a row for a reference that
@@ -1504,7 +1918,10 @@ def asked(
     part number is not the board part's names facts that are not its own: it fails, and does not count
     as naming the part (judge() reads the facts by the row's number). `power` maps the parts the rule asks
     that (b) does not hold (`asked_parts`) to what they lack: each fails until a row holds it; `bounded`
-    names the parts (b) holds, which need no row; `said` is what the line says of the rest."""
+    names the parts (b) holds, which need no row; `said` is what the line says of the rest. `accepted` is
+    sim/thermal.json's `accepted` (`ACCEPT_KEYS`): an asked part no row holds that the owner accepts under
+    its own number is not failed, and is printed on its own line (record `accepted`); an entry for any other
+    part, or under another number, fails."""
     named, maybe = named or {}, {ref: m for ref, m in (maybe or {}).items() if m}
     failures, mismatched = [], []
     for ref in sorted(set(named) & set(entries), key=_by_ref):
@@ -1534,14 +1951,35 @@ def asked(
     held = {ref for ref in named if ref not in mismatched}
     # A power part fails until it is judged: its facts carry a figure and its row names its watts.
     power, failed, first = power or {}, [], len(failures)
+    accepted, taken = accepted or {}, {}
     for ref in sorted(power, key=_by_ref):
         if ref in mismatched or ref not in entries:
             continue
         mpn, entry = entries[ref]
         if entry is not None and "thermal" in entry.data and ref in held:
             continue
+        number = mpn or (entry.name if entry else "")
+        if ref in accepted and accepted[ref]["mpn"] == (number or accepted[ref]["mpn"]):
+            word = accepted[ref]
+            taken[ref] = (
+                f"thermal {ref} ({word['mpn']}): accepted by {word['by']} and held to nothing: "
+                f"{word['reason']}; "
+                f"the rule asks it, and (b) {power[ref]}"
+            )
+            continue
         failed.append(ref)
         failures.append(power_line(ref, mpn or (entry.name if entry else ""), power[ref], entry, ref in held))
+    for ref in sorted(set(accepted) - set(taken), key=_by_ref):
+        number = (
+            entries[ref][0] or (entries[ref][1].name if entries[ref][1] else "") if ref in entries else ""
+        )
+        why = (
+            f"the board's part is {number}, and the entry names {accepted[ref]['mpn']}"
+            if ref in power and ref not in held and ref in entries
+            else "the rule does not leave it asked: it is exempt, covered by ratings, bounded, held by its "
+            "row, or no fitted part of the board"
+        )
+        failures.append(f"thermal: {ref}: sim/thermal.json accepts it, and {why}: take the entry out")
     # A row for a reference the board does not carry, or marks not fitted, is no part of the board: the
     # gate does not judge it (tools/workcenter leaves it out of judge()), and names it with its number.
     # A file with no row is refused, so the line says to delete the file when the row is its only one.
@@ -1597,15 +2035,18 @@ def asked(
         "power": dict(sorted(power.items(), key=lambda kv: _by_ref(kv[0]))),
     }
     # Ready to be judged: a figure and a row. The SIM gate counts as judged only those judge() judged.
-    judged = [r for r in power if r not in failed and r not in mismatched]
+    judged = [r for r in power if r not in failed and r not in mismatched and r not in taken]
     record["power_ready"] = judged
     record["power_failed"] = failed
+    record["accepted"] = taken
     said_power = (
         f"; {len(power)} part{'s' if len(power) != 1 else ''} asked and not bounded: "
         f"{', '.join(record['power'])}, {len(judged)} of them judged"
         if power
         else ""
     )
+    if taken:
+        said_power += f"; {len(taken)} accepted by the owner: {', '.join(taken)}"
     if bounded:
         said_power += f"; {len(bounded)} bounded by their facts: {', '.join(sorted(bounded, key=_by_ref))}"
     said_power += said
@@ -1717,8 +2158,12 @@ def judge(
     facts: list[ratings.Facts],
     pack: ratings.Pack,
     unrun: dict[str, str] | None = None,
+    inner: int | None = None,
 ) -> dict:
     """Each part of the plan at each run of its deck: {"failures", "not_judged", "parts"}.
+
+    `inner` is the inner copper layers of the project's board (None: no board read): a theta_ja on the
+    2s2p board is taken once only on a board with 2 of them or more (`ja_margin`).
 
     `runs` maps a deck to its runs, each (label, ambient in C, measures), the run as written first, or
     to None when the deck did not run to its end. An ambient that is text is the reason the run's
@@ -1799,8 +2244,9 @@ def judge(
         # a junction over the limit by equation 5 fails whatever else is set aside.
         sink = part.stated.heat_sink if part.stated else None
         sunk = sink is not None
-        # A theta_ja on a board the facts do not name is taken 2 times (UNNAMED_MARGIN).
-        margin = UNNAMED_MARGIN if "theta_ja" in term and "theta_ja" not in term.get("boards", {}) else 1.0
+        # A theta_ja on a board the facts do not name, or on the 2s2p board with the project's board under
+        # 2 inner planes, is taken 2 times (`ja_margin`).
+        margin = ja_margin(term, inner)[0] if "theta_ja" in term else 1.0
         rows, unstated = [], []
         for label, ambient, m in ran:
             if isinstance(ambient, str):
@@ -1946,7 +2392,9 @@ def judge(
             "junction_max": rated,
             "limit": most,
             "limit_source": said,
-            "assumes": "; ".join([assumes(f, term) for f in used] + ([sink_assumes(term)] if sunk else [])),
+            "assumes": "; ".join(
+                [assumes(f, term, inner) for f in used] + ([sink_assumes(term)] if sunk else [])
+            ),
             "read_once": read_once,
             "written": rows[0] if rows[0]["run"] == WRITTEN else None,
             "worst": worst,
@@ -1973,7 +2421,11 @@ def judge(
         }
         if "theta_ja" in used and margin != 1.0:
             parts[ref]["margin"] = {"theta_ja": margin, "source": UNNAMED_SOURCE}
-        if ja_board == "2s2p" and any(r["figure"] == "theta_ja" and r.get("equation") != "5" for r in rows):
+        if (
+            ja_board == "2s2p"
+            and margin == 1.0
+            and any(r["figure"] == "theta_ja" and r.get("equation") != "5" for r in rows)
+        ):
             # SPRA953D calls the 2s2p figure a best case, with as much as a 50 % RthetaJA variation from
             # the board alone (section 1.2, page 3): a part judged on it stands with no margin.
             parts[ref]["no_margin"] = True
@@ -2024,7 +2476,7 @@ def judge(
                 f"{most:g} C ({worst['run']}"
                 + (f", and {more} more run{'s' if more > 1 else ''}" if more else "")
                 + f"): {start} + {through} x {worst['watts']:.5g} W of {measure_said}, {figure} and "
-                f"junction_max of {entry.source}, {ratings._p(term['page'])}, {_board(figure, term)}; "
+                f"junction_max of {entry.source}, {ratings._p(term['page'])}, {_board(figure, term, inner)}; "
                 f"limit {said}"
             )
     return {"failures": failures, "not_judged": not_judged, "parts": parts}
@@ -2037,6 +2489,7 @@ def lines(details: dict) -> list[str]:
     said = []
     for record in (((details.get("thermal") or {}).get("board") or {}).get("bounded") or {}).values():
         said.append(record["line"])
+    said += list((((details.get("thermal") or {}).get("board") or {}).get("accepted") or {}).values())
     if (details.get("thermal") or {}).get("unplanned"):
         said.append(details["thermal"]["unplanned"])
     if ((details.get("thermal") or {}).get("board") or {}).get("line"):

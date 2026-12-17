@@ -523,13 +523,14 @@ SINK = {"name": "a sink made up for the test", "theta_cs": 0.5, "source": "made 
 
 
 def test_a_run_equation_5_judged_names_theta_jc_and_keeps_what_theta_ja_gave_beside_it(tmp_path):
-    """A case stated at 25 C only, on a sink of theta_sa 120 C/W. At 85 C no case is stated, so theta_ja
+    """A case stated at 25 C only, on a sink of theta_sa 120 C/W, on a board of 2 inner planes (its 2s2p
+    theta_ja taken once). At 85 C no case is stated, so theta_ja
     gives 85 + 231.1 x 0.17295 = 124.968745 C (equation 1) and equation 5 gives 85 + (118.4 + 0.5 + 120)
     x 0.17295 = 126.317755 C: equation 5 judges, so the row names theta_jc, not theta_ja."""
     case = {"figure": "theta_jc", "celsius": {"25": 27}, "source": "a thermocouple"}
     plan = plan_of(tmp_path, {"U1": {**U1, "from": {**case, "heat_sink": {**SINK, "theta_sa": 120}}}})
     runs = {"ldo": [("85 C", 85.0, {"p_u1": 0.17295})]}
-    worst = thermal.judge(plan, runs, FACTS_LIST, ECSS)["parts"]["U1"]["worst"]
+    worst = thermal.judge(plan, runs, FACTS_LIST, ECSS, inner=thermal.PLANES)["parts"]["U1"]["worst"]
     assert worst["equation"] == "5" and worst["figure"] == "theta_jc"
     assert worst["junction"] == pytest.approx(126.317755)
     assert worst["beside"] == {"figure": "theta_ja", "equation": "1", "junction": pytest.approx(124.968745)}

@@ -441,8 +441,8 @@ def test_switch_sizes_its_slew_capacitor_by_the_inrush():
     d = build("switch")
     text = "\n".join(d.block.sums)
     assert (
-        "U1: VIN - VOUT = 500 mA x 200 mohm = 100 mV; PD = 500 mA^2 x 200 mohm = 50 mW; TJ = 60 C + 183 C/W "
-        "x 50 mW = 69.15 C, under 125 C"
+        "U1: VIN - VOUT = 500 mA x 200 mohm = 100 mV; PD = 500 mA^2 x 200 mohm = 50 mW; TJ = 60 C + 2 x 183 "
+        "C/W x 50 mW = 78.3 C, theta_ja on no board its datasheet names taken 2 times, under 125 C"
     ) in text
     assert (
         "C2: slew = 150 mA / 47 uF = 3.191 mV/us; CT = 1900 / 3.191 = 595.3 pF at the least (the row of VIN "
@@ -508,8 +508,11 @@ def test_switch_with_no_inrush_leaves_ct_open_and_refuses_a_hot_junction():
     d = block_battery.board("t")
     blocks.switch(d, vin=(3.135, 3.465), amps=0.5, ambient=60, nets=("+3V3", "OUT", "ON", "GND"), **common)
     assert "4" not in refs_of(d)["U1"][1] and "C2" not in refs_of(d) and "D1" not in refs_of(d)
-    # at 1.0 V the row is 0.39 ohm: 2^2 x 0.39 = 1.56 W, 85 + 183 x 1.56 = 370.5 C
-    with pytest.raises(blocks.Refused, match=r"TJ = 85 C \+ 183 C/W x 1.56 W = 370.5 C, over 125 C"):
+    # at 1.0 V the row is 0.39 ohm: 2^2 x 0.39 = 1.56 W; SLVSDW8B names no board for its thetaJA, so the
+    # gate takes it 2 times (review 4 of M361), and so does the block: 85 + 2 x 183 x 1.56 = 656 C
+    with pytest.raises(
+        blocks.Refused, match=r"TJ = 85 C \+ 2 x 183 C/W x 1.56 W = 656 C, theta_ja on no board"
+    ):
         blocks.switch(block_battery.board("u"), vin=(1.0, 1.2), amps=2.0, ambient=85,
                       nets=("+3V3", "OUT", "ON", "GND"), **common)  # fmt: skip
     with pytest.raises(blocks.Refused, match="load_farads and inrush are given together"):

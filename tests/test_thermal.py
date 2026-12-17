@@ -35,6 +35,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import ratings  # noqa: E402
 import thermal  # noqa: E402
 
+PLANES = thermal.PLANES  # a board with the 2 inner planes of the 2s2p board: its figure is taken once
+
 # The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
 CITES = {
     "ti-sbvs320": "sections 5.1 and 5.4, pages 4 and 5",
@@ -65,6 +67,11 @@ MOSFET = {
     "thermal": {"junction_max": 150, "theta_ja": 100, "page": 2},
 }
 TLV755 = "TLV755P datasheet, SBVS320D, November 2017, revised September 2024"
+NO_BOARD = (
+    "taken 2 times: the project has no board to read its inner layers from, not the 2 planes of the 2s2p "
+    "board, whose figure SPRA953D calls a best case, as much as 50 % under the 1s board's (section 1.2, "
+    "figure 1-1, page 3)"
+)
 
 
 def with_thermal(thermal_facts: object) -> dict:
@@ -302,7 +309,7 @@ def test_a_part_past_its_limit_fails_on_1_line_with_the_corner_and_both_temperat
             ("85 C, R1 -1 %", 85.0, {"p_u1": 0.17296}),
         ]
     }
-    judged = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS)
+    judged = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS, inner=PLANES)
     assert judged["failures"] == [
         "thermal: U1 (TLV75533PDBVR) at 85 C ambient: junction 124.97 C, over 110 C "
         "(85 C, R1 -1 %, and 1 more run): 85 C + 231.1 C/W x 0.17296 W of ldo.p_u1, theta_ja and "
@@ -328,11 +335,11 @@ def test_a_part_inside_its_limit_at_every_run_holds(tmp_path):
     40 C: 79.33 C, inside. So 40 C holds and 50 C does not."""
     runs = {"ldo": [("as written", 25.0, {"p_u1": 0.1702}), ("40 C", 40.0, {"p_u1": 0.1702})]}
     nasa = {**PLAN, "pack": "nasa-eee-inst-002"}
-    judged = thermal.judge(plan_of(tmp_path, nasa), runs, FACTS_LIST, NASA)
+    judged = thermal.judge(plan_of(tmp_path, nasa), runs, FACTS_LIST, NASA, inner=PLANES)
     assert judged["failures"] == [] and judged["parts"]["U1"]["held"] is True
     assert judged["parts"]["U1"]["worst"]["junction"] == pytest.approx(79.33322)
     runs["ldo"].append(("50 C", 50.0, {"p_u1": 0.1702}))
-    judged = thermal.judge(plan_of(tmp_path, nasa), runs, FACTS_LIST, NASA)
+    judged = thermal.judge(plan_of(tmp_path, nasa), runs, FACTS_LIST, NASA, inner=PLANES)
     assert judged["failures"][0].startswith(
         "thermal: U1 (TLV75533PDBVR) at 50 C ambient: junction 89.333 C, over 85 C (50 C):"
     )
@@ -396,7 +403,7 @@ def test_a_part_kind_with_no_junction_rule_is_held_to_its_own_rating(tmp_path):
     """A pack with no junction rule: the limit is the part's own 150 C. 25 + 231.1 x 0.6 = 163.66 C."""
     bare = ratings.Pack("bare", ECSS.document, ECSS.rules)
     runs = {"ldo": [("as written", 25.0, {"p_u1": 0.6})]}
-    judged = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, bare)
+    judged = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, bare, inner=PLANES)
     assert judged["failures"][0].endswith(
         "limit 150 C, the part's own rating: bare has no junction rule for ic.regulator.linear"
     )
@@ -409,7 +416,7 @@ def test_a_deck_whose_corners_were_not_run_leaves_its_parts_not_judged_there_and
     At 0.6 W: 25 + 231.1 x 0.6 = 163.66 C, over 110 C: the run it was judged at still fails."""
     runs = {"ldo": [("as written", 25.0, {"p_u1": 0.1702})]}
     unrun = {"ldo": "the file skips deck ldo: a model fitted at 25 C"}
-    judged = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS, unrun)
+    judged = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS, unrun, PLANES)
     assert judged["failures"] == []
     assert judged["not_judged"] == [
         "thermal: U1 (TLV75533PDBVR) not judged at the corners of sim/corners.json: the file skips deck "
@@ -419,7 +426,7 @@ def test_a_deck_whose_corners_were_not_run_leaves_its_parts_not_judged_there_and
     assert (part["held"], part["runs"]) == (None, 1)
     assert part["written"]["junction"] == pytest.approx(64.33322)
     runs = {"ldo": [("as written", 25.0, {"p_u1": 0.6})]}
-    judged = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS, unrun)
+    judged = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS, unrun, PLANES)
     assert "junction 163.66 C, over 110 C (as written)" in judged["failures"][0]
     assert judged["parts"]["U1"]["held"] is False and len(judged["not_judged"]) == 1
 
@@ -429,7 +436,7 @@ def test_a_run_whose_temperature_is_not_known_is_not_judged_and_says_why(tmp_pat
     ambient is not known, so it is not judged. The corner at -20 C is: -20 + 231.1 x 0.17 = 19.287 C."""
     why = "the deck ran at 25 C and 85 C"
     runs = {"ldo": [("as written", why, {"p_u1": 0.1712262}), ("-20 C", -20.0, {"p_u1": 0.17})]}
-    judged = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS)
+    judged = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS, inner=PLANES)
     assert judged["failures"] == []
     assert judged["not_judged"] == [
         "thermal: U1 (TLV75533PDBVR) not judged as written: the deck ran at 25 C and 85 C, so the "
@@ -447,12 +454,34 @@ def test_a_judged_part_names_the_board_its_figure_stands_on(tmp_path):
     section 1.1, page 2: a board unlike the test board changes RthetaJA. SBVS320D, section 5.4,
     footnote 2, page 5: the figure stands on the 2s2p board."""
     runs = {"ldo": [("as written", 25.0, {"p_u1": 0.1702})]}
-    part = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS)["parts"]["U1"]
+    part = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS, inner=PLANES)["parts"]["U1"]
     assert part["assumes"] == (
         "theta_ja 231.1 C/W was measured on the high-k 2s2p board of JESD 51-7 (p 5): a 2s2p board gives a "
         "best case and a 1s0p board a typical one (SPRA953D, section 1.2, page 3); a board unlike the test "
         "board changes it (section 1.1, page 2)"
     )
+
+
+@pytest.mark.parametrize(
+    ("inner", "board"),
+    [
+        (None, "the project has no board to read its inner layers from"),
+        (0, "the board has 0 inner copper layers"),
+        (1, "the board has 1 inner copper layer"),
+    ],
+)
+def test_a_2s2p_theta_ja_is_taken_2_times_on_a_board_of_fewer_than_2_inner_planes(tmp_path, inner, board):
+    """Review 4: a 2s2p figure (SBVS320D, section 5.4, page 5: 231.1 C/W) was taken once on a 2-layer board,
+    though SPRA953D calls the 2s2p board, with its 2 buried planes, a best case as much as 50 % under the 1s
+    board (section 1.2, figure 1-1, page 3). On a board of fewer than 2 inner copper layers, or with no
+    board read, it is taken 2 times, as a figure on no named board is: 25 + 2 x 231.1 x 0.1702 = 103.67 C."""
+    runs = {"ldo": [("as written", 25.0, {"p_u1": 0.1702})]}
+    part = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS, inner=inner)["parts"]["U1"]
+    assert part["worst"]["junction"] == pytest.approx(25 + 2 * 231.1 * 0.1702)
+    assert part["margin"]["theta_ja"] == 2 and "no_margin" not in part
+    assert f"taken 2 times: {board}, not the 2 planes of the 2s2p board" in part["assumes"], part["assumes"]
+    held = thermal.judge(plan_of(tmp_path), runs, FACTS_LIST, ECSS, inner=4)["parts"]["U1"]
+    assert held["worst"]["junction"] == pytest.approx(25 + 231.1 * 0.1702) and held["no_margin"] is True
 
 
 def test_workcenter_next_sends_a_hot_part_and_an_unjudged_one_to_the_skill_s_section():
@@ -506,36 +535,39 @@ def gate(*args: object) -> tuple[int, dict]:
 @needs_ngspice
 def test_the_regulator_holds_at_25_c_and_fails_at_the_hot_corner(tmp_path):
     """R1 at 85 C and 1 % low: 33 x 0.99 x (1 - 100e-6 x 60) = 32.474 ohm. The load takes 3.3 / 32.474
-    = 0.10162 A, and U1 dissipates 1.7 x 0.10162 + 5 x 40e-6 = 0.17295 W. Its junction: 85 + 231.1 x
-    0.17295 = 124.97 C, over ECSS's 110 C. As written: 33 ohm, 0.1 A, 0.1702 W, 25 + 39.33 = 64.33 C.
-    3 runs stand at 85 C: R1 as written, 1 % low and 1 % high."""
+    = 0.10162 A, and U1 dissipates 1.7 x 0.10162 + 5 x 40e-6 = 0.17295 W. The fixture has no board, so
+    the 2s2p figure is taken 2 times: 85 + 2 x 231.1 x 0.17295 = 164.94 C, over ECSS's 110 C. As written:
+    33 ohm, 0.1 A, 0.1702 W, 25 + 2 x 39.33 = 103.67 C, under it. 3 runs stand at 85 C: R1 as written, 1 %
+    low and 1 % high."""
     code, record = gate(BOARDS / "fail-sim-thermal", "--out", tmp_path)
     assert code == 1
     failures = record["details"]["failures"]
     assert failures == [
-        "thermal: U1 (TLV75533PDBVR) at 85 C ambient: junction 124.97 C, over 110 C "
-        "(85 C, R1 -1 %, and 2 more runs): 85 C + 231.1 C/W x 0.17295 W of ldo.p_u1, theta_ja and "
-        f"junction_max of {TLV755}, p 4 and 5, theta_ja on the high-k 2s2p board of JESD 51-7 (p 5); limit "
-        "110 C, the least of 110 C and 150 C - 40 C (ecss-q-st-30-11c-rev2, clause 6.21.2, table 6-21, "
+        "thermal: U1 (TLV75533PDBVR) at 85 C ambient: junction 164.94 C, over 110 C "
+        "(85 C, R1 -1 %, and 2 more runs): 85 C + 2 x 231.1 C/W x 0.17295 W of ldo.p_u1, theta_ja and "
+        f"junction_max of {TLV755}, p 4 and 5, theta_ja on the high-k 2s2p board of JESD 51-7 (p 5), "
+        f"{NO_BOARD}; "
+        "limit 110 C, the least of 110 C and 150 C - 40 C (ecss-q-st-30-11c-rev2, clause 6.21.2, table 6-21, "
         "page 57)"
     ]
     part = record["details"]["thermal"]["parts"]["U1"]
     assert part["written"]["ambient"] == 25.0
     assert part["written"]["watts"] == pytest.approx(0.1702, rel=1e-6)
-    assert part["written"]["junction"] == pytest.approx(64.33322, rel=1e-6)
+    assert part["written"]["junction"] == pytest.approx(103.66644, rel=1e-6)
     assert part["held"] is False
 
 
 @needs_ngspice
-def test_the_same_regulator_with_its_hot_end_at_60_c_is_green_with_strict(tmp_path):
-    """At 60 C, R1 1 % low: 33 x 0.99 x (1 - 100e-6 x 35) = 32.556 ohm, 0.10136 A, 1.7 x 0.10136 +
-    0.0002 = 0.17252 W, and 60 + 231.1 x 0.17252 = 99.87 C, under 110 C."""
+def test_the_same_regulator_with_its_hot_end_at_25_c_is_green_with_strict(tmp_path):
+    """At 25 C, R1 1 % low: 33 x 0.99 = 32.67 ohm, 0.10101 A, 1.7 x 0.10101 + 0.0002 = 0.17192 W, and with
+    no board the 2s2p figure taken 2 times: 25 + 2 x 231.1 x 0.17192 = 104.46 C, under 110 C. Its hot end
+    was 60 C, which held on the figure taken once (99.87 C) and fails at 2 times (139.74 C)."""
     code, record = gate(BOARDS / "pass-sim-thermal", "--out", tmp_path, "--strict")
     assert code == 0, record["details"]["failures"]
     part = record["details"]["thermal"]["parts"]["U1"]
     assert part["held"] is True
-    assert part["worst"]["ambient"] == 60.0
-    assert part["worst"]["junction"] == pytest.approx(99.87, abs=0.01)
+    assert part["worst"]["ambient"] == 25.0
+    assert part["worst"]["junction"] == pytest.approx(104.46, abs=0.01)
 
 
 def copied(tmp_path: Path, plan: dict) -> Path:
@@ -612,8 +644,9 @@ def failing_copy(tmp_path: Path) -> Path:
 
 @needs_ngspice
 def test_a_deck_whose_corners_the_file_skips_leaves_the_part_not_judged_and_fails_strict(tmp_path):
-    """The skip hides the 85 C corner, where the junction is 124.97 C (the test above). As written:
-    25 + 231.1 x 0.1702 = 64.333 C. The part is named as not judged at the corners; --strict fails."""
+    """The skip hides the 85 C corner, where the junction is 164.94 C (the test above). As written, the
+    figure taken 2 times on no board: 25 + 2 x 231.1 x 0.1702 = 103.67 C. The part is named as not judged
+    at the corners; --strict fails."""
     project = failing_copy(tmp_path)
     corners = json.loads((project / "sim" / "corners.json").read_text(encoding="utf-8"))
     corners["decks"] = {"ldo": {"skip": "the regulator's model is fitted at 25 C only"}}
@@ -625,7 +658,7 @@ def test_a_deck_whose_corners_the_file_skips_leaves_the_part_not_judged_and_fail
     code, record = gate(project, "--out", tmp_path / "out", "--strict")
     assert code == 1 and line in record["details"]["failures"]
     part = record["details"]["thermal"]["parts"]["U1"]
-    assert part["held"] is None and part["written"]["junction"] == pytest.approx(64.33322, rel=1e-6)
+    assert part["held"] is None and part["written"]["junction"] == pytest.approx(103.66644, rel=1e-6)
 
 
 @needs_ngspice
@@ -688,9 +721,8 @@ def test_the_printed_line_of_a_judged_part_names_the_board_its_figure_stands_on(
         check=False,
     )
     assert (
-        "limit 110 C; held on theta_ja on the high-k 2s2p board of JESD 51-7 with no margin: SPRA953D calls "
-        "that board a best case, not a bound, and gives as much as a 50 % RthetaJA variation between the 1s "
-        "and 2s2p boards (section 1.2, page 3); theta_ja 231.1 C/W was measured on the high-k 2s2p board of "
-        "JESD 51-7 (p 5)" in proc.stdout
-    )
+        "limit 110 C; theta_ja 231.1 C/W was measured on the high-k 2s2p board of JESD 51-7 (p 5), "
+        f"{NO_BOARD}" in proc.stdout
+    ), proc.stdout
+    assert "no margin" not in proc.stdout
     assert "read once" not in proc.stdout

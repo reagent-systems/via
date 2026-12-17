@@ -5,21 +5,24 @@ protector and its 2 CSD17313Q2 transistors, added to a design in 1 call, every v
 The sums of the fixture, by hand. The input is 4.75 V to 5.25 V; the cell's limits are made up: 2.5 V to
 4.3 V, 0.5 A in charge, 3 A in discharge; the system draws 1 A; the ambient is 0 C to 40 C.
 
-    KISET, 150 mA     the row of 60 mA to 1000 mA: 490, 540, 590 A ohm (SLUSCE2D section 7.5, page 5)
-    equation 1        RISET = 540 / 0.15 = 3600 ohm; the stock holds 3.6k, 1 %
-                      typical 540 / 3600 = 0.15 A; least 490 / (3600 x 1.01) = 490 / 3636 = 0.134763 A;
-                      greatest 590 / (3600 x 0.99) = 590 / 3564 = 0.165544 A, under the cell's 0.5 A
+    KISET, 80 mA      the row of 60 mA to 1000 mA: 490, 540, 590 A ohm (SLUSCE2D section 7.5, page 5)
+    equation 1        RISET = 540 / 0.08 = 6750 ohm; the stock's nearest is 6.8k, 1 %
+                      typical 540 / 6800 = 0.079412 A; least 490 / (6800 x 1.01) = 0.071345 A;
+                      greatest 590 / (6800 x 0.99) = 0.087641 A, under the cell's 0.5 A
     equation 8        the least cell voltage in fast charge: the larger of the cell's 2.5 V and VLOWV's least,
-                      2.4 V (page 5): 2.5 V. P = (5.25 - 2.5) x 0.165544 + 5.25 x 0.001 (ICC, page 5)
-                      = 0.455246 + 0.00525 = 0.460496 W
+                      2.4 V (page 5): 2.5 V. P = (5.25 - 2.5) x 0.087641 + 5.25 x 0.001 (ICC, page 5)
+                      = 0.241013 + 0.00525 = 0.246263 W
     limit             the least of SLUSCE2D's 125 C (7.3, page 4) and the ECSS pack's limit on a junction
                       rated 150 C: the least of 110 C and 150 - 40 = 110 C (ECSS-Q-ST-30-11C Rev.2, clause
                       6.21.2, table 6-21, page 57): 110 C, the SIM gate's own limit
-    junction          TJ = 40 + 130.8 x 0.460496 = 40 + 60.2329 = 100.233 C, under 110 C
+    junction          SLUSCE2D names no JEDEC board for its RthetaJA (section 7.4, page 4), so the SIM gate
+                      takes it 2 times (SPRA953D, section 1.2, figure 1-1, page 3), and so does the block:
+                      TJ = 40 + 2 x 130.8 x 0.246263 = 40 + 64.4224 = 104.42 C, under 110 C. At 0.15 A
+                      (3.6k, 0.165544 A, 0.460496 W) it is 40 + 2 x 130.8 x 0.460496 = 160.47 C: refused
     at 0.3 A          RISET = 540 / 0.3 = 1800 ohm: 1.8k; greatest 590 / (1800 x 0.99) = 590 / 1782
                       = 0.331089 A; P = 2.75 x 0.331089 + 0.00525 = 0.915744 W;
-                      TJ = 40 + 130.8 x 0.915744 = 159.779 C, over 110 C. The most: (110 - 40) / 130.8
-                      = 0.535168 W, (0.535168 - 0.00525) / 2.75 = 0.192698 A
+                      TJ = 40 + 2 x 130.8 x 0.915744 = 279.6 C, over 110 C. The most: (110 - 40) / 261.6
+                      = 0.267584 W, (0.267584 - 0.00525) / 2.75 = 0.095394 A
     C1                CL10A106KP8NNN at 5.25 V keeps, between (5.2344, 0.26773) and (5.35535, 0.26029),
                       0.26773 - 0.00744 x 0.0156 / 0.12095 = 0.266770: 10 uF x 0.9 x 0.266770 = 2.40093 uF,
                       within 1 uF to 10 uF (SLUSCE2D pin table, page 3; figure 10, page 17)
@@ -30,7 +33,7 @@ The sums of the fixture, by hand. The input is 4.75 V to 5.25 V; the cell's limi
     UVP               2.8 V - 50 mV = 2.75 V, over the cell's 2.5 V
     transistors       2 x 42 mohm = 84 mohm (SLPS260E section 5.1, VGS = 3 V, MAX, page 3); OCD's least
                       100 - 15 = 85 mV; OCC's least 85 mV. The load: 0.084 x 1 = 84 mV, under 85 mV. The
-                      charge: 0.084 x 0.165544 = 13.906 mV. At the typical 31 mohm the discharge trips at
+                      charge: 0.084 x 0.087641 = 7.362 mV. At the typical 31 mohm the discharge trips at
                       0.115 / 0.062 = 1.854839 A, under the cell's 3 A
     not judged        4 items, handed to `workcenter ratings` in ratings.json: the 2 transistors' drop at
                       heat and at a gate under 3 V (SLUSBU9I section 9.2.2, page 20, asks it derated; SLPS260E
@@ -115,6 +118,11 @@ FETS = (
     f"-15 mV to 15 mV, page 6; {PS}, section 6.6, VOCC, TA = -40 C to 85 C, -15 mV to 15 mV, page 6"
 )
 RDS = "CSD17313Q2 datasheet, SLPS260E, section 5.1, RDS(on) at VGS = 3 V, TYP and MAX, at 25 C, page 3"
+TWICE = (
+    "theta_ja taken 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p "
+    "boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 "
+    "and 108 C/W)"
+)
 LIMIT = (
     "the limit is the least of 125 C and ecss-q-st-30-11c-rev2's 110 C, the least of 110 C and 150 C - 40 C "
     "(clause 6.21.2, table 6-21, page 57), on a junction rated 150 C (junction_max of bq21040 datasheet, "
@@ -135,7 +143,7 @@ def block_charger():
     return module
 
 
-def charger(amps: float = 0.15, **kwargs):
+def charger(amps: float = 0.08, **kwargs):
     """The fixtures' block on a bare design, with any argument changed."""
     bc = block_charger()
     d = kicadgen.Design(
@@ -168,13 +176,13 @@ def refused(**kwargs) -> str:
 
 
 @needs_libs
-def test_0_15_a_takes_3_6k_and_holds_every_sum():
-    """The sums above: 3.6k, 135 mA to 166 mA, 0.4605 W, 100.2 C, 2.4 uF and 3.03 uF, the thresholds and
-    the 2 transistors, each with its equation or clause and page."""
+def test_0_08_a_takes_6_8k_and_holds_every_sum():
+    """The sums above: 6.8k, 71.3 mA to 87.6 mA, 0.2463 W, 104.4 C with theta_ja taken 2 times, 2.4 uF and
+    3.03 uF, the thresholds and the 2 transistors, each with its equation or clause and page."""
     d, block = charger()
     assert {p.ref: p.value for p in d.parts} == {
         "U1": "BQ21040",
-        "R1": "3.6k",
+        "R1": "6.8k",
         "R2": "10k",
         "C1": "10u 10V",
         "C2": "10u 10V",
@@ -186,11 +194,11 @@ def test_0_15_a_takes_3_6k_and_holds_every_sum():
         "Q2": "CSD17313Q2",
     }
     assert block.sums == [
-        "R1: RISET = 540 AΩ / 150 mA = 3.6 kohm; the stock's nearest is 3.6k, which sets 150 mA, and 135 mA "
-        f"to 166 mA with KISET of 490 to 590 AΩ and 1 % of resistor [{EQ1}]",
-        f"U1: the charge current reaches 166 mA, the cell takes 500 mA [{CELL_SOURCE}]",
-        "U1: P = (5.25 V - 2.5 V) x 166 mA + 5.25 V x 1 mA = 0.4605 W at 2.5 V, the cell's least; "
-        f"TJ = 40 C + 130.8 C/W x 0.4605 W = 100.2 C, under 110 C [{HEAT}; {LIMIT}]",
+        "R1: RISET = 540 AΩ / 80 mA = 6.75 kohm; the stock's nearest is 6.8k, which sets 79.4 mA, and 71.3 "
+        f"mA to 87.6 mA with KISET of 490 to 590 AΩ and 1 % of resistor [{EQ1}]",
+        f"U1: the charge current reaches 87.6 mA, the cell takes 500 mA [{CELL_SOURCE}]",
+        "U1: P = (5.25 V - 2.5 V) x 87.6 mA + 5.25 V x 1 mA = 0.2463 W at 2.5 V, the cell's least; "
+        f"TJ = 40 C + 2 x 130.8 C/W x 0.2463 W = 104.4 C, under 110 C [{HEAT}; {LIMIT}; {TWICE}]",
         f"C1: 10u 10V, X5R, keeps 2.4 uF at 5.25 V less 10 %, within 1 uF to 10 uF [{CAPS}]",
         f"C2: 10u 10V, X5R, keeps 3.03 uF at 4.3 V less 10 %, within 1 uF to 10 uF [{CAPS}]",
         "U2: the overcharge threshold is 4.255 V to 4.295 V: over the charger's 4.23 V and within the cell's "
@@ -200,11 +208,11 @@ def test_0_15_a_takes_3_6k_and_holds_every_sum():
         "not judged: U2: the overdischarge threshold's tolerance: VUVP's tolerance, 50 mV, is stated at "
         f"TA = 25 C, and the ambient runs 0 C to 40 C [{UVP}]",
         "Q1, Q2: CSD17313Q2, 2 x 42 mohm = 84 mohm at 25 C and VGS = 3 V; the load gives 84 mV, under VOCD's "
-        f"least, 85 mV; the charge gives 13.9 mV, under OCC's least, 85 mV [{FETS}; {RDS}]",
+        f"least, 85 mV; the charge gives 7.36 mV, under OCC's least, 85 mV [{FETS}; {RDS}]",
         "Q1, Q2: at the typical 31 mohm the discharge trips at 115 mV / 62 mohm = 1.85 A, under the cell's "
         f"3 A [{FETS}; {RDS}; {CELL_SOURCE}]",
         "not judged: Q1, Q2: the on-resistance at heat and at a low gate: the load's 84 mV and the charge's "
-        "13.9 mV are worked out at RDS(on) MAX at 25 C and VGS = 3 V; CSD17313Q2's datasheet gives no MAX "
+        "7.36 mV are worked out at RDS(on) MAX at 25 C and VGS = 3 V; CSD17313Q2's datasheet gives no MAX "
         "above 25 C or under VGS = 3 V, and BQ29700DSER drives the gate to 3.4 V at the least only at a cell "
         f"of 3.8 V, while the cell runs down to 2.75 V [{DERATE}; {RDS}; {GATE}; {UVP}]",
         "not judged: Q1, Q2: the discharge trip: under the typical 31 mohm, which CSD17313Q2's datasheet "
@@ -248,18 +256,18 @@ def test_what_the_block_cannot_judge_goes_to_ratings_json():
     said = [line for line in block.sums if line.startswith("not judged: ")]
     assert said == [f"not judged: {k}: {v['why']} [{v['source']}]" for k, v in entries.items()]
     assert entries["Q1, Q2: the on-resistance at heat and at a low gate"]["why"].startswith(
-        "the load's 84.8 mV and the charge's 13.9 mV are worked out at RDS(on) MAX at 25 C and VGS = 3 V"
+        "the load's 84.8 mV and the charge's 7.36 mV are worked out at RDS(on) MAX at 25 C and VGS = 3 V"
     )
 
 
 @needs_libs
 def test_an_ambient_over_the_overcharge_tolerances_range_leaves_it_not_judged():
-    """VOVP's 20 mV holds for TA = 0 C to 60 C (SLUSBU9I section 6.6, page 6). At 0 C to 65 C, 0.1 A on a
-    stocked 5.36k: 590 / (5360 x 0.99) = 0.111186 A, P = 2.75 x 0.111186 + 0.00525 = 0.311012 W,
-    TJ = 65 + 130.8 x 0.311012 = 105.68 C, under 110 C: the block builds, and the threshold's tolerance
-    is not judged."""
-    stock = [*block_charger().STOCK, blocks.Stock("Vishay", "CRCW06035K36FKEA", "5.36k", R_0603)]
-    _, block = charger(amps=0.1, stock=stock, ambient=(0.0, 65.0))
+    """VOVP's 20 mV holds for TA = 0 C to 60 C (SLUSBU9I section 6.6, page 6). At 0 C to 65 C, 0.05 A on a
+    stocked 10.5k, KISET's row of 25 mA to 60 mA (470, 527, 605 A ohm): 605 / (10500 x 0.99) = 0.058201 A,
+    P = 2.75 x 0.058201 + 0.00525 = 0.165303 W, TJ = 65 + 2 x 130.8 x 0.165303 = 108.24 C, under 110 C:
+    the block builds, and the threshold's tolerance is not judged."""
+    stock = [*block_charger().STOCK, blocks.Stock("Vishay", "CRCW060310K5FKEA", "10.5k", R_0603)]
+    _, block = charger(amps=0.05, stock=stock, ambient=(0.0, 65.0))
     assert block.ratings["not_judged"]["U2: the overcharge threshold's tolerance"] == {
         "parts": ["U2"],
         "why": "VOVP's tolerance, 20 mV, is stated at TA = 0 C to 60 C, and the ambient runs 0 C to 65 C",
@@ -302,8 +310,8 @@ def test_an_ambient_under_the_chargers_least_junction_is_refused():
 )
 @needs_libs
 def test_an_argument_of_the_wrong_shape_is_refused_on_1_line(kwargs, line):
-    """A reversed span would put the junction at the lower ambient (0 C + 130.8 x 0.9157 = 119.8 C at
-    0.3 A) or the power at the lower input; a scalar, a missing net or a load of 0 A or less is no spec."""
+    """A reversed span would put the junction at the lower ambient (0 C + 2 x 130.8 x 0.2463 = 64.4 C at
+    0.08 A) or the power at the lower input; a scalar, a missing net or a load of 0 A or less is no spec."""
     assert refused(**kwargs) == line
 
 
@@ -315,12 +323,18 @@ def test_a_reversed_cell_is_refused():
 
 @needs_libs
 def test_twice_the_current_is_refused_with_equation_8():
-    """0.3 A takes 1.8k and reaches 0.331089 A: 0.915744 W, 159.779 C at 40 C, over the limit of 110 C,
-    the ECSS pack's, which the SIM gate holds U1 to. The most at 40 C is 0.192698 A."""
+    """0.3 A takes 1.8k and reaches 0.331089 A: 0.915744 W, 279.6 C at 40 C with theta_ja taken 2 times,
+    as the SIM gate takes it (review 4 of M361: the block took it once, and passed what the gate failed),
+    over the limit of 110 C, the ECSS pack's, which the SIM gate holds U1 to. The most at 40 C is
+    0.095394 A. 0.15 A, which the block passed at 100.2 C, is refused too."""
     assert refused(amps=0.3) == (
         "charger U1: P = (5.25 V - 2.5 V) x 331 mA + 5.25 V x 1 mA = 0.9157 W at 2.5 V, the cell's least; "
-        "TJ = 40 C + 130.8 C/W x 0.9157 W = 159.8 C, over 110 C: at 40 C the charge current reaches 193 mA "
-        f"at the most [{HEAT}; {LIMIT}]"
+        "TJ = 40 C + 2 x 130.8 C/W x 0.9157 W = 279.6 C, over 110 C: at 40 C the charge current reaches 95.4 "
+        f"mA at the most [{HEAT}; {LIMIT}; {TWICE}]"
+    )
+    assert refused(amps=0.15).startswith(
+        "charger U1: P = (5.25 V - 2.5 V) x 166 mA + 5.25 V x 1 mA = 0.4605 W at 2.5 V, the cell's least; "
+        "TJ = 40 C + 2 x 130.8 C/W x 0.4605 W = 160.5 C, over 110 C"
     )
 
 
@@ -356,12 +370,12 @@ def test_a_regulation_not_under_the_overcharge_threshold_is_refused(tmp_path):
 
 @needs_libs
 def test_a_charge_drop_not_under_occ_is_refused(tmp_path):
-    """A transistor of 300 mohm at the most and a load of 0.1 A: the load gives 0.6 x 0.1 = 60 mV, under
-    85 mV, and the charge 0.6 x 0.165544 = 99.33 mV, not under OCC's 85 mV."""
-    rules = rules_with(tmp_path, lambda d: d["transistors"][0]["rds_on"].update(value=[0.031, 0.3]))
-    assert refused(rules=rules, load=0.1) == (
-        "charger U2: no stocked transistor holds the load of 100 mA and the charge of 166 mA: CSD17313Q2: "
-        f"2 x 300 mohm x 166 mA = 99.3 mV, not under 85 mV [{FETS}]"
+    """A transistor of 600 mohm at the most and a load of 0.05 A: the load gives 1.2 x 0.05 = 60 mV, under
+    85 mV, and the charge 1.2 x 0.087641 = 105.17 mV, not under OCC's 85 mV."""
+    rules = rules_with(tmp_path, lambda d: d["transistors"][0]["rds_on"].update(value=[0.031, 0.6]))
+    assert refused(rules=rules, load=0.05) == (
+        "charger U2: no stocked transistor holds the load of 50 mA and the charge of 87.6 mA: CSD17313Q2: "
+        f"2 x 600 mohm x 87.6 mA = 105 mV, not under 85 mV [{FETS}]"
     )
 
 
@@ -374,7 +388,7 @@ def test_a_transistor_whose_gate_is_rated_under_the_cell_is_refused(tmp_path):
     data = json.loads(path.read_text(encoding="utf-8"))
     path.write_text(json.dumps(data | {"volts_gate_source": 4}), encoding="utf-8")
     assert refused(facts=facts) == (
-        "charger U2: no stocked transistor holds the load of 1 A and the charge of 166 mA: CSD17313Q2: "
+        "charger U2: no stocked transistor holds the load of 1 A and the charge of 87.6 mA: CSD17313Q2: "
         f"VGS 4 V, under the cell [{FETS}]"
     )
 
@@ -469,10 +483,10 @@ def test_an_input_over_the_ics_operating_range_is_refused():
 
 @needs_libs
 def test_a_charge_current_over_the_cells_is_refused():
-    """A cell that takes 0.16 A: the greatest current, 0.165544 A, is over it."""
-    cell = replace(block_charger().CELL, charge_amps=0.16)
+    """A cell that takes 0.08 A: the greatest current, 0.087641 A, is over it."""
+    cell = replace(block_charger().CELL, charge_amps=0.08)
     assert refused(cell=cell) == (
-        f"charger U1: the charge current reaches 166 mA, over the cell's 160 mA [{EQ1}; {CELL_SOURCE}]"
+        f"charger U1: the charge current reaches 87.6 mA, over the cell's 80 mA [{EQ1}; {CELL_SOURCE}]"
     )
 
 
@@ -501,7 +515,7 @@ def test_an_overdischarge_threshold_under_the_cells_least_is_refused():
 def test_a_load_over_what_the_transistors_hold_under_ocd_is_refused():
     """1.1 A through 84 mohm is 92.4 mV, over OCD's least, 85 mV: the protector would open in normal use."""
     assert refused(load=1.1) == (
-        "charger U2: no stocked transistor holds the load of 1.1 A and the charge of 166 mA: CSD17313Q2: "
+        "charger U2: no stocked transistor holds the load of 1.1 A and the charge of 87.6 mA: CSD17313Q2: "
         f"2 x 42 mohm x 1.1 A = 92.4 mV, over 85 mV [{FETS}]"
     )
 
@@ -528,7 +542,7 @@ def test_the_block_hands_its_nets_and_its_parts_to_ratings():
     }
     assert [(r.value, r.mpn, r.qty) for r in block.rows] == [
         ("BQ21040", "BQ21040DBVR", 1),
-        ("3.6k", "CRCW06033K60FKEA", 1),
+        ("6.8k", "CRCW06036K80FKEA", 1),
         ("10k", "CRCW060310K0FKEA", 1),
         ("10u 10V", "CL10A106KP8NNN", 2),
         ("BQ29700", "BQ29700DSER", 1),
@@ -541,15 +555,16 @@ def test_the_block_hands_its_nets_and_its_parts_to_ratings():
 
 @needs_libs
 def test_the_deck_runs_the_greatest_current_from_the_greatest_input():
-    """The deck: 5.25 V in, the cell at 2.5 V, BU1 gives 590 times the current 1 V drives into R1 (3600 ohm),
-    which is 0.163889 A as written. Its bounds: the cell's 0.5 A, and (110 - 40) / 130.8 = 0.535168 W, the
-    power that keeps the junction at the limit the block and the SIM gate hold it to."""
+    """The deck: 5.25 V in, the cell at 2.5 V, BU1 gives 590 times the current 1 V drives into R1 (6800 ohm),
+    which is 0.086765 A as written. Its bounds: the cell's 0.5 A, and (110 - 40) / (2 x 130.8) = 0.267584
+    W, the power that keeps the junction at the limit the block and the SIM gate hold it to, with theta_ja
+    taken 2 times as the gate takes it."""
     _, block = charger()
     deck = block.files["sim/charger.cir"].splitlines()
-    for line in ("VIN in 0 DC 5.25", "R1 iset 0 3600", "BU1 in out I=-590*i(vset)", "VBAT out 0 DC 2.5"):
+    for line in ("VIN in 0 DC 5.25", "R1 iset 0 6800", "BU1 in out I=-590*i(vset)", "VBAT out 0 DC 2.5"):
         assert line in deck
     expect = json.loads(block.files["sim/charger.expect.json"])
-    assert (expect["ichg"]["max"], expect["p_u1"]["max"]) == (0.5, 0.535168)
+    assert (expect["ichg"]["max"], expect["p_u1"]["max"]) == (0.5, 0.267584)
     assert json.loads(block.files["sim/thermal.json"])["parts"]["U1"]["watts"] == "charger.p_u1"
     assert json.loads(block.files["sim/corners.json"])["tolerance"]["R"] == 0.01
 
@@ -625,7 +640,7 @@ def test_the_fixture_at_twice_the_current_is_refused_by_design_with_the_line(tmp
     """`workcenter design` of refuse-block-charger-2x fails, writes no schematic and prints the refusal."""
     made = design("refuse-block-charger-2x", tmp_path / "out")
     assert made.returncode != 0
-    assert "TJ = 40 C + 130.8 C/W x 0.9157 W = 159.8 C, over 110 C" in made.stdout + made.stderr
+    assert "TJ = 40 C + 2 x 130.8 C/W x 0.9157 W = 279.6 C, over 110 C" in made.stdout + made.stderr
     assert not (tmp_path / "out" / "node.kicad_sch").exists()
     # Python's own __pycache__ of design.py aside, the folder holds the design file alone
     folder = BOARDS / "refuse-block-charger-2x"

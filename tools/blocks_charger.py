@@ -284,7 +284,10 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
     vbat = max(cell_low, vlow)
     why = "the cell's least" if vbat == cell_low else "VLOWV's least: under it the charge is 20 %"
     icc = chip["icc"]["value"]
-    theta = chip_facts.data["thermal"]["theta_ja"]
+    # theta_ja as the SIM gate takes it: 2 times on no board its facts name, or on the 2s2p board on a
+    # design of fewer than 2 inner copper layers (tools/thermal.py, `ja_margin`)
+    margin, margin_why = thermal.ja_margin(chip_facts.data["thermal"], blocks.inner_layers(d))
+    theta = margin * chip_facts.data["thermal"]["theta_ja"]
     limit, limit_where = _limit(u, chip, chip_facts, pack, facts)
     hot = amb_high
     watts = (vin_high - vbat) * i_high + vin_high * icc  # equation 8, and the supply's own current
@@ -292,11 +295,13 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
     heat_where = (
         f"{eq('8')}; {at(chip, 'vlowv')}; {at(chip, 'icc')}; {at(chip, 'theta_ja')}; {at(chip, 'junction')}; "
         f"TJ = TA + RthetaJA x P, TI SPRA953D, section 1.1, equation 1, page 2; {limit_where}"
+        + (f"; theta_ja {margin_why}" if margin != 1.0 else "")
     )
     sum_p = (
         f"P = ({_g(vin_high)} V - {_g(vbat)} V) x {ratings.si(i_high, 'A')} + {_g(vin_high)} V x "
         f"{ratings.si(icc, 'A')} = {watts:.4f} W at {_g(vbat)} V, {why}; "
-        f"TJ = {_g(hot)} C + {_g(theta)} C/W x {watts:.4f} W = {tj:.1f} C"
+        f"TJ = {_g(hot)} C + {f'{margin:g} x ' if margin != 1.0 else ''}"
+        f"{_g(theta / margin)} C/W x {watts:.4f} W = {tj:.1f} C"
     )
     if tj > limit:
         most_w = (limit - hot) / theta
@@ -668,7 +673,8 @@ def charger_deck(  # noqa: PLR0913
         "ichg": {"max": cell.charge_amps, "source": f"the cell's greatest charge current [{cell.source}]"},
         "p_u1": {
             "max": round(most_w, 6),
-            "source": f"({_g(limit)} C - {_g(hot)} C) / {_g(theta)} C/W: the power that keeps {u}'s junction "
+            "source": f"({_g(limit)} C - {_g(hot)} C) / {_g(theta)} C/W (theta_ja as the SIM gate takes "
+            f"it): the power that keeps {u}'s junction "
             f"at {_g(limit)} C at the greatest ambient [{chip['junction']['where']}; "
             f"{chip['theta_ja']['where']}; {limit_where}]",
         },

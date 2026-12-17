@@ -1,0 +1,11 @@
+### Fixed
+- The thermal bound adds no signed volts: an IC's heat is taken from its lowest pin (its ground or a negative supply), so a negative regulator drops |VI| - |VO| and a part on +/-25 V counts its whole span; a regulator's floor with no drop between its spans is named as not worked, not skipped (M362).
+- A regulated pin's bound asks for its net's span in `ratings.json` (a charger's cell stands under its set voltage); a diode's reverse current counts only at a temperature no lower than the junction its bound gives; a clamp is bounded under its standoff only where ratings holds its `diode.standoff` line; a digital part has no bound (its switching power rests on a frequency no fact states); an input or analog pin counts what its net can bring into it (a sink pin typed as an input) or leaves no bound (M362).
+- A passive whose ratings line fails is not covered: SIM fails on it, plain or strict. A footprint the board places off the schematic (`board_only`), not DNP, with pads on 2 nets or more fails SIM. A 2s2p theta_ja is taken 2 times on a board of fewer than 2 inner copper layers, or with no board read; the charger and LDO blocks take theta_ja as the gate does (M362).
+- ratings: a resistor that feeds an IC's supply pin carries the currents the IC gives at its output, io, open-drain, switched and feedback pins too; `ratings.json` takes a switched pin's load (M362).
+
+### Added
+- `sim/thermal.json` takes `accepted`: the owner's word, with the reason, on a part the tool cannot hold (its datasheet gives no junction_max or theta_ja, or its kind takes no figure: a 4-pad shunt, a relay). The gate holds it to nothing and prints its line; an entry under another number, or for a part the rule does not ask, fails. No step asks for another kind of facts for a part on its own footprint; a bound over its limit names what it took from the facts' limits (M362).
+
+### Changed
+- Fixtures on the 2s2p figure taken 2 times (M362): `pass-sim-thermal` runs to 25 C (104.46 C at its worst), `fail-sim-thermal` reaches 164.94 C at 85 C, `pass-block-ldo` asks 0.05 A and `pass-block-ldo-2x` 0.1 A (each takes the IC it took before), `refuse-block-charger-2x` names 279.6 C, `pass-block-charger`'s deck holds `p_u1` to 0.267584 W; the charger block's tests stand at 0.08 A, the fixture's own current.

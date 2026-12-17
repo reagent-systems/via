@@ -439,8 +439,11 @@ HINTS: list[tuple[str, str, str]] = [
         "part: write `thermal` and each pin's `amps` into its facts from the datasheet, with pages. State "
         "the ambient and the loads in ratings.json; the gate then bounds it. Where its bound is over its "
         "limit, print its power from a deck at every run (step 2). Name it in sim/thermal.json (step 3). "
-        "Never change its facts' kind, pins, reference, footprint or symbol to take it out. A datasheet "
-        "with no thermal figure keeps the board RED: tell the owner the part must change.",
+        "Never change its facts' kind, pins, reference, footprint or symbol to take it out. A passive "
+        "whose ratings line fails is over its rating: change the part or the circuit. A datasheet with no "
+        "thermal figure keeps the board RED. So does a kind that takes none: a 4-pad shunt, a relay. "
+        "Tell the owner. The owner changes the part, or accepts it in sim/thermal.json `accepted` with "
+        "the reason. Never write that entry yourself.",
         f'{SIMULATE}, "A part\'s temperature"',
     ),
     (
@@ -456,6 +459,18 @@ HINTS: list[tuple[str, str, str]] = [
         r"^sim: thermal: which parts of the board the rule asks is not known",
         "Correct the facts or the schematic the line names (the ratings skill), then run the gate again. "
         "The gate reads which parts it asks, and their bounds, from them.",
+        f'{SIMULATE}, "A part\'s temperature"',
+    ),
+    (
+        r"^sim: thermal: \S+: the board places it with pads on \d+ nets",
+        "Put the footprint on the schematic, with its facts, so the thermal rule and ratings ask it. Or mark "
+        "the footprint DNP if it is not fitted. Then run the gate again.",
+        f'{SIMULATE}, "A part\'s temperature"',
+    ),
+    (
+        r"^sim: thermal: \S+: sim/thermal\.json accepts it, and ",
+        "Take the `accepted` entry out, or write it under the board part's own number. The owner's word "
+        "holds only an asked part the tool cannot hold. Never write an entry yourself.",
         f'{SIMULATE}, "A part\'s temperature"',
     ),
     (

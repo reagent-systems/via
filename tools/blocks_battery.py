@@ -778,11 +778,15 @@ def switch(  # noqa: PLR0913, PLR0915
         )
     ron = _row(chip["ron"]["rows"], vin[0], over=False)[1]
     watts = amps**2 * ron
-    junction = ambient + chip["theta_ja"]["value"] * watts
+    # The datasheet names no JEDEC board for its thetaJA, so the SIM gate takes it 2 times
+    # (tools/thermal.py, `ja_margin`): the block does too, or it would pass what the gate fails.
+    margin = thermal.UNNAMED_MARGIN
+    junction = ambient + margin * chip["theta_ja"]["value"] * watts
     line = (
         f"VIN - VOUT = {si(amps, 'A')} x {si(ron, 'ohm')} = {si(amps * ron, 'V')}; PD = {si(amps, 'A')}^2 x "
-        f"{si(ron, 'ohm')} = {si(watts, 'W')}; TJ = {ambient:g} C + {chip['theta_ja']['value']:g} C/W x "
-        f"{si(watts, 'W')} = {junction:.4g} C"
+        f"{si(ron, 'ohm')} = {si(watts, 'W')}; TJ = {ambient:g} C + {margin:g} x "
+        f"{chip['theta_ja']['value']:g} "
+        f"C/W x {si(watts, 'W')} = {junction:.4g} C, theta_ja on no board its datasheet names taken 2 times"
     )
     where = f"{_doc(chip, 'ron')}; {eq['12']}; {chip['theta_ja']['where']}"
     if junction > chip["junction"]["value"]:
