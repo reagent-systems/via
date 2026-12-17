@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import importlib.machinery
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -937,9 +938,10 @@ def test_a_facts_file_a_block_reads_from_the_library_above_generates_again(tmp_p
 @needs_engines
 def test_a_changed_row_of_the_parts_file_runs_sim_again(tmp_path):
     """`fail-sim-bias` fails SIM on the maker's curve of the capacitor its parts file names. With the
-    row gone the deck passes on the written value; with the row back, SIM runs again and fails. Its U1,
-    a power part with no thermal figure (M357), fails SIM on its own line both times, so the count of
-    SIM's failures tells the 2 runs apart: 1, then 2."""
+    row gone the deck passes on the written value; with the row back, SIM runs again and fails. Its
+    parts, asked by the SIM gate's thermal check and none shown small in this copy, which has no facts
+    above it (M361), fail SIM on their own lines both times, so the count of SIM's failures tells the 2
+    runs apart: 1 more the second time."""
     folder = tmp_path / "fail-sim-bias"
     shutil.copytree(BOARDS / "fail-sim-bias", folder)
     (folder / "design.py").unlink()
@@ -948,7 +950,9 @@ def test_a_changed_row_of_the_parts_file_runs_sim_again(tmp_path):
     assert len(rows) == len(listed.splitlines()) - 1
     (folder / "parts.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
     code, first = run_check(folder, summaries=True)
-    assert first["sim"][0] == "fail" and "1 decks, 1 failures" in first["sim"][1], first
+    counted = re.search(r"1 decks, (\d+) failures", first["sim"][1])
+    assert first["sim"][0] == "fail" and counted, first
     (folder / "parts.csv").write_text(listed, encoding="utf-8")
     code, second = run_check(folder, summaries=True)
-    assert code == 1 and second["sim"][0] == "fail" and "1 decks, 2 failures" in second["sim"][1], second
+    more = f"1 decks, {int(counted.group(1)) + 1} failures"
+    assert code == 1 and second["sim"][0] == "fail" and more in second["sim"][1], second

@@ -39,6 +39,24 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-17 — The thermal check turned round: every part is asked
+
+3 reviews of the rule that found hot parts by their libraries, pin roles and nets each found new hot
+parts it missed: 8, then 9, then 18. The owner decided to turn it round. Now nothing is recognised: the
+SIM gate asks every fitted part, and takes out only a part on fewer than 2 nets that reach another part, a
+connector, switch or jumper on KiCad's own footprint and symbol, a passive whose ratings line holds, and
+a part the gate bounds itself from its facts and ratings.json. Every other part needs a row a deck
+judges, or the gate fails. A small IC, an ESD array or an LED with its datasheet's figure in its facts
+needs no deck. Every escape the 3 reviews found is a test that fails, and the 3 OBD2 boards each fail on
+every diode, transistor and IC whose facts carry no thermal figure.
+
+The demo boards pass-rc-divider and pass-first-design now carry their resistors' and capacitor's facts
+and a ratings.json, so their passives are held and they stay GREEN; the board workflow and the desktop
+smoke run `workcenter ratings` first. Boards whose parts have no facts, the template's first board among
+them, are RED at SIM until their facts are written.
+
+Evidence: tests/test_thermal_power.py (56 tests, 49 of the first 55 failing before the change); M361.
+
 ## 2026-12-16 — The power-part rule, attacked a third time
 
 A third reviewer drew the loads an honest designer draws: a heater as a power resistor, LEDs behind a

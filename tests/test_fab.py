@@ -48,7 +48,14 @@ def drc_types(out: Path) -> set[str]:
 @needs_kicad
 def test_fixture_is_green_without_the_fab_and_red_with_it(tmp_path):
     code, records = run("gates", BOARDS / "fail-fab-sierra", "--strict", "--out", tmp_path / "plain")
-    assert code == 0, records
+    # Without the fab DRC passes. Since M361 the SIM gate's thermal check asks R1, R2 and C1, which have no
+    # facts in this fixture, so SIM fails on those 3 lines alone: the board's honest verdict.
+    assert code == 1 and [r["status"] for r in records] == ["pass", "pass", "fail"], records
+    assert [f.split(" (")[0] for f in records[2]["details"]["failures"]] == [
+        "thermal: C1",
+        "thermal: R1",
+        "thermal: R2",
+    ], records[2]["details"]["failures"]
     code, records = run("gates", BOARDS / "fail-fab-sierra", "--fab", SIERRA, "--out", tmp_path / "fab")
     assert code == 1
     assert [r["gate"] for r in records] == ["erc", "drc"]

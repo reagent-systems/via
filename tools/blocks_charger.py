@@ -596,11 +596,14 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
         thermal.block_step(
             pair_refs,
             fet.mpn,
-            "transistors in the cell's path",
             fet_facts,
             f"this block's deck prints the power of {u} alone",
         )
     )
+    guard_facts = blocks._facts(
+        found, blocks.Stock("", guard["mpn"], "", guard["footprint"]), guard["symbol"]
+    )
+    sums.append(thermal.block_step(p2, guard["mpn"], guard_facts, "this block writes no deck of it"))
     files = charger_deck(
         u, ic, refs["iset"], ohms, k_max, vin_high, vbat, icc, cell, hot, theta, limit, limit_where, chip,
         short, sums, pack, iset[1].data["tolerance"], iset[1].source, (amb_low, amb_high),

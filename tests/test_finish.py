@@ -395,7 +395,8 @@ def test_on_the_real_engines_verify_takes_the_runs_the_gates_of_the_same_finish_
         "verify": "pass",
         "docs": "not set up",
     }
-    assert steps["gates"]["what"].startswith("GREEN: rc_divider")
+    # the fixture's ratings.json (M361): `finish` runs no `ratings`, so its record is the gates' 1 warning
+    assert steps["gates"]["what"].startswith("GREEN with 1 warning: rc_divider")
     assert steps["verify"]["what"].startswith("REQUIREMENTS MET (1 of 1 pass)")
     said = (project / "build" / "finish" / "verify.log").read_text(encoding="utf-8")
     taken, of = map(int, re.search(r"ngspice: (\d+) of (\d+) runs taken from an earlier run", said).groups())

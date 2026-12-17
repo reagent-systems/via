@@ -163,7 +163,7 @@ file: it needs nothing else.
 |---|---|---|---|
 | ERC | `workcenter erc <project>` | 0 errors in the ERC report | layout |
 | DRC | `workcenter drc <project>` | 0 errors, 0 unconnected items, 0 parity errors, 0 legend failures; with the project's fab rules (`<name>.kicad_dru`) when its design names a fab | export |
-| SIM | `workcenter sim <project>` | every `sim/*.cir` runs clean with no analysis aborted, every `*.expect.json` bound holds as written and at every corner of `sim/corners.json`, every overlap `sim/frequency-plan.json` shows is answered, every part `sim/thermal.json` names keeps its junction under its pack's derated limit at every run, every part of the board whose facts carry a thermal figure is named in `sim/thermal.json` (a warning; a failure with --strict), every power part of the board is judged (a failure), and every library model a deck includes is unchanged since its `sources.csv` row, and every I2C line with a pull-up and every regulator with a load stated in ratings.json has a deck that names it (a warning; a failure with --strict) | export |
+| SIM | `workcenter sim <project>` | every `sim/*.cir` runs clean with no analysis aborted, every `*.expect.json` bound holds as written and at every corner of `sim/corners.json`, every overlap `sim/frequency-plan.json` shows is answered, every part `sim/thermal.json` names keeps its junction under its pack's derated limit at every run, every part of the board whose facts carry a thermal figure and that its bound does not hold is named in `sim/thermal.json` (a warning; a failure with --strict), every fitted part is exempt by nature, covered by its ratings line, bounded from its facts or judged by a row (a failure), and every library model a deck includes is unchanged since its `sources.csv` row, and every I2C line with a pull-up and every regulator with a load stated in ratings.json has a deck that names it (a warning; a failure with --strict) | export |
 | EXPORT | `workcenter export <project>` | gerbers, drill, BOM, schematic PDF, placement file (each part at its place and rotation), an assembly page per side that holds a part (DNP parts hidden; each designator of that side drawn, read from the page's text), IPC-2581 produced, and each of the last 3 read back against the board; with `panel.json`, a KiKit panel of rows x cols boards in a closed outline at least their size, and its Gerbers | hand-off to fabrication |
 | ALL | `workcenter gates <project>` | the 4 gates above in order, none red, none skipped for a missing engine | a board is called done |
 
@@ -607,32 +607,38 @@ the board does not fit is named and not judged. With no schematic, the
 gate asks for the facts entries with a figure whose part number a deck
 names. With decks and no `sim/thermal.json`, SIM prints that no junction
 is judged; that line is no warning, and the board's line follows it.
-A power part must be judged (the owner's decision of 2026-12-16). SIM
-decides which parts are power parts from the schematic, the facts and
-`ratings.json` alone: a part of KiCad's regulator or converter libraries
-whatever its facts say, a regulator by its facts' family or a feedback
-pin, an IC whose regulated pin feeds a load or whose output feeds another
-part's supply or a load (a charger, a power path, a load switch, a
-driver), a transistor, a diode or an LED, by its facts, its symbol, or
-with a simulation, mechanical or graphic symbol its reference or
-footprint, whose channel reaches 2 supplies with no resistor between or
-through a resistor that passes 100 mA or more at its rail's volts (a
-heater, an LED string), a part on an IC's, a transistor's or a diode's
-package that its symbol or facts call a connector, a part whose heat
-`ratings.json` states, and with no facts a part
-of KiCad's battery, power-management, driver, audio amplifier, transistor
-array or solid-state relay libraries, or any part but a passive, a
-connector or a mechanical part of a library KiCad does not ship (the
-`simulate` skill gives the rule). A power part the gate did not judge at
-every run (no facts, no `thermal`, no row, no deck, no figure it can use)
-fails SIM, with or without `--strict`, on 1 line that names the part, why
-it is one and the step; facts SIM cannot read fail it too, as do a
-schematic it cannot read (no kicad-cli, 2 parts of 1 reference), a part
-2 facts entries speak of as closely, and a part the schematic marks DNP
-that the board places. A row whose
+Every fitted part is asked (the owner's decision of 2026-12-17: nothing is
+recognised), but one SIM shows carries no heat that matters, by what it is
+on the board: a part whose pins stand on fewer than 2 nets that reach
+another part (a mounting hole, a fiducial, a test point, a logo); a
+connector, a switch or a jumper whose footprint is of KiCad's own
+connector, terminal block, switch, jumper, net tie or battery holder
+libraries, whose symbol is of KiCad's own connector, switch or jumper
+libraries, and whose facts, if any, call it one (never a part on an IC's,
+a diode's or a transistor's package); and a resistor, capacitor,
+inductor, ferrite, fuse, link or switch on 2 pins whose line `workcenter
+ratings` holds from its facts (`resistor.power`, `capacitor.voltage`,
+`inductor.heating`, `ferrite.current`, `fuse.current`, `link.current`,
+`switch.current`; a crystal on
+KiCad's Crystal footprints by its facts alone; a capacitor's ripple and a
+crystal's drive are held by no line). Every other part is held by (a) a
+thermal figure in its facts and a row of `sim/thermal.json` judged at
+every run, or by (b) the bound SIM works from held facts and
+`ratings.json` alone, with no deck: its greatest heat (an IC's supply
+pins' greatest volts times their `amps`, plus each output's current times
+the most it can drop; a diode's stated current times its forward voltage
+plus its rated reverse voltage times its `amps_reverse`; a MOSFET's rated
+VDS times its stated current) times `theta_ja` (2 times on no named
+board), from the greatest ambient `ratings.json` or `sim/corners.json`
+states, under its limit. A part with neither fails SIM, with or without
+`--strict`, on 1 line that names the part, what (a) and (b) lack, and the
+step; facts SIM cannot read fail it too, as do a schematic it cannot read
+(no kicad-cli, 2 parts of 1 reference), a part 2 facts entries speak of
+as closely, and a part the schematic marks DNP that the board places. No
+wattage decides it. A row whose
 measure the deck does not compute as a power (a constant, a current
-alone or a voltage alone) fails. A regulator's, a charger's, a MOSFET's
-or a rectifier's row is held to the least
+alone or a voltage alone) fails. A regulator's, a charger's, a MOSFET's,
+a bipolar's, a rectifier's or an LED's row is held to the least
 heat it gives at its worst input: a linear regulator's (greatest input
 less least output) times its stated load (a pass transistor's
 controller: its stated drive current), a charger's its greatest input
@@ -641,12 +647,13 @@ current it states on its regulated pin, a switcher's of any topology its
 output's stated power times (1 / the efficiency its facts give - 1), a
 MOSFET's its stated current squared times its facts' greatest RDS(on)
 (`ohms_on`) risen by `rds_on_celsius` at its row's junction, a
-rectifier's its stated current times its greatest forward voltage
-(`volts_forward`); a measure under it fails, and a row whose least heat
+rectifier's or an LED's its stated current times its greatest forward
+voltage (`volts_forward`), a bipolar's times its VCE(sat)
+(`volts_saturation`); a measure under it fails, and a row whose least heat
 cannot be worked (a number only a document gives is not stated) is
-not judged and fails. No part is held on a bound of its dissipation in
-place of a deck's measure. The facts take a `diode.led` and a
-`transistor.bjt` kind, with `thermal`.
+not judged and fails, unless (b) holds the part. The facts take a
+diode's `amps_reverse` and a bipolar's `volts_saturation`, and `ratings
+--facts-skeleton` asks an IC's `thermal`.
 `workcenter gates` prints
 each part's thermal line, and its `--report` writes them under the deck
 table.

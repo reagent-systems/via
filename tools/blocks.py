@@ -546,11 +546,7 @@ def buck(  # noqa: PLR0913, PLR0915
     }
     sums.append(
         thermal.block_step(
-            u,
-            ic,
-            f"a regulator: its facts give the family {chip_facts.data['family']}",
-            chip_facts,
-            "this block's deck is a lossless stage that prints no power of it",
+            u, ic, chip_facts, "this block's deck is a lossless stage that prints no power of it"
         )
     )
     files = buck_deck(

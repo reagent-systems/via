@@ -212,14 +212,22 @@ def test_0_15_a_takes_3_6k_and_holds_every_sum():
         f"C3: 100n 16V on BAT, rated 16 V, the 100 nF BQ29700DSER asks [{FILTER_C}]",
         "not judged: C3: the value it keeps: BQ29700DSER asks 100 nF on BAT and states no value it must keep "
         f"at the cell's voltage [{FILTER_C}]",
-        # The owner's decision of 2026-12-16: a power part with no thermal figure fails the SIM gate. The
-        # 2 transistors' facts carry none and the deck prints U1's power alone, so the block names the step.
-        "Q1, Q2 (CSD17313Q2): a power part of the SIM gate's thermal check (transistors in the cell's "
-        "path), and this block's deck prints the power of U1 alone: write `thermal` into its facts "
-        "(ti-csd17313q2.json) from the datasheet's thermal table (junction_max, theta_ja and the JEDEC "
-        "board of each figure, with the pages); print its power from a deck at every run and name it in "
-        "sim/thermal.json with that measure (the simulate skill, A part's temperature, steps 1 to 3); until "
-        "then the SIM gate fails on it",
+        # The owner's decision of 2026-12-17: the SIM gate asks every part but one it shows small. The 2
+        # transistors' facts carry no figure and the deck prints U1's power alone, so the block names the
+        # step; and so for the protector U2, whose facts carry none either.
+        "Q1, Q2 (CSD17313Q2): the SIM gate's thermal check asks them (every fitted part but one the tool "
+        "shows small), and this block's deck prints the power of U1 alone: each is held by (b) its bound: "
+        "write `thermal` with theta_ja into its facts (ti-csd17313q2.json) from the datasheet's thermal "
+        "table (junction_max, theta_ja and the JEDEC board of each figure, with the pages), and "
+        "ratings.json then states the ambient and its loads, or by (a) a deck that prints its power at "
+        "every run, named in sim/thermal.json (the simulate skill, A part's temperature, steps 1 to 3); "
+        "until one holds them the SIM gate fails on them",
+        "U2 (BQ29700DSER): the SIM gate's thermal check asks it (every fitted part but one the tool shows "
+        "small), and this block writes no deck of it: it is held by (b) its bound: write `thermal` with "
+        "theta_ja into its facts (ti-bq2970.json) from the datasheet's thermal table (junction_max, theta_ja "
+        "and the JEDEC board of each figure, with the pages), and ratings.json then states the ambient and "
+        "its loads, or by (a) a deck that prints its power at every run, named in sim/thermal.json (the "
+        "simulate skill, A part's temperature, steps 1 to 3); until one holds it the SIM gate fails on it",
     ]
 
 
@@ -654,18 +662,20 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
         text=True,
         check=False,
     )
-    # Since the owner's decision of 2026-12-16 Q1 and Q2, transistors in the cell's path, are power parts:
-    # CSD17313Q2's facts carry no thermal figure (its datasheet is not in the fixtures' library) and the
-    # deck prints the power of U1 alone. SIM fails on their 2 lines, the gates stop there and end RED: the
-    # honest verdict until the figure and a deck measure of their power are there.
+    # Since the owner's decision of 2026-12-17 every part but one the gate shows small is asked: Q1, Q2
+    # and the protector U2 are neither judged nor bounded, as CSD17313Q2's and BQ29700's facts carry no
+    # thermal figure (their datasheets are not in the fixtures' library) and the deck prints the power of
+    # U1 alone. SIM fails on their 3 lines, the gates stop there and end RED: the honest verdict until the
+    # figures, and a deck measure where a bound is over the limit, are there.
     assert run.returncode == 1, run.stdout + run.stderr
     said = run.stderr.splitlines()
     assert said[-1].startswith("RED"), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
     assert [f[:60] for f in records["sim"]["details"]["failures"]] == [
-        "thermal: Q1 (CSD17313Q2) is a power part (a transistor in a ",
-        "thermal: Q2 (CSD17313Q2) is a power part (a transistor in a ",
+        "thermal: Q1 (CSD17313Q2) is asked (every fitted part but one",
+        "thermal: Q2 (CSD17313Q2) is asked (every fitted part but one",
+        "thermal: U2 (BQ29700DSER) is asked (every fitted part but on",
     ]
     assert records["drc"]["summary"] == (
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "

@@ -930,7 +930,13 @@ When: a change is about to be called done.
    asks for is one the facts accept; a load drawn as a resistor or an
    LED, a part drawn with a symbol that says nothing of it, and an input
    it cannot read (a schematic, 2 facts entries, a DNP the board does not
-   share) are attacked too (M360).
+   share) are attacked too (M360). When 3 reviews in a row each find new
+   parts a recognising rule misses, the rule is turned round: every item
+   is asked, and only a small closed set is taken out, each by a fact the
+   tool shows from what the item is (its pads and its nets, a line another
+   gate holds, a bound worked from held numbers), never by its name, its
+   symbol or its kind. The set is listed in the skill, and a test holds
+   every earlier escape failing (M361).
 
 7. A branch put on `main` without a pull request (a board repository's
    version, on the owner's word) goes by a fast-forward push, never by

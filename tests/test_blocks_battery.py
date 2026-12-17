@@ -950,15 +950,26 @@ def test_each_fixture_is_what_its_design_file_writes_and_its_ratings_are_judged(
 # cell's gate drive, the trip under the typical); the switch and the display stay RED on ERC. Since M358
 # the protector (Q1 and Q2, power parts whose facts carry no thermal figure) and the guard (Q1, a power
 # part with a figure and no deck to give its watts) are RED on SIM plain as well: no deck judges them.
+# Since M361 the SIM gate's thermal check asks every part it cannot show small: the protector's U1 too,
+# the shunt's U1 (its facts' figure, and no ambient in ratings.json to bound it from) and R1 (a 4-pad
+# shunt, no 2-pin passive), the sensor's U1 (no thermal figure in its facts), and the guard's D1, D2 (no
+# figure) and F1 (no current stated for its fuse.current line). Each is RED on SIM, plain.
 GATED = {
     "protect": ("pass", "RED", 1),
-    "shunt": ("pass", "GREEN", 1),
+    "shunt": ("pass", "RED", 1),
     "switch": ("fail", "RED", 1),
     "ntc": ("pass", "GREEN", 0),
     "guard": ("pass", "RED", 1),
     "swd": ("pass", "GREEN", 1),
-    "sensor": ("pass", "GREEN", 0),
+    "sensor": ("pass", "RED", 1),
     "display": ("fail", "RED", 1),
+}
+# The parts each RED fixture's SIM asks and no fact holds, in the order its lines come.
+ASKED = {
+    "protect": ["Q1", "Q2", "U1"],
+    "shunt": ["R1", "U1"],
+    "guard": ["D1", "D2", "F1", "Q1"],
+    "sensor": ["U1"],
 }
 
 
@@ -994,11 +1005,11 @@ def test_each_fixture_is_routed_whole_and_its_gates_say_what_gated_says(name, tm
         assert records["drc"]["status"] == "pass"
         assert records["drc"]["summary"].startswith("0 errors, 0 warnings (0 unconnected, 0 parity)")
         decks = any(rel.startswith("sim/") for rel in WRITTEN[name])
-        if verdict == "RED":  # SIM fails on a power part no deck judges, and the gates stop there
-            assert records["sim"]["status"] == "fail" and not decks
-            assert all(f.startswith("thermal: Q") for f in records["sim"]["details"]["failures"]), records[
-                "sim"
-            ]
+        if verdict == "RED":  # SIM fails on the parts no fact holds, and the gates stop there
+            assert records["sim"]["status"] == "fail"
+            failures = records["sim"]["details"]["failures"]
+            assert [f.split(" (")[0].removeprefix("thermal: ") for f in failures] == ASKED[name], failures
+            assert all(" is asked (every fitted part" in f for f in failures), failures
             assert "export" not in records
         else:
             assert records["export"]["status"] == "pass"

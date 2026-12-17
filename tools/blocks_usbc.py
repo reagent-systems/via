@@ -28,6 +28,7 @@ from pathlib import Path
 
 import blocks
 import ratings
+import thermal
 
 RULES = blocks.RULES / "usbc.json"
 LEVELS = ("default", "1.5A", "3.0A")
@@ -392,6 +393,11 @@ def usbc(  # noqa: PLR0913, PLR0915
             cc2: {"volts": [0, cc_most], "source": f"{cc_where}; {call}"},
         }
     }
+    sums.append(
+        thermal.block_step(
+            f"{u1}, {u2}", clamp["mpn"], clamp_facts, "this block's deck prints no power of them"
+        )
+    )
     files = cc_deck(j, data, detects, res, res_facts, sums)
     return UsbcBlock("usbc", sums, entries, rows, files, port=port)
 

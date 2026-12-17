@@ -287,7 +287,7 @@ def project_at(cli, folder: Path, sch: bool):
 
 
 NO_CLI = (
-    "thermal: which parts of the board are power parts is not known, so none is known to be judged: "
+    "thermal: which parts of the board the rule asks is not known, so none is known to be judged: "
     "no-such-kicad-cli is not on PATH to read the schematic's parts: run the gate where KiCad is"
 )
 
@@ -414,18 +414,23 @@ def test_a_stray_row_comes_before_the_part_it_leaves_out(tmp_path, monkeypatch):
     (tmp_path / "library" / "facts").mkdir(parents=True)
     (tmp_path / "library" / "facts" / "u.json").write_text(json.dumps(TLV.data), encoding="utf-8")
     project = project_at(cli, tmp_path / "board", sch=True)
-    net = ratings.Netlist({"U1": part("U1", 5)}, {})
+    # U1's 5 pins stand on 5 nets that J1, a part with no facts, reaches too.
+    nets = {
+        f"N{n}": [ratings.Node(ref, str(n), "", "passive", False) for ref in ("U1", "J1")]
+        for n in range(1, 6)
+    }
+    net = ratings.Netlist({"U1": part("U1", 5), "J1": part("J1", 5)}, nets)
     monkeypatch.setattr(ratings, "export_netlist", lambda *a: (net, ""))
-    monkeypatch.setattr(ratings, "facts_of", lambda *a: TLV)
+    monkeypatch.setattr(ratings, "facts_of", lambda facts, found, mpn: TLV if found.ref == "U1" else None)
     record, unjudged = cli.thermal_board(project, tmp_path / "out", {"U2": "TLV75533PDBVR"})
-    # U1, a regulator by its facts' family, is a power part: its line is a failure, and the stray that
-    # leaves it out fails before it (the owner's decision of 2026-12-16).
+    # U1 is asked and not bounded (no ratings.json states its ambient): its line is a failure, and the
+    # stray that leaves it out fails before it (the owner's decision of 2026-12-16).
     assert unjudged == [] and record["strays_fail"] is True
     assert record["failures"][0] == record["strays"]["U2"]["line"]
-    assert len(record["failures"]) == 2 and record["failures"][1].startswith(
-        "thermal: U1 (TLV75533PDBVR) is a power part (a regulator: its facts give the family "
-        "regulator.linear)"
-    )
+    assert any(
+        f.startswith("thermal: U1 (TLV75533PDBVR) is asked (every fitted part but one the tool shows small)")
+        for f in record["failures"][1:]
+    ), record["failures"]
 
 
 def test_a_project_with_no_deck_still_asks_for_the_parts_that_carry_a_thermal_figure(tmp_path, monkeypatch):

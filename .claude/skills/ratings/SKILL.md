@@ -211,27 +211,34 @@ count as a second reading.
 | `resistor` | `tolerance` (0.01 for 1 %), `watts`, `volts` | `ohms` |
 | `capacitor.ceramic`, `.tantalum`, `.film`, `.electrolytic` | | `volts`, `tolerance`, `farads`, `dielectric`, `kept`: pairs `[volts, share of the value kept]` from the DC bias curve; `kept_celsius`: pairs `[celsius, share against 25 C]`, which the SIM gate alone reads |
 | `inductor` | `tolerance`, `amps_saturation` | `henries`, `amps_rms`, `kept`: pairs `[amps, share of the value kept]`, which the SIM gate alone reads; `ohms_dc`: the DC resistance at the most, which a buck block's dropout sum reads |
-| `diode.rectifier` (rectifier, switching, Schottky) | `diodes`: `[{"anode": "2", "cathode": "1"}]`, `volts_reverse` | `amps_forward`: held to the current the project states for the part; `volts_forward`: `{"volts": the MAX, "amps": the IF it is given at, "page"}`, which the SIM gate's thermal check holds a rectifier's row to |
-| `diode.clamp` (zener, TVS) | `diodes`, `volts_standoff` | |
-| `diode.led` | `diodes`, `amps_forward`: held to the current the project states | `volts_reverse`, held against the part's own rating; `volts_forward`; `thermal` |
+| `diode.rectifier` (rectifier, switching, Schottky) | `diodes`: `[{"anode": "2", "cathode": "1"}]`, `volts_reverse` | `amps_forward`: held to the current the project states for the part; `volts_forward`: `{"volts": the MAX, "amps": the IF it is given at, "page"}`, which the SIM gate's thermal check holds a rectifier's row to and bounds its heat by; `amps_reverse`, as a clamp's; `thermal` |
+| `diode.clamp` (zener, TVS) | `diodes`, `volts_standoff` | `amps_reverse`: `{"amps": the MAX leakage, "volts": the VR it is given at, "celsius", "page"}`, which the SIM gate's bound reads; `thermal` |
+| `diode.led` | `diodes`, `amps_forward`: held to the current the project states | `volts_reverse`, held against the part's own rating; `volts_forward`; `amps_reverse`; `thermal` |
 | `transistor.mosfet` | `transistors`: `[{"gate": "1", "drain": "3", "source": "2"}]`, `volts_drain_source`, `volts_gate_source` | `amps_drain`: a number, or pairs `[celsius, amps]` when the datasheet states it at 2 temperatures; held to the current the project states. `watts`; `ohms_on`: `{"ohms": the RDS(on) MAX, "celsius": 25, "gate_volts", "page"}`, which the SIM gate's thermal check holds a MOSFET's row to |
-| `transistor.bjt` | `transistors`: `[{"base": "1", "collector": "2", "emitter": "3"}]`, `volts_collector_emitter` (VCEO), held against the part's own rating | `amps_collector`: held to the current the project states, against the part's own rating. `watts` |
+| `transistor.bjt` | `transistors`: `[{"base": "1", "collector": "2", "emitter": "3"}]`, `volts_collector_emitter` (VCEO), held against the part's own rating | `amps_collector`: held to the current the project states, against the part's own rating. `watts`; `volts_saturation`: `{"volts": the VCE(sat) MAX, "amps": the IC it is given at, "page"}`, which the SIM gate holds a bipolar's row to; `thermal` |
 | `connector` | | `pins`: `[{"numbers": ["1"], "outside": "source"}]`, with `source`, `load` or `nothing` |
 | `fuse.cartridge`, `fuse.cermet` (metal film on ceramic), `fuse` (any other style) | `amps`: the rated current, held to the current the project states for the part | `volts` |
 | `ferrite`, `switch` | | `amps`: held to the current the project states. `volts` |
-| `link`, `testpoint`, `mechanical` | | |
-| `ic` | `family`: `digital`, `linear`, `regulator.linear` or `regulator.switching`; `pins` | `needs`, `switching` |
+| `link` (a 0 ohm part) | | `amps`: its rated current, held to the current the project states |
+| `testpoint`, `mechanical` | | |
+| `ic` | `family`: `digital`, `linear`, `regulator.linear` or `regulator.switching`; `pins` | `needs`, `switching`, `thermal` |
 
-The SIM gate reads the kind, the family and the pins' roles to decide
-which parts are power parts (the `simulate` skill, A part's temperature):
-a regulator's family, a `feedback` pin, a `regulated` pin that feeds a
-load, an `output`, `switched` or `open_drain` pin that feeds another
-part's supply or a load (an output's `amps` under 100 mA marks a
-signal's), a rectifier or a MOSFET in a supply's path. Enter them as the
-datasheet says; a part of KiCad's regulator libraries is a power part
-whatever its facts say; a power part
-needs `thermal` from the datasheet's thermal table, and a power part with
-no facts fails the SIM gate too.
+The SIM gate asks every fitted part but one it shows small (the
+`simulate` skill, A part's temperature). A connector, a switch or a
+jumper on KiCad's own footprint and symbol, and a part on fewer than 2
+nets, are not asked. A resistor, a capacitor, an inductor, a ferrite, a
+fuse, a link or a switch is covered by the line this command holds from
+its facts: `resistor.power`, `capacitor.voltage`, `inductor.heating`,
+`ferrite.current`, `fuse.current`, `link.current`, `switch.current`; state what such a line lacks (a net's
+volts, the current through the part). Every other part is bounded from
+its facts: write `thermal` (junction_max, theta_ja and its JEDEC board,
+with the page) and every pin's `amps` (a supply's greatest current, an
+output's greatest current), a diode's `volts_forward` and `amps_reverse`,
+and state the ambient (`"ambient": {"max": C, "source": ...}`) and the
+loads here. `--facts-skeleton` asks `thermal` of an IC, and a diode's 2
+keys, as `FILL`; delete a key the datasheet gives no number for. Never
+change a kind, a family, a pin's role, a footprint or a symbol to take a
+part out: the gate decides from what the part is on the board.
 
 A resistor's, a capacitor's or an inductor's value is read from the
 schematic's Value: `4k7`, `100n`, `100 nF`, `2.2u XAL4020`. Without a

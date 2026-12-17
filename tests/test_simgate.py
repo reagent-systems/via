@@ -519,14 +519,15 @@ def test_a_gate_whose_engine_is_absent_is_never_part_of_a_green_run(tmp_path):
 @needs_kicad
 @needs_ngspice
 def test_the_gates_verdict_line_carries_the_warnings(tmp_path):
+    # The fixture holds a ratings.json (M361): until `workcenter ratings` runs, its record is the 1 warning.
     code, text = text_of("gates", BOARDS / "pass-rc-divider", "--out", tmp_path / "o")
-    assert code == 0 and text.splitlines()[-1].startswith("GREEN: rc_divider  report ")
+    assert code == 0 and text.splitlines()[-1].startswith("GREEN with 1 warning: rc_divider  report ")
     # the same board without its corners: still GREEN, and the line says what GREEN leaves open
     proj = tmp_path / "rc"
     shutil.copytree(BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build"))
     (proj / "sim" / "corners.json").unlink()
     code, text = text_of("gates", proj, "--out", tmp_path / "o2")
-    assert code == 0 and text.splitlines()[-1].startswith("GREEN with 1 warning: rc_divider  report ")
+    assert code == 0 and text.splitlines()[-1].startswith("GREEN with 2 warnings: rc_divider  report ")
     assert "       - warning: no sim/corners.json: each deck ran once, at 27 C" in text
     code, text = text_of("gates", proj, "--out", tmp_path / "o3", "--strict")
     assert code == 1 and text.splitlines()[-1].startswith("RED: rc_divider  report ")

@@ -59,15 +59,19 @@ What a block returns besides its sums, rows and files:
 
 What these blocks do not do:
 
-- Judge the heat of a power part (the `simulate` skill, A part's
-  temperature) where its deck prints no power of it. The buck's deck is a
-  lossless stage, the charger's prints the power of its IC alone, and the
-  protect, switch and guard blocks write no deck. Each such block adds 1
-  line to its sums for each power part it adds (`U1 (TLV62569DBVR): a power
-  part of the SIM gate's thermal check (...)`): write `thermal` into the
-  part's facts from its datasheet where they lack it, print its power from
-  a deck and name it in `sim/thermal.json`. Until then the SIM gate fails
-  on the part, plain or strict.
+- Judge the heat of every part the SIM gate asks (the `simulate` skill,
+  A part's temperature) where its deck prints no power of it. The buck's
+  deck is a lossless stage, the charger's prints the power of its IC
+  alone, and the mcu, usbc, protect, switch and guard blocks write none of
+  their ICs, clamps or transistors. Each such block adds 1 line to its
+  sums for each such part it adds (`U1 (TLV62569DBVR): the SIM gate's
+  thermal check asks it (...)`): it names what the part's facts lack for
+  the gate's bound (`thermal`, a pin's `amps`, a diode's `amps_reverse`),
+  which then needs only the ambient and the loads in `ratings.json`; where
+  the bound is over the limit, print its power from a deck and name it in
+  `sim/thermal.json`. Until one holds it the SIM gate fails on the part,
+  plain or strict. The passives the blocks add are covered by `workcenter
+  ratings` holding their lines.
 
 - The shunt's deck draws the amplifier as its gain. It was not run on the
   branch that added it: the machine had no ngspice.

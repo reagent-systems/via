@@ -194,6 +194,15 @@ def test_1_5_a_with_the_1_5_a_advertisement_builds_the_port_and_its_sums():
         "3.2.3, table 3-5, notes 1 to 5, page 77]; the length of the A6 to B6 and A7 to B7 shorts, at most "
         f"3.5 mm, is not judged: the block runs before the router [{TC}, section 3.2.3, table 3-5, note 2, "
         "page 77: the maximum shorting trace length should not exceed 3.5 mm]",
+        # The owner's decision of 2026-12-17: the SIM gate asks every part but one it shows small, and
+        # the clamps' facts carry no thermal figure: the block names the step.
+        "U1, U2 (TPD2E2U06DCKR): the SIM gate's thermal check asks them (every fitted part but one the tool"
+        " shows small), and this block's deck prints no power of them: each is held by (b) its bound: write"
+        " `thermal` with theta_ja into its facts (ti-tpd2e2u06.json) from the datasheet's thermal table "
+        "(junction_max, theta_ja and the JEDEC board of each figure, with the pages), and ratings.json then"
+        " states the ambient and its loads, or by (a) a deck that prints its power at every run, named in "
+        "sim/thermal.json (the simulate skill, A part's temperature, steps 1 to 3); until one holds them "
+        "the SIM gate fails on them",
     ]
 
 
@@ -758,12 +767,19 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
         text=True,
         check=False,
     )
-    assert run.returncode == 0, run.stdout + run.stderr
+    # Since M361 the SIM gate's thermal check asks every part it cannot show small: the 2 clamps, whose
+    # facts carry no thermal figure (their datasheet's thermal table is not in the fixtures' library),
+    # fail SIM on their 2 lines, and EXPORT does not run: the honest verdict until the figure is there.
+    assert run.returncode == 1, run.stdout + run.stderr
     said = run.stderr.splitlines()
     assert said[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", run.stderr
-    assert said[-1].startswith("GREEN with 1 warning"), run.stderr
+    assert said[-1].startswith("RED"), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
-    assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
+    assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
+    assert [f.split(" (every fitted part")[0] for f in records["sim"]["details"]["failures"]] == [
+        "thermal: U1 (TPD2E2U06DCKR) is asked",
+        "thermal: U2 (TPD2E2U06DCKR) is asked",
+    ]
     assert records["sim"]["details"]["warnings"] == [
         "not judged: C1 hold their makers' data, and no deck holds a capacitor or an inductor: a deck runs "
         "a board part on it only under the part's reference"

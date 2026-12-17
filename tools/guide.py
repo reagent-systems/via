@@ -426,20 +426,21 @@ HINTS: list[tuple[str, str, str]] = [
         f'{SIMULATE}, "A part\'s temperature"',
     ),
     (
-        r"^sim: thermal: which parts of the board are power parts is not known, so none is known to be "
+        r"^sim: thermal: which parts of the board the rule asks is not known, so none is known to be "
         r"judged: \S+ is not on PATH",
         "Install the toolchain: kicad-cli reads the schematic's parts. Run `{installer}`, then "
         "`workcenter doctor` prints ok. Then run the gate again.",
         "ee-agent-kit/docs/ENGINES.md",
     ),
     (
-        r"^sim: thermal: \S+ \(.*\) is a power part \(",
-        "A power part fails until it is judged. Read its datasheet's thermal table (the ratings skill). "
-        "Then write `thermal` into its facts: junction_max, theta_ja and each figure's JEDEC board, with "
-        "pages. Print its power from a deck at every run (step 2). Name it in sim/thermal.json with that "
-        "measure (step 3). Never change its facts' kind, family, pins or reference to take it out of the "
-        "rule. A datasheet with no thermal figure keeps the board RED: the gate accepts no such part. "
-        "Tell the owner the part must change, or its maker must give the figure.",
+        r"^sim: thermal: \S+ \(.*\) is asked \(",
+        "The gate asks every fitted part but one it shows small. Do the step the line names. A passive: "
+        "make `workcenter ratings` hold the line the gate names, from ratings.json or its facts. Any other "
+        "part: write `thermal` and each pin's `amps` into its facts from the datasheet, with pages. State "
+        "the ambient and the loads in ratings.json; the gate then bounds it. Where its bound is over its "
+        "limit, print its power from a deck at every run (step 2). Name it in sim/thermal.json (step 3). "
+        "Never change its facts' kind, pins, reference, footprint or symbol to take it out. A datasheet "
+        "with no thermal figure keeps the board RED: tell the owner the part must change.",
         f'{SIMULATE}, "A part\'s temperature"',
     ),
     (
@@ -452,9 +453,9 @@ HINTS: list[tuple[str, str, str]] = [
         f'{SIMULATE}, "A part\'s temperature"',
     ),
     (
-        r"^sim: thermal: which parts of the board are power parts is not known",
+        r"^sim: thermal: which parts of the board the rule asks is not known",
         "Correct the facts or the schematic the line names (the ratings skill), then run the gate again. "
-        "The gate reads which parts are power parts from them.",
+        "The gate reads which parts it asks, and their bounds, from them.",
         f'{SIMULATE}, "A part\'s temperature"',
     ),
     (

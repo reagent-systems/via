@@ -27,6 +27,7 @@ import kicadgen  # noqa: E402
 import wrlgen  # noqa: E402
 
 CLI = ROOT / "tools" / "workcenter"
+BOARDS = ROOT / "tests" / "boards"
 LIBS = kicadgen.SYMBOL_DIR / "Device.kicad_sym"
 JAR = Path("/opt/workcenters/ee/freerouting/freerouting.jar")
 # The time at the start of each line of FreeRouting's log.
@@ -108,6 +109,20 @@ def test_load_footprint_reads_pads_and_courtyard():
 
 
 # ----------------------------------------------------------------- design
+
+
+def rated(project: Path) -> None:
+    """The divider's facts and ratings.json beside a generated project: since M361 the SIM gate's thermal
+    check asks every part it cannot show small, so J1, R1 and R2 take pass-rc-divider's facts (the
+    Vishay CRCW0603 figures by symbol and footprint, the header's pins), and VIN its 5 V, the test's own."""
+    shutil.copytree(BOARDS / "pass-rc-divider" / "library", project / "library", dirs_exist_ok=True)
+    nets = {
+        "VIN": {"volts": [5, 5], "source": "the test's divider at 5 V"},
+        "GND": {"volts": [0, 0], "source": "J1 pin 3"},
+    }
+    (project / "ratings.json").write_text(
+        json.dumps({"pack": "nasa-eee-inst-002", "nets": nets}), encoding="utf-8"
+    )
 
 
 def divider() -> kicadgen.Design:
@@ -267,6 +282,7 @@ def test_route_round_trip_makes_drc_green(tmp_path):
     )
     assert (started - opened).total_seconds() < 10, log
     d.write(tmp_path)
+    rated(tmp_path)
     code, records = run_cli("gates", tmp_path, "--out", tmp_path / "build")
     assert code == 0, records
     assert {r["gate"]: r["status"] for r in records} == {
@@ -430,6 +446,7 @@ def test_write_fills_the_pour_and_stitches_a_walled_off_pad(tmp_path):
     assert len(gnd_vias) == 1
     pcb = (tmp_path / "gen_divider.kicad_pcb").read_text()
     assert "filled_polygon" in pcb
+    rated(tmp_path)
     code, records = run_cli("gates", tmp_path, "--out", tmp_path / "build")
     assert code == 0, records
     assert {r["gate"]: r["status"] for r in records} == {
@@ -604,6 +621,7 @@ def test_design_command_routes_a_poured_board_green(tmp_path):
     code, records = run_cli("design", design, "--route", "--passes", "10", "--rounds", "2")
     assert code == 0, records
     assert records["islands"] == []
+    rated(tmp_path)
     code, records = run_cli("gates", tmp_path, "--out", tmp_path / "build")
     assert code == 0, records
 
@@ -1107,6 +1125,7 @@ def test_four_layer_board_routes_green_around_its_plane(tmp_path):
     assert summary["segments"] > 0, summary
     assert all(s[4] != "In1.Cu" for s in d.segments)
     d.write(tmp_path)
+    rated(tmp_path)
     code, records = run_cli("gates", tmp_path, "--out", tmp_path / "build")
     assert code == 0, records
 
@@ -1123,6 +1142,7 @@ def test_island_stitching_drops_a_via_to_an_inner_plane_and_passes_the_gates(tmp
     d.write(tmp_path)
     assert d.islands == []
     assert len([v for v in d.vias if v[0] == "GND"]) == 1
+    rated(tmp_path)
     code, records = run_cli("gates", tmp_path, "--out", tmp_path / "build")
     assert code == 0, records
     assert {r["gate"]: r["status"] for r in records}["drc"] == "pass"

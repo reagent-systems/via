@@ -1,0 +1,19 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "nets": {
+    "VCC": {
+      "volts": [
+        5,
+        5
+      ],
+      "source": "the fixture's supply: 5 V from the bench, as its deck sim/divider.cir drives it"
+    },
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: J1 pin 3"
+    }
+  }
+}

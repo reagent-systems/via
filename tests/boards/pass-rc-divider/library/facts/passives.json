@@ -1,0 +1,69 @@
+{
+  "parts": [
+    {
+      "kind": "resistor",
+      "symbol": "Device:R",
+      "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "tolerance": 0.01,
+      "watts": 0.1,
+      "volts": 75,
+      "source": {
+        "document": "Vishay D/CRCW e3 datasheet, document 20035",
+        "revision": "14-Apr-2026",
+        "url": "https://www.vishay.com/docs/20035/dcrcwe3.pdf",
+        "sha256": "a818e89ce6054c61f8047ba8c25328d95871daf37d60aaca16a5b8c25ea967db",
+        "read": "2026-11-17",
+        "second_reader": "2026-11-17"
+      },
+      "note": "The fixture's 10k resistors are Vishay CRCW060310K0FKEA, 1 % 0603 parts of this datasheet; the entry speaks of them by their symbol and footprint, as they carry no part number"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "symbol": "Device:C",
+      "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "tolerance": 0.1,
+      "volts": 16,
+      "dielectric": "X7R",
+      "source": {
+        "document": "Vishay VJ Commercial Series datasheet, document 45199",
+        "revision": "08-May-2026",
+        "url": "https://www.vishay.com/docs/45199/vjcommercialseries.pdf",
+        "sha256": "6c9b40c81d312ba6dbe9d0a4e687ae18185efeebf8cb98e6d709020efa550211",
+        "read": "2026-11-17",
+        "second_reader": "2026-11-17"
+      },
+      "note": "The fixture's 100n capacitor is a Vishay VJ0603Y104KXJCW1BC, 16 V X7R, of this datasheet; the entry speaks of it by its symbol and footprint, as it carries no part number"
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x03",
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+      "source": {
+        "document": "no datasheet: a 3-pin header, KiCad's footprint PinHeader_1x03_P2.54mm_Vertical",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "The fixture's input on pin 1 from the bench supply, its output on pin 2 to a load, the ground on pin 3. The entry holds no rating of its contacts",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "outside": "nothing"
+        }
+      ]
+    }
+  ]
+}

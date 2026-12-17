@@ -265,7 +265,7 @@ route D runs the container's form. Your shell keeps the PATH it started with; a 
 person's finds `workcenter` by name.
 
 1. `workcenter doctor` exits 0, and its first line is `workcenter ee: ok`, or `degraded` with only the rows the table below allows for this route.
-2. `workcenter gates tests/boards/pass-first-design` exits 0, and its last line starts with `GREEN: divider`.
+2. `workcenter gates tests/boards/pass-first-design` exits 0, and its last line starts with `GREEN with 1 warning: divider` (its ratings not run yet).
 3. `workcenter gates tests/boards/fail-drc-clearance` exits 1, and its last line starts with `RED: rc_divider`.
    This board breaks a clearance on purpose. GREEN here means the install is wrong.
 

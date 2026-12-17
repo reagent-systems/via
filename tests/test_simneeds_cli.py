@@ -56,18 +56,25 @@ LDO_LINE = (
     "load transient); copy templates/project/sim/load_step.cir"
 )
 
-# U1 is the fixture's made-up regulator, FIXREG, on KiCad's Regulator_Linear symbol, with no facts entry:
-# since the owner's decision of 2026-12-16 a power part that is not judged fails SIM, plain or strict.
-# FIXREG has no datasheet, so no figure can be read for it: every SIM run of the board with a deck fails
-# on this 1 line, and a run with no deck names it among its warnings.
-POWER_LINE = (
-    "thermal: U1 (FIXREG) is a power part (a linear regulator: its symbol Regulator_Linear:TLV75533PDBV is "
-    "of KiCad's Regulator_Linear library, and it has no facts entry) and is not judged: write its facts "
-    "from its datasheet (the ratings skill) with `thermal` from the datasheet's thermal table "
-    "(junction_max, theta_ja and the JEDEC board of each figure, with the pages), then name it in "
-    'sim/thermal.json with the deck measure that gives its watts: "U1": {"mpn": "FIXREG", "watts": '
-    '"<deck>.<measure>", "source": "<how the deck gives its power>"}'
-)
+
+# Since the owner's decision of 2026-12-17 (M361) the SIM gate's thermal check asks every part it cannot
+# show small. U1 is the fixture's made-up regulator, FIXREG, with no facts entry (it has no datasheet),
+# and R1, R2, C1 and C2 have no facts in this fixture: every SIM run of the board fails on these 5 lines,
+# and a run with no deck names them among its failures too.
+def asked_line(ref: str, number: str = "") -> str:
+    return (
+        f"thermal: {ref} ({number or 'no part number'}) is asked (every fitted part but one the tool shows "
+        "small) and is neither judged nor bounded: (a) it has no facts; (b) it has no facts: write its facts "
+        "from its datasheet (none yet; `workcenter ratings --facts-skeleton`, the ratings skill): a "
+        "resistor, "
+        "a capacitor, an inductor, a ferrite, a fuse, a link or a switch on 2 pins is then covered by the "
+        "ratings line of its kind; any other part takes `thermal` from the datasheet's thermal table "
+        "(junction_max, theta_ja and the JEDEC board of each figure, with the pages)"
+    )
+
+
+ASKED = [asked_line("C1"), asked_line("C2"), asked_line("R1"), asked_line("R2"), asked_line("U1", "FIXREG")]
+POWER_LINE = ASKED[0]
 
 
 def run(*args: object) -> tuple[int, str]:
@@ -122,9 +129,9 @@ def test_the_fixture_is_what_its_design_file_writes():
 
 def test_the_board_with_both_decks_holds_them_and_fails_on_its_regulator_alone(tmp_path):
     """Both decks run and hold their bounds at every corner; no deck is asked for. tr is 199.1 ns. The 1
-    failure, plain or strict, is U1's: a power part no figure judges (POWER_LINE)."""
+    failures, plain or strict, are the 5 parts the thermal check asks and no facts bound (ASKED)."""
     r = sim(board(tmp_path), "--strict")
-    assert (r["status"], r["details"]["failures"], r["details"]["warnings"]) == ("fail", [POWER_LINE], [])
+    assert (r["status"], r["details"]["failures"], r["details"]["warnings"]) == ("fail", ASKED, [])
     tr = r["details"]["decks"]["i2c_rise"]["measures"]["tr"]
     assert tr == pytest.approx(199.1e-9, rel=1e-3)
     assert r["details"]["decks"]["i2c_rise"]["measures"]["isink"] == pytest.approx(0.683e-3, rel=1e-3)
@@ -148,10 +155,10 @@ def test_a_bus_with_no_deck_is_a_warning_and_fails_strict(tmp_path):
     assert (plain["status"], plain["details"]["warnings"], plain["details"]["failures"]) == (
         "fail",
         [I2C_LINE],
-        [POWER_LINE],
+        ASKED,
     )
     strict = sim(project, "--strict")
-    assert (strict["status"], strict["details"]["failures"]) == ("fail", [POWER_LINE, I2C_LINE])
+    assert (strict["status"], strict["details"]["failures"]) == ("fail", [*ASKED, I2C_LINE])
 
 
 def test_a_board_with_no_deck_at_all_is_not_green_strict(tmp_path):
@@ -162,11 +169,11 @@ def test_a_board_with_no_deck_at_all_is_not_green_strict(tmp_path):
     plain = sim(project)
     assert (plain["status"], plain["details"]["failures"], plain["details"]["warnings"]) == (
         "fail",
-        [POWER_LINE],
+        ASKED,
         [I2C_LINE, LDO_LINE],
     )
     strict = sim(project, "--strict")
-    assert (strict["status"], strict["details"]["failures"]) == ("fail", [I2C_LINE, LDO_LINE, POWER_LINE])
+    assert (strict["status"], strict["details"]["failures"]) == ("fail", [I2C_LINE, LDO_LINE, *ASKED])
     code, text = run("gates", project, "--strict")
     assert code == 1 and text.splitlines()[-1].startswith("RED: bus")
 
@@ -199,7 +206,7 @@ def test_next_never_names_a_deck_the_project_has(tmp_path):
     project = board(tmp_path, "load_step")
     step = next_after_gates(project)
     assert step["why"] == f"SIM failed: {POWER_LINE}"
-    assert step["next"].startswith("A power part fails until it is judged.")
+    assert step["next"].startswith("The gate asks every fitted part but one it shows small.")
     assert "i2c_rise" not in step["run"]
 
 
@@ -214,7 +221,7 @@ def test_a_copy_never_replaces_a_file(tmp_path):
     deck = project / "sim" / "i2c_rise.cir"
     deck.write_text(deck.read_text().replace("* deck: i2c-rise SDA SCL", "* the bus"))
     r = sim(project)
-    assert I2C_LINE in r["details"]["warnings"] and r["details"]["failures"] == [POWER_LINE]
+    assert I2C_LINE in r["details"]["warnings"] and r["details"]["failures"] == ASKED
     step = guide.copy_deck(None, SimpleNamespace(dir=project), str(project), "i2c_rise", I2C_LINE, "gates")
     assert step.why == f"SIM: {I2C_LINE}"
     assert step.run == f"workcenter new {project} --deck i2c_rise --as i2c_rise_2"
@@ -298,7 +305,7 @@ def test_a_bus_on_a_sheet_in_a_subfolder_is_asked_for(tmp_path):
             "says `* deck: i2c-rise /bus/SCL /bus/SDA`: their rise time is held to nothing (UM10204 "
             "Rev. 7.0, Table 11, page 44); copy templates/project/sim/i2c_rise.cir",
             LDO_LINE,
-            POWER_LINE,
+            *ASKED,
         ],
     )
 

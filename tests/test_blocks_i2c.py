@@ -703,9 +703,8 @@ def rated_copy(name: str, tmp_path: Path) -> Path:
 @needs_kicad
 @pytest.mark.parametrize("name", FIXTURES)
 def test_each_fixture_is_routed_and_its_gates_are_green(name, tmp_path):
-    """ERC, DRC (0 unconnected: the router finished), SIM and EXPORT pass, and a strict run too, once a
-    `ratings` run holds the fixture's ratings: the deck's rise at its corners is equation 5's, under fast
-    mode's 300 ns."""
+    """ERC and DRC (0 unconnected: the router finished) pass; SIM's deck holds the rise at its corners,
+    equation 5's, under fast mode's 300 ns, and the thermal check fails on U1 alone (M361)."""
     proj = rated_copy(name, tmp_path)
     run = subprocess.run(
         [sys.executable, str(CLI), "--json", "gates", str(proj), "--out", str(tmp_path), "--strict"],
@@ -713,10 +712,17 @@ def test_each_fixture_is_routed_and_its_gates_are_green(name, tmp_path):
         text=True,
         check=False,
     )
-    assert run.returncode == 0, run.stdout + run.stderr
+    # Since M361 the SIM gate's thermal check asks every part it cannot show small: the bus's U1, a
+    # TCA9534 whose facts carry no thermal figure (its datasheet's thermal table is not in the fixtures'
+    # library), fails SIM on its 1 line, and EXPORT does not run: the honest verdict until the figure is
+    # there. The pull-ups the block adds are covered by their ratings lines.
+    assert run.returncode == 1, run.stdout + run.stderr
     assert "RATINGS held: build/ratings/report.json says RATINGS HELD" in run.stderr.splitlines(), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
-    assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
+    assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
+    assert [f.split(" (every fitted part")[0] for f in records["sim"]["details"]["failures"]] == [
+        "thermal: U1 (TCA9534DWR) is asked"
+    ]
     assert records["drc"]["summary"] == (
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
         "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged"

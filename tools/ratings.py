@@ -1116,7 +1116,7 @@ PASSIVE = {  # kind -> the keys an entry must hold, and those it may
     "fuse": (("amps",), ("volts",)),  # a fuse of no style a pack names: held to its own rating
     "fuse.cartridge": (("amps",), ("volts",)),  # NASA EEE-INST-002, section F3, table 4
     "fuse.cermet": (("amps",), ("volts",)),  # metal film on ceramic: ECSS-Q-ST-30-11C, table 6-17
-    "link": ((), ()),
+    "link": ((), ("amps",)),  # a 0 ohm part: its rated current, held to the current the project states
     "switch": ((), ("amps", "volts")),
     "testpoint": ((), ()),
     "mechanical": ((), ()),
@@ -1133,11 +1133,17 @@ OTHER = {
     # TVS) stands off its working voltage and conducts above it
     # `volts_forward`: the datasheet's greatest forward voltage at a forward current, {"volts", "amps",
     # "page"}; the SIM gate's thermal check holds a rectifier's heat to it (tools/thermal.py, `floors`)
-    "diode.rectifier": (("diodes", "volts_reverse"), ("amps_forward", "thermal", "volts_forward")),
-    "diode.clamp": (("diodes", "volts_standoff"), ("thermal",)),
+    # `amps_reverse`: the datasheet's greatest reverse current at a reverse voltage and a temperature,
+    # {"amps", "volts", "celsius", "page"}; the SIM gate's bound of a diode's heat reads it with its rated
+    # reverse voltage (tools/thermal.py, `bound`)
+    "diode.rectifier": (
+        ("diodes", "volts_reverse"),
+        ("amps_forward", "thermal", "volts_forward", "amps_reverse"),
+    ),
+    "diode.clamp": (("diodes", "volts_standoff"), ("thermal", "amps_reverse")),
     # an LED: its forward current, its reverse voltage when the datasheet gives one, and its thermal
-    # figure (the SIM gate asks one of an LED in a supply's or a load's path)
-    "diode.led": (("diodes", "amps_forward"), ("volts_reverse", "thermal", "volts_forward")),
+    # figure (the SIM gate asks every part but a passive or a connector it shows small)
+    "diode.led": (("diodes", "amps_forward"), ("volts_reverse", "thermal", "volts_forward", "amps_reverse")),
     # `rds_on_celsius`: the maker's normalized RDS(on) against the case temperature, {"gate_volts",
     # "share": [celsius, share of RDS(on) at 25 C], "figure", "page"}; `rds_on_gate`: RDS(on) against VGS,
     # {"celsius", "ohms": [volts, ohms], "figure", "page"}. tools/blocks_battery.py reads both. `ohms_on`:
@@ -1147,8 +1153,13 @@ OTHER = {
         ("transistors", "volts_drain_source", "volts_gate_source"),
         ("amps_drain", "watts", "thermal", "rds_on_celsius", "rds_on_gate", "ohms_on"),
     ),
-    # a bipolar transistor: its units' base, collector and emitter, VCEO, IC and its thermal figure
-    "transistor.bjt": (("transistors", "volts_collector_emitter"), ("amps_collector", "watts", "thermal")),
+    # a bipolar transistor: its units' base, collector and emitter, VCEO, IC and its thermal figure;
+    # `volts_saturation`: its greatest VCE(sat) at a collector current, {"volts", "amps", "page"}, which
+    # the SIM gate's thermal check holds a row's measure to (tools/thermal.py, `floors`)
+    "transistor.bjt": (
+        ("transistors", "volts_collector_emitter"),
+        ("amps_collector", "watts", "thermal", "volts_saturation"),
+    ),
     "ic": (("family", "pins"), ("needs", "switching", "thermal")),
 }
 # The figures of a datasheet's thermal table, in C/W, as TI SPRA953D names them: the junction to the
@@ -1559,6 +1570,8 @@ def _facts(where: str, raw: object) -> Facts:
     for key, asks in (
         ("ohms_on", ("ohms", "celsius", "gate_volts", "page")),
         ("volts_forward", ("volts", "amps", "page")),
+        ("volts_saturation", ("volts", "amps", "page")),
+        ("amps_reverse", ("amps", "volts", "celsius", "page")),
     ):
         if key in data:
             term = _keys(f"{where}: {key}", data[key], asks)
@@ -2294,7 +2307,19 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
             judged(
                 ref, "inductor.current", amps <= rated + EPS, text, f"{found.source}: the part's own rating"
             )
-        elif kind.partition(".")[0] in ("fuse", "ferrite", "switch") and ref in project.amps:
+            if "amps_rms" in data:  # its heating: the stated current against its rated (rms) current
+                text = (
+                    f"{name_of(ref)}: the project states {si(amps, 'A')}, its rated current is "
+                    f"{si(data['amps_rms'], 'A')}"
+                )
+                judged(
+                    ref,
+                    "inductor.heating",
+                    amps <= data["amps_rms"] + EPS,
+                    text,
+                    f"{found.source}: the part's own rating",
+                )
+        elif kind.partition(".")[0] in ("fuse", "ferrite", "switch", "link") and ref in project.amps:
             stress = f"{kind.partition('.')[0]}.current"  # a cartridge fuse's is a fuse's current
             if "amps" in data:
                 amps = project.amps[ref]
@@ -3287,6 +3312,7 @@ CURRENT_KINDS = (
     "fuse",
     "ferrite",
     "switch",
+    "link",
 )
 VOLTAGE_KINDS = ("capacitor", "resistor")
 # A regulated pin's current is a charger's charge current: the SIM gate's thermal check reads it
@@ -3415,6 +3441,19 @@ def skeleton(net: Netlist, ref: str, mpn: str, row=None) -> dict:
             _skeleton_pin(name, sorted((n.pin for n in nodes), key=_natural), [n.kind for n in nodes])
             for name, nodes in ordered
         ]
+    if kind == "ic" or (kind == FILL and not (letters and letters.group(0).upper() == "C")):
+        # the SIM gate asks every part but a passive or a connector: its bound reads theta_ja and the
+        # board it was measured on (tools/thermal.py, `bound`); the reader deletes what the datasheet lacks
+        entry["thermal"] = {
+            "junction_max": FILL,
+            "theta_ja": FILL,
+            "boards": {"theta_ja": FILL, "page": FILL},
+            "page": FILL,
+        }
+    if kind == FILL and letters and letters.group(0).upper() in ("D", "LED"):
+        # a diode's bound: its forward voltage at its greatest current, and its reverse current
+        entry["volts_forward"] = {"volts": FILL, "amps": FILL, "page": FILL}
+        entry["amps_reverse"] = {"amps": FILL, "volts": FILL, "celsius": FILL, "page": FILL}
     return entry
 
 

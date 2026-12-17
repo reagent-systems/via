@@ -143,7 +143,7 @@ def test_install_md_says_when_it_is_done_with_the_fixtures_real_verdicts():
     # The verdict lines the gates print end with the project's name: the .kicad_pro in each folder.
     assert (ROOT / "tests/boards/pass-first-design/divider.kicad_pro").is_file()
     assert (ROOT / "tests/boards/fail-drc-clearance/rc_divider.kicad_pro").is_file()
-    assert "GREEN: divider" in done and "RED: rc_divider" in done
+    assert "GREEN with 1 warning: divider" in done and "RED: rc_divider" in done
     fixtures = text(ROOT / "tests" / "boards" / "README.md")
     assert re.search(r"^\| `pass-first-design` \| GREEN on `workcenter gates`", fixtures, re.M)
     assert re.search(r"^\| `fail-drc-clearance` \| ERC pass, DRC fail", fixtures, re.M)

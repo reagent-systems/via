@@ -1620,18 +1620,33 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
         if entries[ref] == ("", None):
             # No number and no entry: the gate cannot tell which part it is, so it may be one with a figure.
             maybe[ref] = th.could_be(part, hot)
-    stated, watts = thermal_stated(project.dir / "ratings.json")
     loads = thermal_loads(project.dir / "ratings.json")
-    symbols = Path(hostos.kicad_dirs()["symbols"])
-    kicad_libraries = frozenset(p.stem for p in symbols.glob("*.kicad_sym")) if symbols.is_dir() else None
-    power = th.power_parts(net, entries, stated, watts, kicad_libraries, loads[0])
-    # A part 2 facts entries speak of as closely may be a power part by either: it fails, as facts that
-    # cannot be read do. So does a part the board places that the schematic leaves out (DNP).
+    dirs = hostos.kicad_dirs()
+    symbols, footprints = Path(dirs["symbols"]), Path(dirs["footprints"])
+    kicad_symbols = frozenset(p.stem for p in symbols.glob("*.kicad_sym")) if symbols.is_dir() else None
+    kicad_footprints = frozenset(p.stem for p in footprints.glob("*.pretty")) if footprints.is_dir() else None
+    held = thermal_held(project, net, mpns, facts, loads)
+    rule = th.asked_parts(net, entries, held, kicad_footprints, kicad_symbols)
+    power = rule["asked"]
+    # A part 2 facts entries speak of as closely is asked by either: it fails, as facts that cannot be
+    # read do. So does a part the board places that the schematic leaves out (DNP).
     refusals = unread + placed
-    if not hot and not power:
-        return {**quiet, "power": {}, "failures": refusals}, []
-    board = th.asked(entries, named, maybe, "parts.csv" if listed.is_file() else None, tuple(refused), power)
+    said = (
+        f"; {len(rule['exempt'])} exempt by nature (fewer than 2 nets, or a connector, a switch or a jumper)"
+        f", {len(rule['covered'])} passive{'s' if len(rule['covered']) != 1 else ''} covered by ratings"
+    )
+    board = th.asked(
+        entries,
+        named,
+        maybe,
+        "parts.csv" if listed.is_file() else None,
+        tuple(refused),
+        power,
+        rule["bounded"],
+        said,
+    )
     board["failures"] = refusals + board["failures"]
+    board["exempt"], board["covered"] = rule["exempt"], rule["covered"]
     # The least heat a regulator, a charger, a MOSFET or a rectifier gives by its facts and ratings.json:
     # a row's measure under it at every run is not the part's heat (sim_gate fails it).
     board["floors"], board["unworked"] = th.floors(net, entries, *loads, power)
@@ -1656,9 +1671,42 @@ def board_dnp(project: Project, absent: list[str]) -> list[str]:
     refs, it = ", ".join(sorted(set(placed), key=th._by_ref)), "it" if len(placed) == 1 else "them"
     return [
         f"thermal: {refs}: the schematic marks {it} not fitted (DNP) and the board places {it}, so which "
-        "parts of the built board are power parts is not known: update the board from the schematic (its "
+        "parts of the built board the thermal rule asks is not known: update the board from the schematic "
+        "(its "
         "DNP), or fit the part on the schematic"
     ]
+
+
+def thermal_held(project: Project, net, mpns: dict[str, str], facts: list, loads: tuple) -> object:
+    """What the thermal rule's bound and its passives read from ratings.json and from `workcenter
+    ratings`' judgement of the board (tools/thermal.py, `Held`): the nets' volts, the parts' amps, the
+    greatest ambient ratings.json and sim/corners.json state, the pack, and the findings, or why ratings
+    could not judge."""
+    th, rt = thermal(), ratings()
+    path = project.dir / "ratings.json"
+    ambient, pack, findings, why = None, None, None, ""
+    if not path.is_file():
+        why = f"the project has no ratings.json: `workcenter ratings {project.dir} --init` writes one"
+    else:
+        try:
+            stated = rt.read_project(path, net)
+            packs = SRC_DIR / "rules" / "ratings"
+            found = rt.find_pack(stated.pack, project.dir, packs)
+            pack = rt.read_pack(found, "" if found.resolve().parent == packs.resolve() else stated.pack)
+            findings = rt.judge(net, mpns, facts, stated, pack).findings
+            if stated.ambient is not None:
+                ambient = (stated.ambient, "the greatest ambient ratings.json states")
+        except (ValueError, OSError, KeyError) as exc:
+            why = f"ratings refused the board: {exc}"
+    corners = project.dir / "sim" / simcorners().CORNERS_FILE
+    try:
+        temps = json.loads(corners.read_text(encoding="utf-8"))["temperature"]["values"]
+        hottest = max(float(t) for t in temps)
+        if ambient is None or hottest > ambient[0]:
+            ambient = (hottest, f"the greatest temperature sim/{simcorners().CORNERS_FILE} names")
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return th.Held(loads[0], loads[1], ambient, pack, findings, why)
 
 
 def thermal_loads(path: Path) -> tuple[dict[str, tuple[float, float]], dict[str, float]]:
@@ -1679,23 +1727,6 @@ def thermal_loads(path: Path) -> tuple[dict[str, tuple[float, float]], dict[str,
     except (OSError, ValueError, AttributeError, TypeError):
         return {}, {}
     return volts, amps
-
-
-def thermal_stated(path: Path) -> tuple[tuple[str, ...], dict[str, float]]:
-    """What ratings.json says that the thermal rule reads: the nets it states, and the heat it states for
-    a part or a pad (`parts.<ref>.watts`). A file that cannot be read gives neither: `workcenter ratings`
-    refuses it."""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        nets = tuple(k for k in data.get("nets", {}) if isinstance(k, str))
-        watts = {
-            k: float(v["watts"])
-            for k, v in data.get("parts", {}).items()
-            if isinstance(v, dict) and isinstance(v.get("watts"), (int, float))
-        }
-    except (OSError, ValueError, AttributeError, TypeError):
-        return (), {}
-    return nets, watts
 
 
 BUNDLE_RUN = "run.sp"

@@ -953,6 +953,8 @@ def test_next_names_the_stock_before_the_route_when_a_source_has_its_key(tmp_pat
     cli = load_cli()
     proj = tmp_path / "first"
     shutil.copytree(BOARDS / "pass-first-design", proj, ignore=shutil.ignore_patterns("build"))
+    # without the ratings.json its thermal check reads (M361): its ratings step would come first
+    (proj / "ratings.json").unlink()
     monkeypatch.setattr(guide, "unrouted", lambda pcb: (4, ["VOUT", "GND"]))
     assert guide.next_step(cli, str(proj), run_check=False).next.startswith("Route the board")
     (proj / "parts.csv").write_text(
