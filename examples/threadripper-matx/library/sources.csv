@@ -1,0 +1,2 @@
+MPN,Kind,URL,File,Member,Revision,Dated,Subckt,Ngspice,SHA256,Checked,Note
+CSD95490Q5MC,datasheet,https://www.ti.com/lit/ds/symlink/csd95490q5mc.pdf,ti/csd95490q5mc.pdf,,SLPS669A,2018-01,,,4f00cffc4ca8309d52a4669d71e962ca8c685c9e98d4cd29d2a807be05a48201,2026-12-17,SLPS669A (13 pages) prints no thermal resistance: TJ limits only (6.1 and 6.3, page 4)
