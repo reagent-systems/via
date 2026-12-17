@@ -716,6 +716,7 @@ def test_each_fixture_is_what_its_design_file_writes_and_passes_ratings_strict(n
     assert f",{FIXTURES[name]}," in (BOARDS / name / "parts.csv").read_text(encoding="utf-8")
 
 
+@needs_libs
 def test_on_a_board_of_2_layers_the_2s2p_figure_is_taken_2_times_as_the_sim_gate_takes_it():
     """Review 4 of M361: the block took theta_ja once where the SIM gate takes it 2 times, so it built what
     the gate fails. On a design of 2 copper layers, fewer than the 2 inner planes of the 2s2p board, 0.1 A

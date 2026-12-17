@@ -127,6 +127,7 @@ def classed() -> kicadgen.Design:
     return d
 
 
+@needs_libs
 def test_a_net_class_takes_the_boards_own_values_where_it_names_none():
     d = classed()
     d.net_class("Power", ["VIN"], width=0.5)
@@ -142,6 +143,7 @@ def test_a_net_class_takes_the_boards_own_values_where_it_names_none():
     assert d.class_of("/SIG")["name"] == "Probe"
 
 
+@needs_libs
 @pytest.mark.parametrize(
     ("args", "said"),
     [
@@ -160,6 +162,7 @@ def test_a_net_class_the_router_could_not_take_is_refused(args, said):
         d.net_class(name, nets, **(kw[0] if kw else {}))
 
 
+@needs_libs
 def test_a_net_is_in_1_class_and_a_class_naming_no_net_a_part_has_is_said():
     d = classed()
     d.net_class("Power", ["VIN"], width=0.5)

@@ -933,6 +933,7 @@ def alive(pid: int) -> bool:
     return stat.rsplit(")", 1)[1].split()[0] != "Z"
 
 
+@needs_kicad_cli
 @linux_only("it reads /proc for the engines left (piece A ports it)")
 @needs_proc(
     "no list of the processes a run started, so SIGTERM is not passed on, and `workcenter sim` hands its"
