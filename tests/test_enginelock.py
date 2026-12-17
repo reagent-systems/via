@@ -829,7 +829,8 @@ def test_verify_takes_the_lock_for_the_whole_gate():
 
 
 # A sim that runs to its end reads the schematic's parts with kicad-cli (its thermal check asks every fitted
-# part) after the stand-in ngspice's runs: a test that lets it end needs kicad-cli.
+# part) after the stand-in ngspice's runs: a test that lets it end needs kicad-cli. The bench's stop
+# releases every holder before it kills, so a sim still waiting when its test ends runs on to it too.
 needs_kicad_cli = engine(pytest.mark.skipif(engine_absent("kicad-cli"), reason="kicad-cli is not installed"))
 
 
@@ -862,6 +863,7 @@ def test_two_sim_runs_take_turns_and_the_second_names_the_first(bench):
     assert all(line != "start A" for line in bench.log()[bench.log().index("start B") :])
 
 
+@needs_kicad_cli
 def test_a_short_command_returns_while_a_long_one_holds(bench):
     """`workcenter next` and `workcenter design` with no --route never take the lock: each ends while
     `workcenter sim` holds it and 5 more runs wait behind it (6 tickets: A, then B to F), and neither
@@ -896,6 +898,7 @@ def test_a_short_command_returns_while_a_long_one_holds(bench):
     assert bench.log() == ["start A"]
 
 
+@needs_kicad_cli
 def test_a_child_of_a_holder_runs_the_workcenter_at_once(bench):
     """`hold` in front of a shell that runs `workcenter sim`, as `make verify` runs the suite: the sim
     is the holder's grandchild and runs while the holder holds."""
