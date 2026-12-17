@@ -89,7 +89,7 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 | base | J4 | Amphenol ICC 12401610E4#2A | [amphenol/usb-type-c-cut-sheet.pdf](datasheets/amphenol/usb-type-c-cut-sheet.pdf) |  |
 | base | J5,J6 | Sullins PRPC024SAAN-RC | [sullins/11635.pdf](datasheets/sullins/11635.pdf) | UPDATE LCP OPERATING TEMP TO -40 C TO +125 C |
 | base | J7 | Molex 1040310811 | [molex/1040310811.pdf](datasheets/molex/1040310811.pdf) |  |
-| base | L1 | Coilcraft XAL4020-222MEB | [coilcraft/xal4000.pdf](datasheets/coilcraft/xal4000.pdf) | Document 806-1 |
+| base | L1 | Coilcraft XAL4020-222MEB | none kept: the file (SHA256 b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15) is Via's references index entry coilcraft-806 |  |
 | base | L2 | Abracon AOTA-B201610S3R3-101-T | [abracon/AOTA-B201610S3R3-101-T.pdf](datasheets/abracon/AOTA-B201610S3R3-101-T.pdf) | REVISION A |
 | base | R1 | YAGEO RC0402FR-07374KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R2,R10,R11,R14,R23 | YAGEO RC0402FR-07100KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
