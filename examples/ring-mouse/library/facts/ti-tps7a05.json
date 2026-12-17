@@ -1,0 +1,20 @@
+{
+  "kind": "ic",
+  "mpn": "TPS7A0533PDBZR",
+  "family": "regulator.linear",
+  "source": {
+    "document": "TI TPS7A05 datasheet (ti/tps7a05.pdf)",
+    "revision": "SBVS254D, February 2018, revised August 2019",
+    "url": "https://www.ti.com/lit/ds/symlink/tps7a05.pdf",
+    "sha256": "fb1fe2a1b691b4774161adccf7dd9358f7c9d443fd50888d0f4a1bef28fd9fdc",
+    "read": "2026-12-17",
+    "second_reader": "no"
+  },
+  "thermal": {"junction_max": 125, "theta_ja": 267.3, "psi_jb": 97.4, "psi_jt": 9.2, "page": 6},
+  "note": "DBZ, the 3-pin SOT-23: GND 1, OUT 2, IN 3 (pin functions, page 5), as the symbol numbers them. junction_max is the operating junction temperature of the absolute maximum ratings, 125 C (page 6). The thermal table (6.4, page 6) names no JEDEC board, only TI's thermal metrics report, so no `boards`. OUT's span is 3.3 V +/-3 % over temperature (accuracy over temperature, VOUT >= 1.0 V, page 7). IN's current is the ground current, 3 uA at most at IOUT = 1 uA over -40 to 125 C (page 7); the datasheet gives 6 uA typical at 200 mA and no maximum there (page 1), which is left out. OUT's greatest current is the 200 mA of the recommended operating conditions (page 6).",
+  "pins": [
+    {"numbers": ["1"], "name": "GND", "role": "ground", "page": 5},
+    {"numbers": ["2"], "name": "VO", "role": "regulated", "volts": [3.201, 3.399], "abs": [-0.3, [{"pin": "VI", "plus": 0.3}, 3.6]], "amps": 0.2, "page": [5, 6, 7]},
+    {"numbers": ["3"], "name": "VI", "role": "supply", "abs": [-0.3, 6.0], "operating": [1.4, 5.5], "amps": 3e-06, "page": [5, 6, 7]}
+  ]
+}

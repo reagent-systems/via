@@ -1,0 +1,3 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+1M,Resistor_SMD:R_0402_1005Metric,2,Yageo,RC0402FR-071ML,,,,
+100n,Capacitor_SMD:C_0402_1005Metric,1,Yageo,CC0402KRX7R7BB104,,,,

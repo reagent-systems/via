@@ -337,7 +337,7 @@ and the IMU's interrupt are on 3 different wake-up pins.
 | radio | R1 | 10k | 0201 | BOOT0 |
 | radio | TP1-TP5 | | 1.0 mm pad, inner face | SWDIO, SWCLK, NRST, 3V3, GND |
 | touch | E1 | | 6 stripes | copper |
-| touch | R1, R2, R3 | 10k | 0402 | the touch channels, since v0.5 (on the radio before) |
+| touch | R1, R2, R3 | 10k | 0402 | Yageo RC0402FR-0710KL: the touch channels, since v0.5 (on the radio before) |
 | clicks | SW1, SW2 | KMR2 | 4.2 x 2.8 mm | C&K KMR211G LFS |
 | charge | U1 | MCP73831-2 | SOT-23-5 | Microchip MCP73831T-2ACI/OT |
 | charge | D1 | TPD1E05U06 | SOD-523 | TI TPD1E05U06DYAR: the charging pads' ESD guard (on the cell tile until v0.5) |
@@ -347,9 +347,9 @@ and the IMU's interrupt are on 3 different wake-up pins.
 | cell | TP1, TP2 | | 1.0 x 1.4 mm pads | the cell's tabs |
 | cell | TP3, TP4 | | 1.0 mm round pads, inner face | the charging post |
 | rail | U2 | TPS7A0533 | SOT-23 | TI TPS7A0533PDBZR |
-| rail | C3, C4 | 1u | 0402 | X5R |
-| gauge | R2, R3 | 1M | 0402 | 1 %: the gauge |
-| gauge | C5 | 100n | 0402 | the gauge |
+| rail | C3, C4 | 1u | 0402 | Yageo CC0402KRX5R7BB105, X5R 16 V |
+| gauge | R2, R3 | 1M | 0402 | Yageo RC0402FR-071ML, 1 %: the gauge |
+| gauge | C5 | 100n | 0402 | Yageo CC0402KRX7R7BB104, X7R 16 V: the gauge |
 | motion | U1 | LSM6DSL | LGA-14 3 x 2.5 mm | ST LSM6DSLTR |
 | motion | D1 | amber | 0402 | the light, since v0.3 (on the touch tile before) |
 | motion | C1, C2 | 100n | 0402 | |
