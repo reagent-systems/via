@@ -26,6 +26,26 @@ puts its GND pads 0.19 mm from its pegs' holes, and the board asks
 0.25 mm. The
 clamp is TI TPD2E2U06DCKR (5.5 V stand-off, SLLSEG9C, page 4).
 
+The SIM gate holds each part the block adds. The receptacle is held by its
+contacts: its facts (`tests/boards/library/facts/gct-usb4115.json`) take
+the drawing's ratings, 5.00 A together for the VBUS pins, 6.25 A together
+for the GND pins and the shell (the pin table names the shell GND, page 2),
+1.25 A for A5 and B5 and 0.25 A for each other pin (page 1), and the
+block writes each wired contact's current into `ratings.json`: the load on
+each VBUS and GND pin and the shell, the greatest CC voltage over Rd at
+its least and a clamp's reverse current on each CC pin, a clamp's reverse
+current on each D+ and D- pin. Keep the drawing in your library
+(`workcenter fetch`): a connector's rating counts only from a document the
+library keeps. The clamps print no junction maximum, and are held by
+their maker's operating ambient while D+, D-, CC1 and CC2 stay under
+their 5.5 V working voltage (the simulate skill, (c) for a clamp): their
+facts give `ambient` (TA to 125 C), `amps_reverse` (IIO under 10 uA at
+5.5 V over that range) and `theta_ja` (308.3 C/W), all page 4. State your
+board's greatest ambient in `ratings.json`: the receptacle's -25 C to
++85 C bounds it. Your own headers are connectors too: each needs its row in
+`parts.csv` and its facts (`tests/boards/library/facts/sullins-prpc.json`
+is one, from Sullins drawing 11635).
+
 The block holds what these documents state and no more. USB Power
 Delivery, a VBUS clamp, a fuse and the part that reads CC are the
 designer's own, and `workcenter ratings` judges them.
@@ -103,4 +123,7 @@ What the block does not judge, its sums say, each with the reason:
 7. Run `workcenter design design.py --route`, then `workcenter gates . --strict`.
    The SIM gate runs `sim/cc.cir`: the CC pin under each advertisement, at
    each end of Rp, the pull-up and Rd, held to table 4-36 (table 4-35 when
-   the design reads no advertisement).
+   the design reads no advertisement). `workcenter gates .` prints 1
+   `not judged:` warning, and `gates . --strict` is RED on it alone: the
+   capacitor on VBUS holds its maker's data while no deck holds a capacitor;
+   say it in the version's README until a deck runs it.

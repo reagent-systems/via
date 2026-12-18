@@ -619,12 +619,12 @@ Which path a part takes (each named below):
 
 | The part | Its path | What holds it |
 |---|---|---|
-| Fewer than 2 nets that reach another part; a connector, switch or jumper of KiCad's own libraries | exempt | nothing to hold |
+| Fewer than 2 nets that reach another part; a switch or jumper of KiCad's own libraries | exempt | nothing to hold |
 | Copper the board marks out of the BOM and the placement files, no 3D body, copper pads alone with no paste, no facts but a test point's, a mechanical part's or a connector's, no symbol of KiCad's but its mechanical, connector, jumper or net tie libraries | not asked | the EXPORT gate's BOM and placement file both leave it out |
 | A resistor (2 pins, a 4-pad shunt's `terminals`, a trimmer's `wiper`), capacitor, inductor, ferrite, fuse, link, switch, crystal | covered | its ratings line holds |
-| A connector on any footprint whose facts give `contact`, and any connector `ratings.json` states a current through | covered | ratings holds each pin's stated current (`connector.current`); a source pin that alone feeds its net states no less than the net's stated loads |
-| A regulator, charger, load switch, driver, amplifier that drives a load, any transistor, rectifier, clamp; a part on KiCad's driver, transistor, regulator or power symbols; any part whose facts give `thermal` | (a) or (b) | a row of `sim/thermal.json`, or the tool's bound |
-| An IC that regulates, switches and feeds no power (a module, a memory, a sensor, a microphone, a display), a relay, an LED at a current its curve rates (an LED with `thermal` too, where (b) finds no bound) | (c) | its facts' `ambient` (a row that names the ambient or the free air), and ratings holding every line of it |
+| A connector (KiCad's connector symbols or footprints, or facts of kind connector), on any footprint | covered, or asked | its own facts under its `parts.csv` row's number, `contact` from the maker's document its library keeps, and ratings holding each stated contact current (`connector.current`); a source pin that alone feeds its net states no less than the net's stated loads |
+| A regulator, charger, load switch, driver, amplifier that drives a load, any transistor, rectifier; a part on KiCad's driver, transistor, regulator or power symbols; any part whose facts give `thermal` | (a) or (b) | a row of `sim/thermal.json`, or the tool's bound |
+| An IC that regulates, switches and feeds no power (a module, a memory, a sensor, a microphone, a display), a relay, an LED at a current its curve rates (an LED with `thermal` too, where (b) finds no bound), a clamp (a TVS, an ESD array) whose nets stay under its working voltage | (c) | its facts' `ambient` (a row that names the ambient or the free air), and ratings holding every line of it; a clamp's reverse current and `theta_ja` too |
 | Anything else | fails | its line names the step |
 
 Every fitted part is asked (the owner's decision of 2026-12-17: nothing
@@ -634,13 +634,14 @@ called:
 
 - Exempt by nature: a part whose pins stand on fewer than 2 nets that
   reach another part (a mounting hole, a fiducial, a test point, a logo:
-  every current it passes enters and leaves at 1 potential); a connector,
-  a switch or a jumper whose footprint is of KiCad's own connector,
-  terminal block, switch, jumper, net tie or battery holder libraries,
-  whose symbol is of KiCad's own connector, switch or jumper libraries,
-  and whose facts, if any, call it a connector, a switch or a link. A
-  part on an IC's, a diode's or a transistor's package is never one, by
-  its symbol or its facts.
+  every current it passes enters and leaves at 1 potential); a switch or
+  a jumper whose footprint is of KiCad's own switch, jumper, net tie or
+  battery holder libraries, whose symbol is of KiCad's own switch or
+  jumper libraries, and whose facts, if any, call it a switch or a link.
+  A part on an IC's, a diode's or a transistor's package is never one, by
+  its symbol or its facts. No connector is exempt (M367): a regulator
+  drawn with a connector's symbol on a header's footprint, with no facts,
+  passed as one.
 - A passive, covered by `workcenter ratings`: a resistor, a capacitor,
   an inductor, a ferrite, a fuse, a link or a switch by its facts, on 2
   pins and no IC's,
@@ -725,7 +726,11 @@ called:
   connector's pin with a load behind it, an LED with no resistor before
   it, an inductor, a relay's coil or a transistor's channel; a pin of any
   other role that alone holds such a net up (a module's power out written
-  as `supply`); any transistor, rectifier or clamp. Such a part needs its
+  as `supply`); any transistor or rectifier. 2 supply pins on a net no
+  part's facts hold up (a flash fed by its processor's VDD_SPI written
+  as a supply) are not judged: either may feed the other, so write the
+  pin that feeds the net by the role its datasheet gives it (regulated,
+  switched or output) in its part's facts (M370). Such a part needs its
   junction: choose one whose maker prints a thermal figure, or change the
   netlist (an LED's resistor between the pin and the LED, a supply from a
   rail). A part with no facts, or a connector's pin whose facts give no
@@ -733,18 +738,61 @@ called:
   until its facts say. A part whose facts give `thermal` is judged by
   junction, never by (c), but an LED (b) finds no bound for whose maker's
   forward-current curve stands in its facts.
-- A connector held by its contacts, on any footprint (a DDR5 or PCIe
-  slot, a board-to-board joint): its facts give `contact`, {"amps",
+- (c) for a clamp (a TVS, an ESD array; facts of kind `diode.clamp`),
+  M369: below its working voltage (VRWM) a clamp conducts only its
+  reverse current, so its steady heat is at most that current times the
+  volts across it, for each of its diodes; surges, which its rating is
+  for, are no steady heat. Its facts give `ambient` (the operating
+  free-air row), `amps_reverse` (the greatest reverse current at a
+  voltage and a temperature: write the row that holds over the operating
+  range) and `theta_ja` ({"value", "row", "page"}); it is held when
+  ratings holds its `diode.standoff` lines, no diode's nets reach past
+  `amps_reverse`'s volts or its working voltage or stand forward, the
+  reverse current's temperature is no lower than the board's greatest
+  ambient, and that ambient plus 2 x `theta_ja` x the heat is at or
+  under its operating ambient. Over its working voltage, or forward, it
+  conducts and the circuit sets its heat: refused. TI's TPD2E2U06
+  (SLLSEG9C, page 4) prints no junction maximum; its section 6.5 holds
+  over the operating free-air range: IIO under 10 uA at VRWM 5.5 V, TA to
+  125 C, RthetaJA 308.3 C/W (DCK): on USB's D+ and D- at 3.6 V, 72 uW and
+  0.044 C of rise. Its only power rating, PPP 75 W for 8/20 us (page 3),
+  is a surge's.
+- A connector held by its contacts, on any footprint (a header, a USB
+  receptacle, a DDR5 or PCIe slot, a board-to-board joint), and only so
+  (M367): a part on a symbol of KiCad's connector libraries or a
+  footprint of its connector or terminal block libraries, or with facts
+  of kind connector, is held only by facts of kind connector that name
+  the part number of its `parts.csv` row, whose `contact`, {"amps",
   "page"}, the maker's rated current per contact (and `derating` where
-  the maker prints one), each pin on a net through which a current
-  flows has its current stated as `parts.<ref>.<pin>.amps`, and ratings
-  holds each (`connector.current`). A source pin that alone holds its
-  net up states no less than every current `ratings.json` states drawn
-  from that net, and another connector's pin there must state its own.
-  A connector of KiCad's own libraries keeps the exemption above until
-  `ratings.json` states a current through a pin of it; then it is held by
-  its contacts too. Facts of a connector, a relay or a passive never
-  speak of a part on KiCad's IC, transistor or diode symbols.
+  the maker prints one), comes from the maker's document its library
+  keeps (the facts' `source.sha256` is a file's under `library/`,
+  `workcenter fetch` keeps it), with each pin on a net through which a
+  current flows stated as `parts.<ref>.<pin>.amps` and held by ratings
+  (`connector.current`). A connector with no facts, no `parts.csv` row,
+  facts that name another number, no `contact` or a document the
+  library does not keep is asked and fails. A maker who rates some pins
+  apart is written as `contact.groups`, each {"numbers", "amps",
+  "together"}: `together` for pins in parallel rated as 1 (GCT's "5.00A
+  collectively for VBUS pins"), each pin's stated current then held to
+  the group's rating where the group stands on 1 net, and not judged on
+  several. A source pin that alone holds its net up states no less than
+  every current `ratings.json` states drawn from that net, and another
+  connector's pin there must state its own. Facts of a connector, a relay
+  or a passive never speak of a part on KiCad's IC, transistor or diode
+  symbols. A designer who writes a part number that is not the part
+  fitted is outside what a tool can know.
+- A current the netlist fixes (M368): a resistor, or resistors in series
+  (with links, fuses, ferrites, inductors and a MOSFET's channel, each
+  taken as 0 ohm) between 2 nets whose volts `ratings.json` states
+  passes at most the greatest volts across over the least resistance its
+  facts give (value x (1 - tolerance)). A net between 2 parts of the
+  chain holds no other pin that may take a steady current (a capacitor,
+  an IC's input, a MOSFET's gate leave it whole); a diode or a bipolar
+  transistor ends the chain, as the netlist fixes no junction's drop. A
+  current `ratings.json` states under that figure, for a part of the
+  chain or a pin of it, fails the part with the worked figure, whatever
+  else holds it: the bound, the floors and a row read the stated current.
+  State the greatest the netlist lets through.
 - Copper that is no fitted part: a footprint the board marks out of the
   bill of materials and out of the position files, with no 3D body and
   copper pads alone, none of them with paste (a solder joint between

@@ -720,8 +720,12 @@ def test_each_fixture_is_routed_and_its_gates_are_green(name, tmp_path):
     assert "RATINGS held: build/ratings/report.json says RATINGS HELD" in run.stderr.splitlines(), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
+    # Since M367 no connector is exempt: the fixture's made-up headers, named by their symbol with no
+    # parts.csv row, are asked too (the honest verdict until a header's facts and row are there).
     assert [f.split(" (every fitted part")[0] for f in records["sim"]["details"]["failures"]] == [
-        "thermal: U1 (TCA9534DWR) is asked"
+        "thermal: J1 (Connector_Generic:Conn_01x02) is asked",
+        "thermal: J2 (FIXTURE-HEADER-I2C) is asked",
+        "thermal: U1 (TCA9534DWR) is asked",
     ]
     assert records["drc"]["summary"] == (
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "

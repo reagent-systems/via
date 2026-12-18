@@ -24,7 +24,7 @@ from pathlib import Path
 import pytest
 from conftest import engine, engine_absent
 from test_ratings import GND, NASA, READ, circuit, found, library, project
-from test_thermal_power import FOOTPRINTS, MADE_UP, SYMBOLS, Board, held, load_cli, pin
+from test_thermal_power import FOOTPRINTS, KEPT, MADE_UP, SYMBOLS, Board, held, load_cli, pin
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -43,7 +43,10 @@ AMBIENT = {"max": 85, "row": "Operating ambient temperature", "page": 3}  # made
 
 
 def fact(where: str, kind: str, **data) -> ratings.Facts:
-    return ratings.Facts(where, kind, {"mpn": where, "source": READ, **data, "kind": kind})
+    """Facts made up for the tests, from a document the tests' library keeps (`KEPT`)."""
+    return ratings.Facts(
+        where, kind, {"mpn": where, "source": {**READ, "sha256": KEPT}, **data, "kind": kind}
+    )
 
 
 def with_(entry: ratings.Facts, **more) -> ratings.Facts:
@@ -55,13 +58,17 @@ def finding(status: str, part: str, rule: str, text: str = MADE_UP) -> ratings.F
 
 
 def tie(b: Board, *nets: str) -> Board:
-    """A header of KiCad's own libraries on these nets, so each reaches another part (exempt itself)."""
+    """A jumper of KiCad's own libraries on these nets, so each reaches another part (exempt itself; a
+    connector is never exempt, M367)."""
     pins = {str(i): (n, "", "passive") for i, n in enumerate(nets, start=1)}
-    return b.add("J9", "Connector_Generic:Conn_01x04", pins, footprint="Connector_PinHeader_2.54mm:X")
+    return b.add("J9", "Jumper:Jumper_Tie", pins, footprint="Jumper:X")
 
 
-def rule(b: Board, facts: dict, given: thermal.Held, unfitted=None) -> dict:
-    entries = {ref: (ref, facts.get(ref)) for ref in b.net.parts}
+def rule(b: Board, facts: dict, given: thermal.Held, unfitted=None, rows=None) -> dict:
+    """The rule on a board whose parts.csv rows give each part with facts the number they name, and each
+    other part its reference; `rows` gives a part another number, or none ("")."""
+    entries = {ref: (facts[ref].name if facts.get(ref) else ref, facts.get(ref)) for ref in b.net.parts}
+    entries |= {ref: (number, facts.get(ref)) for ref, number in (rows or {}).items()}
     return thermal.asked_parts(b.net, entries, given, FOOTPRINTS, SYMBOLS, unfitted)
 
 
@@ -624,7 +631,38 @@ def test_a_connector_with_no_stated_pin_currents_is_not_held():
 
 def test_a_connector_on_its_own_footprint_with_no_contact_rating_is_asked():
     out = rule(slot_board(), {"J1": fact("SLOT-1", "connector"), "U2": MCU_G}, held(findings=[]))
-    assert out["asked"]["J1"].startswith("a connector on its own footprint")
+    assert out["asked"]["J1"].startswith("a connector whose facts (SLOT-1) give no rated current per contact")
+
+
+def test_a_connector_is_held_only_by_its_own_facts_from_a_document_the_library_keeps():
+    """The final check's finding 2 (M367): no connector is exempt for lacking facts. Its facts must be of
+    kind connector, name the part number of its parts.csv row, take `contact` from a maker's document the
+    library keeps (its SHA256), and every contact a current flows through must be stated and held. Each
+    of these taken away asks the part; all of them hold it."""
+    hold = [finding("hold", "J1.1", "connector.current"), finding("hold", "J1.2", "connector.current")]
+    assert rule(slot_board(), {"J1": SLOT, "U2": MCU_G}, held(findings=hold))["covered"]["J1"].startswith(
+        "a connector held by its contacts: ratings holds 2 contact currents under 0.5 A per contact"
+    )
+    cases = {
+        "no parts row": ({"J1": SLOT}, "", "a connector with no parts.csv row: its facts (SLOT-1) cannot be "
+                         "shown to be the fitted part's"),
+        "another number": ({"J1": SLOT}, "SLOT-2", "a connector whose facts (SLOT-1) name SLOT-1, and its "
+                           "parts.csv row SLOT-2"),
+        "a document not kept": ({"J1": SLOT}, None, "a connector whose rated current per contact (DS-1, rev "
+                                "A) is from no document the library keeps: no file of library/, and no "
+                                f"document of Via's references index, has the SHA256 {KEPT[:12]}..."),
+    }  # fmt: skip
+    for name, (facts, number, says) in cases.items():
+        rows = None if number is None else {"J1": number}
+        documents = () if name == "a document not kept" else (KEPT,)
+        out = rule(slot_board(), {**facts, "U2": MCU_G}, held(findings=hold, documents=documents), rows=rows)
+        assert out["asked"]["J1"].startswith(says), (name, out["asked"])
+    # with no facts, a slot of the project's own libraries is asked as a part with none
+    assert rule(slot_board(), {"U2": MCU_G}, held(findings=hold))["asked"]["J1"] == "it has no facts"
+    unsourced = ratings.Facts("SLOT-1", "connector", {**SLOT.data, "source": READ})
+    out = rule(slot_board(), {"J1": unsourced, "U2": MCU_G}, held(findings=hold))
+    assert out["asked"]["J1"].endswith("they name no sha256: keep the maker's document in library/ "
+                                       "(`workcenter fetch`) and write its sha256")  # fmt: skip
 
 
 def test_a_connector_s_contact_current_is_judged_with_its_derating(tmp_path):
@@ -645,6 +683,41 @@ def test_a_connector_s_contact_current_is_judged_with_its_derating(tmp_path):
         net, mpns, library(tmp_path, raw), project(nets, amps={"J1.1": 0.8}, ambient=25.0), NASA
     )
     assert any(f.rule == "connector.current" and f.status == "hold" for f in report.findings)
+
+
+def test_a_connector_s_pins_its_maker_rates_apart_or_together_are_held_each_to_its_own_rating(tmp_path):
+    """GCT's USB4115 (drawing rev B, page 1) rates 5.00 A collectively for the VBUS pins, 1.25 A for A5/B5
+    and 0.25 A for each other pin (M369). A pin's stated current is the whole it may carry, so a pin of a
+    group rated together is held to the group's rating where the group stands on 1 net; on 2 nets no
+    pin's share is known, and it is not judged."""
+    raw = {
+        "kind": "connector",
+        "mpn": "C-4",
+        "source": READ,
+        "contact": {"amps": 0.25, "page": 1, "groups": [
+            {"numbers": ["1", "2"], "amps": 5.0, "together": True},
+            {"numbers": ["3"], "amps": 1.25, "together": False},
+        ]},
+    }  # fmt: skip
+    net, mpns = circuit(J1=("C", "C-4", {"1": "+5V", "2": "+5V", "3": "CC", "4": "SIG", "5": "GND"}))
+    nets = {**GND, "+5V": (5.0, 5.0), "CC": (0.0, 2.0), "SIG": (0.0, 3.3)}
+    amps = {"J1.1": 1.5, "J1.2": 1.5, "J1.3": 0.001, "J1.4": 0.3}
+    report = ratings.judge(net, mpns, library(tmp_path, raw), project(nets, amps=amps), NASA)
+    lines = {f.part: (f.status, f.text) for f in report.findings if f.rule == "connector.current"}
+    assert (
+        lines["J1.1"][0] == "hold"
+        and "rated 5 A together with pins 1, 2, in parallel on 1 net" in (lines["J1.1"][1])
+    ), lines
+    assert lines["J1.3"][0] == "hold" and "rated 1.25 A" in lines["J1.3"][1], lines
+    assert lines["J1.4"][0] == "fail" and "rated 250 mA" in lines["J1.4"][1], lines
+    net, mpns = circuit(J1=("C", "C-4", {"1": "+5V", "2": "VB2", "3": "CC", "4": "SIG", "5": "GND"}))
+    report = ratings.judge(net, mpns, library(tmp_path, raw), project({**nets, "VB2": (5.0, 5.0)},
+                                                                       amps=amps), NASA)  # fmt: skip
+    apart = {f.part: f for f in report.findings if f.rule == "connector.current"}
+    assert apart["J1.1"].status == "not judged" and "stand on 2 nets" in apart["J1.1"].text
+    with pytest.raises(ratings.Refusal, match="together: true or false is asked"):
+        library(tmp_path, {**raw, "contact": {"amps": 1, "page": 1, "groups": [
+            {"numbers": ["1"], "amps": 2, "together": "yes"}]}})  # fmt: skip
 
 
 # ---------------------------------------------------------------- copper that is no fitted part
@@ -889,13 +962,18 @@ def power_out_board(role: str, fed: bool) -> tuple[Board, dict]:
 
 @pytest.mark.parametrize("role", ["supply", "analog"])
 def test_c_reads_a_pin_of_any_role_that_alone_holds_another_part_s_supply_up(role):
-    """Review 2: a module's 3V3 out written as `supply` (or `analog`) fed U2 and took (c)."""
+    """Review 2: a module's 3V3 out written as `supply` (or `analog`) fed U2 and took (c). 2 supply pins on
+    a net no part's facts hold up: either may feed the other, so it is not judged, and the step names the
+    facts to fix, not the part (the final check's finding 5: Lark's flash, fed by its processor's VDD_SPI
+    written as a supply, was told to choose a part with a thermal figure; M370)."""
     b, facts = power_out_board(role, fed=False)
     findings = [finding("hold", "U1.1", "supply.range"), finding("hold", "U1.3", "supply.range")]
     out = rule(b, facts, held(findings=findings))
-    assert (
-        f"its pin 3V3 on +3V3 (role {role}, and no other part holds +3V3 up) feeds the supply pin of U2"
-        in (out["asked"]["U1"])
+    assert out["asked"]["U1"] == (
+        f"(c) its pin 3V3 (role {role}) on +3V3 and the supply pin of U2 pin 1 take power from +3V3, and no "
+        "part's facts hold +3V3 up: write the pin that feeds +3V3 in its part's facts by the role its "
+        "datasheet gives it (regulated, switched or output); until then the tool cannot tell which feeds "
+        "which, and the part is not judged"
     )
     b, facts = power_out_board(role, fed=True)
     out = rule(b, facts, held(findings=findings))
@@ -1008,12 +1086,10 @@ def test_a_kicad_connector_the_project_states_a_current_through_is_held_by_its_c
     )
     tie(b, "+12V", "GND")
     out = rule(b, {}, held(amps={"J2.1": 5.0}, findings=[]))
-    assert out["asked"]["J2"].startswith(
-        "a connector whose pin 1 carries 5 A (ratings.json) is held by its contacts, whatever its library: "
-        "write `contact` into its facts (none yet)"
-    )
+    assert out["asked"]["J2"].startswith("a connector with no facts: no connector is exempt for lacking them")
     assert "J9" in rule(b, {}, held(findings=[]))["exempt"]
-    assert "J2" in rule(b, {}, held(amps={"J2.1": 0.0}, findings=[]))["exempt"]  # 0 A carries nothing
+    # 0 A stated is no reason either: a header is held by its own facts or asked (M367)
+    assert "J2" in rule(b, {}, held(amps={"J2.1": 0.0}, findings=[]))["asked"]
 
 
 def kcl_board() -> tuple[Board, dict]:

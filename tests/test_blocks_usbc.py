@@ -712,7 +712,8 @@ def test_the_fixture_is_what_its_design_file_writes_and_passes_ratings_strict(tm
     )
     assert run.returncode == 0, run.stdout + run.stderr
     assert run.stdout.splitlines()[-1].startswith("RATINGS HELD: node "), run.stdout
-    assert "0 fail, 0 accepted, 9 hold, 0 not judged" in run.stdout
+    # 9 lines of the block's parts, and 22 contact currents of J1 to J4 (M367)
+    assert "0 fail, 0 accepted, 31 hold, 0 not judged" in run.stdout
 
 
 @needs_kicad
@@ -746,7 +747,9 @@ SPANS = {
 @needs_kicad
 def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     """ERC, DRC (0 unconnected: the router finished), SIM and EXPORT pass, and a `ratings` run holds the
-    fixture's ratings: the gates read that record. The fixture is copied beside the fixtures' shared
+    fixture's ratings: the gates read that record. The clamps are held by their operating ambient under
+    their working voltage (M369), J1 and the 3 Sullins headers by their contacts (M367). The fixture is
+    copied beside the fixtures' shared
     library, and the record is written into the copy. The CC deck's worst corners are the hand sums.
 
     1 warning, which fails a strict run: C1 holds its maker's data (it is held to its rating by its DC
@@ -767,22 +770,16 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
         text=True,
         check=False,
     )
-    # Since M361 the SIM gate's thermal check asks every part it cannot show small: the 2 clamps, whose
-    # facts carry no thermal figure (their datasheet's thermal table is not in the fixtures' library),
-    # fail SIM on their 2 lines; the header J2, of KiCad's libraries, carries the current ratings.json
-    # states with no rated current per contact in its facts, and is held by its contacts (M365). EXPORT
-    # does not run: the honest verdict until the figure and the contact rating are there.
-    assert run.returncode == 1, run.stdout + run.stderr
+    assert run.returncode == 0, run.stdout + run.stderr
     said = run.stderr.splitlines()
     assert said[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", run.stderr
-    assert said[-1].startswith("RED"), run.stderr
+    assert said[-1].startswith("GREEN with 1 warning: node"), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
-    assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
-    assert [f.split(" (every fitted part")[0] for f in records["sim"]["details"]["failures"]] == [
-        "thermal: J2 (Connector_Generic:Conn_01x02) is asked",
-        "thermal: U1 (TPD2E2U06DCKR) is asked",
-        "thermal: U2 (TPD2E2U06DCKR) is asked",
-    ]
+    assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
+    assert records["sim"]["details"]["failures"] == []
+    board = records["sim"]["details"]["thermal"]["board"]
+    assert sorted(board["ambient"]) == ["U1", "U2"], board
+    assert sorted(board["covered"]) == ["C1", "J1", "J2", "J3", "J4", "R1", "R2"], board
     assert records["sim"]["details"]["warnings"] == [
         "not judged: C1 hold their makers' data, and no deck holds a capacitor or an inductor: a deck runs "
         "a board part on it only under the part's reference"

@@ -83,7 +83,7 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 | base | D2 | Lite-On LTST-C191KGKT | [liteon/LTST-C191KGKT.pdf](datasheets/liteon/LTST-C191KGKT.pdf) | Revision: H |
 | base | D3 | Lite-On LTST-C191TBKT | [liteon/LTST-C191TBKT.pdf](datasheets/liteon/LTST-C191TBKT.pdf) | Revision: I |
 | base | J1 | Amphenol ICC 12401610E4#2A | [amphenol/usb-type-c-cut-sheet.pdf](datasheets/amphenol/usb-type-c-cut-sheet.pdf) |  |
-| base | J2,J3 | Sullins PRPC030SAAN-RC | [sullins/11635.pdf](datasheets/sullins/11635.pdf) | UPDATE LCP OPERATING TEMP TO -40 C TO +125 C |
+| base | J2,J3 | Sullins PRPC030SAAN-RC | none kept: the file (SHA256 41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a) is Via's references index entry sullins-11635, held outside every repository (rules/references/README.md); drawing 11635, REV E (the revision table's last row, ECO 2828); the 1 x 30 headers; 0.3 MB |  |
 | base | J4 | Molex 1040310811 | [molex/1040310811.pdf](datasheets/molex/1040310811.pdf) |  |
 | base | L1 | Coilcraft XAL6030-222MEC | [coilcraft/xal60xx.pdf](datasheets/coilcraft/xal60xx.pdf) | Document 887 |
 | base | L2 | Abracon AOTA-B201610S3R3-101-T | [abracon/AOTA-B201610S3R3-101-T.pdf](datasheets/abracon/AOTA-B201610S3R3-101-T.pdf) | REVISION A |

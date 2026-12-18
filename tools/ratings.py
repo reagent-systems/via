@@ -1132,8 +1132,10 @@ PASSIVE = {  # kind -> the keys an entry must hold, and those it may
     ),
 }
 OTHER = {
-    # `contact`: the maker's rated current per contact, {"amps", "page"}; ratings holds each pin's current
-    # ratings.json states against it (`connector.current`), derated at the ambient by `derating`
+    # `contact`: the maker's rated current per contact, {"amps", "page"}, with `groups` where the maker
+    # rates some pins apart, each {"numbers", "amps", "together"} (`contact_rating`); ratings holds each
+    # pin's current ratings.json states against it (`connector.current`), derated at the ambient by
+    # `derating`
     "connector": ((), ("pins", "contact", "derating")),
     # a relay: its coil's pins and greatest allowed voltage, its contacts' pairs, current and voltage, and
     # its operating ambient (`ambient`); ratings holds `relay.coil` and `relay.contact`
@@ -1149,7 +1151,10 @@ OTHER = {
         ("diodes", "volts_reverse"),
         ("amps_forward", "thermal", "volts_forward", "amps_reverse"),
     ),
-    "diode.clamp": (("diodes", "volts_standoff"), ("thermal", "amps_reverse")),
+    # `ambient` and `theta_ja` ({"value", "row", "page"}, the datasheet's RthetaJA where it prints no
+    # junction maximum): the SIM gate's thermal check holds a clamp under its working voltage by its
+    # operating ambient, its steady heat its reverse current (tools/thermal.py, `clamp_held`)
+    "diode.clamp": (("diodes", "volts_standoff"), ("thermal", "amps_reverse", "ambient", "theta_ja")),
     # an LED: its forward current, its reverse voltage when the datasheet gives one, and its thermal
     # figure (the SIM gate asks every part but a passive or a connector it shows small)
     "diode.led": (
@@ -1620,6 +1625,11 @@ def _facts(where: str, raw: object) -> Facts:
             for name in asks[:-1]:
                 _number(f"{where}: {key}: {name}", term[name], above=None if name == "celsius" else 0)
             _page(f"{where}: {key}", term["page"])
+    if "theta_ja" in data:
+        term = _keys(f"{where}: theta_ja", data["theta_ja"], ("value", "row", "page"))
+        _number(f"{where}: theta_ja: value", term["value"], above=0)
+        _text(f"{where}: theta_ja: row", term["row"])
+        _page(f"{where}: theta_ja", term["page"])
     if "thermal" in data:
         # the greatest junction temperature and the figures, all on the pages `page` names
         term = _keys(f"{where}: thermal", data["thermal"], ("junction_max", "page"), (*FIGURES, "boards"))
@@ -1699,9 +1709,19 @@ def _facts(where: str, raw: object) -> Facts:
                 f"{here}: of: one of {', '.join(what or ('nothing',))} is asked: the load it derates"
             )
     if kind == "connector" and "contact" in data:
-        contact = _keys(f"{where}: contact", data["contact"], ("amps", "page"))
+        contact = _keys(f"{where}: contact", data["contact"], ("amps", "page"), ("groups",))
         _number(f"{where}: contact: amps", contact["amps"], above=0)
         _page(f"{where}: contact", contact["page"])
+        groups = contact.get("groups", [])
+        if not isinstance(groups, list):
+            raise Refusal(f"{where}: contact: groups: a list is asked")
+        for i, group in enumerate(groups, start=1):
+            here = f"{where}: contact: groups {i}"
+            _keys(here, group, ("numbers", "amps", "together"))
+            _names(f"{here}: numbers", group["numbers"])
+            _number(f"{here}: amps", group["amps"], above=0)
+            if not isinstance(group["together"], bool):
+                raise Refusal(f"{here}: together: true or false is asked")
     if kind == "relay":
         coil = _keys(f"{where}: coil", data["coil"], ("pins", "volts_max", "celsius", "page"), ("derating",))
         if len(_names(f"{where}: coil: pins", coil["pins"])) != 2:
@@ -1919,6 +1939,30 @@ def coil_most(coil: dict, ambient: float | None) -> tuple[float | None, str]:
     if share is None:
         return None, f"{why} ({where})"
     return most * share, f"{share:.3g} of {most:g} V at {ambient:g} C by its curve ({where})"
+
+
+def contact_rating(contact: dict, part: Part, number: str) -> tuple[float, str, str]:
+    """A connector's rated current at 1 contact: (amps, how it is rated, why it is not known, or ""). A
+    group of `contact` rates its pins on their own, or `together`: a maker's rating of pins in parallel
+    (GCT's "5.00A collectively for VBUS pins"). A pin's stated current is the most it may carry, the whole
+    the group passes at the worst, so a group rated together holds each pin's to the group's rating, where
+    the group's pins the part has stand on 1 net; on several, no pin's share is known."""
+    group = next((g for g in contact.get("groups", []) if number in g["numbers"]), None)
+    if group is None:
+        return contact["amps"], "", ""
+    if not group["together"]:
+        return group["amps"], "", ""
+    nets = {part.pins[n] for n in group["numbers"] if n in part.pins}
+    if len(nets) > 1:
+        return (
+            group["amps"],
+            "",
+            (
+                f"its maker rates pins {', '.join(group['numbers'])} together, and they stand on "
+                f"{len(nets)} nets: no pin's share of the rating is known"
+            ),
+        )
+    return group["amps"], f" together with pins {', '.join(group['numbers'])}, in parallel on 1 net", ""
 
 
 def derated(facts: Facts, ambient: float | None) -> tuple[float | None, str]:
@@ -2678,20 +2722,23 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                     out.append(Finding("not judged", key, "relay.contact", text))
         elif kind == "connector" and "contact" in data:
             share, how = derated(found, project.ambient)
-            rated = data["contact"]["amps"]
             for number in sorted(part.pins, key=_natural):
                 key = f"{ref}.{number}"
                 if key not in project.amps:
                     continue  # tools/thermal.py names a contact whose current is not stated
                 amps = project.amps[key]
                 label = f"{name_of(ref)} pin {number} on {part.pins[number]}"
+                rated, per, lone = contact_rating(data["contact"], part, number)
+                if lone:
+                    out.append(Finding("not judged", key, "connector.current", f"{label}: {lone}"))
+                    continue
                 if share is None:
                     out.append(Finding("not judged", key, "connector.current", f"{label}: {how}"))
                     continue
                 said = f" ({how})" if how else ""
                 text = (
                     f"{label}: the project states {si(amps, 'A')} through its contact, rated "
-                    f"{si(rated * share, 'A')}{said}"
+                    f"{si(rated * share, 'A')}{per}{said}"
                 )
                 own(
                     key, ref, "connector.current", text, amps, rated * share, "A", _p(data["contact"]["page"])

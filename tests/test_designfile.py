@@ -124,14 +124,22 @@ def test_the_template_generates_routes_and_passes_erc_and_drc(tmp_path):
     assert not re.search(r"^  (part|pull|via|sim|island): ", r.stdout, re.M), r.stdout
     assert (tmp_path / "divider.kicad_sch").is_file() and (tmp_path / "divider.kicad_pcb").is_file()
     # The design file alone passes ERC and DRC. Since M361 the SIM gate's thermal check asks every fitted
-    # part it cannot show small: with no facts of its own, R1, R2 and C1 fail SIM, each named.
+    # part it cannot show small: with no facts of its own, R1, R2 and C1 fail SIM, each named, and the
+    # header J1, a connector with no facts (no connector is exempt, M367).
     gates = run("--json", "gates", tmp_path, "--strict")
     assert gates.returncode == 1, gates.stdout + gates.stderr
     records = {record["gate"]: record for record in json.loads(gates.stdout)}
     assert [records[gate]["status"] for gate in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
     asked = records["sim"]["details"]["failures"]
-    assert [line.split(" (", 1)[0] for line in asked] == ["thermal: C1", "thermal: R1", "thermal: R2"], asked
-    assert all("is asked" in line and "it has no facts" in line for line in asked), asked
+    assert [line.split(" (", 1)[0] for line in asked] == [
+        "thermal: C1",
+        "thermal: J1",
+        "thermal: R1",
+        "thermal: R2",
+    ], asked
+    assert all("is asked" in line for line in asked), asked
+    assert ["a connector with no facts" in line or "it has no facts" in line for line in asked] == [True] * 4
+    assert "a connector with no facts" in asked[1], asked
     # The README's first board: `workcenter new` writes the template with its parts' facts (Vishay's CRCW
     # and VJ datasheets) and its ratings.json; after the design, the route and `ratings`, the strict
     # gates are GREEN, with no deck yet to run (SIM has nothing to run for, and says so).
@@ -149,9 +157,10 @@ def test_the_template_generates_routes_and_passes_erc_and_drc(tmp_path):
         "skip",
         "pass",
     ]
+    # its header J1 is a Sullins PRPC003SAAN-RC, its row in parts.csv: held by its contacts (M367)
     assert records["sim"]["details"]["thermal"]["board"]["line"].endswith(
-        "1 exempt by nature (fewer than 2 nets, or a connector, a switch or a jumper), 3 passives covered by "
-        "ratings"
+        "0 exempt by nature (fewer than 2 nets, or a switch or a jumper), 3 passives covered by ratings; 1 "
+        "connector held by their contacts: J1"
     )
     # The fixture pass-first-design is this design, built: the README's pictures and its first run are
     # of that board. Its design file is the template, and its schematic and project file are what the

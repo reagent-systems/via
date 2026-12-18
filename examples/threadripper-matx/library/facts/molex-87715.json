@@ -3,7 +3,7 @@
   "mpn": "87715-9306",
   "contact": {
     "amps": 1.1,
-    "page": 1
+    "page": 2
   },
   "source": {
     "document": "Molex part data sheet 0877159306, PCI Express card edge connector (molex/877159306-datasheet.pdf)",
@@ -13,7 +13,7 @@
     "read": "2026-12-18",
     "second_reader": "no"
   },
-  "note": "Page 1, Electrical: current, maximum per contact, 1.1 A; voltage 50 V; operating -55 to +85 C. The card in the slot is a load on +12V (A2, A3, B1, B2, B3) and +3V3 (A9, A10, B8, B10); the currents it may draw are the PCI Express CEM specification's, which the series' library does not hold",
+  "note": "Page 2, Electrical: current, maximum per contact, 1.1 A; voltage 50 V AC (RMS)/DC. Page 1: temperature range, operating, -55 to +85 C. The card in the slot is a load on +12V (A2, A3, B1, B2, B3) and +3V3 (A9, A10, B8, B10); the currents it may draw are the PCI Express CEM specification's, which the series' library does not hold",
   "pins": [
     {
       "numbers": [

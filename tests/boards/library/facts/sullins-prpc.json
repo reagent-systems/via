@@ -1,0 +1,17 @@
+{
+  "kind": "connector",
+  "match": "PRPC0??SAAN-RC",
+  "contact": {
+    "amps": 3.0,
+    "page": 1
+  },
+  "source": {
+    "document": "Sullins drawing 11635, header male .100 pitch, straight",
+    "revision": "E, 04/09/2015",
+    "url": "https://drawings-pdf.s3.amazonaws.com/11635.pdf",
+    "sha256": "41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "The fixtures' 2.54 mm single-row headers (KiCad's PinHeader_1xNN_P2.54mm_Vertical): Sullins PRPC, the drawing's part number _R_C___S__N-RC, positions in the 3 digits after PRPC. Note 4: current rating 3 amps; note 6: contact resistance 20 milliohms max. Via's references index holds the drawing (sullins-11635), outside every repository"
+}

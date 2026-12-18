@@ -767,27 +767,23 @@ NOT_JUDGED = (
     "not judged: C1 and C2 hold their makers' data, and no deck holds a capacitor or an inductor: a deck "
     "runs a board part on it only under the part's reference",
 )
-SHOWN = {"pass-block-ldo": ("TLV75533PDBV", "0.05 A"), "pass-block-ldo-2x": ("TLV75533PDRV", "0.1 A")}
-# The load's header J2, of KiCad's libraries, carries the load ratings.json states through its pin 1, and
-# its facts ("no datasheet: a pin header, with no rating stated") give no rated current per contact: a
-# connector a current is stated through is held by its contacts, whatever its library (M365). SIM fails
-# on that 1 line until a header's datasheet gives `contact`.
-HEADER = (
-    "thermal: J2 (Connector_Generic:Conn_01x02) is asked (every fitted part but one the tool shows small) "
-    "and is not held: a connector whose pin 1 carries {ma} (ratings.json) is held by its contacts, whatever "
-    "its library: write `contact` into its facts (made-up.json: part 3)"
-)
-HEADER_MA = {"pass-block-ldo": "50 mA", "pass-block-ldo-2x": "100 mA"}
+# simneeds names every current ratings.json states, the headers' contacts too (M367)
+SHOWN = {
+    "pass-block-ldo": ("TLV75533PDBV", "0.05 A, J2.2 0.05 A, J1.1 0.05004 A, J1.2 0.05004 A"),
+    "pass-block-ldo-2x": ("TLV75533PDRV", "0.1 A, J2.2 0.1 A, J1.1 0.10004 A, J1.2 0.10004 A"),
+}
+# The headers J1 and J2 are Sullins PRPC002SAAN-RC (tests/boards/library/facts/sullins-prpc.json): held by
+# their contacts, each pin's stated current under the drawing's 3 A (M367).
 
 
 @needs_kicad
 @pytest.mark.parametrize("name", FIXTURES)
-def test_each_fixture_is_routed_and_fails_on_its_header_alone_with_the_2_not_judged_named(name, tmp_path):
+def test_each_fixture_is_routed_and_green_with_the_2_not_judged_named(name, tmp_path):
     """ERC and DRC (0 unconnected: the router finished, and its legend held) pass once a `ratings` run
-    holds the fixture's ratings; SIM fails on 1 line, the header J2's unrated contact (HEADER), with 2
-    warnings: no deck steps U1's load, and no deck runs C1 and C2 on their makers' data. A strict run
-    fails on those 3 lines and on nothing else. The SIM gate holds U1's junction at 0 C and 30 C under
-    the pack's 85 C."""
+    holds the fixture's ratings; SIM passes with 2 warnings: no deck steps U1's load, and no deck runs C1
+    and C2 on their makers' data; EXPORT runs. A strict run fails on those 2 lines and on nothing else.
+    The SIM gate holds U1's junction at 0 C and 30 C under the pack's 85 C, and the headers by their
+    contacts."""
     proj = rated_copy(name, tmp_path)
     run = subprocess.run(
         [sys.executable, str(CLI), "--json", "gates", str(proj), "--out", str(tmp_path / "plain")],
@@ -795,17 +791,18 @@ def test_each_fixture_is_routed_and_fails_on_its_header_alone_with_the_2_not_jud
         text=True,
         check=False,
     )
-    assert run.returncode == 1, run.stdout + run.stderr
+    assert run.returncode == 0, run.stdout + run.stderr
     assert "RATINGS held: build/ratings/report.json says RATINGS HELD" in run.stderr.splitlines(), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
-    assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
-    header = HEADER.format(ma=HEADER_MA[name])
-    assert [f[: len(header)] for f in records["sim"]["details"]["failures"]] == [header]
+    assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
+    assert records["sim"]["details"]["failures"] == []
+    covered = records["sim"]["details"]["thermal"]["board"]["covered"]
+    assert all(covered[j].startswith("a connector held by its contacts") for j in ("J1", "J2")), covered
     assert records["drc"]["summary"] == (
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
         "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged"
     )
-    assert records["sim"]["summary"] == "1 decks, 2 corner runs, 1 failures, 2 warnings"
+    assert records["sim"]["summary"] == "1 decks, 2 corner runs, 0 failures, 2 warnings"
     symbol, amps = SHOWN[name]
     said = [line.format(symbol=symbol, amps=amps) for line in NOT_JUDGED]
     text = json.dumps(records["sim"])
@@ -818,9 +815,9 @@ def test_each_fixture_is_routed_and_fails_on_its_header_alone_with_the_2_not_jud
     )
     assert strict.returncode != 0
     printed = strict.stdout + strict.stderr
-    assert "FAIL   sim        1 decks, 2 corner runs, 3 failures" in printed, printed
+    assert "FAIL   sim        1 decks, 2 corner runs, 2 failures" in printed, printed
     shown = [ln.strip()[2:] for ln in printed.splitlines() if ln.strip().startswith("- ")]
-    assert shown[0].startswith(header) and shown[1:] == said, printed
+    assert shown == said, printed
     assert [ln for ln in printed.splitlines() if ln.startswith("FAIL")] == [
         ln for ln in printed.splitlines() if ln.startswith("FAIL   sim")
     ], printed

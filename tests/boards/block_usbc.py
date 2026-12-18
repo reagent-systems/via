@@ -20,6 +20,15 @@ HERE = Path(__file__).resolve().parent
 R_0603 = "Resistor_SMD:R_0603_1608Metric"
 C_0603 = "Capacitor_SMD:C_0603_1608Metric"
 
+HEADER = "Connector_PinHeader_2.54mm:PinHeader_1x0{}_P2.54mm_Vertical"
+# The 3 headers, Sullins PRPC (tests/boards/library/facts/sullins-prpc.json, drawing 11635): a connector
+# is held by its own facts and its parts.csv row (M367).
+HEADERS = [
+    (blocks.Stock("Sullins", "PRPC002SAAN-RC", "LOAD", HEADER.format(2)), 1),
+    (blocks.Stock("Sullins", "PRPC003SAAN-RC", "DATA", HEADER.format(3)), 1),
+    (blocks.Stock("Sullins", "PRPC002SAAN-RC", "CC", HEADER.format(2)), 1),
+]
+
 # The parts the designer can buy, in the order the block should try them.
 STOCK = [
     blocks.Stock("Vishay", "CRCW06035K10FKEA", "5.1k", R_0603),
@@ -40,12 +49,11 @@ def build(amps: float) -> kicadgen.Design:
     d.power_nets = {"VBUS": "VBUS", "GND": "GND"}
     # VBUS and GND arrive on J1: no power-output pin drives them.
     d.flagged_nets = ["VBUS", "GND"]
-    header = "Connector_PinHeader_2.54mm:PinHeader_1x0{}_P2.54mm_Vertical"
-    d.add("J2", "Connector_Generic:Conn_01x02", "LOAD", header.format(2), sch_at=(152.4, 63.5),
+    d.add("J2", "Connector_Generic:Conn_01x02", "LOAD", HEADER.format(2), sch_at=(152.4, 63.5),
           pcb_at=(105.0, 105.0), nets={"1": "VBUS", "2": "GND"})  # fmt: skip
-    d.add("J3", "Connector_Generic:Conn_01x03", "DATA", header.format(3), sch_at=(152.4, 88.9),
+    d.add("J3", "Connector_Generic:Conn_01x03", "DATA", HEADER.format(3), sch_at=(152.4, 88.9),
           pcb_at=(135.0, 105.0), nets={"1": "D+", "2": "D-", "3": "GND"})  # fmt: skip
-    d.add("J4", "Connector_Generic:Conn_01x02", "CC", header.format(2), sch_at=(152.4, 114.3),
+    d.add("J4", "Connector_Generic:Conn_01x02", "CC", HEADER.format(2), sch_at=(152.4, 114.3),
           pcb_at=(112.0, 104.0), nets={"1": "CC1", "2": "CC2"})  # fmt: skip
     block = blocks.usbc(
         d,
@@ -59,8 +67,13 @@ def build(amps: float) -> kicadgen.Design:
     )
     own = {
         "nets": {"GND": {"volts": [0, 0], "source": "the reference: J1's GND pins and its shell"}},
+        # The board is held to the hottest air its receptacle is rated for: -25 C to +85 C, GCT USB4115
+        # drawing, Electrical, page 1.
+        "ambient": {"max": 85, "source": "GCT USB4115 drawing, page 1: operating -25 C to +85 C"},
         "parts": {
             "J2.1": {"amps": amps, "source": f"the load on J2: {amps:g} A at the most, this fixture's own"},
+            "J2.2": {"amps": amps, "source": f"the load's return on J2: {amps:g} A, this fixture's own"},
+            "J3.3": {"amps": 0, "source": "the data lines carry no steady current, this fixture's own"},
             "J3.1": {"amps": 0, "source": "the data lines carry no steady current, this fixture's own"},
             "J3.2": {"amps": 0, "source": "the data lines carry no steady current, this fixture's own"},
             "J4.1": {
@@ -75,7 +88,7 @@ def build(amps: float) -> kicadgen.Design:
     }
     d.files = {
         "ratings.json": blocks.ratings_json("nasa-eee-inst-002", block.ratings, own),
-        "parts.csv": blocks.parts_csv(block.rows),
+        "parts.csv": blocks.parts_csv(block.rows + blocks.rows_of(HEADERS)),
         **block.files,
     }
     return d

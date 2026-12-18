@@ -60,7 +60,7 @@ LDO_LINE = (
 # Since the owner's decision of 2026-12-17 (M361) the SIM gate's thermal check asks every part it cannot
 # show small. U1 is the fixture's made-up regulator, FIXREG, with no facts entry (it has no datasheet),
 # and R1, R2, C1 and C2 have no facts in this fixture: every SIM run of the board fails on these 5 lines
-# and J2's (J2_LINE), and a run with no deck names them among its failures too.
+# and its headers' (header_line), and a run with no deck names them among its failures too.
 def asked_line(ref: str, number: str = "") -> str:
     return (
         f"thermal: {ref} ({number or 'no part number'}) is asked (every fitted part but one the tool shows "
@@ -73,19 +73,23 @@ def asked_line(ref: str, number: str = "") -> str:
     )
 
 
-# J2, a header of KiCad's libraries with no facts, carries the 100 mA ratings.json states through its pin 1:
-# a connector a current is stated through is held by its contacts, whatever its library (M365).
-J2_LINE = (
-    "thermal: J2 (no part number) is asked (every fitted part but one the tool shows small) and is not held: "
-    "a connector whose pin 1 carries 100 mA (ratings.json) is held by its contacts, whatever its library: "
-    "write `contact` into its facts (none yet), the maker's rated current per contact with its page (and "
-    "`derating` where the maker prints one), and state each contact's current in ratings.json as "
-    "parts.J2.<pin>.amps"
-)
+# J1 and J2, headers of KiCad's libraries with no facts: no connector is exempt (M367).
+def header_line(ref: str) -> str:
+    return (
+        f"thermal: {ref} (no part number) is asked (every fitted part but one the tool shows small) and is "
+        "not held: a connector with no facts: no connector is exempt for lacking them: write its facts of "
+        "kind connector under the part number of its parts.csv row, with `contact`, the maker's rated "
+        "current per contact and its page, from the maker's document kept in library/ (`workcenter fetch`) "
+        "or held by Via's references index (the source's sha256 is the document's), and state each "
+        f"contact's current in ratings.json as parts.{ref}.<pin>.amps"
+    )
+
+
 ASKED = [
     asked_line("C1"),
     asked_line("C2"),
-    J2_LINE,
+    header_line("J1"),
+    header_line("J2"),
     asked_line("R1"),
     asked_line("R2"),
     asked_line("U1", "FIXREG"),
@@ -145,7 +149,7 @@ def test_the_fixture_is_what_its_design_file_writes():
 
 def test_the_board_with_both_decks_holds_them_and_fails_on_its_regulator_alone(tmp_path):
     """Both decks run and hold their bounds at every corner; no deck is asked for. tr is 199.1 ns. The 1
-    failures, plain or strict, are the 6 parts the thermal check asks and no facts bound (ASKED)."""
+    failures, plain or strict, are the 7 parts the thermal check asks and no facts bound (ASKED)."""
     r = sim(board(tmp_path), "--strict")
     assert (r["status"], r["details"]["failures"], r["details"]["warnings"]) == ("fail", ASKED, [])
     tr = r["details"]["decks"]["i2c_rise"]["measures"]["tr"]

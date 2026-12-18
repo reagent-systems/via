@@ -2207,3 +2207,45 @@ What happened: 5fdfa79 committed the example libraries, facts and ratings of 7 h
 Cost: a release candidate whose full gate was red on 4 failures that are not the site's, and 2 example files citing a decision that was never written.
 Root cause: a helper's files were taken as finished because they were written, not because the gate passed on them; a cut-off helper's half was not read before the commit; a test that depends on an engine's presence pinned 1 machine's answer. Now Rosetta's coilcraft file is out with its row saying so, the 5 datasheets have their rows (SHA256 and revision as printed), the 2 `ratings.json` are out until their owner writes the ambient, test_new expects `guide.route_flags()` as test_guide does, JG09 anchors on `holds = ...`, and verify/shards.csv names the 9 test files it lacked.
 Process: P31
+
+## M367 — 2026-12-18 — A regulator drawn as a header with no facts passed as a connector
+What happened: the final check before the 0.2.0 release drew a TLV75533 regulator with KiCad's Conn_01x05 symbol on a header's footprint, named it TLV75533PDBVR in parts.csv and gave it no facts entry. The SIM gate's thermal check called it a connector, exempt by nature, and the board was GREEN. The exemption read a connector off its symbol and footprint libraries alone, and a part with no facts passed it.
+Cost: none shipped; the rule was on a release candidate. A board could have hidden any hot part behind a header's symbol.
+Root cause: M364 and M365 held a connector by its contacts once its facts gave `contact` or a current was stated through it, and kept the old exemption for the rest; the attack asked what a connector with facts can hide, not what one with none can. Now no connector is exempt: a part on a symbol of KiCad's connector libraries, a footprint of its connector or terminal block libraries, or facts of kind connector is held only by facts of kind connector that name its parts.csv row's number, with `contact` from a maker's document its library keeps or Via's references index holds by its SHA256, and every contact that carries a current stated and held; else it is asked and SIM fails. The template's header, the blocks' and the fixtures' headers are Sullins PRPC (drawing 11635, now index entry sullins-11635), and the USB-C receptacle carries GCT's ratings by pin group (`contact.groups`).
+Process: P14
+
+## M368 — 2026-12-18 — An understated current held a FET switching 1 ohm from 5 V
+What happened: the same check switched a 1 ohm load from 5 V with an AO3400A and stated 1 mA through it in ratings.json. The tool's bound took the stated current, held the FET at 47.5 C and the board was GREEN; the real current is about 4.8 A. Nothing held a stated current against the resistor that sets it.
+Cost: none shipped. A board would have built a FET far past its junction limit.
+Root cause: the bound and the floors were written to read what ratings.json states, and the attack (P14 step 6) tried leaving a current out, never stating a smaller one. Now, where a resistor or resistors in series stand between 2 nets whose volts ratings.json states (through links, fuses, ferrites, inductors and a MOSFET's channel, each taken as 0 ohm, and nets that hold no other pin that takes a steady current), the tool works the greatest current, the greatest volts across over the least resistance from the resistors' facts, and fails each part of the chain whose stated current, on the part or a pin, is under it, with the worked figure; a part judged by a row fails as well.
+Process: P14
+
+## M369 — 2026-12-18 — No honest board from the usbc block could pass: its clamp prints no junction maximum
+What happened: the final check built a board from the ldo and usbc blocks as `workcenter next` asked, and SIM failed on the 2 TPD2E2U06 clamps (SLLSEG9C prints RthetaJA and an operating ambient, no TJ maximum), which no path could hold, and on the load header, whose facts gave no rated current per contact. Every board of the usbc block stayed RED until its owner wrote `accepted`, and neither the block's skill nor the release note said so.
+Cost: a block that no board could use to reach GREEN, shipped in a release candidate.
+Root cause: M364's path (c) refused every clamp with the transistors and rectifiers whose heat the circuit sets, and the blocks' fixtures were checked for failing honestly, not for passing honestly. A clamp's heat below its working voltage is its reverse current: SLLSEG9C's section 6.5 holds over the operating range (IIO under 10 uA at VRWM 5.5 V, TA to 125 C, RthetaJA 308.3 C/W, page 4), so on USB's lines its rise is under 0.05 C. Now a clamp whose facts give `ambient`, `amps_reverse` and `theta_ja` is held by its operating ambient while its nets stay under its working voltage and not forward, refused where they do not; the usbc block states each wired contact's current; the usbc and ldo fixtures fail strict only on their decks' not-judged lines.
+Process: P14
+
+## M370 — 2026-12-18 — A flash fed by its processor's rail was told to choose a hotter part
+What happened: Lark's brain board feeds its W25Q128 flash from the ESP32-S3's VDD_SPI, which the processor's facts wrote as a supply. The SIM gate read the flash's VCC as feeding the processor's pin 29, refused path (c) as a part whose heat the circuit sets, and told the designer to choose a part with a thermal figure: the wrong fix.
+Cost: a wrong step printed on an example board.
+Root cause: (c) reads a supply pin that alone holds its net up as a power output (M365), and 2 supply pins on 1 net with nothing holding it up look the same from either side. Now such a pair is not judged, and the step says to write the pin that feeds the net by the role its datasheet gives it; Lark's ESP32-S3 facts write VDD_SPI as switched (table 2-11, page 29: an output for the flash; table 5-3, page 65: VDD3P3_RTC through RSPI).
+Process: P14
+
+## M371 — 2026-12-18 — A connector's rated current cited on the wrong page
+What happened: Basalt's Molex 87715-9306 facts gave its 1.1 A per contact on page 1; the maker's 2-page PDF prints it on page 2 (Electrical), and its operating temperature on page 1.
+Cost: a reader who checked the page found no such figure.
+Root cause: the facts were written from the PDF's text without reading each figure back from its page (P27). Now the page is 2, and the note gives each figure's page.
+Process: P27
+
+## M372 — 2026-12-18 — 2 blocks with their default references wrote 2 parts under each reference
+What happened: a design file that called blocks.usbc and blocks.ldo with their default refs added U1 and C1 twice; `workcenter design` wrote the project, and only ratings caught it, by a pin on 2 nets.
+Cost: a design written with 2 parts under 1 reference, found 2 commands later.
+Root cause: some blocks checked their own refs against the design (`_free`), and `Design.add` checked nothing. Now `Design.add` refuses a reference the design holds, on 1 line that names the part there and `refs=`.
+Process: P14
+
+## M373 — 2026-12-18 — A private board's name in the devlog
+What happened: the devlog entry of M350 named a private board and its version as the copy a test ran on. Nothing of that board belongs in Via.
+Cost: 1 private name in a tracked file on a work branch.
+Root cause: P14 step 13's grep of a commit's diff for a private board's figures and names was not run on that entry. Now the entry names "a board project's library", and the final check's grep found no other new mention.
+Process: P14

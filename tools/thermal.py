@@ -50,8 +50,10 @@ the gate could not judge leaves the part not held and named as not judged.
 
 The gate asks for the parts itself, in the reverse form (`asked_parts`, the owner's decision of
 2026-12-17): every fitted part of the board is asked, but one the tool shows carries no heat that
-matters (fewer than 2 nets that reach another part; a connector, a switch or a jumper by its footprint,
-its symbol and its facts; a passive whose ratings line holds; a part bounded from held facts and
+matters (fewer than 2 nets that reach another part; a switch or a jumper by its footprint, its symbol
+and its facts; a connector held by its contacts from its own facts, whose part number is its parts.csv
+row's and whose rating is from a document its library keeps; a passive whose ratings line holds; a part
+bounded from held facts and
 ratings.json), and an asked part that no row of sim/thermal.json judges, and that the owner does not
 accept there (`accepted`), fails. A part whose facts carry
 `thermal`, a junction_max and 1 figure at least, and that the bound does not hold, is asked for its row
@@ -87,6 +89,7 @@ CITES = {
     "ti-slva079": "equation 11, page 11",
     "ti-slva477c": "section 2, the efficiency",
     "nasa-eee-inst-002": "section C1, table 4: a capacitor derated by its voltage",
+    "ti-sllseg9c": "sections 6.1, 6.3, 6.4 and 6.5, pages 3 and 4: a clamp's heat below its working voltage",
 }
 PLAN_FILE = "thermal.json"
 # What SIM prints when a project's decks ran and it has no sim/thermal.json: no junction was judged.
@@ -629,11 +632,12 @@ def _names_its_part(row_mpn: str, mpn: str, entry: ratings.Facts | None, maybe: 
 # matters, by what the part is on the board (its pins' nets and its footprint), never by what it is called:
 # - Exempt by nature (`exempt`): a part whose pins stand on fewer than 2 nets that reach another part (a
 #   mounting hole, a fiducial, a test point, a logo: every current it passes enters and leaves at 1
-#   potential, so P = sum of V x I = V x sum of I = 0); a connector, a switch or a jumper that is truly
-#   one: its footprint is of KiCad's own connector, switch, jumper, net-tie or battery-holder footprint
-#   libraries, its symbol of KiCad's own connector, switch or jumper libraries, and its facts, if any, call
-#   it a connector, a switch or a link. A part on an IC's, a diode's or a transistor's package is never
-#   one by its symbol or its facts.
+#   potential, so P = sum of V x I = V x sum of I = 0); a switch or a jumper that is truly one: its
+#   footprint is of KiCad's own switch, jumper, net-tie or battery-holder footprint libraries, its symbol
+#   of KiCad's own switch or jumper libraries, and its facts, if any, call it a switch or a link. A part
+#   on an IC's, a diode's or a transistor's package is never one by its symbol or its facts.
+# - A connector (`is_connector`) is never exempt: it is held by its contacts from its own facts
+#   (`connector_unheld`, `connector_held`), or asked.
 # - A resistor, a capacitor, an inductor, a ferrite, a fuse or a crystal by its facts (`PASSIVE_LINES`),
 #   on 2 pins (a crystal of KiCad's Crystal footprints) and no package of an IC, a diode or a transistor:
 #   covered when `workcenter ratings`, from the held facts, holds (hold or accepted) the line its kind
@@ -696,6 +700,8 @@ class Held:
     findings: list | None
     why: str = ""
     inner: int | None = None  # the board's inner copper layers (None: no board read), for `ja_margin`
+    # the SHA256 of each file the project's library keeps beside its facts (a maker's document)
+    documents: frozenset[str] = frozenset()
 
 
 def _library(part: ratings.Part) -> str:
@@ -720,7 +726,8 @@ def exempt(
     symbols: frozenset[str] | None,
 ) -> str:
     """Why a part is not asked, or "": its pins stand on fewer than 2 nets that reach another part, or it
-    is a connector, a switch or a jumper by its footprint, its symbol and its facts (the rule above)."""
+    is a switch or a jumper by its footprint, its symbol and its facts (the rule above; a connector is
+    never exempt, and `asked_parts` takes it first)."""
     part = net.parts[ref]
     reaching = _reaching(net, ref)
     if len(reaching) < 2:
@@ -743,9 +750,68 @@ def exempt(
         and (entry is None or entry.kind.partition(".")[0] in EXEMPT_KINDS)
     ):
         return (
-            f"a connector, a switch or a jumper: its footprint {part.footprint} is of KiCad's {lib} library "
+            f"a switch or a jumper: its footprint {part.footprint} is of KiCad's {lib} library "
             f"and its symbol {part.symbol} of KiCad's {_library(part)} library"
             + (f", and its facts ({entry.where}) call it a {entry.kind}" if entry is not None else "")
+        )
+    return ""
+
+
+# A connector by what draws it: a symbol of KiCad's connector libraries, a footprint of its connector or
+# terminal-block libraries, or facts of kind connector. No connector is exempt for lacking facts (the
+# owner's word of 2026-12-18): a regulator drawn with a connector's symbol on a header's footprint, with
+# no facts, passed as a connector. A connector is held only by facts of kind connector that name the part
+# number of the board's parts.csv row for it, whose rated current per contact (`contact`) comes from the
+# maker's document the library keeps, or one Via's references index holds (the SHA256 of its `source`),
+# and with every contact through which a current flows stated in ratings.json and held (`connector_held`).
+# A designer who writes a part number that is not the part fitted is outside what the tool can know.
+CONNECTOR_SYMBOL_RE = re.compile(r"Connector(?:_\w+)?:.+")
+CONNECTOR_FOOTPRINT_RE = re.compile(r"(?:Connector(?:_[\w.-]+)?|TerminalBlock(?:_[\w.-]+)?):.+")
+CONNECTOR_FACTS = (
+    "write its facts of kind connector under the part number of its parts.csv row, with `contact`, the "
+    "maker's rated current per contact and its page, from the maker's document kept in library/ (`workcenter "
+    "fetch`) or held by Via's references index (the source's sha256 is the document's), and state each "
+    "contact's current in ratings.json as parts.{ref}.<pin>.amps"
+)
+
+
+def is_connector(part: ratings.Part, entry: ratings.Facts | None) -> bool:
+    """Whether a part is a connector by its symbol, its footprint or its facts (`CONNECTOR_SYMBOL_RE`)."""
+    if entry is not None:
+        return entry.kind == "connector"
+    return bool(
+        CONNECTOR_SYMBOL_RE.fullmatch(part.symbol) or CONNECTOR_FOOTPRINT_RE.fullmatch(part.footprint)
+    )
+
+
+def connector_unheld(ref: str, mpn: str, entry: ratings.Facts | None, held: Held) -> str:
+    """Why a connector's facts cannot hold it, or "": none, no parts.csv row, facts that do not name the
+    row's part number, no `contact`, or a source document the library does not keep."""
+    step = CONNECTOR_FACTS.format(ref=ref)
+    if entry is None:
+        return f"a connector with no facts: no connector is exempt for lacking them: {step}"
+    if not mpn:
+        return (
+            f"a connector with no parts.csv row: its facts ({entry.where}) cannot be shown to be the fitted "
+            f"part's: write its row (Value, Footprint, MPN) in parts.csv beside the schematic; {step}"
+        )
+    if entry.speaks_of(mpn, "", "") < 2:
+        return (
+            f"a connector whose facts ({entry.where}) name {entry.name}, and its parts.csv row {mpn}: {step}"
+        )
+    if "contact" not in entry.data:
+        return f"a connector whose facts ({entry.where}) give no rated current per contact: {step}"
+    sha = entry.data["source"].get("sha256", "")
+    if sha not in held.documents:
+        kept = (
+            f"no file of library/, and no document of Via's references index, has the SHA256 {sha[:12]}... "
+            "its facts name"
+            if sha
+            else "they name no sha256"
+        )
+        return (
+            f"a connector whose rated current per contact ({entry.source}) is from no document the library "
+            f"keeps: {kept}: keep the maker's document in library/ (`workcenter fetch`) and write its sha256"
         )
     return ""
 
@@ -1286,9 +1352,10 @@ def bound(
 # rated operation sets, not a drop the circuit chooses, is held when the board's greatest stated ambient
 # is at or under its datasheet's operating ambient and ratings holds every one of its pins and its rated
 # load. The kinds that may take it: an IC that regulates, switches and feeds no power (a module, a
-# memory, a sensor, a microphone, a display), a relay, and an LED at a current its own derating curve
-# allows at that ambient. A part whose facts carry a junction figure is judged by junction, never here.
-AMBIENT_KINDS = ("ic", "relay", "diode.led")
+# memory, a sensor, a microphone, a display), a relay, an LED at a current its own derating curve
+# allows at that ambient, and a clamp (a TVS, an ESD array) that its nets hold under its working voltage
+# (`clamp_held`). A part whose facts carry a junction figure is judged by junction, never here.
+AMBIENT_KINDS = ("ic", "relay", "diode.led", "diode.clamp")
 # The pin roles whose heat the circuit sets: what a regulator holds, a switch passes, a loop feeds back.
 CIRCUIT_ROLES = ("regulated", "switched", "feedback")
 DRIVE_ROLES = ("output", "io", "open_drain")
@@ -1305,6 +1372,12 @@ FED_FIX = (
 UNKNOWN_C = (
     "(c) its pin {pin} on {name} reaches {who}; until then the tool cannot tell whether a power load stands "
     "there, and the part is not judged"
+)
+SUPPLIES_C = (
+    "(c) its pin {pin} (role {role}) on {name} and the supply pin of {other} take power from {name}, and no "
+    "part's facts hold {name} up: write the pin that feeds {name} in its part's facts by the role its "
+    "datasheet gives it (regulated, switched or output); until then the tool cannot tell which feeds which, "
+    "and the part is not judged"
 )
 # KiCad's symbol libraries of parts whose heat the circuit sets (a driver, a transistor array, a regulator,
 # a power switch, a converter): such a part never takes (c), whatever its facts' family says.
@@ -1331,10 +1404,6 @@ CONTACT_STEP = (
     "write `contact` into its facts ({where}), the maker's rated current per contact with its page "
     "(and `derating` where the maker prints one), and state each contact's current in ratings.json as "
     "parts.{ref}.<pin>.amps"
-)
-CONNECTOR_UNHELD = (
-    "a connector on its own footprint, not KiCad's connector, switch or jumper libraries, is held by its "
-    "contacts: " + CONTACT_STEP
 )
 
 
@@ -1550,11 +1619,17 @@ def ambient_held(
                 said = f"its pin {p['name']} on {name}" + (
                     "" if drives else f" (role {p['role']}, and no other part holds {name} up)"
                 )
+                if fed and not drives and fed.startswith("the supply pin of "):
+                    # 2 supply pins on a net no part's facts hold up: either may feed the other (a
+                    # memory fed by its processor's own rail out, written `supply` in the processor's facts)
+                    return None, SUPPLIES_C.format(pin=p["name"], role=p["role"], name=name, other=fed[18:])
                 if fed:
                     return None, REFUSED_C.format(what=f"{said} feeds {fed}") + FED_FIX
                 if unknown:
                     pin_said = p["name"] + ("" if drives else f" (role {p['role']})")
                     return None, UNKNOWN_C.format(pin=pin_said, name=name, who=unknown)
+    if "ambient" not in data and kind == "diode.clamp":
+        return None, UNHELD_C.format(why=f"its facts ({entry.where}) give no `ambient`: {CLAMP_KEYS}")
     if "ambient" not in data:
         return None, UNHELD_C.format(
             why=f"its facts ({entry.where}) give no `ambient`: write the datasheet's operating ambient "
@@ -1646,6 +1721,11 @@ def ambient_held(
         if not any(f.rule == "diode.forward_current" and f.status in JUDGED for f in mine):
             return None, UNHELD_C.format(why="ratings holds no forward current line of it")
         held_said.append(f"{ratings.si(amps, 'A')} of {ratings.si(most, 'A')} ({how})")
+    elif kind == "diode.clamp":
+        said, why = clamp_held(part, entry, held, ambient, rated)
+        if why:
+            return None, UNHELD_C.format(why=why)
+        held_said.append(said)
     else:  # a relay
         lines = {f.rule for f in mine if f.status in JUDGED}
         if not {"relay.coil", "relay.contact"} <= lines:
@@ -1660,6 +1740,86 @@ def ambient_held(
         f"({where}) is at or under {rated_said}; ratings holds every line of it: "
         f"{', '.join(held_said)}{read_once}",
     }, ""
+
+
+# A clamp (a TVS, an ESD array) is rated for surges, not for a steady load: below its working voltage
+# (VRWM) it conducts only its reverse current, which its maker gives at a voltage and a temperature. Its
+# steady heat is then at most that current times the volts across it, for each of its diodes, and its
+# junction stands over the air by that heat times its theta_ja, taken 2 times as (b) takes a theta_ja on
+# no named board. Over its working voltage, or forward, it conducts: the circuit sets its heat, and it
+# is not held here. TI's TPD2E2U06 (SLLSEG9C, page 4): IIO under 10 uA at VRWM 5.5 V over the operating
+# free-air range, TA to 125 C, RthetaJA 308.3 C/W (DCK): at most 55 uW a diode, under 0.07 C of rise.
+CLAMP_KEYS = (
+    "write `ambient` (the operating free-air row), `amps_reverse` (the greatest reverse current at its "
+    "working voltage, over the operating range) and `theta_ja` (`value`, `row`, `page`) from its datasheet "
+    "into its facts, or `thermal` for (b)"
+)
+
+
+def clamp_held(
+    part: ratings.Part, entry: ratings.Facts, held: Held, ambient: float, rated: dict
+) -> tuple[str, str]:
+    """A clamp held by its operating ambient: (what is said, "") or ("", why not)."""
+    data = entry.data
+    if "amps_reverse" not in data or "theta_ja" not in data:
+        return "", f"its facts ({entry.where}) do not bound its steady heat: {CLAMP_KEYS}"
+    leak, theta = data["amps_reverse"], data["theta_ja"]
+    if leak["celsius"] < ambient - ratings.EPS:
+        return "", (
+            f"its facts give its reverse current at {leak['celsius']:g} C ({ratings._p(leak['page'])}), "
+            f"under the board's greatest ambient {ambient:g} C: write the figure the maker gives over its "
+            "operating range"
+        )
+    watts, across = 0.0, []
+    for i, unit in enumerate(data["diodes"], start=1):
+        anode = {part.pins.get(p) for p in ratings._ends(unit["anode"])}
+        cathode = {part.pins.get(p) for p in ratings._ends(unit["cathode"])}
+        spans = [_span(n, held) for n in (*anode, *cathode)]
+        if None in anode | cathode or None in spans:
+            unstated = ", ".join(sorted(str(n) for n in anode | cathode if _span(n, held) is None))
+            return (
+                "",
+                f"ratings.json states no volts for {unstated}, so the volts across its diode {i} are not "
+                "known",
+            )
+        low_a = min(_span(n, held)[0] for n in anode)
+        high_a = max(_span(n, held)[1] for n in anode)
+        low_k = min(_span(n, held)[0] for n in cathode)
+        high_k = max(_span(n, held)[1] for n in cathode)
+        reverse, forward = high_k - low_a, high_a - low_k
+        nets = f"{'/'.join(sorted(cathode))} to {'/'.join(sorted(anode))}"
+        if forward > ratings.EPS:
+            return "", (
+                f"its diode {i} ({nets}) can stand {ratings.si(forward, 'V')} forward (ratings.json): it "
+                "conducts, and the circuit sets its heat"
+            )
+        if reverse > data["volts_standoff"] + ratings.EPS:
+            return "", (
+                f"its diode {i} ({nets}) can stand {ratings.si(reverse, 'V')} (ratings.json), over its "
+                f"working voltage {data['volts_standoff']:g} V ({entry.source}): it conducts there, and the "
+                "circuit sets its heat"
+            )
+        if reverse > leak["volts"] + ratings.EPS:
+            return "", (
+                f"its diode {i} ({nets}) can stand {ratings.si(reverse, 'V')}, over the {leak['volts']:g} V "
+                f"its facts give its reverse current at ({ratings._p(leak['page'])})"
+            )
+        watts += leak["amps"] * max(reverse, 0.0)
+        across.append(ratings.si(max(reverse, 0.0), "V"))
+    rise = 2 * theta["value"] * watts
+    if ambient + rise > rated["max"] + ratings.EPS:
+        return "", (
+            f"its leakage's heat lifts its junction {rise:.3g} C over the board's greatest ambient "
+            f"{ambient:g} C, past its operating ambient {rated['max']:g} C"
+        )
+    return (
+        f"its steady heat is its reverse current, at most {ratings.si(leak['amps'], 'A')} at "
+        f"{leak['volts']:g} V ({ratings._p(leak['page'])}) times {' and '.join(across)} across its "
+        f"{len(across)} diode{'s' * (len(across) != 1)}, {ratings.si(watts, 'W')}, which lifts its junction "
+        f"2 x {theta['value']:g} C/W x {ratings.si(watts, 'W')} = {rise:.2g} C over the air "
+        f"({theta['row']}, {ratings._p(theta['page'])})",
+        "",
+    )
 
 
 def connector_held(
@@ -1770,6 +1930,144 @@ def _drawn(net: ratings.Netlist, entries: dict, held: Held, ref: str, number: st
     return ""
 
 
+# Where the netlist fixes a current (the owner's word of 2026-12-18): a resistor, or resistors in series,
+# between 2 nets whose volts ratings.json states pass at most the greatest volts across over the least
+# resistance their facts give (value x (1 - tolerance)), by Ohm's law. A link, a fuse, a ferrite or an
+# inductor in the chain is taken as 0 ohm, and a MOSFET's channel too: each only lowers the current. A
+# diode or a bipolar transistor ends the chain: the netlist fixes no drop of a junction. A net between 2
+# parts of the chain holds no other pin that may take a steady current (`_quiet`). A current ratings.json
+# states under that figure for any part of the chain, or any pin of it, is refused with the figure: the
+# bound and the floors read the stated current, and an understated one made a FET switching 1 ohm from 5 V
+# look cool (M368).
+CHAIN_KINDS = ("link", "fuse", "ferrite", "inductor")
+UNDERSTATED = "the netlist fixes"
+
+
+def _quiet(node: ratings.Node, entry: ratings.Facts | None) -> bool:
+    """Whether a pin takes no steady current from its net: a capacitor's, a test point's, an IC's input,
+    analog or unconnected pin, a MOSFET's gate, a connector's pin with nothing behind it."""
+    if entry is None:
+        return False
+    kind = entry.kind
+    if kind.startswith("capacitor") or kind in ("testpoint", "mechanical"):
+        return True
+    if kind == "ic":
+        return _role_of(entry, node.pin) in ("input", "analog", "nc")
+    if kind == "transistor.mosfet":
+        return node.pin in [p for t in entry.data["transistors"] for p in ratings._ends(t["gate"])]
+    if kind == "connector":
+        return node.pin in [
+            n for p in entry.data.get("pins", []) if p["outside"] == "nothing" for n in p["numbers"]
+        ]
+    return False
+
+
+def _through(
+    net: ratings.Netlist, part: ratings.Part, entry: ratings.Facts, pin: str
+) -> tuple[str | None, float]:
+    """The net a chain leaves a part by when it enters at `pin`, and the least ohms the part puts in it:
+    (None, 0) when a current does not pass the part whole there (`CHAIN_KINDS`)."""
+    kind = entry.kind
+    if kind == "resistor" and len(part.pins) == 2 and not {"terminals", "wiper"} & set(entry.data):
+        ohms = ratings.value_of(entry, part)
+        if ohms is None or ohms <= 0:
+            return None, 0.0
+        other = next(p for p in part.pins if p != pin)
+        return part.pins[other], ohms * (1 - entry.data["tolerance"])
+    if kind.partition(".")[0] in CHAIN_KINDS and len(part.pins) == 2:
+        return part.pins[next(p for p in part.pins if p != pin)], 0.0
+    if kind == "transistor.mosfet":
+        for unit in entry.data["transistors"]:
+            ends = {end: ratings._ends(unit[end]) for end in ("drain", "source")}
+            for end, other in (("drain", "source"), ("source", "drain")):
+                if pin in ends[end]:
+                    nets = {part.pins[p] for p in ends[other] if p in part.pins}
+                    return (nets.pop(), 0.0) if len(nets) == 1 else (None, 0.0)
+    return None, 0.0
+
+
+def _chain(
+    net: ratings.Netlist, entries: dict, held: Held, ref: str
+) -> tuple[list[str], float, tuple[str, str]] | None:
+    """The chain through a resistor to a net of stated volts at each end: (its parts, their least ohms,
+    the 2 nets), or None where the netlist does not fix the chain's current."""
+    part, entry = net.parts[ref], entries[ref][1]
+    if entry is None or len(part.pins) != 2:
+        return None
+    pins = sorted(part.pins, key=ratings._natural)
+    _, least = _through(net, part, entry, pins[0])
+    if least <= 0:
+        return None
+    members, ends = [ref], []
+    for pin in pins:
+        name = part.pins[pin]
+        while _span(name, held) is None:
+            carrying = {
+                n.ref
+                for n in net.nets.get(name, [])
+                if n.ref not in members and not _quiet(n, entries.get(n.ref, ("", None))[1])
+            }
+            nodes = [n for n in net.nets.get(name, []) if n.ref in carrying]
+            if (
+                len(carrying) != 1
+                or entries.get(nodes[0].ref, ("", None))[1] is None
+                or name.startswith("unconnected-(")
+            ):
+                return None
+            node = nodes[0]
+            name, ohms = _through(net, net.parts[node.ref], entries[node.ref][1], node.pin)
+            if name is None:
+                return None
+            members.append(node.ref)
+            least += ohms
+        ends.append(name)
+    if ends[0] == ends[1]:
+        return None
+    return members, least, (ends[0], ends[1])
+
+
+def understated(net: ratings.Netlist, entries: dict, held: Held) -> dict[str, str]:
+    """Each part of a chain whose current the netlist fixes (`_chain`) for which ratings.json states a
+    current, on the part or a pin of it, under the greatest the chain passes: {ref: why}."""
+    out: dict[str, str] = {}
+    seen: set[tuple[str, ...]] = set()
+    for ref in sorted(net.parts, key=_by_ref):
+        entry = entries.get(ref, ("", None))[1]
+        if entry is None or entry.kind != "resistor":
+            continue
+        found = _chain(net, entries, held, ref)
+        if found is None or tuple(sorted(found[0])) in seen:
+            continue
+        members, least, (a, b) = found
+        seen.add(tuple(sorted(members)))
+        (a_low, a_high), (b_low, b_high) = _span(a, held), _span(b, held)
+        volts = max(a_high - b_low, b_high - a_low)
+        if volts <= ratings.EPS:
+            continue
+        amps = volts / least
+        resistors = [
+            f"{m} {net.parts[m].value} - {entries[m][1].data['tolerance']:.0%} ({entries[m][1].where})"
+            for m in members
+            if entries[m][1].kind == "resistor"
+        ]
+        chain = ", ".join(members)
+        for m in members:
+            keys = [m] + [f"{m}.{p}" for p in sorted(net.parts[m].pins, key=ratings._natural)]
+            low = [(k, held.amps[k]) for k in keys if k in held.amps and held.amps[k] < amps - ratings.EPS]
+            if not low or m in out:
+                continue
+            key, stated = low[0]
+            out[m] = (
+                f"{UNDERSTATED} up to {ratings.si(amps, 'A')} through it, and ratings.json states "
+                f"{ratings.si(stated, 'A')} for {key}: {chain} stand in series between {a} and {b} "
+                "(ratings.json), "
+                f"whose greatest {ratings.si(volts, 'V')} across over the least {ratings.si(least, 'ohm')} "
+                f"({'; '.join(resistors)}) is {ratings.si(amps, 'A')}: state parts.{key}.amps at "
+                f"{ratings.si(amps, 'A')} or more, the greatest the netlist lets through it"
+            )
+    return out
+
+
 # The kinds of facts that take a thermal figure (tools/ratings.py, OTHER).
 THERMAL_KINDS = ("ic", "diode.rectifier", "diode.clamp", "diode.led", "transistor.mosfet", "transistor.bjt")
 
@@ -1789,10 +2087,14 @@ def asked_parts(
     (2 entries speak of it) has its own line. `unfitted` maps the parts the board marks as no fitted part
     (copper alone, out of the bill of materials and the placement file, `unfitted_copper`) to why."""
     out: dict[str, dict] = {"exempt": {}, "covered": {}, "bounded": {}, "ambient": {}, "asked": {}}
+    low = understated(net, entries, held)
     for ref in sorted(net.parts, key=_by_ref):
         if ref not in entries:
             continue
         part, entry = net.parts[ref], entries[ref][1]
+        if ref in low:
+            out["asked"][ref] = low[ref]
+            continue
         kicad = symbols is not None and _library(part) in symbols
         if ref in (unfitted or {}) and not (
             (entry is not None and entry.kind not in COPPER_FACT_KINDS)
@@ -1816,8 +2118,12 @@ def asked_parts(
             continue
         # a connector on an IC's, a diode's or a transistor's package is none, whatever its facts say
         on_package = bool(PACKAGE_FOOTPRINT_RE.fullmatch(part.footprint))
-        if entry is not None and entry.kind == "connector" and "contact" in entry.data and not on_package:
-            # held by its contacts' rated current, on any footprint, never exempted past it
+        if is_connector(part, entry) and not on_package and len(_reaching(net, ref)) >= 2:
+            # held by its contacts' rated current from its own facts, on any footprint, never exempted
+            lack = connector_unheld(ref, entries[ref][0], entry, held)
+            if lack:
+                out["asked"][ref] = lack
+                continue
             ok, said = connector_held(ref, part, entry, held, net, entries)
             out["covered" if ok else "asked"][ref] = said
             continue
@@ -1843,9 +2149,6 @@ def asked_parts(
         if kind:
             ok, said = covered(ref, kind, entry, held)
             out["covered" if ok else "asked"][ref] = said if ok else f"a {kind}: {said}"
-            continue
-        if entry is not None and entry.kind == "connector" and not on_package:
-            out["asked"][ref] = CONNECTOR_UNHELD.format(where=entry.where, ref=ref)
             continue
         if (
             entry is not None
@@ -2422,7 +2725,7 @@ def power_line(ref: str, number: str, why: str, entry: ratings.Facts | None, nam
     name = f"thermal: {ref} ({number or 'no part number'}) is asked ({ASKED})"
     if why.startswith("(c) "):
         return f"{name} and is not held: {why}"
-    if why.startswith("a connector"):
+    if why.startswith(("a connector", UNDERSTATED)):
         return f"{name} and is not held: {why}"
     if PASSIVE_WHY_RE.match(why):
         if "ratings fails its" in why:
@@ -2528,7 +2831,12 @@ def asked(
         if ref in mismatched or ref not in entries:
             continue
         mpn, entry = entries[ref]
-        if entry is not None and "thermal" in entry.data and ref in held:
+        if (
+            entry is not None
+            and "thermal" in entry.data
+            and ref in held
+            and not power[ref].startswith(UNDERSTATED)
+        ):
             continue
         number = mpn or (entry.name if entry else "")
         if ref in accepted and accepted[ref]["mpn"] == (number or accepted[ref]["mpn"]):

@@ -1035,8 +1035,11 @@ def test_a_project_with_a_ratings_file_is_held_to_it_first_and_whole_before_it_i
     """A failure of the schematic comes before the board's gates: a part that changes takes its routes
     with it. What is left not judged comes after them, and the project is not done until it is judged."""
     proj = tmp_path / "divider"
-    # the fixture without the facts its thermal check reads (M361): the records below read none
-    shutil.copytree(BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build", "library"))
+    # the fixture without the facts its thermal check reads (M361) and its parts file (M367): the records
+    # below read neither
+    shutil.copytree(
+        BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build", "library", "parts.csv")
+    )
     (proj / "ratings.json").write_text('{"pack": "nasa-eee-inst-002", "nets": {}}', encoding="utf-8")
     ratings = f"workcenter ratings {proj}"
     code, step = ask(proj)

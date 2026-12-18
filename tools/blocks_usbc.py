@@ -391,7 +391,8 @@ def usbc(  # noqa: PLR0913, PLR0915
             dm: {"volts": data["data_volts"]["value"], "source": f"{_doc(data, data['data_volts'])}; {call}"},
             cc1: {"volts": [0, cc_most], "source": f"{cc_where}; {call}"},
             cc2: {"volts": [0, cc_most], "source": f"{cc_where}; {call}"},
-        }
+        },
+        "parts": contact_amps(j, plug, amps, cc_most, least, clamp_facts, call),
     }
     sums.append(
         thermal.block_step(
@@ -400,6 +401,42 @@ def usbc(  # noqa: PLR0913, PLR0915
     )
     files = cc_deck(j, data, detects, res, res_facts, sums)
     return UsbcBlock("usbc", sums, entries, rows, files, port=port)
+
+
+def contact_amps(
+    j: str, plug: dict, amps: float, cc_most: float, rd_least: float, clamp: ratings.Facts, call: str
+) -> dict[str, dict]:
+    """The current through each wired contact of the receptacle, for ratings.json: the load on each VBUS
+    pin and each GND pin and the shell (any 1 of them may carry all of it), the greatest CC voltage over the
+    least Rd and a clamp's reverse current on each CC pin, a clamp's reverse current on each D+ and D- pin.
+    A connector is held by its contacts, and every contact a current flows through is stated (M367)."""
+    leak = clamp.data.get("amps_reverse", {}).get("amps", 0.0)
+    leak_said = (
+        f"{clamp.data['mpn']}'s reverse current, {ratings.si(leak, 'A')} ({clamp.source}, "
+        f"{ratings._p(clamp.data['amps_reverse']['page'])})"
+        if leak
+        else f"no reverse current of {clamp.data['mpn']} in its facts"
+    )
+    cc = cc_most / rd_least + leak
+    out = {}
+    for pin in (*plug["pins"]["VBUS"], *plug["pins"]["GND"], *plug["pins"]["SHIELD"]):
+        out[f"{j}.{pin}"] = {
+            "amps": amps,
+            "source": f"the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin "
+            f"table of {plug['source']['document']}); {call}",
+        }
+    for pin in (*plug["pins"]["CC1"], *plug["pins"]["CC2"]):
+        out[f"{j}.{pin}"] = {
+            "amps": float(f"{cc:.4g}"),
+            "source": f"{ratings.si(cc_most, 'V')} at the most over Rd at its least, "
+            f"{ratings.si(rd_least, 'ohm')}, and {leak_said}; {call}",
+        }
+    for pin in (*plug["pins"]["D+"], *plug["pins"]["D-"]):
+        out[f"{j}.{pin}"] = {
+            "amps": leak,
+            "source": f"{leak_said}; the data lines carry no steady current of their own; {call}",
+        }
+    return out
 
 
 def _nets_of(d, ref: str) -> dict[str, str]:

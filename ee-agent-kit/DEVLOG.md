@@ -39,6 +39,25 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-18 — The final check's holes in the thermal check, closed
+
+The last check before the 0.2.0 release found 3 holes and 3 small faults. A regulator drawn with a
+header's symbol and given no facts passed as a connector. A transistor switching a 1 ohm load from 5 V
+passed because the project said it carried 1 mA. And no board built from the USB-C block could pass at
+all: its ESD clamp's maker prints no greatest junction temperature, and no path took it. Now no
+connector is exempt: each is held only by its own facts, under the part number its parts list gives,
+from a maker's document the library or Via's references index keeps. Where resistors in series fix a
+current between 2 stated rails, the tool works the most that can flow and refuses a smaller stated
+one. A clamp below its working voltage is held by the air it may work in, because the only steady heat
+it makes is its leakage, under a twentieth of a degree on a USB line. The template, the USB-C and
+regulator blocks' fixtures and 2 more fixtures got real Sullins headers. A flash fed by its
+processor's rail is no longer told to choose a hotter part, a connector's rating names its right page,
+and a design that adds 2 parts under 1 reference is refused. The entry of M350 below named a private
+board; its words were changed to name none.
+
+Evidence: tests/test_thermal_power.py, tests/test_thermal_paths.py and tests/test_kicadgen.py (8 tests
+new, each failing on b8b3a6e); M367 to M373.
+
 ## 2026-12-18 — The thermal check's new paths, attacked and closed
 
 A reviewer brought 4 parts over their limits through the new paths. A transistor-array driver sinking
@@ -271,8 +290,8 @@ on the library, reads the rows again under it, and writes through a
 temporary file of its own. 8 calls started at once kept 6 rows before
 the change and all 8 after it.
 
-Evidence: tests/test_fetch.py 8 passed (2 new); on a copy of Last Hit
-v0.18's library with 8 datasheet rows taken out, 8 calls at once kept 2
+Evidence: tests/test_fetch.py 8 passed (2 new); on a copy of a board
+project's library with 8 datasheet rows taken out, 8 calls at once kept 2
 rows before (each exited 0) and 8 after, in 1.5 s, and `sources` passed
 with 0 problems; M350.
 

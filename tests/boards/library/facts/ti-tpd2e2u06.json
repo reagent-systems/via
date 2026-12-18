@@ -3,6 +3,9 @@
   "mpn": "TPD2E2U06DCKR",
   "diodes": [{"anode": "3", "cathode": "1"}, {"anode": "3", "cathode": "2"}],
   "volts_standoff": 5.5,
+  "amps_reverse": {"amps": 1e-05, "volts": 5.5, "celsius": 125, "page": 4},
+  "ambient": {"max": 125, "row": "TA, Operating Free Air Temperature (6.3, Recommended Operating Conditions)", "page": 4},
+  "theta_ja": {"value": 308.3, "row": "RthetaJA, Junction-to-ambient thermal resistance, DCK (6.4, Thermal Information)", "page": 4},
   "source": {
     "document": "TPD2E2U06 datasheet, SLLSEG9C",
     "revision": "June 2013, revised December 2019",
@@ -11,5 +14,5 @@
     "read": "2026-11-17",
     "second_reader": "no"
   },
-  "note": "The USB-C block's ESD part (rules/blocks/usbc.json). The DCK package: IO1 is pin 1, IO2 pin 2, GND pin 3 (section 5, Pin Functions, page 3), as the KiCad symbol TPD2E2U06DCK numbers them. Each IO clamps to GND (section 7.2, Functional Block Diagram, page 8). VRWM is 5.5 V at most with IIO under 10 uA (section 6.5, page 4); VIO runs 0 to 5.5 V (section 6.3, page 4). The line capacitance, 1.5 pF typical and 1.9 pF at most (section 6.5, page 4), is not a key of the facts and is not judged"
+  "note": "The USB-C block's ESD part (rules/blocks/usbc.json). The DCK package: IO1 is pin 1, IO2 pin 2, GND pin 3 (section 5, Pin Functions, page 3), as the KiCad symbol TPD2E2U06DCK numbers them. Each IO clamps to GND (section 7.2, Functional Block Diagram, page 8). VRWM is 5.5 V at most with IIO under 10 uA (section 6.5, page 4); VIO runs 0 to 5.5 V (section 6.3, page 4). The line capacitance, 1.5 pF typical and 1.9 pF at most (section 6.5, page 4), is not a key of the facts and is not judged. Heat: the datasheet prints no junction maximum; 6.5's rows hold over the operating free-air temperature range (its heading, page 4), so IIO stays under 10 uA up to VRWM 5.5 V at any TA to 125 C (6.3, page 4): `amps_reverse` is that row at 125 C. RthetaJA of the DCK package is 308.3 C/W (6.4, page 4). The only power rating, PPP 75 W (DCK, tp = 8/20 us, 6.1, page 3), is a surge's, not a steady one. Read again from the file on 2026-12-18"
 }

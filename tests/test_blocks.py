@@ -787,13 +787,17 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_4_warnings_name
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
         "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged"
     )
-    assert records["sim"]["summary"] == "1 decks, 20 corner runs, 2 failures, 4 warnings"
+    # Since M367 no connector is exempt: the fixture's made-up headers, named by their symbol with no
+    # parts.csv row, are asked too (the honest verdict until a header's facts and row are there).
+    assert records["sim"]["summary"] == "1 decks, 20 corner runs, 3 failures, 4 warnings"
     assert [f[:72] for f in records["sim"]["details"]["failures"]] == [
+        "thermal: J1 (Connector_Generic:Conn_01x02) is asked (every fitted part b",
         "thermal: J2 (Connector_Generic:Conn_01x02) is asked (every fitted part b",
         "thermal: U1 (TLV62569DBVR) is asked (every fitted part but one the tool ",
     ]
-    assert "a connector whose pin 1 carries " in records["sim"]["details"]["failures"][0]
-    assert "(ratings.json) is held by its contacts" in records["sim"]["details"]["failures"][0]
+    assert all("a connector with no parts.csv row" in f for f in records["sim"]["details"]["failures"][:2]), (
+        records["sim"]["details"]["failures"]
+    )
     text = json.dumps(records["sim"])
     assert all(w in text for w in WARNINGS)
     low, high, bound = PEAKS[name]

@@ -45,9 +45,77 @@
     }
   },
   "parts": {
+    "J1.A4": {
+      "amps": 1.5,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.A9": {
+      "amps": 1.5,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.B4": {
+      "amps": 1.5,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.B9": {
+      "amps": 1.5,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.A1": {
+      "amps": 1.5,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.A12": {
+      "amps": 1.5,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.B1": {
+      "amps": 1.5,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.B12": {
+      "amps": 1.5,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.SH": {
+      "amps": 1.5,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.A5": {
+      "amps": 0.000414,
+      "source": "2.04 V at the most over Rd at its least, 5.05 kohm, and TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.B5": {
+      "amps": 0.000414,
+      "source": "2.04 V at the most over Rd at its least, 5.05 kohm, and TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.A6": {
+      "amps": 1e-05,
+      "source": "TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); the data lines carry no steady current of their own; usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.B6": {
+      "amps": 1e-05,
+      "source": "TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); the data lines carry no steady current of their own; usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.A7": {
+      "amps": 1e-05,
+      "source": "TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); the data lines carry no steady current of their own; usbc(amps=1.5, detects='1.5A')"
+    },
+    "J1.B7": {
+      "amps": 1e-05,
+      "source": "TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); the data lines carry no steady current of their own; usbc(amps=1.5, detects='1.5A')"
+    },
     "J2.1": {
       "amps": 1.5,
       "source": "the load on J2: 1.5 A at the most, this fixture's own"
+    },
+    "J2.2": {
+      "amps": 1.5,
+      "source": "the load's return on J2: 1.5 A, this fixture's own"
+    },
+    "J3.3": {
+      "amps": 0,
+      "source": "the data lines carry no steady current, this fixture's own"
     },
     "J3.1": {
       "amps": 0,
@@ -65,5 +133,9 @@
       "amps": 0,
       "source": "the part that reads CC takes no steady current, this fixture's own"
     }
+  },
+  "ambient": {
+    "max": 85,
+    "source": "GCT USB4115 drawing, page 1: operating -25 C to +85 C"
   }
 }

@@ -87,9 +87,9 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 | base | D3 | Lite-On LTST-C191TBKT | [liteon/LTST-C191TBKT.pdf](datasheets/liteon/LTST-C191TBKT.pdf) | Revision: I |
 | base | J1-J3 | Hirose DF40HC(3.0)-100DS-0.4V(51) | none kept: Not kept: Hirose's DF40 catalog D31649 is mirrored at this Mouser URL and at farnell.com/datasheets/1824826.pdf; both hosts closed the connection to the fetch tool on 2026-12-17. Download it by hand and give it with fetch --file |  |
 | base | J4 | Amphenol ICC 12401610E4#2A | [amphenol/usb-type-c-cut-sheet.pdf](datasheets/amphenol/usb-type-c-cut-sheet.pdf) |  |
-| base | J5,J6 | Sullins PRPC024SAAN-RC | [sullins/11635.pdf](datasheets/sullins/11635.pdf) | UPDATE LCP OPERATING TEMP TO -40 C TO +125 C |
+| base | J5,J6 | Sullins PRPC024SAAN-RC | none kept: the file (SHA256 41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a) is Via's references index entry sullins-11635, held outside every repository (rules/references/README.md); the same Sullins drawing as PRPC030SAAN-RC: it covers the series by its part number coding (_R_C___S__N-RC); v0.1's 1 x 24 headers |  |
 | base | J7 | Molex 1040310811 | [molex/1040310811.pdf](datasheets/molex/1040310811.pdf) |  |
-| base | L1 | Coilcraft XAL4020-222MEB | none kept: the file (SHA256 b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15) is Via's references index entry coilcraft-806 |  |
+| base | L1 | Coilcraft XAL4020-222MEB | none kept: the file (SHA256 b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15) is Via's references index entry coilcraft-806, held outside every repository (rules/references/README.md); revised 02/25/26; L1 of v0.1: 2.2 uH |  |
 | base | L2 | Abracon AOTA-B201610S3R3-101-T | [abracon/AOTA-B201610S3R3-101-T.pdf](datasheets/abracon/AOTA-B201610S3R3-101-T.pdf) | REVISION A |
 | base | R1 | YAGEO RC0402FR-07374KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R2,R10,R11,R14,R23 | YAGEO RC0402FR-07100KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |

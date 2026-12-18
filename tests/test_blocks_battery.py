@@ -961,18 +961,22 @@ GATED = {
     "protect": ("pass", "RED", 1),
     "shunt": ("pass", "RED", 1),
     "switch": ("fail", "RED", 1),
-    "ntc": ("pass", "GREEN", 0),
+    "ntc": ("pass", "RED", 1),
     "guard": ("pass", "RED", 1),
-    "swd": ("pass", "GREEN", 1),
+    "swd": ("pass", "RED", 1),
     "sensor": ("pass", "RED", 1),
     "display": ("fail", "RED", 1),
 }
-# The parts each RED fixture's SIM asks and no fact holds, in the order its lines come.
+# The parts each RED fixture's SIM asks and no fact holds, in the order its lines come. Since M367 no
+# connector is exempt: the fixtures' made-up headers (named by their symbol, no parts.csv row) and the
+# SWD header whose facts give no rated current per contact are asked too, which makes ntc and swd RED.
 ASKED = {
-    "protect": ["Q1", "Q2", "U1"],
-    "shunt": ["R1", "U1"],
-    "guard": ["D1", "D2", "F1", "Q1"],
-    "sensor": ["U1"],
+    "protect": ["J1", "J2", "Q1", "Q2", "U1"],
+    "shunt": ["J1", "J2", "R1", "U1"],
+    "ntc": ["J1"],
+    "guard": ["D1", "D2", "F1", "J1", "J2", "Q1"],
+    "swd": ["J1", "J2"],
+    "sensor": ["J1", "J2", "U1"],
 }
 
 

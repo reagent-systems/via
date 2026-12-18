@@ -15,5 +15,19 @@
       ],
       "source": "the reference: J1 pin 3"
     }
+  },
+  "parts": {
+    "J1.1": {
+      "amps": 0.000505,
+      "source": "5 V over R1 at its least, 10k - 1 % = 9.9 kohm: the most R1 passes, with OUT anywhere from 5 V to 0 V (a load on J1 pin 2 may pull it down)"
+    },
+    "J1.2": {
+      "amps": 0.000505,
+      "source": "5 V over R1 at its least, 10k - 1 % = 9.9 kohm: the most R1 passes, with OUT anywhere from 5 V to 0 V (a load on J1 pin 2 may pull it down)"
+    },
+    "J1.3": {
+      "amps": 0.000505,
+      "source": "5 V over R1 at its least, 10k - 1 % = 9.9 kohm: the most R1 passes, with OUT anywhere from 5 V to 0 V (a load on J1 pin 2 may pull it down)"
+    }
   }
 }

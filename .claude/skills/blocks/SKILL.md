@@ -71,7 +71,12 @@ What these blocks do not do:
   the bound is over the limit, print its power from a deck and name it in
   `sim/thermal.json`. Until one holds it the SIM gate fails on the part,
   plain or strict. The passives the blocks add are covered by `workcenter
-  ratings` holding their lines.
+  ratings` holding their lines. The usbc block's clamps are held by their
+  operating ambient under their working voltage, and its receptacle by its
+  contacts (`usbc.md`). A header or any connector of your own is held only
+  by its facts under its `parts.csv` row's number, from the maker's
+  document your library keeps (M367): the fixtures' headers are Sullins
+  PRPC (`tests/boards/library/facts/sullins-prpc.json`).
 
 - The shunt's deck draws the amplifier as its gain. It was not run on the
   branch that added it: the machine had no ngspice.
@@ -357,7 +362,10 @@ lets the block move to it when the junction runs hot.
    load), and C1 and C2 hold their makers' data while no deck holds a
    capacitor or an inductor. Copy `templates/project/sim/load_step.cir` with
    a model of U1 to judge the first (the library holds none of the TLV755P);
-   say both in the version's README until then.
+   say both in the version's README until then. The input and load headers
+   are connectors: give each its `parts.csv` row and its facts, and state the
+   current through each of their pins (the fixtures' J1 states the load and
+   U1's ground current, 40 uA, IN's `amps`).
 
 ## Adding an IC to a block
 

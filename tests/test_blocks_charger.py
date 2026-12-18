@@ -689,7 +689,11 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     assert said[-1].startswith("RED"), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
+    # Since M367 no connector is exempt: the fixture's made-up headers, named by their symbol with no
+    # parts.csv row, are asked too (the honest verdict until a header's facts and row are there).
     assert [f[:60] for f in records["sim"]["details"]["failures"]] == [
+        "thermal: J1 (Connector_Generic:Conn_01x03) is asked (every f",
+        "thermal: J2 (Connector_Generic:Conn_01x02) is asked (every f",
         "thermal: J3 (Connector_Generic:Conn_01x02) is asked (every f",
         "thermal: Q1 (CSD17313Q2) is asked (every fitted part but one",
         "thermal: Q2 (CSD17313Q2) is asked (every fitted part but one",

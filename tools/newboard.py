@@ -5,8 +5,11 @@ It writes the files `workcenter next` and the commands after it read first:
     design.py            templates/project/design.py, with the folder's name and a namespace of its own
     .gitignore           templates/project/gitignore: what the engines and KiCad write
     .gitattributes       templates/project/gitattributes: `* -text`, so Git converts no line end
-    parts.csv            the header `procure` and `sources` read (PARTS_COLUMNS)
-    library/sources.csv  the header `fetch --row` appends to (SOURCES_HEADER)
+    parts.csv            the header `procure` and `sources` read (PARTS_COLUMNS), and the row of the
+                         template's header J1 (TEMPLATE_ROWS)
+    library/sources.csv  the header `fetch --row` appends to (SOURCES_HEADER), and the row of J1's drawing,
+                         whose rated current per contact J1's facts read: Via's references index holds it
+                         by its SHA256 (a connector is held by its own facts, M367)
     ratings.json         templates/project/ratings.json: the template's supply and ground, its pack
     library/facts/passives.json
                          templates/project/facts-passives.json: the facts of the template's parts, read
@@ -35,6 +38,16 @@ from pathlib import Path
 import hostos  # tools/hostos.py, beside this file
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "templates" / "project"
+# The template's header J1, Sullins PRPC003SAAN-RC: its parts.csv row, and its drawing's row of
+# library/sources.csv. The drawing is Via's references index entry sullins-11635, held outside every
+# repository: the row names no file, as a row of a file the index holds does.
+TEMPLATE_ROWS = "IN,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,1,Sullins,PRPC003SAAN-RC,,,,\n"
+DRAWING_ROW = (
+    "PRPC003SAAN-RC,datasheet,https://drawings-pdf.s3.amazonaws.com/11635.pdf,,,E,2015-04-09,,,,2026-12-18,"
+    "\"the file (SHA256 41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a) is Via's "
+    "references index entry sullins-11635, held outside every repository; J1, note 4: current rating 3 "
+    'amps"\n'
+)
 # The files that make a folder a project already: `next` answers it, and `new` would write over a design.
 DESIGNS = ("design.py", "chip.json", "*.kicad_pro", "*.kicad_sch", "*.kicad_pcb")
 # The template's own name and namespace: each is replaced once, or the template changed under `new`.
@@ -148,10 +161,10 @@ def cmd_new(args, cli) -> int:
         "design.py": design_text(board_name(target), uuid.uuid4()),
         ".gitignore": (TEMPLATE / "gitignore").read_text(encoding="utf-8"),
         ".gitattributes": (TEMPLATE / "gitattributes").read_text(encoding="utf-8"),
-        "parts.csv": ",".join(cli.PARTS_COLUMNS) + "\n",
+        "parts.csv": ",".join(cli.PARTS_COLUMNS) + "\n" + TEMPLATE_ROWS,
     }
     if above is None:
-        files["library/sources.csv"] = ",".join(cli.SOURCES_HEADER) + "\n"
+        files["library/sources.csv"] = ",".join(cli.SOURCES_HEADER) + "\n" + DRAWING_ROW
     # the template's own supply, and its parts' facts: the thermal rule holds what it fits
     files["ratings.json"] = (TEMPLATE / "ratings.json").read_text(encoding="utf-8")
     files["library/facts/passives.json"] = (TEMPLATE / "facts-passives.json").read_text(encoding="utf-8")

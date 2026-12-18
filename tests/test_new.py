@@ -171,7 +171,9 @@ def test_an_empty_folder_is_answered_at_once_and_starts_no_engine(tmp_path):
 
 def test_new_writes_the_template_under_the_folders_name_and_the_headers(tmp_path):
     """design.py is the template with 2 lines changed: the name, from the folder's, and a namespace of
-    its own. The parts file and library/sources.csv hold their headers alone, and the readers take them."""
+    its own. The parts file holds its header and the template's header J1's row, library/sources.csv its
+    header and the row of J1's drawing, which Via's references index holds (M367), and the readers take
+    them."""
     env, _ = stand_ins(tmp_path)
     board = tmp_path / "my board"
     made = workcenter("new", str(board), env=env)
@@ -209,10 +211,17 @@ def test_new_writes_the_template_under_the_folders_name_and_the_headers(tmp_path
         and changed[1][1] != changed[1][0]
     )
     compile("\n".join(ours), "design.py", "exec")
-    assert (board / "parts.csv").read_text(encoding="utf-8") == PARTS_HEADER
-    assert (board / "library" / "sources.csv").read_text(encoding="utf-8") == SOURCES_HEADER
+    assert (board / "parts.csv").read_text(encoding="utf-8") == PARTS_HEADER + (
+        "IN,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,1,Sullins,PRPC003SAAN-RC,,,,\n"
+    )
+    assert (board / "library" / "sources.csv").read_text(encoding="utf-8") == SOURCES_HEADER + (
+        "PRPC003SAAN-RC,datasheet,https://drawings-pdf.s3.amazonaws.com/11635.pdf,,,E,2015-04-09,,,,2026-12-18,"
+        "\"the file (SHA256 41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a) is Via's "
+        "references index entry sullins-11635, held outside every repository; J1, note 4: current rating 3 "
+        'amps"\n'
+    )
     cli = load_cli()
-    assert cli.read_parts(board / "parts.csv") == []
+    assert [row.mpn for row in cli.read_parts(board / "parts.csv")] == ["PRPC003SAAN-RC"]
     assert cli.find_sources(board) == board / "library" / "sources.csv"
     ignored = (board / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert "build/" in ignored and "*.kicad_prl" in ignored

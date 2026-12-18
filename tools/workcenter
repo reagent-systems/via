@@ -1641,7 +1641,7 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     copper = [ref for ref in rule["exempt"] if ref in unfitted]
     passives, natural = len(rule["covered"]) - len(joints), len(rule["exempt"]) - len(copper)
     said = (
-        f"; {natural} exempt by nature (fewer than 2 nets, or a connector, a switch or a jumper)"
+        f"; {natural} exempt by nature (fewer than 2 nets, or a switch or a jumper)"
         f", {passives} passive{'s' if passives != 1 else ''} covered by ratings"
     )
     if copper:
@@ -1834,7 +1834,34 @@ def thermal_held(project: Project, net, mpns: dict[str, str], facts: list, loads
             ambient = (hottest, f"the greatest temperature sim/{simcorners().CORNERS_FILE} names")
     except (OSError, ValueError, KeyError, TypeError):
         pass
-    return th.Held(loads[0], loads[1], ambient, pack, findings, why, board_inner(project))
+    return th.Held(
+        loads[0], loads[1], ambient, pack, findings, why, board_inner(project), library_documents(project)
+    )
+
+
+REFERENCES_INDEX = SRC_DIR / "rules" / "references" / "index.json"
+
+
+def library_documents(project: Project) -> frozenset[str]:
+    """The SHA256 of each maker's document a connector's rated current per contact may come from
+    (tools/thermal.py, `connector_unheld`): each file the project's library keeps outside its facts, and
+    each document Via's references index holds by its SHA256, which `workcenter references fetch` gets
+    and checks (Via's own fixtures and its template hold none: the index's documents stay outside every
+    repository)."""
+    out = set()
+    try:
+        index = json.loads(REFERENCES_INDEX.read_text(encoding="utf-8"))
+        out |= {d["sha256"] for d in index.get("documents", []) if isinstance(d, dict) and "sha256" in d}
+    except (OSError, ValueError):
+        pass
+    facts = ratings().find_facts(project.dir)
+    if facts is None:
+        return frozenset(out)
+    for path in sorted(facts.parent.rglob("*")):
+        if path.is_file() and facts not in path.parents:
+            with path.open("rb") as handle:
+                out.add(hashlib.file_digest(handle, "sha256").hexdigest())
+    return frozenset(out)
 
 
 def thermal_loads(path: Path) -> tuple[dict[str, tuple[float, float]], dict[str, float]]:

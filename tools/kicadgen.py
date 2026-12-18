@@ -1299,6 +1299,12 @@ class Design:
     ) -> Part:
         if sch_rot not in (0, 90, 180, 270):
             raise ValueError(f"{ref}: sch_rot must be 0, 90, 180 or 270, not {sch_rot!r}")
+        held = next((p for p in self.parts if p.ref == ref), None)
+        if held is not None:
+            raise ValueError(
+                f"{ref}: the design holds {ref} already ({held.value}, {held.symbol.lib_id}): 2 parts cannot "
+                "share a reference; give a block's parts their own with refs="
+            )
         sym = self.symbol(lib_id)
         fpo = self.fp(footprint) if footprint else None
         for pin_no in nets:

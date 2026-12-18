@@ -42,14 +42,20 @@
     },
     {
       "kind": "connector",
-      "symbol": "Connector_Generic:Conn_01x03",
-      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical",
+      "mpn": "PRPC003SAAN-RC",
+      "contact": {
+        "amps": 3.0,
+        "page": 1
+      },
       "source": {
-        "document": "no datasheet: a 3-pin header, KiCad's footprint PinHeader_1x03_P2.54mm_Vertical",
-        "read": "2026-12-17",
+        "document": "Sullins drawing 11635, header male .100 pitch, straight",
+        "revision": "E, 04/09/2015",
+        "url": "https://drawings-pdf.s3.amazonaws.com/11635.pdf",
+        "sha256": "41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a",
+        "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "The template's supply on pin 1 from the bench, its output on pin 2 to a load, the ground on pin 3. The entry holds no rating of its contacts",
+      "note": "The template's 3-pin header J1 (KiCad's PinHeader_1x03_P2.54mm_Vertical) is a Sullins PRPC003SAAN-RC, its row in parts.csv: drawing 11635, note 4, current rating 3 amps. The supply on pin 1 from the bench, the output on pin 2 to a load, the ground on pin 3. A connector is held by its own facts, under its parts.csv row's number, from the maker's document kept in library/ (M367)",
       "pins": [
         {
           "numbers": [

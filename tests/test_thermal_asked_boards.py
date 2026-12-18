@@ -44,12 +44,11 @@ UNPLANNED = (
     "judged nor bounded: (b) ratings.json states no volts on +3V3, the net its regulated pin OUT drives: "
 )
 POWER_SAID = (
-    "; 2 parts asked and not bounded: J2, U1, {} of them judged; 1 exempt by nature (fewer than 2 nets, or a "
-    "connector, a switch or a jumper), 2 passives covered by ratings"
+    "; 1 part asked and not bounded: U1, {} of them judged; 0 exempt by nature (fewer than 2 nets, or a "
+    "switch or a jumper), 2 passives covered by ratings; 2 connectors held by their contacts: J1, J2"
 )
-# pass-block-ldo's header J2, of KiCad's libraries, carries the load ratings.json states through its pin 1
-# with no rated current per contact in any facts: a connector a current is stated through is held by its
-# contacts, whatever its library (M365), and it is asked on every run of the board, set aside here.
+# pass-block-ldo's headers J1 and J2 are Sullins PRPC002SAAN-RC, held by their contacts (M367); a line of
+# J2's, were it asked again, is set aside here.
 HEADER = "thermal: J2 (Connector_Generic:Conn_01x02) is asked"
 
 
@@ -91,7 +90,7 @@ def test_a_part_with_thermal_facts_and_no_row_is_not_judged_and_the_same_board_w
     assert code == 1
     asked = [f for f in own(bare["details"]["failures"]) if f.startswith("thermal: ")]
     assert len(asked) == 1 and asked[0].startswith(UNPLANNED), bare["details"]["failures"]
-    assert bare["details"]["thermal"]["board"]["unplanned"] == ["J2", "U1"]
+    assert bare["details"]["thermal"]["board"]["unplanned"] == ["U1"]
     (project / "sim" / "thermal.json").write_text(plan, encoding="utf-8")
     code, record = sim(project, tmp_path / "planned")
     assert not [f for f in own(record["details"]["failures"]) if f.startswith("thermal")]
@@ -321,21 +320,23 @@ def test_pass_sim_bus_in_place_fails_on_its_made_up_regulator_alone(tmp_path):
     code, record = sim(BOARDS / "pass-sim-bus", tmp_path / "out")
     # Since the owner's decision of 2026-12-17 every part the gate cannot show small is asked: U1, with no
     # facts entry for FIXREG (made up, with no datasheet), and R1, R2, C1 and C2, which have no facts in
-    # this fixture. The fixture fails SIM on those 5 lines, and on nothing else.
+    # this fixture, and its headers J1 and J2, connectors with no facts (M367). The fixture fails SIM on
+    # those 7 lines, and on nothing else.
     assert code == 1 and record["status"] == "fail", record
     assert [f.split(" (every fitted part")[0] for f in record["details"]["failures"]] == [
         "thermal: C1 (no part number) is asked", "thermal: C2 (no part number) is asked",
-        "thermal: J2 (no part number) is asked", "thermal: R1 (no part number) is asked",
+        "thermal: J1 (Connector_Generic:Conn_01x02) is asked", "thermal: J2 (no part number) is asked",
+        "thermal: R1 (no part number) is asked",
         "thermal: R2 (no part number) is asked", "thermal: U1 (FIXREG) is asked",
     ], record["details"]  # fmt: skip
     board = record["details"]["thermal"]["board"]
     assert board["line"] == (
         "thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for "
-        "(7 parts; 6 with no facts entry, which `workcenter ratings` names); 6 parts asked and not bounded: "
-        "C1, C2, J2, R1, R2, U1, 0 of them judged; 1 exempt by nature (fewer than 2 nets, or a connector, a "
-        "switch or a jumper), 0 passives covered by ratings"
+        "(7 parts; 6 with no facts entry, which `workcenter ratings` names); 7 parts asked and not bounded: "
+        "C1, C2, J1, J2, R1, R2, U1, 0 of them judged; 0 exempt by nature (fewer than 2 nets, or a switch or "
+        "a jumper), 0 passives covered by ratings"
     ), board
-    assert board["unplanned"] == ["C1", "C2", "J2", "R1", "R2", "U1"] and board["asked"] == []
+    assert board["unplanned"] == ["C1", "C2", "J1", "J2", "R1", "R2", "U1"] and board["asked"] == []
 
 
 @needs_engines
@@ -367,8 +368,10 @@ def test_a_board_with_no_deck_still_asks_for_its_charger_s_junction(tmp_path):
     assert code == 1 and record["status"] == "fail"
     # U1, Q1, Q2 and the protector U2 are asked (the owner's decision of 2026-12-17), none bounded: no
     # deck gives U1's power, and Q1's, Q2's and U2's facts carry no thermal figure.
-    # The cell's header J3 carries the charge current ratings.json states, with no contact rating (M365).
+    # The headers J1 to J3 have no facts of their own and no parts.csv row: no connector is exempt (M367).
     assert [f.split(" (every fitted part")[0] for f in record["details"]["failures"]] == [
+        "thermal: J1 (Connector_Generic:Conn_01x03) is asked",
+        "thermal: J2 (Connector_Generic:Conn_01x02) is asked",
         "thermal: J3 (Connector_Generic:Conn_01x02) is asked",
         "thermal: Q1 (CSD17313Q2) is asked",
         "thermal: Q2 (CSD17313Q2) is asked",
