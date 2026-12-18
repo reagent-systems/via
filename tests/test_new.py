@@ -136,7 +136,8 @@ def test_an_empty_folder_is_told_new_then_the_design_then_the_route(tmp_path):
     assert (code, step["next"]) == (1, "Generate the KiCad project from its design file.")
     # The design file by the system's separator in both steps (run 46089464718, Windows: this step
     # wrote `{board}/design.py` and the route step `{board}\design.py`).
-    assert step["run"] == f"workcenter design {board / 'design.py'} --route"
+    # `--router auto` follows where doctor's tracewright row is ok (guide.route_flags), as in test_guide.
+    assert step["run"] == f"workcenter design {board / 'design.py'} --route{guide.route_flags()}"
     # the user generates without --route. `new` wrote the template's ratings.json and its parts' facts,
     # so the ratings come before the route: a part that changes takes its routes with it
     made = workcenter("design", str(board / "design.py"), env=env)

@@ -204,7 +204,7 @@ MUTATIONS = [
     ('JG05 judge.limit_of', 'tools/ratings.py', 'return 1.0, stress, f', 'return 0.9, stress, f'),
     ('JG06 judge.limit_of', 'tools/ratings.py', 'share, note = factor(row, project.ambient)\n        if note and note not in notes:', 'share, note = factor(row, project.ambient)\n        if note:'),
     ('JG07 judge.limit_of', 'tools/ratings.py', 'return share, rule.id, f', 'return share, stress, f'),
-    ('JG09 judge.ratio', 'tools/ratings.py', 'value <= rated * share + EPS', 'value <= rated * share - EPS'),
+    ('JG09 judge.ratio', 'tools/ratings.py', 'holds = value <= rated * share + EPS', 'holds = value <= rated * share - EPS'),
     ('JG11 judge.ratio', 'tools/ratings.py', '{value / rated:.2f}', '{rated / value:.2f}'),
     ('JG12 judge.carries', 'tools/ratings.py', 'if name in project.nets:\n            return True', 'if False:\n            return True'),
     ('JG13 judge.carries', 'tools/ratings.py', 'if node.ref == but:', 'if False:'),
