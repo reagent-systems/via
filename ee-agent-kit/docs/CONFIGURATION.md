@@ -578,14 +578,17 @@ fails.
 
 A part's facts take `ambient` on an `ic`, an LED or a relay: `{"max": C,
 "row": the datasheet's row as printed, "page": n}`, the operating ambient
-maximum; a row that names a storage or junction temperature is refused,
-and so is an `ambient` on a regulator's family. `derating`: `{"of": what
+maximum; a row that names a storage, junction, case, board, die or
+channel temperature, or names neither the ambient nor the free air, is
+refused, and so is an `ambient` on a regulator's family. `derating`: `{"of": what
 it derates (an IC's pin name with `amps`, an LED's `amps_forward`, a
 relay's `contacts`, a connector's `contact`), "points": [[celsius,
 share]], "figure", "page"}`, read with `workcenter curve`; it governs
 where given. A connector's `contact`: `{"amps", "page"}`. A relay:
-`coil` `{"pins", "volts_max", "page"}` and `contacts` `{"pairs",
-"amps", "volts", "page"}`. A resistor's `terminals` (a 4-pad shunt) or
+`coil` `{"pins", "volts_max", "celsius", "page"}` (with `derating`
+`{"points", "figure", "page"}`, the greatest coil voltage against the
+ambient past `celsius`) and `contacts` `{"pairs", "amps", "volts",
+"page"}`. An entry by `symbol` may list the `values` it speaks of. A resistor's `terminals` (a 4-pad shunt) or
 `wiper` (a 3-pin trimmer), as the ratings skill says.
 
 A part's facts take `thermal` on an `ic`, a diode, an LED, a MOSFET or a bipolar:

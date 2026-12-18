@@ -1178,9 +1178,17 @@ OTHER = {
     # holds a part by them only where the circuit does not set its heat (tools/thermal.py, `ambient_held`).
     "ic": (("family", "pins"), ("needs", "switching", "thermal", "ambient", "derating")),
 }
-# A row of a datasheet's table that is no operating ambient: a storage or a junction temperature. A part
-# held by its ambient is held to the air it works in, and neither of these is that.
-NOT_AMBIENT_RE = re.compile(r"storage|junction|\bT_?(?:stg|j|J)\b|\bTSTG\b", re.I)
+# A row of a datasheet's table that is no operating ambient: a storage, a junction, a case, a board's, a
+# die's, a channel's or a shield's temperature (TSTG, TJ, TJMAX, TC, TCASE). A part held by its ambient is
+# held to the air it works in, and none of these is that.
+NOT_AMBIENT_RE = re.compile(
+    r"storage|junction|case|board|die\b|channel|shield|pcb|surface|lead|solder|body|"
+    r"\bT_?(?:stg|j|c|jmax|cmax|case|die|pcb|b)\b|\bT_?j\s*\(?max",
+    re.I,
+)
+# The row must name the ambient or the free air (TA, T_A, Tamb): an "operating temperature" alone may be
+# the case's or the junction's, and the part is then not shown to be rated by the air it works in.
+AMBIENT_ROW_RE = re.compile(r"ambient|free[- ]?air|\bT_?(?:a|amb)\b|\bT_?opr?_?a\b", re.I)
 # The families of an IC whose heat the circuit sets (the drop it chooses): never held by an ambient.
 CIRCUIT_HEAT_FAMILIES = ("regulator.linear", "regulator.switching")
 # The figures of a datasheet's thermal table, in C/W, as TI SPRA953D names them: the junction to the
@@ -1260,11 +1268,11 @@ class Facts:
     kind: str
     data: dict
 
-    def speaks_of(self, mpn: str, symbol: str, footprint: str) -> int:
+    def speaks_of(self, mpn: str, symbol: str, footprint: str, value: str | None = None) -> int:
         """How closely the entry names a part: 3 by its part number, 2 by a pattern of it, 1 by its
-        symbol (and its footprint, when the entry names one), 0 not at all. A symbol's entry speaks
-        only of a part with no part number: a part that has one is another part until an entry names
-        its number."""
+        symbol (and its footprint, when the entry names one, and its value, when the entry lists the
+        `values` it speaks of), 0 not at all. A symbol's entry speaks only of a part with no part
+        number: a part that has one is another part until an entry names its number."""
         data = self.data
         if mpn and (data.get("mpn") == mpn or mpn in data.get("mpns", ())):
             return 3
@@ -1273,6 +1281,9 @@ class Facts:
         by_symbol = data.get("symbol") == symbol and fnmatch.fnmatchcase(
             footprint, data.get("footprint", "*")
         )
+        if by_symbol and "values" in data and value is not None:
+            # a series' entry speaks of the values its maker makes in it, as the entry lists them
+            by_symbol = part_value(value) in [part_value(v) for v in data["values"]]
         return 1 if by_symbol and not mpn else 0
 
     @property
@@ -1487,11 +1498,21 @@ def _facts(where: str, raw: object) -> Facts:
     if not isinstance(kind, str) or (kind not in PASSIVE and kind not in OTHER):
         raise Refusal(f"{where}: kind: one of {', '.join([*PASSIVE, *OTHER])} is asked")
     required, optional = PASSIVE.get(kind) or OTHER[kind]
-    data = _keys(where, raw, ("kind", "source") + required, WHICH + ("footprint", "note") + optional)
+    data = _keys(
+        where, raw, ("kind", "source") + required, WHICH + ("footprint", "values", "note") + optional
+    )
     if sum(key in data for key in WHICH) != 1:
         raise Refusal(f"{where}: exactly 1 of {', '.join(WHICH)} says which parts the entry speaks of")
     if "footprint" in data and "symbol" not in data:
         raise Refusal(f"{where}: `footprint` narrows a `symbol`, and the entry names none")
+    if "values" in data:
+        if "symbol" not in data:
+            raise Refusal(f"{where}: `values` narrows a `symbol`, and the entry names none")
+        for value in _names(f"{where}: values", data["values"]):
+            if part_value(value) is None:
+                raise Refusal(
+                    f"{where}: values: `{value}` is no value of a resistor, a capacitor or an inductor"
+                )
     for key in ("mpn", "match", "symbol", "footprint", "note", "dielectric"):
         if key in data:
             _text(f"{where}: {key}", data[key])
@@ -1629,10 +1650,19 @@ def _facts(where: str, raw: object) -> Facts:
         term = _keys(here, data["ambient"], ("max", "row", "page"))
         _number(f"{here}: max", term["max"])
         _page(here, term["page"])
-        if NOT_AMBIENT_RE.search(_text(f"{here}: row", term["row"])):
+        row = _text(f"{here}: row", term["row"])
+        if NOT_AMBIENT_RE.search(row):
             raise Refusal(
-                f"{here}: row: `{term['row']}` is a storage or a junction temperature, not the operating "
-                "ambient: write the datasheet's operating ambient row, or `thermal` for a junction"
+                f"{here}: row: `{row}` is a storage, a junction, a case, a board's or a die's temperature, "
+                "not the operating ambient: write the datasheet's operating ambient row, or `thermal` for a "
+                "junction"
+            )
+        if not AMBIENT_ROW_RE.search(row):
+            raise Refusal(
+                f"{here}: row: `{row}` does not name the ambient or the free air (TA): an operating "
+                "temperature alone may be the case's or the junction's; write the row that names the "
+                "ambient, "
+                "or `thermal` for a junction"
             )
         if kind == "ic" and data["family"] in CIRCUIT_HEAT_FAMILIES:
             raise Refusal(
@@ -1673,11 +1703,14 @@ def _facts(where: str, raw: object) -> Facts:
         _number(f"{where}: contact: amps", contact["amps"], above=0)
         _page(f"{where}: contact", contact["page"])
     if kind == "relay":
-        coil = _keys(f"{where}: coil", data["coil"], ("pins", "volts_max", "page"))
+        coil = _keys(f"{where}: coil", data["coil"], ("pins", "volts_max", "celsius", "page"), ("derating",))
         if len(_names(f"{where}: coil: pins", coil["pins"])) != 2:
             raise Refusal(f"{where}: coil: pins: the coil's 2 pins are asked")
         _number(f"{where}: coil: volts_max", coil["volts_max"], above=0)
+        _number(f"{where}: coil: celsius", coil["celsius"])
         _page(f"{where}: coil", coil["page"])
+        if "derating" in coil:
+            _curve(f"{where}: coil: derating", coil["derating"])
         contacts = _keys(f"{where}: contacts", data["contacts"], ("pairs", "amps", "volts", "page"))
         pairs = contacts["pairs"]
         if (
@@ -1767,7 +1800,8 @@ def read_facts(folder: Path) -> list[Facts]:
 def facts_of(facts: list[Facts], part: Part, mpn: str) -> Facts | None:
     """The entry that names a part most closely: its part number before a pattern, a pattern before its
     symbol. None when none names it. 2 entries that name it equally closely are refused."""
-    close = [f.speaks_of(mpn, part.symbol, part.footprint) for f in facts]
+    # a block's stock line names no value: it is matched by its part number, symbol and footprint
+    close = [f.speaks_of(mpn, part.symbol, part.footprint, getattr(part, "value", None)) for f in facts]
     best = max(close, default=0)
     found = [f for f, level in zip(facts, close, strict=True) if best and level == best]
     if len(found) > 1:
@@ -1837,6 +1871,54 @@ def _held_pairs(facts: Facts, part: Part) -> list[tuple[str, str]]:
     pairs = [tuple(p) for p in facts.data["contacts"]["pairs"]]
     _held_pins(facts, part, [*facts.data["coil"]["pins"], *(n for p in pairs for n in p)])
     return pairs
+
+
+def _curve(here: str, raw: object) -> dict:
+    """A maker's curve of a rating against the ambient: {"points": [[celsius, share]], "figure", "page"}."""
+    curve = _keys(here, raw, ("points", "figure", "page"))
+    _text(f"{here}: figure", curve["figure"])
+    _page(here, curve["page"])
+    points = curve["points"]
+    if (
+        not isinstance(points, list)
+        or len(points) < 2
+        or not all(isinstance(p, list) and len(p) == 2 for p in points)
+    ):
+        raise Refusal(f"{here}: points: 2 or more pairs [celsius, share of the rating] are asked")
+    xs = [_number(f"{here}: points: celsius", p[0]) for p in points]
+    for point in points:
+        _number(f"{here}: points: share", point[1], 0, 1)
+    if sorted(set(xs)) != xs:
+        raise Refusal(f"{here}: points: the celsius rise from pair to pair")
+    return curve
+
+
+def coil_most(coil: dict, ambient: float | None) -> tuple[float | None, str]:
+    """A relay coil's greatest voltage at the ambient, and how it was read: its `volts_max` up to the
+    temperature the maker rates it at (`celsius`), past that its `derating` curve (Omron's G5V-1 sheet
+    rates 200 % at 23 C and draws its 'Ambient Temperature vs. Maximum Coil Voltage' falling past it).
+    None, with why, past the rated temperature with no curve, past the curve's end, or with no ambient."""
+    most, rated, page = coil["volts_max"], coil["celsius"], _p(coil["page"])
+    if ambient is None:
+        return (
+            None,
+            f"its greatest coil voltage is rated at {rated:g} C ({page}), and ratings.json states no ambient",
+        )
+    if ambient <= rated:
+        return most, f"rated at {rated:g} C, {page}"
+    curve = coil.get("derating")
+    if curve is None:
+        return None, (
+            f"its greatest coil voltage, {most:g} V, is rated at {rated:g} C ({page}), and the board's "
+            "ambient "
+            f"is {ambient:g} C: write the maker's curve of the greatest coil voltage against the ambient as "
+            'coil.derating {"points": [[celsius, share of volts_max]], "figure", "page"} (`workcenter curve`)'
+        )
+    share, why = rated_at(curve["points"], ambient)
+    where = f"{curve['figure']}, {_p(curve['page'])}"
+    if share is None:
+        return None, f"{why} ({where})"
+    return most * share, f"{share:.3g} of {most:g} V at {ambient:g} C by its curve ({where})"
 
 
 def derated(facts: Facts, ambient: float | None) -> tuple[float | None, str]:
@@ -2302,6 +2384,19 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
         text = f"{label}: {si(value, unit)} on {si(rated, unit)} rated is {of_it}"
         judged(ref, rule, holds, f"{text}, the limit is {share:.2f}", source)
 
+    def own(key: str, ref: str, stress: str, label: str, value: float, rated: float, unit: str, page: str):
+        """1 stress of a relay's or a connector's against its rating, through the pack as `ratio` takes it;
+        a pack that names no line of it holds it at 1.00 of the part's own rating, and the line says so."""
+        share, rule, source = limit_of(stress, ref, rated)
+        if share is None:
+            out.append(Finding("not judged", key, rule, f"{label}: the pack grants no share of it", source))
+            return
+        said = f", the limit is {share:.2f}"
+        if pack.rule(stress, of[ref].kind) is None:
+            said += f" of the part's own rating: the pack ({pack.document['number']}) names no line of it"
+            source = f"{of[ref].source}, {page}: the part's own rating"
+        judged(key, rule, value <= rated * share + EPS, f"{label}{said}", source)
+
     def carries(name: str, but: str, resistors: bool = True) -> bool:
         """Whether a steady current can leave a net by another way than through the part `but`; with
         resistors False, by another way than through a resistor too."""
@@ -2539,16 +2634,17 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
             a, b = (part.pins[n] for n in coil["pins"])
             volts = gap(spans, a, b)
             label = f"{name_of(ref)} coil between {a} and {b}{wired(a, b)}"
-            source = f"{found.source}, {_p(coil['page'])}"
+            most, at = coil_most(coil, ambient)
             if isinstance(volts, str):
                 out.append(Finding("not judged", ref, "relay.coil", f"{label}: {volts}"))
+            elif most is None:
+                out.append(Finding("not judged", ref, "relay.coil", f"{label}: {at}"))
             else:
                 text = (
-                    f"{label}: {si(volts, 'V')} can stand across it, its greatest is {coil['volts_max']:g} V"
+                    f"{label}: {si(volts, 'V')} can stand across it, its greatest is {si(most, 'V')} ({at})"
                 )
-                judged(ref, "relay.coil", volts <= coil["volts_max"] + EPS, text, source)
+                own(ref, ref, "relay.coil", text, volts, most, "V", _p(coil["page"]))
             contacts = data["contacts"]
-            source = f"{found.source}, {_p(contacts['page'])}"
             for common, other in contacts["pairs"]:
                 a, b = part.pins[common], part.pins[other]
                 key = f"{ref}.{common}"
@@ -2561,7 +2657,7 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                         f"{label}: {si(volts, 'V')} can stand across it open, it is rated "
                         f"{contacts['volts']:g} V"
                     )
-                    judged(key, "relay.contact", volts <= contacts["volts"] + EPS, text, source)
+                    own(key, ref, "relay.contact", text, volts, contacts["volts"], "V", _p(contacts["page"]))
                 if key in project.amps:
                     amps = project.amps[key]
                     if share is None:
@@ -2573,7 +2669,7 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                         f"{label}: the project states {si(amps, 'A')} through it, it is rated "
                         f"{si(most, 'A')}{said}"
                     )
-                    judged(key, "relay.contact", amps <= most + EPS, text, source)
+                    own(key, ref, "relay.contact", text, amps, most, "A", _p(contacts["page"]))
                 elif carries(b, ref) and carries(a, ref):
                     text = (
                         f"{label}: it carries a current nothing states: state it as ratings.json "
@@ -2583,7 +2679,6 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
         elif kind == "connector" and "contact" in data:
             share, how = derated(found, project.ambient)
             rated = data["contact"]["amps"]
-            source = f"{found.source}, {_p(data['contact']['page'])}"
             for number in sorted(part.pins, key=_natural):
                 key = f"{ref}.{number}"
                 if key not in project.amps:
@@ -2598,7 +2693,9 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                     f"{label}: the project states {si(amps, 'A')} through its contact, rated "
                     f"{si(rated * share, 'A')}{said}"
                 )
-                judged(key, "connector.current", amps <= rated * share + EPS, text, source)
+                own(
+                    key, ref, "connector.current", text, amps, rated * share, "A", _p(data["contact"]["page"])
+                )
         elif kind == "inductor" and ref in project.amps:
             amps, rated = project.amps[ref], data["amps_saturation"]
             text = f"{name_of(ref)}: the project states {si(amps, 'A')}, and it saturates at {si(rated, 'A')}"

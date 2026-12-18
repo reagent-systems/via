@@ -201,7 +201,9 @@ Correct the file at that place and run again.
 
 Each entry names its parts 1 way: `mpn`, `mpns` (a list), `match` (a part
 number with `*` and `?`), or `symbol` (the library symbol, and `footprint`
-to narrow it). A symbol's entry speaks only of a part with no part
+and `values`, the values the series makes that the entry speaks of, to
+narrow it: `"values": ["10k"]`; a part of another value then has no
+facts). A symbol's entry speaks only of a part with no part
 number. The closest wins: the part number, before a pattern, before
 the symbol. Each entry has a `source`: `document`, `revision`, `url`,
 `sha256`, `read` (the date) and `second_reader` (`no`, or the date). A
@@ -220,12 +222,12 @@ count as a second reading.
 | `transistor.mosfet` | `transistors`: `[{"gate": "1", "drain": "3", "source": "2"}]`, `volts_drain_source`, `volts_gate_source` | `amps_drain`: a number, or pairs `[celsius, amps]` when the datasheet states it at 2 temperatures; held to the current the project states. `watts`; `ohms_on`: `{"ohms": the RDS(on) MAX, "celsius": 25, "gate_volts", "page"}`, which the SIM gate's thermal check holds a MOSFET's row to |
 | `transistor.bjt` | `transistors`: `[{"base": "1", "collector": "2", "emitter": "3"}]`, `volts_collector_emitter` (VCEO), held against the part's own rating | `amps_collector`: held to the current the project states, against the part's own rating. `watts`; `volts_saturation`: `{"volts": the VCE(sat) MAX, "amps": the IC it is given at, "page"}`, which the SIM gate holds a bipolar's row to; `thermal` |
 | `connector` | | `pins`: `[{"numbers": ["1"], "outside": "source"}]`, with `source`, `load` or `nothing`; `contact`: `{"amps": the maker's rated current per contact, "page"}`, each pin's current `parts.<ref>.<pin>.amps` states held to it (`connector.current`); `derating` (of `contact`) |
-| `relay` | `coil`: `{"pins": [2 pins], "volts_max": the greatest coil voltage, "page"}`; `contacts`: `{"pairs": [[common, contact]], "amps", "volts", "page"}` | `ambient`, `derating` (of `contacts`). ratings holds `relay.coil` (the volts across the coil) and `relay.contact` (the volts across each open contact, and the current `parts.<ref>.<common>.amps` states through it) |
+| `relay` | `coil`: `{"pins": [2 pins], "volts_max": the greatest coil voltage, "celsius": the temperature the maker rates it at, "page"}`, with `derating`: `{"points": [[celsius, share of volts_max]], "figure", "page"}`, the maker's curve of the greatest coil voltage against the ambient, read with `workcenter curve`; `contacts`: `{"pairs": [[common, contact]], "amps", "volts", "page"}` | `ambient`, `derating` (of `contacts`). ratings holds `relay.coil` (the volts across the coil, against `volts_max` at an ambient up to `celsius`, past it on the coil's curve, and not judged with none) and `relay.contact` (the volts across each open contact, and the current `parts.<ref>.<common>.amps` states through it). A pack that names no line of either, or of `connector.current`, holds it at 1.00 of the part's own rating, and the line says so |
 | `fuse.cartridge`, `fuse.cermet` (metal film on ceramic), `fuse` (any other style) | `amps`: the rated current, held to the current the project states for the part | `volts` |
 | `ferrite`, `switch` | | `amps`: held to the current the project states. `volts` |
 | `link` (a 0 ohm part) | | `amps`: its rated current, held to the current the project states |
 | `testpoint`, `mechanical` | | |
-| `ic` | `family`: `digital`, `linear`, `regulator.linear` or `regulator.switching`; `pins` | `needs`, `switching`, `thermal`; `ambient`: `{"max", "row", "page"}`, the datasheet's operating ambient maximum and the row's name as printed (refused for a regulator's family, and for a storage or junction temperature); `derating`: `{"of": a pin's name with `amps`, "points": [[celsius, share]], "figure", "page"}`, the maker's curve read with `workcenter curve`. The SIM gate's path (c) reads both (the `simulate` skill) |
+| `ic` | `family`: `digital`, `linear`, `regulator.linear` or `regulator.switching`; `pins` | `needs`, `switching`, `thermal`; `ambient`: `{"max", "row", "page"}`, the datasheet's operating ambient maximum and the row's name as printed (refused for a regulator's family, for a storage, junction, case, board, die or channel temperature, and for a row that names neither the ambient nor the free air, TA); `derating`: `{"of": a pin's name with `amps`, "points": [[celsius, share]], "figure", "page"}`, the maker's curve read with `workcenter curve`. The SIM gate's path (c) reads both (the `simulate` skill) |
 
 The SIM gate asks every fitted part but one it shows small (the
 `simulate` skill, A part's temperature). A connector, a switch or a

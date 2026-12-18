@@ -39,6 +39,21 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-18 — The thermal check's new paths, attacked and closed
+
+A reviewer brought 4 parts over their limits through the new paths. A transistor-array driver sinking
+almost 2 A was held by its operating ambient because a ferrite, or a terminal block whose facts said
+nothing, stood between it and its load. A relay coil at nearly twice its rated voltage passed at 70 C
+against a limit its maker gives at 23 C. A hand-placed IC kept out of the bill of materials was skipped
+as copper. A pin header stating 5 A fed through a connector that stated 0.1 A. Now the ambient path
+follows a pin's current through parts in series, treats a part it cannot read as not known, and refuses
+KiCad's driver and power symbols; a relay coil is read on its maker's curve past the temperature it is
+rated at; copper with paste or a component's facts is a part; a connector stating a current is held by
+its contacts, and a lone source states no less than its net draws. The ambient row must name the
+ambient, and the template's facts speak of their own values alone.
+
+Evidence: tests/test_thermal_paths.py (31 tests new or changed, every one failing on c7894e8); M365.
+
 ## 2026-12-18 — Honest ways through the thermal check for parts it gave none
 
 7 helpers tried to bring Via's own examples to a pass under the turned-round thermal check, and none

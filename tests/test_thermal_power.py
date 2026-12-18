@@ -725,7 +725,11 @@ def test_a_diode_s_bound_needs_its_stated_current_its_forward_voltage_and_its_re
     out = rule(b, {"D9": led}, held(amps={"D9": 0.005}))
     assert out["bounded"]["D9"]["watts"] == pytest.approx(0.005 * 2.4 + 5 * 0.00001)
     assert out["bounded"]["D9"]["junction"] == pytest.approx(85 + 2 * 300 * (0.005 * 2.4 + 0.00005))
-    assert rule(b, {"D9": led})["asked"]["D9"] == "ratings.json states no current through it (parts.D9.amps)"
+    assert rule(b, {"D9": led})["asked"]["D9"] == (
+        "ratings.json states no current through it (parts.D9.amps); or write the maker's curve of its "
+        "forward current against the ambient as `derating` with `ambient` (`workcenter curve`), which holds "
+        "it by (c)"
+    )
     no_back = made_up("led", {k: v for k, v in raw.items() if k != "amps_reverse"})
     assert "give no `amps_reverse`" in rule(b, {"D9": no_back}, held(amps={"D9": 0.005}))["asked"]["D9"]
     low = made_up("led", {**raw, "volts_forward": {"volts": 2.0, "amps": 0.001, "page": 1}})

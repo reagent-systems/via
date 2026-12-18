@@ -1682,7 +1682,8 @@ PAD_RE = re.compile(r'\(pad\s+"(?:[^"\\]|\\.)*"\s+(\w+)')
 
 def copper_only(block: str) -> bool:
     """Whether a board footprint is copper and no part: out of the bill of materials and the placement
-    files, no 3D body, and pads, each of them copper (no hole without copper)."""
+    files, no 3D body, and pads, each of them copper (no hole without copper) and none with paste: a pad
+    the stencil opens takes a part's solder."""
     attr = re.search(r"\(attr\b([^)]*)\)", block)
     words = attr.group(1).split() if attr else []
     if "exclude_from_bom" not in words or "exclude_from_pos_files" not in words:
@@ -1692,7 +1693,8 @@ def copper_only(block: str) -> bool:
     pieces = PAD_RE.split(block)[1:]  # each pad's type, then its text up to the next pad
     pads = [(pieces[i], re.search(r"\(layers\s+([^)]*)\)", pieces[i + 1])) for i in range(0, len(pieces), 2)]
     return bool(pads) and all(
-        kind != "np_thru_hole" and found and ".Cu" in found.group(1) for kind, found in pads
+        kind != "np_thru_hole" and found and ".Cu" in found.group(1) and ".Paste" not in found.group(1)
+        for kind, found in pads
     )
 
 

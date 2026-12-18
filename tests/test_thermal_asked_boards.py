@@ -44,9 +44,18 @@ UNPLANNED = (
     "judged nor bounded: (b) ratings.json states no volts on +3V3, the net its regulated pin OUT drives: "
 )
 POWER_SAID = (
-    "; 1 part asked and not bounded: U1, {} of them judged; 2 exempt by nature (fewer than 2 nets, or a "
+    "; 2 parts asked and not bounded: J2, U1, {} of them judged; 1 exempt by nature (fewer than 2 nets, or a "
     "connector, a switch or a jumper), 2 passives covered by ratings"
 )
+# pass-block-ldo's header J2, of KiCad's libraries, carries the load ratings.json states through its pin 1
+# with no rated current per contact in any facts: a connector a current is stated through is held by its
+# contacts, whatever its library (M365), and it is asked on every run of the board, set aside here.
+HEADER = "thermal: J2 (Connector_Generic:Conn_01x02) is asked"
+
+
+def own(lines: list[str]) -> list[str]:
+    """The lines but the header's."""
+    return [line for line in lines if not line.startswith(HEADER)]
 
 
 def copy_of(tmp_path: Path, board: str = "pass-block-ldo") -> Path:
@@ -80,15 +89,15 @@ def test_a_part_with_thermal_facts_and_no_row_is_not_judged_and_the_same_board_w
     (project / "sim" / "thermal.json").unlink()
     code, bare = sim(project, tmp_path / "bare")
     assert code == 1
-    asked = [f for f in bare["details"]["failures"] if f.startswith("thermal: ")]
+    asked = [f for f in own(bare["details"]["failures"]) if f.startswith("thermal: ")]
     assert len(asked) == 1 and asked[0].startswith(UNPLANNED), bare["details"]["failures"]
-    assert bare["details"]["thermal"]["board"]["unplanned"] == ["U1"]
+    assert bare["details"]["thermal"]["board"]["unplanned"] == ["J2", "U1"]
     (project / "sim" / "thermal.json").write_text(plan, encoding="utf-8")
     code, record = sim(project, tmp_path / "planned")
-    assert not [f for f in record["details"]["failures"] if f.startswith("thermal")]
+    assert not [f for f in own(record["details"]["failures"]) if f.startswith("thermal")]
     still = "ldo: no measure moves with temperature: nothing in the deck or its models carries one"
     assert sorted(bare["details"]["failures"]) == sorted([*asked, still, *record["details"]["failures"]])
-    assert len(record["details"]["failures"]) == 2, record["details"]["failures"]
+    assert len(own(record["details"]["failures"])) == 2, record["details"]["failures"]
     heated = record["details"]["thermal"]
     assert heated["parts"]["U1"]["held"] is True
     assert heated["board"]["line"] == (
@@ -104,7 +113,7 @@ def test_the_same_board_with_the_regulator_s_figure_taken_out_fails_plain_and_st
     --strict on 1 line that names the step. Taking a figure out never turns a board GREEN."""
     project = copy_of(tmp_path)
     code, held = sim_loose(project, tmp_path / "held")
-    assert code == 0 and held["status"] == "pass", held["details"]
+    assert own(held["details"]["failures"]) == [] and held["details"]["thermal"]["parts"]["U1"]["held"], held
     facts = tmp_path / "boards" / "library" / "facts" / "ti-tlv755p.json"
     raw = json.loads(facts.read_text(encoding="utf-8"))
     raw.pop("thermal")
@@ -263,7 +272,7 @@ def test_a_row_for_a_reference_the_board_does_not_carry_is_named_and_not_judged(
     # 2026-12-16).
     code, loose = sim_loose(project, tmp_path / "loose")
     assert code == 1 and loose["details"]["thermal"]["parts"] == {}
-    said = [f for f in loose["details"]["failures"] if f.startswith("thermal: ")]
+    said = [f for f in own(loose["details"]["failures"]) if f.startswith("thermal: ")]
     assert said[0] == stray("U2", "TLV75533PDBVR") and said[1].startswith(UNPLANNED), said
     assert not [f for f in loose["details"]["failures"] if " junction " in f], loose["details"]
     assert not [w for w in loose["details"]["warnings"] if w.startswith("thermal: U2")]
@@ -293,11 +302,13 @@ def test_a_row_for_a_part_marked_not_fitted_is_not_judged_and_deleting_the_file_
     pcb.write_text(board[:attr] + "(attr smd dnp)" + board[attr + len("(attr smd)") :], encoding="utf-8")
     # With U1 not fitted nothing drives +3V3, so ratings holds no capacitor.voltage line of C2: the
     # thermal check asks C2 (M361), whatever the row.
-    stray_is_not_judged(tmp_path, project, "U1", asked=("C2",))
+    stray_is_not_judged(tmp_path, project, "U1", asked=("C2", "J2"))
     (project / "sim" / "thermal.json").unlink()
     code, record = sim_loose(project, tmp_path / "deleted")
     said = [*record["details"]["failures"], *record["details"]["warnings"]]
-    assert not [line for line in said if "thermal" in line and not line.startswith("thermal: C2 (")], said
+    assert not [line for line in own(said) if "thermal" in line and not line.startswith("thermal: C2 (")], (
+        said
+    )
 
 
 @needs_engines
@@ -314,17 +325,17 @@ def test_pass_sim_bus_in_place_fails_on_its_made_up_regulator_alone(tmp_path):
     assert code == 1 and record["status"] == "fail", record
     assert [f.split(" (every fitted part")[0] for f in record["details"]["failures"]] == [
         "thermal: C1 (no part number) is asked", "thermal: C2 (no part number) is asked",
-        "thermal: R1 (no part number) is asked", "thermal: R2 (no part number) is asked",
-        "thermal: U1 (FIXREG) is asked",
+        "thermal: J2 (no part number) is asked", "thermal: R1 (no part number) is asked",
+        "thermal: R2 (no part number) is asked", "thermal: U1 (FIXREG) is asked",
     ], record["details"]  # fmt: skip
     board = record["details"]["thermal"]["board"]
     assert board["line"] == (
         "thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for "
-        "(7 parts; 6 with no facts entry, which `workcenter ratings` names); 5 parts asked and not bounded: "
-        "C1, C2, R1, R2, U1, 0 of them judged; 2 exempt by nature (fewer than 2 nets, or a connector, a "
+        "(7 parts; 6 with no facts entry, which `workcenter ratings` names); 6 parts asked and not bounded: "
+        "C1, C2, J2, R1, R2, U1, 0 of them judged; 1 exempt by nature (fewer than 2 nets, or a connector, a "
         "switch or a jumper), 0 passives covered by ratings"
     ), board
-    assert board["unplanned"] == ["C1", "C2", "R1", "R2", "U1"] and board["asked"] == []
+    assert board["unplanned"] == ["C1", "C2", "J2", "R1", "R2", "U1"] and board["asked"] == []
 
 
 @needs_engines
@@ -356,7 +367,9 @@ def test_a_board_with_no_deck_still_asks_for_its_charger_s_junction(tmp_path):
     assert code == 1 and record["status"] == "fail"
     # U1, Q1, Q2 and the protector U2 are asked (the owner's decision of 2026-12-17), none bounded: no
     # deck gives U1's power, and Q1's, Q2's and U2's facts carry no thermal figure.
+    # The cell's header J3 carries the charge current ratings.json states, with no contact rating (M365).
     assert [f.split(" (every fitted part")[0] for f in record["details"]["failures"]] == [
+        "thermal: J3 (Connector_Generic:Conn_01x02) is asked",
         "thermal: Q1 (CSD17313Q2) is asked",
         "thermal: Q2 (CSD17313Q2) is asked",
         "thermal: U1 (BQ21040DBVR) is asked",

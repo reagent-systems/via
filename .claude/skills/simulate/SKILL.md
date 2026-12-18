@@ -620,11 +620,11 @@ Which path a part takes (each named below):
 | The part | Its path | What holds it |
 |---|---|---|
 | Fewer than 2 nets that reach another part; a connector, switch or jumper of KiCad's own libraries | exempt | nothing to hold |
-| Copper the board marks out of the BOM and the placement files, no 3D body, copper pads alone | not asked | the EXPORT gate's BOM and placement file both leave it out |
+| Copper the board marks out of the BOM and the placement files, no 3D body, copper pads alone with no paste, no facts but a test point's, a mechanical part's or a connector's, no symbol of KiCad's but its mechanical, connector, jumper or net tie libraries | not asked | the EXPORT gate's BOM and placement file both leave it out |
 | A resistor (2 pins, a 4-pad shunt's `terminals`, a trimmer's `wiper`), capacitor, inductor, ferrite, fuse, link, switch, crystal | covered | its ratings line holds |
-| A connector on any footprint whose facts give `contact` | covered | ratings holds each pin's stated current (`connector.current`) |
-| A regulator, charger, load switch, driver, amplifier that drives a load, any transistor, rectifier, clamp; any part whose facts give `thermal` | (a) or (b) | a row of `sim/thermal.json`, or the tool's bound |
-| An IC that regulates, switches and feeds no power (a module, a memory, a sensor, a microphone, a display), a relay, an LED at a current its curve rates | (c) | its facts' `ambient`, and ratings holding every line of it |
+| A connector on any footprint whose facts give `contact`, and any connector `ratings.json` states a current through | covered | ratings holds each pin's stated current (`connector.current`); a source pin that alone feeds its net states no less than the net's stated loads |
+| A regulator, charger, load switch, driver, amplifier that drives a load, any transistor, rectifier, clamp; a part on KiCad's driver, transistor, regulator or power symbols; any part whose facts give `thermal` | (a) or (b) | a row of `sim/thermal.json`, or the tool's bound |
+| An IC that regulates, switches and feeds no power (a module, a memory, a sensor, a microphone, a display), a relay, an LED at a current its curve rates (an LED with `thermal` too, where (b) finds no bound) | (c) | its facts' `ambient` (a row that names the ambient or the free air), and ratings holding every line of it |
 | Anything else | fails | its line names the step |
 
 Every fitted part is asked (the owner's decision of 2026-12-17: nothing
@@ -707,31 +707,51 @@ called:
   range (`supply.range`), each output, io or open-drain pin that drives
   a current with that current stated as `parts.<ref>.<pin>.amps` and
   under its facts' `amps`, an LED's stated current under what its
-  `derating` curve keeps at the ambient, a relay's `relay.coil` and
-  `relay.contact` lines. Where the maker gives a derating curve, it
-  governs: `derating`, {"of", "points": [[celsius, share]], "figure",
-  "page"}, read with `workcenter curve`. A storage or junction
-  temperature given as the ambient is refused when the facts are read.
-  (c) is refused, whatever the facts say, for a part whose heat the
-  circuit sets: an IC of family `regulator.linear` or
-  `regulator.switching` or with a `switching` term, a pin of role
-  regulated, switched or feedback, an output whose net holds another
-  IC's supply pin, a connector's pin with a load behind it, an LED, an
-  inductor, a relay's coil or a transistor's channel; any transistor,
-  rectifier or clamp. Such a part needs its junction: choose one whose
-  maker prints a thermal figure. A part whose facts give `thermal` is
-  judged by junction, never by (c).
+  `derating` curve keeps at the ambient, a relay's `relay.coil` (its
+  coil's greatest voltage at the temperature the maker rates it at, past
+  that on its `coil.derating` curve) and `relay.contact` lines. Where the
+  maker gives a derating curve, it governs: `derating`, {"of", "points":
+  [[celsius, share]], "figure", "page"}, read with `workcenter curve`.
+  The row must name the ambient or the free air (TA); a storage, a
+  junction, a case, a board's, a die's or a channel's row, and an
+  "operating temperature" that names none of them, is refused when the
+  facts are read. (c) is refused, whatever the facts say, for a part
+  whose heat the circuit sets: an IC of family `regulator.linear` or
+  `regulator.switching` or with a `switching` term, a symbol of KiCad's
+  driver, transistor, regulator or power libraries, a pin of role
+  regulated, switched or feedback; a driving pin that reaches, on its net
+  or past a link, a fuse, a ferrite, a switch, a shunt or a resistor in
+  series (up to a net another part holds up), another IC's supply pin, a
+  connector's pin with a load behind it, an LED with no resistor before
+  it, an inductor, a relay's coil or a transistor's channel; a pin of any
+  other role that alone holds such a net up (a module's power out written
+  as `supply`); any transistor, rectifier or clamp. Such a part needs its
+  junction: choose one whose maker prints a thermal figure, or change the
+  netlist (an LED's resistor between the pin and the LED, a supply from a
+  rail). A part with no facts, or a connector's pin whose facts give no
+  `outside`, on such a path is not known, and the part is not judged
+  until its facts say. A part whose facts give `thermal` is judged by
+  junction, never by (c), but an LED (b) finds no bound for whose maker's
+  forward-current curve stands in its facts.
 - A connector held by its contacts, on any footprint (a DDR5 or PCIe
   slot, a board-to-board joint): its facts give `contact`, {"amps",
   "page"}, the maker's rated current per contact (and `derating` where
   the maker prints one), each pin on a net through which a current
   flows has its current stated as `parts.<ref>.<pin>.amps`, and ratings
-  holds each (`connector.current`). A connector of KiCad's own
-  libraries with no `contact` keeps the exemption above.
+  holds each (`connector.current`). A source pin that alone holds its
+  net up states no less than every current `ratings.json` states drawn
+  from that net, and another connector's pin there must state its own.
+  A connector of KiCad's own libraries keeps the exemption above until
+  `ratings.json` states a current through a pin of it; then it is held by
+  its contacts too. Facts of a connector, a relay or a passive never
+  speak of a part on KiCad's IC, transistor or diode symbols.
 - Copper that is no fitted part: a footprint the board marks out of the
   bill of materials and out of the position files, with no 3D body and
-  copper pads alone (a solder joint between tiles, a touch electrode,
-  an edge pad), is not asked once the EXPORT gate's own `bom.csv` and
+  copper pads alone, none of them with paste (a solder joint between
+  tiles, a touch electrode, an edge pad), with no facts but a test
+  point's, a mechanical part's or a connector's and no symbol of KiCad's
+  but its mechanical, connector, jumper or net tie libraries, is not
+  asked once the EXPORT gate's own `bom.csv` and
   `placement.csv`, written by its commands, both leave it out. A part
   either names is asked; a board-only footprint the assembler places
   still fails.

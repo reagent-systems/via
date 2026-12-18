@@ -775,8 +775,10 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_4_warnings_name
     # Since the owner's decision of 2026-12-17 every part but one the gate shows small is asked, and U1 is
     # neither judged nor bounded: TLV62569's facts carry no thermal figure (its datasheet is not in the
     # fixtures' library) and the block's lossless deck prints no power of it. Its passives are covered by
-    # their ratings lines. SIM fails on that 1 line, the gates stop there, and EXPORT does not run: the
-    # honest verdict until the figure and a lossy deck are there.
+    # their ratings lines. The header J2, of KiCad's libraries, carries the load ratings.json states
+    # through its pin 1 with no rated current per contact in any facts (M365): it is held by its contacts
+    # now, and asked. SIM fails on those 2 lines, the gates stop there, and EXPORT does not run: the
+    # honest verdict until the figure, a lossy deck and the header's contact rating are there.
     assert run.returncode == 1, run.stdout + run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
@@ -785,10 +787,13 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_4_warnings_name
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
         "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged"
     )
-    assert records["sim"]["summary"] == "1 decks, 20 corner runs, 1 failures, 4 warnings"
+    assert records["sim"]["summary"] == "1 decks, 20 corner runs, 2 failures, 4 warnings"
     assert [f[:72] for f in records["sim"]["details"]["failures"]] == [
-        "thermal: U1 (TLV62569DBVR) is asked (every fitted part but one the tool "
+        "thermal: J2 (Connector_Generic:Conn_01x02) is asked (every fitted part b",
+        "thermal: U1 (TLV62569DBVR) is asked (every fitted part but one the tool ",
     ]
+    assert "a connector whose pin 1 carries " in records["sim"]["details"]["failures"][0]
+    assert "(ratings.json) is held by its contacts" in records["sim"]["details"]["failures"][0]
     text = json.dumps(records["sim"])
     assert all(w in text for w in WARNINGS)
     low, high, bound = PEAKS[name]

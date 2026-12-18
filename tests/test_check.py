@@ -907,10 +907,14 @@ def test_a_facts_file_a_block_reads_from_the_library_above_generates_again(tmp_p
     shutil.copytree(BOARDS / "library", boards / "library")
     shutil.copy(BOARDS / "block_ldo.py", boards)
     folder = boards / "pass-block-ldo"
+    # SIM fails on the load's header alone, which carries a stated current with no rated current per
+    # contact (M365); the stages before it pass, then stand unchanged
     code, first = run_check(folder)
-    assert code == 0, first
+    assert code == 1 and first["sim"] == "fail" and first["drc"] == "pass", first
     code, second = run_check(folder)
-    assert code == 0 and {s for name, s in second.items() if name != "place"} == {"unchanged"}, second
+    assert code == 1 and {s for name, s in second.items() if name not in ("place", "sim")} == {"unchanged"}, (
+        second
+    )
     state = json.loads((folder / "build" / "check" / "state.json").read_text(encoding="utf-8"))
     assert str(boards / "block_ldo.py") in state["modules"]
     assert str(boards / "library" / "facts" / "ti-tlv755p.json") in state["reads"]
@@ -928,11 +932,11 @@ def test_a_facts_file_a_block_reads_from_the_library_above_generates_again(tmp_p
     for name in ("ti-tlv755p.json", "ti-tlv755p-drv.json"):
         shutil.copy(BOARDS / "library" / "facts" / name, boards / "library" / "facts" / name)
     code, again = run_check(folder)
-    assert code == 0 and again["generate"] == "pass", again
+    assert code == 1 and again["generate"] == "pass", again
     with (boards / "block_ldo.py").open("a", encoding="utf-8") as fh:
         fh.write("# a comment\n")
     code, last = run_check(folder)
-    assert code == 0 and last["generate"] == "pass" and last["drc"] == "unchanged", last
+    assert code == 1 and last["generate"] == "pass" and last["drc"] == "unchanged", last
 
 
 @needs_engines

@@ -4,6 +4,9 @@
       "kind": "resistor",
       "symbol": "Device:R",
       "footprint": "Resistor_SMD:R_0603_1608Metric",
+      "values": [
+        "10k"
+      ],
       "tolerance": 0.01,
       "watts": 0.1,
       "volts": 75,
@@ -15,12 +18,15 @@
         "read": "2026-11-17",
         "second_reader": "2026-11-17"
       },
-      "note": "The template's 10k resistors are Vishay CRCW060310K0FKEA, 1 % 0603 parts of this datasheet; the entry speaks of every Device:R on R_0603_1608Metric by its symbol and footprint, so a resistor of another series on that footprint needs an entry of its own"
+      "note": "The template's 10k resistors are Vishay CRCW060310K0FKEA, 1 % 0603 parts of this datasheet; the entry speaks of a Device:R on R_0603_1608Metric of the value it lists alone (`values`), so a resistor of another value or series needs an entry of its own, or its value added here once its datasheet shows the series makes it"
     },
     {
       "kind": "capacitor.ceramic",
       "symbol": "Device:C",
       "footprint": "Capacitor_SMD:C_0603_1608Metric",
+      "values": [
+        "100n"
+      ],
       "tolerance": 0.1,
       "volts": 16,
       "dielectric": "X7R",
@@ -32,7 +38,7 @@
         "read": "2026-11-17",
         "second_reader": "2026-11-17"
       },
-      "note": "The template's 100n capacitor is a Vishay VJ0603Y104KXJCW1BC, 16 V X7R, of this datasheet; the entry speaks of every Device:C on C_0603_1608Metric by its symbol and footprint, so a capacitor of another series on that footprint needs an entry of its own"
+      "note": "The template's 100n capacitor is a Vishay VJ0603Y104KXJCW1BC, 16 V X7R, of this datasheet; the entry speaks of a Device:C on C_0603_1608Metric of the value it lists alone (`values`), so a capacitor of another value or series needs an entry of its own, or its value added here once its datasheet shows the series makes it at 16 V X7R"
     },
     {
       "kind": "connector",

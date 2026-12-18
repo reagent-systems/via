@@ -680,14 +680,17 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     # Since the owner's decision of 2026-12-17 every part but one the gate shows small is asked: Q1, Q2
     # and the protector U2 are neither judged nor bounded, as CSD17313Q2's and BQ29700's facts carry no
     # thermal figure (their datasheets are not in the fixtures' library) and the deck prints the power of
-    # U1 alone. SIM fails on their 3 lines, the gates stop there and end RED: the honest verdict until the
-    # figures, and a deck measure where a bound is over the limit, are there.
+    # U1 alone. The cell's header J3, of KiCad's libraries, carries the current ratings.json states with no
+    # rated current per contact in its facts, and is held by its contacts (M365). SIM fails on their 4
+    # lines, the gates stop there and end RED: the honest verdict until the figures, a deck measure where a
+    # bound is over the limit, and the header's contact rating are there.
     assert run.returncode == 1, run.stdout + run.stderr
     said = run.stderr.splitlines()
     assert said[-1].startswith("RED"), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
     assert [f[:60] for f in records["sim"]["details"]["failures"]] == [
+        "thermal: J3 (Connector_Generic:Conn_01x02) is asked (every f",
         "thermal: Q1 (CSD17313Q2) is asked (every fitted part but one",
         "thermal: Q2 (CSD17313Q2) is asked (every fitted part but one",
         "thermal: U2 (BQ29700DSER) is asked (every fitted part but on",

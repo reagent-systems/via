@@ -769,7 +769,9 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     )
     # Since M361 the SIM gate's thermal check asks every part it cannot show small: the 2 clamps, whose
     # facts carry no thermal figure (their datasheet's thermal table is not in the fixtures' library),
-    # fail SIM on their 2 lines, and EXPORT does not run: the honest verdict until the figure is there.
+    # fail SIM on their 2 lines; the header J2, of KiCad's libraries, carries the current ratings.json
+    # states with no rated current per contact in its facts, and is held by its contacts (M365). EXPORT
+    # does not run: the honest verdict until the figure and the contact rating are there.
     assert run.returncode == 1, run.stdout + run.stderr
     said = run.stderr.splitlines()
     assert said[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", run.stderr
@@ -777,6 +779,7 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
     assert [f.split(" (every fitted part")[0] for f in records["sim"]["details"]["failures"]] == [
+        "thermal: J2 (Connector_Generic:Conn_01x02) is asked",
         "thermal: U1 (TPD2E2U06DCKR) is asked",
         "thermal: U2 (TPD2E2U06DCKR) is asked",
     ]

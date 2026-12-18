@@ -768,15 +768,26 @@ NOT_JUDGED = (
     "runs a board part on it only under the part's reference",
 )
 SHOWN = {"pass-block-ldo": ("TLV75533PDBV", "0.05 A"), "pass-block-ldo-2x": ("TLV75533PDRV", "0.1 A")}
+# The load's header J2, of KiCad's libraries, carries the load ratings.json states through its pin 1, and
+# its facts ("no datasheet: a pin header, with no rating stated") give no rated current per contact: a
+# connector a current is stated through is held by its contacts, whatever its library (M365). SIM fails
+# on that 1 line until a header's datasheet gives `contact`.
+HEADER = (
+    "thermal: J2 (Connector_Generic:Conn_01x02) is asked (every fitted part but one the tool shows small) "
+    "and is not held: a connector whose pin 1 carries {ma} (ratings.json) is held by its contacts, whatever "
+    "its library: write `contact` into its facts (made-up.json: part 3)"
+)
+HEADER_MA = {"pass-block-ldo": "50 mA", "pass-block-ldo-2x": "100 mA"}
 
 
 @needs_kicad
 @pytest.mark.parametrize("name", FIXTURES)
-def test_each_fixture_is_routed_and_its_gates_are_green_with_the_2_not_judged_named(name, tmp_path):
-    """ERC, DRC (0 unconnected: the router finished, and its legend held), SIM and EXPORT pass once a
-    `ratings` run holds the fixture's ratings, with 2 warnings: no deck steps U1's load, and no deck runs
-    C1 and C2 on their makers' data. A strict run fails on those 2 lines and on nothing else. The SIM
-    gate holds U1's junction at 0 C and 30 C under the pack's 85 C."""
+def test_each_fixture_is_routed_and_fails_on_its_header_alone_with_the_2_not_judged_named(name, tmp_path):
+    """ERC and DRC (0 unconnected: the router finished, and its legend held) pass once a `ratings` run
+    holds the fixture's ratings; SIM fails on 1 line, the header J2's unrated contact (HEADER), with 2
+    warnings: no deck steps U1's load, and no deck runs C1 and C2 on their makers' data. A strict run
+    fails on those 3 lines and on nothing else. The SIM gate holds U1's junction at 0 C and 30 C under
+    the pack's 85 C."""
     proj = rated_copy(name, tmp_path)
     run = subprocess.run(
         [sys.executable, str(CLI), "--json", "gates", str(proj), "--out", str(tmp_path / "plain")],
@@ -784,15 +795,17 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_2_not_judged_na
         text=True,
         check=False,
     )
-    assert run.returncode == 0, run.stdout + run.stderr
+    assert run.returncode == 1, run.stdout + run.stderr
     assert "RATINGS held: build/ratings/report.json says RATINGS HELD" in run.stderr.splitlines(), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
-    assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
+    assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
+    header = HEADER.format(ma=HEADER_MA[name])
+    assert [f[: len(header)] for f in records["sim"]["details"]["failures"]] == [header]
     assert records["drc"]["summary"] == (
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
         "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged"
     )
-    assert records["sim"]["summary"] == "1 decks, 2 corner runs, 0 failures, 2 warnings"
+    assert records["sim"]["summary"] == "1 decks, 2 corner runs, 1 failures, 2 warnings"
     symbol, amps = SHOWN[name]
     said = [line.format(symbol=symbol, amps=amps) for line in NOT_JUDGED]
     text = json.dumps(records["sim"])
@@ -805,8 +818,9 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_2_not_judged_na
     )
     assert strict.returncode != 0
     printed = strict.stdout + strict.stderr
-    assert "FAIL   sim        1 decks, 2 corner runs, 2 failures" in printed, printed
-    assert [ln.strip()[2:] for ln in printed.splitlines() if ln.strip().startswith("- ")] == said, printed
+    assert "FAIL   sim        1 decks, 2 corner runs, 3 failures" in printed, printed
+    shown = [ln.strip()[2:] for ln in printed.splitlines() if ln.strip().startswith("- ")]
+    assert shown[0].startswith(header) and shown[1:] == said, printed
     assert [ln for ln in printed.splitlines() if ln.startswith("FAIL")] == [
         ln for ln in printed.splitlines() if ln.startswith("FAIL   sim")
     ], printed

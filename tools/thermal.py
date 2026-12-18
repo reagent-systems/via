@@ -1297,12 +1297,44 @@ REFUSED_C = (
     "part whose maker prints a thermal figure, and write junction_max and theta_ja into its facts as "
     "`thermal` (the ratings skill)"
 )
+# A pin that feeds power: the netlist may be the fix as well as the part.
+FED_FIX = (
+    "; or change the netlist so the pin feeds no power: an LED through the resistor that sets its current, "
+    "standing between the pin and the LED, and a supply from a rail, not from the pin"
+)
+UNKNOWN_C = (
+    "(c) its pin {pin} on {name} reaches {who}; until then the tool cannot tell whether a power load stands "
+    "there, and the part is not judged"
+)
+# KiCad's symbol libraries of parts whose heat the circuit sets (a driver, a transistor array, a regulator,
+# a power switch, a converter): such a part never takes (c), whatever its facts' family says.
+CIRCUIT_SYMBOL_RE = re.compile(
+    r"(?:Driver_\w+|Transistor_\w+|Regulator_\w+|Power_Management|Power_Protection|Converter_\w+|"
+    r"Battery_Management|Amplifier_Audio|Motor\w*):.+"
+)
+# KiCad's symbol libraries of an IC, a transistor or a diode: facts of a connector, a relay or a passive
+# never speak of a part drawn from one of them.
+ACTIVE_SYMBOL_RE = re.compile(
+    r"(?:Driver_\w+|Transistor_\w+|Regulator_\w+|Power_\w+|Converter_\w+|Battery_Management|Amplifier_\w+|"
+    r"MCU_\w+|Interface\w*|Memory_\w+|Sensor\w*|RF_\w+|Logic_\w+|74xx\w*|4xxx\w*|CPU\w*|FPGA\w*|"
+    r"Analog\w*|Timer\w*|Reference_\w+|Diode\w*|LED|Display_\w+|Audio|Video|Comparator|Motor\w*):.+"
+)
+PASSIVE_FACT_KINDS = ("connector", "relay", *PASSIVE_LINES)
+# The roles of an IC's pin that may hold its net up: another part feeds the net, not the pin judged.
+SOURCE_ROLES = ("regulated", "switched", "output", "io", "open_drain")
+# The symbol libraries of copper that is no fitted part (a pad group, an electrode, a mark): a part drawn
+# from any other of KiCad's libraries is a part, whatever its footprint says.
+COPPER_SYMBOL_RE = re.compile(r"(?:Mechanical|Connector(?:_\w+)?|Jumper|NetTie|TestPoint\w*|Graphic):.+")
+COPPER_FACT_KINDS = ("testpoint", "mechanical", "connector")
 UNHELD_C = "(c) its operating ambient does not hold it: {why}"
-CONNECTOR_UNHELD = (
-    "a connector on its own footprint, not KiCad's connector, switch or jumper libraries, is held by its "
-    "contacts: write `contact` into its facts ({where}), the maker's rated current per contact with its page "
+CONTACT_STEP = (
+    "write `contact` into its facts ({where}), the maker's rated current per contact with its page "
     "(and `derating` where the maker prints one), and state each contact's current in ratings.json as "
     "parts.{ref}.<pin>.amps"
+)
+CONNECTOR_UNHELD = (
+    "a connector on its own footprint, not KiCad's connector, switch or jumper libraries, is held by its "
+    "contacts: " + CONTACT_STEP
 )
 
 
@@ -1331,7 +1363,8 @@ def takes_current(net: ratings.Netlist, entries: dict, name: str, ref: str) -> s
         kind = entry.kind
         if kind.startswith("capacitor") or kind in ("testpoint", "mechanical"):
             continue
-        if kind == "ic" and _role_of(entry, node.pin) in ("input", "analog", "nc"):
+        # an io pin of another IC is its input while this pin drives: CMOS takes no steady current there
+        if kind == "ic" and _role_of(entry, node.pin) in ("input", "analog", "nc", "io"):
             continue
         if kind == "transistor.mosfet" and node.pin in [
             p for t in entry.data["transistors"] for p in ratings._ends(t["gate"])
@@ -1345,29 +1378,127 @@ def takes_current(net: ratings.Netlist, entries: dict, name: str, ref: str) -> s
     return ""
 
 
-def _power_fed(net: ratings.Netlist, entries: dict, name: str, ref: str) -> str:
-    """What makes a pin's net a power output's: another IC's supply pin, a connector's pin with a load
-    behind it, an LED, an inductor, a relay's coil, a transistor's channel; "" for none."""
+def _sourced(net: ratings.Netlist, entries: dict, name: str, ref: str) -> str:
+    """Another part that may hold a net up, as `U2 pin 3`: a connector's pin with a source outside, an
+    IC's regulated, switched or driving pin, a transistor's channel, a rectifier; "" for none."""
     for node in _other_nodes(net, name, ref):
+        entry = entries.get(node.ref, ("", None))[1]
+        if entry is None:
+            continue
+        at = f"{node.ref} pin {node.pin}"
+        if entry.kind == "connector" and node.pin in [
+            n for p in entry.data.get("pins", []) if p["outside"] == "source" for n in p["numbers"]
+        ]:
+            return at
+        if entry.kind == "ic" and _role_of(entry, node.pin) in SOURCE_ROLES:
+            return at
+        if entry.kind.startswith("transistor") and not _gate(node, entry):
+            return at
+        if entry.kind == "diode.rectifier":
+            return at
+    return ""
+
+
+def _series(part: ratings.Part, entry: ratings.Facts | None) -> bool:
+    """A resistor of 2 pins (by its facts, or by KiCad's Device:R with none): a current passes it, set by
+    it."""
+    if entry is None:
+        return part.symbol.startswith("Device:R") and len(part.pins) == 2
+    return entry.kind == "resistor" and len(part.pins) == 2
+
+
+def _behind(
+    net: ratings.Netlist, entries: dict, name: str, ref: str, resistors: bool = True
+) -> tuple[list[tuple[ratings.Node, bool]], list[tuple[str, bool]]]:
+    """The pins a pin's current reaches from its net through parts in series: what passes a current whole
+    (`_passes`: a link, a fuse, a ferrite, an inductor, a switch, a shunt, a transistor's channel, a
+    rectifier) and a resistor, never into the ground nor into a net another part holds up (`_sourced`, a
+    pull-up's rail). (each pin found, whether a resistor stands before it), (each part passed, the same)."""
+    seen: set[str] = set()
+    todo: list[tuple[str, bool]] = [(name, False)]
+    found: list[tuple[ratings.Node, bool]] = []
+    via: list[tuple[str, bool]] = []
+    while todo:
+        here, limited = todo.pop(0)
+        if here in seen or here is None:
+            continue
+        seen.add(here)
+        if here != name and _sourced(net, entries, here, ref):
+            continue
+        hidden = [n for n in _other_nodes(net, here, ref) if _unread(net, entries, n)]
+        if here != name and hidden:
+            # a part the tool cannot read may hold this net up: what stands past it is not known
+            found += [(n, limited) for n in hidden]
+            continue
+        for node in net.nets.get(here, []):
+            if node.ref == ref or node.ref in [v for v, _ in via]:
+                continue
+            part = net.parts[node.ref]
+            entry = entries.get(node.ref, ("", None))[1]
+            resistor = resistors and _series(part, entry) and not _passes(part, entry)
+            if (_passes(part, entry) and not _gate(node, entry)) or resistor:
+                via.append((node.ref, limited))
+                todo += [
+                    (n, limited or resistor)
+                    for p, n in part.pins.items()
+                    if p != node.pin and not simneeds.GROUND_RE.fullmatch(n.rsplit("/", 1)[-1])
+                ]
+            else:
+                found.append((node, limited))
+    return found, via
+
+
+def _unread(net: ratings.Netlist, entries: dict, node: ratings.Node) -> str:
+    """Why the tool cannot read what a pin of another part does to its net, or "": a part with no facts
+    on 2 nets or more, a connector's pin its facts give no `outside`."""
+    entry = entries.get(node.ref, ("", None))[1]
+    at = f"{node.ref} pin {node.pin}"
+    if entry is None:
+        return f"{at}, a part with no facts: write its facts" if len(_reaching(net, node.ref)) >= 2 else ""
+    if entry.kind == "connector" and not any(node.pin in p["numbers"] for p in entry.data.get("pins", [])):
+        return (
+            f"{at}, a connector's pin its facts ({entry.where}) give no `outside`: write what stands behind "
+            "it (source, load or nothing) in its facts' `pins`"
+        )
+    return ""
+
+
+def _power_fed(
+    net: ratings.Netlist, entries: dict, name: str, ref: str, resistors: bool = True
+) -> tuple[str, str]:
+    """What makes a pin's net a power output's, through the parts in series behind it (`_behind`):
+    another IC's supply pin, a connector's pin with a load behind it, an LED with no resistor before it,
+    an inductor, a relay's coil, a transistor's channel. (that, ""); ("", the part the tool cannot read:
+    one with no facts, a connector's pin whose facts say nothing of what stands behind it); ("", "")."""
+    found, via = _behind(net, entries, name, ref, resistors)
+    for other, _ in via:
+        entry = entries.get(other, ("", None))[1]
+        kind = entry.kind if entry is not None else ""
+        if kind.startswith("transistor"):
+            return f"the channel of {other}", ""
+        if kind == "inductor" or (
+            entry is None and re.fullmatch(r"Device:L(?:_\w*)?", net.parts[other].symbol)
+        ):
+            return f"the inductor {other}", ""
+    unknown = next((why for why in (_unread(net, entries, n) for n, _ in found) if why), "")
+    if unknown and not resistors:
+        return "", unknown  # a pin that drives nothing: a part the tool cannot read may be the net's source
+    for node, limited in found:
         entry = entries.get(node.ref, ("", None))[1]
         if entry is None:
             continue
         kind, at = entry.kind, f"{node.ref} pin {node.pin}"
         if kind == "ic" and _role_of(entry, node.pin) == "supply":
-            return f"the supply pin of {at}"
+            return f"the supply pin of {at}", ""
         if kind == "connector" and node.pin in [
             n for p in entry.data.get("pins", []) if p["outside"] == "load" for n in p["numbers"]
         ]:
-            return f"a load behind {at}"
-        if kind in ("diode.led", "inductor"):
-            return f"the {kind.split('.')[-1]} {node.ref}"
+            return f"a load behind {at}", ""
+        if kind == "diode.led" and not limited:
+            return f"the led {node.ref}", ""
         if kind == "relay" and node.pin in entry.data["coil"]["pins"]:
-            return f"the coil of {at}"
-        if kind.startswith("transistor"):
-            drive = "base" if kind == "transistor.bjt" else "gate"
-            if node.pin not in [p for t in entry.data["transistors"] for p in ratings._ends(t[drive])]:
-                return f"the channel of {at}"
-    return ""
+            return f"the coil of {at}", ""
+    return "", unknown
 
 
 def _findings_of(held: Held, ref: str) -> list:
@@ -1395,16 +1526,35 @@ def ambient_held(
     if kind == "ic":
         if data["family"] in ratings.CIRCUIT_HEAT_FAMILIES or "switching" in data:
             return None, REFUSED_C.format(what=f"its facts ({entry.where}) make it a {data['family']}")
+        if CIRCUIT_SYMBOL_RE.fullmatch(part.symbol):
+            return None, REFUSED_C.format(
+                what=f"its symbol {part.symbol} is of a library of drivers, transistors, regulators or power "
+                "parts"
+            )
         set_by = [p for p in data["pins"] if p["role"] in CIRCUIT_ROLES]
         if set_by:
             p = set_by[0]
             return None, REFUSED_C.format(what=f"its pin {p['name']} is of role {p['role']}")
-        for p in (p for p in data["pins"] if p["role"] in DRIVE_ROLES):
+        for p in (p for p in data["pins"] if p["role"] not in ("ground", "nc")):
+            drives = p["role"] in DRIVE_ROLES
             for number in p["numbers"]:
                 name = part.pins.get(number)
-                fed = _power_fed(net, entries, name, ref) if name else ""
+                if name is None or _open(net, name):
+                    continue
+                if not drives:
+                    # a pin of any other role feeds its net when no other part holds the net up: a
+                    # module's power out written as `supply` or `analog` is read by what it feeds
+                    if _sourced(net, entries, name, ref):
+                        continue
+                fed, unknown = _power_fed(net, entries, name, ref, resistors=drives)
+                said = f"its pin {p['name']} on {name}" + (
+                    "" if drives else f" (role {p['role']}, and no other part holds {name} up)"
+                )
                 if fed:
-                    return None, REFUSED_C.format(what=f"its pin {p['name']} on {name} feeds {fed}")
+                    return None, REFUSED_C.format(what=f"{said} feeds {fed}") + FED_FIX
+                if unknown:
+                    pin_said = p["name"] + ("" if drives else f" (role {p['role']})")
+                    return None, UNKNOWN_C.format(pin=pin_said, name=name, who=unknown)
     if "ambient" not in data:
         return None, UNHELD_C.format(
             why=f"its facts ({entry.where}) give no `ambient`: write the datasheet's operating ambient "
@@ -1555,12 +1705,69 @@ def connector_held(
             f"a connector: no current of its contacts is stated: state each pin's as parts.{ref}.<pin>.amps "
             "in ratings.json"
         )
+    for pin in (p for p in entry.data.get("pins", []) if p["outside"] == "source"):
+        for number in (n for n in pin["numbers"] if f"{ref}.{n}" in mine):
+            short = _drawn(net, entries, held, ref, number)
+            if short:
+                return False, f"a connector: {short}"
     rated = entry.data["contact"]
     return True, (
         f"a connector held by its contacts: ratings holds {len(mine)} contact current"
         f"{'s' if len(mine) != 1 else ''} under {rated['amps']:g} A per contact ({entry.source}, "
         f"{ratings._p(rated['page'])})"
     )
+
+
+def _drawn(net: ratings.Netlist, entries: dict, held: Held, ref: str, number: str) -> str:
+    """Why a connector's source pin's stated current is not what its net draws, or "": where it alone
+    holds its net up, every current ratings.json states on the net and past what a current passes whole
+    leaves through it (Kirchhoff's current law), so its stated current is no less than their sum; a pin
+    of another connector there that takes a current nothing states is not known."""
+    name = net.parts[ref].pins[number]
+    if _sourced(net, entries, name, ref):
+        return ""  # another part holds the net up too: the share of each is not read here
+    found, _ = _beyond(net, entries, name, ref)
+    drawn, said, counted = 0.0, [], set()
+    for node in found:
+        entry = entries.get(node.ref, ("", None))[1]
+        part = net.parts[node.ref]
+        key = f"{node.ref}.{node.pin}"
+        if key in held.amps:
+            amps = held.amps[key]
+        elif len(part.pins) == 2 and node.ref in held.amps and node.ref not in counted:
+            counted.add(node.ref)
+            amps = held.amps[node.ref]
+        else:
+            connector = (entry is not None and entry.kind == "connector") or (
+                entry is None and bool(EXEMPT_SYMBOL_RE.fullmatch(part.symbol))
+            )
+            outside = next(
+                (
+                    p["outside"]
+                    for p in (entry.data.get("pins", []) if entry else [])
+                    if node.pin in p["numbers"]
+                ),
+                "",
+            )
+            if connector and outside != "nothing":
+                return (
+                    f"its pin {number} alone holds {name} up, and {node.ref} pin {node.pin} there takes a "
+                    f"current ratings.json does not state: state parts.{key}.amps, so its sum is held "
+                    "against "
+                    f"the {ratings.si(held.amps[f'{ref}.{number}'], 'A')} stated through pin {number}"
+                )
+            continue
+        drawn += amps
+        said.append(f"{node.ref} pin {node.pin} {ratings.si(amps, 'A')}")
+    stated = held.amps[f"{ref}.{number}"]
+    if drawn > stated + ratings.EPS:
+        return (
+            f"its pin {number} alone holds {name} up, and ratings.json states {ratings.si(drawn, 'A')} drawn "
+            f"from it ({', '.join(said)}), over the {ratings.si(stated, 'A')} it states through pin "
+            f"{number}: "
+            f"state parts.{ref}.{number}.amps as what the net draws"
+        )
+    return ""
 
 
 # The kinds of facts that take a thermal figure (tools/ratings.py, OTHER).
@@ -1586,8 +1793,26 @@ def asked_parts(
         if ref not in entries:
             continue
         part, entry = net.parts[ref], entries[ref][1]
-        if ref in (unfitted or {}):
+        kicad = symbols is not None and _library(part) in symbols
+        if ref in (unfitted or {}) and not (
+            (entry is not None and entry.kind not in COPPER_FACT_KINDS)
+            or (kicad and not COPPER_SYMBOL_RE.fullmatch(part.symbol))
+        ):
+            # copper and no fitted part; a part with a component's facts or symbol is asked as any part
             out["exempt"][ref] = unfitted[ref]
+            continue
+        if (
+            entry is not None
+            and entry.kind.partition(".")[0] in PASSIVE_FACT_KINDS
+            and kicad
+            and ACTIVE_SYMBOL_RE.fullmatch(part.symbol)
+        ):
+            out["asked"][ref] = (
+                f"its symbol {part.symbol} is of KiCad's {_library(part)} library, of an IC, a transistor "
+                "or a "
+                f"diode, and its facts ({entry.where}) call it a {entry.kind}: they speak of another part; "
+                "write this part's own facts"
+            )
             continue
         # a connector on an IC's, a diode's or a transistor's package is none, whatever its facts say
         on_package = bool(PACKAGE_FOOTPRINT_RE.fullmatch(part.footprint))
@@ -1597,6 +1822,20 @@ def asked_parts(
             out["covered" if ok else "asked"][ref] = said
             continue
         why = exempt(net, ref, entry, footprints, symbols)
+        stated = [
+            n
+            for n in sorted(part.pins, key=ratings._natural)
+            if held.amps.get(f"{ref}.{n}", 0.0) > ratings.EPS
+        ]
+        if why and stated and (entry is None or entry.kind == "connector"):
+            # a connector the project states a current through is held by its contacts, on any footprint
+            out["asked"][ref] = (
+                f"a connector whose pin {stated[0]} carries "
+                f"{ratings.si(held.amps[f'{ref}.{stated[0]}'], 'A')} "
+                "(ratings.json) is held by its contacts, whatever its library: "
+                + CONTACT_STEP.format(where=entry.where if entry else "none yet", ref=ref)
+            )
+            continue
         if why:
             out["exempt"][ref] = why
             continue
@@ -1623,6 +1862,20 @@ def asked_parts(
         if record is not None:
             out["bounded"][ref] = record
             continue
+        if entry is not None and entry.kind == "diode.led" and "derating" in entry.data:
+            # an LED's maker rates its current against the ambient by its junction: where (b) finds no
+            # bound, that curve holds it as (c) does an LED with no thermal figure
+            record, lack_c = ambient_held(ref, part, entry, held, net, entries)
+            if record is not None:
+                record["line"] += f"; (b) worked no bound: {lack}"
+                out["ambient"][ref] = record
+                continue
+            lack = f"{lack}; and {lack_c}"
+        elif entry is not None and entry.kind == "diode.led":
+            lack += (
+                "; or write the maker's curve of its forward current against the ambient as `derating` with "
+                "`ambient` (`workcenter curve`), which holds it by (c)"
+            )
         out["asked"][ref] = lack
     return out
 

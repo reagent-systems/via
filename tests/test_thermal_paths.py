@@ -16,6 +16,7 @@ test, which reads:
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -106,10 +107,26 @@ def test_an_operating_ambient_is_read_with_its_row_and_its_page(tmp_path):
     assert entry.data["ambient"] == AMBIENT
 
 
-@pytest.mark.parametrize("row", ["Storage temperature", "Junction temperature", "T_stg", "TJ"])
-def test_a_storage_or_junction_temperature_given_as_the_ambient_is_refused(tmp_path, row):
-    with pytest.raises(ratings.Refusal, match="storage or a junction temperature, not the operating ambient"):
+@pytest.mark.parametrize(
+    "row",
+    [
+        "Storage temperature", "Junction temperature", "T_stg", "TJ",
+        # a case's, a die's, a board's, a channel's or a shield's row is no ambient either (review 2)
+        "Operating case temperature", "TC", "Tcase", "T_CASE", "TJMAX", "Tjmax", "Die temperature",
+        "Operating temperature (Tc)", "Channel temperature", "Board temperature", "Shield temperature",
+    ],
+)  # fmt: skip
+def test_a_storage_junction_or_case_temperature_given_as_the_ambient_is_refused(tmp_path, row):
+    with pytest.raises(ratings.Refusal, match="not the operating ambient"):
         read_one(tmp_path, module_raw(ambient={**AMBIENT, "row": row}))
+
+
+def test_an_operating_temperature_that_names_no_ambient_is_refused(tmp_path):
+    """ "Operating temperature" alone may be the case's (a SOM's Tcase): the row must name the ambient."""
+    with pytest.raises(ratings.Refusal, match="does not name the ambient or the free air"):
+        read_one(tmp_path, module_raw(ambient={**AMBIENT, "row": "Operating temperature"}))
+    for row in ("Operating free-air temperature, TA", "Ambient operating temperature", "T_A"):
+        assert read_one(tmp_path, module_raw(ambient={**AMBIENT, "row": row})).data["ambient"]["row"] == row
 
 
 @pytest.mark.parametrize("family", ["regulator.linear", "regulator.switching"])
@@ -142,9 +159,23 @@ MODULE = fact(
 MCU_IN = fact("MCU-1", "ic", family="digital", pins=[pin("1", "VDD", "supply"), pin("2", "IN", "input")])
 
 
+FEED = fact(
+    "FEED-1",
+    "connector",
+    pins=[{"numbers": ["1"], "outside": "source"}, {"numbers": ["2"], "outside": "nothing"}],
+)
+
+
 def module_board(io_load: bool = False) -> tuple[Board, dict]:
-    """A module U1 on +3V3 whose IO drives an MCU's input, or a 1k resistor to ground."""
+    """A module U1 on +3V3, fed by a header J1, whose IO drives an MCU's input, or a 1k resistor to
+    ground."""
     b = Board()
+    b.add(
+        "J1",
+        "Connector_Generic:Conn_01x02",
+        {"1": ("+3V3", "", "passive"), "2": ("GND", "", "passive")},
+        footprint="Connector_PinHeader_2.54mm:X",
+    )
     b.add(
         "U1",
         "RF_Module:MOD",
@@ -155,7 +186,7 @@ def module_board(io_load: bool = False) -> tuple[Board, dict]:
         },
     )
     b.add("U2", "MCU:X", {"1": ("+3V3", "VDD", "power_in"), "2": ("SIG", "IN", "input")})
-    facts = {"U1": MODULE, "U2": MCU_IN}
+    facts = {"J1": FEED, "U1": MODULE, "U2": MCU_IN}
     if io_load:
         b.add("R1", "Device:R", {"1": ("SIG", "", "passive"), "2": ("GND", "", "passive")}, "1k")
         facts["R1"] = fact("R-1", "resistor", tolerance=0.01, watts=0.1, volts=50)
@@ -353,7 +384,7 @@ RELAY = {
     "kind": "relay",
     "mpn": "RLY-1",
     "source": READ,
-    "coil": {"pins": ["1", "2"], "volts_max": 6.0, "page": 2},
+    "coil": {"pins": ["1", "2"], "volts_max": 6.0, "celsius": 23, "page": 2},
     "contacts": {"pairs": [["3", "4"]], "amps": 2.0, "volts": 30.0, "page": 2},
     "ambient": AMBIENT,
 }  # every figure made up for the tests
@@ -368,32 +399,69 @@ def relay_circuit(coil: str = "+5V"):
 def test_a_relay_s_coil_and_contact_are_held_to_its_ratings(tmp_path):
     net, mpns = relay_circuit()
     nets = {**GND, "+5V": (5.0, 5.0), "+12V": (12.0, 12.0), "LOAD": (0.0, 12.0)}
-    report = ratings.judge(net, mpns, library(tmp_path, RELAY), project(nets, amps={"K1.3": 1.5}), NASA)
+    at = project(nets, amps={"K1.3": 1.5}, ambient=23.0)
+    report = ratings.judge(net, mpns, library(tmp_path, RELAY), at, NASA)
     assert [f.rule for f in report.findings if f.status == "hold"] == [
         "relay.coil",
         "relay.contact",
         "relay.contact",
     ]
-    report = ratings.judge(net, mpns, library(tmp_path, RELAY), project(nets, amps={"K1.3": 2.5}), NASA)
+    at = project(nets, amps={"K1.3": 2.5}, ambient=23.0)
+    report = ratings.judge(net, mpns, library(tmp_path, RELAY), at, NASA)
     assert any(
-        "the project states 2.5 A through it, it is rated 2 A" in line for line in found(report, "fail")
+        "the project states 2.5 A through it, it is rated 2 A, the limit is 1.00 of the part's own rating: "
+        "the pack (EEE-INST-002 (NASA/TP-2003-212242)) names no line of it" in line
+        for line in found(report, "fail")
     )
 
 
 def test_a_relay_coil_over_its_greatest_voltage_fails(tmp_path):
     net, mpns = relay_circuit("+12V")
     nets = {**GND, "+12V": (12.0, 12.0), "LOAD": (0.0, 12.0)}
-    report = ratings.judge(net, mpns, library(tmp_path, RELAY), project(nets, amps={"K1.3": 1.0}), NASA)
+    at = project(nets, amps={"K1.3": 1.0}, ambient=23.0)
+    report = ratings.judge(net, mpns, library(tmp_path, RELAY), at, NASA)
     assert any(
-        "coil between +12V and GND: 12 V can stand across it, its greatest is 6 V" in line
+        "coil between +12V and GND: 12 V can stand across it, its greatest is 6 V (rated at 23 C, p 2)"
+        in line
         for line in found(report, "fail")
     )
+
+
+def test_a_relay_coil_past_the_temperature_its_greatest_voltage_is_rated_at_is_read_on_its_curve(tmp_path):
+    """Omron's G5V-1 rates its coil's greatest voltage at 23 C (200 %, page 1) and draws it falling with
+    the ambient (page 3, 'Ambient Temperature vs. Maximum Coil Voltage'). Every figure here is made up:
+    6 V at 23 C, 0.8 of it at 70 C. A 5.5 V coil at 70 C with no curve is not judged; on the curve it is
+    over the 4.8 V left (review 2: the coil was held to its 23 C figure at any ambient)."""
+    net, mpns = relay_circuit("+5V5")
+    nets = {**GND, "+5V5": (5.5, 5.5), "+12V": (12.0, 12.0), "LOAD": (0.0, 12.0)}
+    at = project(nets, amps={"K1.3": 1.0}, ambient=70.0)
+    report = ratings.judge(net, mpns, library(tmp_path, RELAY), at, NASA)
+    assert any(
+        "its greatest coil voltage, 6 V, is rated at 23 C (p 2), and the board's ambient is 70 C: write the "
+        "maker's curve" in line
+        for line in found(report, "not judged")
+    )
+    curve = {"points": [[55, 1.0], [70, 0.8]], "figure": "Figure 5", "page": 3}
+    bent = {**RELAY, "coil": {**RELAY["coil"], "derating": curve}}
+    report = ratings.judge(net, mpns, library(tmp_path, bent), at, NASA)
+    assert any(
+        "5.5 V can stand across it, its greatest is 4.8 V (0.8 of 6 V at 70 C by its curve" in line
+        for line in found(report, "fail")
+    )
+    report = ratings.judge(net, mpns, library(tmp_path, RELAY), project(nets), NASA)
+    assert any("ratings.json states no ambient" in line for line in found(report, "not judged"))
+
+
+def test_a_relay_whose_coil_names_no_rated_temperature_is_refused(tmp_path):
+    coil = {k: v for k, v in RELAY["coil"].items() if k != "celsius"}
+    with pytest.raises(ratings.Refusal, match="coil: `celsius` is missing"):
+        library(tmp_path, {**RELAY, "coil": coil})
 
 
 def test_a_relay_contact_whose_current_nothing_states_is_not_judged(tmp_path):
     net, mpns = relay_circuit()
     nets = {**GND, "+5V": (5.0, 5.0), "+12V": (12.0, 12.0), "LOAD": (0.0, 12.0)}
-    report = ratings.judge(net, mpns, library(tmp_path, RELAY), project(nets), NASA)
+    report = ratings.judge(net, mpns, library(tmp_path, RELAY), project(nets, ambient=23.0), NASA)
     assert any("state it as ratings.json parts.K1.3.amps" in line for line in found(report, "not judged"))
 
 
@@ -592,6 +660,8 @@ def test_copper_out_of_both_lists_with_no_body_is_no_part_and_any_other_is():
     assert not cli.copper_only(
         both.replace("smd rect", "np_thru_hole circle").replace('"F.Cu" ', '"*.Mask" ')
     )
+    # a pad the stencil opens takes a part's solder: a hand-placed SOIC kept out of both lists (review 2)
+    assert not cli.copper_only(both.replace('"F.Mask"', '"F.Paste" "F.Mask"'))
 
 
 def rc_copy(tmp_path: Path, board_attr: str, in_bom: str) -> Path:
@@ -602,7 +672,11 @@ def rc_copy(tmp_path: Path, board_attr: str, in_bom: str) -> Path:
     text = pcb.read_text(encoding="utf-8")
     start = text.index('(property "Reference" "C1"')
     end = text.index("(attr smd)", start)
-    pcb.write_text(text[:end] + f"(attr {board_attr})" + text[end + len("(attr smd)") :], encoding="utf-8")
+    text = text[:end] + f"(attr {board_attr})" + text[end + len("(attr smd)") :]
+    close = text.index('(property "Reference"', end) if '(property "Reference"' in text[end:] else len(text)
+    # C1's pads without paste: copper the stencil does not open
+    text = text[:end] + re.sub(r'\s*"F\.Paste"', "", text[end:close]) + text[close:]
+    pcb.write_text(text, encoding="utf-8")
     sch = folder / "rc_divider.kicad_sch"
     text = sch.read_text(encoding="utf-8")
     start = text.index('(lib_id "Device:C")')
@@ -674,6 +748,338 @@ def test_a_block_s_part_is_judged_as_the_gate_judges_its_row():
     over = thermal.block_judge("U1", "TLV75533PDBVR", TLV, ECSS, 0.2, [25.0], 0)
     assert over and "junction 117.44 C, over 110 C" in over[0]
     assert thermal.block_judge("U1", "TLV75533PDBVR", TLV, ECSS, 0.2, [25.0], 2) == []
+
+
+# ---------------------------------------------------------------- review 2: what (c), the connectors and
+# the copper let through
+
+
+def test_copper_named_no_fitted_part_with_a_component_s_facts_or_symbol_is_asked():
+    """A ULN2003A kept out of both lists on a footprint with no body is a part: its facts are an IC's, its
+    symbol of KiCad's Transistor_Array library (review 2, a4b)."""
+    b = Board()
+    b.add("U1", "Transistor_Array:ULN2003A", {"1": ("A", "I1", "input"), "8": ("GND", "GND", "power_in")})
+    tie(b, "A", "GND")
+    symbols = SYMBOLS | {"Transistor_Array"}
+    entries = {ref: (ref, None) for ref in b.net.parts}
+    unfitted = {"U1": "copper and no fitted part"}
+    out = thermal.asked_parts(b.net, entries, held(findings=[]), FOOTPRINTS, symbols, unfitted)
+    assert "U1" not in out["exempt"] and "U1" in out["asked"]
+    entries["U1"] = ("U1", MCU_G)
+    b.net.parts["U1"].symbol = "Project:Pads"
+    out = thermal.asked_parts(b.net, entries, held(findings=[]), FOOTPRINTS, symbols, unfitted)
+    assert "U1" not in out["exempt"]
+    entries["U1"] = ("U1", None)
+    out = thermal.asked_parts(b.net, entries, held(findings=[]), FOOTPRINTS, symbols, unfitted)
+    assert out["exempt"]["U1"] == "copper and no fitted part"
+
+
+SINKER = fact(
+    "SINK-1",
+    "ic",
+    family="digital",
+    ambient=AMBIENT,
+    pins=[
+        pin("1", "VDD", "supply", operating=[4.5, 5.5]),
+        pin("2", "GND", "ground"),
+        pin("3", "OUT", "open_drain", amps=0.5),
+    ],
+)  # made up for the tests: an IC that sinks a load's current
+
+
+def sinker_board(series: str = "", load: str = "Project:Load") -> Board:
+    """U1 sinks OUT from a load J2; `series` puts a part of that symbol between OUT and J2."""
+    b = Board()
+    b.add(
+        "J1",
+        "Connector_Generic:Conn_01x02",
+        {"1": ("+5V", "", "passive"), "2": ("GND", "", "passive")},
+        footprint="Connector_PinHeader_2.54mm:X",
+    )
+    b.add(
+        "U1",
+        "Project:Sinker",
+        {"1": ("+5V", "VDD", "power_in"), "2": ("GND", "GND", "power_in"), "3": ("OUT", "OUT", "output")},
+    )
+    end = "OUT"
+    if series:
+        b.add("FB1", series, {"1": ("OUT", "", "passive"), "2": ("OUTF", "", "passive")})
+        end = "OUTF"
+    b.add(
+        "J2",
+        "Connector_Generic:Conn_01x02",
+        {"1": (end, "", "passive"), "2": ("+5V", "", "passive")},
+        footprint="Connector_PinHeader_2.54mm:X",
+    )
+    return b
+
+
+LOAD_PINS = [{"numbers": ["1"], "outside": "load"}, {"numbers": ["2"], "outside": "nothing"}]
+
+
+def test_c_refuses_an_output_that_feeds_a_load_behind_a_ferrite_or_a_connector_that_says_nothing():
+    """Review 2, a1 and a1b: an IC sinking 0.45 A from a load behind J2 came out held by its ambient when
+    a ferrite stood between, when J2's facts said nothing of its pins, or when J2 had no facts."""
+    loads = fact("TB-1", "connector", pins=LOAD_PINS)
+    given = held(amps={"U1.3": 0.45}, findings=[finding("hold", "U1.1", "supply.range")])
+    out = rule(sinker_board(), {"J1": FEED, "U1": SINKER, "J2": loads}, given)
+    assert "its pin OUT on OUT feeds a load behind J2 pin 1" in out["asked"]["U1"]
+    ferrite = fact("FB-1", "ferrite", amps=1.0)
+    out = rule(
+        sinker_board("Device:FerriteBead_Small"),
+        {"J1": FEED, "U1": SINKER, "FB1": ferrite, "J2": loads},
+        given,
+    )
+    assert "its pin OUT on OUT feeds a load behind J2 pin 1" in out["asked"]["U1"]
+    assert "or change the netlist so the pin feeds no power" in out["asked"]["U1"]
+    out = rule(sinker_board(), {"J1": FEED, "U1": SINKER, "J2": fact("TB-1", "connector")}, given)
+    assert "reaches J2 pin 1, a connector's pin its facts (TB-1) give no `outside`" in out["asked"]["U1"]
+    assert "the part is not judged" in out["asked"]["U1"]
+    out = rule(sinker_board(), {"J1": FEED, "U1": SINKER}, given)
+    assert "reaches J2 pin 1, a part with no facts" in out["asked"]["U1"]
+
+
+def test_c_refuses_a_part_drawn_from_a_library_of_drivers_whatever_its_family():
+    b = sinker_board()
+    b.net.parts["U1"].symbol = "Transistor_Array:ULN2003A"
+    loads = fact("TB-1", "connector", pins=[{"numbers": ["1", "2"], "outside": "nothing"}])
+    out = rule(b, {"J1": FEED, "U1": SINKER, "J2": loads}, held(findings=[]))
+    assert out["asked"]["U1"].startswith(
+        "(c) its symbol Transistor_Array:ULN2003A is of a library of drivers, transistors, regulators"
+    )
+
+
+def power_out_board(role: str, fed: bool) -> tuple[Board, dict]:
+    """A module U1 whose pin 3 stands on +3V3, U2's supply; `fed`: a header J1 holds +3V3 up as well."""
+    b = Board()
+    b.add(
+        "U1",
+        "RF_Module:MOD",
+        {"1": ("+5V", "VIN", "power_in"), "2": ("GND", "GND", "power_in"), "3": ("+3V3", "3V3", "power_out")},
+    )
+    b.add("U2", "MCU:X", {"1": ("+3V3", "VDD", "power_in"), "2": ("GND", "IN", "input")})
+    b.add(
+        "J1",
+        "Connector_Generic:Conn_01x03",
+        {
+            "1": ("+5V", "", "passive"),
+            "2": ("GND", "", "passive"),
+            "3": ("+3V3" if fed else "NC1", "", "passive"),
+        },
+        footprint="Connector_PinHeader_2.54mm:X",
+    )
+    feed = fact(
+        "FEED-3",
+        "connector",
+        pins=[{"numbers": ["1", "3"], "outside": "source"}, {"numbers": ["2"], "outside": "nothing"}],
+    )
+    module = fact(
+        "MOD-3",
+        "ic",
+        family="digital",
+        ambient=AMBIENT,
+        pins=[
+            pin("1", "VIN", "supply", operating=[4.5, 5.5]),
+            pin("2", "GND", "ground"),
+            pin("3", "3V3", role, **({"operating": [3.0, 3.6]} if role == "supply" else {})),
+        ],
+    )
+    return b, {"U1": module, "U2": MCU_IN, "J1": feed}
+
+
+@pytest.mark.parametrize("role", ["supply", "analog"])
+def test_c_reads_a_pin_of_any_role_that_alone_holds_another_part_s_supply_up(role):
+    """Review 2: a module's 3V3 out written as `supply` (or `analog`) fed U2 and took (c)."""
+    b, facts = power_out_board(role, fed=False)
+    findings = [finding("hold", "U1.1", "supply.range"), finding("hold", "U1.3", "supply.range")]
+    out = rule(b, facts, held(findings=findings))
+    assert (
+        f"its pin 3V3 on +3V3 (role {role}, and no other part holds +3V3 up) feeds the supply pin of U2"
+        in (out["asked"]["U1"])
+    )
+    b, facts = power_out_board(role, fed=True)
+    out = rule(b, facts, held(findings=findings))
+    assert "U1" in out["ambient"], out["asked"].get("U1")
+
+
+def test_c_takes_a_rail_fed_by_a_part_it_cannot_read_as_not_known_not_as_the_pin_s_own():
+    """The module's supply rail held up by a header with no facts: the header may be the source, so the
+    module is not judged until its facts say, rather than refused as feeding U2's supply."""
+    b, facts = module_board()
+    del facts["J1"]
+    out = rule(b, facts, held(findings=module_findings()))
+    assert out["asked"]["U1"].startswith(
+        "(c) its pin VDD (role supply) on +3V3 reaches J1 pin 1, a part with no facts: write its facts; "
+        "until then the tool cannot tell"
+    )
+
+
+def led_board(resistor_first: bool) -> tuple[Board, dict]:
+    """The module's IO drives an LED D1 with its resistor R1 before it or after it."""
+    b, facts = module_board()
+    if resistor_first:
+        b.add("R1", "Device:R", {"1": ("SIG", "", "passive"), "2": ("LA", "", "passive")}, "330")
+        b.add("D1", "Device:LED", {"1": ("GND", "K", "passive"), "2": ("LA", "A", "passive")})
+    else:
+        b.add("D1", "Device:LED", {"1": ("LK", "K", "passive"), "2": ("SIG", "A", "passive")})
+        b.add("R1", "Device:R", {"1": ("LK", "", "passive"), "2": ("GND", "", "passive")}, "330")
+    facts["R1"] = fact("R-1", "resistor", tolerance=0.01, watts=0.1, volts=50)
+    facts["D1"] = fact("LED-1", "diode.led", diodes=[{"anode": "2", "cathode": "1"}], amps_forward=0.02)
+    return b, facts
+
+
+def test_c_names_the_netlist_fix_for_an_led_on_the_pin_and_holds_one_behind_its_resistor():
+    """Review 2, h1c: the line named only a part with a thermal figure; moving the resistor is the fix."""
+    b, facts = led_board(resistor_first=False)
+    out = rule(b, facts, held(amps={"U1.3": 0.005}, findings=module_findings()))
+    said = out["asked"]["U1"]
+    assert "its pin IO on SIG feeds the led D1" in said
+    assert "an LED through the resistor that sets its current, standing between the pin and the LED" in said
+    b, facts = led_board(resistor_first=True)
+    out = rule(b, facts, held(amps={"U1.3": 0.005}, findings=module_findings()))
+    assert "U1" in out["ambient"], out["asked"].get("U1")
+
+
+def test_an_io_pin_on_another_ic_s_io_pin_takes_no_current_to_state():
+    """Review 2, h3: an SPI line between 2 ICs' io pins asked a stated current and a rated amps the
+    makers do not print; the other IC's io pin is its input while this one drives."""
+    b, facts = module_board()
+    facts["U2"] = fact(
+        "MCU-3", "ic", family="digital", pins=[pin("1", "VDD", "supply"), pin("2", "IO", "io", amps=0.01)]
+    )
+    out = rule(b, facts, held(findings=module_findings()))
+    assert "U1" in out["ambient"], out["asked"].get("U1")
+
+
+def test_an_led_with_a_thermal_figure_its_bound_cannot_use_is_held_by_its_derating_curve():
+    """Review 2, h1: an LED's reverse current printed at 25 C only leaves (b) no bound; its maker's curve
+    of the forward current against the ambient holds it as (c) does. Every figure made up."""
+    b = Board()
+    b.add("D1", "Device:LED", {"1": ("A", "K", "passive"), "2": ("+3V3", "A", "passive")})
+    tie(b, "A", "+3V3")
+    curve = {"of": "amps_forward", "points": [[25, 1.0], [85, 0.5]], "figure": "Figure 3", "page": 2}
+    led = fact(
+        "LED-2",
+        "diode.led",
+        diodes=[{"anode": "2", "cathode": "1"}],
+        amps_forward=0.02,
+        thermal={"junction_max": 125, "theta_ja": 500, "page": 2},
+        ambient=AMBIENT,
+        derating=curve,
+    )
+    hold = [finding("hold", "D1", "diode.forward_current")]
+    out = rule(b, {"D1": led}, held(amps={"D1": 0.005}, findings=hold))
+    assert "D1" in out["ambient"] and "(b) worked no bound" in out["ambient"]["D1"]["line"]
+    out = rule(b, {"D1": led}, held(amps={"D1": 0.015}, findings=hold))
+    assert "over the 10 mA its curve rates at the ambient" in out["asked"]["D1"]
+    bare = fact(
+        "LED-2",
+        "diode.led",
+        diodes=[{"anode": "2", "cathode": "1"}],
+        amps_forward=0.02,
+        thermal={"junction_max": 125, "theta_ja": 500, "page": 2},
+    )
+    out = rule(b, {"D1": bare}, held(amps={"D1": 0.005}, findings=hold))
+    assert "as `derating` with `ambient` (`workcenter curve`), which holds it by (c)" in out["asked"]["D1"]
+
+
+def test_facts_of_a_connector_or_a_passive_never_speak_of_a_part_on_kicad_s_ic_symbols():
+    """Review 2, a5: a TLV75533 regulator's part with connector facts and `contact`; on KiCad's
+    Regulator_Linear symbol the facts are another part's."""
+    b = slot_board()
+    b.net.parts["J1"].symbol = "Regulator_Linear:TLV75533PDBV"
+    symbols = SYMBOLS | {"Regulator_Linear"}
+    hold = [finding("hold", "J1.1", "connector.current"), finding("hold", "J1.2", "connector.current")]
+    entries = {"J1": ("J1", SLOT), "U2": ("U2", MCU_G)}
+    out = thermal.asked_parts(b.net, entries, held(findings=hold), FOOTPRINTS, symbols)
+    assert out["asked"]["J1"].startswith(
+        "its symbol Regulator_Linear:TLV75533PDBV is of KiCad's Regulator_Linear library, of an IC"
+    )
+
+
+def test_a_kicad_connector_the_project_states_a_current_through_is_held_by_its_contacts():
+    """Review 2, a6: a 2.54 mm header stating 5 A was exempt with no contact rating."""
+    b = Board()
+    b.add(
+        "J2",
+        "Connector_Generic:Conn_01x02",
+        {"1": ("+12V", "", "passive"), "2": ("GND", "", "passive")},
+        footprint="Connector_PinHeader_2.54mm:X",
+    )
+    tie(b, "+12V", "GND")
+    out = rule(b, {}, held(amps={"J2.1": 5.0}, findings=[]))
+    assert out["asked"]["J2"].startswith(
+        "a connector whose pin 1 carries 5 A (ratings.json) is held by its contacts, whatever its library: "
+        "write `contact` into its facts (none yet)"
+    )
+    assert "J9" in rule(b, {}, held(findings=[]))["exempt"]
+    assert "J2" in rule(b, {}, held(amps={"J2.1": 0.0}, findings=[]))["exempt"]  # 0 A carries nothing
+
+
+def kcl_board() -> tuple[Board, dict]:
+    """J1 on its own footprint alone feeds +12V; J2, a header, takes a heater's current off it."""
+    b = Board()
+    b.add(
+        "J1",
+        "Project:B2B",
+        {"1": ("+12V", "", "passive"), "2": ("GND", "", "passive")},
+        footprint="Project:B2B",
+    )
+    b.add(
+        "J2",
+        "Connector_Generic:Conn_01x02",
+        {"1": ("+12V", "", "passive"), "2": ("GND", "", "passive")},
+        footprint="Connector_PinHeader_2.54mm:X",
+    )
+    j1 = fact(
+        "B2B-2",
+        "connector",
+        contact={"amps": 1.0, "page": 1},
+        pins=[{"numbers": ["1"], "outside": "source"}, {"numbers": ["2"], "outside": "nothing"}],
+    )  # made up for the tests
+    j2 = fact("HDR-2", "connector", contact={"amps": 3.0, "page": 1}, pins=LOAD_PINS)  # made up
+    return b, {"J1": j1, "J2": j2}
+
+
+def test_a_connector_s_source_pin_is_held_to_the_currents_its_net_states():
+    """Review 2, a6: J1 stated 0.1 A while J2 drew 5 A off the net J1 alone feeds."""
+    b, facts = kcl_board()
+    hold = [
+        finding("hold", "J1.1", "connector.current"),
+        finding("hold", "J1.2", "connector.current"),
+        finding("hold", "J2.1", "connector.current"),
+    ]
+    amps = {"J1.1": 0.1, "J1.2": 0.1, "J2.1": 2.0}
+    out = rule(b, facts, held(amps=amps, findings=hold))
+    assert out["asked"]["J1"] == (
+        "a connector: its pin 1 alone holds +12V up, and ratings.json states 2 A drawn from it (J2 pin 1 "
+        "2 A), over the 100 mA it states through pin 1: state parts.J1.1.amps as what the net draws"
+    )
+    out = rule(b, facts, held(amps={"J1.1": 0.1, "J1.2": 0.1}, findings=hold[:2]))
+    assert "J2 pin 1 there takes a current ratings.json does not state" in out["asked"]["J1"]
+    out = rule(b, facts, held(amps={**amps, "J1.1": 2.0}, findings=hold))
+    assert "J1" in out["covered"] and "J2" in out["covered"]
+
+
+def test_a_symbol_entry_that_lists_its_values_speaks_of_those_values_alone(tmp_path):
+    """Review 2, a7: the template's Device:R entry took a 0.01 ohm part as a 10k CRCW."""
+    raw = {
+        "kind": "resistor",
+        "symbol": "Device:R",
+        "footprint": "Resistor_SMD:R_0603_1608Metric",
+        "values": ["10k"],
+        "tolerance": 0.01,
+        "watts": 0.1,
+        "volts": 75,
+        "source": READ,
+    }  # made up for the tests
+    entries = library(tmp_path, raw)
+    part = ratings.Part("R1", "10k", "Resistor_SMD:R_0603_1608Metric", "Device:R", True)
+    assert ratings.facts_of(entries, part, "") is not None
+    part.value = "0.01"
+    assert ratings.facts_of(entries, part, "") is None
+    with pytest.raises(ratings.Refusal, match="`red` is no value"):
+        library(tmp_path, {**raw, "values": ["red"]})
 
 
 if __name__ == "__main__":  # pragma: no cover

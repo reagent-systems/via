@@ -639,16 +639,28 @@ each output that drives a current stated in `ratings.json` under its
 relay's `relay.coil` and `relay.contact`), none failed or not judged;
 the maker's `derating` curve governs where it is given. (c) is refused
 for a part whose heat the circuit sets (a regulator's family, a
-switching term, a regulated, switched or feedback pin, an output whose
-net holds another IC's supply pin or a load, any transistor, rectifier
-or clamp) and for one whose facts give `thermal`; facts that give a
-storage or junction temperature as the ambient are refused. A connector
+switching term, a symbol of KiCad's driver, transistor, regulator or
+power libraries, a regulated, switched or feedback pin, a pin that
+reaches another IC's supply pin, a load, an LED with no resistor before
+it, an inductor, a coil or a channel on its net or past a part in series,
+or that alone holds such a net up whatever its role, any transistor,
+rectifier or clamp) and for one whose facts give `thermal` (but an LED
+(b) cannot bound whose forward-current curve its facts hold); a part with
+no facts, or a connector's pin with no `outside`, on that path leaves it
+not judged. The ambient's row must name the ambient or the free air:
+a storage, junction, case, board, die or channel temperature is refused.
+A relay's coil is held to its greatest voltage at the temperature its
+maker rates it at, past that on its `coil.derating` curve. A connector
 on any footprint whose facts give `contact` (the rated current per
-contact) is held when ratings holds each pin's stated current
-(`connector.current`); a footprint the board marks out of the BOM and
-the position files, with no 3D body and copper pads alone, is not asked
-once the EXPORT gate's own `bom.csv` and `placement.csv` both leave it
-out. A 4-pad shunt (`terminals`) and a 3-pin trimmer (`wiper`) are
+contact), and any connector `ratings.json` states a current through, is
+held when ratings holds each pin's stated current (`connector.current`,
+at the part's own rating where the pack names no line) and a source pin
+that alone feeds its net states no less than the net's stated loads; a
+footprint the board marks out of the BOM and the position files, with
+no 3D body, copper pads alone with no paste, no component's facts and no
+symbol of KiCad's but its mechanical, connector, jumper or net tie
+libraries, is not asked once the EXPORT gate's own `bom.csv` and
+`placement.csv` both leave it out. A 4-pad shunt (`terminals`) and a 3-pin trimmer (`wiper`) are
 covered by `resistor.power` (and `resistor.wiper`). A part held by none
 of these fails SIM, with or without `--strict`, on 1 line that names the
 part, what (a), (b) or (c) lack, and the step; facts SIM cannot read fail it too, as do a schematic it cannot read
