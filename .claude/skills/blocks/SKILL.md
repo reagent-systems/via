@@ -76,7 +76,15 @@ What these blocks do not do:
   contacts (`usbc.md`). A header or any connector of your own is held only
   by its facts under its `parts.csv` row's number, from the maker's
   document your library keeps (M367): the fixtures' headers are Sullins
-  PRPC (`tests/boards/library/facts/sullins-prpc.json`).
+  PRPC (`tests/boards/library/facts/sullins-prpc.json`), held by the
+  drawing's ordering code (M375). State each contact's current in
+  `ratings.json`: the ntc and swd boards do, and pass `gates --strict`.
+- Bring a block's board to `gates --strict` GREEN by its steps alone
+  (M378): only the ntc and swd blocks' boards do. The others need what
+  STATUS.md names for each (a thermal figure in a part's facts, a
+  load-step deck, a capacitor deck on a maker's file the library keeps,
+  a header's `outside` per board, the switch's ERC item); 2 blocks on 1
+  board write 1 `sim/corners.json` each, which you merge by hand.
 
 - The shunt's deck draws the amplifier as its gain. It was not run on the
   branch that added it: the machine had no ngspice.

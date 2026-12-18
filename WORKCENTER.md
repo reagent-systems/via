@@ -656,14 +656,20 @@ is held by (c) while its nets stay under its working voltage and not
 forward: its heat is its reverse current times the volts across it. No
 connector is exempt: a part on KiCad's connector symbols or footprints,
 or with facts of kind connector, is held only by facts of kind connector
-that name its `parts.csv` row's number, whose `contact` (the rated
-current per contact, `groups` for pins rated apart or together) is from
-a document the project's library keeps or Via's references index holds
-by its SHA256, when ratings holds each pin's stated current
-(`connector.current`, at the part's own rating where the pack names no
-line), every pin that carries a current is stated, and a source pin that
-alone feeds its net states no less than the net's stated loads; else it
-fails. A current `ratings.json` states under the one a chain of resistors
+that name its `parts.csv` row's number (`mpn`, `mpns`, or a `match` that
+keeps every letter of the maker's ordering code its `ordering` gives),
+whose `contact` (the rated current per contact, `groups` for pins rated
+apart or together) is from a maker's document: a PDF or a kept page that a
+`datasheet` or `page` row of the library's `sources.csv` names with the
+file's SHA256, or a document Via's references index holds by its SHA256,
+when ratings holds each pin's stated current (`connector.current`, at the
+part's own rating where the pack names no line), every pin that carries a
+current is stated, and a source pin that alone feeds its net states no
+less than the net's stated loads, an IC's supply pin there counted at its
+facts' `amps` and a linear regulator's with the loads beyond its output;
+else it fails. Facts of every kind name every pin of the part's symbol, or
+list it `nc` with its page; `workcenter ratings` refuses facts that leave
+a pin out. A current `ratings.json` states under the one a chain of resistors
 between 2 nets of stated volts lets through (the greatest volts across
 over the least resistance) fails each part of the chain with that
 figure; a

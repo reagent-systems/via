@@ -672,7 +672,7 @@ def test_a_connector_s_contact_current_is_judged_with_its_derating(tmp_path):
         "source": READ,
         "contact": {"amps": 1.0, "page": 3},
         "derating": {"of": "contact", "points": [[25, 1.0], [85, 0.6]], "figure": "Figure 2", "page": 3},
-        "pins": [{"numbers": ["1"], "outside": "source"}],
+        "pins": [{"numbers": ["1"], "outside": "source"}, {"numbers": ["2"], "outside": "nothing"}],
     }
     net, mpns = circuit(J1=("C", "C-1", {"1": "+5V", "2": "GND"}))
     nets = {**GND, "+5V": (5.0, 5.0)}

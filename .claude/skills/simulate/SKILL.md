@@ -762,11 +762,18 @@ called:
   (M367): a part on a symbol of KiCad's connector libraries or a
   footprint of its connector or terminal block libraries, or with facts
   of kind connector, is held only by facts of kind connector that name
-  the part number of its `parts.csv` row, whose `contact`, {"amps",
-  "page"}, the maker's rated current per contact (and `derating` where
-  the maker prints one), comes from the maker's document its library
-  keeps (the facts' `source.sha256` is a file's under `library/`,
-  `workcenter fetch` keeps it), with each pin on a net through which a
+  the part number of its `parts.csv` row in `mpn` or `mpns` (a `match`
+  pattern holds it only as the maker's ordering code: `ordering`
+  {"code", "page"} gives the code as the document prints it, a `_` for
+  each place the buyer picks, and the pattern keeps every letter of it,
+  M375: "*" and "TLV*" held a regulator drawn as a header), whose
+  `contact`, {"amps", "page"}, the maker's rated current per contact
+  (and `derating` where the maker prints one), comes from a maker's
+  document (M376): a PDF or a kept maker's page that a `datasheet` or
+  `page` row of `library/sources.csv` names with the file's SHA256 as
+  `workcenter fetch` keeps it, or a document of Via's references index;
+  no other file of `library/` is one, `sources.csv` itself and a junk
+  file included. Each pin on a net through which a
   current flows stated as `parts.<ref>.<pin>.amps` and held by ratings
   (`connector.current`). A connector with no facts, no `parts.csv` row,
   facts that name another number, no `contact` or a document the
@@ -776,11 +783,15 @@ called:
   collectively for VBUS pins"), each pin's stated current then held to
   the group's rating where the group stands on 1 net, and not judged on
   several. A source pin that alone holds its net up states no less than
-  every current `ratings.json` states drawn from that net, and another
+  every current `ratings.json` states drawn from that net, an IC's
+  supply pin there counted at its facts' `amps` and a linear regulator's
+  with the loads stated beyond its output (M374), and another
   connector's pin there must state its own. Facts of a connector, a relay
   or a passive never speak of a part on KiCad's IC, transistor or diode
-  symbols. A designer who writes a part number that is not the part
-  fitted is outside what a tool can know.
+  symbols. The tool cannot know a part's identity beyond its `parts.csv`
+  row: facts copied from another part under the fitted part's number,
+  or a rectifier written as a clamp, is the designer's word against the
+  part fitted.
 - A current the netlist fixes (M368): a resistor, or resistors in series
   (with links, fuses, ferrites, inductors and a MOSFET's channel, each
   taken as 0 ohm) between 2 nets whose volts `ratings.json` states

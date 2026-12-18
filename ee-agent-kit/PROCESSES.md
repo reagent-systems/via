@@ -987,6 +987,17 @@ When: a change is about to be called done.
     names. Such a figure goes in no tracked file, comment or message; a
     figure removed after a commit was built on is still in that history
     (M345).
+14. A change to a gate's code is run over every board Via holds before it
+    is called done: `tests/test_no_traceback.py` runs `ratings`, `sim`
+    and `gates` on every fixture and every example's version in work and
+    fails on any traceback, whatever the verdict (M374). A board shape the
+    attack builds that no fixture has becomes a fixture. A rule that
+    names a part by its facts holds the facts to the part: the exact part
+    number of the `parts.csv` row (a pattern only as the document's own
+    ordering code), a document that is a maker's by its sources.csv row
+    and its bytes, and every pin of the symbol (M375 to M377). A circuit
+    block is done when its pass fixture reaches `gates --strict` GREEN by
+    the steps its skill names, from what the block writes (M378).
 
 Done when: the remote has the commit, its CI run is green, and the report
 has been sent. For a gate's method: the attack's cases are tests; after 2

@@ -669,6 +669,17 @@
       "read": "2026-12-18"
     },
     {
+      "id": "samtec-ftsh-smt",
+      "kind": "datasheet",
+      "maker": "Samtec",
+      "number": "FTSH",
+      "title": "Surface mount micro header, (1.27 mm) .050\" pitch, FTSH series (catalog page)",
+      "revision": "the catalog page as fetched on 2026-12-18; it prints no revision",
+      "url": "https://suddendocs.samtec.com/catalog_english/ftsh_smt.pdf",
+      "sha256": "f918233908dd8d2fc733c6bbf6582018be9acad50f1e193c27f8dc1e734ee754",
+      "read": "2026-12-18"
+    },
+    {
       "id": "gct-usb4115",
       "kind": "datasheet",
       "maker": "GCT",

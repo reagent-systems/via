@@ -1,0 +1,10 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "parts": {
+    "U5": {
+      "mpn": "TLV75533PDBVR",
+      "watts": "ldo.p_u5",
+      "source": "the deck's input power less its output power"
+    }
+  }
+}

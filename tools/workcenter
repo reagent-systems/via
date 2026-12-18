@@ -1844,10 +1844,12 @@ REFERENCES_INDEX = SRC_DIR / "rules" / "references" / "index.json"
 
 def library_documents(project: Project) -> frozenset[str]:
     """The SHA256 of each maker's document a connector's rated current per contact may come from
-    (tools/thermal.py, `connector_unheld`): each file the project's library keeps outside its facts, and
-    each document Via's references index holds by its SHA256, which `workcenter references fetch` gets
-    and checks (Via's own fixtures and its template hold none: the index's documents stay outside every
-    repository)."""
+    (tools/thermal.py, `connector_unheld`): each file a datasheet or page row of the library's
+    sources.csv names, whose bytes have the row's SHA256 and are what `workcenter fetch` keeps under that
+    name (a PDF, a maker's page), and each document Via's references index holds by its SHA256, which
+    `workcenter references fetch` gets and checks (Via's own fixtures and its template hold none: the
+    index's documents stay outside every repository). Any other file of library/ is none: the SHA256 of
+    sources.csv itself, and of a junk file, held a regulator drawn as a header (M376)."""
     out = set()
     try:
         index = json.loads(REFERENCES_INDEX.read_text(encoding="utf-8"))
@@ -1855,12 +1857,25 @@ def library_documents(project: Project) -> frozenset[str]:
     except (OSError, ValueError):
         pass
     facts = ratings().find_facts(project.dir)
-    if facts is None:
+    sources = facts.parent / "sources.csv" if facts is not None else None
+    if sources is None or not sources.is_file():
         return frozenset(out)
-    for path in sorted(facts.parent.rglob("*")):
-        if path.is_file() and facts not in path.parents:
-            with path.open("rb") as handle:
-                out.add(hashlib.file_digest(handle, "sha256").hexdigest())
+    try:
+        rows = read_sources(sources)
+    except (OSError, ValueError):
+        return frozenset(out)
+    for row in rows:
+        path = sources.parent / row.file
+        if row.kind not in ("datasheet", "page") or not row.file or not path.is_file():
+            continue
+        if row.kind == "datasheet" and path.suffix.lower() != ".pdf":
+            continue
+        body = path.read_bytes()
+        if page_name_wrong(row.kind, path.name) or body_wrong(path.name, body[:BODY_HEAD], len(body)):
+            continue
+        digest = hashlib.sha256(body).hexdigest()
+        if digest == row.sha256:
+            out.add(digest)
     return frozenset(out)
 
 

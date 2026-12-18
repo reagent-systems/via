@@ -36,5 +36,31 @@
       ],
       "source": "a signal of the 3.3 V supply's logic, from the header: 0 V to the supply"
     }
+  },
+  "parts": {
+    "J1.1": {
+      "amps": 0.0,
+      "source": "the probe reads VCC as its reference and takes no supply (ARM, Cortex-M Debug Connectors, page 2)"
+    },
+    "J1.3": {
+      "amps": 0.0,
+      "source": "the probe reads VCC as its reference and takes no supply (ARM, Cortex-M Debug Connectors, page 2)"
+    },
+    "J1.5": {
+      "amps": 0.0,
+      "source": "the probe reads VCC as its reference and takes no supply (ARM, Cortex-M Debug Connectors, page 2)"
+    },
+    "J1.9": {
+      "amps": 0.0,
+      "source": "the probe reads VCC as its reference and takes no supply (ARM, Cortex-M Debug Connectors, page 2)"
+    },
+    "J2.1": {
+      "amps": 0.0,
+      "source": "the probe reads VCC as its reference and takes no supply (ARM, Cortex-M Debug Connectors, page 2)"
+    },
+    "J2.2": {
+      "amps": 0.0,
+      "source": "the probe reads VCC as its reference and takes no supply (ARM, Cortex-M Debug Connectors, page 2)"
+    }
   }
 }

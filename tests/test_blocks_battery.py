@@ -788,9 +788,9 @@ RATINGS = {
     "protect": ("RATINGS HELD, 2 NOT JUDGED", 14, 2),
     "shunt": ("RATINGS HELD, 3 NOT JUDGED", 8, 3),
     "switch": ("RATINGS HELD, 1 NOT JUDGED", 11, 1),
-    "ntc": ("RATINGS HELD", 5, 0),
+    "ntc": ("RATINGS HELD", 8, 0),
     "guard": ("RATINGS HELD", 6, 0),
-    "swd": ("NOTHING JUDGED (0 not judged)", 0, 0),
+    "swd": ("RATINGS HELD", 6, 0),
     "sensor": ("RATINGS HELD", 14, 0),
     "display": ("RATINGS HELD, 1 NOT JUDGED", 11, 1),
 }
@@ -902,7 +902,7 @@ RATED = {
     "switch": (0, "RATINGS HELD, 1 NOT JUDGED: switch", 1),
     "ntc": (0, "RATINGS HELD: ntc", 0),
     "guard": (0, "RATINGS HELD: guard", 0),
-    "swd": (1, "NOTHING JUDGED", 1),
+    "swd": (0, "RATINGS HELD: swd", 0),
     "sensor": (0, "RATINGS HELD: sensor", 0),
     "display": (0, "RATINGS HELD, 1 NOT JUDGED: display", 1),
 }
@@ -961,21 +961,22 @@ GATED = {
     "protect": ("pass", "RED", 1),
     "shunt": ("pass", "RED", 1),
     "switch": ("fail", "RED", 1),
-    "ntc": ("pass", "RED", 1),
+    "ntc": ("pass", "GREEN", 0),
     "guard": ("pass", "RED", 1),
-    "swd": ("pass", "RED", 1),
+    "swd": ("pass", "GREEN", 0),
     "sensor": ("pass", "RED", 1),
     "display": ("fail", "RED", 1),
 }
 # The parts each RED fixture's SIM asks and no fact holds, in the order its lines come. Since M367 no
 # connector is exempt: the fixtures' made-up headers (named by their symbol, no parts.csv row) and the
-# SWD header whose facts give no rated current per contact are asked too, which makes ntc and swd RED.
+# SWD header whose facts gave no rated current per contact were asked too. Since M378 each header is a
+# Sullins PRPC with its parts.csv row, the SWD header's facts give Samtec's FTSH rating (samtec-ftsh-smt),
+# and the ntc and swd boards state their contacts' currents: held by their contacts, both are GREEN,
+# --strict too.
 ASKED = {
     "protect": ["J1", "J2", "Q1", "Q2", "U1"],
     "shunt": ["J1", "J2", "R1", "U1"],
-    "ntc": ["J1"],
     "guard": ["D1", "D2", "F1", "J1", "J2", "Q1"],
-    "swd": ["J1", "J2"],
     "sensor": ["J1", "J2", "U1"],
 }
 

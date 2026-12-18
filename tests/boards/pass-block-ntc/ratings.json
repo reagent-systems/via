@@ -22,5 +22,19 @@
       ],
       "source": "the divider's tap: 0 V to its reference"
     }
+  },
+  "parts": {
+    "J1.1": {
+      "amps": 0.00029166666666666664,
+      "source": "the divider's greatest current: 3.465 V over 12k less 1 %"
+    },
+    "J1.3": {
+      "amps": 0.00029166666666666664,
+      "source": "the divider's greatest current: 3.465 V over 12k less 1 %"
+    },
+    "J1.2": {
+      "amps": 0.0,
+      "source": "the ADC's input on J1 takes no steady current, this fixture's own"
+    }
   }
 }

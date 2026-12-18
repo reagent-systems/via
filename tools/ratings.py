@@ -1136,7 +1136,10 @@ OTHER = {
     # rates some pins apart, each {"numbers", "amps", "together"} (`contact_rating`); ratings holds each
     # pin's current ratings.json states against it (`connector.current`), derated at the ambient by
     # `derating`
-    "connector": ((), ("pins", "contact", "derating")),
+    # `ordering`: {"code", "page"}, the maker's ordering code as its document prints it (Sullins' drawing
+    # 11635 prints `_R_C___S__N-RC`, a blank for each place the buyer picks), the 1 way a `match` pattern
+    # holds a connector (tools/thermal.py, `connector_unheld`, M375)
+    "connector": ((), ("pins", "contact", "derating", "ordering")),
     # a relay: its coil's pins and greatest allowed voltage, its contacts' pairs, current and voltage, and
     # its operating ambient (`ambient`); ratings holds `relay.coil` and `relay.contact`
     "relay": (("coil", "contacts"), ("ambient", "derating")),
@@ -1504,7 +1507,7 @@ def _facts(where: str, raw: object) -> Facts:
         raise Refusal(f"{where}: kind: one of {', '.join([*PASSIVE, *OTHER])} is asked")
     required, optional = PASSIVE.get(kind) or OTHER[kind]
     data = _keys(
-        where, raw, ("kind", "source") + required, WHICH + ("footprint", "values", "note") + optional
+        where, raw, ("kind", "source") + required, WHICH + ("footprint", "values", "note", "nc") + optional
     )
     if sum(key in data for key in WHICH) != 1:
         raise Refusal(f"{where}: exactly 1 of {', '.join(WHICH)} says which parts the entry speaks of")
@@ -1523,6 +1526,18 @@ def _facts(where: str, raw: object) -> Facts:
             _text(f"{where}: {key}", data[key])
     if "mpns" in data:
         _names(f"{where}: mpns", data["mpns"])
+    if "nc" in data:  # pins of the symbol the datasheet leaves unconnected (`_covered`)
+        nc = _keys(f"{where}: nc", data["nc"], ("numbers", "page"))
+        _names(f"{where}: nc: numbers", nc["numbers"])
+        _page(f"{where}: nc", nc["page"])
+    if "ordering" in data:  # the document's ordering code a connector's `match` keeps (M375)
+        if "match" not in data:
+            raise Refusal(
+                f"{where}: ordering: the document's ordering code reads a `match`, and the entry names none"
+            )
+        order = _keys(f"{where}: ordering", data["ordering"], ("code", "page"))
+        _text(f"{where}: ordering: code", order["code"])
+        _page(f"{where}: ordering", order["page"])
     source = _keys(f"{where}: source", data["source"], *SOURCE_KEYS)
     for key, value in source.items():
         _text(f"{where}: source: {key}", value)
@@ -1887,6 +1902,20 @@ def _held_pins(facts: Facts, part: Part, pins: list[str]) -> list[str]:
     return pins
 
 
+def _covered(facts: Facts, part: Part, named: list[str]) -> None:
+    """Facts that name each pin of the part's symbol, or list it `nc` with its page: facts that left out
+    1 diode of a clamp array held it while that pin stood over its working voltage (M377)."""
+    _held_pins(facts, part, named)
+    nc = facts.data.get("nc", {}).get("numbers", [])
+    _held_pins(facts, part, nc)
+    missing = sorted(set(part.pins) - set(named) - set(nc), key=_natural)
+    if missing:
+        raise Refusal(
+            f"{facts.where}: {part.ref} ({part.symbol}) has pin {missing[0]}, and the facts name no such "
+            'pin: name it, or list it as `nc` {"numbers", "page"} where the datasheet leaves it unconnected'
+        )
+
+
 def _held_pairs(facts: Facts, part: Part) -> list[tuple[str, str]]:
     pairs = [tuple(p) for p in facts.data["contacts"]["pairs"]]
     _held_pins(facts, part, [*facts.data["coil"]["pins"], *(n for p in pairs for n in p)])
@@ -2011,7 +2040,9 @@ def model_of(facts: Facts, part: Part) -> Model:
         return Model(ohms=span, links=links, passes=passes, ohms_pins=(a, b))
     if kind == "relay":
         # its contacts conduct or not; its coil is a load that puts nothing on its nets
-        return Model(passes=[(c, n, False) for c, n in _held_pairs(facts, part)])
+        pairs = _held_pairs(facts, part)
+        _covered(facts, part, [*data["coil"]["pins"], *(n for p in pairs for n in p)])
+        return Model(passes=[(c, n, False) for c, n in pairs])
     if kind.partition(".")[0] in ("ferrite", "fuse", "link", "inductor"):
         # An inductor is a wire to a steady voltage. One behind a switched pin is another matter: it
         # carries the average of the swing, and judge() takes its link away.
@@ -2023,6 +2054,8 @@ def model_of(facts: Facts, part: Part) -> Model:
             _two_pins(facts, part)  # its voltage is taken between 2 nets: a part of 3 pins has no such 2
         return Model()
     if kind == "connector":
+        if "pins" in data:  # facts with no `pins` say nothing of any pin; facts with some say it of each
+            _covered(facts, part, [n for pin in data["pins"] for n in pin["numbers"]])
         quiet = [n for pin in data.get("pins", []) if pin["outside"] != "source" for n in pin["numbers"]]
         return Model(quiet=frozenset(_held_pins(facts, part, quiet)))
     if kind.startswith(("diode", "transistor")):
@@ -2035,18 +2068,13 @@ def model_of(facts: Facts, part: Part) -> Model:
         )
         units = data["diodes" if one_way else "transistors"]
         groups = [_ends(unit[end]) for unit in units for end in unit]
-        _held_pins(facts, part, [p for group in groups for p in group])
+        _covered(facts, part, [p for group in groups for p in group])
         return Model(
             links=[(group[0], other) for group in groups for other in group[1:]],
             passes=[(_ends(unit[first])[0], _ends(unit[second])[0], one_way) for unit in units],
             quiet=frozenset(p for unit in units for p in _ends(unit.get("base" if bjt else "gate", []))),
         )
-    named = _held_pins(facts, part, [n for pin in data["pins"] for n in pin["numbers"]])
-    missing = sorted(set(part.pins) - set(named))
-    if missing:
-        raise Refusal(
-            f"{facts.where}: {part.ref} ({part.symbol}) has pin {missing[0]}, and the facts name no such pin"
-        )
+    _covered(facts, part, [n for pin in data["pins"] for n in pin["numbers"]])
     drives: dict[str, Drive] = {}
     quiet: set[str] = set()
     for pin in data["pins"]:

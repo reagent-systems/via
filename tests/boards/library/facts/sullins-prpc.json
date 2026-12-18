@@ -1,6 +1,7 @@
 {
   "kind": "connector",
   "match": "PRPC0??SAAN-RC",
+  "ordering": {"code": "_R_C___S__N-RC", "page": 1},
   "contact": {
     "amps": 3.0,
     "page": 1
@@ -13,5 +14,5 @@
     "read": "2026-12-18",
     "second_reader": "no"
   },
-  "note": "The fixtures' 2.54 mm single-row headers (KiCad's PinHeader_1xNN_P2.54mm_Vertical): Sullins PRPC, the drawing's part number _R_C___S__N-RC, positions in the 3 digits after PRPC. Note 4: current rating 3 amps; note 6: contact resistance 20 milliohms max. Via's references index holds the drawing (sullins-11635), outside every repository"
+  "note": "The fixtures' 2.54 mm single-row headers (KiCad's PinHeader_1xNN_P2.54mm_Vertical): Sullins PRPC, the drawing's part number _R_C___S__N-RC, positions in the 3 digits after PRPC: that code, in the title block, is the `ordering` the pattern keeps letter for letter. Note 4: current rating 3 amps; note 6: contact resistance 20 milliohms max. Via's references index holds the drawing (sullins-11635), outside every repository"
 }

@@ -2249,3 +2249,33 @@ What happened: the devlog entry of M350 named a private board and its version as
 Cost: 1 private name in a tracked file on a work branch.
 Root cause: P14 step 13's grep of a commit's diff for a private board's figures and names was not run on that entry. Now the entry names "a board project's library", and the final check's grep found no other new mention.
 Process: P14
+
+## M374 — 2026-12-18 — The SIM gate crashed on a USB-C port feeding a regulator
+What happened: the release candidate's recheck built an honest board from the usbc and ldo blocks, and `workcenter sim` and `gates` ended in a Python traceback, KeyError 'outside'. A template board with an IC on VCC did the same, and ratings refused the only way round it (a current stated on an IC's supply pin).
+Cost: none shipped; the release candidate stopped. Any board whose connector's source pin alone fed an IC with facts could not be judged at all.
+Root cause: `_drawn` (M367's rule for a source pin that alone holds its net up) read `outside` from the facts' pins of every part on the net, and an IC's pins carry a role, not an `outside`. No fixture had a connector's source pin on an IC's supply: M367 gave the template's header and the USB-C receptacle source pins after the fixtures were last run. Now an IC's supply pin counts its facts' `amps`, and a linear regulator's the loads stated beyond its output; `pass-block-usbc-ldo` is the recheck's board, and `tests/test_no_traceback.py` runs `ratings`, `sim` and `gates` on every fixture and every example's version in work and fails on any traceback.
+Process: P14
+
+## M375 — 2026-12-18 — Connector facts that matched "*" held a regulator drawn as a header
+What happened: facts of kind connector whose `match` was "*" or "TLV*" held a TLV75533 drawn as a 5-pin header by their contacts: GREEN --strict.
+Cost: none shipped. M367's rule that only facts naming the row's part number hold a connector was open to any pattern.
+Root cause: `connector_unheld` took any entry that speaks of the number by a pattern (`speaks_of` 2). Now a connector is held by facts that name the row's number in `mpn` or `mpns`, or by a `match` that keeps every letter of the maker's ordering code its facts give as `ordering` {"code", "page"} (Sullins drawing 11635 prints `_R_C___S__N-RC`).
+Process: P14
+
+## M376 — 2026-12-18 — library/sources.csv itself counted as a maker's document
+What happened: connector facts whose sha256 was that of the project's own library/sources.csv, or of a junk file in library/, held a regulator drawn as a header: GREEN --strict.
+Cost: none shipped. The check that a connector's rated current comes from a maker's document held any file.
+Root cause: `library_documents` hashed every file under library/ outside facts/. Now a maker's document is a file a `datasheet` or `page` row of library/sources.csv names, whose bytes have the row's SHA256 and are what `workcenter fetch` keeps under that name (a PDF, a maker's page), or a document of Via's references index.
+Process: P14
+
+## M377 — 2026-12-18 — A clamp array's facts left out 1 diode and held it over its working voltage
+What happened: TPD2E2U06 facts cut to 1 of its 2 diodes held the clamp by its operating ambient while its second IO pin stood at 12.6 V, over its 5.5 V working voltage: GREEN --strict.
+Cost: none shipped. Any facts could take a pin out of every line by not naming it.
+Root cause: the loader held an IC's facts to every pin of its symbol, and a diode's, a transistor's, a relay's and a connector's only to the pins they named. Now facts of every kind name every pin of the part's symbol or list it `nc` {"numbers", "page"}, and are refused otherwise; the USB4115 receptacle's facts give every pin its `outside` from the drawing's pin table.
+Process: P14
+
+## M378 — 2026-12-18 — No block's pass fixture reached gates --strict GREEN
+What happened: the recheck ran each of the 17 pass-block fixtures as its skill names (`workcenter ratings`, then `gates --strict`) and all 17 were RED: headers with no parts.csv row or no rated current, parts whose facts carry no thermal figure, regulators with no load-step deck, capacitors no deck runs, and the switch's ERC item. tests/boards/README.md recorded each RED as the expected state.
+Cost: blocks shipped in a release candidate that no board built from them could take to strict GREEN by their own steps.
+Root cause: each block's fixture was written to show the block's sums and to fail honestly; nothing held a block to passing honestly, and each new gate rule (M357 to M367) moved its fixtures from GREEN to RED in the README rather than making the block write what the rule asks. Now P14 step 14 calls a block done only at strict GREEN. The battery blocks' headers are Sullins PRPC with their parts.csv rows; the ntc and swd fixtures state their contacts' currents (swd's FTSH rating from Samtec's catalog page, references index `samtec-ftsh-smt`) and are GREEN under --strict. The other 15, and the recheck's pass-block-usbc-ldo, stay RED, each named with what it lacks in tests/boards/README.md and STATUS.md.
+Process: P14

@@ -784,9 +784,21 @@ def is_connector(part: ratings.Part, entry: ratings.Facts | None) -> bool:
     )
 
 
+def ordering_kept(match: str, ordering: dict | None) -> bool:
+    """Whether a `match` pattern is the maker's ordering code its facts give (M375): as long as the code,
+    with no `*` or `[`, and every letter the code prints where it prints it; a blank `_` of the code is a
+    place the buyer picks, which the pattern may fix or leave open with `?`. "*" or "TLV*" held a
+    regulator drawn as a header."""
+    if not ordering or any(c in match for c in "*[]"):
+        return False
+    code = ordering["code"]
+    return len(code) == len(match) and all(c == "_" or c == m for c, m in zip(code, match, strict=True))
+
+
 def connector_unheld(ref: str, mpn: str, entry: ratings.Facts | None, held: Held) -> str:
     """Why a connector's facts cannot hold it, or "": none, no parts.csv row, facts that do not name the
-    row's part number, no `contact`, or a source document the library does not keep."""
+    row's part number (a pattern names it only as the document's ordering code, `ordering_kept`), no
+    `contact`, or a source document the library does not keep."""
     step = CONNECTOR_FACTS.format(ref=ref)
     if entry is None:
         return f"a connector with no facts: no connector is exempt for lacking them: {step}"
@@ -795,9 +807,18 @@ def connector_unheld(ref: str, mpn: str, entry: ratings.Facts | None, held: Held
             f"a connector with no parts.csv row: its facts ({entry.where}) cannot be shown to be the fitted "
             f"part's: write its row (Value, Footprint, MPN) in parts.csv beside the schematic; {step}"
         )
-    if entry.speaks_of(mpn, "", "") < 2:
+    close = entry.speaks_of(mpn, "", "")
+    if close < 2:
         return (
             f"a connector whose facts ({entry.where}) name {entry.name}, and its parts.csv row {mpn}: {step}"
+        )
+    if close == 2 and not ordering_kept(entry.data["match"], entry.data.get("ordering")):
+        return (
+            f"a connector whose facts ({entry.where}) hold its parts.csv row {mpn} by the pattern "
+            f"{entry.data['match']}, which is not the document's ordering code: a pattern holds a connector "
+            'only as `ordering` {"code": the code as the maker\'s document prints it, a blank `_` for each '
+            'place the buyer picks, "page"} gives it, kept letter for letter; else name the row\'s part '
+            f"number as `mpn`: {step}"
         )
     if "contact" not in entry.data:
         return f"a connector whose facts ({entry.where}) give no rated current per contact: {step}"
@@ -1881,8 +1902,9 @@ def connector_held(
 def _drawn(net: ratings.Netlist, entries: dict, held: Held, ref: str, number: str) -> str:
     """Why a connector's source pin's stated current is not what its net draws, or "": where it alone
     holds its net up, every current ratings.json states on the net and past what a current passes whole
-    leaves through it (Kirchhoff's current law), so its stated current is no less than their sum; a pin
-    of another connector there that takes a current nothing states is not known."""
+    leaves through it (Kirchhoff's current law), so its stated current is no less than their sum, an IC's
+    supply pin there counted by `_ic_draw`; a pin of another connector there that takes a current nothing
+    states is not known."""
     name = net.parts[ref].pins[number]
     if _sourced(net, entries, name, ref):
         return ""  # another part holds the net up too: the share of each is not read here
@@ -1897,13 +1919,19 @@ def _drawn(net: ratings.Netlist, entries: dict, held: Held, ref: str, number: st
         elif len(part.pins) == 2 and node.ref in held.amps and node.ref not in counted:
             counted.add(node.ref)
             amps = held.amps[node.ref]
+        elif entry is not None and entry.kind == "ic":
+            # an IC's pins carry a role, not an `outside` (M374): a supply pin takes its facts' current,
+            # and a linear regulator's passes on the loads stated beyond its regulated pins
+            amps = _ic_draw(net, entries, held, node, entry, counted)
+            if amps is None:
+                continue
         else:
             connector = (entry is not None and entry.kind == "connector") or (
                 entry is None and bool(EXEMPT_SYMBOL_RE.fullmatch(part.symbol))
             )
             outside = next(
                 (
-                    p["outside"]
+                    p.get("outside", "")
                     for p in (entry.data.get("pins", []) if entry else [])
                     if node.pin in p["numbers"]
                 ),
@@ -1928,6 +1956,26 @@ def _drawn(net: ratings.Netlist, entries: dict, held: Held, ref: str, number: st
             f"state parts.{ref}.{number}.amps as what the net draws"
         )
     return ""
+
+
+def _ic_draw(
+    net: ratings.Netlist, entries: dict, held: Held, node: ratings.Node, entry: ratings.Facts, counted: set
+) -> float | None:
+    """What an IC's pin takes from the net a connector's source pin alone holds up: a supply pin its
+    facts' `amps` (1 time for pins of 1 name), and a linear regulator's supply the loads ratings.json and
+    the facts state beyond its regulated pins (`_load_on`); None for any other pin, or one counted."""
+    theirs = next((p for p in entry.data["pins"] if node.pin in p["numbers"]), None)
+    if theirs is None or theirs["role"] != "supply" or (node.ref, theirs["name"]) in counted:
+        return None
+    counted.add((node.ref, theirs["name"]))
+    amps = float(theirs.get("amps", 0.0))
+    if _floor_kind(net.parts[node.ref], entry) == "linear":
+        part = net.parts[node.ref]
+        for out in (p for p in entry.data["pins"] if p["role"] == "regulated"):
+            rail = next((part.pins[n] for n in out["numbers"] if n in part.pins), None)
+            if rail is not None:
+                amps += sum(a for _, a in _load_on(net, entries, node.ref, rail, held.amps))
+    return amps
 
 
 # Where the netlist fixes a current (the owner's word of 2026-12-18): a resistor, or resistors in series,

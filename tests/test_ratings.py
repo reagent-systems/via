@@ -1150,7 +1150,11 @@ def test_a_pull_up_to_a_higher_rail_lifts_a_net_the_project_states(tmp_path):
         R1=("4k7", "R-0402", {"1": "V5", "2": "SDA"}),
         J1=("IN", "HDR-1", {"1": "SDA", "2": "GND"}),
     )
-    source = entry("connector", "HDR-1", pins=[{"numbers": ["1"], "outside": "source"}])
+    source = entry(
+        "connector",
+        "HDR-1",
+        pins=[{"numbers": ["1"], "outside": "source"}, {"numbers": ["2"], "outside": "nothing"}],
+    )
     nets = {"V5": (4.5, 5.5), "SDA": (0.0, 3.3), **RAILS}
     report = ratings.judge(net, mpns, library(tmp_path, chip, chip_resistor(), source), project(nets), NASA)
     assert any(

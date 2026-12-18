@@ -3,3 +3,5 @@ Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
 DMG2305UX,Package_TO_SOT_SMD:SOT-23,1,Diodes Incorporated,DMG2305UX-7,,,,
 SMF5V0A,Diode_SMD:D_SOD-123F,2,Vishay,SMF5V0A-E3-08,,,,
 10k,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW060310K0FKEA,,,,
+IN,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,1,Sullins,PRPC002SAAN-RC,,,,
+OUT,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,1,Sullins,PRPC002SAAN-RC,,,,

@@ -1,0 +1,141 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "nets": {
+    "VBUS": {
+      "volts": [
+        4.75,
+        5.5
+      ],
+      "source": "the input range of the ldo block U5: ldo(vin=(4.75, 5.5))"
+    },
+    "D+": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "USB 2.0, section 7.3.2, table 7-7, pages 178 and 179: VOH at most 3.6 V and VIHZ at most 3.6 V on D+ and D-; usbc(amps=0.05004, detects='1.5A')"
+    },
+    "D-": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "USB 2.0, section 7.3.2, table 7-7, pages 178 and 179: VOH at most 3.6 V and VIHZ at most 3.6 V on D+ and D-; usbc(amps=0.05004, detects='1.5A')"
+    },
+    "CC1": {
+      "volts": [
+        0,
+        2.04
+      ],
+      "source": "USB Type-C R2.5, section 4.11.1, table 4-28, page 245: the max voltage on the pin, 2.04 V for Rd +-10 % and 2.18 V for Rd +-20 %; usbc(amps=0.05004, detects='1.5A')"
+    },
+    "CC2": {
+      "volts": [
+        0,
+        2.04
+      ],
+      "source": "USB Type-C R2.5, section 4.11.1, table 4-28, page 245: the max voltage on the pin, 2.04 V for Rd +-10 % and 2.18 V for Rd +-20 %; usbc(amps=0.05004, detects='1.5A')"
+    },
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: J1's GND pins and its shell"
+    }
+  },
+  "parts": {
+    "J1.A4": {
+      "amps": 0.05004,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.A9": {
+      "amps": 0.05004,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.B4": {
+      "amps": 0.05004,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.B9": {
+      "amps": 0.05004,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.A1": {
+      "amps": 0.05004,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.A12": {
+      "amps": 0.05004,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.B1": {
+      "amps": 0.05004,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.B12": {
+      "amps": 0.05004,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.SH": {
+      "amps": 0.05004,
+      "source": "the load, all of which any 1 VBUS or GND pin may carry (the shell is GND, the pin table of GCT USB4115 drawing); usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.A5": {
+      "amps": 0.000414,
+      "source": "2.04 V at the most over Rd at its least, 5.05 kohm, and TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.B5": {
+      "amps": 0.000414,
+      "source": "2.04 V at the most over Rd at its least, 5.05 kohm, and TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.A6": {
+      "amps": 1e-05,
+      "source": "TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); the data lines carry no steady current of their own; usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.B6": {
+      "amps": 1e-05,
+      "source": "TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); the data lines carry no steady current of their own; usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.A7": {
+      "amps": 1e-05,
+      "source": "TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); the data lines carry no steady current of their own; usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J1.B7": {
+      "amps": 1e-05,
+      "source": "TPD2E2U06DCKR's reverse current, 10 uA (TPD2E2U06 datasheet, SLLSEG9C, June 2013, revised December 2019, p 4); the data lines carry no steady current of their own; usbc(amps=0.05004, detects='1.5A')"
+    },
+    "J2.1": {
+      "amps": 0.05,
+      "source": "the load on J2"
+    },
+    "J2.2": {
+      "amps": 0.05,
+      "source": "the load's return on J2"
+    },
+    "J3.1": {
+      "amps": 0,
+      "source": "the data lines carry no steady current"
+    },
+    "J3.2": {
+      "amps": 0,
+      "source": "the data lines carry no steady current"
+    },
+    "J3.3": {
+      "amps": 0,
+      "source": "the data lines carry no steady current"
+    },
+    "J4.1": {
+      "amps": 0,
+      "source": "the part that reads CC takes no steady current"
+    },
+    "J4.2": {
+      "amps": 0,
+      "source": "the part that reads CC takes no steady current"
+    }
+  },
+  "ambient": {
+    "max": 30,
+    "source": "the ambient of the ldo block U5: ldo(ambient=(0, 30))"
+  }
+}

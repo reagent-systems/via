@@ -39,6 +39,22 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-18 — The release candidate's recheck: a crash, 3 holes, and blocks that could not pass
+
+A second check of the release candidate built an honest board from the USB-C and regulator blocks, and
+the SIM gate crashed on it with a Python error: the rule for a connector that alone feeds a rail read a
+field only connectors have from an IC's pins too. Now an IC on such a rail counts its own current, and
+a regulator the load behind it. No fixture had that shape, so the board is now a fixture, and a new
+test runs ratings, sim and gates on every fixture and every example and fails on any crash. 3 holes
+are closed: a connector's facts that matched any part number by a pattern, any file in the library
+taken as a maker's document, and facts that left out a pin of a part. The check also found that none
+of the blocks' 17 boards could pass the strict gates by their own steps. 2 of them now do, the NTC and
+the debug header boards; the other 15 still lack thermal figures, decks, or a way to say what stands
+behind a header's pin board by board, and the list of what each lacks is in STATUS.md.
+
+Evidence: tests/test_thermal_recheck.py (8 tests, 7 of them failing before the change),
+tests/test_no_traceback.py (failing on f1ac787 on pass-block-usbc-ldo); M374 to M378.
+
 ## 2026-12-18 — The final check's holes in the thermal check, closed
 
 The last check before the 0.2.0 release found 3 holes and 3 small faults. A regulator drawn with a
