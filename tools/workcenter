@@ -4166,6 +4166,48 @@ def library_folder(start: Path) -> Path | None:
 DOWNLOADED_NOTE = "downloaded by a person from the URL; not fetched by Via"
 
 
+@contextlib.contextmanager
+def library_lock(sources: Path):
+    """Hold the exclusive lock on `<sources>.lock` (hostos.lock_file: flock on Linux and macOS,
+    msvcrt.locking on Windows), waiting as long as it takes. 2 `fetch --row` started at once with a
+    shell's `&` each read sources.csv, appended a row and replaced the file, and the later replace
+    dropped the earlier row (M350). The kernel frees the lock of a process that dies holding it.
+
+    The lock file is removed before the lock is freed, so it is not left in the library; a waiter that
+    then holds a removed file sees that the path names another file, or none, and opens it again."""
+    path = sources.with_name(sources.name + ".lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    while True:
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+        hostos.lock_file(fd, wait=True)
+        try:
+            if os.fstat(fd).st_ino == os.stat(path).st_ino:
+                break
+        except FileNotFoundError:
+            pass
+        hostos.unlock_file(fd)
+        os.close(fd)
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError):  # Windows refuses to remove an open file; it stays, empty
+            path.unlink()
+        hostos.unlock_file(fd)
+        os.close(fd)
+
+
+def source_row(values: dict, rows_text: str) -> tuple[tuple[str, ...], str, str]:
+    """(header, line end, row text) of a new row in the library whose text is `rows_text`: its own
+    columns in its own order, and its own line ends."""
+    header = SOURCES_HEADER
+    if rows_text:
+        header = tuple(next(csv.reader(io.StringIO(rows_text)), SOURCES_HEADER))
+    newline = "\r\n" if "\r\n" in rows_text else "\n"
+    line = io.StringIO()
+    csv.writer(line, lineterminator=newline).writerow([values.get(c, "") for c in header])
+    return header, newline, line.getvalue()
+
+
 def cmd_fetch(args) -> int:
     """GET one URL once as FETCH_AGENT into --to, or take a file a person downloaded (--file, --url),
     and print (with --row append) its sources.csv row, starting the project's library/sources.csv."""
@@ -4256,7 +4298,7 @@ def cmd_fetch(args) -> int:
         report["state"] = "unchanged"
     else:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        part = dest.with_name(dest.name + ".part")
+        part = dest.with_name(f"{dest.name}.{os.getpid()}.part")  # its own: 2 calls may write 1 --to
         part.write_bytes(body)
         part.replace(dest)
         report["state"] = "written"
@@ -4276,30 +4318,33 @@ def cmd_fetch(args) -> int:
         "SHA256": digest,
         "Checked": clock().wall_today().isoformat(),  # the day of the check, never a pinned one
     }
-    header = SOURCES_HEADER
-    if rows_text:
-        header = tuple(next(csv.reader(io.StringIO(rows_text)), SOURCES_HEADER))
-    newline = "\r\n" if "\r\n" in rows_text else "\n"
-    line = io.StringIO()
-    csv.writer(line, lineterminator=newline).writerow([values.get(c, "") for c in header])
+    header, newline, line = source_row(values, rows_text)
     report["row"] = {c: values.get(c, "") for c in header}
     report["revision_lines"] = revision_lines(dest)
 
     if args.row:
         # The row goes in as text after the file's own bytes (P9 step 9), through a new file that
-        # replaces the old one only once it reads back as a library (step 3).
-        text = rows_text or ",".join(header) + newline  # --sources may name a library not yet started
-        if not text.endswith(("\n", "\r")):
-            text += newline
-        part = sources.with_name(sources.name + ".part")
-        sources.parent.mkdir(parents=True, exist_ok=True)
-        part.write_text(text + line.getvalue(), encoding="utf-8", newline="")
-        try:
-            read_sources(part)
-        except ValueError as exc:
-            part.unlink()
-            return fail(f"the row would not read back: {exc}")
-        part.replace(sources)
+        # replaces the old one only once it reads back as a library (step 3). The read, the append and
+        # the replace hold the library's lock, and the rows are read again under it: another fetch may
+        # have appended since the read above (M350).
+        with library_lock(sources):
+            rows_text = sources.read_bytes().decode("utf-8") if sources.is_file() else ""
+            for n, row in enumerate(csv.DictReader(io.StringIO(rows_text)), start=2):
+                if row.get("MPN") == args.mpn and (row.get("Kind") or "").lower() == kind:
+                    return fail(f"{sources.name}:{n} already has a {kind} row for {args.mpn}; {dest} kept")
+            header, newline, line = source_row(values, rows_text)
+            report["row"] = {c: values.get(c, "") for c in header}
+            text = rows_text or ",".join(header) + newline  # --sources may name a library not yet started
+            if not text.endswith(("\n", "\r")):
+                text += newline
+            part = sources.with_name(f"{sources.name}.{os.getpid()}.part")
+            part.write_text(text + line, encoding="utf-8", newline="")
+            try:
+                read_sources(part)
+            except ValueError as exc:
+                part.unlink()
+                return fail(f"the row would not read back: {exc}")
+            part.replace(sources)
         report["appended"] = str(sources)
         if started:
             report["started"] = str(started)
@@ -4318,7 +4363,7 @@ def cmd_fetch(args) -> int:
         print(f"  revision? {ln}")
     print("row (Revision and Dated as the file prints them, filled by the reader):")
     print(",".join(header))
-    print(line.getvalue().rstrip("\r\n"))
+    print(line.rstrip("\r\n"))
     if report.get("appended"):
         print(f"appended to {sources}")
     return EXIT_PASS

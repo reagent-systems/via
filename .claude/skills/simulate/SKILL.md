@@ -392,6 +392,9 @@ The same steps keep a datasheet or a 3D body. Each step is 1 command.
 1. `workcenter fetch <url> --to <project>/library/<maker>/<file> --mpn <MPN> --row`
    - `fetch: <url> ok, ... wrote ...`: the file is kept and its row written.
      Fill `Revision` and `Dated` from the `revision?` lines.
+     Several of these may run at once (`&` in a shell): each row is
+     appended under the library's lock, and none is lost. Never rebuild
+     the rows by script.
    - `sources: started <path>`: the project had no `library/sources.csv`;
      this one is new, with the header
      `MPN,Kind,URL,File,Member,Revision,Dated,Subckt,Ngspice,SHA256,Checked,Note`.
