@@ -267,6 +267,13 @@ def _strip_tokens(node: Node, drop: set[str]) -> None:
             _strip_tokens(c, drop)
 
 
+class LibraryLacks(ValueError, KeyError):
+    """A symbol or a footprint that no library holds, said on 1 line. A KeyError too, as a missing symbol
+    was before (M358)."""
+
+    __str__ = BaseException.__str__
+
+
 def _find_symbol(lib_node: Node, name: str) -> Node:
     for c in children(lib_node, "symbol"):
         if atoms(c) and atoms(c)[0] == name:
@@ -1272,11 +1279,34 @@ class Design:
 
     def symbol(self, lib_id: str) -> Symbol:
         if lib_id not in self._symcache:
-            self._symcache[lib_id] = load_symbol(lib_id, self.symbol_dirs)
+            lib, _, name = lib_id.partition(":")
+            path = Path(self.symbol_dirs[lib]) if lib in self.symbol_dirs else SYMBOL_DIR / f"{lib}.kicad_sym"
+            if not path.is_file():
+                raise LibraryLacks(
+                    f"no symbol library {lib} ({path}); a project's own library is named in d.symbol_dirs"
+                )
+            try:
+                self._symcache[lib_id] = load_symbol(lib_id, self.symbol_dirs)
+            except KeyError:
+                raise LibraryLacks(
+                    f"{path.name} has no symbol {name}; `python3 tools/kicadgen.py pins {lib}:<name>` reads "
+                    "one that is there"
+                ) from None
         return self._symcache[lib_id]
 
     def fp(self, lib_id: str) -> Footprint:
         if lib_id not in self._fpcache:
+            lib, _, name = lib_id.partition(":")
+            base = (
+                Path(self.footprint_dirs[lib])
+                if lib in self.footprint_dirs
+                else FOOTPRINT_DIR / f"{lib}.pretty"
+            )
+            if not (base / f"{name}.kicad_mod").is_file():
+                raise LibraryLacks(
+                    f"no footprint {name} in {base}; `python3 tools/kicadgen.py footprint {lib}:<name>` reads "
+                    "one that is there"
+                )
             self._fpcache[lib_id] = load_footprint(lib_id, self.footprint_dirs)
         return self._fpcache[lib_id]
 
@@ -1299,8 +1329,18 @@ class Design:
     ) -> Part:
         if sch_rot not in (0, 90, 180, 270):
             raise ValueError(f"{ref}: sch_rot must be 0, 90, 180 or 270, not {sch_rot!r}")
-        sym = self.symbol(lib_id)
-        fpo = self.fp(footprint) if footprint else None
+        # 2 blocks with their default references both added U1: the design held 2 parts under 1 (M359).
+        held = next((p for p in self.parts if p.ref == ref), None)
+        if held is not None:
+            raise ValueError(
+                f"{ref}: the design holds {ref} already ({held.value}, {held.symbol.lib_id}): 2 parts cannot "
+                "share a reference; give a block's parts their own with refs="
+            )
+        try:
+            sym = self.symbol(lib_id)
+            fpo = self.fp(footprint) if footprint else None
+        except LibraryLacks as exc:
+            raise LibraryLacks(f"{ref}: {exc}") from None
         for pin_no in nets:
             sym.pin(pin_no)  # raises on a typo
         if fpo is not None:
@@ -1596,6 +1636,9 @@ class Design:
                 f"on a power symbol: write d.power_nets[{first}] = {first} (the net, then the symbol of KiCad's "
                 "power library that draws it), or take the net out of flagged_nets."
             )
+        # Each net's symbol, looked up now: the schematic writer met a missing one after the route (M358).
+        for net in nets or {}:
+            self._power_symbol(net)
 
     def _power_symbol(self, net: str) -> Symbol:
         """The symbol that draws the power net `net`: the one `power_nets` names, from the power library."""

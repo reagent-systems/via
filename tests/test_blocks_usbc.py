@@ -678,6 +678,26 @@ def test_every_number_of_the_rules_names_where_it_stands():
     assert "page " in rules["connectors"][0]["amps_vbus"]["where"]
 
 
+@needs_libs
+def test_the_block_s_parts_stand_the_placer_s_spacing_apart():
+    """The 2 clamps stood 3.0 mm apart, centre to centre, and their 2.9 mm courtyards 0.1 mm apart, under
+    the spacing the placer keeps between courtyards by default (the board's clearance, raised to the
+    fab's least): a placement check of a board with the block failed on the block's own parts (M360)."""
+    import itertools
+
+    import placer
+
+    d, _ = usbc()
+    spacing = max(d.clearance, d.board_rules()["min_clearance"])
+    parts = [p for p in d.parts if p.on_board and p.footprint and p.pcb_at]
+    near = {
+        (p.ref, q.ref): round(placer._gap(d.courtyard_box(p), d.courtyard_box(q)), 3)
+        for p, q in itertools.combinations(parts, 2)
+        if placer._gap(d.courtyard_box(p), d.courtyard_box(q)) < spacing - 1e-3
+    }
+    assert near == {}
+
+
 @needs_kicad
 @needs_libs
 def test_the_fixture_is_what_its_design_file_writes_and_passes_ratings_strict(tmp_path):

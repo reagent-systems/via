@@ -198,7 +198,8 @@ the board the route wrote. On exit 1 its last line says `red`, names
 each failure, and says the files are for inspection only: a CI regenerate
 check fails on that exit code (M85). The generator refuses some design
 files when it loads them: a namespace that is no UUID, `power_nets` that is
-no dict. That refusal is 1 `file:` line with the file's line number and
+no dict or names a symbol the power library lacks, a footprint or a symbol
+no library holds, a second part under a reference the design holds. That refusal is 1 `file:` line with the file's line number and
 what to write. Its exit code is 1, and nothing is written. A first design
 file starts from a copy of `templates/project/design.py`, a divider that
 generates, routes and passes ERC and DRC as it stands. Each via it drops through a pour's island

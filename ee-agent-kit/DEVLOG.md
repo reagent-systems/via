@@ -39,6 +39,20 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-18 — A typo in a design file is 1 line, 2 parts under 1 name are refused, and the USB-C clamps get room
+
+The same check ran `workcenter design` on the template with 1 name changed. A footprint or a symbol
+that no library holds ended the run in a Python traceback, and a power symbol the power library lacks
+did the same after the route. Each is now 1 line that names the part, the library and the command that
+reads what is there, and the power symbols are looked up when the design is loaded, before any route.
+A design that adds a second part under a reference it already holds, as 2 blocks with their default
+references did, is now refused on 1 line that says to give the block its own with `refs=`. The USB-C
+block put its 2 clamps 0.1 mm apart, under the room the placer keeps between parts; they now stand
+0.3 mm apart, and the block's fixture was routed again from its design file to 0 unconnected.
+
+Evidence: 6 new tests in tests/test_designfile.py and tests/test_blocks_usbc.py failed before the change
+and pass after it; test_designfile.py 21 and test_blocks_usbc.py 58 pass; M358 to M360.
+
 ## 2026-12-18 — A requirement with 2 rows is counted once
 
 A check before the release found that a package `verify --init` made could never be called met.

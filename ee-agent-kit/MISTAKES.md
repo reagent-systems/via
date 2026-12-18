@@ -2152,3 +2152,21 @@ What happened: A check of the release found that `verify --init` writes a tracea
 Cost: No package made by `--init` with a shared `req` could be called met, whatever its runs said; found by a review before the release, on no board.
 Root cause: M354 changed how many rows a requirement may have and left the counting, written when a requirement had 1 row, as it was. Now `verify` gathers the verdicts of each requirement's rows and counts the requirement once, as its worst row says: FAIL over OPEN over PASS.
 Process: P28
+
+## M358 — 2026-12-18 — `workcenter design` ended in a Python traceback on a footprint, a symbol or a power symbol no library holds
+What happened: A check of the release ran `workcenter design` on the template with 1 name changed. A footprint name no library holds ended the run in a 20-line traceback with `FileNotFoundError` on the `.kicad_mod` path, a symbol name in one with `KeyError: "symbol 'R_NOPE' not in library"`, and a power symbol the power library lacks (`d.power_nets = {"VCC": "VIN"}`) in one after the route, though its `ValueError` said what to write.
+Cost: A reader of a first design file met a traceback for a typo, and a power symbol's typo cost a route first; found by a review before the release.
+Root cause: `Design.fp` and `Design.symbol` passed the loader's errors on as they came, and the command's 1-line refusal took a `TypeError` or a `ValueError` only; the power symbol was looked up only when the schematic was written. Now a footprint or a symbol no library holds is a `LibraryLacks` (a `ValueError`, and a `KeyError` as before) on 1 line that names the part, the library and the command that reads what is there, and `check_power_nets` looks up each power net's symbol when the design is loaded.
+Process: P10
+
+## M359 — 2026-12-18 — 2 blocks with their default references wrote 2 parts under each reference
+What happened: A design file that called 2 blocks with their default references added U1 and C1 2 times each, and `workcenter design` wrote the project; only a later `ratings` run caught it, by a pin on 2 nets.
+Cost: A design written with 2 parts under 1 reference, found 2 commands later.
+Root cause: Some blocks checked their own references against the design, and `Design.add` checked nothing. Now `Design.add` refuses a reference the design holds, on 1 line that names the part already there and `refs=`, and the command prints it as the design file's refusal.
+Process: P14
+
+## M360 — 2026-12-18 — The USB-C block placed its 2 clamps 0.1 mm apart
+What happened: `blocks.usbc` put its 2 clamps 1.5 mm either side of the receptacle's axis: 3.0 mm centre to centre, with 2.9 mm courtyards, so 0.1 mm apart, under the spacing the placer keeps between courtyards by default (the board's clearance, raised to the fab's least: 0.2 mm on the block's fixture). A board that placed the block and checked its placement failed on the block's own parts.
+Cost: Found by a review before the release; the routed fixture passed DRC, which allows courtyards that nearly touch.
+Root cause: The block's offsets were chosen by eye and no test held the block's parts to the placer's spacing. Now the clamps stand 1.6 mm either side (0.3 mm apart), the fixture is routed again from its design file (0 unconnected), and a test holds every pair of the block's parts to the spacing.
+Process: P14

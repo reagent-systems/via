@@ -325,6 +325,79 @@ def test_a_power_symbol_the_library_lacks_is_refused_with_symbols_it_has(wires):
         assert len(kicadgen.load_symbol(f"power:{name}").pins) == 1
 
 
+@needs_libs
+def test_a_power_symbol_the_library_lacks_stops_the_command_on_1_line(tmp_path):
+    """The power symbol was looked up only when the schematic was written: the command printed a
+    traceback after the route. It is checked when the design is loaded (M358)."""
+    r = run("design", design_file(tmp_path, 'd.power_nets = {"VCC": "VIN", "GND": "GND"}'), "--route")
+    assert r.returncode == 1 and r.stderr == "" and "Traceback" not in r.stdout
+    red = "the design file is refused. Nothing is written: correct the file first."
+    assert r.stdout.splitlines() == [
+        "  file: power_nets['VCC'] is 'VIN', and KiCad's power library has no symbol of that name. Write one "
+        'it has, as d.power_nets["VCC"] = "VCC": GND, VCC, VDD, VBUS, +3V3, +5V and +BATT are there, and '
+        "`python3 tools/kicadgen.py pins power:VCC` prints a symbol that is.",
+        f"design {tmp_path.name} red: {red}",
+    ]
+    assert list(tmp_path.glob("*.kicad_*")) == [] and not (tmp_path / "build").exists()
+
+
+@needs_libs
+@pytest.mark.parametrize(
+    ("symbol", "footprint", "said"),
+    [
+        (
+            "Device:R",
+            "Resistor_SMD:R_0603_NOPE",
+            "R9: no footprint R_0603_NOPE in {fp}/Resistor_SMD.pretty; "
+            "`python3 tools/kicadgen.py footprint Resistor_SMD:<name>` reads one that is there",
+        ),
+        (
+            "Device:R_NOPE",
+            R_0603,
+            "R9: Device.kicad_sym has no symbol R_NOPE; "
+            "`python3 tools/kicadgen.py pins Device:<name>` reads one that is there",
+        ),
+        (
+            "Nope:R",
+            R_0603,
+            "R9: no symbol library Nope ({sym}/Nope.kicad_sym); "
+            "a project's own library is named in d.symbol_dirs",
+        ),
+    ],
+)
+def test_a_footprint_or_symbol_the_libraries_lack_is_1_line_with_the_design_file_s_line(
+    tmp_path, symbol, footprint, said
+):
+    """A footprint or a symbol no library holds stopped the command with a Python traceback (M358)."""
+    line = f'd.add("R9", "{symbol}", "1k", "{footprint}", (127.0, 76.2), {{"1": "VCC", "2": "GND"}})'
+    r = run("design", design_file(tmp_path, line))
+    assert r.returncode == 1 and r.stderr == "" and "Traceback" not in r.stdout
+    said = said.format(fp=kicadgen.FOOTPRINT_DIR, sym=kicadgen.SYMBOL_DIR)
+    red = "the design file is refused. Nothing is written: correct the file first."
+    assert r.stdout.splitlines() == [f"  file: line 10: {said}", f"design {tmp_path.name} red: {red}"]
+
+
+@needs_libs
+def test_a_second_part_under_a_reference_the_design_holds_is_refused_on_1_line(tmp_path):
+    """2 blocks with their default references both added U1 and C1, and the design was written with 2
+    parts under each (M359). The second `add` is refused, and the command says so on 1 line."""
+    d = board()
+    count = len(d.parts)
+    with pytest.raises(ValueError) as refused:
+        d.add("R1", "Device:R", "4k7", R_0603, (127.0, 76.2), {"1": "VCC", "2": "GND"})
+    said = (
+        "R1: the design holds R1 already (10k, Device:R): 2 parts cannot share a reference; give a "
+        "block's parts their own with refs="
+    )
+    assert str(refused.value) == said and len(d.parts) == count
+    line = f'd.add("R1", "Device:R", "4k7", "{R_0603}", (127.0, 76.2), {{"1": "VCC", "2": "GND"}})'
+    r = run("design", design_file(tmp_path, line))
+    assert r.returncode == 1 and r.stderr == ""
+    red = "the design file is refused. Nothing is written: correct the file first."
+    assert r.stdout.splitlines() == [f"  file: line 10: {said}", f"design {tmp_path.name} red: {red}"]
+    assert list(tmp_path.glob("*.kicad_*")) == []
+
+
 # ---------------------------------------------------------- parts off the board
 
 
