@@ -385,12 +385,14 @@ def test_on_the_real_engines_verify_takes_the_runs_the_gates_of_the_same_finish_
     )
     assert proc.stdout.lstrip().startswith("{"), proc.stdout + proc.stderr
     steps = {s["step"]: s for s in json.loads(proc.stdout)["steps"]}
-    assert proc.returncode == 0, steps
+    # The fixture's parts.csv names its header (M367), so `finish` prices it with `procure`, which fails:
+    # the file holds no price. Every other step is as before.
+    assert proc.returncode == 1, steps
     assert {name: s["status"] for name, s in steps.items()} == {
         "gates": "pass",
         "export": "pass",
         "pictures": "not set up",
-        "costs": "not set up",
+        "costs": "fail",
         "sources": "not set up",
         "verify": "pass",
         "docs": "not set up",
