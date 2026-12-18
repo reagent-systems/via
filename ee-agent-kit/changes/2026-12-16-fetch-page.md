@@ -1,2 +1,0 @@
-### Added
-- `workcenter fetch --kind page` keeps a maker's web page under a `.html` or `.htm` name with its SHA256 (Samsung's weblib page holds a capacitor's DC bias and temperature curves); `sources` checks a page row like any file, and the SIM gate holds a facts entry against the kept page, so its curve is judged. An HTML body under any other name is still refused. `workcenter curve --samsung-page <file>` prints the page's DCBias, TCC and BiasTCC series as `kept`, `kept_celsius` and `kept_celsius_at` (M352).

@@ -1,2 +1,0 @@
-### Added
-- `blocks.protect` judges its 2 transistors' drop at heat from the maker's RDS(on) curves when their facts give `rds_on_celsius`, `rds_on_gate` and a `thermal` theta_ja, and refuses a drop the hot on-resistance pushes past the trip on 1 line with the curve's page; `ratings.json` `accepted` takes rule `stated` with a not-judged item's key as `line`, by the owner's dated decision, and prints the line as `accepted`.

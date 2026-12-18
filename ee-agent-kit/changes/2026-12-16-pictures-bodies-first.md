@@ -1,2 +1,0 @@
-### Changed
-- `workcenter pictures` and `render --strict` fail a strict board whose part has no 3D body before any engine starts, with the same `N parts drawn without a 3D body` line, now naming the folder each body was looked for in; the verdict is unchanged. `workcenter doctor` has a `3dmodels` row that degrades Via when `${KICAD10_3DMODEL_DIR}` (the installed library when unset) holds no body (M348).

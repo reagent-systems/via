@@ -1,2 +1,0 @@
-### Changed
-- The SIM gate's thermal check takes a theta_ja whose JEDEC board the part's facts do not name 2 times (TJ = TA + 2 x RthetaJA x power): SPRA953D section 1.2, page 3, gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, and its figure 1-1 counts it from the 1s figure (216 and 108 C/W). The part is held under the limit and fails over it, and its record names the board `unnamed` with `margin`; any other figure on no named board still holds no part. The `pass-block-charger` fixture now asks 0.08 A (6.8k) and is held at 104.42 C (M351).

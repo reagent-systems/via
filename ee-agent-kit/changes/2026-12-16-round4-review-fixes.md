@@ -1,4 +1,0 @@
-### Fixed
-- `blocks.protect` refuses an `rds_on_celsius` curve whose first point is past 25 C or the protector's ambient (it read the first point's share there, 1.0 at heat), and names on the curve's cite a curve drawn at another VGS than the RDS(on) MAX it scales; its heat line without the curve or a theta_ja carries `fill`, and `workcenter ratings` fails an owner's `stated` acceptance of a line with `fill`: the facts close it.
-- `workcenter ratings` names every facts file's `FILL` in 1 refusal, with each file's count, its first place and what that place asks (a kind names the kinds); a capacitor's skeleton holds `volts`, `farads`, `tolerance` and `dielectric`.
-- A place-cache entry of the wrong shape is placed again, not blamed on the design file; `workcenter curve` with no input says to name 1.
