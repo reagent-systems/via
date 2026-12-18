@@ -90,14 +90,33 @@ For a hand-drawn `.kicad_pcb` both ends still happen in KiCad. Reading an
 arbitrary board file into the DSN writer is
 ROADMAP item 15, "Headless autoroute for hand-drawn boards".
 
-## FreeRouting 2.5.0 (second router)
+## FreeRouting 2 (second router)
 
-Release 2.5.0, opt-in: `sudo ./install.sh --freerouting2` (or `INSTALL_FREEROUTING2=1`) downloads the jar (SHA256 f6f51bb02245e8e717f9359bd260cc9c5c0b1bc0acc8b7cb2cd5b8ffeb5de3c7) and a Temurin JRE 25.0.5+8 (SHA256 6fac98f0c8202efc3135a9e9e42aa61963ec42d1c5cbb40caf231e7b14a24ef6). Its classes are of version 69, so it needs Java 25; on an older Java it is an absent engine. `workcenter design --route --router freerouting2` runs it with `-da --gui.enabled=false` and its settings in `build/route/freerouting2`, with no xvfb-run. `-da` stops its usage data, not its version check: each run asks api.github.com for the latest release. `workcenter doctor` reports it in the `freerouting2` row. It is not the default: no benchmark of it exists.
+Release 2.5.0, opt-in: `sudo ./install.sh --freerouting2` (or `INSTALL_FREEROUTING2=1`) downloads the jar (SHA256 f6f51bb02245e8e717f9359bd260cc9c5c0b1bc0acc8b7cb2cd5b8ffeb5de3c7) and a Temurin JRE 25.0.5+8 (SHA256 6fac98f0c8202efc3135a9e9e42aa61963ec42d1c5cbb40caf231e7b14a24ef6). Its classes are of version 69, so it needs Java 25; on an older Java it is an absent engine. `workcenter design --route --router freerouting2` runs FreeRouting 2.6.0's command line (`-mt 1 --gui.enabled=false --usage_and_diagnostic_data.disable_analytics=true`, as the bake-off of 2026-12-10 ran the 2.6.0 jar on a Temurin JDK 25.0.5.1+2; `install.sh` does not pin that jar yet, and a jar named `2.5.` gets `-da --gui.enabled=false` as before) and its settings in `build/route/freerouting2`, with no xvfb-run. `-da` stops its usage data, not its version check: each run asks api.github.com for the latest release. `workcenter doctor` reports it in the `freerouting2` row. It is not the default: no benchmark of it exists.
 
 ```sh
 FREEROUTING2_JAR=/opt/workcenters/ee/freerouting2/freerouting.jar   # default
 FREEROUTING2_JAVA=/opt/workcenters/ee/java25/bin/java              # default
 ```
+
+## Tracewright (board router)
+
+Tracewright 0.1.1, MIT, github.com/Huckcity/tracewright at commit 46d59d8: a Rust program that reads a
+`.kicad_pcb` with the `.kicad_pro` beside it and writes a routed `.kicad_pcb`. It is the engine of
+`workcenter design --route --router tracewright` and the board router of `--router auto`
+(`tools/routers.py`, `BOARD_ROUTERS`; `kicadgen.route_board`). No installer installs it yet, and Via
+never fetches it: build it from the pinned commit (`cargo build --release --locked --bin tracewright`)
+and put the program at `$WORKCENTER_ROOT/tracewright/bin/tracewright`, or point `TRACEWRIGHT` at it.
+`workcenter doctor` reports it in the advisory `tracewright` row with the version `tracewright
+--version` prints. What it reads and what it does not, and what Via does about each, is in the
+autoroute skill ("Steps, which router").
+
+```sh
+TRACEWRIGHT=/opt/workcenters/ee/tracewright/bin/tracewright   # default
+```
+
+Fixtures: `tests/test_boardrouter.py` holds the rules around it with a stand-in
+(`tests/routers/boardstandin.py`); its 2 engine tests skip by name where the program is absent.
 
 ## kicadgen
 

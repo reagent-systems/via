@@ -76,8 +76,9 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 |---|---|---|---|
 | `WORKCENTER_ROOT` | path | `/opt/workcenters/ee` on Linux, `~/Library/Application Support/via` on macOS, `%LOCALAPPDATA%\Via` on Windows (`tools/hostos.py` `default_root`) | Locates the venv (`venv/bin/python`, on Windows `venv\Scripts\python.exe`) and the JAR. Doctor's `requirements` row holds the venv `$WORKCENTER_ROOT/venv` to the `requirements.txt` of the checkout the `workcenter` script lives in; the venv's Python is asked for its `sys.path` and marker environment (up to 60 s), and no pip runs. |
 | `FREEROUTING_JAR` | path | `$WORKCENTER_ROOT/freerouting/freerouting.jar` | The autoroute engine. |
-| `FREEROUTING2_JAR` | path | `$WORKCENTER_ROOT/freerouting2/freerouting.jar` | The jar of `--router freerouting2`, FreeRouting 2.5.0. |
+| `FREEROUTING2_JAR` | path | `$WORKCENTER_ROOT/freerouting2/freerouting.jar` | The jar of `--router freerouting2`: FreeRouting 2.6.0, or the 2.5.0 jar `install.sh` pins (a jar whose file name holds `2.5.` is run with `-da`). |
 | `FREEROUTING2_JAVA` | command | `$WORKCENTER_ROOT/java25/bin/java` | The Java that runs it; Java 25 or newer, else the router is absent. |
+| `TRACEWRIGHT` | path | `$WORKCENTER_ROOT/tracewright/bin/tracewright` (`tracewright.exe` on Windows) | The program of `--router tracewright` and of `--router auto`'s board router. Absent, `--router tracewright` is skipped as an absent engine and `auto` routes with FreeRouting alone. Via never fetches it. |
 | `KICAD_CLI` | command | `kicad-cli` on PATH; on macOS and Windows then the install's program (`ee-agent-kit/docs/ENGINES.md`) | The KiCad engine. On macOS and Windows it also names the install whose Python (`kicad-python`, `pcbnew` rows; `tools/kicadchild.py`) and library folders Via reads. |
 | `NGSPICE` | command | `ngspice` on PATH; on macOS then Homebrew's (`/opt/homebrew/bin`, `/usr/local/bin`); on Windows `ngspice_con`, then `ngspice`, on PATH and in `C:\Spice64\bin` | The simulation engine. |
 | `LOCALAPPDATA`, `ProgramFiles` | folder | Windows' own | Windows only: `LOCALAPPDATA` holds the default root and the default lock folder (`%LOCALAPPDATA%\Via`, `%LOCALAPPDATA%\Via\lock`) and KiCad's per-user install (`Programs\KiCad\10.0`); `ProgramFiles` holds KiCad's machine install. |
@@ -92,6 +93,10 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `WORKCENTER_LOCK` | `off` or empty | empty (on) | `off` (or `0`, `no`, `false`): no command takes the lock or waits on it. |
 | `WORKCENTER_LOCK_EVERY` | seconds | `30` | How often a waiting run repeats its line (at least 0.05). |
 | `WORKCENTER_LOCK_LOG` | path (absolute) | unset: stderr | Where a waiting run writes its 2 lines (`waiting on the engine lock`, `took the engine lock after`): appended to this file. A test session names 1 (`tests/conftest.py`), so another session's run adds no line to the stderr a test compares. A file that cannot be written loses no line: they go to stderr. Every other line, and the line of a run stopped by a signal, stays on stderr. |
+| `WORKCENTER_TIMINGS` | `off`, a path, or empty | empty: `<project>/build/timings.jsonl` (`<out>/timings.jsonl` with `--out`; `design --out DIR`: `DIR/build/timings.jsonl`) | The timing log (`tools/timings.py`): 1 JSON line per command, written when it ends. `off` (or `0`, `no`, `false`) writes none; a path takes every command's line, those of commands that name no project folder (`doctor`, `fetch`) too, which are otherwise not logged. A firmware folder logs beside the board above it. A test session sets `off` (`tests/conftest.py`). A line that cannot be written is lost; the command's output and exit code are not changed. `workcenter timings <folder>` sums the logs. |
+| `WORKCENTER_TIMINGS_INTO` | a path | unset | Set by a logged `workcenter` command for the commands it starts (a `mutate` test command that runs `workcenter`): the inner command appends its line to that file and writes none of its own, and the outer line takes it as a stage `<command>` and its stages as `<command>: <stage>`. Not for a person to set. |
+| `--session` | timings | off | Read the logs as sessions: the machine's seconds against the gaps between commands (the agent's time), the runs and failed runs of `design`, `design --route`, `drc` and `gates`, each reason of a failed run with its count, the time to the first GREEN `gates`, and the 5 longest gaps with the command before and after each. |
+| `--break MINUTES` | timings --session | `60` | A gap longer than this starts a new session; the time away is in no session. |
 
 | Flag | Commands | Default | Use |
 |---|---|---|---|
@@ -100,7 +105,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--strict` | gates, erc, drc, sim, export, render, procure, sources, verify, ratings, copper, standards, legend | off | Warnings fail the gate; for gates, ratings that are not held (`RED (ratings not held)`), for a project with a `ratings.json`; for ratings, a stress that was not judged; for copper, a net with a stated current, or named in `ratings.json`, that `copper.json` does not name, a pin of a judged net with no stated current, a pin of the entry's part that `from` does not name, a part's heat with no pad on the board, or a limit it does not state; for verify, a requirement whose verdict is FAIL or OPEN, and decks that ran without corners; for render, a part the 3D views draw without a body fails it; for procure, a line short of stock or a price older than 90 days; for sim, a model outside a `warn` bound (its datasheet), a project with no `sim/corners.json` or with decks that drive periodic sources and no `sim/frequency-plan.json`, a deck with no bound, a deck whose measures do not move with temperature, a part named like a board reference that no tolerance covers, and an operating point ngspice doubts (`singular matrix`), and a circuit the schematic implies that no deck answers (an I2C line with a pull-up, a regulator with a load stated in ratings.json; tools/simneeds.py); for sources, a datasheet kept as a note only, a file with no SHA256 or revision recorded, a model older than its datasheet, or a load check skipped; for standards, a requirement not held. |
 | `--parts FILE` | procure, sources, ratings | `<project>/parts.csv` | A parts CSV, repeatable; the first row whose Value and Footprint match a BOM line prices it (procure) or names its MPN (sources, ratings), and every row with no Footprint is an item off the board. Columns in the `procurement` skill. |
 | `--init` | ratings | off | Write `ratings.json` beside the schematic, with the pack `nasa-eee-inst-002` and no net, when there is none; never over a file that exists. Nothing is judged, and no output folder is made. |
-| `--facts REF` | ratings | none | Print an entry of facts to fill for 1 part of the schematic: its part number or its symbol, its pins, an empty source. Nothing is judged: the netlist it reads is left in `<out>/ratings/`, with no record and no page of a run. |
+| `--facts-skeleton REF` (`--facts REF`) | ratings | none | Write an entry of facts to fill for 1 part of the schematic: its part number or its symbol, a kind guessed from its reference, every pin of its symbol grouped by name with a role guessed from its KiCad type, the source (document, URL, revision, SHA256) from the part's datasheet row of `library/sources.csv`, and `FILL` in every number, page and date, which the loader refuses at its place. Printed, or written to `--out FILE.json` (an `--out` ending in `.json`), never over a file that is there. Nothing is judged: the netlist it reads is left in `<out>/ratings/`, with no record and no page of a run. |
 | `--index FILE` | references | `rules/references/index.json` | The index of the documents the rules cite. |
 | `--to DIR` | references fetch, references check | `$XDG_CACHE_HOME/ee-workcenter/references` when that variable is an absolute path (a relative one is ignored: XDG Base Directory Specification 0.8, section 2), else `~/.cache/ee-workcenter/references` | The folder the copies and `ledger.json` go to. Refused when it lies inside a repository (a `.git` in it or above it) or is a file. |
 | `--again ID` | references fetch | none | Ask once more for a document the ledger already holds an answer for; repeatable. |
@@ -125,7 +130,8 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--kind KIND` | fetch | from the file's suffix: `.pdf` datasheet, `.lib` `.mod` `.cir` `.sub` `.spi` `.sp` `.ckt` spice, `.step` `.stp` step | `datasheet`, `spice` or `step`. A spice file that defines one `.SUBCKT` fills the row's `Subckt`. |
 | `--member NAME` | fetch | none | The file inside a zip at the URL; the row records it in `Member`. |
 | `--row` | fetch | off | Append the row to `sources.csv`, as text after the file's own bytes and in its line ends. Refused, before any request, when the MPN already has a row of that kind. With no `sources.csv` at or above `--to`, and `--to` under a folder named `library`, it starts that folder's `sources.csv` with the header and prints `sources: started <path>`. `Revision` and `Dated` stay empty for the reader to fill from the file. |
-| `PDF` | curve | none | The datasheet. |
+| `PDF` | curve | none; give it or `--samsung-page`, not both | The datasheet. |
+| `--samsung-page FILE` | curve | none | A Samsung weblib page kept with `fetch --kind page`, taken instead of a PDF: prints 1 JSON line with the file, its SHA256 (the facts' source) and the page's DCBias, TCC and BiasTCC series as `kept`, `kept_celsius` and `kept_celsius_at`. Writes nothing. Exit 1 and 1 line when the page holds no series it can read; a missing file is refused. Given with a PDF, or with neither, exit 1 and 1 line (M352). |
 | `--page N` | curve | `1` | The page, counted from 1. |
 | `--frame X0,Y0,X1,Y1` | curve | none | The plot's frame in PDF points, y up (the listing names each stroked rectangle as a candidate). Without it, the command lists the page's paths grouped by kind, width, paint and colour, the frames and the numeric labels. |
 | `--x SCALE:MIN:MAX` | curve | none | The x axis from `X0` to `X1`: `log:0.1:100` or `lin:0:5`. Goes with `--frame` and `--y`. |
@@ -135,6 +141,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--at-y Y,...` | curve | none | Print each curve's x at these y values. |
 | `--check` | design | off | Regenerate into a temporary folder (or `--out`) and compare the `.kicad_pro` and `.kicad_sch` with the design's own, as a board repository's CI does, and the project's `fp-lib-table` and `sym-lib-table` with what the design writes in its own folder. Exit 1 on a difference or on the design step's own exit 1 (M85). Writes nothing in the project. Refuses `--route`. |
 | `--rules-only` | design | off | Write the project's copied fab rule file (`<name>.kicad_dru`) again and no other file: never the `.kicad_pcb`, `.kicad_sch` or `.kicad_pro`. Written, atomically, only when the file differs from what the design writes in its header line alone; exit 0 and nothing written when it is already the design's; exit 1, 1 line naming the lines, and nothing written on any other difference, on a design with no `fab`, on an unknown fab, or on a project with no rule file; exit 1 and 1 line when the write itself fails, the file as it was. A rule file that is a link is written where it points, and its mode is kept. Starts no engine and waits for no engine turn. Refuses `--route`, `--check`, `--seed` and `--order`; the router's numbers are ignored. |
+| `--no-cache` | design, check | off | Place by the rules again: a design placed by `tools/placer.py` neither reads nor writes `build/place-cache.json` (or `<out>/build/place-cache.json`). Without it the places found before for the same inputs are read back, every rule is checked on them again, and `placed:` ends in `cached`; `design --check` reads the project's cache from a copy and writes nothing in the project. check: passed to its design stage, which runs only when the record says the design changed or with `--force` (M349). |
 | `REPO` | ci | `.` | The repository whose `.github/workflows/*.yml` the replay runs, from its root, as the runner's checkout. |
 | `--job ID` | ci | every job, each after the jobs it `needs` | Replay only this job (repeatable). |
 | `--workflow FILE` | ci | every workflow | One workflow: a file name in `.github/workflows/` or a path. |
@@ -144,11 +151,15 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `COPY` (Python) / `copy` (JSON) | mutate | the whole tree but `build/` | The paths, from the tree's root, each copy holds. A path that is absolute or holds `..`, a path that is not there, and a mutation of a file no `COPY` path holds are refused before anything runs. |
 | `--test CMD` | mutate | the list's `test`, else `make -k test` | The test command, run under `bash -c` in each copy. It must pass unmutated. A mutation that fails it is caught; one that a compiler's `file:line: error:` stops did not build, and fails the run as a survivor does. |
 | `--only TEXT` | mutate | every mutation | Run only the mutations whose name holds this text (repeatable). |
-| `--jobs N` | mutate, sim | mutate: `1`; sim: one per processor, 8 at most | Mutations run at once; for sim, corner runs of one deck at once. A whole number, 0 or more: anything else is a usage error, exit 2. |
+| `--jobs N` | mutate, sim, pictures, finish | `0`: mutate and pictures 1 for each processor; sim 1 for each processor, 8 at most; finish: `4` | Mutations run at once; for sim, corner runs of one deck at once; for pictures, boards drawn at once, the scenes in turn after them (`1` draws every picture in turn, in the manifest's order); for finish, the boards of a version whose `sources` and `verify` run at once after the gates; the steps of 1 board run one after the other. A whole number, 0 or more: anything else is a usage error, exit 2. |
+| `--force` | check | off | Run every stage, whatever `build/check/state.json` says of the last run. For a change the record cannot see: a file new in a folder the design step lists and did not open (a facts file added to the library), a file an engine reads that no text names (a KiCad library a footprint's 3D body comes from), a file a deck reaches in a way `tools/simreuse.py` does not read. The record holds what the design step opened, by Python's own account of each open (`reads` in the state file), the modules it imported (`modules`), and for SIM the parts file, the library's facts and each file a deck's text names. |
+| `--keep-build` | mutate | off, or the list's `KEEP_BUILD` | Each copy starts from the unmutated copy with what its test run built. A control run comes first (each file a mutation changes touched, none changed); when it fails every mutation runs from a clean copy. A mutation that passes on the kept build runs again from a clean copy before it is called survived. A mutation of a file another file of the copy includes by name (a line with `include` and the file's name: a header) runs from a clean copy alone, since a Makefile that names it for 1 reader and not the other fails the test for the build's sake. Each line of the text output ends with `[kept build]` or `[clean copy]`. Not for a Makefile where 1 target generates a file from the changed one and another reads it without being named. |
+| `KEEP_BUILD` (Python) / `keep_build` (JSON) | mutate | `False` | `True` asks for `--keep-build` on every run of the list. Anything but `True` or `False` is refused. |
 | `--work DIR` | mutate | a temporary folder, removed after | Keep the copies here, one folder per mutation. |
 | `--fetch` | sources | off | Read each row's URL once more under Via's own user agent into `<out>/sources/fetched/` and report each as same, changed, new, refused, gone or unreachable; a refusal is never retried. The library is not written. |
 | `--package DIR` | verify | `<project>/verification` | The verification package (`PROCESSES.md` P28): requirements, system, simulations, calculations, traceability. |
 | `--init` | verify | off | Copy `templates/verification/` into the package and a writeup per `sim/*.cir` into `simulations/<deck>/`, never over a file that exists. `BRIEF.md` and `FACTS.md`, the helpers' brief and facts file, stay out. The new files fail the check until each `<!-- fill ... -->` is written. |
+| `--fresh` | verify | off | Start ngspice for every run. Without it `verify` takes a run from `<out>/sim/reuse/`, where the SIM gate keeps each of its ngspice runs, when the hash of all the run read is the same (`tools/simreuse.py`: the deck, every file of its folder, every file its text names, the init files, ngspice's environment variables, the ngspice program); the summary says how many it took. No run is kept of a deck whose text, or a file it includes, holds a word that draws a random number (`agauss`, `gauss`, `aunif`, `unif`, `sgauss`, `sunif`, `limit`, `rnd`, `rndseed`, a source's `trnoise` and `trrandom`), in a subcircuit the deck never uses too. Nor of a deck whose files cannot all be named: a text (the deck, a file it names, an init file) that sets `sourcepath`; a statement that opens a file (`.include`, `.inc`, `.lib file entry`, `source`, `load`, `codemodel`, `file=`) by a name with `$` in it, or by a name that is no file of the naming file's folder, of the folder the deck runs in, or by its own whole path. ngspice finds such a file through a folder the key cannot hold: a script found by `sourcepath` changed, and a kept run still said 2.5 V where a fresh one said 3.0 V. ngspice 42 reads a maker's clamp `limit(x, low, high)` in a `.param` or a `.func` as its own `limit(nominal, spread)`: `limit(5, 0, 1)` is 4 in one run and 6 in another, with `set ngbehavior=ps` too. |
 | `--boards LIST` | procure, costs | `1,10` | Units to price, comma-separated; each gets its cheapest order and totals per supplier; for costs, a column each in the totals table, the largest also judging stock. |
 | `--step` | gates, export | off | Also export a STEP model. |
 | `--fab NAME` | gates, drc, legend | none | Also check a fab's limits: a rule set in `rules/` (`sierra-circuits-web`, `jlcpcb-2layer`, `pcbway-standard`, `oshpark-2layer`) or a `.kicad_dru` path, laid over the project's own rules on a copy in `<out>/fab-<name>/`. A design file's `fab` field does the same for good (`rules/README.md`). |
@@ -159,8 +170,10 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--passes N` | autoroute, design, bench | `20` autoroute and bench, `60` design | FreeRouting optimisation passes. bench takes a whole number above 0. |
 | `--threads N` | autoroute, design, bench | engine default; bench `2` | FreeRouting thread count (`-mt`). bench takes a whole number above 0 and also holds the JVM to N processors. |
 | `--order` | design (with `--route`), bench | off | design: route in 4 stages, 1 FreeRouting run each, each on the copper of the stages before it: poured nets and every net with copper drawn by hand, the nets of each part of 0.5 mm pitch or less, pairs (names that end in `_P`/`_N`, `D+`/`D-` or `DP`/`DN`), the rest. Writes `build/route/<name>.<n>-<stage>.dsn`, `.ses`, `.log`. Refuses `--seed`. bench: also run each router as `<router>+order`. |
-| `--router NAME` | design (with `--route`), bench | design: `freerouting`; bench: Via's FreeRouting | design: the router, `freerouting` (FreeRouting 1.9.0) or `freerouting2` (FreeRouting 2.5.0). bench: a router by name, or `NAME=JAR` for a FreeRouting 1.9.0 jar, repeatable; the first is the default router. |
+| `--router NAME` | design (with `--route`), bench | design: `freerouting`; bench: Via's FreeRouting | design: the router, `freerouting` (FreeRouting 1.9.0), `freerouting2` (FreeRouting 2.6.0), `tracewright` (Tracewright on a copy of the board file; no `--order`, no `--seed`) or `auto` (FreeRouting first on a board with fewer than 60 connections to make and Tracewright after it left any open; Tracewright alone from 60; FreeRouting alone where Tracewright is absent; 1 `router:` line says which ran and why). bench: a router by name, or `NAME=JAR` for a FreeRouting 1.9.0 jar, repeatable; the first is the default router. |
 | `--time-limit S` | bench | `300` | Seconds per route, a whole number above 0; a route past it is stopped and not judged (exit 2). |
+| `--contestants FILE` | bench | none | A JSON list of routers to run on 1 DSN per board: `{"name", "router"}` for a router of Via, `{"name", "command"}` for a FreeRouting-style command line with `{dsn}` and `{ses}` (and `{dir}`, the run's folder). Writes `<out>/<board>/<name>/<run>/` and `<out>/dsnbench.md`. Takes no `--router` or `--order`. With it a run past `--time-limit` is asked to stop, then killed, and a session it wrote is judged. |
+| `--repeat N` | bench (with `--contestants`) | `1` | Runs of each contestant on each board, a whole number above 0; the table says whether each run's session is run 1's. |
 | `--out DIR` | bench (required) | none | The benchmark's folder: `<board>/<router>/` with the board, `route.txt`, `drc.txt` and `run.json`, and `bench.md`. A run empties its own folder first. |
 | `--strict` (highspeed) | highspeed | off | A limit not judged fails the run: one the documents do not set, and one they set that the command does not judge (TI's single-ended impedance and stubs, among others). |
 | `--verbose` | highspeed | off | Print the rules that held too. |
@@ -177,7 +190,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--strict` (fields) | fields | off | A limit that is not judged fails the run. Without it the run exits 2 when no limit was held (`no limit stated: nothing judged`). |
 | `DESIGN` | bench | none: rebuild `bench.md` from `<out>` | The design files to route. |
 | `PROJECT` | measure | none | The project whose plan of measurements to write: `<out>/measure/plan.md` and `plan.json`, from a fresh SIM run. `--out DIR` names the output folder (default `<project>/build`). Exit 1 when a bound is not planned. |
-| `--timeout S` | autoroute, design, mutate | `600` autoroute, `900` design, `600` mutate | Kill the router after S seconds; for mutate, a test run past it counts as caught (the tests did not pass). |
+| `--timeout S` | autoroute, design, mutate | `600` autoroute; design: by the board's size, 120 s and 20 s for each pad-to-pad connection, 900 s at most; `600` mutate | Kill the router after S seconds; for mutate, a test run past it counts as caught (the tests did not pass). A `design --route` stopped at the limit of its size says the size and what to try. FreeRouting 1.9.0 is also stopped 5 s after a warning it logged while it read the board, when it has not started routing by then: it waits at a dialog there (`tools/routers.py`, `DIALOG_GRACE`). |
 | `--route` | design | off | Export the DSN, run FreeRouting, merge the session before writing. |
 | `--rounds N` | design | `4` | Route again, up to N rounds, with a via reserved beside each pad a pour lost. |
 | `--seed BOARD` | design (with `--route`) | none | A routed `.kicad_pcb`, read only, usually the previous version's: its router tracks and vias go to FreeRouting held (`shove_fixed`: pushed aside, never ripped up), so the router keeps the paths that still fit and routes only the rest; seed copper that hangs from nothing goes in unfixed. Left out first and counted: the design's own hand copper, nets the design lost, stitching vias, arcs, and copper that now meets another net's pad or copper, a keepout or the board edge. Prints a `seed:` line with the counts and how many tracks the new route kept. |
@@ -215,9 +228,110 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--library DIR` | docs | the nearest `library/` at or above the version | The library whose `sources.csv` names each part's datasheet; a `series.csv` beside it (`Pattern,MPN`) names the parts a series sheet covers. |
 | `--lists DIR` | docs | `<repo>/parts/lists` | The priced lists `costs` writes, `<id>.csv` and `<id>.md` per board. |
 | `--frames N` | pictures | `0`, off | The framing check: each GIF drawn with N frames into `build/pictures/check/` with one sheet of its frames; scene scripts draw no stills; `docs/` is not written. |
+| `--force` | pictures | off | Draw every picture again. Without it a picture is kept when nothing it is drawn from changed since the run that drew it, by the hashes in `build/pictures/record.json`: the board's KiCad files and 3D bodies (a scene: every file of the version but `.md`, and its `reads`), its entry in the manifest, Via's tools, the engines, the path variables of KiCad's own settings, and the files it drew. A scene whose entry names no `reads`, and a board that names a body by a variable neither the environment nor KiCad's settings set, are drawn at every run and never recorded; the summary says which and why. |
 | `--from VERSION` | version new | the latest version folder | The folder the new version copies. |
 | `--out FILE` | diagram | required | The SVG to write. |
 | `--png` | diagram | off | Also write `<out>.png` with `rsvg-convert`, at the drawing's width. |
+
+## `workcenter stock` (the sources' keys and the snapshot's age)
+
+No key is needed. With none, `stock` asks the 4 sources that take none
+(`tools/stockopen.py`), in this order:
+
+- `pcbparts`: pcbparts.dev's daily list of JLCPCB's parts library, 50
+  parts a request. It finds each part's C-number and class. Its stock
+  figure is a day old and differed from JLCPCB's own count by more than 2
+  times for 1 part read on 2026-12-10, so it judges a line only when no
+  live count was read.
+- `jlcparts`: the jlcparts index (`yaqwsx.github.io/jlcparts`), 1 file of
+  about 10 MB. It is asked only for a part with no C-number yet, when
+  pcbparts.dev is down, does not list the part, or is left out. It gives
+  the C-number and nothing else: no stock is read from it.
+- `jlcpcb`: JLCPCB's own count for 1 C-number, at 1 request a second. On a
+  board of 100 lines or fewer it is read for every line with a C-number.
+  Above 100 lines it is read only for a line whose listed stock is under
+  10 times the need or under 1000. JLCPCB shows 2 counts, in stock and for
+  pre-sale: the smaller is judged and both are printed and kept. When its
+  JSON gives no answer, the part's page `jlcpcb.com/partdetail/<C-number>`
+  is read for the same 2 counts; so is it when the JSON holds an error
+  code other than 400 (JLCPCB's word for a C-number it does not know). A
+  429 or a 403 ends it for the run, and no page is read in its place. When
+  its count fails, a thin line is not judged on the daily list; a deep
+  line passes on it with 1 warning that names the failed count.
+- `pcbparts-mouser`: Mouser's stock through pcbparts.dev for a part
+  JLCPCB lacks, 10 parts a run.
+
+Each line names the part's class at JLCPCB: basic, preferred or extended.
+An Extended part JLCPCB has in stock is 1 warning: JLCPCB's page
+`jlcpcb.com/parts/basic_parts`, read 2026-12-10, says "All parts in this
+category (Basic & Promotional Extended) qualify for $0 Feeder Loading Fees
+in Economic PCBA". No page read states the fee's amount, and the warning
+names none.
+
+The board's maker part numbers go to pcbparts.dev, a third party's
+server, and the run says so before its first request (on stderr with
+`--json`, and in the result's `notice`). `--sources jlcpcb` leaves it out: the jlcparts index then finds
+each C-number, and a parts row may still name its own in `SKU`. None of
+the 4 is an API with a contract: each was read on 2026-12-10, and an
+answer of another shape is `bad answer`.
+
+A key is optional. An official API (`tools/stock.py`) is asked first where
+its key is set. A key is read from the environment and from nowhere else:
+no file of a project or of this repository holds one, and each user
+brings their own. A source whose key is not set is left out of the run. A
+source named in `--sources` with a key that is not set answers `no key`. So
+does a source with a key that holds a line break, a space at an end or a
+control character (a key pasted with its line end): the line names the
+variable, never its value, and no reason that is printed or kept holds a
+key. No call with a key was made when those 4 adapters were written
+(2026-12-10): each follows its published schema.
+
+The machine's cache is `$XDG_CACHE_HOME/workcenter/stock/` (`~/.cache`
+with none), never a project's folder: 1 file a source. It holds a
+`pcbparts` answer, a `pcbparts-mouser` answer and the jlcparts index
+24 hours, and a `jlcpcb` count 6 hours, under the C-number it asked. An
+entry with no answer, or stamped later than the machine's clock, is asked
+again. `stock --fresh` reads none of it.
+
+| Variable | Values | Default | Effect |
+|---|---|---|---|
+| `DIGIKEY_CLIENT_ID`, `DIGIKEY_CLIENT_SECRET` | text | unset: `no key` | Digi-Key Product Information API v4, with OAuth client credentials. A Digi-Key API organization and a production app give both. Digi-Key's page states no fee. Limits: 120 calls a minute, 1000 a day. |
+| `DIGIKEY_ACCOUNT_ID` | text | unset: KeywordSearch is used | With it, `stock` calls ProductDetails and sends it as `X-DIGIKEY-Account-Id`. Digi-Key's FAQ says keyword search may be 24 hours stale and ProductDetails is real time. The run prints which call it used. |
+| `DIGIKEY_LOCALE_SITE`, `DIGIKEY_LOCALE_CURRENCY` | a site and a currency Digi-Key names | `US`, `USD` | The site whose stock and prices are read. |
+| `MOUSER_API_KEY` | text | unset: `no key` | Mouser Search API, version 1, part number search. Mouser sends the key by email. Limits: 30 calls a minute and 1000 a day, as a search engine quotes Mouser's page; the page itself was not read. |
+| `LCSC_API_KEY`, `LCSC_API_SECRET` | text | unset: `no key` | LCSC's API for agents, version 2. LCSC reviews each application (5 to 7 business days) and lists the caller's IP address. Free. Limits: 200 calls a minute, 10000 a day. |
+| `NEXAR_CLIENT_ID`, `NEXAR_CLIENT_SECRET` | text | unset: `no key` | Nexar's supply API (Octopart's data), asked last. 100 matched parts are free, once; then a paid plan. |
+| `WORKCENTER_STOCK_SOURCES` | source names with commas: `digikey`, `mouser`, `lcsc`, `nexar`, `pcbparts`, `jlcpcb`, `pcbparts-mouser` | those 7 in that order, a keyed one only where its key is set | The sources `stock` asks, in order. `--sources` wins. |
+| `WORKCENTER_STOCK_MAX_AGE` | days, above 0 | `7` | A record older than this judges nothing, in `stock`, `gates` and `next`. `stock --max-age` wins. Use `1` before an order. |
+
+A source has 20 s for 1 answer. A redirect is followed only to the same
+host: one to another host is `bad answer`, which names that host, and no
+header of the request reaches it.
+
+`--seen` hands back what a page showed for a line no source could judge.
+It is refused for a part whose site's own source answered (`--at jlcpcb`
+after JLCPCB's live count was read): run `stock` again instead. A rate limit or a refused key ends that
+source for the run. 3 answers in a row that are a timeout, a network error
+or a server error end it too. JLCPCB's API with a key is not used: its
+documents open only to an account JLCPCB approved.
+
+### What is kept of a source's answer
+
+`stock` searches live at each run and writes each answer as read into
+`<project>/stock.json`: the stock count, price breaks and currency, the
+least order and its multiple, the lead time, the lifecycle, the supplier's
+part number and page, the time read, and a replacement Mouser suggests.
+The record is the user's own, kept on their machine, and each source is
+named as the source of its numbers. Each user brings their own key, and
+what a key holder may keep is in that source's own API terms. Via ships no
+key, no vendor's data and no parts database: the fixtures' numbers are
+invented.
+
+`build/stock/report.md` and `build/stock/report.json` hold the same lines.
+The timing log (`build/timings.jsonl`, or the file `WORKCENTER_TIMINGS`
+names, which many projects may share) takes each line with no count, price
+or status word of a source: a short line there names the part and the
+sources that answered.
 
 ## `tools/enginelock.py` (the engine lock)
 
@@ -241,6 +355,13 @@ Last Hit v0.16: the wall time of 1 run. The Last Hit rows of `sim`, `measure` an
 a 2nd copy that keeps `library/` and `parts/` beside `v0.16/`, where all 12 decks ran; each of those
 exited 1 on the board's own findings.
 
+The rows of `pictures`, `check` and `finish`, and the second times of `mutate` and `verify`, were
+measured on 2026-12-10 on this machine (4 processors) with the lock on, each run alone, on copies of
+the fixtures and of the examples `fan-bulb/v0.1` (with its `library/`), `ring-mouse/v0.5` and
+`fire-alarm-communicator/v0.1`. KiCad's 3D models are not installed here: a still of a board whose
+manifest says `strict` failed on the parts drawn without a body, and a failed picture is drawn again
+at each run.
+
 | Command | Takes the lock | Measured | On |
 |---|---|---|---|
 | `design --route` | yes | 5.25 s | pass-first-design |
@@ -250,14 +371,16 @@ exited 1 on the board's own findings.
 | `legend` | yes: it starts no engine, but judges every text against every other | 6.14 s; 14.95 s (`--show --place`); 0.26 s | a copy of basalt v0.3 (179 parts); the same; pass-legend-dense |
 | `export` | yes | 2.52 s; 4.98 s | pass-rc-divider; Last Hit v0.16 |
 | `render` | yes | 38.93 s | pass-rc-divider |
-| `pictures` | yes: it runs `render` for each board | not measured | |
+| `pictures` | yes: it runs `render` for each board, the boards side by side under the 1 lock the run holds | 573.84 s (`--force --jobs 1`); 409.51 s (`--force`, 4 boards at once); 0.38 s (nothing changed: 9 of 9 pictures kept); 110.77 s (the 4 boards' stills drawn again, 5 of 9 kept) | fan-bulb v0.1: 4 boards, 9 pictures |
+| `check` | yes: it routes, and runs ERC, DRC and SIM as written | 6.78 s; 0.26 s (nothing changed); 6.21 s (1 part moved in `design.py`: generate, route and DRC ran). 14.42 s; 1.24 s; 12.12 s | pass-first-design. ring-mouse v0.5 `motion`, whose legend fails: a failed stage runs again each time |
+| `finish` | yes: it holds the turn for `gates`, `pictures`, `verify` and the other commands it starts, which run inside it | 4.58 s; 589.01 s | pass-rc-divider with a verification package (`gates` 3.8 s, `verify --strict` 0.5 s on the gates' 47 runs); fan-bulb v0.1 (the 4 boards' gates: `driver`'s took 571.6 s, 567.0 s of them its 252 corner runs, and are RED, so no later step ran) |
 | `copper` | yes | 16.45 s | pass-copper-strip |
 | `highspeed` | yes | 10.58 s | pass-highspeed |
 | `fields` | yes | 10.22 s | pass-fields-microstrip |
 | `inspect map` | yes | 7.00 s | Last Hit v0.16 |
 | `chip` (all but `chip init`) | yes | 38.17 s (`chip gates`) | tests/chips/pass-counter |
-| `mutate` | yes | 1210.74 s (`--jobs 4`) | Last Hit v0.16 firmware |
-| `verify` (not `--init`) | yes: it runs the decks again | 11.23 s | Last Hit v0.16 (12 decks) |
+| `mutate` | yes | 1210.74 s (`--jobs 4`); 1.90 s and 2.08 s (4 at once, the default), 5.86 s and 6.63 s (`--jobs 1`) | Last Hit v0.16 firmware; 16 mutations of the fire-alarm example's firmware |
+| `verify` | yes: it runs the decks again, or each run the gates did not keep; `--init` too, which writes the package and then judges it | 11.23 s (every run started, as `--fresh` does now); 0.47 s (47 of 47 runs taken), 0.56 s (`--fresh`); 566.13 s (`--init`, 131 of 259 runs taken) | Last Hit v0.16 (12 decks); pass-rc-divider with a package, after `gates`; fan-bulb v0.1 `driver`, after `gates`: the 128 runs not kept are its `led_channel` deck's, which includes a maker's library that calls `limit(` |
 | `autoroute` | yes: FreeRouting, as `design --route` | not measured | |
 | `bench` | yes: it routes each board with each router | not measured | |
 | `ci` | yes: it replays a workflow, `make verify` among its steps | not measured | |
@@ -378,7 +501,7 @@ part by `mpn` or `mpns` and whose `source.sha256` is a row of
 
 | Field | Type | Default | Use |
 |---|---|---|---|
-| `verify/shards.csv` | CSV: `file`, `seconds`, `engine`, `alone` | 114 rows and `*` | Each test file's seconds in a shard, whether it starts an engine (its `no` files run first in a shard), and why it must run alone (it runs in the shard `serial`, after the others). `*` is the row for a file not listed (41.9 s). `verify/README.md` says how to keep it true. |
+| `verify/shards.csv` | CSV: `file`, `seconds`, `engine`, `alone` | 117 rows and `*` | Each test file's seconds in a shard, whether it starts an engine (its `no` files run first in a shard), and why it must run alone (it runs in the shard `serial`, after the others). `*` is the row for a file not listed (41.9 s). `verify/README.md` says how to keep it true. |
 | `--jobs` | flag of `verify/testshards.py run` | the processors (`os.cpu_count()`) | How many shards run side by side. |
 | `--work` | flag of `verify/testshards.py run` | a new folder under `$TMPDIR` | Where the shards' logs go. A folder named here is kept, and must be empty or new; a folder of its own is deleted when green, or kept with `not-judged.txt` alone when a test was not judged, and kept whole when red. |
 | `--table` | flag of `verify/testshards.py run` and `table` | `verify/shards.csv` | The table the files are split by, or written from. |
@@ -521,7 +644,8 @@ Via's own numbers for the legend; none is from a standard. The least height and 
 | `boards[].spins[]` | list | from above; from below too with parts on both faces | Each turning GIF: `as` (its name in `docs/`), `tilt`, `zoom`, `pivot`, `frames` (36). |
 | `scenes[].script` | path | each top-level script that imports `scene` | Run with the venv's Python from the version folder. |
 | `scenes[].what` | string | the script's docstring | What the script draws; `workcenter docs` lists the script with it. |
-| `scenes[].copy` | map | none | Files the script writes, relative to the version, and their names in `docs/`. |
+| `scenes[].copy` | map | none | Files the script writes, relative to the version, and their names in `docs/`. A scene with no `copy` is drawn on every run. |
+| `scenes[].reads` | list of paths | none: the scene is drawn at every run | Files outside the version folder the script reads, relative to the version: a change of one draws the scene again. `[]` says the script reads none, and lets the scene be kept. With no `reads` nothing says what the script reads there, so the scene is drawn at every run and the summary says so. |
 
 ## `tools/scene.py`
 

@@ -41,6 +41,7 @@ SRC_DIR = Path(__file__).resolve().parent.parent
 # tools/hostos.py holds every difference between Linux, macOS and Windows; on Linux each value is today's.
 sys.path.insert(0, str(SRC_DIR / "tools"))
 import hostos  # noqa: E402
+import timings  # noqa: E402
 
 
 def find_program(candidates: list[str]) -> str:
@@ -642,14 +643,39 @@ def ngspice_env(home: Path) -> dict[str, str]:
     return env
 
 
+def simreuse():
+    """tools/simreuse.py: the ngspice runs a later command may take."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import simreuse as module
+
+    return module
+
+
+# The store of the SIM gate that is running (tools/simreuse.py); empty outside the gate.
+_SIM_STORE: list = []
+
+
 def ngspice_run(deck: Path, log: Path, home: Path) -> dict:
     """One deck run in batch mode from its own folder: its exit code, its error lines, the lines that
     put an operating point in doubt, every measure it printed, and its whole output. `home` stands in
     for the user's folders (ngspice_env): ngspice reads the deck folder's .spiceinit, then the user's,
-    so a ~/.spiceinit of the user's would change a deck that has none of its own."""
-    proc = run([NGSPICE, "-b", "-o", log, deck.name], cwd=deck.parent, env=ngspice_env(home))
+    so a ~/.spiceinit of the user's would change a deck that has none of its own.
+
+    Inside the SIM gate the run is kept under the hash of all it read, and a gate that reads the store
+    (gate_sim's `reuse`) takes a kept run in place of starting ngspice: its exit code, its output and
+    its log, written where the run would have written it."""
+    store = _SIM_STORE[-1] if _SIM_STORE else None
+    run_key = simreuse().key(deck, home, NGSPICE) if store else None
+    held = store.take(run_key, log) if store else None
+    if held is None:
+        before = simreuse().listing(deck.parent, log) if store else {}
+        proc = run([NGSPICE, "-b", "-o", log, deck.name], cwd=deck.parent, env=ngspice_env(home))
+        held = (proc.returncode, proc.stdout or "", proc.stderr or "")
+        if store:
+            store.put(run_key, log, *held, before, deck.parent)
+    code, stdout, stderr = held
     text = log.read_text(encoding="utf-8", errors="replace") if log.is_file() else ""
-    text += "\n" + (proc.stdout or "") + (proc.stderr or "")
+    text += "\n" + stdout + stderr
     lines = text.splitlines()
     printed: dict[str, list[float]] = {}
     for ln in lines:
@@ -657,7 +683,7 @@ def ngspice_run(deck: Path, log: Path, home: Path) -> dict:
         if m:
             printed.setdefault(m.group(1), []).append(float(m.group(2)))
     return {
-        "exit": proc.returncode,
+        "exit": code,
         "errors": [ln.strip() for ln in lines if NGSPICE_ERROR_RE.match(ln)],
         "unsound": sorted({ln.strip() for ln in lines if NGSPICE_UNSOUND_RE.match(ln)}),
         # A name's last value is its measure. The values it had before are kept where they differ:
@@ -858,20 +884,22 @@ def run_corners(
         link_siblings(deck, where)
         return corner, ngspice_run(where / deck.name, where / "ngspice.log", home)
 
-    def many(corners: list) -> list[tuple]:
+    def many(corners: list, group: str) -> list[tuple]:
         corners = fresh(corners)
         if not corners:
             return []
-        with ThreadPoolExecutor(max_workers=jobs) as pool:
+        # Each group of corners is a stage of the command's line in the timing log.
+        with timings.stage(f"corners {deck.stem} {group}"), ThreadPoolExecutor(max_workers=jobs) as pool:
             return list(pool.map(one, corners))
 
-    firsts = many(sc.first_corners(spec.temperatures, varied, written_at))
+    firsts = many(sc.first_corners(spec.temperatures, varied, written_at), "first")
     bounded = {n: ("min" in b, "max" in b) for n, b in expect.items() if not sc.nominal_only(b)}
     bounded |= {n: (True, True) for n in both_ways}
     # A measure that peaks inside a part's range: close on the peak, a few runs at a time.
     for _ in range(sc.REFINE_ROUNDS):
         closer = many(
-            sc.refine_corners(bounded, written["measures"], [(c, r["measures"]) for c, r in firsts], varied)
+            sc.refine_corners(bounded, written["measures"], [(c, r["measures"]) for c, r in firsts], varied),
+            "refine",
         )
         if not closer:
             break
@@ -895,12 +923,12 @@ def run_corners(
     else:
         search = "every combination of the ends"
     monte = sc.monte_carlo_corners(deck.stem, spec.monte_carlo, spec.temperatures, varied, written_at)
-    ends = many(every)
+    ends = many(every, "ends")
     # A resonance can sit on a source between the ends of an L and a C, where no end shows it.
-    swept = many(sc.sweep_corners(varied) if sweep else [])
+    swept = many(sc.sweep_corners(varied) if sweep else [], "sweep")
     if swept:
         search += ", then L stepped against C between them"
-    ran = firsts + ends + swept + many(monte)
+    ran = firsts + ends + swept + many(monte, "monte carlo")
     sound = []
     cornered = {n: b for n, b in expect.items() if not sc.nominal_only(b)}
     early: dict[str, str] = {}  # one line for each name, from the first corner that shows it
@@ -988,6 +1016,7 @@ def gate_sim(
     nominal: bool = False,
     jobs: int = 0,
     both_ways: set[str] = frozenset(),
+    reuse: bool = False,
 ) -> Result:
     """Every sim/*.cir, or the one deck `only` names, run and held to its expect file: as written, then
     at each corner sim/corners.json names (`nominal` leaves the corners out, and says so). A full run
@@ -995,7 +1024,35 @@ def gate_sim(
     run in place copied there too, and records the one command that reruns it by hand the gate's way
     (M94). `jobs` corners run at once (0: one per processor, 8 at most). `both_ways` names measures, as
     `deck.measure`, whose least and greatest corner values a caller reads; the frequency plan's
-    resonances are added to them."""
+    resonances are added to them.
+
+    Each ngspice run is kept in <out>/sim/reuse/ under the hash of all it read (tools/simreuse.py).
+    With `reuse`, a run whose hash is there is taken from it and ngspice is not started; the record
+    then says how many were taken (`sim_runs`). Without it every run is ngspice's, now."""
+    store = simreuse().Store(out / "sim" / simreuse().FOLDER, read=reuse)
+    _SIM_STORE.append(store)
+    try:
+        result = sim_gate(project, out, strict, only, keep, nominal, jobs, both_ways)
+    finally:
+        _SIM_STORE.remove(store)
+    if only is None and store.run + store.taken:
+        store.prune()
+    if store.taken:
+        result.details["sim_runs"] = {"taken": store.taken, "run": store.run}
+    return result
+
+
+def sim_gate(
+    project: Project,
+    out: Path,
+    strict: bool,
+    only: str | None,
+    keep: bool,
+    nominal: bool,
+    jobs: int,
+    both_ways: set[str],
+) -> Result:
+    """gate_sim's body: the decks, their corners, the frequency plan and the junctions."""
     sim_dir = project.dir / "sim"
     every = sorted(sim_dir.glob("*.cir")) if sim_dir.is_dir() else []
     decks = every
@@ -1115,7 +1172,8 @@ def gate_sim(
             if applied:
                 as_written = prepared.read_text(encoding="utf-8", errors="replace")
                 prepared.write_text(pd.apply(as_written, curves)[0], encoding="utf-8")
-        written = ngspice_run(prepared or deck, log, sim_out)
+        with timings.stage(f"deck {deck.stem}"):
+            written = ngspice_run(prepared or deck, log, sim_out)
         measures = written["measures"]
         warned += [f"{deck.stem}: ngspice: {ln}" for ln in written["unsound"]]
         # A value ngspice reads as another number than it looks (`4k7` is 4k) fails the deck: every
@@ -1438,7 +1496,10 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     th, rt = thermal(), ratings()
     library = rt.find_facts(project.dir)
     if library is None:
-        return {"line": th.NO_LIBRARY}, []
+        if not named:
+            return {"line": th.NO_LIBRARY}, []
+        count = f"{len(named)} part{'s' if len(named) != 1 else ''}"
+        return {"line": th.NO_LIBRARY_PLANNED.format(count=count)}, []
     try:
         facts = rt.read_facts(library)
     except (ValueError, OSError) as exc:
@@ -1896,6 +1957,179 @@ def quoted_matches(cell: str, value: float) -> bool | None:
     return abs(quoted - value) <= half * 1.0001 + 1e-15
 
 
+# A deck writeup's results table as `verify --init` writes it from the run: each measure the deck
+# printed, its value as written, its least and greatest over the corners with the corner of each, its
+# expect bound and that bound's source, and whether the bound holds. `verify` holds every cell to a
+# fresh run and to the expect file as it is now, so a table written by the tool is held as one typed.
+RESULTS_HEADER = (
+    "measure",
+    "nominal",
+    "least",
+    "least at",
+    "greatest",
+    "greatest at",
+    "bound",
+    "source",
+    "verdict",
+)
+NONE_CELL = "—"
+
+
+def num_text(value: float) -> str:
+    return f"{value:.7g}"
+
+
+def bound_text(bounds: dict | None) -> str:
+    """An expect bound in a results table's Bound cell: `<= 1`, `>= 4.9`, `5.13 to 5.47`; a bound judged
+    as written only says so."""
+    if not bounds:
+        return NONE_CELL
+    lo, hi = bounds.get("min"), bounds.get("max")
+    text = (
+        f"{lo:.12g} to {hi:.12g}"
+        if lo is not None and hi is not None
+        else (f">= {lo:.12g}" if lo is not None else f"<= {hi:.12g}")
+    )
+    return text + (" as written" if simcorners().nominal_only(bounds) else "")
+
+
+def check_text(name: str, bounds: dict) -> str:
+    """An expect bound as a traceability check on its measure, in parse_check's form."""
+    lo, hi = bounds.get("min"), bounds.get("max")
+    if lo is not None and hi is not None:
+        return f"{lo:.12g} <= {name} <= {hi:.12g}"
+    return f"{name} >= {lo:.12g}" if lo is not None else f"{name} <= {hi:.12g}"
+
+
+def source_text(bounds: dict | None) -> str:
+    source = str((bounds or {}).get("source", "")).strip()
+    return source.replace("|", "\\|").replace("\n", " ") if source else NONE_CELL
+
+
+def bound_verdict(bounds: dict | None, value: float, span: dict | None) -> str:
+    """PASS when the bound holds as written and, unless it is judged as written only, at both ends of
+    the deck's corners; the SIM gate's own judgement of the bound."""
+    if not bounds:
+        return NONE_CELL
+    ends = [value] + ([span["min"], span["max"]] if span and not simcorners().nominal_only(bounds) else [])
+    lo, hi = bounds.get("min"), bounds.get("max")
+    held = all((lo is None or v >= lo) and (hi is None or v <= hi) for v in ends)
+    return "PASS" if held else "FAIL"
+
+
+def results_rows(deck: str, info: dict, bounds: dict[str, dict], spans: dict[str, dict]) -> list[str]:
+    """A deck's results table, its header and a row for each measure the run printed."""
+    rows = [
+        "| " + " | ".join(h.capitalize() for h in RESULTS_HEADER) + " |",
+        "|" + "---|" * len(RESULTS_HEADER),
+    ]
+    for meas, value in sorted(info.get("measures", {}).items()):
+        name = f"{deck}.{meas}"
+        span = spans.get(name)
+        ends = (
+            [num_text(span["min"]), span["min_at"], num_text(span["max"]), span["max_at"]]
+            if span
+            else [NONE_CELL] * 4
+        )
+        bound = bounds.get(meas)
+        cells = [f"`{name}`", num_text(value), *ends, bound_text(bound), source_text(bound)]
+        cells.append(bound_verdict(bound, value, span))
+        rows.append("| " + " | ".join(cells) + " |")
+    return rows
+
+
+def replace_section(text: str, heading: str, body: list[str]) -> str:
+    """The text with the body under `## heading` replaced, up to the next `## `."""
+    lines = text.splitlines()
+    start = next(i for i, ln in enumerate(lines) if ln.strip().lower() == f"## {heading}")
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    return "\n".join(lines[: start + 1] + ["", *body, ""] + lines[end:]) + "\n"
+
+
+def fill_package(
+    package: Path,
+    created: list[str],
+    decks: dict[str, dict],
+    expects: dict[str, dict[str, dict]],
+    spans: dict[str, dict],
+) -> list[str]:
+    """What `--init` writes from the run into the files it has just made: each deck's results table and,
+    in a package made now, one requirement and one traceability row per expect bound with the run's
+    verdict. The prose (what a requirement means, its inspection clause, the nodal analysis) keeps its
+    fill marker. Returns the files written."""
+    made = {Path(p) for p in created}
+    filled: list[str] = []
+    ids: dict[str, str] = {}  # deck.measure -> its requirement
+    used = {b["req"] for bounds in expects.values() for b in bounds.values() if b.get("req")}
+    for deck in sorted(expects):
+        tag = re.sub(r"[^A-Z0-9]", "", deck.upper())
+        tag = tag if tag[:1].isalpha() else "D" + tag
+        n = 0
+        for meas, b in sorted(expects[deck].items()):
+            if f"{deck}.{meas}" not in {f"{deck}.{m}" for m in decks.get(deck, {}).get("measures", {})}:
+                continue
+            rid = b.get("req")
+            while not rid:
+                n += 1
+                candidate = f"REQ-{tag}-{n:02d}"
+                rid = None if candidate in used else candidate
+            used.add(rid)
+            ids[f"{deck}.{meas}"] = rid
+    writeups: dict[str, Path] = {}
+    for md in sorted(package.glob("simulations/*/README.md")):
+        for deck in decks:
+            if f"sim/{deck}.cir" in md.read_text(encoding="utf-8"):
+                writeups.setdefault(deck, md)
+    for deck, md in sorted(writeups.items()):
+        if md not in made or not decks[deck].get("measures"):
+            continue
+        text = replace_section(
+            md.read_text(encoding="utf-8"),
+            "results",
+            results_rows(deck, decks[deck], expects.get(deck, {}), spans),
+        )
+        named = sorted({rid for name, rid in ids.items() if name.split(".")[0] == deck})
+        if named:
+            text = re.sub(r"Requirements: <!-- fill[^>]*-->\.", f"Requirements: {', '.join(named)}.", text)
+        md.write_text(text, encoding="utf-8")
+        filled.append(str(md))
+    req_md, trace = package / "requirements" / "README.md", package / "traceability.md"
+    if not ids or req_md not in made or trace not in made:
+        return filled
+    by_req: dict[str, list[str]] = {}
+    for name, rid in ids.items():
+        by_req.setdefault(rid, []).append(name)
+    req_rows, trace_rows = [], []
+    for rid in sorted(by_req, key=lambda r: min(by_req[r])):
+        names = sorted(by_req[rid])
+        bounds = [expects[n.split(".")[0]][n.split(".")[1]] for n in names]
+        sources = sorted({source_text(b) for b in bounds} - {NONE_CELL})
+        source = "; ".join(sources) or "<!-- fill: the document, its table and its page -->"
+        limit = "; ".join(f"`{check_text(n, b)}`" for n, b in zip(names, bounds, strict=True))
+        req_rows.append(
+            f"| {rid} | <!-- fill: what {', '.join(names)} must hold, in words --> | {limit} | {source} "
+            "| simulation | <!-- fill: the standard and clause, or the maker's note --> |"
+        )
+    for name, rid in sorted(ids.items(), key=lambda kv: (kv[1], kv[0])):
+        deck, meas = name.split(".")
+        b, value = expects[deck][meas], decks[deck]["measures"][meas]
+        span = spans.get(name)
+        # verify's own judgement of the row: the check at the value as written and at both ends.
+        comparisons = parse_check(check_text(name, b))[1]
+        ends = [value] + ([span["min"], span["max"]] if span else [])
+        verdict = "PASS" if all(check_holds(comparisons, v) for v in ends) else "FAIL"
+        link = writeups[deck].relative_to(package).as_posix() if deck in writeups else None
+        evidence = f"[simulations/{deck}]({link})" if link else NONE_CELL
+        trace_rows.append(f"| {rid} | `{check_text(name, b)}` | {evidence} | {num_text(value)} | {verdict} |")
+    for path, rows in ((req_md, req_rows), (trace, trace_rows)):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        # The template's one placeholder row (REQ-PWR-01) gives way to the rows of the run.
+        at = next(i for i, ln in enumerate(lines) if ln.startswith("| REQ-PWR-01 |"))
+        path.write_text("\n".join(lines[:at] + rows + lines[at + 1 :]) + "\n", encoding="utf-8")
+        filled.append(str(path))
+    return filled
+
+
 def init_package(project: Project, package: Path) -> list[str]:
     """Copy the templates into the package, never over a file that exists; a writeup per deck."""
     created = []
@@ -1923,7 +2157,12 @@ def init_package(project: Project, package: Path) -> list[str]:
 
 @timed
 def gate_verify(
-    project: Project, out: Path, package: Path | None = None, init: bool = False, strict: bool = False
+    project: Project,
+    out: Path,
+    package: Path | None = None,
+    init: bool = False,
+    strict: bool = False,
+    fresh: bool = False,
 ) -> Result:
     package = package or project.dir / VERIFY_DIR
     created = init_package(project, package) if init else []
@@ -1931,6 +2170,52 @@ def gate_verify(
         return Result("verify", "skip", f"no {package.name}/ package; `workcenter verify --init` writes one")
     if not shutil.which(NGSPICE):
         return Result("verify", "skip", f"engine missing: {NGSPICE}", {"engine_missing": NGSPICE})
+    # The measures the traceability table's checks and the results tables name: the run looks for each
+    # one's least and greatest value over its deck's corners, so a check is judged at its worst and an
+    # envelope quoted is the one the run gives.
+    trace = package / "traceability.md"
+    checked: set[str] = set()
+    for md in sorted(package.rglob("*.md")):
+        for table in md_tables(md.read_text(encoding="utf-8")):
+            results = tuple(c.lower() for c in table[0]) == RESULTS_HEADER
+            for row in table[1:]:
+                if md == trace and len(row) > 1:
+                    parsed = parse_check(code_span(row[1]) or "")
+                    if parsed:
+                        checked.add(parsed[0])
+                elif results and MEAS_NAME_RE.match(code_span(row[0]) or ""):
+                    checked.add(code_span(row[0]))
+    sim_dir = project.dir / "sim"
+    expects = {
+        exp.name[: -len(".expect.json")]: read_expect(exp)[0]
+        for exp in (sorted(sim_dir.glob("*.expect.json")) if sim_dir.is_dir() else [])
+    }
+    if created:
+        # --init writes a row for every measure a deck prints and every expect bound: they are read
+        # both ways now, as a later run reads them from the tables.
+        checked |= {f"{d}.{m}" for d, bounds in expects.items() for m in bounds}
+    timings.lap("package")
+    with timings.stage("sim"):
+        sim = gate_sim(project, out, both_ways=checked, reuse=not fresh)
+    decks = sim.details.get("decks", {})
+    measures = {f"{d}.{k}": v for d, info in decks.items() for k, v in info.get("measures", {}).items()}
+    if created and set(measures) - checked:
+        # The results tables --init writes name every measure printed; the run that fills them reads
+        # each both ways, as every later run will. The runs already made are taken, not made again.
+        checked |= set(measures)
+        with timings.stage("sim"):
+            sim = gate_sim(project, out, both_ways=checked, reuse=True)
+        decks = sim.details.get("decks", {})
+        measures = {f"{d}.{k}": v for d, info in decks.items() for k, v in info.get("measures", {}).items()}
+    # Each measure's least and greatest value over its deck's corners (sim/corners.json). A check is
+    # judged at both whatever the measure's own expect bound says: `warn` and `"at": "nominal"` are
+    # about that bound, not about the requirement.
+    spans: dict[str, dict] = {}
+    for d, info in decks.items():
+        for k, span in info.get("corners", {}).get("envelope", {}).items():
+            spans[f"{d}.{k}"] = span
+    filled = fill_package(package, created, decks, expects, spans) if created else []
+
     problems: list[str] = []
     mds = sorted(package.rglob("*.md"))
     for rel in VERIFY_FILES:
@@ -2007,27 +2292,8 @@ def gate_verify(
     for rid in sorted(set(requirements) & set(withdrawn)):
         problems.append(f"requirements: {rid} is withdrawn and still in a requirements table")
 
-    # The measures the traceability table's checks name: the run looks for each one's least and
-    # greatest value over its deck's corners, so a check is judged at its worst.
-    trace = package / "traceability.md"
     trace_tables = md_tables(trace.read_text(encoding="utf-8")) if trace.is_file() else []
-    checked: set[str] = set()
-    for table in trace_tables:
-        for row in table[1:]:
-            parsed = parse_check(code_span(row[1]) or "") if len(row) > 1 else None
-            if parsed:
-                checked.add(parsed[0])
-    sim = gate_sim(project, out, both_ways=checked)
-    decks = sim.details.get("decks", {})
-    measures = {f"{d}.{k}": v for d, info in decks.items() for k, v in info.get("measures", {}).items()}
     problems += [f"sim: {f}" for f in sim.details.get("failures", [])]
-    # Each measure's least and greatest value over its deck's corners (sim/corners.json). A check is
-    # judged at both whatever the measure's own expect bound says: `warn` and `"at": "nominal"` are
-    # about that bound, not about the requirement.
-    spans: dict[str, dict] = {}
-    for d, info in decks.items():
-        for k, span in info.get("corners", {}).get("envelope", {}).items():
-            spans[f"{d}.{k}"] = span
     cornered = sim.details.get("corners") is not None and not sim.details["corners"]["nominal_only"]
     # The decks that ran as written only though the project names corners: skipped with a reason.
     uncornered = {
@@ -2089,8 +2355,47 @@ def gate_verify(
                         break
                     break
 
-    # The traceability table: every requirement, its check recomputed, its verdict the check's.
-    verdicts = {v: [] for v in VERDICTS}
+    # A results table in the form --init writes: each cell the run's or the expect file's as it is now,
+    # so a row left behind by a changed bound or a changed deck is named.
+    for md in mds:
+        for table in md_tables(md.read_text(encoding="utf-8")):
+            if tuple(c.lower() for c in table[0]) != RESULTS_HEADER:
+                continue
+            for row in table[1:]:
+                name = code_span(row[0]) or ""
+                if name not in measures or len(row) != len(RESULTS_HEADER):
+                    continue
+                where = f"{md.relative_to(package)}: {name}"
+                deck, meas = name.split(".")
+                bounds, span = expects.get(deck, {}).get(meas), spans.get(name)
+                for i, end in ((2, "min"), (4, "max")):
+                    if not span:
+                        if row[i] != NONE_CELL:
+                            problems.append(f"{where} {RESULTS_HEADER[i]} says {row[i]}, no corner ran")
+                        continue
+                    ok = quoted_matches(row[i], span[end])
+                    if ok:
+                        quoted += 1
+                    else:
+                        said = f"{row[i]}, the run gives {span[end]:.6g}"
+                        problems.append(f"{where} {RESULTS_HEADER[i]} says {said}")
+                    at = span[end + "_at"]
+                    if row[i + 1] != at:
+                        problems.append(
+                            f"{where} {RESULTS_HEADER[i + 1]} says {row[i + 1]}, the run gives {at}"
+                        )
+                exp = f"sim/{deck}.expect.json"
+                for i, now in ((6, bound_text(bounds)), (7, source_text(bounds))):
+                    if row[i] != now:
+                        problems.append(f"{where} {RESULTS_HEADER[i]} says {row[i]}, {exp} says {now}")
+                verdict = bound_verdict(bounds, measures[name], span)
+                if plain_id(row[8]).upper() != verdict:
+                    problems.append(f"{where} verdict says {row[8]}, the run gives {verdict}")
+
+    # The traceability table: every requirement, its check recomputed, its verdict the check's. A
+    # requirement may have several rows (`--init` writes 1 per expect bound that names it); it is
+    # counted once, as its worst row says: FAIL over OPEN over PASS (M357).
+    row_verdicts: dict[str, list[str]] = {}
     traced: set[str] = set()
     for table in trace_tables:
         if tuple(c.lower() for c in table[0][: len(TRACE_HEADER)]) != TRACE_HEADER:
@@ -2117,7 +2422,7 @@ def gate_verify(
                 continue
             if not LINK_RE.search(evidence):
                 problems.append(f"traceability: {rid} links no evidence")
-            verdicts[verdict].append(rid)
+            row_verdicts.setdefault(rid, []).append(verdict)
             expr = code_span(check)
             parsed = parse_check(expr) if expr else None
             if expr and parsed is None:
@@ -2155,6 +2460,9 @@ def gate_verify(
                 )
     for rid in sorted(set(requirements) - traced):
         problems.append(f"traceability: {rid} has no row")
+    verdicts = {v: [] for v in VERDICTS}
+    for rid, said in row_verdicts.items():
+        verdicts[next(v for v in ("FAIL", "OPEN", "PASS") if v in said)].append(rid)
 
     # A bound in an expect file that names a requirement names one that exists.
     sim_dir = project.dir / "sim"
@@ -2195,6 +2503,14 @@ def gate_verify(
         )
     if problems:
         summary += f"; {len(problems)} problems"
+    # A run taken from the gates' run of the same deck is named: the verdict rests on it.
+    taken = sim.details.get("sim_runs")
+    if taken:
+        summary += (
+            f"; ngspice: {taken['taken']} of {taken['taken'] + taken['run']} runs taken from an earlier "
+            "run of the same deck, files and engine (--fresh runs each again)"
+        )
+    timings.lap("check")
     result = Result(
         "verify",
         "fail" if failures else "pass",
@@ -2209,10 +2525,12 @@ def gate_verify(
             "writeups": len([w for w in writeups if w.parent.name != DECK_TEMPLATE.parent.name]),
             "decks": sorted(deck_names),
             "created": created,
+            "filled": filled,
             "failures": failures,
             "problems": len(problems),
             "corners": cornered or not decks,
             "as_written": as_written,
+            **({"sim_runs": taken} if taken else {}),
         },
         sim.artifacts,
     )
@@ -2245,7 +2563,7 @@ def cmd_verify(args) -> int:
     project = find_project(args.project)
     out = out_dir_for(project, args.out)
     package = Path(args.package).resolve() if args.package else None
-    result = gate_verify(project, out, package, args.init, args.strict)
+    result = gate_verify(project, out, package, args.init, args.strict, args.fresh)
     out.mkdir(parents=True, exist_ok=True)
     (out / "verify.json").write_text(json.dumps(asdict(result), indent=2), encoding="utf-8")
     code = emit([result], args, None)
@@ -2615,6 +2933,16 @@ def parts_without_body(project: Project) -> list[dict]:
         p = Path(re.sub(r"\$\{(\w+)\}", var, path))
         return p if p.is_absolute() else project.dir / p
 
+    def place(path: str) -> str:
+        """The folder a body was looked for in: a library variable's value, and whether it was set."""
+        lead = re.match(r"\$\{(\w+3DMODEL_DIR)\}", path)
+        if lead:
+            name = lead.group(1)
+            if name in os.environ:
+                return f"${{{name}}} = {os.environ[name]}"
+            return f"${{{name}}} = {DEFAULT_3DMODEL_DIR} (unset: the installed library)"
+        return str(resolve(path).parent)
+
     bare = []
     for block in footprint_blocks(project.pcb.read_text(encoding="utf-8")):
         models = re.findall(r"\(model " + QUOTED, block)
@@ -2623,9 +2951,42 @@ def parts_without_body(project: Project) -> list[dict]:
         ref = re.search(r'\(property "Reference" ' + QUOTED, block)
         lib = re.match(r"\(footprint " + QUOTED, block)
         bare.append(
-            {"ref": ref.group(1) if ref else "?", "footprint": lib.group(1) if lib else "?", "models": models}
+            {
+                "ref": ref.group(1) if ref else "?",
+                "footprint": lib.group(1) if lib else "?",
+                "models": models,
+                "looked_in": [place(m) for m in models],
+            }
         )
     return bare
+
+
+def bare_line(bare: list[dict]) -> str:
+    """The render's line for the parts its 3D views draw bare, and the folders their bodies were looked
+    for in (at most 3 named)."""
+    places = list(dict.fromkeys(p for b in bare for p in b.get("looked_in", [])))
+    more = f" and {len(places) - 3} more" if len(places) > 3 else ""
+    line = f"{len(bare)} parts drawn without a 3D body: {', '.join(b['ref'] for b in bare)}"
+    return line + (f"; looked for in {'; '.join(places[:3])}{more}" if places else "")
+
+
+def bodies_row() -> dict:
+    """doctor's row for the 3D library: the folder ${KICAD10_3DMODEL_DIR} names (the installed library
+    when unset), and whether it holds a body. Without one, the 3D views draw every part whose footprint
+    names a library body bare, and a strict render or `pictures` fails on it."""
+    name = "KICAD10_3DMODEL_DIR"
+    folder = Path(os.environ.get(name, DEFAULT_3DMODEL_DIR))
+    said = f"${{{name}}} = {folder}" + ("" if name in os.environ else " (unset: the installed library)")
+    shapes = [d for d in folder.iterdir() if d.is_dir()] if folder.is_dir() else []
+    held = any(f.suffix.lower() in (".step", ".stp", ".wrl") for d in shapes for f in d.iterdir())
+    if held:
+        return {"required": False, "ok": True, "line": said}
+    return {
+        "required": False,
+        "ok": False,
+        "line": f"{said} holds no 3D body: a strict `render` or `pictures` fails on every part "
+        "whose footprint names a library body",
+    }
 
 
 def copper_layers(pcb: Path) -> list[str]:
@@ -2688,7 +3049,12 @@ def gate_render(
 ) -> Result:
     """Images of the design: schematic, board top and bottom (2D), board 3D top, bottom and isometric,
     every layer on its own with an overview sheet, and on request a GIF that turns the 3D board round.
-    The record names each part the 3D views draw bare (`parts_without_body`); `strict` fails on one."""
+    The record names each part the 3D views draw bare (`parts_without_body`); `strict` fails on one,
+    before any engine starts: the verdict needs no picture."""
+    if strict and project.pcb and {"3d", "spin"} & set(views):
+        bare = parts_without_body(project)
+        if bare:
+            return Result("render", "fail", bare_line(bare), {"failures": [], "skipped": [], "no_body": bare})
     rdir = out / "render"
     rdir.mkdir(parents=True, exist_ok=True)
     artifacts: list[str] = []
@@ -2920,6 +3286,7 @@ class PartRow:
     url: str
     note: str
     source: str  # file:line, for messages
+    alternates: tuple[str, ...] = ()  # the part numbers of the `Alternates` column: second sources (`stock`)
 
     @property
     def buys(self) -> bool:
@@ -2974,6 +3341,7 @@ def read_parts(path: Path) -> list[PartRow]:
                         url=r.get("URL", "").strip(),
                         note=r.get("Note", "").strip(),
                         source=where,
+                        alternates=tuple(r.get("Alternates", "").replace(";", " ").split()),
                     )
                 )
             except ValueError as exc:
@@ -3061,7 +3429,8 @@ def gate_procure(
     pdir = out / "procure"
     pdir.mkdir(parents=True, exist_ok=True)
     bom_csv = pdir / "bom.csv"
-    bom, stderr = schematic_bom(project, bom_csv)
+    with timings.stage("bom"):
+        bom, stderr = schematic_bom(project, bom_csv)
     if bom is None:
         return Result("procure", "error", "kicad-cli wrote no BOM", {"stderr": stderr})
     try:
@@ -3249,6 +3618,7 @@ def gate_procure(
     if short or stale:
         summary += f"; {len(short)} short of stock, {len(stale)} prices to check again"
     failed = unmatched or unpriced or (strict and (short or stale))
+    timings.lap("price")
     return Result(
         "procure",
         "fail" if failed else "pass",
@@ -3286,7 +3656,24 @@ def cmd_procure(args) -> int:
 # ----------------------------------------------------------------- sources
 
 SOURCES_COLUMNS = ("MPN", "Kind", "URL", "File", "Revision")
-SOURCE_KINDS = ("datasheet", "spice", "step")
+SOURCE_KINDS = ("datasheet", "spice", "step", "page")
+# A maker's web page kept as its bytes (kind `page`): the one source of some makers' curves (Samsung's
+# weblib page holds its DC bias and temperature series). Kept only under these names, and these names
+# hold only a page, so an HTML body under a .pdf, .lib or .step name is still refused (body_wrong).
+PAGE_SUFFIXES = (".html", ".htm")
+
+
+def page_name_wrong(kind: str, name: str) -> str:
+    """Why a file of `kind` cannot be kept under `name`, or "": a page under a .html name, and a .html
+    name for a page only."""
+    is_page_name = Path(name).suffix.lower() in PAGE_SUFFIXES
+    if kind == "page" and not is_page_name:
+        return f"a page is kept under a .html name, not {Path(name).name}"
+    if kind != "page" and is_page_name:
+        return f"a .html file is kept as a page (--kind page), not as a {kind}"
+    return ""
+
+
 # Reference letters of the parts a circuit simulation needs a model for: each needs a spice row,
 # with a file or a note saying why there is none.
 SIMULATED_REFS = ("U", "Q", "D")
@@ -3346,7 +3733,7 @@ class SourceRow:
     the file kept for it (relative to sources.csv), and what that file must hold."""
 
     mpn: str
-    kind: str  # datasheet | spice | step
+    kind: str  # datasheet | spice | step | page
     url: str
     file: str  # empty: none exists, and the note says why
     member: str  # the file inside a zip at URL
@@ -3590,6 +3977,11 @@ def body_wrong(name: str, head: bytes, size: int, content_type: str = "") -> str
     )
     if size == 0:
         return "an empty file (0 bytes)"
+    if suffix in PAGE_SUFFIXES:
+        start = body_start(head[:BODY_HEAD])
+        if start.startswith(b"<") and not start.startswith(b"<?xml"):
+            return ""
+        return f"a file that starts {start[:16]!r}, not an HTML page"
     mime = content_type.split(";")[0].strip().lower()
     if mime in ("text/html", "application/xhtml+xml"):
         return f"an HTML page (Content-Type {mime}), not {what}"
@@ -3675,6 +4067,9 @@ def check_source(row: SourceRow, library: Path, work: Path) -> tuple[dict, list[
         return facts, problems, warnings
     digest = file_sha256(path)
     facts["sha256"] = digest
+    if misnamed := page_name_wrong(row.kind, row.file):
+        problems.append(f"{tag}: {row.file}: {misnamed} ({row.source})")
+        return facts, problems, warnings
     # A row written before fetch judged its bodies may keep a web page or an empty file: judged from
     # the first bytes and the size alone, and the row is judged on nothing more (not its SHA256).
     with path.open("rb") as fh:
@@ -3763,7 +4158,8 @@ def gate_sources(
         )
     sdir = out / "sources"
     sdir.mkdir(parents=True, exist_ok=True)
-    bom, stderr = schematic_bom(project, sdir / "bom.csv")
+    with timings.stage("bom"):
+        bom, stderr = schematic_bom(project, sdir / "bom.csv")
     if bom is None:
         return Result("sources", "error", "kicad-cli wrote no BOM", {"stderr": stderr})
     try:
@@ -3869,8 +4265,8 @@ def gate_sources(
         f"Every part on `{project.sch.name}` against `{sources}`: its datasheet, SPICE model and 3D body,"
         " each file's revision as it prints it.",
         "",
-        "| Refs | MPN | Datasheet | SPICE | 3D |",
-        "|---|---|---|---|---|",
+        "| Refs | MPN | Datasheet | SPICE | 3D | Page |",
+        "|---|---|---|---|---|---|",
     ]
     for e in parts_out:
         by = {k: [cell(f) for f in e["rows"] if f["kind"] == k] for k in SOURCE_KINDS}
@@ -3897,6 +4293,7 @@ def gate_sources(
         changed = sum(1 for f in fetched if f["status"] == "changed")
         summary += f"; fetched {len(fetched)}, {changed} changed"
     failed = problems or (strict and warnings)
+    timings.lap("check")
     return Result(
         "sources",
         "fail" if failed else "pass",
@@ -3993,7 +4390,7 @@ def cmd_sources(args) -> int:
 
 SOURCES_HEADER = ("MPN", "Kind", "URL", "File", "Member", "Revision", "Dated", "Subckt", "Ngspice", "SHA256")
 SOURCES_HEADER += ("Checked", "Note")
-KIND_BY_SUFFIX = {".pdf": "datasheet", ".step": "step", ".stp": "step"}
+KIND_BY_SUFFIX = {".pdf": "datasheet", ".step": "step", ".stp": "step", ".html": "page", ".htm": "page"}
 KIND_BY_SUFFIX |= {s: "spice" for s in (".lib", ".mod", ".cir", ".sub", ".spi", ".sp", ".ckt", ".subckt")}
 # Lines of a datasheet's text that may carry its revision and date, shown to the reader filling the row.
 REVISION_RE = re.compile(r"\b(rev(ision)?\b|rev\.|version\b|v\.\d|\d{4}-\d{2}\b|©|copyright\b)", re.I)
@@ -4038,6 +4435,48 @@ def library_folder(start: Path) -> Path | None:
 DOWNLOADED_NOTE = "downloaded by a person from the URL; not fetched by Via"
 
 
+@contextlib.contextmanager
+def library_lock(sources: Path):
+    """Hold the exclusive lock on `<sources>.lock` (hostos.lock_file: flock on Linux and macOS,
+    msvcrt.locking on Windows), waiting as long as it takes. 2 `fetch --row` started at once with a
+    shell's `&` each read sources.csv, appended a row and replaced the file, and the later replace
+    dropped the earlier row (M350). The kernel frees the lock of a process that dies holding it.
+
+    The lock file is removed before the lock is freed, so it is not left in the library; a waiter that
+    then holds a removed file sees that the path names another file, or none, and opens it again."""
+    path = sources.with_name(sources.name + ".lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    while True:
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+        hostos.lock_file(fd, wait=True)
+        try:
+            if os.fstat(fd).st_ino == os.stat(path).st_ino:
+                break
+        except FileNotFoundError:
+            pass
+        hostos.unlock_file(fd)
+        os.close(fd)
+    try:
+        yield
+    finally:
+        with contextlib.suppress(OSError):  # Windows refuses to remove an open file; it stays, empty
+            path.unlink()
+        hostos.unlock_file(fd)
+        os.close(fd)
+
+
+def source_row(values: dict, rows_text: str) -> tuple[tuple[str, ...], str, str]:
+    """(header, line end, row text) of a new row in the library whose text is `rows_text`: its own
+    columns in its own order, and its own line ends."""
+    header = SOURCES_HEADER
+    if rows_text:
+        header = tuple(next(csv.reader(io.StringIO(rows_text)), SOURCES_HEADER))
+    newline = "\r\n" if "\r\n" in rows_text else "\n"
+    line = io.StringIO()
+    csv.writer(line, lineterminator=newline).writerow([values.get(c, "") for c in header])
+    return header, newline, line.getvalue()
+
+
 def cmd_fetch(args) -> int:
     """GET one URL once as FETCH_AGENT into --to, or take a file a person downloaded (--file, --url),
     and print (with --row append) its sources.csv row, starting the project's library/sources.csv."""
@@ -4066,6 +4505,8 @@ def cmd_fetch(args) -> int:
         return fail("--url goes with --file; a URL alone is the first argument")
     if kind and kind not in SOURCE_KINDS:
         return fail(f"--kind {kind!r} is not one of {', '.join(SOURCE_KINDS)}")
+    if kind and (misnamed := page_name_wrong(kind, dest.name)):
+        return fail(f"{misnamed}; nothing fetched")
     library = sources.parent if sources else dest.parent.parent
     if not dest.is_relative_to(library):
         return fail(f"{dest} is not under the library {library} that {sources} describes")
@@ -4128,7 +4569,7 @@ def cmd_fetch(args) -> int:
         report["state"] = "unchanged"
     else:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        part = dest.with_name(dest.name + ".part")
+        part = dest.with_name(f"{dest.name}.{os.getpid()}.part")  # its own: 2 calls may write 1 --to
         part.write_bytes(body)
         part.replace(dest)
         report["state"] = "written"
@@ -4148,30 +4589,33 @@ def cmd_fetch(args) -> int:
         "SHA256": digest,
         "Checked": clock().wall_today().isoformat(),  # the day of the check, never a pinned one
     }
-    header = SOURCES_HEADER
-    if rows_text:
-        header = tuple(next(csv.reader(io.StringIO(rows_text)), SOURCES_HEADER))
-    newline = "\r\n" if "\r\n" in rows_text else "\n"
-    line = io.StringIO()
-    csv.writer(line, lineterminator=newline).writerow([values.get(c, "") for c in header])
+    header, newline, line = source_row(values, rows_text)
     report["row"] = {c: values.get(c, "") for c in header}
     report["revision_lines"] = revision_lines(dest)
 
     if args.row:
         # The row goes in as text after the file's own bytes (P9 step 9), through a new file that
-        # replaces the old one only once it reads back as a library (step 3).
-        text = rows_text or ",".join(header) + newline  # --sources may name a library not yet started
-        if not text.endswith(("\n", "\r")):
-            text += newline
-        part = sources.with_name(sources.name + ".part")
-        sources.parent.mkdir(parents=True, exist_ok=True)
-        part.write_text(text + line.getvalue(), encoding="utf-8", newline="")
-        try:
-            read_sources(part)
-        except ValueError as exc:
-            part.unlink()
-            return fail(f"the row would not read back: {exc}")
-        part.replace(sources)
+        # replaces the old one only once it reads back as a library (step 3). The read, the append and
+        # the replace hold the library's lock, and the rows are read again under it: another fetch may
+        # have appended since the read above (M350).
+        with library_lock(sources):
+            rows_text = sources.read_bytes().decode("utf-8") if sources.is_file() else ""
+            for n, row in enumerate(csv.DictReader(io.StringIO(rows_text)), start=2):
+                if row.get("MPN") == args.mpn and (row.get("Kind") or "").lower() == kind:
+                    return fail(f"{sources.name}:{n} already has a {kind} row for {args.mpn}; {dest} kept")
+            header, newline, line = source_row(values, rows_text)
+            report["row"] = {c: values.get(c, "") for c in header}
+            text = rows_text or ",".join(header) + newline  # --sources may name a library not yet started
+            if not text.endswith(("\n", "\r")):
+                text += newline
+            part = sources.with_name(f"{sources.name}.{os.getpid()}.part")
+            part.write_text(text + line, encoding="utf-8", newline="")
+            try:
+                read_sources(part)
+            except ValueError as exc:
+                part.unlink()
+                return fail(f"the row would not read back: {exc}")
+            part.replace(sources)
         report["appended"] = str(sources)
         if started:
             report["started"] = str(started)
@@ -4190,7 +4634,7 @@ def cmd_fetch(args) -> int:
         print(f"  revision? {ln}")
     print("row (Revision and Dated as the file prints them, filled by the reader):")
     print(",".join(header))
-    print(line.getvalue().rstrip("\r\n"))
+    print(line.rstrip("\r\n"))
     if report.get("appended"):
         print(f"appended to {sources}")
     return EXIT_PASS
@@ -4351,7 +4795,22 @@ def inside(p: dict, frame: tuple[float, float, float, float]) -> bool:
 
 
 def cmd_curve(args) -> int:
-    """List a PDF page's paths, or map the curves inside a frame onto the plot's axes."""
+    """List a PDF page's paths, or map the curves inside a frame onto the plot's axes; or print a kept
+    Samsung weblib page's DC bias and temperature series as the facts' shares, with its SHA256."""
+    if bool(args.pdf) == bool(args.samsung_page):
+        said = "not both" if args.pdf else "1 of them"
+        raise SystemExit(f"curve: name a PDF or --samsung-page, {said}")
+    if args.samsung_page:
+        page = Path(args.samsung_page).resolve()
+        if not page.is_file():
+            raise SystemExit(f"curve: {page} not found")
+        try:
+            series = partdata().samsung_page(page.read_text(encoding="utf-8", errors="replace"))
+        except (ValueError, KeyError, TypeError) as exc:
+            print(f"curve: {page.name}: {exc}", file=sys.stderr)
+            return EXIT_FAIL
+        print(json.dumps({"file": str(page), "sha256": file_sha256(page), **series}))
+        return EXIT_PASS
     pdf = Path(args.pdf).resolve()
     if not pdf.is_file():
         raise SystemExit(f"curve: {pdf} not found")
@@ -4495,16 +4954,25 @@ def cmd_curve(args) -> int:
 # --------------------------------------------------------------- commands
 
 
+# The open nets `design --route` names, 1 line each; --json lists every one.
+OPEN_NETS_SHOWN = 12
+
+
 def cmd_design(args) -> int:
     """Build a kicadgen design file into a KiCad project, routing it when asked."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import kicadgen
+    import placer
 
     design_path = Path(args.design).resolve()
     out_dir = Path(args.out).resolve() if args.out else design_path.parent
     t0 = time.monotonic()
+    # A design placed by rules reads the places found for the same inputs before from build/ (M349);
+    # the rules are checked on them as on every placement.
+    placer.CACHE = None if getattr(args, "no_cache", False) else out_dir / "build" / "place-cache.json"
     try:
-        design = kicadgen.load_design(design_path)
+        with timings.stage("load"):
+            design = kicadgen.load_design(design_path)
     except (TypeError, ValueError) as exc:
         # A design file the generator refuses (a namespace that is no UUID, power_nets that is no dict)
         # is 1 line and exit 1, as every other refusal of this step is: the message says what to write,
@@ -4524,6 +4992,8 @@ def cmd_design(args) -> int:
             print(f"  file: {problem}")
             print(f"design {design_path.parent.name} red: {red}. Nothing is written: correct the file first.")
         return EXIT_FAIL
+    finally:
+        placer.CACHE = None
     summary: dict = {
         "design": str(design_path),
         "name": design.name,
@@ -4541,6 +5011,11 @@ def cmd_design(args) -> int:
     summary["part_problems"] = design.check_parts()
     if summary["part_problems"]:
         code = EXIT_FAIL
+    # A design placed by rules (tools/placer.py): each rule the placement does not hold, by name.
+    if design.placement:
+        summary["placement"] = design.placement
+        if design.placement["problems"]:
+            code = EXIT_FAIL
     # Control inputs that can float (a gate, an enable, a switch, an I2C line with nothing holding it):
     # listed for every design, and a failure for one that sets check_pulls.
     summary["pulls"] = design.undefined_inputs()
@@ -4549,6 +5024,7 @@ def cmd_design(args) -> int:
     # What the design says about simulation, held to its symbols and its model files: a pin map KiCad
     # would complete by position is refused here, since KiCad says nothing about it.
     summary["sim_problems"] = design.sim_problems(design_path.parent)
+    summary["class_notes"] = design.class_notes()
     if summary["sim_problems"]:
         code = EXIT_FAIL
     if summary["via_problems"]:
@@ -4556,22 +5032,43 @@ def cmd_design(args) -> int:
     # A previous board's routed copper, read before anything is written: --out may be the folder that
     # holds it.
     copper = kicadgen.board_copper(Path(args.seed).resolve()) if args.seed else None
+    # `--router auto` hands a seed to no router where the board router is here: that router reads the
+    # board and repeats itself, and a seed held FreeRouting to copper the new version does not want (a
+    # copied board that routes to 0 open left 2 open with its own seed).
+    board_router = routers().BOARD_ROUTERS["tracewright"]
+    if args.route and copper is not None and args.router == routers().AUTO and not args.order:
+        if not board_router.absent():
+            summary["seed_unused"] = (
+                f"--router auto hands no router a seed: {board_router.label} reads the board and repeats "
+                "itself; route with --router freerouting to route from it"
+            )
+            copper = None
     if args.route:
-        fixed_segments, fixed_vias = list(design.segments), list(design.vias)  # hand-routed copper
-        try:
+        hand_segments, hand_vias = list(design.segments), list(design.vias)  # hand-routed copper
+
+        def routed(name: str) -> int:
+            """1 route with the router `name`, from the design's hand copper: the rounds, the board
+            written, what KiCad's DRC counts open. Fills summary["route"]; returns the exit code the
+            route alone asks for."""
+            verdict = EXIT_PASS
+            design.segments, design.vias = list(hand_segments), list(hand_vias)
+            fixed_segments, fixed_vias = list(hand_segments), list(hand_vias)
             for round_no in range(1, args.rounds + 1):
                 # Each round sifts the seed again: a reserved via can stand on a seed track.
                 seed = design.seed_wiring(copper) if copper else None
-                summary["route"] = kicadgen.route(
-                    design,
-                    out_dir / "build" / "route",
-                    passes=args.passes,
-                    timeout=args.timeout,
-                    seed=seed,
-                    threads=args.threads,
-                    order=args.order,
-                    router=args.router,
-                )
+                with timings.stage("route"):
+                    summary["route"] = kicadgen.route(
+                        design,
+                        out_dir / "build" / "route",
+                        passes=args.passes,
+                        timeout=args.timeout,
+                        seed=seed,
+                        threads=args.threads,
+                        order=args.order,
+                        router=name,
+                        # `check` asks for it: a session kept for the same router input is read again.
+                        reuse=getattr(args, "reuse", False),
+                    )
                 if seed:
                     summary["seed"] = {
                         "board": str(Path(args.seed).resolve()),
@@ -4582,7 +5079,8 @@ def cmd_design(args) -> int:
                         "left": seed["left"],
                         "kept": design.seed_kept(seed),
                     }
-                summary["files"] = [str(p) for p in design.write(out_dir)]
+                with timings.stage("write"):
+                    summary["files"] = [str(p) for p in design.write(out_dir)]
                 summary["rounds"] = round_no
                 if not design.islands or round_no == args.rounds:
                     break
@@ -4592,25 +5090,137 @@ def cmd_design(args) -> int:
                 if not design.reserve_vias([pad for island in design.islands for pad in island]):
                     break
                 fixed_vias = list(design.vias)
-            if summary["route"].get("unrouted"):
-                code = EXIT_FAIL
+            native = name in routers().BOARD_ROUTERS
             # FreeRouting 1.9.0 logs no count: KiCad's DRC of the written board says what is left open,
             # the zone fill's own report when there is a pour, else 1 DRC run.
             pcb = out_dir / f"{design.name}.kicad_pcb"
             try:
-                drc = design.filled if design.zones else kicadgen.drc_report(pcb)
+                with timings.stage("count"):
+                    drc = design.filled if design.zones else kicadgen.drc_report(pcb)
             except FileNotFoundError:  # no kicad-cli: the route stands, its open connections are not counted
                 drc = None
             n, first = kicadgen.open_connections(drc) if drc is not None else (None, None)
             summary["route"].update(unconnected=n, open=first, board=str(pcb))
+            # A router's own count is the verdict where no DRC counted; a board router's board is
+            # KiCad's to judge where one did: its count of what it joined is its own, and may differ.
+            if summary["route"].get("unrouted") and (n is None or not native):
+                verdict = EXIT_FAIL
+            # Each net left open with a likely cause the design can change (placement, a class), so a
+            # fix is made in the design file, not by typing coordinates.
+            # A board router takes no --seed: its causes go straight to the placement.
+            # After a DSN router where the board router is here and auto has not run it, the cause
+            # names --router auto first.
+            auto = not native and args.router != routers().AUTO and not board_router.absent()
+            summary["route"]["open_nets"] = design.why_open(drc, seed=not native, auto=auto) if n else []
+            # The texts of the legend a via was kept from under, on the way of an open connection.
+            summary["route"]["texts_in_the_way"] = design.texts_in_the_way(drc) if n else []
             if n:
-                code = EXIT_FAIL
+                verdict = EXIT_FAIL
+            # The DRC's errors by kind, for a choice between 2 routes and for a board router's verdict.
+            summary["route"]["errors"] = kicadgen.drc_errors(drc) if drc is not None else None
+            if native and drc is not None:
+                # A board router reads less than the DRC holds (no rule file): each rule its own copper
+                # broke is named with its count, so the fix is not sought in the placement.
+                # Via's own vias are not the router's: those reserved beside an island, those stitched.
+                own_vias = fixed_vias + [(s["net"], tuple(s["at"]), 0.0, 0.0) for s in design.stitches]
+                summary["route"]["rule_breaks"] = kicadgen.router_breaks(
+                    drc, fixed_segments, own_vias, design.segments
+                )
+                # Red for the router's own copper only: an error of the placement or of a hand track is
+                # the DRC gate's, as it is after a FreeRouting route.
+                if summary["route"]["rule_breaks"]:
+                    verdict = EXIT_FAIL
+            return verdict
+
+        def score(route: dict) -> tuple[int, int]:
+            """A route's open connections and DRC errors, for the choice between 2 routes: KiCad's count
+            of the written board where there is one (0 is a count), the router's own where there is not."""
+            unconnected = route.get("unconnected")
+            return (
+                unconnected if unconnected is not None else route.get("unrouted") or 0,
+                sum((route.get("errors") or {}).values()),
+            )
+
+        try:
+            if args.router != routers().AUTO:
+                if routed(args.router) != EXIT_PASS:
+                    code = EXIT_FAIL
+            else:
+                # The router by the board: FreeRouting first on a board that asks fewer connections than
+                # routers.AUTO_CONNECTIONS, and the board router after it left connections open; the
+                # board router alone from that count. Where both ran, the board with fewer open
+                # connections stays, then the one with fewer DRC errors.
+                first, second, why = routers().auto_choice(
+                    design.route_load(), order=args.order, seed=copper is not None
+                )
+                try:
+                    verdict = routed(first)
+                except kicadgen.RouteRefused:
+                    # Hand copper is refused before any router starts: the second router is handed
+                    # the same copper.
+                    raise
+                except RuntimeError as exc:
+                    if not second:
+                        raise
+                    verdict, why = None, f"{why}; it failed ({exc})"
+                tried = None
+                if second and (verdict is None or score(summary["route"])[0]):
+                    if verdict is not None:
+                        left = score(summary["route"])[0]
+                        why = f"{why}; it left {left} connection(s) open"
+                        tried = (
+                            verdict,
+                            dict(summary),
+                            (list(design.segments), list(design.vias), list(design.stitches)),
+                            score(summary["route"]),
+                            [list(island) for island in design.islands],
+                        )
+                    try:
+                        verdict = routed(second)
+                        failed = ""
+                    except RuntimeError as exc:
+                        # The second router failed and wrote nothing: the first route's board is the
+                        # one on disk, and it stands with its own verdict.
+                        if not tried:
+                            raise
+                        failed = str(exc)
+                    if failed or (tried and tried[3] <= score(summary["route"])):
+                        # The second router failed, or its route is no better: the first route stands,
+                        # and its board is written again. A second router that failed in a later round
+                        # (after a via was reserved beside an island) wrote its first round's board.
+                        if failed:
+                            why = f"{why}; {routers().find(second).label} failed ({failed})"
+                        else:
+                            got = score(summary["route"])
+                            why = (
+                                f"{why}; {routers().find(second).label} left {got[0]} open with {got[1]} "
+                                "DRC error(s), no better"
+                            )
+                        why = f"{why}: the first route stands"
+                        verdict, kept, (design.segments, design.vias, stitches), _, islands = tried
+                        summary.clear()
+                        summary.update(kept)
+                        with timings.stage("write"):
+                            # Its stitching vias are in the copper already; write() forgets which they were.
+                            design.write(out_dir)
+                        design.stitches, design.islands = stitches, islands
+                    else:
+                        why = f"{why}; then {routers().find(second).label}"
+                summary["route"]["auto"] = why
+                if verdict != EXIT_PASS:
+                    code = EXIT_FAIL
         except FileNotFoundError as exc:
             # The router is absent: nothing is routed, and no unrouted board is written over the routed
             # one the project has. 1 line, exit 2.
             summary["route"] = {"skip": f"engine missing: {exc}"}
             summary.setdefault("files", [])
             code = EXIT_SKIP
+        except kicadgen.RouteRefused as exc:
+            # Hand copper the router would wait on to its time limit: refused before it starts, each
+            # problem with its net, its item and its fix. Nothing is written. 1 line each, exit 1.
+            summary["route"] = {"refused": exc.problems}
+            summary.setdefault("files", [])
+            code = EXIT_FAIL
         except RuntimeError as exc:
             # The router failed or ran past the time limit: nothing it wrote is merged, and no board is
             # written over the one the project has. 1 line, exit 1.
@@ -4618,7 +5228,8 @@ def cmd_design(args) -> int:
             summary.setdefault("files", [])  # a round before the failed one may have written them
             code = EXIT_FAIL
     if "files" not in summary:
-        summary["files"] = [str(p) for p in design.write(out_dir)]
+        with timings.stage("write"):
+            summary["files"] = [str(p) for p in design.write(out_dir)]
     summary["islands"] = design.islands
     summary["legend"] = design.legend_notes  # each designator the placer kept on the Fab layer
     summary["stitches"] = [{**s, "at": list(s["at"])} for s in design.stitches]
@@ -4629,35 +5240,95 @@ def cmd_design(args) -> int:
         red.append(f"{len(summary['via_problems'])} via problem(s)")
     if summary["part_problems"]:
         red.append(f"{len(summary['part_problems'])} part(s) in a keep-out or off the board")
+    if summary.get("placement", {}).get("problems"):
+        red.append(f"{len(summary['placement']['problems'])} placement rule(s) not held")
     if summary["pulls"] and design.check_pulls:
         red.append(f"{len(summary['pulls'])} floating input(s)")
     if summary["sim_problems"]:
         red.append(f"{len(summary['sim_problems'])} simulation problem(s)")
-    if summary.get("route", {}).get("unrouted"):
+    route_now = summary.get("route", {})
+    # A board router's own count gives way to the DRC of the board it wrote (routed() judges so too).
+    drc_judges = (
+        route_now.get("router") in routers().BOARD_ROUTERS and route_now.get("unconnected") is not None
+    )
+    if route_now.get("unrouted") and not drc_judges:
         red.append(f"{summary['route']['unrouted']} unrouted")
     elif summary.get("route", {}).get("unconnected"):
         red.append(f"{summary['route']['unconnected']} unconnected")
+    if summary.get("route", {}).get("rule_breaks"):
+        broken = sum(b["count"] for b in summary["route"]["rule_breaks"])
+        red.append(f"{broken} DRC error(s) of the router's copper")
     if summary.get("route", {}).get("failed"):
         red.append("the route failed")
+    if summary.get("route", {}).get("refused"):
+        red.append("the route is refused")
     if code == EXIT_FAIL:
         summary["red"] = red
+    # The run's line in the timing log: what it came to and each reason, for `timings --session`.
+    # The route's own words where it has some, else the red list: 1 reason is counted once.
+    route_said = summary.get("route", {})
+    said = [
+        *([f"route failed: {route_said['failed']}"] if route_said.get("failed") else []),
+        *(f"route refused: {p}" for p in route_said.get("refused", [])),
+        *(f"open: {o['net']}: {o['cause']}" for o in route_said.get("open_nets", [])),
+    ]
+    timings.note(
+        result="; ".join(red) if code == EXIT_FAIL else "skipped" if code == EXIT_SKIP else "written",
+        why=said or (red if code == EXIT_FAIL else []),
+    )
     if args.json:
         print(json.dumps(summary, indent=2))
     else:
         print(
             f"design {design.name}: {summary['parts']} parts, {summary['nets']} nets  [{summary['seconds']}s]"
         )
+        pl = summary.get("placement")
+        if pl:
+            wire = f"{pl['airwire_mm']} mm of airwire" + (", cached" if pl.get("cached") else "")
+            print(f"  placed: {pl['placed']} parts by rules, {wire}  [{pl['seconds']}s]")
+            for problem in pl["problems"]:
+                print(f"  place: {problem}")
         r = summary.get("route")
         if r and "skip" in r:
             print(f"  route skipped: {r['skip']}")
+        elif r and "refused" in r:
+            for problem in r["refused"]:
+                print(f"  route refused: {problem}")
         elif r and "failed" in r:
             print(f"  route failed: {r['failed']}")
         elif r:
             unrouted = "DRC decides" if r["unrouted"] is None else f"{r['unrouted']} unrouted"
             rounds = f"{summary.get('rounds', 1)} round(s)"
+            native = r.get("router") in routers().BOARD_ROUTERS
+            if r.get("auto"):
+                print(f"  router: auto took {r['auto']}")
+            if native:
+                engine = routers().find(r["router"])
+                print(
+                    f"  router: {engine.label} {r['version'] or 'of no stated version'} on a copy of the "
+                    f"board with {r['keepoffs']} keep-off area(s) round holes without copper and "
+                    f"{r['legend_keepoffs']} under texts of the legend "
+                    f"({r['board_in']})"
+                )
+                if r.get("raised_classes"):
+                    raised = ", ".join(f"{c} {mm:g} mm" for c, mm in r["raised_classes"].items())
+                    print(
+                        f"  router: {len(r['raised_classes'])} class clearance(s) raised from the rule file "
+                        f"in its copy of the project ({raised}); the design's classes stay as they are"
+                    )
             print(f"  routed: {r['segments']} segments, {r['vias']} vias, {unrouted}, {rounds}  ({r['log']})")
+            same = (
+                "the router stopped at its time budget: a second run may differ, and more time may join more"
+                if r.get("budget")
+                else "the same input gives the same copper"
+                if native
+                else "the same input gives the same session"
+                if r.get("repeatable")
+                else "this router's choices are not pinned: a second run may differ"
+            )
+            print(f"  repeat: input {r['input']}, session {r['session']} ({same})")
             if r.get("violations") is not None:
-                label = routers().get(r["router"]).label
+                label = routers().find(r["router"]).label
                 print(
                     f"  router violations: {r['violations']}, counted by {label}; not judged here: the DRC "
                     "judges clearances"
@@ -4677,8 +5348,53 @@ def cmd_design(args) -> int:
                     net = hostos.shell_word(first["net"])
                     print(f"  route: {r['unconnected']} unconnected; first {first['net']}: {ends}")
                     print(f"  inspect: workcenter inspect net {hostos.shell_word(r['board'])} {net}")
+                    shown = r.get("open_nets", [])[:OPEN_NETS_SHOWN]
+                    for row in shown:
+                        ends = " to ".join(row["ends"]) + f", {row['mm']:g} mm" if row["ends"] else "?"
+                        print(f"  open: {row['net']} ({row['open']} open, {ends}): {row['cause']}")
+                    if len(r.get("open_nets", [])) > len(shown):
+                        print(f"  open: {len(r['open_nets']) - len(shown)} more nets; --json lists each")
+                    if r.get("texts_in_the_way"):
+                        texts = r["texts_in_the_way"]
+                        named = ", ".join(texts[:6]) + (
+                            f" and {len(texts) - 6} more" if len(texts) > 6 else ""
+                        )
+                        print(
+                            f"  legend: the router places no via under a text of the legend, and {named} "
+                            "lie(s) on the way of an open connection: move the text (d.text, "
+                            "d.designator) if no placement joins it"
+                        )
                 else:
                     print("  route: 0 unconnected")
+                if native and r["unconnected"] is not None and (r["unrouted"] or 0) != r["unconnected"]:
+                    print(
+                        f"  route: {routers().find(r['router']).label} counted {r['unrouted'] or 0} "
+                        f"connection(s) not joined; the DRC finds {r['unconnected']}, and the DRC's count "
+                        "is the verdict"
+                    )
+            if native and r.get("errors") is not None:
+                kinds = ", ".join(f"{kind} {n}" for kind, n in r["errors"].items())
+                total = sum(r["errors"].values())
+                print(f"  route: {total} DRC error(s)" + (f" ({kinds})" if kinds else ""))
+                label = routers().find(r["router"]).label
+                for b in r.get("rule_breaks", []):
+                    nets = ", ".join(b["nets"][:6]) + (
+                        f" and {len(b['nets']) - 6} more" if len(b["nets"]) > 6 else ""
+                    )
+                    cause = (
+                        f"a rule of the project's rule file, which {label} does not read; raise the "
+                        "clearance of the class of each net it names to the rule's (d.net_class), or "
+                        "route with --router freerouting"
+                        if b["file_rule"]
+                        else f"a rule {label} was handed; route with --router freerouting"
+                    )
+                    print(
+                        f"  router rule: {label}'s copper breaks {b['kind']} {b['count']} time(s) "
+                        f"({b['rule']}) on {nets}: {cause}. It is the router's limit, not the "
+                        'placement\'s; draw a net by hand only in a hand class (route="hand")'
+                    )
+        if summary.get("seed_unused"):
+            print(f"  seed: not used: {summary['seed_unused']}")
         s = summary.get("seed")
         if s:
             left = ", ".join(f"{n} {why}" for why, n in sorted(s["left"].items(), key=lambda kv: -kv[1]))
@@ -4690,6 +5406,8 @@ def cmd_design(args) -> int:
             )
         for line in summary["pulls"]:
             print(f"  pull: {line}")
+        for line in summary["class_notes"]:
+            print(f"  {line}")
         for problem in summary["sim_problems"]:
             print(f"  sim: {problem}")
         for problem in summary["via_problems"]:
@@ -5032,14 +5750,20 @@ def read_mutation_list(path: Path) -> tuple[list[dict], str | None, list[str] | 
     JSON: a list of {"name", "file", "old", "new"}, or {"test": CMD, "copy": [...], "mutations": [...]}.
     Python: a top-level `MUTATIONS = [...]` of (name, file, old, new) tuples or dicts, and an optional
     `TEST = "..."` and `COPY = [...]`, read as literals and never run."""
+    return read_mutation_file(path)[:3]
+
+
+def read_mutation_file(path: Path) -> tuple[list[dict], str | None, list[str] | None, bool | None]:
+    """read_mutation_list, and whether the list asks for the kept build: `KEEP_BUILD = True`, or
+    "keep_build": true (None: it does not say)."""
     text = path.read_text(encoding="utf-8")
-    test = copy = None
+    test = copy = keep = None
     if path.suffix == ".py":
         found = {}
         for node in ast.parse(text, filename=str(path)).body:
             target = node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else None
             target = node.target if isinstance(node, ast.AnnAssign) else target
-            named = ("MUTATIONS", "TEST", "COPY")
+            named = ("MUTATIONS", "TEST", "COPY", "KEEP_BUILD")
             if isinstance(target, ast.Name) and target.id in named and node.value is not None:
                 try:
                     found[target.id] = ast.literal_eval(node.value)
@@ -5050,10 +5774,12 @@ def read_mutation_list(path: Path) -> tuple[list[dict], str | None, list[str] | 
         if "MUTATIONS" not in found:
             raise ValueError(f"{path.name}: no top-level MUTATIONS = [...]")
         raw, test, copy = found["MUTATIONS"], found.get("TEST"), found.get("COPY")
+        keep = found.get("KEEP_BUILD")
     else:
         data = json.loads(text)
         raw = data.get("mutations") if isinstance(data, dict) else data
         test, copy = (data.get("test"), data.get("copy")) if isinstance(data, dict) else (None, None)
+        keep = data.get("keep_build") if isinstance(data, dict) else None
     mutations: list[dict] = []
     for i, m in enumerate(raw or [], 1):
         if isinstance(m, (list, tuple)) and len(m) == len(MUTATION_KEYS):
@@ -5071,6 +5797,8 @@ def read_mutation_list(path: Path) -> tuple[list[dict], str | None, list[str] | 
         raise ValueError(f"{path.name}: TEST is not a command line")
     if copy is not None and (not isinstance(copy, list) or not all(isinstance(p, str) and p for p in copy)):
         raise ValueError(f"{path.name}: COPY is not a list of paths")
+    if keep is not None and not isinstance(keep, bool):
+        raise ValueError(f"{path.name}: KEEP_BUILD is not True or False")
     for part in copy or []:  # a copy is written under its own folder, and removed with it
         if PurePosixPath(part).is_absolute() or ".." in PurePosixPath(part).parts:
             raise ValueError(f"{path.name}: COPY: {part} is not a path inside the tree")
@@ -5079,25 +5807,43 @@ def read_mutation_list(path: Path) -> tuple[list[dict], str | None, list[str] | 
         file = PurePosixPath(m["file"])
         if copy is not None and not any(c == file or c in file.parents for c in held):
             raise ValueError(f"{path.name}: mutation {i} ({m['name']}): {m['file']} is under no COPY path")
-    return mutations, test, copy
+    return mutations, test, copy, keep
 
 
 def mutation_run(
-    src: Path, work: Path, mutation: dict | None, test: str, timeout: int, copy: list[str] | None = None
+    src: Path,
+    work: Path,
+    mutation: dict | None,
+    test: str,
+    timeout: int,
+    copy: list[str] | None = None,
+    kept: Path | None = None,
+    touch: tuple[str, ...] = (),
 ) -> dict:
     """Copy the tree (without build/), or only the paths `copy` names, apply one mutation, run the test
-    command there."""
+    command there. With `kept`, the copy is of that folder instead, whole: the unmutated copy after its
+    test run, with what the run built and each file's time as it is there. `touch` names files that
+    get a new time and no new text (the control of a kept build)."""
     shutil.rmtree(work, ignore_errors=True)
+    if kept:
+        shutil.copytree(kept, work, symlinks=True)
     skip = shutil.ignore_patterns("build")
-    for part in copy or ["."]:
+    for part in [] if kept else copy or ["."]:
         if (src / part).is_dir():
             shutil.copytree(src / part, work / part, ignore=skip, symlinks=True)
         else:
             (work / part).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src / part, work / part)
+    changed = [work / mutation["file"]] if mutation else [work / name for name in touch]
     if mutation:
-        path = work / mutation["file"]
+        path = changed[0]
         path.write_bytes(path.read_bytes().replace(mutation["old"].encode(), mutation["new"].encode(), 1))
+    if kept:
+        # A changed file is newer than all the kept build wrote, on a file system that keeps whole
+        # seconds too: make builds again what names it.
+        newest = max((p.lstat().st_mtime for p in work.rglob("*")), default=0.0)
+        for path in changed:
+            os.utime(path, (newest + 2, newest + 2))
     t0 = time.monotonic()
     try:
         proc = subprocess.run(["bash", "-c", test], cwd=work, capture_output=True, text=True, timeout=timeout)
@@ -5117,13 +5863,55 @@ def mutation_run(
     }
 
 
+# A line that takes another file in by its name: C's `#include`, an assembler's `.include`, a linker
+# script's `INCLUDE`, Verilog's `` `include ``.
+INCLUDE_LINE_RE = re.compile(r"^.*\binclude\b.*$", re.IGNORECASE | re.MULTILINE)
+
+
+def included_files(folder: Path, names: set[str]) -> set[str]:
+    """Which of `names` (paths from `folder`) another file of the folder includes by its file name.
+    Such a file is read by more targets than its own: a build that names it for some and not for
+    others builds 2 halves that disagree, and a test fails for the build's sake. build/ and files
+    that are no text of 1 MB at most are not read."""
+    found: set[str] = set()
+    for path in walk_files(folder, {"build"}):
+        try:
+            if path.stat().st_size > 1 << 20:
+                continue
+            text = path.read_bytes().decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = INCLUDE_LINE_RE.findall(text)
+        if not lines:
+            continue
+        mine = path.relative_to(folder).as_posix()
+        for name in names - found - {mine}:
+            word = re.compile(rf"(?<![\w.-]){re.escape(PurePosixPath(name).name)}(?![\w-])")
+            if any(word.search(line) for line in lines):
+                found.add(name)
+    return found
+
+
+def walk_files(folder: Path, skip_dirs: set[str]) -> list[Path]:
+    out = []
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = sorted(d for d in dirs if d not in skip_dirs)
+        out += [Path(root) / name for name in sorted(files)]
+    return out
+
+
+def mutate_jobs(asked: int) -> int:
+    """How many mutations run at once: what --jobs says, else 1 for each processor."""
+    return asked or os.cpu_count() or 1
+
+
 def cmd_mutate(args) -> int:
     """Each mutation in the project's list, in its own copy of the firmware, must fail the tests."""
     src = Path(args.firmware).resolve()
     if not src.is_dir():
         raise SystemExit(f"mutate: {src} is not a folder")
     try:
-        mutations, listed_test, copy = read_mutation_list(Path(args.mutations).resolve())
+        mutations, listed_test, copy, listed_keep = read_mutation_file(Path(args.mutations).resolve())
     except (OSError, ValueError, SyntaxError) as exc:
         raise SystemExit(f"mutate: {exc}") from None
     gone = [p for p in copy or [] if not (src / p).exists()]
@@ -5152,8 +5940,13 @@ def cmd_mutate(args) -> int:
         return EXIT_FAIL
     t0 = time.monotonic()
     work = Path(args.work).resolve() if args.work else Path(tempfile.mkdtemp(prefix="workcenter-mutate-"))
+    keep = bool(args.keep_build or listed_keep)
+    note = ""
+    shared: set[str] = set()
     try:
-        base = mutation_run(src, work / "unmutated", None, test, args.timeout, copy)
+        unmutated = work / "unmutated"
+        with timings.stage("build"):
+            base = mutation_run(src, unmutated, None, test, args.timeout, copy)
         if base["exit"] != 0:
             how = base["line"] if base["exit"] is None else f"exit {base['exit']}"
             print(f"mutate: `{test}` fails before any mutation ({how}):", file=sys.stderr)
@@ -5161,21 +5954,58 @@ def cmd_mutate(args) -> int:
                 print(f"       | {ln}", file=sys.stderr)
             return EXIT_FAIL
         say(f"mutate: {len(mutations)} mutations of {src}, `{test}` passes unmutated in {base['seconds']}s")
+        if keep:
+            # The control: the kept build with each file a mutation changes touched and none changed.
+            # A build that fails there fails for its own sake (a `mkdir build` where build/ is), and
+            # would call every mutation caught.
+            touched = tuple(sorted({m["file"] for m in mutations}))
+            with timings.stage("control"):
+                control = mutation_run(
+                    src, work / "control", None, test, args.timeout, kept=unmutated, touch=touched
+                )
+            if not args.work:
+                shutil.rmtree(work / "control", ignore_errors=True)
+            if control["exit"] != 0:
+                how = control["line"] if control["exit"] is None else f"exit {control['exit']}"
+                note = f"the kept build fails with no mutation ({how}): every mutation runs from a clean copy"
+                keep = False
+                say(f"mutate: {note}")
+            else:
+                # The control touches a file and changes none, so it cannot see a build whose targets
+                # would disagree about a changed header: such a file never takes the kept build.
+                shared = included_files(unmutated, {m["file"] for m in mutations})
+                say(
+                    "mutate: each copy keeps the unmutated copy's build; a mutation that passes there "
+                    "runs again from a clean copy, and a mutation of a file another file includes runs "
+                    "from a clean copy alone"
+                )
 
         def one(item: tuple[int, dict]) -> dict:
             folder = work / f"m{item[0]:03d}"
-            result = mutation_run(src, folder, item[1], test, args.timeout, copy)
+            result, how = None, "clean copy"
+            with timings.stage(f"mutation {item[1]['name']}"):
+                if keep and item[1]["file"] not in shared:
+                    result = mutation_run(src, folder, item[1], test, args.timeout, kept=unmutated)
+                    how = "kept build"
+                # Only a clean copy calls a mutation survived: a kept build whose Makefile does not name
+                # all that reads the changed file runs the old binary, which passes. And only a clean
+                # copy judges a file other files include (`shared`): there the same Makefile builds 1
+                # reader again and not the other, and the test fails for that alone.
+                if result is None or result["exit"] == 0:
+                    result = mutation_run(src, folder, item[1], test, args.timeout, copy)
+                    how = "clean copy"
             if not args.work:
                 shutil.rmtree(folder, ignore_errors=True)
-            return result
+            return {**result, "judged": how}
 
         results = []
         marks = {"caught": "caught  ", "survived": "SURVIVED", "no build": "NOBUILD "}
-        with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+        with ThreadPoolExecutor(max_workers=mutate_jobs(args.jobs)) as pool:
             for m, r in zip(mutations, pool.map(one, enumerate(mutations)), strict=True):
                 state = "no build" if r.get("build_error") else "caught" if r["exit"] != 0 else "survived"
                 results.append({"name": m["name"], "file": m["file"], "state": state, **r})
-                say(f"{marks[state]} {m['name']}: {r.get('build_error') or r['line']}")
+                which = f"  [{r['judged']}]" if keep else ""
+                say(f"{marks[state]} {m['name']}: {r.get('build_error') or r['line']}{which}")
     finally:
         if not args.work:
             shutil.rmtree(work, ignore_errors=True)
@@ -5185,7 +6015,17 @@ def cmd_mutate(args) -> int:
         for r in results:
             r.pop("tail", None)
         print(
-            json.dumps({"firmware": str(src), "test": test, "counts": counts, "mutations": results}, indent=2)
+            json.dumps(
+                {
+                    "firmware": str(src),
+                    "test": test,
+                    "build": "kept" if keep else "clean",
+                    **({"build_note": note} if note else {}),
+                    "counts": counts,
+                    "mutations": results,
+                },
+                indent=2,
+            )
         )
     else:
         print(
@@ -5294,6 +6134,11 @@ def check_design(args) -> int:
         raise SystemExit("design: --check --out names the design's own folder; name a scratch folder")
     with contextlib.ExitStack() as stack:
         out_dir = keep or Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="workcenter-check-")))
+        # The project's placement cache is read, from a copy: --check writes nothing in the project (M349).
+        mine = project_dir / "build" / "place-cache.json"
+        if mine.is_file() and not getattr(args, "no_cache", False):
+            (out_dir / "build").mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(mine, out_dir / "build" / "place-cache.json")
         run_args = argparse.Namespace(**{**vars(args), "out": str(out_dir), "route": False, "check": False})
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed) if args.json else contextlib.nullcontext():
@@ -5589,8 +6434,9 @@ def hook_row(file_name: str) -> dict:
 
 
 def freerouting2_row() -> dict:
-    """Doctor's row for FreeRouting 2.5.0: ok when its jar and a Java 25 are there; the version names the
-    jar, the path where it is looked for; `why` says what is missing."""
+    """Doctor's row for FreeRouting 2.6.0 (or the 2.5.0 jar install.sh pins): ok when its jar and a
+    Java 25 are there; the version names the jar, the path where it is looked for; `why` says what is
+    missing."""
     r = routers().get("freerouting2")
     why = r.absent()
     row = {"required": False, "ok": not why, "path": str(r.jar())}
@@ -5600,6 +6446,23 @@ def freerouting2_row() -> dict:
         row["why"] = why
     if not (WC_ROOT / "freerouting2").exists() and not os.environ.get(r.jar_env):
         row["advisory"] = True
+    return row
+
+
+def tracewright_row() -> dict:
+    """Doctor's row for Tracewright, the board router of `design --route --router tracewright`: ok when
+    its program is there and states a version. Advisory: Via installs it on no system yet and fetches
+    it never, so its absence degrades nothing; `--router auto` then routes with FreeRouting alone."""
+    r = routers().BOARD_ROUTERS["tracewright"]
+    why = r.absent()
+    version = "" if why else r.version()
+    row = {"required": False, "advisory": True, "ok": bool(version), "path": str(r.exe())}
+    if version:
+        row["version"] = version
+        row["line"] = f"{version} at {r.exe()}"
+    else:
+        row["why"] = why or f"{r.exe()} --version names no version"
+        row["line"] = f"none: {row['why']}"
     return row
 
 
@@ -6279,6 +7142,8 @@ def cmd_doctor(args) -> int:
         # The second router installs on request (install.sh --freerouting2): where it never was, its row
         # is advisory; where its folder is and it cannot run, Via is degraded.
         "freerouting2": freerouting2_row(),
+        # A board router, for dense boards: advisory, since no installer puts it there yet.
+        "tracewright": tracewright_row(),
         "venv": {
             "required": False,
             "ok": hostos.venv_python(WC_ROOT).exists(),
@@ -6302,6 +7167,9 @@ def cmd_doctor(args) -> int:
             "ok": (symbols / "Device.kicad_sym").is_file(),
             "path": str(symbols),
         },
+        # The 3D library the boards' bodies are read from: without it a strict render fails on every
+        # part that names a library body.
+        "3dmodels": bodies_row(),
         "manifest": {
             "required": True,
             "ok": (SRC_DIR / "WORKCENTER.md").is_file(),
@@ -6370,14 +7238,23 @@ def warning_count(result: Result) -> int:
     return len(result.details.get("warnings", []))
 
 
-def gates_verdict(results: list[Result], ratings_open: bool = False, strict: bool = False) -> tuple[str, int]:
+def gates_verdict(
+    results: list[Result],
+    ratings_open: bool = False,
+    strict: bool = False,
+    stock_open: bool = False,
+    stock_expired: bool = False,
+) -> tuple[str, int]:
     """A run's verdict and its exit code. GREEN says every gate that had something to run passed. It
     names the count of warnings beside the word, never behind it, and the gates that had nothing to
     run: a project with decks and no board is `GREEN (nothing to run for: erc, drc, export)`, which
     nobody takes for a finished board. A gate whose engine is absent did not run: the run is then
     SKIPPED with exit code 2, never GREEN, however many others passed (M106). `ratings_open`: the
     project has a ratings.json that its ratings record does not hold (guide.ratings_state). That is 1
-    warning of a GREEN run, and a strict run is `RED (ratings not held)`."""
+    warning of a GREEN run, and a strict run is `RED (ratings not held)`. `stock_open`: the project has a
+    stock.json that does not say STOCK HELD (stock.state): 1 warning too, and `RED (stock not held)`
+    for a strict run. `stock_expired`: the record said STOCK HELD and is only too old; that is 1
+    warning and never RED. A record that was not held stays `stock_open` at any age."""
     statuses = {r.status for r in results}
     absent = [r.gate.upper() for r in results if r.status == "skip" and r.details.get("engine_missing")]
     if statuses & {"fail", "error"}:
@@ -6388,14 +7265,39 @@ def gates_verdict(results: list[Result], ratings_open: bool = False, strict: boo
         return "SKIPPED", EXIT_SKIP
     if ratings_open and strict:
         return "RED (ratings not held)", EXIT_FAIL
-    warnings = sum(warning_count(r) for r in results) + int(ratings_open)
+    if stock_open and strict and not stock_expired:
+        return "RED (stock not held)", EXIT_FAIL
+    warnings = sum(warning_count(r) for r in results) + int(ratings_open) + int(stock_open)
     idle = [r.gate for r in results if r.status == "skip"]
     said = "GREEN" + (f" with {warnings} warning{'' if warnings == 1 else 's'}" if warnings else "")
     return said + (f" (nothing to run for: {', '.join(idle)})" if idle else ""), EXIT_PASS
 
 
-def emit(results: list[Result], args, out: Path | None = None) -> int:
+def note_results(results: list[Result], said: str | None = None) -> None:
+    """The run's line in the timing log: what the gates came to, and each reason a gate is not a pass,
+    in the gate's own words (`timings --session` counts a reason that comes again)."""
+    why = []
+    for r in results:
+        if r.status in ("fail", "error"):
+            found = [str(f) for f in r.details.get("failures", [])]
+            found += [f"{v.get('type')}: {v.get('description')}" for v in r.details.get("first", [])]
+            why += [f"{r.gate}: {line}" for line in (found or [r.summary])[:NOTED_REASONS]]
+    timings.note(
+        result=said or ", ".join(f"{r.status.upper()} {r.gate}" for r in results),
+        why=why,
+    )
+
+
+# The reasons of 1 gate that go into the timing log's line.
+NOTED_REASONS = 5
+
+
+def emit(results: list[Result], args, out: Path | None = None, note: bool = True) -> int:
+    """Print the results and hand back the exit code. `note`: also write them into the run's line of
+    the timing log; a command whose printed words no file may hold (`stock`) notes its own."""
     _, worst = gates_verdict(results)
+    if note:
+        note_results(results)
     if out is not None:
         (out / "gates.json").write_text(json.dumps([asdict(r) for r in results], indent=2), encoding="utf-8")
     if args.json:
@@ -6449,16 +7351,27 @@ def cmd_gates(args) -> int:
             kwargs["step"] = args.step
         if gate == "drc":
             kwargs["fab"] = args.fab
-        result = fn(project, out, **kwargs)
+        with timings.stage(gate):
+            result = fn(project, out, **kwargs)
         results.append(result)
         if result.status in ("fail", "error"):
             break
     # Done is 1 definition: the gates GREEN and, for a project with a ratings.json, its ratings held.
     # The gates do not run `ratings`; they read its record, as `next` does.
-    rated = guide().ratings_state(sys.modules[__name__], project)
-    said, code = gates_verdict(results, rated.asked and not rated.held, args.strict)
+    with timings.stage("ratings"):
+        rated = guide().ratings_state(sys.modules[__name__], project)
+    # The same for a project with a stock.json: the gates read the record, and ask no source.
+    stocked = stock().state(sys.modules[__name__], project)
+    said, code = gates_verdict(
+        results,
+        rated.asked and not rated.held,
+        args.strict,
+        stocked.asked and not stocked.held,
+        stocked.expired,
+    )
     named = hostos.shell_word(str(args.project))
     emit(results, args, out)
+    timings.note(result=said)
     if not args.json:
         # Each part's junction, as `sim` prints it: what a part was held on is read where done is decided.
         for result in results:
@@ -6467,19 +7380,22 @@ def cmd_gates(args) -> int:
                     print(line)
     if args.report:
         # The one file a gate run writes outside `out`: named by the user, only between its markers.
-        blocks = doctools().gates_report(
-            Path(args.report).resolve(),
-            project,
-            results,
-            sys.modules[__name__],
-            verdict=said,
-            ratings=rated.line(named),
-        )
+        with timings.stage("report"):
+            blocks = doctools().gates_report(
+                Path(args.report).resolve(),
+                project,
+                results,
+                sys.modules[__name__],
+                verdict=said,
+                ratings=rated.line(named),
+            )
         if not args.json:
             print(f"wrote {', '.join(blocks)} into {args.report}")
     # The verdict is the last line, whatever else the run wrote: a reader and a script take it from there.
     # With --json, stdout holds the gates' records alone, and the 2 lines go to stderr.
-    for line in (rated.line(named), f"{said}: {project.name}  report {out / 'gates.json'}"):
+    last = (rated.line(named), f"{said}: {project.name}  report {out / 'gates.json'}")
+    # A project with no stock.json gets no line for it: the line above the verdict stays the ratings'.
+    for line in ((stocked.line(named),) if stocked.asked else ()) + last:
         print(line, file=sys.stderr if args.json else sys.stdout)
     return code
 
@@ -6512,6 +7428,14 @@ def ratings():
     """tools/ratings.py: `ratings`, a schematic held to its parts' ratings."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import ratings as module
+
+    return module
+
+
+def stock():
+    """tools/stock.py: `stock`, each parts line against the suppliers' stock, read into a snapshot."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import stock as module
 
     return module
 
@@ -6731,19 +7655,31 @@ def command(argv: list[str] | None = None) -> int:
         help="copy the templates into the package, a writeup per deck, never over a file that exists "
         "(BRIEF.md and FACTS.md, the helpers' templates, stay out)",
     )
+    p.add_argument(
+        "--fresh",
+        action="store_true",
+        help="start ngspice for every run; without it a run is taken from an earlier one (`gates`, `sim`, "
+        "`verify`) in the same output folder when the deck, every file it reads and ngspice are the "
+        "same by hash, and the result says how many were",
+    )
     p = sub.add_parser(
         "fetch",
-        help="GET one datasheet, SPICE model or 3D body once, under Via's own name, into --to "
-        "(or take a file a person downloaded, with --file and --url); refuse a body that is empty, cut "
-        "short, or a web page; print its sources.csv row; --row appends it to the library's sources.csv, "
-        "starting <project>/library/sources.csv when there is none. Writes those 2 files only",
+        help="GET one datasheet, SPICE model, 3D body or maker's web page once, under Via's own name, into "
+        "--to (or take a file a person downloaded, with --file and --url); refuse a body that is empty, cut "
+        "short, or a web page under any name but a page's .html; print its sources.csv row; --row appends "
+        "it to the library's sources.csv, starting <project>/library/sources.csv when there is none. Writes "
+        "those 2 files only",
     )
     p.add_argument("url", nargs="?", help="the maker's URL for the file")
     p.add_argument("--file", help="a file a person downloaded from --url: copied into --to, not fetched")
     p.add_argument("--url", dest="from_url", help="with --file: the URL the person downloaded it from")
     p.add_argument("--to", required=True, help="where the library keeps it: <library>/<maker>/<file>")
     p.add_argument("--mpn", help="the manufacturer part number the row names")
-    p.add_argument("--kind", help="datasheet, spice or step (default: from the file's suffix)")
+    p.add_argument(
+        "--kind",
+        help="datasheet, spice, step or page (a maker's web page, kept under a .html name; default: from "
+        "the file's suffix)",
+    )
     p.add_argument("--member", help="the file inside a zip at the URL")
     p.add_argument(
         "--sources", help="the library's sources.csv (default: the nearest sources.csv at or above --to)"
@@ -6758,7 +7694,12 @@ def command(argv: list[str] | None = None) -> int:
         help="a PDF page's vector paths grouped by stroke; with --frame, --x and --y each curve inside the "
         "frame as data on the plot's axes. Writes nothing",
     )
-    p.add_argument("pdf", help="the datasheet")
+    p.add_argument("pdf", nargs="?", help="the datasheet")
+    p.add_argument(
+        "--samsung-page",
+        help="a Samsung weblib page kept with `fetch --kind page`: print its DCBias, TCC and BiasTCC series "
+        "as kept, kept_celsius and kept_celsius_at, with the page's SHA256 for the facts' source",
+    )
     p.add_argument("--page", type=int, default=1, help="the page, counted from 1 (default 1)")
     p.add_argument("--frame", type=curve_frame, help="the plot's frame in PDF points: x0,y0,x1,y1")
     p.add_argument("--x", type=curve_axis, help="the x axis from x0 to x1: log:MIN:MAX or lin:MIN:MAX")
@@ -6797,7 +7738,16 @@ def command(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--only", action="append", help="run only mutations whose name holds this text (repeatable)"
     )
-    p.add_argument("--jobs", type=job_count, default=1, help="mutations run at once (default 1)")
+    p.add_argument(
+        "--jobs", type=job_count, default=0, help="mutations run at once (default 0: 1 for each processor)"
+    )
+    p.add_argument(
+        "--keep-build",
+        action="store_true",
+        help="each copy starts from the unmutated copy with what its test run built, so the build makes "
+        "again only what reads the changed file; a mutation that passes there runs again from a clean "
+        "copy before it is called survived (a list's KEEP_BUILD = True asks for the same)",
+    )
     p.add_argument(
         "--timeout", type=int, default=600, help="seconds per test run; a run past it counts as caught"
     )
@@ -6809,13 +7759,20 @@ def command(argv: list[str] | None = None) -> int:
     p.add_argument("--out", help="output directory (default: the design file's directory)")
     p.add_argument("--route", action="store_true", help="export DSN, run FreeRouting, merge the session")
     p.add_argument("--passes", type=int, default=60)
-    p.add_argument("--timeout", type=int, default=900)
+    p.add_argument(
+        "--timeout",
+        type=int,
+        default=None,
+        help="with --route: seconds after which the router is stopped (default: by the board's size, "
+        "120 s and 20 s for each connection, 900 s at most)",
+    )
     p.add_argument("--threads", type=int, default=0, help="FreeRouting's threads, -mt (default: its own)")
     p.add_argument(
         "--router",
-        choices=tuple(routers().ROUTERS),
+        choices=(*routers().ROUTERS, *routers().BOARD_ROUTERS, routers().AUTO),
         default=routers().DEFAULT,
-        help="with --route: the router (default freerouting, FreeRouting 1.9.0; freerouting2 is 2.5.0)",
+        help="with --route: the router (default freerouting, FreeRouting 1.9.0; freerouting2 is 2.6.0; "
+        "tracewright reads the board itself and finishes dense boards; auto picks by the board and says why)",
     )
     p.add_argument(
         "--order",
@@ -6838,6 +7795,13 @@ def command(argv: list[str] | None = None) -> int:
         help="regenerate into a temporary folder (or --out) and compare the .kicad_pro, the .kicad_sch and "
         "the library tables with the design's own; exit 1 on a difference or a failed design step. "
         "Writes nothing in the project",
+    )
+    p.add_argument(
+        "--no-cache",
+        action="store_true",
+        help="place by the rules again, neither reading nor writing build/place-cache.json; by default a "
+        "design placed by tools/placer.py reads the places found for the same inputs before, and every "
+        "rule is checked on them again",
     )
     p.add_argument(
         "--rules-only",
@@ -6945,6 +7909,7 @@ def command(argv: list[str] | None = None) -> int:
     guide().register(sub, sys.modules[__name__])
     chipflow().register(sub, sys.modules[__name__])
     ratings().register(sub, sys.modules[__name__])
+    stock().register(sub, sys.modules[__name__])
     references().register(sub, sys.modules[__name__])
     routebench().register(sub, sys.modules[__name__])
     fields().register(sub, sys.modules[__name__])
@@ -6959,6 +7924,10 @@ def command(argv: list[str] | None = None) -> int:
     import now
 
     now.register(sub, sys.modules[__name__])
+    timings.register(sub, sys.modules[__name__])
+    import quickloop
+
+    quickloop.register(sub, sys.modules[__name__])
     import standards
 
     standards.register(sub, sys.modules[__name__])
@@ -6981,10 +7950,22 @@ def command(argv: list[str] | None = None) -> int:
         )
 
     args = parser.parse_args(argv)
+    words = sys.argv[1:] if argv is None else list(argv)
+    # Each command's line in its project's timing log, written when it ends, whatever it ends with.
+    with timings.run(args, words) as run:
+        run.code = locked_dispatch(parser, args, words)
+        return run.code
+
+
+def locked_dispatch(parser: argparse.ArgumentParser, args, words: list[str]) -> int:
     # A long command waits its turn on the machine's engine lock and holds it to the end (enginelock.py).
     lock = enginelock()
     try:
-        with lock.for_command(args, sys.argv[1:] if argv is None else list(argv)):
+        with contextlib.ExitStack() as held:
+            # The wait for its turn is a stage of a long command's run.
+            waits = lock.is_long(args) and lock.enabled()
+            with timings.stage("lock") if waits else contextlib.nullcontext():
+                held.enter_context(lock.for_command(args, words))
             return dispatch(parser, args)
     except lock.Refused as exc:
         print(f"workcenter: {exc}", file=sys.stderr)
@@ -7016,6 +7997,12 @@ def dispatch(parser: argparse.ArgumentParser, args) -> int:
             parser.error("design --order cannot take --seed: each stage routes on the stages before it")
         if args.order and not args.route:
             parser.error("design --order needs --route")
+        if args.router in routers().BOARD_ROUTERS and (args.order or args.seed):
+            flag = "--order" if args.order else "--seed"
+            parser.error(
+                f"design --router {args.router} cannot take {flag}: it reads the board, not a DSN "
+                "(--router freerouting takes both)"
+            )
         if args.seed and not Path(args.seed).is_file():
             parser.error(f"design --seed: no board file {args.seed}")
         return check_design(args) if args.check else cmd_design(args)

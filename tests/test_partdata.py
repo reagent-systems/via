@@ -916,3 +916,76 @@ def test_a_bundle_of_the_deck_carries_the_makers_data(tmp_path):
     code, result = gate(fixture(tmp_path), "--bundle", tmp_path / "bundle")
     assert not [f for f in result["details"]["failures"] if "bundle" in f], result["details"]["failures"]
     assert "pwl(temper," in (tmp_path / "bundle" / "buck" / "buck.cir").read_text(encoding="utf-8")
+
+
+def test_a_kept_page_holds_the_curve_its_facts_name(tmp_path):
+    """A maker's web page kept as a file (F5): its SHA256 is judged against the facts' as a PDF's is,
+    and a datasheet row of the same SHA256 that keeps no file does not leave the curve not judged."""
+    page = tmp_path / "CL10A106KP8NNN.html"
+    page.write_bytes(b"<!DOCTYPE html><html><body>datasheetData</body></html>\n")
+    digest = partdata._sha256(str(page))
+    entry = facts(kept=[[0, 1.0], [4, 0.5]])
+    entry.data["source"]["sha256"] = digest
+    rows = [row(sha=digest), partdata.Row("CL10A106KP8NNN", digest, "sources.csv:3", str(page))]
+    found, refused, unjudged = partdata.choose({"C2": ("CL10A106KP8NNN", entry)}, rows)
+    assert list(found) == ["C2"] and (refused, unjudged) == ({}, {})
+    assert found["C2"].row == "sources.csv:3"
+    page.write_bytes(page.read_bytes().replace(b"data", b"Data"))
+    found, refused, unjudged = partdata.choose({"C2": ("CL10A106KP8NNN", entry)}, rows)
+    assert found == {} and unjudged == {}
+    assert refused == {
+        "C2": "the file sources.csv:3 keeps, CL10A106KP8NNN.html, is not the one its SHA256 names"
+    }
+
+
+def samsung_page(graphs: list) -> str:
+    """A page laid out as Samsung's weblib page lays out its graph data (read from the page of
+    CL10B104KB8NNN fetched 2026-12-16): `datasheetData = [...]` in a script, y in percent of change."""
+    return "<html><script>var x = 1;\ndatasheetData = " + json.dumps(graphs, indent=2) + ";\n</script></html>"
+
+
+def graph(kind: str, sub: str | None, points: list, **part) -> dict:
+    chart = {"asixYOption": "DeltaC", "data": [{"x": str(x), "y": str(y)} for x, y in points]}
+    if sub:
+        chart["graphSubType"] = sub
+    return {
+        "graphType": kind,
+        "selectPartsList": [{"graphType": kind, "partsName": "CL10B104KB8NNN", **part, "chartList": [chart]}],
+    }
+
+
+def test_a_samsung_page_gives_its_dc_bias_and_temperature_curves_as_shares():
+    text = samsung_page(
+        [
+            graph("|Z|_R", "|Z|", [[1, 2]]),
+            graph("TCC", "TCC", [[-55, -8.2], [25, 0], [125, -11.9]], dsTccFre=1000),
+            graph("DCBias", None, [[0, 0], [1, 0.54], [50, -62.473135030031635]], dsDcFre=1000),
+            graph("TCC", "BiasTCC", [[-55, -30.08], [25, -28.0], [125, -29.7]], dsBiasVdc=25.0),
+        ]
+    )
+    got = partdata.samsung_page(text)
+    assert got["mpn"] == "CL10B104KB8NNN"
+    assert got["kept"] == [[0.0, 1.0], [1.0, 1.0054], [50.0, 0.37527]]
+    assert got["kept_celsius"] == [[-55.0, 0.918], [25.0, 1.0], [125.0, 0.881]]
+    assert got["kept_celsius_at"] == {"volts": 25.0, "kept": [[-55.0, 0.6992], [25.0, 0.72], [125.0, 0.703]]}
+    with pytest.raises(ValueError, match="no datasheetData"):
+        partdata.samsung_page("<html></html>")
+    bad = graph("DCBias", None, [[0, 0]])
+    bad["selectPartsList"][0]["chartList"][0]["asixYOption"] = "DeltaT"
+    with pytest.raises(ValueError, match="DeltaT"):
+        partdata.samsung_page(samsung_page([bad]))
+
+
+def test_curve_prints_a_kept_samsung_page_s_series_with_its_sha256(tmp_path):
+    page = tmp_path / "CL10B104KB8NNN.html"
+    page.write_text(samsung_page([graph("DCBias", None, [[0, 0], [10, -20]])]), encoding="utf-8")
+    proc = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "workcenter"), "curve", "--samsung-page", page],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    out = json.loads(proc.stdout)
+    assert out["kept"] == [[0.0, 1.0], [10.0, 0.8]] and "kept_celsius" not in out
+    assert out["sha256"] == partdata._sha256(str(page)) and out["file"] == str(page)

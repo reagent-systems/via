@@ -1023,7 +1023,7 @@
 					)
 				)
 			)
-			(property "ki_keywords" "NexFET Power MOSFET N-MOS"
+			(property "ki_keywords" "Texas Instruments TI N-MOS Single"
 				(at 0 0 0)
 				(hide yes)
 				(effects
@@ -3053,7 +3053,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "3.6k"
+		(property "Value" "6.8k"
 			(at 62.23 82.55 0)
 			(effects
 				(font

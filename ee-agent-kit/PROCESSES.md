@@ -196,6 +196,11 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
 1. Regenerate from the design file in the same command. A DSN from an
    earlier generation routes against parts that have moved and ships
    shorts that look like the router's fault.
+   A design placed by rules reads its places from
+   `build/place-cache.json` when nothing the placer reads changed (a
+   value or a schematic place is not read) and checks every rule on them
+   again; `placed: ... cached` says so, and `--no-cache` places again
+   (M349).
 2. P3's "Done when" holds on this exact design.
 3. One route per design change. Its verdict is the exit code: `workcenter
    design` exits 1 on a hand via its own check refuses (a `via:` line)
@@ -218,18 +223,23 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
    session only when it ends, so a run the timeout stops leaves nothing:
    60 passes on 140 parts ran past the 15-minute default (M128). A route
    seeded from a previous one can lose connections its seed had; it is no
-   way to finish a board (M147).
+   way to finish a board (M147). A board of 60 connections or more to make
+   routes with `--router auto` where `workcenter doctor` shows `tracewright
+   ok`: it goes to the board router alone, which finished every dense board
+   FreeRouting 1.9.0 left open.
 7. A route that leaves a link open: read `AGENTS.md`'s landmine row "FreeRouting
-   gives up" before routing again. More passes give the same board. Draw the
-   whole net that stays open with `d.track`, pad to pad, along a path an
-   earlier route of the board found where there is one, then route (M132).
+   gives up" before routing again. More passes give the same board. Route
+   with `--router auto` (Tracewright where doctor says ok); then follow each
+   `open:` line (a hand class, a walled pad, no lane, the placement). Draw by
+   hand only a net of a `route="hand"` class, or one both routers left open
+   after a placement change, and name that in the commit (M132).
 8. On a shaped outline, render the unrouted board once and look before the
    first route. The generator's part check and the DRC read the outline's
    bounding box, so a part off a notch or a grip says nothing (M135).
 9. When 2 routes leave connections open at the same chip, add room before
    drawing links: inner layers, narrower classes for the nets that enter its
-   pins, its decoupling moved off the pin rows. Draw a link by hand only
-   when 1 or 2 are left in different places (M136).
+   pins, its decoupling moved off the pin rows, then `--router auto`. A
+   link is drawn by hand only as step 7 says (M136).
 10. A part of 0.65 mm pitch or finer stands at a multiple of 90 degrees.
     FreeRouting 1.9.0 reached none of an MSOP's pins at 26 degrees and all
     of them at 0 (M142). A board that turns its parts with a curve turns
@@ -264,6 +274,21 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
 15. A parser of a tool's output is tested on a line in the tool's own
     format, quoted with its source (a class or a document) and the tool's
     version, never on a line the test's author wrote (M234).
+16. A route that prints nothing for 30 s on a board of a few parts is not
+    routing. Stop it and read `build/route/freerouting.log`: a `WARN` or
+    `ERROR` line before `Starting auto-routing...` means FreeRouting 1.9.0
+    waits at a dialog. Do not raise `--timeout` and do not run it again
+    unchanged. `design --route` refuses the hand copper known to do this
+    (`route refused:` names the net, the item and the fix) and stops the
+    router 5 s after any other such warning; a new warning it stops on gets
+    its fixture in `tests/test_routeguard.py` and its check in
+    `Design.route_problems()` in the same change (M335).
+17. Before a router's numbers from outside `design --route` are used (a
+    bake-off's native run, a router's own command line, another tool's
+    report), hold its output to each rule of the autoroute skill's "The
+    rules around a route" that KiCad's DRC does not judge: no track on a
+    plane layer, hand copper as drawn, the layers it was told. A DRC
+    report of 0 unconnected and 0 errors is not that check (M344).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -313,6 +338,16 @@ Python package in `requirements.txt`.
    `grep -rn` the old version string across the kit before the commit.
 3. Keep a check that fails when the pin is lost: a doctor line, a test,
    or a checksum.
+4. KiCad's patch version is not pinned: the PPA gives the image the
+   latest 10.0.x, and its symbol and footprint libraries move with it.
+   When CI's KiCad is not the one the fixtures were written with, list
+   what the libraries changed between the 2 tags (GitLab's compare of
+   `kicad-symbols`, `kicad-footprints` and `kicad-packages3D`) and look
+   up each changed symbol and footprint in every committed `.kicad_sch`
+   and `.kicad_pcb`. A fixture a test compares byte for byte takes the
+   image's text, the changed lines only; a byte test is never made to
+   ignore a field. Name in the change what a machine on the older KiCad
+   will see differ (M364).
 
 Done when: `make verify` is green with the new version and the landmine
 map says why it is that version.
@@ -576,6 +611,26 @@ When: touching `tools/workcenter` or `tools/kicadgen.py`'s command line.
     command or the system's own installer line does the job
     (`hostos.installer_command`), and a test reads every printed line for
     them (M319).
+13. A command that keeps a record to skip work later (a hash of what a
+    stage read, a kept run, a kept picture) holds 4 things. The hash is
+    taken before the work starts, and a file of it that changed while the
+    work ran leaves no record. What the work reads comes from what read
+    it where that can be asked (Python's own account of each open, an
+    engine's list), never from a list of globs written from 1 fixture.
+    Where a file can be reached in a way the record cannot follow (a
+    folder an engine searches, a variable, a script with no stated
+    reads), the work has no record and runs every time, and the run says
+    so. And 1 test changes each kind of file the stage reads, 1 at a
+    time, and holds that the work runs again; where an engine exists, 1
+    test runs it on the case (M336).
+14. Before a command's words reach a file, list every file they reach:
+    its own reports, and the timing log, which `emit` writes for every
+    command. A command whose printed words no file may hold (a vendor's
+    numbers, a key) notes its own line from the texts a file may hold,
+    and a test runs it through `main` and reads every file under the
+    project for the words. An exception's own words are never printed
+    or kept where they may quote a secret: a key is named by its
+    variable (M336).
 
 Done when: `make verify` is green, the configuration table names the
 flag, and every document that writes the command writes one the parser
@@ -603,6 +658,11 @@ reservations, or part spacing in a design to help the router.
    goes. A pin side worked out from the footprint's rotation in the head
    was wrong for a SOT-223 and cost a route that left 30 links open
    against 20 (M209).
+7. A new piece of the DSN writer runs on every fixture of the route
+   guard (`STOPPERS` in `tests/test_routeguard.py`): the engine tests
+   hand those DSNs to FreeRouting 1.9.0 with copper on a net no pad
+   carries, which the board file cannot hold. Read what the piece needs
+   from the board without the hand copper (M346).
 
 Done when: the commit says what was measured and the number went down.
 
@@ -860,7 +920,11 @@ When: a change is about to be called done.
    case with a nested board (M224 to M228). For a circuit block: each
    value a chosen part gives is held to the spec, each spec limit to the
    datasheet's own equation for it, and each item the block cannot judge
-   goes where a command prints it (M238 to M243, M245 to M247).
+   goes where a command prints it (M238 to M243, M245 to M247). A check
+   that refuses a number its document gives (a figure on no named test
+   board) names the sourced way it can be judged, with a margin read from
+   the document itself, never only a line no true fact can clear: such a
+   dead end rewards deleting the true fact (M351).
 
 7. A branch put on `main` without a pull request (a board repository's
    version, on the owner's word) goes by a fast-forward push, never by
@@ -906,6 +970,11 @@ When: a change is about to be called done.
     before it lands, not by pytest alone: a test that starts make, or
     reads a variable an outer program sets, meets that program only
     there (M324).
+13. Before each commit, grep its diff (message included) for every figure
+    that came from a private board's run: its counts, seconds, sizes and
+    names. Such a figure goes in no tracked file, comment or message; a
+    figure removed after a commit was built on is still in that history
+    (M345).
 
 Done when: the remote has the commit, its CI run is green, and the report
 has been sent. For a gate's method: the attack's cases are tests; after 2
@@ -1225,9 +1294,13 @@ after any change to what the boards look like in that version.
    (`render --strict`: a part the 3D views draw without a body fails its
    board, and nothing of that board is copied; give the part its body,
    M52), the GIFs, the scenes, then the copies into `docs/` and
-   `docs/layers/`. It exits 1 on any failure. A still shows the board's
-   own stackup colours: kicad-cli draws its preset's green unless it is
-   given `--use-board-stackup-colors`, which Via passes (M134).
+   `docs/layers/`. A strict board with such a part fails the run before
+   any engine starts, in under a second, and the line names the folder
+   each body was looked for in; `workcenter doctor`'s `3dmodels` row says
+   ahead when the 3D library holds no body (M348). It exits 1 on any
+   failure. A still shows the board's own stackup colours: kicad-cli
+   draws its preset's green unless it is given
+   `--use-board-stackup-colors`, which Via passes (M134).
 4. The README shows the GIFs beside the stills and the layer sheets, and
    names `workcenter pictures <version>` and its `pictures.json`, which
    the next version copies with the folder and so draws the same way.
@@ -1351,11 +1424,20 @@ written for the project, or a 3D body comes from a vendor.
    short, a web page, or a `.pdf` that does not start `%PDF` is refused and
    nothing is written. A file no site will serve is downloaded by a person
    and kept with `workcenter fetch --file <file> --url <url> --to ... --mpn
-   <MPN> --row`; its row says Via did not fetch it. The part's
+   <MPN> --row`; its row says Via did not fetch it. A maker whose only
+   source of a curve is a web page (Samsung's weblib page) is kept as that
+   page: `--kind page` to a `.html` name, never a row with no file, which
+   leaves the curve not judged (M352). Several `fetch --row`
+   calls may run at once: each appends under the library's lock and
+   reads the rows again under it, so no row is lost (M350). The part's
    value on the schematic names the part those rows are for, copied from
    `sources.csv`, never typed from memory: a 2835 LED named after another
    maker's family sat on a board whose datasheet and model were
-   Bridgelux's (M211).
+   Bridgelux's (M211). A part's facts for `workcenter ratings` start from
+   `workcenter ratings <project> --facts-skeleton <REF> --out
+   library/facts/<part>.json`, which takes every pin from the symbol and
+   the source's SHA256 from this row and leaves `FILL` where the
+   datasheet's numbers go; no script of one's own writes them (M355).
 2. Keep each file as the vendor publishes it, its notice intact; a model
    that ngspice reads differently is translated into a copy in `build/`,
    never in the library. The row records what the file itself prints: the
@@ -1422,7 +1504,11 @@ circuits it touches. The `verification` skill is the how-to.
 
 1. `workcenter verify <project> --init` writes the skeleton:
    `verification/` with the requirements, the system, a writeup per deck,
-   the calculations and the traceability table.
+   the calculations and the traceability table, and fills from its run
+   each writeup's results table and a requirement and a traceability row
+   per expect bound (M354). A requirement with several rows is counted
+   once, as its worst row says (M357). No script copies a run's numbers
+   into it.
 2. Write the operating profile and the conditions, expected and
    unexpected: every source class the power input can meet at its range's
    ends, a live plug, a faulty source up to the next standard voltage and

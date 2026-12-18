@@ -1,0 +1,2 @@
+### Added
+- `workcenter ratings <project> --facts-skeleton REF [--out library/facts/<part>.json]` writes a facts entry to fill for 1 part: every pin of its symbol grouped by name with a role guessed from its KiCad type, its source and SHA256 from the part's datasheet row in `library/sources.csv`, and `FILL` in every number, page and date, which the facts loader refuses at its place; `--facts` is its old name.

@@ -1,0 +1,26 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference"
+    },
+    "+3V3": {
+      "volts": [
+        3.135,
+        3.465
+      ],
+      "source": "the supply on the header: 3.3 V less and plus 5 %, this fixture's own"
+    },
+    "TEMP": {
+      "volts": [
+        0,
+        3.465
+      ],
+      "source": "the divider's tap: 0 V to its reference"
+    }
+  }
+}

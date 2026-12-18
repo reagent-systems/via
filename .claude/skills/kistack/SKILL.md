@@ -43,8 +43,9 @@ These override the kistack text wherever the two disagree:
 3. **No Backplane.** `.backplane.json`, `viewer_show` and Backplane's KiCad servers do not exist
    here. The stand-in reader (`tools/kistack_board.py`) reads the board file named on the command
    line; there is no "configured board" check to pass.
-4. **FreeRouting routes.** `skills/layout/SKILL.md` prefers routing by hand. Here the router routes
-   and the design file hand-routes only what the router cannot (P1 for the pad geometry first).
+4. **The routers route.** `skills/layout/SKILL.md` prefers routing by hand. Here the routers route
+   (`--router auto`: FreeRouting, and Tracewright where doctor shows it ok), and the design file
+   hand-routes only a net of a hand class (PROCESSES.md P4 step 7; P1 for the pad geometry first).
 5. **The gates decide done.** kistack's "ask the user to OVERRIDE" for a failed DRC does not apply:
    a red gate is fixed, not overridden (`board-gates` skill).
 6. **Parts are not chosen unasked**, as kistack says too; in this workcenter a part change also

@@ -1,0 +1,32 @@
+{
+  "code": 200,
+  "message": "ok",
+  "success": true,
+  "result": {
+    "productCount": 1,
+    "nextOffset": 0,
+    "products": [
+      {
+        "lcscProductNumber": "C98220",
+        "manufacturerProductNumber": "RC0603FR-0710KL",
+        "manufacturer": {"id": 3, "name": "YAGEO"},
+        "minimumOrderQuantity": 100,
+        "incrementQuantity": 100,
+        "isInStock": true,
+        "isOnSale": true,
+        "package": "0603",
+        "packageType": "Tape & Reel (TR)",
+        "productDetailURL": "https://www.lcsc.com/product-detail/C98220.html",
+        "datasheetURL": "",
+        "productPrice": {
+          "currency": "USD",
+          "quantityAvailable": 12,
+          "standardPricing": [
+            {"breakQuantity": 100, "unitPrice": 0.0014, "discountRate": 1},
+            {"breakQuantity": 1000, "unitPrice": 0.0011, "discountRate": 1}
+          ]
+        }
+      }
+    ]
+  }
+}

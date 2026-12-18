@@ -10,6 +10,9 @@ One row per requirement.
   exist yet, for example a bench test.
 - A requirement the owner withdrew has no row: it is in the requirements'
   Withdrawn table.
+- `workcenter verify --init` writes a row per expect bound from its run,
+  with the bound as the check and the verdict the run gives; a row for a
+  requirement no deck measures is written by hand.
 
 | ID | Check | Evidence | Measured | Verdict |
 |---|---|---|---|---|

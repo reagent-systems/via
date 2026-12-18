@@ -32,8 +32,9 @@ import ratings
 RULES = blocks.RULES / "usbc.json"
 LEVELS = ("default", "1.5A", "3.0A")
 SIGNALS = ("VBUS", "GND", "D+", "D-", "CC1", "CC2")
-# Where the block puts each clamp on the board, from the receptacle's centre, in mm.
-CLAMP_AT = (1.5, -10.5)
+# Where the block puts each clamp on the board, from the receptacle's centre, in mm: the 2 clamps' 2.9 mm
+# courtyards stand 0.3 mm apart, over the placer's default spacing (M360).
+CLAMP_AT = (1.6, -10.5)
 
 
 def _number(x) -> bool:
@@ -393,7 +394,7 @@ def usbc(  # noqa: PLR0913, PLR0915
         }
     }
     files = cc_deck(j, data, detects, res, res_facts, sums)
-    return UsbcBlock("usbc", sums, entries, rows, files, port)
+    return UsbcBlock("usbc", sums, entries, rows, files, port=port)
 
 
 def _nets_of(d, ref: str) -> dict[str, str]:

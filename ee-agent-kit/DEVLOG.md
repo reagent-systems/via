@@ -39,6 +39,649 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-18 — CI's 4 failures on the release: a new KiCad, a number that measured the wrong thing, a test hook's race
+
+The full gate on the release's pull request ran in the image, which now has KiCad 10.0.9, and 4 tests
+failed. 2 compare a written schematic with a committed one, and KiCad 10.0.9 changed the keywords of 1
+transistor in its library; the 2 fixtures now hold the new text, and a machine with 10.0.8 sees that 1
+line differ. A list of everything KiCad's libraries changed between the 2 releases found no other
+symbol our fixtures use; 1 footprint of an archived example changed and was left alone. 1 test held a
+whole design run to 1 second to show that a bad route is refused quickly, but nearly all of that second
+is building the board from KiCad's library, which a busy machine stretches; the test now checks that no
+router and no KiCad start and that the refusal's own step stays short. The last failure was a race in a
+test's helper, not in the gate script it holds: a signal that came while the helper was checking a
+command skipped its hold. The helper now holds at the exit trap itself.
+
+Evidence: CI's `full` log on 6fdb14c (5588 passed, 4 failed); a forced stall reproduces the race 1 of 1
+and passes with the fix; M364 to M367.
+
+## 2026-12-18 — The release's health gate, run whole and made green
+
+The release takes the speed work and round 4's fixes, and nothing of the thermal rule still in work.
+Before any of it goes to `main`, the full health gate ran on the release branch from a clean tree, and
+11 tests failed. None was a fault of a board: a tool read the clock its own way, a citation had no entry,
+5 tests expected what the code answered before its last changes, a test raced a lock it had just let
+go, the template and its fixture had drifted apart by 1 comment, and 4 test counts were stale. Most had
+been solved already on the branch that holds the thermal work; those fixes were brought over alone. The
+template now writes its 2 resistors as 10k and stops if the calculator gives another value, so the
+README's first picture shows lines the fixture really has.
+
+Evidence: `make verify` on fa5bf42: 11 failed; the same tests pass after the change; M361.
+
+## 2026-12-18 — A typo in a design file is 1 line, 2 parts under 1 name are refused, and the USB-C clamps get room
+
+The same check ran `workcenter design` on the template with 1 name changed. A footprint or a symbol
+that no library holds ended the run in a Python traceback, and a power symbol the power library lacks
+did the same after the route. Each is now 1 line that names the part, the library and the command that
+reads what is there, and the power symbols are looked up when the design is loaded, before any route.
+A design that adds a second part under a reference it already holds, as 2 blocks with their default
+references did, is now refused on 1 line that says to give the block its own with `refs=`. The USB-C
+block put its 2 clamps 0.1 mm apart, under the room the placer keeps between parts; they now stand
+0.3 mm apart, and the block's fixture was routed again from its design file to 0 unconnected.
+
+Evidence: 6 new tests in tests/test_designfile.py and tests/test_blocks_usbc.py failed before the change
+and pass after it; test_designfile.py 21 and test_blocks_usbc.py 58 pass; M358 to M360.
+
+## 2026-12-18 — A requirement with 2 rows is counted once
+
+A check before the release found that a package `verify --init` made could never be called met.
+`--init` writes a traceability row for each expect bound, so 2 bounds that name 1 requirement give
+it 2 rows, and `verify` counted rows: 2 requirements whose 3 rows all passed read `3 of 2 pass`, and
+the last line said NOT MET. A requirement with a passing row and a failing row was counted as both.
+Now each requirement is counted once, as its worst row says: a failing row makes it FAIL, an open row
+makes it OPEN, and only rows that all pass make it PASS.
+
+Evidence: 3 new tests in tests/test_verify.py failed before the change and pass after it; test_verify.py
+37 and test_simreuse.py 10 pass; M357.
+
+## 2026-12-16 — Round 4's review: a curve cut short, a line the facts can close, and FILL counted
+
+Reviewers built the protect block at 0.9 A with figure 8 of the transistor's datasheet cut to 100 C and
+up. The block read the curve's first point at 25 C and at the 85 C ambient, so it saw no rise with heat,
+and passed a pair the whole curve trips. The block now refuses a curve that does not reach 25 C and the
+ambient. The heat line written without the curve now says what the facts lack, and the ratings gate
+fails an owner's acceptance of it: the maker publishes the curve, so the facts close it. The facts
+loader now names every file's FILL in 1 run, each with its count and its first place, where it named 1
+place a run. A malformed place-cache entry is placed again, and `workcenter curve` with no input asks
+for 1. Evidence: 6 new tests in test_blocks_battery.py and test_ratings.py, 1 in test_ratings.py for the
+count, 4 in test_placer.py and 1 in test_curve.py, each failed before; the stub cli of
+test_ratings_edges.py has the stage clock its 5 tests lacked; M356.
+
+## 2026-12-16 — `ratings --facts-skeleton` writes a part's facts to fill, every pin and the source in it
+
+The OBD2 board's designer spent about 7 minutes writing the facts of an
+ESP32 module of 65 pins and 4 other ICs with a script of their own, and
+the ratings runs after it were refused one fault at a time. `workcenter
+ratings <project> --facts-skeleton U1 --out library/facts/<part>.json` now
+writes the entry: the part's number, a kind guessed from its reference,
+every pin of its symbol grouped by name (the module's 24 GND pads are 1
+pin), a role guessed from each pin's KiCad type, the source's document,
+URL, revision and SHA256 from the part's datasheet row in
+`library/sources.csv`, and `FILL` wherever the datasheet's numbers, pages
+and the reading date go. The loader refuses the first `FILL` by its place
+(`pin EN: abs: 1`), so an unfilled entry cannot pass; once filled it
+loads. It never writes over a file that is there.
+
+Evidence: tests/test_ratings_cli.py (2 new tests on an ESP32-S3-MINI-1 from
+KiCad's symbol, both failed before the change) and tests/test_ratings.py
+(2 new, 1 changed), tests/test_ratings_edges.py (1 changed); the 12 mutations SK01 to SK09 and FL01 to FL03 of tests/ratings_mutations.py, all caught; M355.
+
+## 2026-12-16 — `verify --init` writes the package's numbers from its run
+
+The OBD2 board's designer spent about 6 minutes writing a script that
+turned the decks' runs into 43 requirements and 15 results tables, because
+`verify --init` copied templates with a fill marker in every table. Now
+`--init` fills what the run knows: each new deck writeup's results table
+(nominal, least and greatest over the corners with the corner of each,
+the expect bound, its source, and whether it holds), and in a new package
+one requirement and one traceability row per expect bound with its
+verdict. The numbers come from `verify`'s own run, not `build/gates.json`:
+the gates search each corner envelope only on the bound's side, and
+`verify` searches both. A results table in this form is held cell by cell
+to the run and to the expect file, so a bound changed later is named. The
+requirement's words, its inspection clause, the nodal analysis and the
+calculations keep their fill markers.
+
+Evidence: tests/test_verify.py (2 new tests, both failed before the
+change); a copy of the OBD2 board (obd-solar v0.1, 17 decks) with its
+package removed: `verify --init` in 56 s, 56 requirements, 266 quoted
+values matching the run, 0 mismatches, every remaining problem a prose
+fill marker, the block diagram's missing image or the board's own thermal
+failures; `verify` again gives the same problems; M354.
+
+## 2026-12-16 — The protect block judges its transistors at heat, and the owner may accept a not-judged line
+
+The OBD2 board's designer replaced `blocks.protect` by hand because it
+always wrote 2 not-judged lines into `ratings.json`, and `ratings
+--strict` could never pass them. Now a transistor's facts may give the
+maker's RDS(on) curves (`rds_on_celsius`, `rds_on_gate`, each with its
+figure and page, as `workcenter curve` reads them). With them and a
+theta_ja the block holds the drop at 85 C plus the part's own heat, and
+refuses a drop that would trip the protector on 1 line naming the curve's
+page. The low gate drive and the trip stay not judged: no document bounds
+them. The owner can now accept such a line by its key in `accepted`, with
+rule `stated` and a dated decision; it prints as `accepted`, and a key
+that matches no line fails.
+
+Evidence: tests/test_blocks_battery.py (3 new tests) and
+tests/test_ratings.py (6 new); 8 of the 9 were run and failed before the
+change, the facts reader's 1 was written with them; a copy of
+`pass-block-protect` with CSD17313Q2's figures 7 and 8 in its facts,
+regenerated and run with `ratings --strict`: 2 not judged, then 2
+accepted and exit 0, then 1 fail for a key that is not there; M353.
+
+## 2026-12-16 — A maker's web page is kept as a library file
+
+Samsung publishes a capacitor's DC bias and temperature curves only in
+its weblib page, and `fetch` refused every HTML body, so the OBD2 board's
+designer could keep no file for them: the gate left the curves not
+judged, and the designer wrote a scraper of its own and rebuilt 2 blocks
+by hand, about 5 minutes in all. Now `fetch --kind page` keeps the page
+under a `.html` name with its SHA256, `sources` checks it like any file,
+and the SIM gate holds the facts against the kept page. `curve
+--samsung-page` prints the page's series as the facts write them; on
+CL10A106KP8NNN they equal the hand-entered entries point for point. An
+HTML body under a `.pdf`, `.lib` or `.step` name is still refused.
+
+Evidence: tests/test_fetch.py, test_sources.py and test_partdata.py (5
+new tests, each failed before the change); `workcenter sim` on a copy of
+`fail-sim-bias` with the page fetched from Samsung: C2 held to
+sources.csv:4 with no `keeps no file` line, and refused when 1 byte of
+the page changed; M352.
+
+## 2026-12-16 — A theta_ja with no named test board is judged 2 times
+
+The OBD2 board's strict run ended red because 3 TI datasheets give
+theta_ja and name no test board. The gate could not hold such a part
+whatever its junction, and the designer spent about 9.5 minutes looking
+for a board and thinking about deleting the figures. Now the gate takes
+that theta_ja 2 times. SPRA953D's figure 1-1 shows a 2s2p figure as
+little as half the 1s one, so 1.5 times, the factor first proposed, was
+too small. On the OBD2 board U4 is now held at 84.7 C, and U2 (105.4 C)
+and U3 (109.7 C) fail with the sum on their lines: a design change, not
+a dead end. The charger block's fixture asked 0.15 A, which gives
+160.5 C by this rule; it now asks 0.08 A and is held at 104.4 C.
+
+Evidence: tests/test_thermal_boards.py 82 passed (4 new),
+test_thermal.py 50, test_thermal_model.py 14000 cases agreed,
+test_blocks_charger.py 38; `workcenter sim --strict` on the OBD2 board;
+M351.
+
+## 2026-12-16 — Parallel `fetch --row` calls keep every row
+
+The OBD2 board's designer started `fetch --row` calls in the
+background, and rows went missing: each call read `sources.csv`, appended
+its row and replaced the file through 1 shared temporary file, so the
+last replace won. `workcenter sources` then failed with 61 problems and
+2 scripts rebuilt the rows, about 5 minutes. Now the append holds a lock
+on the library, reads the rows again under it, and writes through a
+temporary file of its own. 8 calls started at once kept 6 rows before
+the change and all 8 after it.
+
+Evidence: tests/test_fetch.py 8 passed (2 new); on a copy of a board
+project's library with 8 datasheet rows taken out, 8 calls at once kept 2
+rows before (each exited 0) and 8 after, in 1.5 s, and `sources` passed
+with 0 problems; M350.
+
+## 2026-12-16 — A placement is kept between design runs
+
+The placer gives 1 board for 1 input, and every design run found it
+again: on the OBD2 board 27 to 85 s a run, also when only a resistor's
+value had changed. Now `place` hashes what it reads and keeps the places
+in `build/place-cache.json`. On a hit it puts the parts there and checks
+every rule again, so a broken rule is still named. On a copy of that
+board, 87 parts, `design` took 59.9 s placing and 24 s on a hit (the
+placement 0.04 s), with the same board byte for byte; `design --check`,
+which `next` runs, 24.4 s.
+
+Evidence: tests/test_placer.py 30 passed (5 new); M349.
+
+## 2026-12-16 — Pictures fail at once on a part with no 3D body
+
+A strict board fails its pictures when a part has no 3D body. That
+answer comes from the board file and the disk, but the run drew every
+still and every turning picture before it gave it. Now the run checks the
+bodies first and fails before any engine starts. On a copy of fan-bulb
+v0.1 on a machine with no 3D library, the failing run took 0.54 s; the
+stills alone had taken 110.77 s before the same failure. The line names
+the folder where each body was looked for. `workcenter doctor` now says
+when the 3D library holds no body. The verdict is the same; only its
+time moved.
+
+Evidence: `tests/test_pictures.py` (10 tests); M348; P23 step 3.
+
+## 2026-12-10 — The battery blocks met the engines, and 8 boards route whole
+
+The 8 battery blocks were written on a machine with no KiCad, ngspice or
+FreeRouting. With the engines, `workcenter design` refused all 8 of their
+boards before writing a file: each flagged a net that no power symbol
+draws. With that fixed and the parts placed by each block's own rules, 7
+boards routed whole at once; the protector left 3 connections open at every
+spacing we tried, because its 2 transistors stood with their drains apart.
+The block now turns them drain to drain with room round each, and all 8
+route whole with 0 DRC errors. Their gates: protect, ntc and sensor GREEN,
+and GREEN under `--strict`; shunt, guard and swd GREEN with warnings; the
+switch and the display RED on 1 ERC item each, a pin the datasheet lets us
+tie to the output and KiCad calls an error. The shunt's deck ran in ngspice
+for the first time and passed. The new facts also reached every fixture
+that shares their library: a transistor's pins were not read, so every part
+without a part number could have been that transistor, and 3 older
+fixtures failed `--strict`; that is fixed in `tools/thermal.py`. A second
+reader read the 11 new parts' facts against their datasheets and corrected
+2 page numbers. The placer's numbers held on the merged code: the MSP430
+block, the buffer board and the radio tile route whole, and the lamp's
+driver leaves 23 open against 18. A keyless stock run on a fixture board's
+netlist said STOCK HELD for 5 lines in 6.7 s.
+
+Evidence: `tests/test_blocks_battery.py` (71 tests, 16 with the engines),
+`tests/test_thermal_asked.py`, `tests/test_thermal_boards.py`; MISTAKES
+M339 and M340; tests/boards/README.md's battery rows.
+
+## 2026-12-10 — 3 reviewers attacked the speed pieces, and all 18 of their findings were real
+
+3 reviewers who had not written the speed pieces tried to break them.
+They gave 18 findings. I reproduced each one with a run before I changed
+anything, and each was real. I wrote the tests first: 38 tests failed on
+the code as it was, 35 of them new.
+
+10 findings were about records that let a command skip work. `check`
+took its hash after the design step, so a file saved during a route was
+recorded as judged. Its hashes missed files outside the project's folder:
+the library's facts, a shared module, the parts file, a model a deck
+names. `check` now takes the hash before the step, and Python itself says
+which files the step opened. `verify` took an old ngspice run when a deck
+found its script through `sourcepath`: it passed at 2.5 V where a fresh
+run failed at 3.0 V. A deck whose files cannot all be named now has no
+kept run. `mutate --keep-build` called a changed header caught, and a
+clean copy lets it survive. A header now takes a clean copy alone.
+`pictures` reads a body's path where KiCad reads it, and a scene with no
+`reads` in its entry is drawn at every run again.
+
+7 findings were about `stock`. The worst 2: every failing run wrote a
+vendor's stock counts into the timing log, and a key pasted with its line
+break was printed and logged. The log now takes the texts a file may
+hold, and a key is named by its variable only. A record with a short line
+no longer turns `gates --strict` GREEN when it is 8 days old.
+
+The last finding was the route guard's. It refused a track by the
+design's default edge clearance where the board's own rule said 0. I ran
+KiCad's DRC and FreeRouting 1.9.0 on 8 boards. The DRC fails a track end
+by the board's rule and half the track's width, so the guard takes that.
+
+What I did not fix: `render --strict` still looks for a body by the
+environment alone. An alternate's body is not compared, since the facts
+state none; the line warns instead. A file new in a folder a design
+lists is not seen by `check`. No call with a supplier's key was made.
+
+Evidence: branch `wip/speed-merge1`; `tests/test_stock.py` (48 tests),
+`tests/test_check.py` (47), `tests/test_simreuse.py` (10),
+`tests/test_pictures.py` (7), `tests/test_mutate.py` (14),
+`tests/test_routeguard.py` (56); MISTAKES.md M336.
+
+## 2026-12-10 — The 4 speed pieces ran on the real engines for the first time
+
+The 4 pieces of the speed effort were built on machines with no KiCad
+and no ngspice. I ran their tests and their commands on a machine that
+has both, and FreeRouting 1.9.0. 2 tests failed. The route guard refused
+a test board of an older test: its wall of track ended 0.25 mm from the
+board edge, inside the edge clearance. The board was wrong, and its wall
+now ends at the clearance. The second test handed the design step a
+made-up route summary that lacked 2 fields the step has printed since
+2026-12-08. That test failed before the 4 pieces too.
+
+The measured times are in docs/CONFIGURATION.md. `check` takes 6.78 s on
+the smallest board and 0.26 s when nothing changed. `pictures` on a
+4-board version takes 573.84 s in turn, 409.51 s side by side and 0.38 s
+when nothing changed. `verify` after `gates` took all 47 runs on a small
+board. On a board with a slow deck it took 131 of 259 and saved almost
+nothing: the deck includes a maker's library with the word `limit(`, and
+such a deck's runs are never kept. I tried ngspice 42 on that word. It
+reads a clamp of 3 arguments as a random draw: `limit(5, 0, 1)` is 4 or 6
+from run to run. So the rule is right. The slow deck uses a subcircuit
+that has no such call, and its 4 runs printed the same numbers.
+
+3 faults came out of the runs, each fixed with a test first. `verify
+--init` ran every deck for 565.83 s without the engine lock. `pictures`
+wrote its record in the order the boards ended. `finish` left no result
+in the timing log. I also ran ERC, DRC and a 3D render of 1 project
+together 20 times. The reports and the project's files were those of a
+run in turn. The code still runs them in turn: 20 runs on 1 board do not
+prove it for every board.
+
+What I did not do: `finish` never got past the gates on an example
+version, since 1 board of the one I chose is RED. This machine has no
+KiCad 3D models, so every still marked `strict` failed.
+
+Evidence: branch `wip/speed-merge1`; `tests/test_finish.py` (18 tests),
+`tests/test_simreuse.py` (6), `tests/test_pictures.py` (5),
+`tests/test_enginelock.py`; the times from 1 run each, behind 1 lock.
+
+## 2026-12-10 — The parts' stock is read before the board is routed
+
+An order had 9 lines with no stock at the assembler, and each was bought
+in over 9 to 20 business days. The stock was read by hand after the board
+was designed. `workcenter stock` now reads it before the route: it asks
+Digi-Key, Mouser, LCSC and Nexar by their official APIs for each line of
+the parts list and writes the answers into `stock.json`. `gates` and `next`
+read that file and no network. A line no source has fails. A line every
+source failed on is not judged. A parts row can name second sources, and
+one counts when the ratings facts approve it.
+
+I had no key, so no source was called with one. I wrote each adapter from
+its published schema and the example answers by hand. A first run with a
+key may show a field spelled another way. JLCPCB has an API for its parts
+library, and its documents open only to an approved account: nothing reads
+it, and LCSC's stock stands in its place on each line.
+
+A run found a fault in my first approval rule. It approved a 10 uF
+capacitor as an alternate on a 100 nF line, because neither facts entry
+stated a capacitance. The rule now asks both entries for the value.
+
+My first build was wrong in a second way. It kept each source's counts
+and prices in `stock.json` for 7 days. I had read each API's schema and not
+its terms. The lead read the terms, and I read them again: DigiKey's
+agreement bars a database made from its data (section 5.1(e)), and
+Nexar's bars storing for more than 24 hours (section 1.2(vi)). Mouser's
+page refused the fetch; a search engine quotes its section 4 as "cache,
+record, pre-fetch, or otherwise store". The owner decided: no stored
+vendor data, a live search. `stock` now prints the answers and keeps them
+in memory. `stock.json` and the 2 report files hold the part numbers and
+the verdicts, and a test fails on a count in any of them.
+
+The owner then decided again, with the terms before them: the numbers
+stay in the file. The record is the user's own, on their machine, and the
+use is not commercial. `stock.json` holds each answer as read once more,
+and `--judge --boards N` judges it for another count of boards. Via's
+repository still ships no vendor's data: a test holds every number of the
+fixture to the invented example answers.
+
+Then the owner asked for a path with no supplier account. The first
+brief said official APIs only, so I asked them before I built it. Their
+answer: use the official ones where they work, more options, look out for
+the user, and it has to work. `stock` now runs with no key. It asks
+pcbparts.dev's daily list of JLCPCB's parts library (1 request for 50
+parts), reads JLCPCB's own count only for a thin line, and asks Mouser
+through pcbparts.dev for a part JLCPCB lacks. It says first that the part
+numbers go to pcbparts.dev and how to keep them back. I probed each
+service with 5 requests before I wrote a line. A real run judged 2 of 3
+parts in 2 requests and 0.6 s; the third, a header only Digi-Key sells,
+went to the work list, and `--seen` took its count back. The daily list
+and JLCPCB's own count differed by more than 2 times for 1 part, read on
+2026-12-10.
+
+That difference changed the rule the same day. A second session built on
+the first. On a board of 100 lines or fewer, `stock` now reads JLCPCB's
+own count for every line that has a C-number, 1 request a second, and the
+daily list only finds the number. Above 100 lines the thin-line rule
+stands. The jlcparts index finds a C-number when pcbparts.dev gives none,
+so `--sources jlcpcb` works with no C-number in the parts rows. I read 1
+shard of jlcparts and did not use the shards: a shard holds a stock and
+no class, and the class comes from JLCPCB's own answer. JLCPCB's part page
+is read when its JSON gives no answer: the 2 counts stand in the page's
+script. Each line names its class, and an Extended part is a warning.
+
+A real run of 6 parts for 5 boards took 8 requests and 8.6 s: 1 to
+pcbparts.dev for the list, 1 for the index, 4 to JLCPCB, 2 Mouser
+lookups. It ended `STOCK NOT HELD (1 short)`. The short line is
+BQ29728DSER: JLCPCB showed 5 in stock and 3 for pre-sale, and 5 were
+needed. The run did not ask Mouser for it, because the rule asks Mouser
+only for a part JLCPCB does not list. An hour earlier pcbparts.dev's
+Mouser lookup had shown 32,065 of it. That rule is the first session's,
+and I left it and reported it. pcbparts.dev listed that part with a stock
+of 0, so its list does not hold parts in stock only. Its list said 22 for
+TPS7A0231PDQNR and JLCPCB said 12.
+
+Evidence: `tests/test_stock.py` (34 tests, 0.5 s); `tests/test_stock_open.py`
+(12 tests); `workcenter stock
+tests/boards/fail-stock-short --judge` ends `STOCK NOT HELD (1 short, 1 not
+judged)`; branch `speed/stock`.
+
+## 2026-12-10 — Less machine time in mutate, pictures and verify
+
+The timing log of a 2-board project named 3 commands: `pictures` 489 s,
+`mutate` 490 s for 68 mutations, and `verify` 9.6 s for a SIM the gates
+had just run. I read why and changed each.
+
+`mutate` copied the tree and ran a clean build and every test for each
+mutation, 1 at a time unless `--jobs` said more. It now runs 1 for each
+processor. On the fire-alarm example's firmware, 63 mutations took 20.7 s
+and 21.7 s before and 5.8 s and 5.9 s after, on 4 processors.
+`--keep-build` starts each copy from the unmutated copy's build. It runs
+a control first, and a mutation that passes there runs again from a clean
+copy. On the universal controller's 3 test programs, 19 mutations took
+1.9 s clean and 1.5 s kept. The fire-alarm firmware builds 1 program from
+every file, so the kept build saves nothing there: 6.2 s and 7.1 s.
+
+`pictures` now draws the boards side by side under the 1 engine lock the
+run holds, and keeps a picture when nothing it is drawn from changed.
+`verify` takes an ngspice run the SIM gate kept when the hash of all the
+run read is the same, and says how many it took.
+
+What I did not do: this machine had no kicad-cli and no ngspice, and the
+install was refused. The pictures and the SIM store are tested on
+stand-in engines only. No second of `pictures`, `gates` or `verify` was
+measured here, and no real render was compared byte for byte.
+
+Evidence: `tests/test_mutate.py` (12 tests), `tests/test_pictures.py`
+(5), `tests/test_simreuse.py` (4), all passing on branch
+speed/machine-time; the `mutate` seconds from `workcenter timings`' log,
+2 runs each.
+
+## 2026-12-10 — 2 commands for the loop and for the close-out: `check` and `finish`
+
+The timing log showed 1 edit-route-DRC loop at about 24 s and every
+command of a board together at about 18.5 minutes. So most of a board's 8
+hours is the agent's own: many loops, each of several commands, and the
+paperwork of a version typed 1 command at a time. `workcenter check` is
+the loop in 1 command: generate, place, route, ERC, DRC with the legend,
+SIM as written. It hashes what each stage reads and skips a stage whose
+files did not change. It is no gate, and its last line says so.
+`workcenter finish` starts the commands of a finished version in their
+order and prints 1 table and what is left for a person. I first ran 4 of
+its steps at once, then took that back: each step starts kicad-cli on the
+board's project, and I could not prove here that 2 such runs are safe
+together. Now only the steps of 2 different boards run at once. I built both in a container with no kicad-cli and no ngspice, and
+the install was refused there. So the stages are held with stand-in
+gates, the 2 tests on the real engines were not run, and no stage was
+timed on a real board. What I measured: a run with nothing changed takes
+0.23 to 0.26 s on a copy of Basalt v0.3 (47.5 MB of KiCad files) and 0.18
+to 0.22 s on Signet v0.5's charge board, 3 runs each, from a record that
+stand-in gates wrote. 1 mistake: I wired the new module into 4 tool files
+with a script that checked no anchor (M334); the diffs were right.
+
+Evidence: `tests/test_check.py` (34 tests, 2 skipped without engines) and
+`tests/test_finish.py` (16 tests) on branch `speed/quick-loop`; the 2
+timings above from `time workcenter check` in this container.
+
+## 2026-12-10 — A route that waits at a dialog is refused or stopped, and the log shows the agent's time
+
+A route sometimes ran to its 900 s limit and wrote nothing. We read why
+from FreeRouting 1.9.0's jar and from a thread dump of a waiting run: it
+shows a message dialog after a board it read with a warning, and nobody
+can click it. On a board of 6 resistors we found 5 inputs that do this:
+a via on a net the router was not given, 2 vias at 1 point, a track end
+on the board edge, a track joined at a corner of a hand-drawn loop, and a
+zone of 2 points. `design --route` now refuses each before the router
+starts and names the net, the copper and the fix. For a warning we do not
+know, Via reads the router's log while it runs and stops it 5 s after the
+warning: 7.4 s where each fixture ran to a 45 s limit. A track on a net of
+1 pad did not stop the router here, so it is not refused; a via on such a
+net did, and the net now goes to the router with its 1 pin. The timing
+log gained stages for 8 more commands and each run's result and reasons.
+`workcenter timings --session` reads it as a session: machine seconds
+against the gaps between commands, failed runs by reason, the time to the
+first GREEN. KiCad and ngspice were not on the machine: `install.sh` was
+not allowed to run there, so the router ran from a jar and a part of
+KiCad's libraries fetched for the run.
+
+Evidence: `tests/test_routeguard.py` (53 tests, 14 with FreeRouting 1.9.0
+itself), `tests/test_timings_stages.py` (20), `tests/test_timings_session.py`
+(22), on branch speed/guards.
+
+## 2026-12-10 — The placer leaves fan-out room, and the lamp's driver did not get better
+
+The MSP430 block placed by rules left 1 connection open: 3 capacitors
+stood as a wall 0.8 mm in front of the QFN's 6 pins, and the crystal's
+line had no way through. The placer now keeps room in front of each
+fine-pitch pin row, by the row's pitch and its count of pins, and a pad of
+another net goes to the end of its rule's reach or beside the row. The
+block now routes whole with 144 mm of track, and the buffer board and the
+radio tile still route whole, each with 0 DRC errors. We routed each of
+the 3 at 4 router settings to see how firm that is: 3 connections open in
+12 routes, all on the radio tile with staged routing. 2 ideas made it
+worse and came out: a cost for parts nearer than a via's width, and a
+cost for pins whose partners stand in the wrong order. Moving a chip
+together with its parts stays, for moves that save 2 mm of airwire or
+more; the small moves left the block with 1 connection open at every
+setting. The placer also reads a board whose edge is a polygon, keeps a
+net class's clearance between pads, and lets a part on the back stand
+under a header's body. With that it placed the fan-bulb driver, 41 parts
+in 8 s. The route left 23 connections open, against 18 for the hand
+placement without its hand tracks. The driver's board is full: at a
+spacing of 0.4 mm 1 MOSFET has no place, so there is no room to give the
+router by moving parts apart.
+
+Evidence: `tests/test_placer.py` (23 tests); routes of
+`tests/boards/placed_boards.py`'s 4 boards with FreeRouting 1.9.0 and
+KiCad 10.0.8's DRC, on branch speed/placer-room.
+
+## 2026-12-10 — 8 blocks for a small battery product, and the sums as functions
+
+A real battery board's design file, 986 lines, used none of Via's blocks:
+the agent typed each part, value and net. Via had no block for what such a
+board is made of. It has 8 now, in `tools/blocks_battery.py`: a cell's
+protector, a current sense on a Kelvin-connected resistor, a switch for a
+load or a motor, an NTC's divider with its table of ADC codes, an input's
+fuse with a transistor against a reversed input and a clamp, the debug
+header with test pads, an I2C temperature sensor with the bus's pull-ups,
+and a display's connector behind its own switch. Each takes its numbers
+from a datasheet that was fetched and read on 2026-12-10, with the page of
+each; each refuses on 1 line what the datasheet does not allow; each hands
+the placer its own rules, so a bypass capacitor lands within 1 mm of its
+pin without a typed coordinate.
+
+`tools/blockcalc.py` holds the sums as plain functions: a divider, a shunt,
+an LDO's dropout and junction, a capacitor, a buck's output capacitor, a
+fuse, an NTC's table, an RC corner, a pull-up. Each returns the standard
+value, its error and where the formula stands. The `board-design` skill
+now says to compose from blocks and calculators first, and the template of
+`workcenter new` works its divider out instead of holding 2 typed values.
+
+What a reader should not take from this: no board of the 8 fixtures was
+routed, and no gate, no `workcenter ratings` and no deck was run on them.
+The machine had no kicad-cli, no ngspice and no FreeRouting, and the
+install was not allowed there. The fixtures hold `design.py` alone. What
+was run is each design built in process, the placer on the blocks' rules,
+and `ratings.judge` on each design's own netlist. One sum caught its
+author: a 10 mA least current on a 5 mohm resistor passed the datasheet's
+3 equations and made 50 uV, a tenth of the amplifier's offset. The block
+refuses that now.
+
+Evidence: `pytest tests/test_blocks_battery.py tests/test_blockcalc.py`
+(72 tests); `workcenter references rules`, 0 not in the index; the sums
+by hand at the top of `tests/test_blocks_battery.py`.
+
+## 2026-12-10 — No router places a via under a text of the legend
+
+A dense board routed with 0 open connections and 0 DRC errors and its
+gates were still red. The router had put a via under a silkscreen text,
+and the legend check fails a text with a hole under it. No router reads
+the silkscreen. `design --route` now hands every router a keep-off for
+vias under each text that stays where it is. Its size is the text's box
+as the legend check measures it, drawn in by the via's ring. FreeRouting
+gets it in the DSN and Tracewright in its copy of the board. The
+design's own board holds none. On a fixture whose only way for a via is
+under a text, both routers put it there before and clear of the text
+now. The DSN changed, so FreeRouting's session changed on boards where
+a keep-off met its route.
+
+Evidence: `tests/test_boardrouter.py` (39 tests) on wip/speed-tracewright.
+
+## 2026-12-10 — `design --route` takes a router that reads the board file
+
+The bake-off showed Tracewright finishing dense boards only when it read
+the board file itself. `workcenter design --route --router tracewright`
+now hands it a copy of the board and reads its copper back into the
+design. Via's own DRC then judges the board. The first runs found 3
+things the router does not keep. It grazed holes without copper, so its
+copy gets a keep-off round each. It reads no fab rule file, so its copy
+of the project asks the largest hole clearance of any layer. On a board
+with unfilled pours it drew ground stubs on a plane layer and then threw
+the ground net away, so KiCad fills the copy first. A rule with a
+condition cannot be handed over: fan-bulb's driver came back with 7
+clearance errors, and the output names the rule and the nets.
+`--router auto` runs FreeRouting first on a board with fewer than 60
+connections to make and Tracewright after it left any open.
+universal-controller v0.3 without its hand tracks routed with 0 open connections
+and 0 DRC errors in 145 s. FreeRouting 1.9.0 stays the default. No
+installer installs Tracewright yet.
+
+Evidence: `tests/test_boardrouter.py` (32 tests) and the table in the
+autoroute skill, "Steps, which router", on wip/speed-tracewright.
+
+## 2026-12-10 — 4 routers on 1 DSN: a newer router finishes boards FreeRouting 1.9.0 leaves open
+
+Most of the time on a board went into tracks an agent typed by hand where
+FreeRouting 1.9.0 gave up. We asked whether a newer router finishes those
+boards. `workcenter bench --contestants` now hands several routers a copy of
+1 DSN per board, reads each session back the way `design --route` does,
+and lets KiCad's DRC count what is left. We ran FreeRouting 1.9.0 and
+2.6.0, fastroute 0.2.0 and Tracewright 0.1.1, each twice, on Via's example
+boards with their hand tracks taken out. Every router wrote the same
+output both times. On the fan-bulb driver FreeRouting 2.6.0 joined all
+106 connections in 90 s where 1.9.0 left 37 open; Tracewright, run on the
+board file itself, joined every connection of the driver and of the
+176-part universal-controller in 6 minutes. 2 things in Via's DSN broke
+the newer routers: fastroute merges padstacks whose names differ only
+after a decimal point, and Tracewright's session has no placement block,
+so Via read it 10 times too large; the second is fixed. No new router is
+installed yet: this was an evaluation.
+
+Evidence: `tests/test_dsnbench.py` (20 tests) on wip/speed-bakeoff; the
+runs' table in the autoroute skill, "Steps, several routers on 1 DSN".
+
+## 2026-12-08 — A design file can place its parts by rules
+
+A board took about 8 hours with Via, and much of it went on typed
+coordinates: each wrong one cost a regenerate and a DRC. `tools/placer.py`
+now places every part a design adds without a place: the design names
+what holds (a connector on an edge, a capacitor within 1 mm of a pin, the
+parts on the back) and the placer finds where, with no courtyard overlap
+and the shortest airwire, the same board on every run, in under 1 s for
+Via's boards and 8 to 9 s for 61 parts. A rule it cannot hold is printed
+by name with its measure, and `workcenter design` exits 1. 3 of Via's
+boards were placed by rules and routed. The buffer board routed whole
+where its hand placement left 1 connection open; the radio tile routed
+whole with 113.4 mm of track and 14 vias against 130.9 mm and 16. The
+MSP430 block left 1 connection open where its hand placement routed
+whole. Courtyards that touch were the first lesson: at no spacing the
+router left 1 and 8 connections open on 2 boards, so the default spacing
+is now the board's clearance.
+
+Evidence: `tests/test_placer.py` (15 tests); the routes of
+`tests/boards/placed_boards.py`'s 3 boards, on branch wip/speed-placer.
+
+## 2026-12-08 — A route that repeats, net classes in a line, and the open nets named
+
+Agents drew links by hand as typed coordinates when the router left them
+open, and each slip cost a regenerate and a DRC. We looked for what makes
+2 routes of 1 board differ. FreeRouting 1.9.0 reads a settings file from
+`/tmp`, shared by every run on the machine, before its arguments, and
+the file holds its thread count and its item order. With 4 threads in
+that file, 2 runs of 1 board wrote 2 different sessions. Via now names
+each of those choices on the command line and gives the router a
+settings folder of its own; 3 example boards routed twice each to the
+same bytes. A design states a net class in 1 line with
+`d.net_class(...)`, and a class can be kept from the router for the few
+nets a person draws. When nets stay open, `design --route` names each with
+a likely cause: a pad walled in, no lane between the ends, a hand class
+with no copper. On the fan-bulb driver with its hand routes taken out it
+named 12 nets; the causes are a first guess, from straight lines and
+nearby copper.
+
+Evidence: `tests/test_routerepeat.py` (18 tests) on wip/speed-routeseed;
+2 runs each of ring-mouse v0.5 radio and motion and fan-bulb v0.1 driver.
+
 ## 2026-11-28 — A site change keeps its site lane when it carries its bookkeeping
 
 Almost every site commit also writes its change file, STATUS.md, the

@@ -1,0 +1,2 @@
+### Added
+- A timing log: every `workcenter` command appends 1 line to `<project>/build/timings.jsonl` when it ends, with its arguments, start, wall seconds, exit code and the seconds of each stage (the 4 gates and the ratings read; a design's load, route, write and count; each picture), and `workcenter timings <folder>` prints the runs, total and mean seconds of each command and stage. `WORKCENTER_TIMINGS=off` turns it off, a path collects every command's line in 1 file, and a log that cannot be written fails nothing.

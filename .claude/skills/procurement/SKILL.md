@@ -32,6 +32,7 @@ runs `workcenter procure` for the priced list and the totals.
 | `Breaks` | Price breaks as the page shows them, `1:0.10 10:0.021 100:0.0097`, USD per unit |
 | `Stock`, `Checked`, `URL` | Stock on the page (0 when it says out of stock), the date read, the page |
 | `Note` | Rating, packaging, backorder date, why this part |
+| `Alternates` | Optional: the part numbers of second sources for the line, with a space or `;` between them (`workcenter stock`) |
 
 ## Steps
 
@@ -64,6 +65,96 @@ runs `workcenter procure` for the priced list and the totals.
 7. Keep `parts.csv` with the project and copy `parts.md` where the project
    keeps its documents; the report names the totals and every line in the
    three lists.
+
+## Stock before routing
+
+A part no supplier has costs a line of the design file before the route and
+a routed board after it. Read the stock while the part is still cheap to
+change.
+
+1. Give each BOM line its part number in `parts.csv`. `stock` asks for
+   nothing else of a row.
+2. No key is needed. With none, `stock` asks 4 sources: `pcbparts`
+   (pcbparts.dev's daily list of JLCPCB's parts library: the C-number and
+   the class), `jlcparts` (the jlcparts index, which finds a C-number
+   pcbparts.dev did not give), `jlcpcb` (JLCPCB's own count: every line
+   with a C-number on a board of 100 lines or fewer, the thin lines above
+   that) and `pcbparts-mouser` (Mouser, for a part JLCPCB lacks, 10 a
+   run). The board's maker part numbers go to pcbparts.dev; `--sources
+   jlcpcb` keeps them back, and the jlcparts index finds the C-numbers. An
+   official API is asked first where its key is set in the environment,
+   never in a file (`ee-agent-kit/docs/CONFIGURATION.md`, "`workcenter
+   stock`"): Digi-Key, Mouser, LCSC, Nexar.
+3. Run `workcenter stock <project> --boards <N>`. JLCPCB is the assembler
+   unless `--assembler none`. It asks each source in order until one has
+   the quantity, and always reads JLCPCB's stock. It prints each line with
+   the counts it read and writes `stock.json` in the project: each line,
+   each source's
+   answer as read (stock, price breaks, least order, lead time, lifecycle,
+   supplier number), the time, and the verdict for each line.
+4. Read the lines. `short`: a source answered and none has the quantity,
+   or the only source that has it calls the part obsolete or not for new
+   designs. `not judged`: every source failed; the line names each failure.
+   A line that passes names its source, and whether JLCPCB has it (with its
+   C-number, its class and both counts JLCPCB shows, in stock and for
+   pre-sale) or buys it in. Each `line:` names the class: basic, preferred
+   or extended. An Extended part is a warning: JLCPCB waives its feeder
+   loading fee for Basic and Promotional Extended parts only, so take one
+   of those where it does the job. A warning names a part that 1 source
+   calls obsolete while another has it: read it before you keep the part.
+   Mouser's `2500 On Order` is no stock. A `suggested:` line names a
+   replacement Mouser offers: it is a candidate, and counts only once
+   approved (step 6).
+5. Take a part the assembler has first. For a short line, choose another
+   part and change the design file and the parts row. Or name a second
+   source in the row's `Alternates` column and run `stock` again.
+6. An alternate counts only when it is approved. Write its facts from its
+   datasheet (the `ratings` skill). Both facts entries must state the value
+   (`ohms`, `farads`, `henries`, `hertz`) and agree in kind and pins. The
+   alternate's `tolerance` must be no wider and its `dielectric` the same.
+   Then `ratings` must hold with the alternate what it holds with the primary.
+   An alternate with no facts is `not judged` and is never asked for.
+   The alternate stands on the primary's row, so the row names 1 footprint
+   for both. Via reads no package drawing: check the land pattern yourself.
+   A line that passes by an alternate warns of it, and `--strict` fails on
+   the warning until the checked alternate is the row's own part.
+7. Keep `stock.json` with the project. `workcenter stock <project> --judge`
+   and `workcenter gates` read it and ask no source. `--judge --boards N`
+   judges the recorded numbers for another count of boards. A record older
+   than 7 days judges nothing; before an order run `stock` again and use
+   `--max-age 1`.
+8. `workcenter gates` prints `STOCK held` or `STOCK not held: <why>` for a
+   project with a `stock.json`. A stock that is not held is 1 warning, and
+   `RED (stock not held)` with `--strict`. A record that said `STOCK HELD`
+   and is only too old is a warning and never RED; one that recorded a
+   short or an unjudged line stays RED with `--strict` at any age.
+9. The record is the user's own, kept on their machine. Name each source
+   as the source of its numbers where you quote them.
+
+### A line no source could judge
+
+The run ends with a work list: a `look up:` line for each such part, with
+the pages to read, and 1 `hand back:` line with the command.
+
+1. Take 15 lines at the most in 1 sitting.
+2. Read the Digi-Key product page with the fetch tool: Digi-Key's
+   robots.txt allows Claude-User. A JLCPCB, LCSC or Mouser page needs a
+   real browser with the person's own logins.
+3. Stop at a captcha or a login wall. Never disguise the client. Tell the
+   person which lines are left.
+4. Confirm the maker part number printed on the page. Read the stock count
+   and the lifecycle word.
+5. Hand it back: `workcenter stock <project> --seen <MPN> --at digikey
+   --has <count> --url <URL> --by agent`. `--has yes` or `--has no` when the
+   page shows no count. A person's reading is `--by person`.
+6. The record keeps the count, the page, who read it and when. It expires
+   with the record. A count that does not cover a larger `--boards` is not
+   judged again, and the part is back on the work list.
+
+JLCPCB's API with a key is not used: its documents open only to an account
+JLCPCB approved. JLCPCB's own count comes from the keyless `jlcpcb` source
+(step 2). The buy-in delay the line prints is
+JLCPCB's Global Sourcing page's, read on 2026-12-10.
 
 ## A project kept as version folders
 

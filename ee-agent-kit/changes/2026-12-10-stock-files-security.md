@@ -1,0 +1,3 @@
+### Security
+- `workcenter stock` writes the texts a file may hold into its line of the timing log (`build/timings.jsonl`, or the file `WORKCENTER_TIMINGS` names): every failing live run wrote the terminal's lines there, with a vendor's stock counts and lifecycle words.
+- `workcenter stock` no longer prints or logs a key: a key pasted with its line break made http.client refuse the request with the key's value in its message, which was printed and written to the timing log (the LCSC key, the Digi-Key client id). Such a key is `no key`, named by its variable; a request HTTP refuses to write is named in fixed words; no reason that is printed or kept holds a key's value.

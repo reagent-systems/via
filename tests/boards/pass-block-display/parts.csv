@@ -1,0 +1,6 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+TPS22917,Package_TO_SOT_SMD:SOT-23-6,1,Texas Instruments,TPS22917DBVR,,,,
+4.7u,Capacitor_SMD:C_0603_1608Metric,2,Samsung Electro-Mechanics,CL10A475KO8NNN,,,,
+100k,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW0603100KFKEA,,,,
+1n,Capacitor_SMD:C_0603_1608Metric,1,Vishay,VJ0603Y102KXJCW1BC,,,,
+FH12-10S,Connector_FFC-FPC:Hirose_FH12-10S-0.5SH_1x10-1MP_P0.50mm_Horizontal,1,Hirose,FH12-10S-0.5SH(55),,,,

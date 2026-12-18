@@ -44,7 +44,7 @@ needs_kicad = engine(
 )
 FR2 = routers.ROUTERS["freerouting2"]
 needs_freerouting2 = pytest.mark.skipif(
-    bool(FR2.absent()), reason=f"FreeRouting 2.5.0 (freerouting2) is not installed: {FR2.absent()}"
+    bool(FR2.absent()), reason=f"FreeRouting 2 (freerouting2) is not installed: {FR2.absent()}"
 )
 
 
@@ -342,22 +342,38 @@ def test_an_ordered_route_runs_the_router_once_per_stage_with_the_nets_so_far(tm
 @routes
 def test_the_passes_threads_and_dialog_wait_are_the_workcenters(tmp_path):
     """Rule 10. `--passes 7 --threads 3`: the router gets -mp 7, -mt 3 and -dct 0 (no 20 s wait on a
-    dialog). Without --threads it gets no -mt and picks its own."""
+    dialog). Without --threads it gets -mt 1: FreeRouting 1.9.0's own default, named so that no
+    settings file changes it."""
     env = standin(tmp_path, ses=session(["A", "B", "C"]))
     assert route(tmp_path, env, "--passes", 7, "--threads", 3)[0] == 0
     assert route(tmp_path, env, "--passes", 7)[0] == 0
     first, second = (c["argv"] for c in calls(tmp_path))
     assert first[first.index("-mp") + 1] == "7" and first[first.index("-dct") + 1] == "0"
     assert first[first.index("-mt") + 1] == "3"
-    assert "-mt" not in second
+    assert second[second.index("-mt") + 1] == "1"
 
 
 def old_command(java: str, jar: Path, dsn: Path, ses: Path, passes: int, threads: int, display: bool) -> list:
     """FreeRouting 1.9.0's command line as `kicadgen.route` built it before tools/routers.py (trunk
-    2c34a15, its inner `freerouting()`), copied line for line."""
-    cmd = [java, "-jar", str(jar), "-de", str(dsn), "-do", str(ses), "-mp", str(passes), "-dct", "0"]
-    if threads > 0:
-        cmd += ["-mt", str(threads)]
+    2c34a15, its inner `freerouting()`), copied line for line, with what fixes its choices since
+    (tests/test_routerepeat.py): its settings folder beside the session, `-us greedy -is
+    prioritized`, and `-mt 1` where Via names no threads."""
+    settings = f"-Djava.io.tmpdir={ses.parent / 'freerouting-settings'}"
+    cmd = [
+        java,
+        settings,
+        "-jar",
+        str(jar),
+        "-de",
+        str(dsn),
+        "-do",
+        str(ses),
+        "-mp",
+        str(passes),
+        "-dct",
+        "0",
+    ]
+    cmd += ["-us", "greedy", "-is", "prioritized", "-mt", str(threads or 1)]
     if not display:
         cmd = ["xvfb-run", "-a", *cmd]
     return cmd
@@ -369,7 +385,8 @@ def test_the_default_routers_command_line_is_the_one_before_the_interface(
     tmp_path, monkeypatch, threads, display
 ):
     """The default router keeps its command line: FreeRouting 1.9.0 gets, word for word, what it got
-    before the interface, with and without threads, with a display and under xvfb-run. Only the Java
+    before the interface and the words that fix its choices, with and without threads, with a display
+    and under xvfb-run. Only the Java
     is now the workcenter's (routers.workcenter_java, which the CLI's `autoroute` reads too): with no
     `JAVA` and no record of install.sh's (an install root of the test's own), `java` from PATH."""
     jar = tmp_path / "freerouting.jar"
@@ -390,7 +407,8 @@ def test_the_default_routers_command_line_is_the_one_before_the_interface(
 @routes
 def test_the_default_route_hands_the_router_the_command_line_of_before(tmp_path):
     """The same through `workcenter design --route` with no --router: the stand-in records, after
-    `java`, exactly -jar, -de, -do, -mp 60 and -dct 0, the DSN and the session in build/route."""
+    `java`, exactly its settings folder, -jar, -de, -do, -mp 60, -dct 0 and the words that fix its
+    choices, the DSN and the session in build/route."""
     env = standin(tmp_path, ses=session(["A", "B", "C"]))
     assert route(tmp_path, env)[0] == 0
     [call] = calls(tmp_path)
@@ -541,7 +559,7 @@ def test_the_routers_count_of_violations_is_printed_as_not_judged(tmp_path):
     code, text = route(tmp_path, env, "--router", "freerouting2")
     assert code == 0, text
     assert (
-        "  router violations: 1, counted by FreeRouting 2.5.0; not judged here: the DRC judges clearances"
+        "  router violations: 1, counted by FreeRouting 2.6.0; not judged here: the DRC judges clearances"
         in text.splitlines()
     )
 
@@ -591,20 +609,80 @@ def test_the_drc_decides_what_stayed_open(tmp_path):
 @routes
 def test_freerouting2_runs_headless_with_its_settings_in_the_route_folder(tmp_path):
     """Rule 19. `--router freerouting2` runs the jar of FREEROUTING2_JAR on the Java of
-    FREEROUTING2_JAVA (here Java 25.0.5) with the same -de, -do, -mp and -dct, plus `-da` (no usage
-    data), `--gui.enabled=false` (no window, so no xvfb-run even with no DISPLAY) and its settings and
-    log in build/route/freerouting2. Every other rule is the same code: the route merges A, B, C."""
+    FREEROUTING2_JAVA (here Java 25.0.5) with the command line the bake-off of 2026-12-10 ran FreeRouting
+    2.6.0 with: -de, -do, -mp, `-mt 1`, `--gui.enabled=false` (no window, so no xvfb-run even with no
+    DISPLAY, and no `-dct`), `--usage_and_diagnostic_data.disable_analytics=true` (no usage data), a
+    temporary folder of the route's own and its settings and log in build/route/freerouting2. Every
+    other rule is the same code: the route merges A, B, C. Not run with 2.6.0 itself here: no Java 25."""
     env = standin(tmp_path, java_version="25.0.5", ses=session(["A", "B", "C"]))
     env.pop("DISPLAY")
     code, text = route(tmp_path, env, "--router", "freerouting2")
     assert code == 0, text
     [call] = calls(tmp_path)
     argv = call["argv"]
-    assert argv[:2] == ["-jar", env["FREEROUTING2_JAR"]]
-    assert "-da" in argv and "--gui.enabled=false" in argv
-    assert f"--user_data_path={tmp_path / 'out' / 'build' / 'route' / 'freerouting2'}" in argv
+    folder = tmp_path / "out" / "build" / "route"
+    assert argv[:3] == [
+        f"-Djava.io.tmpdir={folder / 'freerouting2-settings'}",
+        "-jar",
+        env["FREEROUTING2_JAR"],
+    ]
+    assert argv[3:] == [
+        "-de",
+        str(folder / "rows.dsn"),
+        "-do",
+        str(folder / "rows.ses"),
+        "-mp",
+        "60",
+        "--gui.enabled=false",
+        "--usage_and_diagnostic_data.disable_analytics=true",
+        f"--user_data_path={folder / 'freerouting2'}",
+        "-mt",
+        "1",
+    ]
     assert call["display"] is None
     assert routed_line(text).startswith("routed: 3 segments, 0 vias, 0 unrouted")
+
+
+def test_a_2_5_0_jar_keeps_the_flag_it_was_proven_with(tmp_path, monkeypatch):
+    """install.sh still pins FreeRouting 2.5.0, whose jar is freerouting-2.5.0.jar behind a link: a jar
+    whose file name holds `2.5.` gets `-da`, the flag 2.5.0 routed with here, and not 2.6.0's setting."""
+    jar = tmp_path / "freerouting-2.5.0.jar"
+    jar.write_text("", encoding="utf-8")
+    link = tmp_path / "freerouting.jar"
+    link.symlink_to(jar)
+    monkeypatch.setenv("FREEROUTING2_JAR", str(link))
+    monkeypatch.setenv("FREEROUTING2_JAVA", "java")
+    cmd = FR2.command(tmp_path / "b.dsn", tmp_path / "b.ses", 60, 0, tmp_path)
+    assert "-da" in cmd and "--gui.enabled=false" in cmd
+    assert "--usage_and_diagnostic_data.disable_analytics=true" not in cmd and "-dct" not in cmd
+
+
+# 3 lines of FreeRouting 2.6.0's log on ring-mouse v0.5's motion board (the bake-off of 2026-12-10), as
+# written: a pass, the stage's end and an optimizer pass.
+FR26_PASS = (
+    "2026-12-10 00:31:41.957 INFO   [34438B\\6F8EE3] Auto-routing pass #1 on board "
+    "'1652939560982f8a4c4574a8253bbeba' was completed in 0.45 seconds with score 959.60 (1 unrouted "
+    "and 0 violations)."
+)
+FR26_STAGE = (
+    "2026-12-10 00:31:42.063 INFO   [34438B\\6F8EE3] Auto-routing stage completed: started with 33 "
+    "unrouted nets, completed in 0.95 seconds, final score: 1000.00 (0 unrouted and 0 violations), "
+    "using 0.92 total CPU seconds, 0.23 GB total allocated, and 90.6 MB peak heap usage."
+)
+FR26_OPTIMIZER = (
+    "2026-12-10 00:31:43.270 INFO   [34438B\\6F8EE3] Optimizer pass #1 on board "
+    "'2ef988cab91b8024b590bae152dcae9f' was completed in 1.15 seconds with the score of 460.24 (0 "
+    "unrouted and 0 violations)."
+)
+
+
+def test_freerouting_2_6_0s_own_log_lines_give_its_count():
+    """Rule 15. FreeRouting 2.6.0 writes the stage's count after `final score:` and each optimizer
+    pass's after `with the score of`, as 2.5.0 does; the last such line counts. A routing pass's line
+    (`with score`, here 1 unrouted on the way) is no count of the board it writes."""
+    assert FR2.score(FR26_PASS) is None
+    assert FR2.score(FR26_STAGE) == (0, 0)
+    assert FR2.score("\n".join((FR26_PASS, FR26_STAGE, FR26_OPTIMIZER))) == (0, 0)
 
 
 @needs_libs

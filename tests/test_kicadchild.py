@@ -359,7 +359,7 @@ def test_the_childs_keepout_and_distance_match_kicadgens():
         kicadgen.Design.circle(112.0, 107.0, 2.0), layers=("B.Cu",), name="open", parts=True, copper=False
     )
     d.keepout([(115.0, 101.0), (119.0, 101.5), (117.0, 104.0)], layers=("F.Cu",), name="tri")
-    keepouts = kicadgen._stitch_request(d, Path("x"))["keepouts"]
+    keepouts = kicadgen._stitch_request(d, Path("x"), legend=[])["keepouts"]
     poly = [(rng.uniform(0, 10), rng.uniform(0, 10)) for _ in range(9)]
     for _ in range(3000):
         p = (rng.uniform(-1, 11), rng.uniform(-1, 11))
@@ -374,7 +374,7 @@ def test_a_via_that_just_touches_a_keepout_is_clear_of_it_in_both():
     """A via whose rim lies on the keepout's edge, to the bit: clear, as kicadgen says."""
     d = bare_board()
     d.keepout([(112.0, 101.0), (113.0, 101.0), (113.0, 102.0), (112.0, 102.0)], layers=("F.Cu",), name="sq")
-    keepouts = kicadgen._stitch_request(d, Path("x"))["keepouts"]
+    keepouts = kicadgen._stitch_request(d, Path("x"), legend=[])["keepouts"]
     for r, inside in ((0.5, False), (0.5000001, True)):
         assert kicadchild.in_keepout(keepouts, 113.5, 101.5, r) is inside
         assert d.in_keepout(113.5, 101.5, r) is inside

@@ -24,9 +24,11 @@ Deck: [`sim/{deck}.cir`](../../../sim/{deck}.cir). Requirements: <!-- fill: the 
 
 ## Results
 
-| Measure | Value | Limit | Verdict |
-|---|---|---|---|
-| `{deck}.<name>` | <!-- fill: the number this deck prints, with its unit --> | | |
+<!-- `workcenter verify --init` writes this table from its run: each measure the deck prints, its value as written, its least and greatest over the corners with the corner of each, its bound and source from sim/{deck}.expect.json, and whether the bound holds. `workcenter verify` holds every cell to a fresh run and to the expect file as it is. -->
+
+| Measure | Nominal | Least | Least at | Greatest | Greatest at | Bound | Source | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| `{deck}.<name>` | <!-- fill: the number this deck prints --> | | | | | | | |
 
 ## Why it is required, and what is not
 

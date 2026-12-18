@@ -25,6 +25,52 @@ project and routes it with FreeRouting. No GUI at any step.
 3. The `attached-repos` roles: the design file lives in the project
    repository, never in Via.
 
+## Blocks and calculators first
+
+Compose the design from blocks and calculators. Write a part by hand only
+for what neither covers.
+
+1. For each circuit of the spec, look in the `blocks` skill's table. A
+   regulator, a USB-C port, a charger, a cell's protector, a current sense,
+   a load, heater or motor switch, an NTC, an input's fuse and
+   reverse-polarity protection, a debug header, an I2C sensor and a
+   display's connector are each 1 call: `blocks.<name>(d, ...)`. The block
+   works the values out, takes the parts from your stock, and returns its
+   sums, its `ratings.json` entries, its `parts.csv` rows and its deck.
+2. For a value no block sets (a divider to an ADC, a filter's corner, a
+   pull-up, a fuse), call `tools/blockcalc.py`: `blockcalc.divider`,
+   `shunt`, `ldo`, `capacitor`, `buck_output`, `fuse`, `ntc`, `rc`,
+   `pullup`. Each returns the standard value, its error and the formula's
+   source. `blockcalc.text(ohms)` writes the value as the schematic shows it.
+   Put the call in the design file, not its result: the next reader sees
+   where the value came from.
+3. Place by rules. Give a block no `pcb_at` and its parts are the
+   placer's: `block.place(rules)` adds the block's own rules (its
+   decoupling by its pins, a sense amplifier by its resistor's sense pads),
+   `placer.place(d, rules)` places, `block.finish(d)` draws the block's own
+   tracks, and `block.net_classes(d)` adds its net classes.
+
+```python
+rules = placer.Rules()
+guard = blocks.guard(d, vin=(3.0, 4.2), amps=0.5, withstand=12, nets=("VBAT", "VSYS", "GND"), **common)
+sense = blocks.shunt(d, amps=(0.2, 2.0), full_scale=3.3, supply=(3.135, 3.465), bus=(3.0, 4.2),
+                     nets=("VSYS", "VLOAD", "ISENSE", "+3V3", "GND"),
+                     refs={"ic": "U2", "shunt": "R5", "bypass": "C5"}, **common)
+for block in (guard, sense):
+    block.place(rules)
+placer.place(d, rules)
+for block in (guard, sense):
+    block.finish(d)
+    block.net_classes(d)
+```
+
+`common` is `stock=STOCK, facts=HERE / "library" / "facts", sch_at=(x, y)`.
+A net 2 blocks both class (VSYS here, the guard's output and the shunt's
+input) stays in the first block's class, at the wider of the 2 widths.
+A block that cannot be built as asked raises `blocks.Refused` with 1 line:
+the value, the limit, the datasheet and its page. Change the number or the
+stock; do not write the block's parts by hand to get round it.
+
 ## Steps
 
 1. **Pick parts from the libraries.** Check each symbol and footprint
@@ -38,8 +84,10 @@ project and routes it with FreeRouting. No GUI at any step.
    The template is the smallest complete design file: it
    generates, routes and passes `workcenter gates . --strict` as it stands,
    and a comment states the rule on each line a first design gets wrong.
-   One `d.add(ref, "Lib:Symbol", value, "Lib:Footprint",
-   sch_at=(x, y), pcb_at=(x, y), nets={pin: net})` per part. Rules:
+   Its 2 resistors come from `blockcalc.divider`, and a comment shows a
+   block's call. For a part no block covers, one `d.add(ref, "Lib:Symbol",
+   value, "Lib:Footprint", sch_at=(x, y), pcb_at=(x, y), nets={pin: net})`
+   per part. Rules:
    - The design is `d = kicadgen.Design("name", uuid.UUID("..."))`, with
      `import uuid` above it. The name is the name of the generated files.
      The namespace is a `uuid.UUID`, never a string: every UUID in the
@@ -123,6 +171,18 @@ project and routes it with FreeRouting. No GUI at any step.
      `library/` (the `simulate` skill, "A vendor's model"). A deck that
      stands in for such a part with a source of its own proves another
      part.
+   - Net classes before any hand track: `d.net_class("Power", ["VBUS",
+     "GND"], width=0.5, via=0.8, via_drill=0.4)`, a value not given is the
+     board's own; `route="hand"` keeps a class from the router for the few
+     nets the design draws itself (the autoroute skill, "A repeatable route
+     and net classes"). 10 lines of classes, then the router; a `d.track`
+     only for what the `open:` lines of the route say no placement fixes.
+     The nets a design draws by hand are the few whose shape is the
+     circuit: a switching loop, a current-sense pair, an antenna feed, a
+     heater's return. Every other net is the router's: fan-bulb v0.1's
+     brain board with every hand track taken out, 72 connections, routed
+     with `--router auto` in 45 s with 0 open and 0 DRC errors (the
+     autoroute skill, "Steps, which router").
    - `d.net_classes` for heavy nets. The widest track that enters a pad is
      the pad pitch minus the pad width minus 2 x clearance: 0.6 mm for
      SOT-23 and 0603, 0.5 mm for 0402, 0.4 mm for TSSOP. Put the ADC sense
@@ -252,7 +312,84 @@ project and routes it with FreeRouting. No GUI at any step.
      bottom island needs one via, and a face pour can be cut freely. The
      other inner layer routes like a face. Say in the README that the fab
      order is four layers; it costs more than two.
-3. **Place.** Keep courtyards apart; read them with the `footprint`
+3. **Place by rules** where a part's place follows from what it is for:
+   state the rule, not the coordinate (`tools/placer.py`). A part added
+   with `pcb_at` is fixed (a connector, a cell, a hole where the mechanics
+   put it); every part added without one is placed. In `build()`, after
+   every `d.add` and before any `d.track`:
+
+   ```python
+   import placer
+
+   r = placer.Rules()
+   r.edge("J2", "right")                    # its courtyard on the right edge
+   r.group("U1", "L1", "C1", "R1", "R2")    # the regulator's parts together
+   r.decouple("U2", "C4", within=1.0)       # C4 by a supply pin of U2
+   r.near("R3", "U2", pin="4", within=1.5)  # R3's pad on pin 4's net, 1.5 mm from it
+   r.side("TP1", "B.Cu")
+   placer.place(d, r)
+   ```
+
+   Areas no part enters are the design's: `d.keepout(..., parts=True)` and
+   `d.cutouts`. The placer keeps courtyards apart by the board's
+   clearance (`Rules(spacing=)` for another), every courtyard inside the
+   outline and every pad `edge_clearance` inside it, and among the places
+   that hold every rule takes the shortest airwire; the same input gives
+   the same board. A `near` gap is copper to copper. A part whose place
+   holds no rule of the board's function can stay unnamed: its nets pull
+   it. `workcenter design` prints `placed:` with the airwire and 1 `place:`
+   line for each rule that does not hold, and exits 1: loosen the rule, give
+   the board room, or fix the part by hand. A block that places its own
+   parts (`blocks.mcu`) is let go with `r.free("U1", ...)`. Courtyards
+   that touch leave the router no way between them; `r.margin("U1", 0.5)` keeps room round a
+   part on every side.
+
+   A placement is kept: `workcenter design` (and `design --check`, which
+   `next` runs) reads the places found for the same inputs from
+   `build/place-cache.json`, and `placed:` ends in `cached`. The key is
+   everything the placer reads (each part's footprint, pins, nets and
+   face, a fixed part's place, the rules, the outline, keep-outs,
+   cutouts, pours, classes and the board's rules, and the placer's own
+   source); a value, a field or a schematic place is not in it, so a
+   changed resistor value places in well under a second. Every rule is
+   checked again on a cached place, so a `place:` line is never hidden.
+   `--no-cache` places again.
+
+   Room the placer leaves by itself: a row of 4 pads or more that no
+   track passes between (a QFN, a TSSOP, an LGA module) gets fan-out
+   room in front of it, by its pitch and its pins on nets: 1.0 mm for 2
+   pins, 1.45 mm for 3 or 4, 1.8 mm for 5 or more, at a 0.25 mm track, a
+   0.2 mm clearance and a 0.6 mm via. A pad that would stand there in
+   front of another net's pin goes to the end of its `near` rule's reach
+   or beside the row. So give a decoupling capacitor at a fine-pitch
+   chip a reach of 2 mm, not 1: at 1 mm it stands in the room, since a
+   `near` rule outranks it. `r.escape("U1", 1.2)` sets another depth, 0
+   none; `placer.escape_room(d, "U1")` gives the rooms of a placed part.
+   A part and the parts its `near` rules hold move as 1 piece where that
+   shortens the airwire by 2 mm or more.
+
+   Clearances the placer holds between 2 parts' pads: a net class's own
+   (`d.net_class("HV", [...], clearance=0.8)`), and what the board's rule
+   file says and no class does, stated once:
+   `r.apart("LNK_SW", "LNK_FB", mm=0.8)` keeps those nets' pads 0.8 mm
+   from every net outside the list. A pair too near is 1 `place:` line
+   with the 2 pads.
+
+   An outline the design draws itself (a `Design` subclass with its own
+   `outline_polygon`, and `hole_polygons` where it has holes) is read as
+   drawn: every courtyard inside the polygon, every pad the edge
+   clearance inside it. A part with pins through the board takes the
+   other face only at its holes, so a part on the back may stand under a
+   header's or a lying capacitor's body. A hole counts with no copper too:
+   a USB receptacle's pegs are NPTH holes with `*.Mask` alone.
+
+   Set `d.place_designators = True`: packed
+   parts leave the library's designators on pads. Read the result
+   with `workcenter render` and kistack's `placement_audit` as for a hand
+   placement; hand tracks (`d.pad_at`) follow the parts wherever they land.
+   The rules versions of 3 of Via's boards are `tests/boards/placed_boards.py`.
+
+   **Place by hand** what no rule says. Keep courtyards apart; read them with the `footprint`
    command. Group by current: heater copper short, connectors at edges,
    decoupling beside the IC on the same face as its pins. Rotate with
    `pcb_rot`, 90 degrees at a time. Leave the router room: 0402 columns
@@ -273,6 +410,10 @@ project and routes it with FreeRouting. No GUI at any step.
    Hold the schematic to its parts' ratings before the board is routed:
    `workcenter ratings .` (the `ratings` skill). A part it fails is a
    line of `design.py` now, and a board routed again later.
+   Read the parts' stock before the board is routed too:
+   `workcenter stock . --boards <N> --assembler jlcpcb` (the `procurement`
+   skill, "Stock before routing"). Take a part the assembler has first.
+   Change a line it calls short now, or name an approved alternate.
 5. **Route.** `workcenter design design.py --route --passes 60`. The
    command prints what the router did, a `stitch:` line for each via it
    dropped through a pour's island with the pads that island holds, and
@@ -289,13 +430,27 @@ project and routes it with FreeRouting. No GUI at any step.
    the next line, `inspect: workcenter inspect net <board> <net>`, is the
    command that shows the net's pieces. Run it, then fix the first open
    net as below and route again. On a board copied from a routed
-   version, route with `--seed <previous>/<name>.kicad_pcb`: the old
+   version, a FreeRouting route takes `--seed <previous>/<name>.kicad_pcb`
+   (with `--router auto` no seed is used: `seed: not used: ...`): the old
    router copper that still fits stays and only the rest is rerouted, so a
    part placed on a routed path costs its own nets, not the whole board
    (M89). With `d.fab` set, router vias and the generator's own vias keep
    each layer's hole clearance (Sierra's 13 mil on the inner layers, M79).
    FreeRouting stops early when it decides a connection cannot be made;
-   more passes do not help. For each one left:
+   more passes do not help. On a dense board (60 connections or more to
+   make, or connections FreeRouting left open) route with `--router auto`
+   where `workcenter doctor` shows `tracewright ok`: it runs Tracewright
+   on a copy of the board and says which router ran and why. A
+   `router rule:` line then names a rule the router's own copper broke
+   (a rule of the fab's rule file, which it does not read): that is the
+   router's limit, so raise the named nets' class clearance to the rule's
+   or route with `--router freerouting`; draw a net by hand only in a
+   hand class; do not move parts for it (the autoroute skill,
+   "Steps, a board router" and "Steps, which router"). The `open:` lines name each net left open and
+   its likely cause (a class too wide for a pad, a pad walled in, no lane
+   between the ends, a hand class with no copper); fix the placement or the
+   class first. The `repeat:` line's hashes say whether 2 runs had 1 input:
+   the same input routes to the same board. For each one left:
    - A width that cannot enter a pad, a crowded region, or a board too
      small: change the design, not the router settings.
    - A link the router could not find but a person can: draw it with
@@ -354,6 +509,35 @@ project and routes it with FreeRouting. No GUI at any step.
    board and its assembly (`PROCESSES.md` P23). Commit
    `design.py`, any `models/*.wrl`, and the generated `.kicad_*` files
    together; the generated files are what KiCad opens.
+
+## The loop
+
+After the first route, work in this order: `check`, `check`, `check`,
+`gates`, `finish`.
+
+1. Edit `design.py` or a deck. Run `workcenter check design.py`. It does
+   steps 4 and 5 and the quick judgments in 1 command: generate, place,
+   route, ERC, DRC with the legend, and SIM as written.
+2. Read its lines. A stage reads `PASS`, `FAIL` or `SKIPPED-unchanged`.
+   A failed stage names its first problems with the net or the part and
+   the place. Fix the first one in `design.py` and run it again.
+3. A stage whose files did not change is not run again, so a run after a
+   small edit is short. `workcenter check design.py --force` runs every
+   stage. `--router auto` routes as `design --route --router auto` does
+   (a board placed by rules too); a route by another router, or another
+   version of it, runs again.
+4. `check` is no gate. It runs no corner, no frequency plan and no
+   export, and it prints no verdict. When no stage fails, run
+   `workcenter gates . --strict`. A red gate sends you back to step 1.
+5. On GREEN, run `workcenter finish .` (the version folder, for a project
+   kept as version folders). It runs the gates with their report, the
+   pictures, the costs, the sources, the verification and the contents,
+   and prints 1 table and what is left for a person.
+
+The other commands of steps 4 to 6 stay for what `check` does not run:
+`workcenter ratings .`, the placement checks, `inspect`, and a route with
+`--seed` or `--order`. `check` routes as `workcenter design design.py
+--route` does, with that command's defaults.
 
 ## Checks
 

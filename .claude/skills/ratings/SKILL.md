@@ -62,11 +62,25 @@ parts, each entry read from its datasheet.
    | `its facts hold no voltage rating` or `has no tolerance in its facts` | Add `volts` or `tolerance` to the capacitor's facts from its datasheet. With no datasheet in `library/`, get it first (the `simulate` skill, "A part's file and its row"). |
    | `its facts hold no current rating` | `ratings.json` states a current through the part. Add the rating to its facts from its datasheet: `amps_forward` for a diode, `amps_drain` for a transistor, `amps` for a ferrite or a switch. |
 
-4. Write 1 part's facts. `workcenter ratings <project> --facts U1` prints
-   the entry to fill, with the part's number and its pins; save it as
-   `library/facts/<maker>-<part>.json`. Open the datasheet the project's
-   `library/` holds (PROCESSES.md P27). Fill each key from the page it
-   stands on, as the tables below say. Rules:
+4. Write 1 part's facts. `workcenter ratings <project> --facts-skeleton U1
+   --out library/facts/<maker>-<part>.json` writes the entry to fill (no
+   script of your own writes it): the part's number, a kind guessed from
+   its reference, every pin of its symbol grouped by name (an ESP32 module's
+   24 GND pads are 1 pin), a role guessed from each pin's KiCad type
+   (power_in: supply, or ground by its name; power_out and output: output;
+   passive and bidirectional: io; input: input; no_connect: nc), the source
+   from the part's datasheet row of `library/sources.csv` with its SHA256,
+   `second_reader` `no`, and `FILL` in every number, page and date. The
+   loader names every file's `FILL`s in 1 refusal, each file's count and
+   its first place (`u1.json: 26 `FILL` to read, the first at family`), so
+   an unfilled entry cannot pass, and it never writes over a file
+   that is there. Without `--out` it prints the entry. Open the datasheet
+   the project's `library/` holds (PROCESSES.md P27). Hold each guessed role
+   against the datasheet's pin table (a buck's SW pin is `switched`, its FB
+   pin `feedback`, an LDO's output `regulated`, with `from` naming its
+   supply pin when it has 2), and fill each key from the page it stands on,
+   as the tables below say. A key the datasheet gives no number for, an
+   `operating` or an `amps`, is deleted, not filled. Rules:
    - A number is the one the datasheet prints, in volts, amps, ohms,
      farads, henries, hertz or watts: `4.7e-6` for 4.7 uF. The command
      takes 0 and numbers from 1e-18 to 1e15, either side of 0.
@@ -111,7 +125,18 @@ parts, each entry read from its datasheet.
    neither is accepted until each entry says which it means, with words of
    that failure's line: `"line": "pin IN"`. Facts that number the pins
    differently are no stress and cannot be accepted: the page names no
-   rule under that failure.
+   rule under that failure. A `not judged` line that `ratings.json`'s
+   `not_judged` or a block wrote, and that no document can judge, is the
+   owner's to accept too: rule `stated`, the part first named under the
+   item, and the item's key whole as `line`, as
+   `{"part": "Q1", "rule": "stated", "line": "Q1, Q2: the discharge trip",
+   "why": "...", "by": "the owner's decision of 2026-12-16"}`. It then
+   prints as `accepted: <why>`, never as `hold`, and `--strict` passes it.
+   An entry of rule `stated` with no `line`, or whose key no not-judged
+   line starts with, fails the run. A not-judged entry with `fill` names
+   what the facts lack that the maker publishes (the protect block's heat
+   line without `rds_on_celsius` or a theta_ja): accepting it fails the
+   run; write the facts and the line is judged.
 8. The last line is the verdict: `RATINGS HELD`, `RATINGS HELD, N NOT
    JUDGED`, `NOTHING JUDGED` or `RATINGS NOT HELD`. Run with `--strict` in
    CI once nothing is left not judged: what is not judged then fails.

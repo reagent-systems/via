@@ -39,6 +39,9 @@ from pathlib import Path
 
 import hostos  # tools/hostos.py, beside this file: the installer each system runs, its shell's quoting
 
+# The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
+CITES = {"ti-spra953d": "section 1.2, figure 1-1, page 3: a 2s2p theta_ja as little as half the 1s one"}
+
 # The workcenter's checkout, whose installer a hint names: the CLI's SRC_DIR, found the same way.
 SRC_DIR = Path(__file__).resolve().parent.parent
 
@@ -47,6 +50,7 @@ DESIGN = ".claude/skills/board-design/SKILL.md"
 SIMULATE = ".claude/skills/simulate/SKILL.md"
 VERIFICATION = ".claude/skills/verification/SKILL.md"
 RATINGS = ".claude/skills/ratings/SKILL.md"
+PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
@@ -61,8 +65,8 @@ HINTS: list[tuple[str, str, str]] = [
     # `workcenter ratings`: its lines begin with their status, and a file it does not take with its name.
     (
         r"^ratings: .*no facts for ",
-        "Write the part's facts from its datasheet. `workcenter ratings <project> --facts <REF>` prints "
-        "the entry to fill.",
+        "Write the part's facts from its datasheet. `workcenter ratings <project> --facts-skeleton <REF> "
+        "--out library/facts/<part>.json` writes the entry to fill.",
         f'{RATINGS}, "Steps"',
     ),
     (
@@ -86,8 +90,8 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (
         r"^ratings: not judged .* and has no facts",
-        "Write the facts of the part the line names. `workcenter ratings <project> --facts <REF>` "
-        "prints the entry to fill.",
+        "Write the facts of the part the line names. `workcenter ratings <project> --facts-skeleton "
+        "<REF> --out library/facts/<part>.json` writes the entry to fill.",
         f'{RATINGS}, "Steps"',
     ),
     (
@@ -222,7 +226,8 @@ HINTS: list[tuple[str, str, str]] = [
     (r"^drc: track_width", "Widen the track to the net class minimum.", f'{GATES}, "Common violations"'),
     (
         r"^drc: unconnected_items",
-        "Route the net: give the router room or draw the link in the design file, then route once more.",
+        "Route again with --router auto; if a connection stays open, follow its open: line (placement or "
+        "class). Draw a link by hand only for a net of a hand class.",
         f'{GATES}, "Common violations"',
     ),
     (
@@ -371,6 +376,24 @@ HINTS: list[tuple[str, str, str]] = [
         "A node has no path to ground at DC, so its voltage means nothing. Give it the path the real "
         "circuit has (the load, a bleed resistor), or remove the node.",
         f'{SIMULATE}, "Steps"',
+    ),
+    (
+        r"^sim: thermal: .* junction \S+ C, over .*theta_ja on no board its facts name, taken 2 times",
+        "The datasheet names no test board for theta_ja, so the gate takes it 2 times. A 2s2p figure is as "
+        "little as half the 1s one (SPRA953D, section 1.2, figure 1-1, page 3). If the datasheet's thermal "
+        "table names the JEDEC board, write it in `boards` with its page. "
+        "The figure is then taken once. "
+        "Otherwise take power off the part or choose a package with a lower RthetaJA. "
+        f"Never delete a thermal figure the datasheet gives. {RULE}",
+        f'{SIMULATE}, "A part\'s temperature"',
+    ),
+    (
+        r"^sim: thermal: .* not held: its facts .* name no JEDEC board for ",
+        "Write the board the datasheet's thermal table names for that figure (its footnote) in `boards`, "
+        "with its page. SPRA953D bounds no other figure's board effect, so such a figure holds no part. "
+        "Else give theta_ja, or state the temperature that figure starts from. Never "
+        "delete a thermal figure the datasheet gives.",
+        f'{SIMULATE}, "A part\'s temperature"',
     ),
     (
         r"^sim: thermal: .* junction \S+ C, over ",
@@ -608,8 +631,25 @@ RECORD = "build/ratings/report.json"
 # When a `design --route` step is done: its exit code, its count of open connections, no problem line.
 ROUTED = (
     "the command exits 0, prints `route: 0 unconnected` "
-    "and no file:, sim:, pull:, via:, part: or island: line"
+    "and no file:, sim:, pull:, via:, part:, island:, open: or router rule: line"
 )
+
+
+def route_flags() -> str:
+    """What a route step adds to `design <file> --route`: ` --router auto` where the board router is
+    here (doctor's `tracewright` row ok), which routes with FreeRouting and hands what it left open to
+    that router, or a dense board to it alone; "" where it is not."""
+    import routers  # tools/routers.py, beside this file
+
+    return "" if routers.BOARD_ROUTERS["tracewright"].absent() else " --router auto"
+
+
+def names_parts(cli, project) -> bool:
+    """Whether the project's parts.csv names a part number: something `stock` can ask a source for."""
+    try:
+        return any(r.buys and r.mpn for r in cli.read_parts(project.dir / "parts.csv"))
+    except (OSError, ValueError):
+        return False
 
 
 def ratings_record(cli, project):
@@ -829,7 +869,7 @@ def next_step(cli, target: str, run_check=True) -> Step:
                 "Generate the KiCad project from its design file.",
                 # The whole path is 1 quoted word, by the system's separator, as the route step names it
                 # (run 46089464718, Windows: `{board}/design.py` here, `{board}\design.py` there).
-                f"{wc} design {hostos.shell_word(str(Path(target) / 'design.py'))} --route",
+                f"{wc} design {hostos.shell_word(str(Path(target) / 'design.py'))} --route{route_flags()}",
                 "the folder holds a design file and no KiCad project",
                 f'{DESIGN}, "Steps"',
                 ROUTED,
@@ -881,7 +921,7 @@ def next_step(cli, target: str, run_check=True) -> Step:
         )
         if proc.returncode != 0:
             said = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
-            regenerate = f"{wc} design {hostos.shell_word(str(design))} --route"
+            regenerate = f"{wc} design {hostos.shell_word(str(design))} --route{route_flags()}"
             # The design step's own refusal comes before any comparison: regenerating a design file
             # that is refused gives the same refusal. Its red line names the kinds; the first printed
             # line of a kind it names is the problem to answer.
@@ -935,6 +975,19 @@ def next_step(cli, target: str, run_check=True) -> Step:
             return Step(
                 do, ratings, f"RATINGS failed: {failures[0]}", read, "the last line starts with RATINGS HELD"
             )
+    # A project with a stock.json is held to its parts' stock. A line no source has in the quantity
+    # comes before the board's gates too: the part that takes its place takes its routes with it.
+    stock = f"{wc} stock {quoted}"
+    stocked = cli.stock().state(cli, project)
+    if stocked.short:
+        return Step(
+            "Choose a part a supplier has. Change it in the parts file and the design, or name an "
+            "approved alternate.",
+            stock,
+            f"STOCK short: {stocked.short[0]}",
+            f'{PROCUREMENT}, "Stock before routing"',
+            "the last line starts with STOCK HELD",
+        )
     report = project.dir / "build" / "gates.json"
     gates = f"{wc} gates {quoted}"
     # A board generated without --route has nets with no copper: the gates would fail on each. The
@@ -942,10 +995,23 @@ def next_step(cli, target: str, run_check=True) -> Step:
     if design.is_file() and project.pcb and (not report.is_file() or newest(report, inputs_of(project))):
         pads, loose = unrouted(project.pcb)
         if loose:
+            # The stock is read before the route, while a part is still cheap to change: when there
+            # is no record of the files there now. A record with a line no source could judge does
+            # not hold the route back: the run's work list names that line.
+            keyed = cli.stock().keyed(dict(os.environ))
+            due = stocked.rerun if stocked.asked else names_parts(cli, project)
+            if keyed and due:
+                return Step(
+                    "Read the parts' stock before routing, and take a part the assembler has first.",
+                    stock,
+                    f"{stocked.why}; {', '.join(keyed)} can be asked",
+                    f'{PROCUREMENT}, "Stock before routing"',
+                    "the last line starts with STOCK HELD",
+                )
             shown = ", ".join(loose[:3]) + (f" and {len(loose) - 3} more" if len(loose) > 3 else "")
             return Step(
                 "Route the board before the gates: nets on it have no copper yet.",
-                f"{wc} design {hostos.shell_word(str(design))} --route",
+                f"{wc} design {hostos.shell_word(str(design))} --route{route_flags()}",
                 # A net of k pads and no copper is k - 1 connections: KiCad DRC's count, which
                 # `design --route` prints on its `route: N unconnected` line.
                 f"{pads} pads on {len(loose)} nets have no track, via or pour, "
@@ -1014,6 +1080,16 @@ def next_step(cli, target: str, run_check=True) -> Step:
             f"RATINGS not judged whole: {left[0]}",
             read,
             "the last line is RATINGS HELD",
+        )
+    # A record that said STOCK HELD and is only too old is the gates' warning and no step: the board
+    # was held once. One that was not held is this step at any age (stock.judge).
+    if stocked.asked and not stocked.held and not stocked.expired:
+        return Step(
+            "Read the parts' stock again: the record does not hold every line.",
+            f"{stock} --strict",
+            f"STOCK not held: {stocked.why}",
+            f'{PROCUREMENT}, "Stock before routing"',
+            "the last line is STOCK HELD",
         )
     package = project.dir / "verification"
     if package.is_dir():

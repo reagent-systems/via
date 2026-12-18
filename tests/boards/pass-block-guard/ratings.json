@@ -1,0 +1,26 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "nets": {
+    "VIN": {
+      "volts": [
+        3.0,
+        4.2
+      ],
+      "source": "the input of the guard block F1"
+    },
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference"
+    },
+    "VSYS": {
+      "volts": [
+        0,
+        4.2
+      ],
+      "source": "the guard's output: 0 V to its input's greatest"
+    }
+  }
+}

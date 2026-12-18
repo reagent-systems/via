@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import ast
 import csv
+import hashlib
 import json
 import math
 import os
@@ -27,12 +28,14 @@ import shutil
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from xml.sax.saxutils import escape
 
 import clock
+import timings
 
 VERSION_RE = re.compile(r"^v\d+(?:\.\d+)*$")
 # A version named in prose: `v0.16`, `v0.16/`, `v0.16.` at a sentence's end; never part of v0.161.
@@ -464,6 +467,7 @@ def cmd_docs(args, cli) -> int:
     rows = datasheet_rows(sources)
     series = read_series(sources.parent)
     lines, missing = list_lines(boards, lists)
+    timings.lap("read")
     scripts = {}
     manifest = vdir / PICTURES_FILE
     if manifest.is_file():
@@ -511,6 +515,7 @@ def cmd_docs(args, cli) -> int:
         summary = f"no parts list for {', '.join(missing)} in {lists} (run `workcenter costs`); " + summary
         details["failures"] = [f"{m}: no {lists / (m + '.csv')}" for m in missing]
     status = "fail" if missing else "pass"
+    timings.lap("write")
     return finish(cli, cli.Result("docs", status, summary, details, [str(vdir / "CONTENTS.md")]), t0, args)
 
 
@@ -621,7 +626,9 @@ def cmd_costs(args, cli) -> int:
             if (parts / "offboard" / f"{b.id}.csv").is_file():
                 files.append(parts / "offboard" / f"{b.id}.csv")
             project = cli.find_project(str(b.path))
-            result = cli.gate_procure(project, cli.out_dir_for(project, None), files, args.boards)
+            # The board's own stages, `bom` and `price`, come before it in the line.
+            with timings.stage(f"board {b.id}"):
+                result = cli.gate_procure(project, cli.out_dir_for(project, None), files, args.boards)
             made = project.dir / "build" / "procure"
             if result.status in ("pass", "fail") and (made / "parts.csv").is_file():
                 shutil.copyfile(made / "parts.csv", lists / f"{b.id}.csv")
@@ -650,6 +657,7 @@ def cmd_costs(args, cli) -> int:
     )
     details = {"boards": priced, "failures": failures + problems, "table": table, "files": written}
     status = "fail" if failures or problems else "pass"
+    timings.lap("tables")
     code = finish(cli, cli.Result("costs", status, summary, details, written), t0, args)
     if not args.json and not written:
         print("\n".join(["", wrap_block(COSTS_BLOCK, "\n".join(table))]))
@@ -844,6 +852,255 @@ def scene_env(cli, frames: int | None) -> dict:
     return env
 
 
+# What a picture was drawn from, and what was drawn: <version>/build/pictures/record.json. A picture
+# whose record still holds is not drawn again: every file it is drawn from, its entry in the manifest,
+# Via's tools and the engines are what they were, and the files it drew are the bytes the run wrote.
+PICTURES_RECORD = "record.json"
+SCENES_LANE = "scenes"
+# The engines a picture is drawn with: each one's file is part of what a picture is drawn from.
+PICTURE_ENGINES = ("rsvg-convert", "ffmpeg", "xvfb-run")
+_sha: dict[tuple, str] = {}
+
+
+def file_sha(path: Path) -> str:
+    """A file's SHA256, "absent" for none. Read once for 1 size and time of change: a run asks for a
+    board's bodies before and after each picture of the board."""
+    try:
+        st = path.stat()
+    except OSError:
+        return "absent"
+    if not path.is_file():
+        return "absent"
+    key = (str(path), st.st_size, st.st_mtime_ns)
+    if key not in _sha:
+        h = hashlib.sha256()
+        with open(path, "rb") as fh:
+            for block in iter(lambda: fh.read(1 << 20), b""):
+                h.update(block)
+        _sha[key] = h.hexdigest()
+    return _sha[key]
+
+
+def tools_state(cli) -> dict:
+    """Via's own code and the engines, as a picture's record holds them: a file's hash, and for an
+    engine its path, size and time of change (a new release is another file)."""
+    state = {"via": {p.name: file_sha(p) for p in sorted((cli.SRC_DIR / "tools").glob("*")) if p.is_file()}}
+    for name, program in (("kicad-cli", cli.KICAD_CLI), *((n, n) for n in PICTURE_ENGINES)):
+        found = shutil.which(str(program))
+        if found:
+            st = Path(found).stat()
+            state[name] = [str(Path(found).resolve()), st.st_size, st.st_mtime_ns]
+        else:
+            state[name] = None
+    # KiCad reads its library folders from these, and a run with no display draws under Xvfb.
+    state["environment"] = {k: v for k, v in sorted(os.environ.items()) if k.startswith("KICAD")}
+    # ... and from its own settings, where a person sets a path variable in KiCad's dialog. Only the
+    # variables: KiCad writes the rest of the file as it runs.
+    state["settings"] = dict(sorted(kicad_variables().items()))
+    state["display"] = bool(os.environ.get("DISPLAY"))
+    return state
+
+
+def kicad_settings() -> list[Path]:
+    """KiCad's own settings files, 1 for each version that has run here: `kicad_common.json` under
+    KICAD_CONFIG_HOME, else under the folder KiCad keeps for the user."""
+    home = os.environ.get("KICAD_CONFIG_HOME")
+    if home:
+        base = Path(home)
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Preferences" / "kicad"
+    elif sys.platform == "win32":
+        base = Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "kicad"
+    else:
+        base = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kicad"
+    try:
+        return sorted(p for p in base.glob("*/kicad_common.json") if p.is_file())
+    except (OSError, RuntimeError):  # no home folder
+        return []
+
+
+def kicad_variables() -> dict[str, str]:
+    """The path variables a person set in KiCad (`environment.vars` of its settings), the newest
+    version's last. A variable of the process's environment wins over these, as in KiCad."""
+    found: dict[str, str] = {}
+    for path in kicad_settings():
+        try:
+            held = json.loads(path.read_text(encoding="utf-8"))["environment"]["vars"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        if isinstance(held, dict):
+            found.update({k: v for k, v in held.items() if isinstance(k, str) and isinstance(v, str)})
+    return found
+
+
+UNSET = "named by a variable nobody sets"
+
+
+def body_files(cli, project) -> dict[str, str]:
+    """Each 3D body the board names, as written, with the hash of the file KiCad would load. A name
+    with a variable that neither the environment nor KiCad's settings set is UNSET: nothing here
+    knows the file KiCad takes for it."""
+    settings = kicad_variables()
+
+    def resolve(path: str) -> Path | None:
+        def var(m: re.Match) -> str:
+            name = m.group(1)
+            if name == "KIPRJMOD":
+                return str(project.dir)
+            if name in os.environ:
+                return os.environ[name]
+            if name in settings:
+                return settings[name]
+            return cli.DEFAULT_3DMODEL_DIR if name.endswith("3DMODEL_DIR") else m.group(0)
+
+        named = re.sub(r"\$\{(\w+)\}", var, path)
+        if "${" in named:
+            return None
+        return Path(named) if Path(named).is_absolute() else project.dir / named
+
+    if not project.pcb:
+        return {}
+    text = project.pcb.read_text(encoding="utf-8", errors="replace")
+    found = {}
+    for model in sorted(set(re.findall(r'\(model "((?:[^"\\]|\\.)*)"', text))):
+        path = resolve(model)
+        found[model] = UNSET if path is None else file_sha(path)
+    return found
+
+
+def unset_bodies(cli, project) -> str:
+    """Why a board's pictures cannot be kept, '' when they can: the bodies named by a variable nobody
+    sets."""
+    unset = [model for model, sha in body_files(cli, project).items() if sha == UNSET]
+    if not unset:
+        return ""
+    return (
+        f"the board names the body {unset[0]}{f' and {len(unset) - 1} more' if len(unset) > 1 else ''} "
+        "by a variable that neither the environment nor KiCad's settings set"
+    )
+
+
+def folder_files(folder: Path, keep=lambda p: True) -> dict[str, str]:
+    """Every file under a folder with its hash, without the folders a run writes (build, docs), the
+    hidden ones, and the files KiCad keeps beside a project for itself: its lock while an engine has
+    the project open (`~name.kicad_pro.lck`, which comes and goes during the run that asks), the
+    local state and the footprint cache."""
+    out = {}
+    for root, dirs, files in os.walk(folder):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and d != "docs" and not d.startswith("."))
+        for name in sorted(files):
+            p = Path(root) / name
+            if name.startswith("~") or p.suffix in (".lck", ".kicad_prl") or name == "fp-info-cache":
+                continue
+            if keep(p):
+                out[p.relative_to(folder).as_posix()] = file_sha(p)
+    return out
+
+
+def board_sources(cli, project) -> dict:
+    """What a board's pictures are drawn from: its KiCad files and the bodies its board names."""
+    return {
+        "files": folder_files(project.dir, lambda p: p.suffix in KICAD_SUFFIXES),
+        "bodies": body_files(cli, project),
+    }
+
+
+def scene_sources(cli, vdir: Path, entry: dict) -> dict:
+    """What a scene is drawn from: its script may read any file of the version, so every file of the
+    version folder but its documents (.md) and the manifest; the bodies the version's boards name,
+    which may lie outside it; and the files the entry's `reads` names, for what else the script reads."""
+    boards = sorted({p.parent for p in vdir.rglob("*.kicad_pcb") if not SKIP_DIRS & set(p.parts)})
+    return {
+        "files": folder_files(vdir, lambda p: p.suffix != ".md" and p.name != PICTURES_FILE),
+        "bodies": {str(b.relative_to(vdir)): body_files(cli, cli.find_project(str(b))) for b in boards},
+        "reads": {r: file_sha(vdir / r) for r in entry.get("reads", [])},
+        "python": cli.venv_python(),
+    }
+
+
+def scene_each_run(cli, vdir: Path, entry: dict) -> str:
+    """Why a scene is drawn at every run, '' when its record can hold. A script reads what it likes,
+    and only its entry's `reads` says what lies outside the version folder: an entry with none (every
+    manifest written before pictures were kept) says nothing, and is no promise that there is none."""
+    if not isinstance(entry.get("reads"), list):
+        return (
+            "its entry in pictures.json names no `reads` (the files outside the version folder the "
+            "script reads; [] for none)"
+        )
+    boards = sorted({p.parent for p in vdir.rglob("*.kicad_pcb") if not SKIP_DIRS & set(p.parts)})
+    return next((why for b in boards if (why := unset_bodies(cli, cli.find_project(str(b))))), "")
+
+
+def digest(value) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+
+
+@dataclass
+class Picture:
+    """1 picture of a run: a board's stills and layers, 1 turning GIF, or 1 scene."""
+
+    name: str  # the stage's name, and the record's key
+    lane: str  # pictures of 1 lane are drawn in turn; 2 lanes are drawn at once
+    sources: object  # () -> what it is drawn from
+    draw: object  # () -> the failure's line, "" for none
+    files: object  # () -> the files docs/ takes from it
+    then: object  # (picture) -> None: its failure or its copies, in the manifest's order
+    failure: str = ""
+    kept: bool = False
+    each_run: object = None  # () -> why the picture is drawn at every run and never recorded, "" for none
+    why_each_run: str = ""
+
+
+def picture_holds(entry: dict | None, drawn_from: str, files: list[Path]) -> bool:
+    """Whether a picture's record still holds: drawn from the same, and the files docs/ takes from it
+    are the ones the run drew, each with the bytes the run wrote."""
+    if not entry or entry.get("from") != drawn_from or not entry.get("files"):
+        return False
+    if set(entry["files"]) != {str(f) for f in files}:
+        return False
+    return all(file_sha(Path(f)) == sha for f, sha in entry["files"].items())
+
+
+def draw_pictures(pictures: list[Picture], record: dict, tools: dict, jobs: int, force: bool) -> dict:
+    """Draw each picture whose record does not hold, the lanes side by side, and return the new record.
+    A picture enters the record only when it was drawn without a failure and what it is drawn from was
+    the same after the draw as before it. A picture that cannot say all it is drawn from (`each_run`)
+    is drawn at every run and never recorded."""
+    new: dict[str, dict] = {}
+
+    def lane(members: list[Picture]) -> None:
+        for p in members:
+            before = digest({"tools": tools, "sources": p.sources()})
+            p.why_each_run = p.each_run() if p.each_run else ""
+            if not force and not p.why_each_run and picture_holds(record.get(p.name), before, p.files()):
+                p.kept = True
+                new[p.name] = record[p.name]
+                continue
+            with timings.stage(p.name):
+                p.failure = p.draw()
+            drew = {str(f): file_sha(f) for f in p.files()}
+            same = digest({"tools": tools, "sources": p.sources()}) == before
+            if not p.failure and same and "absent" not in drew.values() and not p.why_each_run:
+                new[p.name] = {"from": before, "files": drew}
+
+    lanes: dict[str, list[Picture]] = {}
+    for p in pictures:
+        lanes.setdefault(p.lane, []).append(p)
+    # A scene reads the version's boards with engines of its own, and whether 2 engines may have 1
+    # KiCad project open at once is not shown by a run (kicad-cli keeps a lock and local state beside
+    # the project): the scenes are drawn after every board's lane has ended. 2 boards are 2 projects.
+    after = lanes.pop(SCENES_LANE, [])
+    if jobs == 1 or len(lanes) < 2:
+        for p in pictures:  # the manifest's order, as before
+            lane([p])
+    else:
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            list(pool.map(lane, lanes.values()))
+        lane(after)
+    # In the manifest's order, whichever lane ended first: 2 runs that kept every picture write 1 record.
+    return {p.name: new[p.name] for p in pictures if p.name in new}
+
+
 def cmd_pictures(args, cli) -> int:
     t0 = time.monotonic()
     vdir = Path(args.version).resolve()
@@ -873,60 +1130,165 @@ def cmd_pictures(args, cli) -> int:
         shutil.copyfile(src, dest)
         copied.append(name)
 
-    for b in manifest.get("boards", []):
-        project = cli.find_project(str(vdir / b.get("path", ".")))
-        name, prefix = b.get("name", project.name), b.get("prefix", "")
+    def stills(project, b: dict, name: str, prefix: str) -> Picture:
         build = project.dir / "build"
-        if not args.frames:
-            r = cli.gate_render(project, build, strict=b.get("strict", True))
-            if r.status != "pass":
-                failures.append(f"{name}: render {r.status}: {r.summary}")
-            else:
-                rdir = build / "render"
-                for still in b.get("stills", [*STILLS, "schematic.png"]):
-                    keep(rdir / still, prefix + still)
-                if b.get("layers"):
-                    keep(rdir / "layers.png", b["layers"])
-                    for layer in sorted((rdir / "layers").glob("*.png")):
-                        keep(layer, f"layers/{name}-{layer.name}")
-        for s in b.get("spins", []):
-            stem = Path(s["as"]).stem
-            out = build / "pictures" / ("check" if args.frames else "spin") / stem
+        rdir = build / "render"
+        strict = b.get("strict", True)
+
+        def files() -> list[tuple[Path, str]]:
+            out = [(rdir / still, prefix + still) for still in b.get("stills", [*STILLS, "schematic.png"])]
+            if b.get("layers"):
+                out.append((rdir / "layers.png", b["layers"]))
+                out += [(p, f"layers/{name}-{p.name}") for p in sorted((rdir / "layers").glob("*.png"))]
+            return out
+
+        def draw() -> str:
+            r = cli.gate_render(project, build, strict=strict)
+            return "" if r.status == "pass" else f"{name}: render {r.status}: {r.summary}"
+
+        def then(p: Picture) -> None:
+            if p.failure:
+                failures.append(p.failure)
+                return
+            for src, dest in files():
+                keep(src, dest)
+
+        return Picture(
+            f"render {name}",
+            str(project.dir),
+            lambda: {"board": board_sources(cli, project), "strict": strict},
+            draw,
+            lambda: [src for src, _ in files()],
+            then,
+            each_run=lambda: unset_bodies(cli, project),
+        )
+
+    def spin(project, s: dict) -> Picture:
+        stem = Path(s["as"]).stem
+        out = project.dir / "build" / "pictures" / ("check" if args.frames else "spin") / stem
+        gif = out / "render" / "board-spin.gif"
+        turn = {
+            "frames": args.frames or s.get("frames", 36),
+            "tilt": float(s.get("tilt", SPIN_TOP)),
+            "zoom": float(s.get("zoom", 1.0)),
+            "pivot": s.get("pivot"),
+        }
+
+        def draw() -> str:
             r = cli.gate_render(
                 project,
                 out,
                 views=("spin",),
-                spin_frames=args.frames or s.get("frames", 36),
-                spin_tilt=float(s.get("tilt", SPIN_TOP)),
-                spin_zoom=float(s.get("zoom", 1.0)),
-                spin_pivot=s.get("pivot"),
+                spin_frames=turn["frames"],
+                spin_tilt=turn["tilt"],
+                spin_zoom=turn["zoom"],
+                spin_pivot=turn["pivot"],
             )
-            gif = out / "render" / "board-spin.gif"
-            if r.status != "pass":
-                failures.append(f"{s['as']}: render {r.status}: {r.summary}")
+            return "" if r.status == "pass" else f"{s['as']}: render {r.status}: {r.summary}"
+
+        def then(p: Picture) -> None:
+            if p.failure:
+                failures.append(p.failure)
             elif args.frames:
                 sheet = out / f"{stem}-frames.png"
                 checks.append(str(sheet) if tile_frames(gif, sheet, args.frames) else str(gif))
             else:
                 keep(gif, s["as"])
-    for s in manifest.get("scenes", []):
-        proc = subprocess.run(
-            [cli.venv_python(), str(vdir / s["script"])],
-            cwd=vdir,
-            env=scene_env(cli, args.frames),
-            capture_output=True,
-            text=True,
-            check=False,
+
+        return Picture(
+            f"spin {s['as']}",
+            str(project.dir),
+            lambda: {"board": board_sources(cli, project), "turn": turn},
+            draw,
+            lambda: [gif],
+            then,
+            each_run=lambda: unset_bodies(cli, project),
         )
-        if proc.returncode != 0:
-            tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
-            failures.append(f"{s['script']}: exit {proc.returncode}: {tail[0]}")
-            continue
-        if args.frames:
-            checks += re.findall(r"^frames: (\S+)$", proc.stdout, re.M)
-            continue
-        for src, dest in s.get("copy", {}).items():
-            keep(vdir / src, dest)
+
+    def scene(s: dict) -> Picture:
+        said: list[str] = []
+
+        def draw() -> str:
+            proc = subprocess.run(
+                [cli.venv_python(), str(vdir / s["script"])],
+                cwd=vdir,
+                env=scene_env(cli, args.frames),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            said[:] = [proc.stdout]
+            if proc.returncode != 0:
+                tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["no output"]
+                return f"{s['script']}: exit {proc.returncode}: {tail[0]}"
+            return ""
+
+        def then(p: Picture) -> None:
+            if p.failure:
+                failures.append(p.failure)
+            elif args.frames:
+                checks.extend(re.findall(r"^frames: (\S+)$", said[0], re.M))
+            else:
+                for src, dest in s.get("copy", {}).items():
+                    keep(vdir / src, dest)
+
+        return Picture(
+            f"scene {s['script']}",
+            SCENES_LANE,  # 2 scenes of a version may write 1 folder: they are drawn in turn
+            lambda: scene_sources(cli, vdir, s),
+            draw,
+            lambda: [vdir / src for src in s.get("copy", {})],
+            then,
+            each_run=lambda: scene_each_run(cli, vdir, s),
+        )
+
+    # The pictures in the manifest's order. A board's pictures are 1 lane, drawn in turn as before;
+    # 2 boards' lanes are drawn at once, under the 1 engine lock this run holds; the scenes are
+    # drawn in turn after them.
+    pictures: list[Picture] = []
+    bare: list[str] = []
+    for b in manifest.get("boards", []):
+        project = cli.find_project(str(vdir / b.get("path", ".")))
+        name, prefix = b.get("name", project.name), b.get("prefix", "")
+        if not args.frames:
+            pictures.append(stills(project, b, name, prefix))
+            # A strict board's stills draw its 3D views, and their render fails on a part drawn without
+            # a body: that verdict is read from the board and the disk, before any engine starts.
+            missing = cli.parts_without_body(project) if b.get("strict", True) and project.pcb else []
+            if missing:
+                bare.append(f"{name}: render fail: {cli.bare_line(missing)}")
+        pictures += [spin(project, s) for s in b.get("spins", [])]
+    pictures += [scene(s) for s in manifest.get("scenes", [])]
+    if bare:
+        summary = bare[0] + (f" (and {len(bare) - 1} more: `failures`)" if len(bare) > 1 else "")
+        summary += "; nothing drawn"
+        return finish(
+            cli, cli.Result("pictures", "fail", summary, {"failures": bare, "notes": notes}), t0, args
+        )
+    record_file = vdir / "build" / "pictures" / PICTURES_RECORD
+    record: dict = {}
+    # The framing check draws other frames into another folder: it reads no record and writes none.
+    recorded = not args.frames
+    if recorded and record_file.is_file():
+        try:
+            record = json.loads(record_file.read_text(encoding="utf-8")).get("pictures", {})
+        except (ValueError, AttributeError):
+            record = {}
+    # 2 pictures of 1 name (2 boards named alike) would share a record: neither is kept.
+    names = [p.name for p in pictures]
+    record = {k: v for k, v in record.items() if names.count(k) == 1}
+    new = draw_pictures(
+        pictures, record, tools_state(cli), args.jobs or os.cpu_count() or 1, args.force or not recorded
+    )
+    for p in pictures:
+        p.then(p)
+        if p.why_each_run and recorded:
+            notes.append(f"{p.name} is drawn at every run: {p.why_each_run}")
+    if recorded:
+        record_file.parent.mkdir(parents=True, exist_ok=True)
+        fresh = record_file.with_name(record_file.name + ".new")
+        fresh.write_text(json.dumps({"pictures": new}, indent=1) + "\n", encoding="utf-8")
+        fresh.replace(record_file)
     if args.frames:
         summary = f"framing check, {args.frames} frames: {len(checks)} sheets to look at; docs/ untouched"
         details = {"failures": failures, "sheets": checks, "notes": notes}
@@ -938,9 +1300,23 @@ def cmd_pictures(args, cli) -> int:
                 print(f"       look at {c}")
         return code
     summary = f"{len(copied)} files into {docs.relative_to(vdir.parent)}/" + (
-        f"; {notes[0]}" if notes else ""
+        f"; {notes[0]}" + (f" (and {len(notes) - 1} more: `notes`)" if len(notes) > 1 else "")
+        if notes
+        else ""
     )
-    details = {"failures": failures, "copied": copied, "notes": notes}
+    kept = [p.name for p in pictures if p.kept]
+    if kept:
+        summary += (
+            f"; {len(kept)} of {len(pictures)} pictures kept as drawn: nothing they are drawn from "
+            "changed (--force draws them again)"
+        )
+    details = {
+        "failures": failures,
+        "copied": copied,
+        "notes": notes,
+        "drawn": [p.name for p in pictures if not p.kept],
+        "kept": kept,
+    }
     return finish(cli, cli.Result("pictures", "fail" if failures else "pass", summary, details), t0, args)
 
 
@@ -1518,6 +1894,19 @@ def register(sub, cli) -> None:
         default=0,
         help="the framing check: every GIF with this many frames into build/pictures/check/, one sheet of "
         "frames each; docs/ untouched",
+    )
+    p.add_argument(
+        "--jobs",
+        type=cli.job_count,
+        default=0,
+        help="boards drawn at once, the scenes after them (default 0: 1 for each processor; 1 draws "
+        "every picture in turn, in the manifest's order)",
+    )
+    p.add_argument(
+        "--force",
+        action="store_true",
+        help="draw every picture again; without it a picture is kept when nothing it is drawn from "
+        "changed since the run that drew it (build/pictures/record.json)",
     )
     p.set_defaults(run=lambda a: cmd_pictures(a, cli))
 

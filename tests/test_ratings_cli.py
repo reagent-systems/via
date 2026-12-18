@@ -18,6 +18,7 @@ traceback.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -607,12 +608,14 @@ def test_a_project_with_no_schematic_is_told_so_with_and_without_facts(tmp_path)
 
 @pytest.mark.engine
 def test_facts_prints_an_entry_to_fill_with_the_part_s_number_and_pins(tmp_path):
+    """`--facts` is the old name of `--facts-skeleton`: the same entry, printed."""
     code, text = say("ratings", BOARDS / "pass-ratings-node", "--out", tmp_path, "--facts", "U1")
     assert code == 0, text
     entry = json.loads(text)
-    assert entry["kind"] == "" and entry["mpn"] == "TLV62569DBVR"
+    assert entry["kind"] == "ic" and entry["mpn"] == "TLV62569DBVR" and entry["family"] == "FILL"
     assert entry["source"]["second_reader"] == "no"
-    assert {"numbers": ["5"], "name": "FB", "role": "", "page": 0} in entry["pins"]
+    fb = next(pin for pin in entry["pins"] if pin["name"] == "FB")
+    assert fb["numbers"] == ["5"] and fb["page"] == "FILL" and fb["abs"] == ["FILL", "FILL"]
     assert sorted(n for pin in entry["pins"] for n in pin["numbers"]) == ["1", "2", "3", "4", "5"]
     code, text = say("ratings", BOARDS / "pass-ratings-node", "--out", tmp_path, "--facts", "U9")
     assert code != 0 and "U9 is no part of the schematic" in text
@@ -661,3 +664,124 @@ def test_parts_names_the_file_that_holds_the_part_numbers(tmp_path):
     )
     code, text = say("ratings", project, "--parts", tmp_path / "bom.csv", "--strict")
     assert code == 0 and "RATINGS HELD: node" in text, text
+
+
+# ---------------------------------------------------------------- --facts-skeleton on a module of 65 pins
+
+ESP32 = """
+import uuid
+import kicadgen
+
+
+def build():
+    d = kicadgen.Design(name="esp", namespace=uuid.UUID("5f2d7b1c-3a4e-4c8b-9d61-0b7e2a4c9f13"),
+                        outline=(100.0, 100.0, 140.0, 130.0), sheet="A4")
+    d.power_nets = {"+3V3": "+3V3", "GND": "GND"}
+    d.flagged_nets = ["+3V3", "GND"]
+    # KiCad's symbol takes the S2 module's land pattern: the 2 modules share their 65 pads
+    d.add("U1", "RF_Module:ESP32-S3-MINI-1", "ESP32-S3-MINI-1", "RF_Module:ESP32-S2-MINI-1",
+          sch_at=(101.6, 101.6), nets={"3": "+3V3", "1": "GND", "2": "GND"})
+    return d
+"""
+PARTS_HEADER = "Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks\n"
+
+
+def esp32_project(root: Path) -> tuple[Path, str]:
+    """A schematic of 1 ESP32-S3-MINI-1 (KiCad's symbol: 65 pins, 3 of them wired), its parts.csv, an empty
+    ratings.json, and a library whose sources.csv keeps a file for the part: the project and the file's
+    SHA256. The file is the test's own bytes, not Espressif's datasheet."""
+    project = root / "esp"
+    project.mkdir(parents=True)
+    (project / "design.py").write_text(ESP32, encoding="utf-8")
+    code, text = say("design", project / "design.py")
+    assert code == 0, text
+    (project / "parts.csv").write_text(
+        PARTS_HEADER + "ESP32-S3-MINI-1,RF_Module:ESP32-S2-MINI-1,1,Espressif,ESP32-S3-MINI-1-N8,,,,\n",
+        encoding="utf-8",
+    )
+    nets = {
+        "GND": {"volts": [0, 0], "source": "the reference, this fixture's own"},
+        "+3V3": {"volts": [3.3, 3.3], "source": "the supply, this fixture's own requirement"},
+    }
+    (project / "ratings.json").write_text(
+        json.dumps({"pack": "nasa-eee-inst-002", "nets": nets}), encoding="utf-8"
+    )
+    library = root / "library"
+    (library / "datasheets").mkdir(parents=True)
+    kept = library / "datasheets" / "esp32-s3-mini-1.pdf"
+    kept.write_bytes(b"the test's stand-in for the maker's file")
+    digest = hashlib.sha256(kept.read_bytes()).hexdigest()
+    (library / "sources.csv").write_text(
+        "MPN,Kind,URL,File,Member,Revision,Dated,Subckt,Ngspice,SHA256,Checked,Note\n"
+        f"ESP32-S3-MINI-1-N8,datasheet,https://example.com/esp32-s3-mini-1.pdf,"
+        f"datasheets/esp32-s3-mini-1.pdf,,v1.4,2025,,,{digest},2026-12-01,\n",
+        encoding="utf-8",
+    )
+    return project, digest
+
+
+def filled(value: object, key: str = "") -> object:
+    """Every `FILL` of a skeleton with a number of the right shape: the test's numbers, not the
+    datasheet's."""
+    if isinstance(value, dict):
+        return {k: filled(v, k) for k, v in value.items()}
+    if isinstance(value, list):
+        if key == "swing":
+            return ["3V3", "GND"]
+        if key in ("abs", "operating"):
+            return [-0.3 if key == "abs" else 3.0, 3.6]
+        return [filled(v, key) for v in value]
+    if value != "FILL":
+        return value
+    return {"family": "digital", "page": 1, "read": "2026-12-01", "amps": 0.02}.get(key, 3.6 if key else 0)
+
+
+@needs_libs
+@pytest.mark.engine
+def test_facts_skeleton_lists_every_pin_and_is_refused_until_it_is_filled(tmp_path):
+    project, digest = esp32_project(tmp_path)
+    out = tmp_path / "library" / "facts" / "esp32-s3-mini-1.json"
+    code, text = say("ratings", project, "--facts-skeleton", "U1", "--out", out)
+    assert code == 0, text
+    assert str(out) in text
+    entry = json.loads(out.read_text(encoding="utf-8"))
+    assert (entry["kind"], entry["mpn"], entry["family"]) == ("ic", "ESP32-S3-MINI-1-N8", "FILL")
+    numbers = [n for pin in entry["pins"] for n in pin["numbers"]]
+    assert sorted(numbers, key=int) == [str(n) for n in range(1, 66)] and len(set(numbers)) == 65
+    pins = {pin["name"]: pin for pin in entry["pins"]}
+    assert len(pins) == len(entry["pins"]) == 42  # GND stands on 24 pads, each other name on 1
+    assert pins["GND"]["role"] == "ground" and len(pins["GND"]["numbers"]) == 24
+    assert pins["3V3"]["role"] == "supply" and pins["3V3"]["abs"] == ["FILL", "FILL"]
+    assert pins["EN"]["role"] == "input" and pins["IO0"]["role"] == "io"
+    assert pins["IO0"]["swing"] == ["FILL", "FILL"] and pins["IO0"]["amps"] == "FILL"
+    assert all(pin["page"] == "FILL" for pin in entry["pins"])  # a ground's pin is read too
+    source = entry["source"]
+    assert source["sha256"] == digest and source["second_reader"] == "no" and source["read"] == "FILL"
+    assert source["url"] == "https://example.com/esp32-s3-mini-1.pdf" and source["revision"] == "v1.4"
+
+    # a filled file is never written over
+    code, text = say("ratings", project, "--facts-skeleton", "U1", "--out", out)
+    assert code == 1 and "is there already: nothing written" in text, text
+
+    # unfilled, the run refuses the file at its first FILL
+    code, text = say("ratings", project)
+    assert code == 1, text
+    assert "esp32-s3-mini-1.json: " in text and "`FILL` to read, the first at family: write" in text, text
+
+    entry["family"] = "digital"
+    out.write_text(json.dumps(entry), encoding="utf-8")
+    code, text = say("ratings", project)
+    assert code == 1 and "`FILL` to read, the first at source: read: write the day it was read" in text, text
+
+    out.write_text(json.dumps(filled(entry)), encoding="utf-8")
+    code, text = say("ratings", project)
+    assert "FILL" not in text and "a file is not as the command reads it" not in text, text
+    assert code == 0 and "RATINGS HELD" in text and "U1 pin 3 (3V3)" not in text, text
+
+
+@needs_libs
+@pytest.mark.engine
+def test_facts_skeleton_of_a_part_the_schematic_lacks_is_refused(tmp_path):
+    project, _ = esp32_project(tmp_path)
+    code, text = say("ratings", project, "--facts-skeleton", "U9")
+    assert code != 0 and "U9 is no part of the schematic" in text, text

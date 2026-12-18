@@ -32,6 +32,7 @@ above it, each on its own line.
 | `GREEN ... (nothing to run for: erc, drc, export)` | As above, for a project that gives some gates nothing to run: decks and no board. The line names those gates. | 0 |
 | `RED` | A gate failed, or an engine stopped with an error. | 1 |
 | `RED (ratings not held)` | `--strict`: every gate passed, and the project's `ratings.json` is not held by its ratings record. | 1 |
+| `RED (stock not held)` | `--strict`: every gate passed, and the project's `stock.json` does not say `STOCK HELD`. A plain run counts it as 1 warning. | 1 |
 | `SKIPPED (GATE: engine missing)` | A gate did not run because its engine is absent. A run with an absent engine is never GREEN. | 2 |
 | `SKIPPED` | No gate had anything to run. | 2 |
 
@@ -82,18 +83,21 @@ honestly passes it.
 |---|---|---|---|
 | KiCad | 10.0 | `kicad-cli` | `install.sh` (PPA kicad/kicad-10.0-releases) |
 | ngspice | 42 | `ngspice` | `install.sh` (Ubuntu 24.04 archive) |
-| FreeRouting | 1.9.0 | `workcenter design <design.py> --route [--seed <previous .kicad_pcb>\|--order] [--threads N]` (generated boards, headless); `workcenter bench <design.py>... --out <dir>` (the routing benchmark); `workcenter autoroute --apply <project>` (hand-drawn boards, headless: the board file is read, routed and written in place) or `workcenter autoroute <project> --dsn <file>` (a DSN exported from KiCad, session only) | `install.sh` (GitHub release, SHA-256 pinned; 2.1.0 hangs after routing when its GitHub version check cannot succeed) |
-| FreeRouting 2 | 2.5.0 | `workcenter design <design.py> --route --router freerouting2`; `workcenter bench <design.py>... --out <dir> --router freerouting2` | `install.sh --freerouting2` (GitHub release, SHA-256 pinned, with a Temurin 25.0.5+8 JRE, SHA-256 pinned); opt-in. The default router stays FreeRouting 1.9.0. |
+| FreeRouting | 1.9.0 | `workcenter design <design.py> --route [--seed <previous .kicad_pcb>\|--order] [--threads N]` (generated boards, headless); `workcenter bench <design.py>... --out <dir>` (the routing benchmark; `--contestants <file>` runs several routers on 1 DSN); `workcenter autoroute --apply <project>` (hand-drawn boards, headless: the board file is read, routed and written in place) or `workcenter autoroute <project> --dsn <file>` (a DSN exported from KiCad, session only) | `install.sh` (GitHub release, SHA-256 pinned; 2.1.0 hangs after routing when its GitHub version check cannot succeed) |
+| FreeRouting 2 | 2.6.0 (its command line; `install.sh` still pins the 2.5.0 jar, which is run with the flag it had) | `workcenter design <design.py> --route --router freerouting2`; `workcenter bench <design.py>... --out <dir> --router freerouting2` | `install.sh --freerouting2` (GitHub release, SHA-256 pinned, with a Temurin 25.0.5+8 JRE, SHA-256 pinned); opt-in. `FREEROUTING2_JAR` names another jar. The default router stays FreeRouting 1.9.0. |
+| Tracewright | 0.1.1 (commit 46d59d8, MIT) | `workcenter design <design.py> --route --router tracewright` (it routes a copy of the board file; Via reads its copper back, runs its own DRC and names each rule the router broke); `--router auto` takes it for a board with 60 connections or more to make, and after FreeRouting left connections open, and says which router ran and why | no installer yet: the program at `$WORKCENTER_ROOT/tracewright/bin/tracewright`, or where `TRACEWRIGHT` points. Via never fetches it. `workcenter doctor` has an advisory `tracewright` row. |
 | openEMS | 0.0.35 (Debian 12's `0.0.35+git20190103.6a75e98+dfsg.1-3.2`) | `workcenter fields <project>`, as its own program on an XML file the command writes; `OPENEMS` overrides the path | `install.sh` and `install.sh --openems` (Debian 12's 4 packages from `deb.debian.org`, each SHA-256 pinned; Ubuntu 24.04 has no package) |
 | KiKit | 1.8.1 | `tools/panel.py` under `KIKIT_PYTHON` (EXPORT's panel, for a project with `panel.json`); its `doPanelization`, not the `kikit` command, which imports wxPython | `install.sh` (PyPI, `requirements.txt`) |
 | kicad-python (kipy) | 0.8 | `/opt/workcenters/ee/venv/bin/python` | `install.sh` (PyPI) |
 | librsvg | 2.58 | `rsvg-convert` (SVG to PNG for `workcenter render`) | `install.sh` (Ubuntu 24.04 archive) |
 | FFmpeg | 6.1 | `ffmpeg` (the turning GIF of `workcenter render --views spin`) | `install.sh` (Ubuntu 24.04 archive) |
 | kicadgen | this repo | `workcenter design <design.py> [--route [--seed <board>]\|--check\|--rules-only]`; `python3 tools/kicadgen.py pins\|footprint\|symbol-add` | `install.sh` (part of the checkout) |
+| Placer | this repo | `tools/placer.py`: `placer.place(d, rules)` in a design file places every part added without `pcb_at` by its rules, inside the design's outline (a polygon too), with fan-out room in front of each fine-pitch pin row and each net class's clearance between pads; `workcenter design` prints `placed:` and 1 `place:` line for each rule that does not hold, and exits 1 on one. The places of 1 input are kept in `<project>/build/place-cache.json` (with `--out`, in that folder) under the hash of everything the placer reads; on a hit they are read back, `placed:` ends in `cached`, and every rule is checked on them again. `design --check` reads the project's cache from a copy and writes nothing in the project; `--no-cache` places again | the checkout |
 | pdfminer.six, PyYAML | 20260107, 6.0.3 | `workcenter curve` (a PDF page's vector paths), `workcenter ci` (a GitHub workflow), each run under the venv | `install.sh` (PyPI) |
 | workcenter CLI | this repo | `workcenter` | `install.sh` (symlink to `tools/workcenter`) |
 | Container image | this repo | `workcenter image [--rev REV] [--json]`; `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work ghcr.io/<owner>/via:<tag> workcenter gates .` | `.github/workflows/image.yml` (the Dockerfile runs `install.sh`) |
 | Engine lock | this repo | `tools/enginelock.py`: a long command (`design --route`, `gates`, `sim`, `measure`, `export`, `render`, `copper`, `highspeed`, `fields`, `mutate` and the others of docs/CONFIGURATION.md's table) waits its turn on the machine's engine lock and prints where it stands every 30 s; the others never wait. `make verify` holds it for the whole gate, and `make verify-site` for the whole fast gate. `WORKCENTER_LOCK=off` turns it off; `workcenter doctor` shows it; `python3 tools/enginelock.py hold -- <command>` puts any other command under it | the checkout |
+| Timing log | this repo | `tools/timings.py`: every `workcenter` command appends 1 JSON line to `<project>/build/timings.jsonl` when it ends (with `--out`, to that folder): the command, its arguments, start, wall seconds, exit code and its stages (`gates`: `erc`, `drc`, `sim`, `export`, `ratings`, `report`; `design`: `load`, `route`, `write`, `count`; `pictures`: each `render`, `spin` and `scene` it drew; `sim`: `deck <name>` and `corners <name> <group>` for each group of corners; `verify`: `package`, `sim`, `check`; `mutate`: `build` (the unmutated run), `control` (of a kept build) and `mutation <name>`; `docs`: `read`, `write`; `costs`: `board <id>`, `tables`; `sources`: `bom`, `check`; `ratings`: `netlist`, `judge`, `report`; `procure`: `bom`, `price`; `check`: `hash`, the design step's stages and each of `erc`, `drc` and `sim` it ran; `finish`: each step it started; a long command's `lock` wait), and what it came to (`result`, and `why`: each reason it is not a pass). A command run inside another (a gate inside `gates`, a `workcenter` command a `mutate` test starts) logs its stages into the outer command's line. `workcenter timings <folder>` prints the runs, failed runs, total, mean and longest seconds of each command and stage from every log at and under the folder; `workcenter timings <folder> --session` reads the same logs as sessions: machine seconds against the gaps between commands, the runs and failed runs of `design`, `design --route`, `drc` and `gates`, each reason of a failed run with its count, the time to the first GREEN, and the 5 longest gaps (`--break MINUTES`, default 60, splits sessions). `WORKCENTER_TIMINGS=off` turns it off; a log that cannot be written fails nothing | the checkout |
 | scene | this repo | `tools/scene.py`: assembly scenes a project's script builds, run by `workcenter pictures` | the checkout; KiCad's `pcbnew` and FFmpeg by `install.sh` |
 | kistack | `641ade9` | `.claude/skills/kistack/SKILL.md` routes to `third_party/kistack/skills/`; `workcenter placement <check> <board> [args]` runs its placement checks | the checkout (vendored, `third_party/kistack/VENDORED.md`); shapely, numpy and pygerber by `install.sh` (PyPI) |
 | Board inspection | this repo | `workcenter inspect <view> <board> ...`, the views `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed` (KiCad's `pcbnew` and Pillow under the venv); `python3 tools/stretch.py <design.py> --cut X --grow G` | `install.sh` (part of the checkout; Pillow from PyPI) |
@@ -135,7 +139,7 @@ file: it needs nothing else.
 | `blog-post` | A human asks for a public write-up of recent work. |
 | `procurement` | A human asks what a board costs, for its parts list, or to order its parts. |
 | `ratings` | A schematic is to be held to its parts' ratings before layout: each part's facts from its datasheet, with the page of each pin's and each needed part's numbers, the voltages and currents the board cannot say, and `workcenter ratings` until every stress holds. |
-| `blocks` | A design needs a buck regulator, a linear regulator, a USB-C sink port, an I2C bus's pull-ups or a microcontroller's crystal and decoupling: `blocks.buck`, `blocks.ldo`, `blocks.usbc`, `blocks.i2c` or `blocks.mcu` in the design file works out each value by its maker's note, takes each part from your stock, and writes its `ratings.json` entries, its `parts.csv` rows and its deck. |
+| `blocks` | A design needs a buck regulator, a linear regulator, a USB-C sink port, an I2C bus's pull-ups or a microcontroller's crystal and decoupling: `blocks.buck`, `blocks.ldo`, `blocks.usbc`, `blocks.i2c` or `blocks.mcu`; or a cell's protector, a current sense, a load switch, an NTC, an input's fuse, a debug header, an I2C sensor or a display's connector (`blocks.protect`, `blocks.shunt`, `blocks.switch`, `blocks.ntc`, `blocks.guard`, `blocks.swd`, `blocks.sensor`, `blocks.display`); or 1 value by `tools/blockcalc.py` in the design file works out each value by its maker's note, takes each part from your stock, and writes its `ratings.json` entries, its `parts.csv` rows and its deck. |
 | `charger-block` | A board charges 1 lithium cell from a 5 V input: the cell's limits from its datasheet, the charge current, the load and the ambient, and `blocks.charger` until the design writes; then `workcenter ratings`, whose `not judged` lines go into the version's README, and the gates. |
 | `board-rules` | A routed board is to be held to a standard: each gap to the voltage between its nets and each track's width to its net's current, from `ratings.json`, with `board-rules.json` naming the pack; or to a fab's published limits. |
 | `standards` | A board is near release and someone asks what its product must meet: `product.json` names the kind, and `workcenter standards` lists each requirement of the kind's free documents as held by a gate, held by a named test, or not held. |
@@ -194,7 +198,8 @@ the board the route wrote. On exit 1 its last line says `red`, names
 each failure, and says the files are for inspection only: a CI regenerate
 check fails on that exit code (M85). The generator refuses some design
 files when it loads them: a namespace that is no UUID, `power_nets` that is
-no dict. That refusal is 1 `file:` line with the file's line number and
+no dict or names a symbol the power library lacks, a footprint or a symbol
+no library holds, a second part under a reference the design holds. That refusal is 1 `file:` line with the file's line number and
 what to write. Its exit code is 1, and nothing is written. A first design
 file starts from a copy of `templates/project/design.py`, a divider that
 generates, routes and passes ERC and DRC as it stands. Each via it drops through a pour's island
@@ -210,6 +215,18 @@ prints `route: 0 unconnected`. The `--json` summary's `route` holds
 `unconnected`, `open` and `board`. Without kicad-cli the route stands, its
 exit code is its own, and the line reads
 `route: unconnected not counted: kicad-cli is not installed`.
+Each net left open then gets 1 line, `open: <net> (<n> open, <ref.pad> to
+<ref.pad>, <mm> mm): <cause>` (12 at most; `route.open_nets` in `--json`
+lists each), with a likely cause the design can change: a class routed by
+hand, a pad walled in by other nets' copper, no lane between the ends on any
+layer, or a class too wide for a pad. A `repeat: input <hash>, session
+<hash>` line hashes what the router was handed and what it wrote: FreeRouting
+1.9.0's choices are named on its command line (`-mt 1` unless `--threads`,
+`-us greedy`, `-is prioritized`) and its settings file is the route's own
+(`build/route/freerouting-settings`), so 1 input routes to 1 board.
+`Design.net_class(name, nets, width=, clearance=, via=, via_drill=,
+route="router"|"hand")` states a class in 1 line; a hand class goes to
+FreeRouting with `-inc` and is not routed by it.
 
 `workcenter design --route --seed <board>` starts the router from a previous
 routed board, usually the version the design was copied from: its router
@@ -221,6 +238,19 @@ vias, nets the design lost, and copper that now meets another net's pad or
 copper, a keepout or the board edge are left out first and counted on a
 `seed:` line, with how many seed tracks the new route kept. The seed board is
 only read.
+
+`workcenter design --route` refuses a board whose hand copper FreeRouting
+1.9.0 would wait on to its time limit, before the router starts and in under
+1 s: a track or via on a net no pad carries, 2 vias of 1 net at 1 point, a
+track end nearer the board edge than the board's own edge rule allows
+(`min_copper_edge_clearance`: the design's `edge_clearance`, or what its
+`rules` lay over it), and a track
+joined at a corner of a closed loop of hand track. Each `route refused:` line
+names the net, the item and the fix; nothing is written; exit 1. A net of 1
+pad with hand copper goes to the router with its 1 pin. A router that reads
+its board with another warning is stopped 5 s after it, with the router's
+line and what to try. With no `--timeout`, the time limit is 120 s and 20 s
+for each pad-to-pad connection, 900 s at most.
 
 `workcenter design --route --order` routes in 4 stages, 1 FreeRouting run
 each, each on the copper of the stages before it: the poured nets and every
@@ -238,6 +268,20 @@ of their output in `<dir>/<board>/<router>/run.json`, and writes
 `--time-limit` (default 300 s) is stopped and not judged, exit 2. A router,
 or `--order`, becomes a board's default only when the table shows it joins
 as many connections with no more DRC errors in no more time.
+
+`workcenter bench <design.py>... --out <dir> --contestants <file> [--repeat N]`
+runs several routers on 1 DSN per board instead (`tools/dsnbench.py`). The
+file is a JSON list; each entry names a router of Via (`{"name", "router":
+"freerouting"}`) or a FreeRouting-style command line that reads `-de {dsn}`
+and writes `-do {ses}` (`{"name", "command": [...]}`). Each contestant gets a
+copy of the same DSN bytes; each session is read back with `merge_ses` into
+a fresh load of the design, written with its pours filled and stitched, and
+judged by KiCad's DRC. `<dir>/dsnbench.md` holds 1 row per run: time, peak
+memory, unconnected items, DRC errors and their kinds, vias, track length,
+the session's hash and whether it repeats run 1; then the best run of each
+board. A run past `--time-limit` is asked to stop (SIGTERM), then killed;
+a session it wrote by then is judged and its row says it was stopped. A
+run not judged makes the exit code 2. No router is installed by it.
 
 A board made for a particular fab checks that fab's published limits in the
 DRC: `rules/` holds them as KiCad design rules (`sierra-circuits-web` for
@@ -315,6 +359,66 @@ stock, date and URL per part, items off the board too) and writes
 the cheapest order per line and totals per supplier for each `--boards`
 count. It fails on a line with no part or no price; `--strict` also on a
 line short of stock or a price older than 90 days (`PROCESSES.md` P25).
+
+Not a gate: `workcenter stock <project>` reads the stock of every line of
+the parts list before the board is routed. It takes the lines from the
+schematic and each line's part number from the parts file. It needs no
+key. An official API is asked first where its key is set in the
+environment: Digi-Key, Mouser, LCSC, Nexar. Then 4 sources that take none:
+`pcbparts` (pcbparts.dev's daily list of JLCPCB's parts library, which
+finds each part's C-number), `jlcparts` (the jlcparts index, the finder
+when pcbparts.dev gave no C-number), `jlcpcb` (JLCPCB's own count, read
+for every line with a C-number on a board of 100 lines or fewer, and for
+the thin lines above that) and `pcbparts-mouser`
+(`ee-agent-kit/docs/CONFIGURATION.md`). Each line names its class at
+JLCPCB (basic, preferred, extended) and both counts JLCPCB shows, and an
+Extended part is 1 warning. The run says first what it asks and
+that the maker part numbers go to pcbparts.dev. JLCPCB is the assembler
+unless `--assembler none`, and its stock is its own parts library's, never
+LCSC's shop stock. A run ends with a work list of the lines no source
+judged; `--seen <MPN> --at <site> --has <count> --url <URL> --by
+agent|person` hands back what a page showed. The search is live at every run. It prints each line and writes
+`stock.json` in the project: for each line and source the answer as read
+(stock, price breaks, least order, lead time, lifecycle, the supplier's
+number and page, the time), each alternate's approval, and the verdict for
+each line. The record is the user's own, kept on their machine, and each
+source is named as the source of its numbers. `--boards N`
+sets the quantity. `--all` asks every source. `--fresh` reads no answer
+from the machine's cache.
+
+A line is short when a source answered and none has the quantity, or when
+the only source that has it calls the part obsolete, at its end of life or
+not for new designs. A line is not judged, never a pass, when every source
+failed. Mouser's `Availability` text counts as stock only when it says
+`In Stock`; `2500 On Order` is 0. A least order above the need, a line with
+no approved alternate, a part that 1 source calls obsolete while another has
+the quantity, and a line that passes by an alternate (its land pattern is a
+person's check) are warnings; `--strict` fails on them.
+
+`workcenter stock <project> --judge` and `workcenter gates` read the record
+and ask nobody. They judge the recorded numbers again; `--judge --boards N`
+judges them for another count of boards. Nothing is judged when the
+record is older than `--max-age` days (7 by default,
+`WORKCENTER_STOCK_MAX_AGE` for `gates`), or when the schematic or a parts
+file changed after it. A record that said `STOCK HELD` and is only too old
+is 1 warning for `gates` and never RED. A record that was not held stays
+`RED (stock not held)` for `gates --strict` at any age, and `next` still
+names its short line. The last line is
+`STOCK HELD`, `STOCK HELD, N NOT JUDGED`, `STOCK NOT HELD (N short)` or
+`NOTHING JUDGED (<why>)`. The exit code is 1 on a short line and on nothing
+judged, and with `--strict` on a line not judged. For a project with a
+`stock.json`, `gates` prints `STOCK held: ...` or `STOCK not held: <why>
+(workcenter stock <project>)` above the ratings line. A parts row may name
+second sources in an `Alternates` column. An alternate counts only when the
+ratings facts approve it: kind, pins and value as the primary's, a tolerance
+no wider, the same dielectric, and `ratings` holding with it (the
+`procurement` skill, "Stock before routing"). A record names a rule pack of
+Via by its name (`pack:<name>`), so it judges the same in another checkout.
+It writes `netlist.xml`, `report.md` and `report.json` into `build/stock/`.
+Its line of the timing log names no count, price or status word of a
+source; `stock.json` and the 2 reports hold them. A key with a line break,
+a space at an end or a control character is `no key`, named by its
+variable; no output and no file holds a key's value.
 
 Not a gate: `workcenter placement <check> <board> [args]` runs one of
 kistack's layout-placement checks on the board file (`pin_sides`,
@@ -484,7 +588,10 @@ rules. A part past its limit fails on 1 line with the part, the ambient,
 the junction, the sum, the board of the figure, the limit and the worst
 run. Every printed junction names the JEDEC board of its figure, and a
 part held on theta_ja on the 2s2p board says it is held with no margin. A
-figure whose board the facts do not name holds no part. A part with no
+theta_ja whose board the facts do not name is taken 2 times (SPRA953D,
+section 1.2, figure 1-1, page 3: the 1s figure is as much as 2 times the
+2s2p one), and the record names the board `unnamed` with its `margin`; any
+other figure whose board the facts do not name holds no part. A part with no
 figure the gate can use, or no facts, is not judged: a warning, a failure
 with `--strict`. So is a part whose deck's corners were not all run (a
 `skip`, `temperature: false`, a deck block that leaves out a temperature of
@@ -579,6 +686,76 @@ folder with no design. `--empty` makes the folder alone; `--deck
 `.expect.json` into the project's `sim/` under a free name (`--as`
 names it): the 2 steps `next` names, so no step needs `mkdir -p` or `cp`.
 
+Not a gate: `workcenter check <design.py or project>` is the quick loop
+between 2 gate runs (`tools/quickloop.py`). It runs `design --route` on
+the design file, which places the parts of a design that uses
+`tools/placer.py`, then ERC, DRC with the legend, and SIM as written,
+with no corner, one after the other. It prints 1 line per stage:
+`generate`, `place`, `route`, `erc`, `drc`, `legend`, `sim`, each `PASS`,
+`FAIL`, `SKIPPED-unchanged` or `SKIPPED` with its seconds. A failed stage
+prints its first 5 problems: a DRC error with its rule, its place and the
+items KiCad names (a track's net, a pad's part), an open net with its
+ends and a likely cause, a refused route with each `route refused:` line
+of `design --route`. The route's time limit is the one `design --route`
+takes with no `--timeout`, by the board's size. A stage is `SKIPPED-unchanged` when its last run
+passed and every file the record knows it reads has the same bytes:
+`build/check/state.json` holds a hash for each stage. The design step's
+is of the design file, the folder's other files, the modules the design
+imported from outside its folder (a shared module beside the boards, in
+Via's own checkout too) and every file the step opened elsewhere, by
+Python's own account of each open: a facts file of the library a folder
+above, a model, a KiCad library. It is taken before the step starts; a
+file of it that changed while the step ran (a design file saved during
+the route) leaves the step without a record, the run says which file,
+and the next check runs the step again. ERC's hash is of the schematic;
+DRC's of the board, the schematic, the rule files and a rule pack the
+project names by a path; SIM's of `sim/`, the schematic, the parts file,
+the library and its facts, and each file a deck's text names outside
+`sim/`, each with Via's own tools and rules. A deck that draws random
+numbers, or whose files cannot all be named (`verify`'s rule below),
+runs at every check. A stage that failed, or was skipped for an absent
+engine, runs again. `--force` runs every stage, for what the record
+cannot see: a file new in a folder the design lists and did not open. A route whose router input is the same
+as an earlier one reads that session from `build/route/sessions/` and
+does not start FreeRouting 1.9.0, which routes 1 input to 1 session.
+`--router` names the router as `design --route` takes it (`freerouting`
+by default, `tracewright`, `auto`); the router's name and version are in
+the design step's hash, and a board router's routed board is kept and
+read again the same way (`build/route/sessions/<router>/`), unless the
+run ended at its time budget. A `router rule:` line of the board
+router's own copper fails the route stage. Its
+reports are in `build/check/` (`erc.json`, `drc.json`, `sim/`); it never
+writes `build/gates.json`, so `next` and `gates` see no verdict of it.
+Its last line names the count of failed stages and says `Not a gate`:
+only `workcenter gates` gives a verdict, and the corners, the frequency
+plan and EXPORT are the gates' alone. Exit 0 when no stage failed, 1 when
+one did, 2 when an engine is absent. A project with no design file is
+judged as it stands.
+
+Not a gate: `workcenter finish <project>` runs what a finished version
+needs, on a board whose gates pass (`tools/quickloop.py`). The project is
+a project's folder or a version folder with its boards. It starts each
+command as a process of its own: first `gates <board> --report
+docs/gates.md`, 1 board after the other; then `costs <repo>` (`procure`
+for a project with a `parts.csv` of its own); then `pictures`; then
+`sources` and `verify --strict` for each board; then `docs`, which reads
+what the others wrote. Each step but `docs` starts kicad-cli on a board's
+project, so the steps of 1 board run one after the other; `sources` and
+`verify` of 2 boards of a version run at once. Nothing runs after gates
+that are not GREEN. A
+step the project is not set up for is named `not set up` with the file
+that is absent (`pictures.json`, `parts/catalog.csv`,
+`library/sources.csv`, `verification/`), and fails nothing: `finish`
+writes no `pictures.json`. It prints 1 table (step, status, seconds, what
+the command said) with EXPORT's line from the gates' report, then what is
+left for a person: each failed step with its log and its command, each
+step to set up, the look at the pictures (`PROCESSES.md` P23), the order,
+and the close-out. Each command's output is in
+`build/finish/<step>.log`, and the table in `build/finish.json`. `--jobs`
+names how many boards' steps run at once (default 4). Exit 0 when every step
+passed, 1 when one failed or the gates are not GREEN, 2 when a step was
+skipped for an absent engine.
+
 Not a gate: `workcenter next <project>` names the one next step
 (`tools/guide.py`): what to do, the command, why, what to read, and when
 the step is done. It reads `build/gates.json`, `build/verify.json` and
@@ -611,11 +788,20 @@ model's `.SUBCKT`, and lines of the file that may carry its revision.
 `Revision` and `Dated` are left for the reader to fill from the file.
 A body that is empty, cut short, served as `text/html`, starting as an
 HTML page, or a `.pdf` that does not start `%PDF` is refused in 1 line
-and nothing is written.
+and nothing is written. A maker's web page that is itself the source (a
+Samsung weblib page, whose graph data holds a capacitor's DC bias and
+temperature curves) is kept with `--kind page` under a `.html` or `.htm`
+name: its bytes as fetched, its SHA256 in the row. A page goes under no
+other name and a `.html` name holds nothing but a page, so an HTML body
+under a `.pdf`, `.lib` or `.step` name is still refused. A page's session
+token makes each fetch a new file; the row and the facts name the one kept.
 `--file <path> --url <url>` keeps a file a person downloaded instead: it is
 judged the same way, copied, hashed, and its row's Note says Via
 did not fetch it. `--row` with `--mpn` appends the row and refuses a second
-row of one kind for one part. With no `sources.csv` at or above `--to`,
+row of one kind for one part. The append holds an exclusive lock on
+`sources.csv.lock` beside the file (removed when it is freed), reads the
+rows again under it and writes through its own `sources.csv.<pid>.part`, so
+several `fetch --row` calls started at once each keep their row. With no `sources.csv` at or above `--to`,
 and `--to` under a folder named `library`, it starts that folder's
 `sources.csv` with its header and prints `sources: started <path>`. For a
 part before any board names it; `workcenter sources` then checks the row
@@ -632,6 +818,10 @@ A line drawn as a filled outline of its two edges is reduced to its middle.
 pdfminer reads the PDF under the venv. Use it for a curve the decks or the
 calculations take a number from (a fuse's time-current curve, a safe
 operating area), instead of reading the picture by eye.
+`workcenter curve --samsung-page <file>` reads a Samsung weblib page kept
+with `fetch --kind page` and prints its DCBias, TCC and BiasTCC series as
+the facts' `kept`, `kept_celsius` and `kept_celsius_at` (each share 1 plus
+the page's DeltaC in percent over 100), with the file's SHA256.
 
 Not a gate: `workcenter design <design.py> --check` regenerates the design
 into a temporary folder and compares the `.kicad_pro` and `.kicad_sch` with
@@ -674,6 +864,21 @@ fail on it. Every mutation's text must be in its file exactly once, checked
 before anything runs, and the tests must pass unmutated. A mutation that
 survives, or that a compiler stops, fails the run. The project's tree is
 never written. A list may name `COPY`, the paths each copy holds.
+Mutations run 1 for each processor unless `--jobs` says another count.
+With `--keep-build` (or the list's `KEEP_BUILD = True`) each copy starts
+from the unmutated copy with what its test run built, so make builds
+again only what reads the changed file. A mutation that passes there
+runs again from a clean copy before it is called survived, and a control
+run comes first: the kept build with each file a mutation changes touched
+and none changed. When the control fails, every mutation runs from a
+clean copy and the run says so. A mutation of a file that another file
+includes (a header) runs from a clean copy alone: a Makefile that names
+the header for 1 of its readers builds 2 halves that disagree, the test
+fails for that, and a clean copy lets the mutation survive. A mutation of
+any other file that fails on the kept build is caught there. Each line of
+the text output ends with the build that judged it (`[kept build]`,
+`[clean copy]`). A file one target generates from the changed file is not
+seen: leave the kept build off for such a Makefile.
 `make mutate-ratings` runs the ratings engine's list.
 
 Not a gate: `workcenter ratings <project>` holds the schematic to its parts'
@@ -698,15 +903,24 @@ fuse no row covers, or that ECSS grants no share (clause 6.17.1a), fails
 over its own rating, and at or under it its derating is not judged. An
 entry of facts that gives a pin's name to another number
 than the schematic's symbol does fails too. A line is `fail`, `accepted`,
-`not judged` or `hold`. A line that holds a stress to a limit names the
+`not judged` or `hold`. An `accepted` entry with rule `stated` and a
+not-judged item's key as `line` accepts that not-judged line, by the
+owner's dated decision; a key no not-judged line starts with fails.
+A `transistor.mosfet` entry may give `rds_on_celsius` and `rds_on_gate`,
+the maker's RDS(on) curves with their figure and page; `blocks.protect`
+reads them. A line that holds a stress to a limit names the
 limit's document; a pack's rule, a pin's limit and a needed part name
 the page too. The last line is `RATINGS HELD`,
 `RATINGS HELD, N NOT JUDGED`, `NOTHING JUDGED` or `RATINGS NOT HELD`.
 `workcenter gates` reads this record (see the Verdicts); a record of other
 files than the ones there now is not held. Exit
 1 on a failure, on a run that judged nothing, on a file the command does
-not take, and with `--strict` on what was not judged. `--facts REF` prints
-an entry of facts to fill for 1 part. It writes `build/ratings/netlist.xml`,
+not take, and with `--strict` on what was not judged. `--facts-skeleton REF`
+(`--facts REF`) writes an entry of facts to fill for 1 part: every pin of
+its symbol grouped by name, a role guessed from each pin's KiCad type, the
+source from its datasheet row of `library/sources.csv`, and `FILL` in every
+number, which the loader refuses by its place; printed, or written to
+`--out FILE.json`, never over a file that is there. It writes `build/ratings/netlist.xml`,
 `report.md` (every line, the holds too) and `report.json`. It judges steady
 voltages and stated currents: no transient, no temperature, nothing of the
 board. `ratings.json` may state a part's heat, `"U1": {"watts": 0.4,
@@ -881,7 +1095,38 @@ a problem. A FAIL verdict is a finding, not a problem;
 `--strict` fails on a FAIL or an OPEN requirement too, and on decks that
 ran without corners. `--init` copies
 `templates/verification/` into the package, a writeup per deck, never over
-a file that exists. It writes `build/verify.json` and the decks' logs.
+a file that exists, then fills what its own run knows into the files it
+made: each deck writeup's results table, `| Measure | Nominal | Least |
+Least at | Greatest | Greatest at | Bound | Source | Verdict |`, a row per
+measure the deck prints; and, when it made both the requirements and the
+traceability table, a requirement (`"req"` of the bound, else
+`REQ-<DECK>-NN`, method simulation) and a traceability row per expect
+bound, the check the bound itself and the verdict the one `verify`
+computes. The requirement's words, its inspection clause and the prose
+keep their fill markers. A results table in that form is held cell by
+cell: each number and corner to the run, the bound and its source to the
+expect file as it is now, the verdict to the bound at the value as written
+and, unless the bound is judged as written only, at both ends of the
+corners. Every measure such a table names is searched both ways, at
+`--init` too. It writes `build/verify.json` and the decks' logs.
+
+`verify` does not start ngspice for a run the gates have made already.
+The SIM gate keeps each ngspice run in `build/sim/reuse/` under the hash
+of all the run read (`tools/simreuse.py`): the deck's text, every file of
+the folder it ran in, every file its text names and the files those name,
+the init files, ngspice's environment variables and the ngspice program.
+`verify` takes a run whose hash is the same, with its log, and starts
+ngspice for every other; its summary and `sim_runs` in its record say how
+many it took. A deck that draws random numbers, and a run that wrote a
+file of its own, are never kept. A deck draws one when its text, or a file
+it includes, holds such a word (`agauss`, `limit`, `rndseed`, a source's
+`trnoise` or `trrandom`, ...): ngspice
+reads a maker's `limit(x, low, high)` as a draw too. Nor is a run kept
+whose files cannot all be named: a text that sets `sourcepath`, or a
+statement that opens a file (`.include`, `.lib`, `source`, `load`,
+`codemodel`, `file=`) by a name with `$` in it or by a name that is no
+file of the naming file's folder or of the folder the deck runs in. `verify --fresh`
+starts ngspice for every run. `gates`, `sim` and `measure` never take a run: they keep theirs.
 
 The owner's decisions are part of the package. A requirement the owner
 withdrew moves to the requirements' Withdrawn table (`| ID | Date |
@@ -944,6 +1189,25 @@ stale (`tools/doctools.py`):
   GIFs, the scene scripts, then the copies into `docs/` and `docs/layers/`.
   `--frames 4` is the framing check: one sheet of frames per GIF under
   `build/pictures/check/`, `docs/` untouched.
+  The boards are drawn side by side, 1 for each processor; a board's own
+  pictures are drawn in turn, the scenes in turn after every board, so no
+  2 engines have 1 KiCad project open at once. The run holds the engine
+  lock once for all of them. `--jobs 1` draws every picture in
+  turn, in the manifest's order. The files are the same bytes either way.
+  A picture is kept, not drawn again, when nothing it is drawn from
+  changed since the run that drew it: the board's KiCad files, the 3D
+  bodies it names, the picture's entry in the manifest, Via's tools, the
+  engines, and the picture's files in `build/`
+  (`build/pictures/record.json`). A body named by a path variable is
+  read where KiCad reads it: the environment, then KiCad's own settings
+  (`kicad_common.json`, `environment.vars`); a board with a body whose
+  variable neither sets is drawn at every run. A scene is drawn from
+  every file of the version folder but its `.md` files, and from the files
+  its entry's `reads` names. A scene whose entry names no `reads` is drawn
+  at every run: only the entry says what the script reads outside the
+  version folder, and `"reads": []` says nothing. The summary says how
+  many were kept and names each picture drawn at every run with the
+  reason; `--force` draws all.
 - `tools/scene.py` is the general part of an assembly: it loads a routed
   board with KiCad's `pcbnew`, makes bodies (`cylinder`, `box`, a `wrlgen`
   preset, another board through kicad-cli's VRML export), places each at
@@ -1018,7 +1282,7 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
 | Install root | `/opt/workcenters/ee` on Linux and in the image; `~/Library/Application Support/via` on macOS; `%LOCALAPPDATA%\Via` on Windows (`WORKCENTER_ROOT`, `tools/hostos.py`) |
 | Engine environment | `/opt/workcenters/ee/env.sh` |
 | Tool cache | the session scratchpad; the engines write nothing outside the output directory |
-| Project output | `<project>/build/` (reports, `fab/`, `sim/`, `route/`, `render/`, `ratings/`, `board-rules/`, `measure/`, `fields/`, `copper/`, `highspeed/`) |
+| Project output | `<project>/build/` (reports, `timings.jsonl`, `fab/`, `sim/`, `route/`, `render/`, `ratings/`, `board-rules/`, `measure/`, `fields/`, `copper/`, `highspeed/`) |
 | Chip project output | `<project>/build/gates.json`, the report, and `<project>/build/chip/`: 1 folder for each gate that ran, and `hashes.json` with the hash of each file a gate wrote or judged. `<gate>/passed.json` is there when that gate passed: the hash of each file it read, taken before its engines started and held to the same bytes after, and of each file it hands on. The files of the project in it are those the gate finds by the text and those its engine says it read (Verilator's XML, the list Icarus Verilog writes, the rule Yosys writes): a header is in the record however the RTL names it. A file of the project is named from the project's folder (`rtl/top.v`, and `./chip/notes.v` for one under a folder `chip`) and a file the gates wrote from the output folder (`chip/layout/top.gds`), wherever `--out` points. EXPORT asks each of the 9 gates before it for that record and holds every file to it: the RTL and each header it includes, the benches and their bounds, the constraints, `chip.json`, the mapped netlist the layout was built from, and the layout's own files. A file of the project that came after a gate passed is refused too. `workcenter next` holds the files to the same records before it reads the report. `tapeout/` holds the files EXPORT hands out, `manifest.json` and the judging gates' reports; a gate that is asked to run takes it away, with the record of its own earlier pass. `render/` holds the pictures of `workcenter chip render`. The gates empty the folders under `<out>/chip`, and only in a folder they made: `--out` is refused when that folder is the project's, holds a file of it, or is there with files and without `hashes.json`. A path with white space is refused too. |
 
 ## Project requirements
@@ -1031,6 +1295,9 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
 - With decks that drive periodic sources: `sim/frequency-plan.json`, the sources and the measured resonances (start from `templates/project/frequency-plan.json`); the gate warns without it
 - With parts that dissipate power: `sim/thermal.json`, the rating pack and, for each part, its number and the deck measure that prints its power; the part's facts give `thermal` (the `simulate` skill, "A part's temperature")
 - Optional: `verification/` for `workcenter verify` (P28)
+- Optional: `stock.json` beside the schematic, written by `workcenter
+  stock` and kept with the project: each source's answer and the verdicts;
+  `gates` and `next` read it
 - Optional: `ratings.json` beside the schematic, and `library/facts/*.json`
   in the project's folder or a folder above it, for `workcenter ratings`;
   the `ratings` skill has both formats
@@ -1057,7 +1324,8 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
 - Optional: `library/sources.csv` at or above the project, with the files it
   names beside it, for `workcenter sources` and the vendor models a deck
   includes. Columns: `MPN,Kind,URL,File,Member,Revision,Dated,Subckt,Ngspice,SHA256,Checked,Note`;
-  `Kind` is `datasheet`, `spice` or `step`; a row with no `File` needs a `Note`;
+  `Kind` is `datasheet`, `spice`, `step` or `page` (a maker's web page kept
+  under a `.html` name); a row with no `File` needs a `Note`;
   `workcenter fetch --row` adds one, and starts the file with this header when the project has none
 - Optional: a firmware mutation list (JSON, or a Python file with `MUTATIONS`)
   kept with the firmware, for `workcenter mutate`

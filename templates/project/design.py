@@ -14,6 +14,7 @@ from __future__ import annotations
 import uuid
 
 # `workcenter design` puts Via's tools/ on the import path before it loads this file.
+import blockcalc
 import kicadgen
 
 # Read each part before it goes in. From Via's folder:
@@ -22,6 +23,26 @@ import kicadgen
 R_0603 = "Resistor_SMD:R_0603_1608Metric"
 C_0603 = "Capacitor_SMD:C_0603_1608Metric"
 HEADER = "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
+
+# A value is worked out, not typed: tools/blockcalc.py takes the target, gives the standard value, its
+# error and the formula's source. 5 V down to 2.5 V with about 20 kohm in all: 10k and 10k, 0 % off.
+#   cd tools && python3 -c "import blockcalc; print(blockcalc.divider(5, 2.5, total=20e3))"
+DIVIDER = blockcalc.divider(5.0, 2.5, total=20e3)
+# The parts below carry the values it gives; a design whose values are not the calculator's stops here.
+if [blockcalc.text(ohms) for ohms in DIVIDER.value] != ["10k", "10k"]:
+    raise ValueError(f"R1 and R2 are 10k and 10k; the calculator gives {DIVIDER.value}")
+
+# A circuit a maker's note tells how to build is 1 call of a block, not parts typed by hand: a regulator,
+# a USB-C port, a charger, a cell's protector, a current sense, a load switch, an NTC, an input's fuse, a
+# debug header, an I2C sensor, a display's connector (the blocks skill lists each with its arguments).
+# A block takes its parts from your stock and their facts from the project's library/facts/:
+#   import blocks
+#   block = blocks.ldo(d, vin=(4.75, 5.25), vout=3.3, amps=0.1, ambient=(0, 60), pack="nasa-eee-inst-002",
+#                      nets=("VIN", "+3V3", "GND"), stock=STOCK, facts=HERE / "library" / "facts",
+#                      sch_at=(76.2, 76.2), pcb_at=(110.0, 110.0))
+#   d.files = {"ratings.json": blocks.ratings_json("nasa-eee-inst-002", block.ratings, OWN),
+#              "parts.csv": blocks.parts_csv(block.rows + ROWS), **block.files}
+# Write a part by hand, as below, only where no block and no calculator covers it.
 
 
 def build() -> kicadgen.Design:

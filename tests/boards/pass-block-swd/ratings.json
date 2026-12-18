@@ -1,0 +1,40 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference"
+    },
+    "+3V3": {
+      "volts": [
+        3.135,
+        3.465
+      ],
+      "source": "the supply on the header: 3.3 V less and plus 5 %, this fixture's own"
+    },
+    "SWDIO": {
+      "volts": [
+        0,
+        3.465
+      ],
+      "source": "a signal of the 3.3 V supply's logic, from the header: 0 V to the supply"
+    },
+    "SWCLK": {
+      "volts": [
+        0,
+        3.465
+      ],
+      "source": "a signal of the 3.3 V supply's logic, from the header: 0 V to the supply"
+    },
+    "NRST": {
+      "volts": [
+        0,
+        3.465
+      ],
+      "source": "a signal of the 3.3 V supply's logic, from the header: 0 V to the supply"
+    }
+  }
+}

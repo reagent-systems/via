@@ -1,0 +1,6 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+BQ29700,Package_SON:WSON-6_1.5x1.5mm_P0.5mm,1,Texas Instruments,BQ29700DSER,,,,
+330,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW0603330RFKEA,,,,
+2.2k,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW06032K20FKEA,,,,
+100n,Capacitor_SMD:C_0603_1608Metric,1,Vishay,VJ0603Y104KXJCW1BC,,,,
+CSD17313Q2,Package_SON:Texas_DQK,2,Texas Instruments,CSD17313Q2,,,,
