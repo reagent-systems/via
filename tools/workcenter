@@ -1496,7 +1496,10 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     th, rt = thermal(), ratings()
     library = rt.find_facts(project.dir)
     if library is None:
-        return {"line": th.NO_LIBRARY}, []
+        if not named:
+            return {"line": th.NO_LIBRARY}, []
+        count = f"{len(named)} part{'s' if len(named) != 1 else ''}"
+        return {"line": th.NO_LIBRARY_PLANNED.format(count=count)}, []
     try:
         facts = rt.read_facts(library)
     except (ValueError, OSError) as exc:

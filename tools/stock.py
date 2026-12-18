@@ -1223,7 +1223,9 @@ def judge_line(line: dict, order: list[str], assembler: Assembler | None) -> Jud
         state = "fail"
     elif answered:
         held = ", ".join(
-            f"{name} has {got.get('stock', 0)}" + (f" of {part['mpn']}" if part is not primary else "")
+            f"{name} has {got.get('stock', 0)}"
+            + (f" of {part['mpn']}" if part is not primary else "")
+            + _both_counts(got)
             for part, name, got in answered
         )
         names = ", ".join(dict.fromkeys(name for _, name, _ in answered))
@@ -1295,6 +1297,15 @@ def _counted(answers: dict, need: int) -> dict:
         if name.startswith(SEEN) and got.get("state") == "ok" and 0 < got["stock"] < need:
             out[name] = {"state": "unknown", "why": f"{got['stock']} were seen, and {need} are needed"}
     return out
+
+
+def _both_counts(got: dict) -> str:
+    """JLCPCB's 2 counts where a source keeps them, so a short line shows the count its page shows
+    beside the smaller one judged; empty for a source with 1 count."""
+    counts = got.get("counts") or {}
+    if counts.get("presale") is None:
+        return ""
+    return f" ({counts['stock']} in stock, {counts['presale']} for pre-sale: the smaller is judged)"
 
 
 def _life(got: dict, need: int) -> str:

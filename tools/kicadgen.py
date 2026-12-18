@@ -1283,7 +1283,8 @@ class Design:
             path = Path(self.symbol_dirs[lib]) if lib in self.symbol_dirs else SYMBOL_DIR / f"{lib}.kicad_sym"
             if not path.is_file():
                 raise LibraryLacks(
-                    f"no symbol library {lib} ({path}); a project's own library is named in d.symbol_dirs"
+                    f"no symbol library {lib} ({hostos.shell_word(str(path))}); a project's own library is "
+                    "named in d.symbol_dirs"
                 )
             try:
                 self._symcache[lib_id] = load_symbol(lib_id, self.symbol_dirs)
@@ -1304,8 +1305,8 @@ class Design:
             )
             if not (base / f"{name}.kicad_mod").is_file():
                 raise LibraryLacks(
-                    f"no footprint {name} in {base}; `python3 tools/kicadgen.py footprint {lib}:<name>` reads "
-                    "one that is there"
+                    f"no footprint {name} in {hostos.shell_word(str(base))}; `python3 tools/kicadgen.py "
+                    f"footprint {lib}:<name>` reads one that is there"
                 )
             self._fpcache[lib_id] = load_footprint(lib_id, self.footprint_dirs)
         return self._fpcache[lib_id]

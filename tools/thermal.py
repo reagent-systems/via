@@ -91,6 +91,12 @@ NO_LIBRARY = (
     "thermal: the project has no library/facts, so no part of the board carries a thermal figure and none "
     "is asked for; `workcenter ratings` names the parts with no facts"
 )
+# The same with a plan: its rows are judged on library/facts, so they are not judged (M362).
+NO_LIBRARY_PLANNED = (
+    "thermal: the project has no library/facts, so no part of the board carries a thermal figure and none "
+    "is asked for beyond the {count} sim/thermal.json names, which are not judged until library/facts "
+    "holds their entries; `workcenter ratings` names the parts with no facts"
+)
 NO_SCHEMATIC = (
     "thermal: the project has no schematic, so it names no part of a board: only the parts sim/thermal.json "
     "names are judged"

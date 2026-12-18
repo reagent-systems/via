@@ -25,6 +25,7 @@ from conftest import engine, engine_absent, router_absent, stand_in
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import hostos  # noqa: E402
 import kicadgen  # noqa: E402
 
 CLI = ROOT / "tools" / "workcenter"
@@ -348,7 +349,7 @@ def test_a_power_symbol_the_library_lacks_stops_the_command_on_1_line(tmp_path):
         (
             "Device:R",
             "Resistor_SMD:R_0603_NOPE",
-            "R9: no footprint R_0603_NOPE in {fp}/Resistor_SMD.pretty; "
+            "R9: no footprint R_0603_NOPE in {fp}; "
             "`python3 tools/kicadgen.py footprint Resistor_SMD:<name>` reads one that is there",
         ),
         (
@@ -360,8 +361,7 @@ def test_a_power_symbol_the_library_lacks_stops_the_command_on_1_line(tmp_path):
         (
             "Nope:R",
             R_0603,
-            "R9: no symbol library Nope ({sym}/Nope.kicad_sym); "
-            "a project's own library is named in d.symbol_dirs",
+            "R9: no symbol library Nope ({sym}); a project's own library is named in d.symbol_dirs",
         ),
     ],
 )
@@ -372,9 +372,35 @@ def test_a_footprint_or_symbol_the_libraries_lack_is_1_line_with_the_design_file
     line = f'd.add("R9", "{symbol}", "1k", "{footprint}", (127.0, 76.2), {{"1": "VCC", "2": "GND"}})'
     r = run("design", design_file(tmp_path, line))
     assert r.returncode == 1 and r.stderr == "" and "Traceback" not in r.stdout
-    said = said.format(fp=kicadgen.FOOTPRINT_DIR, sym=kicadgen.SYMBOL_DIR)
+    # The paths as the system writes them, joined with Path: a backslash on Windows (P17, M362).
+    fp = hostos.shell_word(str(kicadgen.FOOTPRINT_DIR / "Resistor_SMD.pretty"))
+    said = said.format(fp=fp, sym=hostos.shell_word(str(kicadgen.SYMBOL_DIR / "Nope.kicad_sym")))
     red = "the design file is refused. Nothing is written: correct the file first."
     assert r.stdout.splitlines() == [f"  file: line 10: {said}", f"design {tmp_path.name} red: {red}"]
+
+
+@needs_libs
+@pytest.mark.parametrize("kind", ["footprint", "symbol"])
+def test_a_project_library_in_a_folder_with_a_space_is_named_as_1_word(tmp_path, kind):
+    """A project library the design names and the disk lacks is named as 1 word a shell takes whole,
+    as Windows' "Program Files" and macOS's "Application Support" need (P19, M362)."""
+    libs = tmp_path / "my libs"
+    if kind == "footprint":
+        lib = libs / "Mine.pretty"
+        lines = [f"d.footprint_dirs['Mine'] = {str(lib)!r}"]
+        add = 'd.add("R9", "Device:R", "1k", "Mine:R_X", (127.0, 76.2), {"1": "VCC", "2": "GND"})'
+        said = f"R9: no footprint R_X in {hostos.shell_word(str(lib))}; "
+        said += "`python3 tools/kicadgen.py footprint Mine:<name>` reads one that is there"
+    else:
+        lib = libs / "Mine.kicad_sym"
+        lines = [f"d.symbol_dirs['Mine'] = {str(lib)!r}"]
+        add = f'd.add("R9", "Mine:R", "1k", "{R_0603}", (127.0, 76.2), {{"1": "VCC", "2": "GND"}})'
+        said = f"R9: no symbol library Mine ({hostos.shell_word(str(lib))}); "
+        said += "a project's own library is named in d.symbol_dirs"
+    r = run("design", design_file(tmp_path / "board", *lines, add))
+    assert r.returncode == 1 and r.stderr == "" and "Traceback" not in r.stdout
+    red = "the design file is refused. Nothing is written: correct the file first."
+    assert r.stdout.splitlines() == [f"  file: line 11: {said}", f"design board red: {red}"]
 
 
 @needs_libs

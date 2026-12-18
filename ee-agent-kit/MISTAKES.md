@@ -2176,3 +2176,15 @@ What happened: `make verify` on the release branch (c42763a, round 4's 9 commits
 Cost: A release that would have gone red on `main`'s gate; each failure found and fixed at its cause before the push.
 Root cause: Work branches take a push on the fast checks, and the whole gate was not run on the speed work's head before it was called ready. Each failure is fixed at its cause, ported from speed/round4 where it was solved there (39a3240, f4f3ba4, b8b3a6e) without its thermal work: the clock read through `clock.stamp()`, the tests' expectations brought to what the code now answers, the CITES entry, the board router's group and its rows in CI.md, the template and the fixture 1 file again with R1 and R2 written as 10k and the design stopping if blockcalc gives another value, the counts, and verify/shards.csv naming the 7 test files it gave the default.
 Process: P14
+
+## M362 — 2026-12-18 — M358's test wrote `/` into a path Windows prints with `\`, and 2 lines of the release said less than they knew
+What happened: A review of the release found that M358's test of a footprint or a symbol no library holds built its expected line as `{FOOTPRINT_DIR}/Resistor_SMD.pretty`, while `Design.fp` and `Design.symbol` print the Path itself; test_designfile.py runs on the desktop legs, so the Windows leg would fail 2 parameters on the push to `main`. The same lines named a folder with a space as 2 words. `workcenter stock` failed a line JLCPCB held 371 of, its pre-sale count 0, and said only `jlcpcb has 0`, though CONFIGURATION.md says both counts are printed. A project with a `sim/thermal.json` and no `library/facts` got a warning that asked for U3's figure and, under it, a line that said none was asked for.
+Cost: A release that would likely have gone red on `main`'s Windows leg; 2 lines a reader could not trust; found by a review before the push.
+Root cause: The test's expectation was typed with the separator of the machine it was written on, against P17 and P19; the short line and the thermal line were written for the common case alone. Now the 2 refusals name the path as `hostos.shell_word` of the Path, and the test builds its expectation the same way, with a new test of a project library in a folder with a space (it failed before the fix); a short line from a source that keeps 2 counts names both and that the smaller is judged; the thermal line with a plan names the plan's parts as not judged until library/facts holds them.
+Process: P14
+
+## M363 — 2026-12-18 — Test files of M362 edited by a script
+What happened: The test changes of M362 in test_designfile.py, test_stock_open.py and test_thermal_asked.py were written by Python replace scripts and 1 `sed -i`, against P9 steps 5 and 7, in a session with 2 repositories, where the hook that refuses it does not load. Each change was read back in `git diff`, and each new assertion was seen to fail on the code before its fix.
+Cost: none; recorded because the rule says every slip is.
+Root cause: A run of small edits across 3 files taken as a change for a script. The rest of the change went through the Edit and Write tools.
+Process: P9

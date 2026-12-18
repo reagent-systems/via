@@ -300,6 +300,21 @@ def test_a_project_with_no_facts_says_so_in_1_line_and_starts_no_engine(tmp_path
     )
 
 
+def test_a_project_with_no_facts_and_a_plan_does_not_say_its_rows_are_not_asked_for(tmp_path, monkeypatch):
+    """No library/facts beside a plan that names U3: its row is not judged (no facts entry names it), so
+    the board's line names it as asked for and not judged, not as "none is asked for" (M362)."""
+    cli = load_cli()
+    monkeypatch.setattr(cli, "KICAD_CLI", "no-such-kicad-cli")
+    project = project_at(cli, tmp_path / "board", sch=True)
+    record, unjudged = cli.thermal_board(project, tmp_path / "out", {"U3": "TLV75533PDBVR"})
+    assert unjudged == []
+    assert record["line"] == (
+        "thermal: the project has no library/facts, so no part of the board carries a thermal figure and "
+        "none is asked for beyond the 1 part sim/thermal.json names, which are not judged until "
+        "library/facts holds their entries; `workcenter ratings` names the parts with no facts"
+    )
+
+
 def test_facts_with_no_thermal_figure_say_so_in_1_line_and_start_no_engine(tmp_path, monkeypatch):
     """A library whose 1 entry, a capacitor, carries no `thermal`: nothing is asked for."""
     cli = load_cli()

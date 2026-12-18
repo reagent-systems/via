@@ -185,7 +185,10 @@ def test_over_100_lines_a_thin_line_is_read_live_and_a_deep_one_is_not_and_the_s
     line = {"refs": ["U1"], "qty": 1, "need": 100, "value": "x", "footprint": "y"}
     line["parts"] = [{"mpn": "VIA-THIN-1", "role": "primary", "answers": thin}]
     judged = stock.judge_line(line, run.order, stock.ASSEMBLERS["jlcpcb"])
-    assert judged.state == "fail" and judged.text == "U1: 100 needed of VIA-THIN-1, and jlcpcb has 25"
+    assert judged.state == "fail" and judged.text == (
+        "U1: 100 needed of VIA-THIN-1, and jlcpcb has 25 (40 in stock, 25 for pre-sale: the smaller is "
+        "judged)"
+    )
     judged = stock.judge_line({**line, "need": 20}, run.order, stock.ASSEMBLERS["jlcpcb"])
     assert judged.text == (
         "U1: 20 needed, 25 at jlcpcb (VIA-THIN-1); in JLCPCB's stock by jlcpcb (VIA-THIN-1, 25, C900002 "
@@ -219,7 +222,10 @@ def test_up_to_100_lines_every_line_with_a_c_number_is_read_live_and_both_counts
     )
     # the live count judges where the list would have held the line: 475000 are not there
     judged = stock.judge_line({**line, "need": 475000}, run.order, stock.ASSEMBLERS["jlcpcb"])
-    assert judged.state == "fail" and judged.text == "U1: 475000 needed of VIA-DEEP-1, and jlcpcb has 470000"
+    assert judged.state == "fail" and judged.text == (
+        "U1: 475000 needed of VIA-DEEP-1, and jlcpcb has 470000 (480000 in stock, 470000 for pre-sale: the "
+        "smaller is judged)"
+    )
     # exactly 100 lines are still read live, and 101 are not
     for lines, state in ((100, "ok"), (101, "not asked")):
         run = run_of(wire())
@@ -712,12 +718,17 @@ def test_send_follows_no_redirect_to_another_host_and_a_redirect_is_a_bad_answer
     assert "evil" not in exc.value.why
 
 
+THIN_SHORT = (
+    "L1: 40 needed of VIA-THIN-1, and jlcpcb has 25 (40 in stock, 25 for pre-sale: the smaller is judged)"
+)
+
+
 def test_seen_does_not_pass_a_line_the_same_sites_live_count_read_as_short(board, capsys, monkeypatch):
     cli = cli_with_netlist()
     monkeypatch.setattr(stock, "send", wire())
     monkeypatch.setattr(stockopen.Jlcpcb, "pause", 0)
     assert stock.cmd_stock(stock_args(board, boards=40), cli) == 1
-    assert "L1: 40 needed of VIA-THIN-1, and jlcpcb has 25" in capsys.readouterr().out
+    assert THIN_SHORT in capsys.readouterr().out
     monkeypatch.setattr(stock, "send", never)
     hand = {
         "seen": "VIA-THIN-1",
@@ -730,9 +741,7 @@ def test_seen_does_not_pass_a_line_the_same_sites_live_count_read_as_short(board
     assert "--seen: VIA-THIN-1 was judged by jlcpcb's own count; run stock again" in capsys.readouterr().out
     record = json.loads((board / "stock.json").read_text(encoding="utf-8"))
     line = next(n for n in record["lines"] if n["refs"] == ["L1"])
-    assert line[
-        "said"
-    ] == "L1: 40 needed of VIA-THIN-1, and jlcpcb has 25" and "seen:jlcpcb" not in json.dumps(line)
+    assert line["said"] == THIN_SHORT and "seen:jlcpcb" not in json.dumps(line)
 
 
 @pytest.mark.parametrize("content", [{"a": 1}, 5, "text", [], None])
