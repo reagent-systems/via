@@ -292,9 +292,12 @@ def test_a_holder_killed_under_the_lock_leaves_the_library_whole(site, tmp_path)
     assert (lib / "sources.csv").read_bytes() == before
     holder.kill()
     holder.wait()
-    assert (lib / "sources.csv").read_bytes() == before
+    # The kernel frees the lock with the holder, and the waiting fetch may append at once: from here the
+    # file is the one before, whole, with at most the waiting fetch's row after it, never a part of one.
     out, err = waiting.communicate(timeout=60)
     assert waiting.returncode == 0, (out, err)
+    after = (lib / "sources.csv").read_bytes()
+    assert after.startswith(before) and after.count(b"\n") == before.count(b"\n") + 1, after
     assert [r.mpn for r in load_cli().read_sources(lib / "sources.csv")] == ["ACME-1", "P9"]
     assert not list(lib.glob("*.part"))
 

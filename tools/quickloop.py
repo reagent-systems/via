@@ -41,6 +41,7 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import clock
 import timings
 
 STAGES = ("generate", "place", "route", "erc", "drc", "legend", "sim")
@@ -547,7 +548,7 @@ def cmd_check(args, cli) -> int:
     elif not same_design:
         # The files are hashed before the step, 1 by 1: a design file saved while its route runs
         # (30 to 130 s) must not be recorded as the one these stages are of.
-        before, started = digests([*read_before, *reads], reads), time.time_ns()
+        before, started = digests([*read_before, *reads], reads), int(clock.stamp() * 1e9)
         with watching() as seen:
             code, summary, took = run_design(cli, design, router, getattr(args, "no_cache", False))
         for r in design_rows(code, summary, took):

@@ -39,6 +39,19 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-18 — The release's health gate, run whole and made green
+
+The release takes the speed work and round 4's fixes, and nothing of the thermal rule still in work.
+Before any of it goes to `main`, the full health gate ran on the release branch from a clean tree, and
+11 tests failed. None was a fault of a board: a tool read the clock its own way, a citation had no entry,
+5 tests expected what the code answered before its last changes, a test raced a lock it had just let
+go, the template and its fixture had drifted apart by 1 comment, and 4 test counts were stale. Most had
+been solved already on the branch that holds the thermal work; those fixes were brought over alone. The
+template now writes its 2 resistors as 10k and stops if the calculator gives another value, so the
+README's first picture shows lines the fixture really has.
+
+Evidence: `make verify` on fa5bf42: 11 failed; the same tests pass after the change; M361.
+
 ## 2026-12-18 — A typo in a design file is 1 line, 2 parts under 1 name are refused, and the USB-C clamps get room
 
 The same check ran `workcenter design` on the template with 1 name changed. A footprint or a symbol
