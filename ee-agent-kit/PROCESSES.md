@@ -1496,7 +1496,9 @@ circuits it touches. The `verification` skill is the how-to.
    `verification/` with the requirements, the system, a writeup per deck,
    the calculations and the traceability table, and fills from its run
    each writeup's results table and a requirement and a traceability row
-   per expect bound (M354). No script copies a run's numbers into it.
+   per expect bound (M354). A requirement with several rows is counted
+   once, as its worst row says (M357). No script copies a run's numbers
+   into it.
 2. Write the operating profile and the conditions, expected and
    unexpected: every source class the power input can meet at its range's
    ends, a live plug, a faulty source up to the next standard voltage and

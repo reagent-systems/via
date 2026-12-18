@@ -640,3 +640,60 @@ def test_a_results_row_whose_bound_changed_since_init_is_flagged(tmp_path):
         "simulations/rc_load/README.md: rc_load.iin source says the source's 1 mA, "
         "sim/rc_load.expect.json says the source's 2 mA",
     ]
+
+
+@needs_ngspice
+def test_a_requirement_with_several_rows_is_counted_once_and_can_be_met(tmp_path):
+    # --init writes a row per expect bound, so 2 bounds that name 1 requirement give it 2 rows (M357)
+    project = project_with_package(tmp_path)
+    trace = project / "verification" / "traceability.md"
+    text = trace.read_text(encoding="utf-8").replace(
+        "| REQ-OUT-02 | — | [calc](calculations/README.md) | — | OPEN |",
+        "| REQ-OUT-01 | `rc_divider.vout >= 2.4` | [w](simulations/rc_divider/README.md) | 2.500 V | PASS |\n"
+        "| REQ-OUT-02 | — | [calc](calculations/README.md) | — | PASS |",
+    )
+    trace.write_text(text, encoding="utf-8")
+    out = tmp_path / "out"
+    proc = subprocess.run(
+        [sys.executable, str(CLI), "verify", str(project), "--out", str(out)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stdout
+    assert proc.stdout.splitlines()[-1] == (
+        f"REQUIREMENTS MET (2 of 2 pass): rc_divider  report {out / 'verify.json'}"
+    )
+    report = json.loads((out / "verify.json").read_text(encoding="utf-8"))
+    assert report["details"]["verdicts"] == {"PASS": ["REQ-OUT-01", "REQ-OUT-02"], "FAIL": [], "OPEN": []}
+
+
+@needs_ngspice
+def test_a_requirement_is_as_bad_as_its_worst_row(tmp_path):
+    project = project_with_package(tmp_path)
+    trace = project / "verification" / "traceability.md"
+    text = trace.read_text(encoding="utf-8").replace(
+        "| REQ-OUT-02 | — |",
+        "| REQ-OUT-01 | `rc_divider.vout >= 2.6` | [w](simulations/rc_divider/README.md) | 2.500 V | FAIL |\n"
+        "| REQ-OUT-02 | — |",
+    )
+    trace.write_text(text, encoding="utf-8")
+    code, results = run("verify", project)
+    assert code == 0, failures(results)
+    assert results[0]["details"]["verdicts"] == {"PASS": [], "FAIL": ["REQ-OUT-01"], "OPEN": ["REQ-OUT-02"]}
+    assert "2 requirements: 0 pass, 1 fail, 1 open" in results[0]["summary"]
+
+
+@needs_ngspice
+def test_init_with_2_bounds_on_1_requirement_counts_it_once(tmp_path):
+    project = two_deck_project(tmp_path)
+    (project / "sim" / "rc_load.expect.json").write_text(
+        json.dumps({"vout": {"min": 1.5, "source": "the fixture's spec", "req": "REQ-OUT-01"}}),
+        encoding="utf-8",
+    )
+    code, results = run("verify", project, "--init")
+    trace = (project / "verification" / "traceability.md").read_text(encoding="utf-8")
+    rows = [ln for ln in trace.splitlines() if ln.startswith("| REQ-")]
+    assert [r.split("|")[1].strip() for r in rows] == ["REQ-OUT-01", "REQ-OUT-01"]
+    assert results[0]["details"]["requirements"] == 1
+    assert results[0]["details"]["verdicts"]["PASS"] == ["REQ-OUT-01"]

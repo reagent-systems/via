@@ -39,6 +39,18 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-18 — A requirement with 2 rows is counted once
+
+A check before the release found that a package `verify --init` made could never be called met.
+`--init` writes a traceability row for each expect bound, so 2 bounds that name 1 requirement give
+it 2 rows, and `verify` counted rows: 2 requirements whose 3 rows all passed read `3 of 2 pass`, and
+the last line said NOT MET. A requirement with a passing row and a failing row was counted as both.
+Now each requirement is counted once, as its worst row says: a failing row makes it FAIL, an open row
+makes it OPEN, and only rows that all pass make it PASS.
+
+Evidence: 3 new tests in tests/test_verify.py failed before the change and pass after it; test_verify.py
+37 and test_simreuse.py 10 pass; M357.
+
 ## 2026-12-16 — Round 4's review: a curve cut short, a line the facts can close, and FILL counted
 
 Reviewers built the protect block at 0.9 A with figure 8 of the transistor's datasheet cut to 100 C and

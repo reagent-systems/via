@@ -2389,8 +2389,10 @@ def gate_verify(
                 if plain_id(row[8]).upper() != verdict:
                     problems.append(f"{where} verdict says {row[8]}, the run gives {verdict}")
 
-    # The traceability table: every requirement, its check recomputed, its verdict the check's.
-    verdicts = {v: [] for v in VERDICTS}
+    # The traceability table: every requirement, its check recomputed, its verdict the check's. A
+    # requirement may have several rows (`--init` writes 1 per expect bound that names it); it is
+    # counted once, as its worst row says: FAIL over OPEN over PASS (M357).
+    row_verdicts: dict[str, list[str]] = {}
     traced: set[str] = set()
     for table in trace_tables:
         if tuple(c.lower() for c in table[0][: len(TRACE_HEADER)]) != TRACE_HEADER:
@@ -2417,7 +2419,7 @@ def gate_verify(
                 continue
             if not LINK_RE.search(evidence):
                 problems.append(f"traceability: {rid} links no evidence")
-            verdicts[verdict].append(rid)
+            row_verdicts.setdefault(rid, []).append(verdict)
             expr = code_span(check)
             parsed = parse_check(expr) if expr else None
             if expr and parsed is None:
@@ -2455,6 +2457,9 @@ def gate_verify(
                 )
     for rid in sorted(set(requirements) - traced):
         problems.append(f"traceability: {rid} has no row")
+    verdicts = {v: [] for v in VERDICTS}
+    for rid, said in row_verdicts.items():
+        verdicts[next(v for v in ("FAIL", "OPEN", "PASS") if v in said)].append(rid)
 
     # A bound in an expect file that names a requirement names one that exists.
     sim_dir = project.dir / "sim"
