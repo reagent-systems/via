@@ -2212,3 +2212,9 @@ What happened: The 2 fixture lines of M364 were changed with `sed -i`, the `impo
 Cost: none; recorded because the rule says every slip is.
 Root cause: Small edits taken as changes for a script, as in M363. The rest went through the Edit and Write tools.
 Process: P9
+
+## M368 — 2026-12-18 — M366's new test left its own scenario to timing, and CI's fast job found it not exercised
+What happened: CI's fast job on 0a47fa0 (the plain ubuntu-24.04 runner) failed M366's `test_the_hold_before_finish_holds_when_make_s_signal_lands_in_the_hold_s_debug_trap`: `held.stall` was never written, so the stall never came. The stand-in make sent its SIGTERM at once, and when it ran before the gate reached `wait "$MAKE_PID"` the signal landed in the gate's `hold_signals` window, was only noted, and `take_signals` ended the gate before `wait`: the DEBUG trap never saw the command the stall waited for. Here the test failed the same way 26 of 200 runs, 4 at a time beside 4 busy processes; the 1 of 1 M366 gave was a run where the order happened to hold.
+Cost: 1 red test on the pull request's fast job.
+Root cause: A test of a race forced 1 side of it (a 0.5 s stall) and left the other (when make signals) to the scheduler; its first assertion caught it rather than passing without the scenario. Now the order is built in: the hook stops in its DEBUG trap before `wait "$MAKE_PID"`, writes "stalled" and waits there with the builtin `read` until make has signalled; make signals only once "stalled" is written and then notes it. The test asserts the file holds "stalled" and not the "after" line the hook writes when its DEBUG trap returns (the gate ended from inside it), that make sent the signal, and that the hold came at `wait "$MAKE_PID"`. 200 of 200 runs alone and 200 of 200 loaded passed; the hook without M366's trap wrapper fails it ("the gate was never held").
+Process: P14

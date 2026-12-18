@@ -1198,25 +1198,43 @@ def test_a_second_signal_as_the_gate_starts_its_end_does_not_cut_the_end_short(g
 
 
 def test_the_hold_before_finish_holds_when_make_s_signal_lands_in_the_hold_s_debug_trap(gate_setup, tmp_path):
-    """The test above, with make's SIGTERM made to land while HOLD's DEBUG trap runs: the hook stalls
-    0.5 s in it before `wait "$MAKE_PID"`, as a loaded runner can stall it. The gate's TERM trap then
-    ends it from inside the DEBUG trap, bash runs no DEBUG trap in the EXIT trap, and a hold by DEBUG
-    alone never came: "the gate was never held" after 30 s (CI on 6fdb14c; here 1 of 1 such runs, M366).
-    The hold is now made by the EXIT trap before it calls finish."""
+    """The test above, with make's SIGTERM made to land while HOLD's DEBUG trap runs, by construction:
+    the hook stops in its DEBUG trap before `wait "$MAKE_PID"`, writes "stalled" and waits there with
+    the builtin `read` until make has sent its signal; make sends it only once "stalled" is written, and
+    then notes it. The gate's TERM trap then ends it from inside the DEBUG trap ("after" is never
+    written), bash runs no DEBUG trap in the EXIT trap, and a hold by DEBUG alone never came: "the gate
+    was never held" after 30 s (CI on 6fdb14c, M366). The hold is now made by the EXIT trap before it
+    calls finish. A make that signalled at once could reach the gate before `wait`, where the signal is
+    only noted, and the stall never came (26 of 200 loaded runs, CI's fast job on 0a47fa0, M368)."""
+    stall_file = tmp_path / "held.stall"
+    sent = tmp_path / "make.sent"
     stall = (
         "__hold() {\n"
         '  if [ "$BASHPID" = "$HOLD_TOP" ] && [ -z "${__stalled:-}" ] '
         '&& [ "$BASH_COMMAND" = \'wait "$MAKE_PID"\' ]; then\n'
-        '    __stalled=1; echo stalled >> "$HOLD_MARK.stall"; sleep 0.5\n'
+        '    __stalled=1; echo stalled >> "$HOLD_MARK.stall"\n'
+        "    for ((__stall_i = 0; __stall_i < 600; __stall_i++)); do\n"
+        f'      [ ! -e "{sent}" ] || break\n'
+        '      read -r -t 0.05 _ <> "$HOLD_FIFO"\n'
+        "    done\n"
+        '    echo after >> "$HOLD_MARK.stall"\n'
         "  fi\n"
     )
     assert HOLD.count("__hold() {\n") == 1
     make_pid = tmp_path / "make.pid"
-    env = stand_in(tmp_path, gate_setup, "make", f"echo $$ > {make_pid}\nkill -TERM $PPID\nexec sleep 60\n")
+    make = (
+        f"echo $$ > {make_pid}\n"
+        f"i=0; while [ ! -s {stall_file} ] && [ $i -lt 3000 ]; do sleep 0.01; i=$((i + 1)); done\n"
+        f"kill -TERM $PPID\ntouch {sent}\nexec sleep 60\n"
+    )
+    env = stand_in(tmp_path, gate_setup, "make", make)
     env = {"PATH": env["PATH"], "GATE_SAMPLE_SECONDS": "60", "HOLD_WHERE": "func", "HOLD_FUNC": "finish"}
     hold = HOLD.replace("__hold() {\n", stall, 1)
     run = held_gate(gate_setup, tmp_path, "slow", env, on_mark=term_then_release, hold=hold)
-    assert (tmp_path / "held.stall").read_text() == "stalled\n", "the stall did not come before the wait"
+    # The signal was sent while the hook stood in its DEBUG trap, and the gate ended from inside it.
+    assert stall_file.read_text() == "stalled\n", "the signal did not land in the DEBUG trap"
+    assert sent.exists()
+    assert run["mark"].read_text().split(" ", 1)[1].strip() == 'wait "$MAKE_PID"'
     assert run["code"] == 143
     assert run["left"] == [], "make runs on after the gate ended"
     assert not (gate_setup["dir"] / "GATE.lock").exists(), "the second signal cut the gate's end short"
