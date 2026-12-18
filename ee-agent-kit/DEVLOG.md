@@ -39,6 +39,22 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-18 — CI's 4 failures on the release: a new KiCad, a number that measured the wrong thing, a test hook's race
+
+The full gate on the release's pull request ran in the image, which now has KiCad 10.0.9, and 4 tests
+failed. 2 compare a written schematic with a committed one, and KiCad 10.0.9 changed the keywords of 1
+transistor in its library; the 2 fixtures now hold the new text, and a machine with 10.0.8 sees that 1
+line differ. A list of everything KiCad's libraries changed between the 2 releases found no other
+symbol our fixtures use; 1 footprint of an archived example changed and was left alone. 1 test held a
+whole design run to 1 second to show that a bad route is refused quickly, but nearly all of that second
+is building the board from KiCad's library, which a busy machine stretches; the test now checks that no
+router and no KiCad start and that the refusal's own step stays short. The last failure was a race in a
+test's helper, not in the gate script it holds: a signal that came while the helper was checking a
+command skipped its hold. The helper now holds at the exit trap itself.
+
+Evidence: CI's `full` log on 6fdb14c (5588 passed, 4 failed); a forced stall reproduces the race 1 of 1
+and passes with the fix; M364 to M367.
+
 ## 2026-12-18 — The release's health gate, run whole and made green
 
 The release takes the speed work and round 4's fixes, and nothing of the thermal rule still in work.

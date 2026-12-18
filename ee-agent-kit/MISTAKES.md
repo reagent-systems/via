@@ -2188,3 +2188,27 @@ What happened: The test changes of M362 in test_designfile.py, test_stock_open.p
 Cost: none; recorded because the rule says every slip is.
 Root cause: A run of small edits across 3 files taken as a change for a script. The rest of the change went through the Edit and Write tools.
 Process: P9
+
+## M364 — 2026-12-18 — 2 fixtures held KiCad 10.0.8's library text, and CI's image had KiCad 10.0.9
+What happened: CI's `full` job on 6fdb14c ran `make verify` in the image (KiCad 10.0.9) and failed test_blocks_charger's and test_blocks_battery's (`[protect]`) fixture tests, which compare the schematic `workcenter design` writes with the committed one byte for byte. The whole difference was 1 line in each, in `lib_symbols` for `Transistor_FET:CSD17313Q2`: 10.0.8's library said `ki_keywords "NexFET Power MOSFET N-MOS"`, 10.0.9's says `"Texas Instruments TI N-MOS Single"` (kicad-symbols 63659d97, "Transistor_FET: Replace duplicate keywords with manufacturer"). Via's own machine has 10.0.8 and passed.
+Cost: 2 red tests on the release's pull request.
+Root cause: install.sh takes KiCad from the 10.0 PPA with no patch version, so the image moved to 10.0.9 and its libraries with it, and nothing compared the libraries' changes with the text the fixtures embed. The 2 lines now hold 10.0.9's text, the image being the reference; on a machine with 10.0.8 these 2 tests now differ by that line. GitLab's compare of the 3 libraries between the tags 10.0.8 and 10.0.9 (218 symbol files, 8 footprints, 4 bodies) was looked up in every committed `.kicad_sch` and `.kicad_pcb` outside site/ and blog/: no other symbol a fixture or example embeds changed, nor any derived from a changed one. 1 footprint did: `Package_SO:TSSOP-14_4.4x5mm_P0.65mm` (pads 1.55 mm long at 2.875 mm, were 1.475 mm at 2.8625 mm, a wider courtyard), which examples/fire-alarm-communicator/v0.1 places as U4; no test compares that board byte for byte, and it is left as it was, an archived example. P6 step 4 and a landmine row now say how a KiCad patch release reaches the fixtures.
+Process: P6
+
+## M365 — 2026-12-18 — A test held the whole design run to 1 s to prove the refusal is quick
+What happened: test_routeguard's `test_the_refusal_takes_under_a_second_and_is_in_the_json` asserted `summary["seconds"] < 1.0`, and CI's loaded runner (4 shards side by side) measured 1.32 s. The seconds run from the design's load to its end. Measured here with the timing log: `load` (building the board, which parses KiCad's whole Device.kicad_sym for the resistor) 0.36 s alone and up to 0.74 s beside 4 busy processes, `route` (the guard to the raise) 0.03 s either way; no KiCad, router or import ran before the refusal, and the engine lock's wait comes before the seconds start.
+Cost: 1 red test on the release's pull request; nothing slow in the refusal.
+Root cause: The test held a number that measures the board's build, which every design pays and a busy machine stretches, to stand for the refusal's speed. Now the test, renamed `test_the_refusal_starts_no_engine_takes_under_half_a_second_and_is_in_the_json`, holds what the property is: no router call recorded, no start of a recording kicad-cli named by KICAD_CLI and first on PATH (a routed board does start it), only the `load` and `route` stages in the timing log, and the `route` stage under 0.5 s.
+Process: P14
+
+## M366 — 2026-12-18 — The gate test's hook skipped its hold when make's SIGTERM landed in the hook's own DEBUG trap
+What happened: test_lead's `test_a_second_signal_as_the_gate_starts_its_end_does_not_cut_the_end_short` failed on CI's loaded runner: "the gate was never held", after the 30 s wait. Neither the test nor gate-and-push.sh changed on this branch, and 20 runs alone, 20 beside 4 busy processes and 200 more with 4 runs at a time beside them passed here. The test's BASH_ENV hook holds the gate before the first line of `finish` from a DEBUG trap. When the stand-in make's SIGTERM lands while that DEBUG trap runs (a loaded runner can stall the gate there), bash runs the gate's TERM trap inside it, the gate exits, and bash runs no DEBUG trap in the EXIT trap that follows: `finish` ran whole and the hold never came. A hook that stalls 0.5 s in its DEBUG trap before `wait "$MAKE_PID"` gave the same failure 1 time of 1. The gate itself did right: make stopped, the lock removed, exit 143.
+Cost: 1 red test on the release's pull request.
+Root cause: The hold by DEBUG alone depends on bash running the DEBUG trap in `finish`, which it does not after an exit from inside the DEBUG trap; no wait was too short. Now the hook wraps `trap`, and the trap whose action is HOLD_FUNC holds before it calls the function, once, as the DEBUG path does; a new test runs the gate with the 0.5 s stall and fails on the hook without the wrapper.
+Process: P14
+
+## M367 — 2026-12-18 — Test files of M364 to M366 edited by a script
+What happened: The 2 fixture lines of M364 were changed with `sed -i`, the `import os` of test_routeguard.py with `sed -i`, and test_lead.py's `held_gate` parameter and new test with a Python replace script, against P9 steps 5 and 7, in a session with 2 repositories, where the hook that refuses it does not load. Each change was read back in `git diff`, and the new test of M366 was seen to fail on the hook before its fix.
+Cost: none; recorded because the rule says every slip is.
+Root cause: Small edits taken as changes for a script, as in M363. The rest went through the Edit and Write tools.
+Process: P9

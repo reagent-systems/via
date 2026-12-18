@@ -338,6 +338,16 @@ Python package in `requirements.txt`.
    `grep -rn` the old version string across the kit before the commit.
 3. Keep a check that fails when the pin is lost: a doctor line, a test,
    or a checksum.
+4. KiCad's patch version is not pinned: the PPA gives the image the
+   latest 10.0.x, and its symbol and footprint libraries move with it.
+   When CI's KiCad is not the one the fixtures were written with, list
+   what the libraries changed between the 2 tags (GitLab's compare of
+   `kicad-symbols`, `kicad-footprints` and `kicad-packages3D`) and look
+   up each changed symbol and footprint in every committed `.kicad_sch`
+   and `.kicad_pcb`. A fixture a test compares byte for byte takes the
+   image's text, the changed lines only; a byte test is never made to
+   ignore a field. Name in the change what a machine on the older KiCad
+   will see differ (M364).
 
 Done when: `make verify` is green with the new version and the landmine
 map says why it is that version.

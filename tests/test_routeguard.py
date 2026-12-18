@@ -12,6 +12,7 @@ engine tests hand the router each such board and skip when it or KiCad's librari
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -384,15 +385,40 @@ def test_design_route_refuses_the_board_before_the_router_starts_and_writes_noth
 
 
 @needs_libs
-def test_the_refusal_takes_under_a_second_and_is_in_the_json(tmp_path):
+def test_the_refusal_starts_no_engine_takes_under_half_a_second_and_is_in_the_json(tmp_path):
+    """The refusal comes before any router or KiCad starts, and its own stage is quick. The run's whole
+    seconds are not held: they are mostly the board's build from KiCad's libraries (the `load` stage,
+    0.36 s alone and 0.74 s beside 4 busy processes here, 1.32 s in all on CI's loaded runner, M365),
+    which every design pays and which says nothing about the refusal. The `route` stage is the refusal
+    alone, from the route's start to the raise: 0.03 s here, alone or loaded."""
     env = standin(tmp_path, ses=session(["A", "B", "C"]))
+    # A kicad-cli that records each start, the only one this run can find (KICAD_CLI and PATH).
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    kicad = bin_dir / "kicad-cli"
+    started = tmp_path / "kicad-cli.jsonl"
+    kicad.write_text(
+        f"#!{sys.executable}\nimport json, sys\n"
+        f"open({str(started)!r}, 'a').write(json.dumps(sys.argv[1:]) + '\\n')\nsys.exit(1)\n",
+        encoding="utf-8",
+    )
+    kicad.chmod(0o755)
+    log = tmp_path / "timings.jsonl"
+    env.update(KICAD_CLI=str(kicad), PATH=f"{bin_dir}{os.pathsep}{env['PATH']}", WORKCENTER_TIMINGS=str(log))
     proc = run_design(tmp_path, env, "two_vias_at_a_point", "--json")
     summary = json.loads(proc.stdout)
     assert proc.returncode == 1
     assert summary["route"]["refused"] and "2 vias at (115, 108)" in summary["route"]["refused"][0]
     # The via check names the 2 vias as well: it says where, the refusal says what the router does.
     assert summary["files"] == [] and summary["red"][-1] == "the route is refused"
-    assert summary["seconds"] < 1.0
+    # No router and no KiCad started, and the run went through no stage but the board's build and the
+    # route: nothing written, no DRC count.
+    assert calls(tmp_path) == []
+    assert not started.exists(), started.read_text(encoding="utf-8")
+    (line,) = [json.loads(t) for t in log.read_text(encoding="utf-8").splitlines()]
+    stages = {s["name"]: s["seconds"] for s in line["stages"]}
+    assert set(stages) - {"lock"} == {"load", "route"}, line["stages"]
+    assert stages["route"] < 0.5, line["stages"]
 
 
 # The stand-in router answers, and the design step then counts what is open with kicad-cli.
