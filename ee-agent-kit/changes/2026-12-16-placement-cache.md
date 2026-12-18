@@ -1,2 +1,0 @@
-### Changed
-- `placer.place` keeps the places of 1 input in `build/place-cache.json` (or `--out`) and reads them back when nothing it reads has changed; every rule is checked on a cached place as on every placement, and `placed:` ends in `cached`. A value, a field or a schematic place is not read, so changing a resistor's value no longer places the board again. `design --check` (which `next` runs) reads the project's cache from a copy and writes nothing in the project; `design --no-cache` and `check --no-cache` place again (M349).
