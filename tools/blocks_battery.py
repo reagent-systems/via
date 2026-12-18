@@ -262,7 +262,7 @@ def protect(  # noqa: PLR0913, PLR0915
             f"protect {u}: {line}: over the {si(cell.discharge_amps, 'A')} the cell gives, which the cell "
             f"carries before the protector opens [{where}; the cell: {cell.source}]"
         )
-    hot = _hot(u, refs, g, t, fet, fet_facts, amps, cell.charge_amps)
+    hot = _hot(u, refs, g, t, fet, fet_facts, amps, cell.charge_amps, blocks.inner_layers(d))
     heat = (
         "its rise with heat is judged below" if isinstance(hot, tuple) else "its rise with heat is not judged"
     )
@@ -411,7 +411,7 @@ def _along(points: list, x: float) -> float | None:
     return None
 
 
-def _hot(u, refs, g, t, fet, fet_facts, amps, charge_amps):  # noqa: PLR0913
+def _hot(u, refs, g, t, fet, fet_facts, amps, charge_amps, inner=None):  # noqa: PLR0913
     """The 2 transistors' drops at heat, from the maker's normalized RDS(on) curve (`rds_on_celsius`):
     RDS(on) MAX x the curve's share at the hottest the protector runs plus the part's own heat by its
     theta_ja, iterated. Returns (the sums, the curve's source, words for the low gate's line) when judged;
@@ -429,8 +429,9 @@ def _hot(u, refs, g, t, fet, fet_facts, amps, charge_amps):  # noqa: PLR0913
     most = t["rds_on"]["value"][1]
     pair = f"{refs['dsg']}, {refs['chg']}"
     ambient = g["ambient"]["value"][1]
-    boards = term.get("boards", {})
-    margin = thermal.UNNAMED_MARGIN if "theta_ja" not in boards else 1.0
+    # theta_ja as the SIM gate takes it: 2 times on no board its facts name, or on the 2s2p board on a
+    # design of fewer than 2 inner copper layers (tools/thermal.py, `ja_margin`)
+    margin, margin_why = thermal.ja_margin(term, inner)
     theta = term["theta_ja"]
     current = max(amps, charge_amps)
     page = f"{fet_facts.source}, {curve['figure']}, page {curve['page']}"
@@ -438,7 +439,7 @@ def _hot(u, refs, g, t, fet, fet_facts, amps, charge_amps):  # noqa: PLR0913
     if curve["gate_volts"] != volts:  # a normalized curve is drawn at 1 VGS; its share is said as taken
         page += f" (drawn at VGS = {_g(curve['gate_volts'])} V, its share taken for the MAX at {_g(volts)} V)"
     where = f"{page}; thermal theta_ja, {ratings._p(term['page'])}" + (
-        f"; {thermal.UNNAMED_SAID}" if margin != 1.0 else ""
+        f"; {margin_why}" if margin != 1.0 else ""
     )
     first = curve["share"][0][0]
     if first > min(rated, ambient):

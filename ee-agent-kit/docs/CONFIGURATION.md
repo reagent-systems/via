@@ -568,8 +568,25 @@ fewer than 2 nets that reach another part, a connector, a switch or a
 jumper on KiCad's own footprint and symbol, a passive whose
 `workcenter ratings` line holds, and a part its bound holds from its
 facts and `ratings.json` (its greatest heat times `theta_ja`, 2 times on
-no named board, from the greatest ambient, under its limit). Every other
-part needs a row here, or SIM fails.
+no named board, from the greatest ambient, under its limit), a part its
+maker's operating ambient holds (facts `ambient`, ratings holding every
+line of it; never a part whose heat the circuit sets, nor one whose facts
+give `thermal`), a connector whose contacts ratings holds (facts
+`contact`, `connector.current`), and copper the EXPORT gate's BOM and
+placement file both leave out. Every other part needs a row here, or SIM
+fails.
+
+A part's facts take `ambient` on an `ic`, an LED or a relay: `{"max": C,
+"row": the datasheet's row as printed, "page": n}`, the operating ambient
+maximum; a row that names a storage or junction temperature is refused,
+and so is an `ambient` on a regulator's family. `derating`: `{"of": what
+it derates (an IC's pin name with `amps`, an LED's `amps_forward`, a
+relay's `contacts`, a connector's `contact`), "points": [[celsius,
+share]], "figure", "page"}`, read with `workcenter curve`; it governs
+where given. A connector's `contact`: `{"amps", "page"}`. A relay:
+`coil` `{"pins", "volts_max", "page"}` and `contacts` `{"pairs",
+"amps", "volts", "page"}`. A resistor's `terminals` (a 4-pad shunt) or
+`wiper` (a 3-pin trimmer), as the ratings skill says.
 
 A part's facts take `thermal` on an `ic`, a diode, an LED, a MOSFET or a bipolar:
 `{"junction_max": C, "page": n or [n, ...]}`, 1 or more of `theta_ja`,

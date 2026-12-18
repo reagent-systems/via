@@ -615,6 +615,18 @@ SPRA953D calls theta_jb useful for a first-pass estimation only, and gives
 no bound on the junction it gives (section 4, page 10), so a junction from
 theta_jb holds no part. Prefer psi_jb or psi_jt.
 
+Which path a part takes (each named below):
+
+| The part | Its path | What holds it |
+|---|---|---|
+| Fewer than 2 nets that reach another part; a connector, switch or jumper of KiCad's own libraries | exempt | nothing to hold |
+| Copper the board marks out of the BOM and the placement files, no 3D body, copper pads alone | not asked | the EXPORT gate's BOM and placement file both leave it out |
+| A resistor (2 pins, a 4-pad shunt's `terminals`, a trimmer's `wiper`), capacitor, inductor, ferrite, fuse, link, switch, crystal | covered | its ratings line holds |
+| A connector on any footprint whose facts give `contact` | covered | ratings holds each pin's stated current (`connector.current`) |
+| A regulator, charger, load switch, driver, amplifier that drives a load, any transistor, rectifier, clamp; any part whose facts give `thermal` | (a) or (b) | a row of `sim/thermal.json`, or the tool's bound |
+| An IC that regulates, switches and feeds no power (a module, a memory, a sensor, a microphone, a display), a relay, an LED at a current its curve rates | (c) | its facts' `ambient`, and ratings holding every line of it |
+| Anything else | fails | its line names the step |
+
 Every fitted part is asked (the owner's decision of 2026-12-17: nothing
 is recognised). The gate takes out only what it shows carries no heat
 that matters, by what the part is on the board, never by what it is
@@ -647,8 +659,8 @@ called:
   the volts across it as `parts.<ref>.volts`). A line ratings fails
   covers nothing: the part is over its rating, and SIM fails on it.
 - Every other part (an IC, a module, any diode, an LED, any transistor,
-  a relay, anything unknown) is held by (a) or (b), or fails, plain or
-  `--strict`:
+  a relay, anything unknown) is held by (a), (b) or (c), or fails, plain
+  or `--strict`:
   - (a) judged: a thermal figure in its facts and a row in
     `sim/thermal.json` whose measure the gate judges at every run, held
     to the floor below wherever one can be worked.
@@ -684,6 +696,45 @@ called:
     bipolar, and any other kind, has no bound: a row holds it. A bound
     over its limit names what it took from the facts' limits (a rail's
     `abs`, a pin's facts current): state those in `ratings.json` first.
+
+- (c) held by its maker's operating ambient (the owner's brief of
+  2026-12-18), for a part whose heat its own rated operation sets, not a
+  drop the circuit chooses: its facts carry `ambient`, {"max", "row",
+  "page"}, the datasheet's operating ambient maximum with the row's name
+  as printed; the part passes when the greatest ambient `ratings.json`
+  states is at or under it and ratings holds every line of the part with
+  none failed or not judged: each supply pin inside its `operating`
+  range (`supply.range`), each output, io or open-drain pin that drives
+  a current with that current stated as `parts.<ref>.<pin>.amps` and
+  under its facts' `amps`, an LED's stated current under what its
+  `derating` curve keeps at the ambient, a relay's `relay.coil` and
+  `relay.contact` lines. Where the maker gives a derating curve, it
+  governs: `derating`, {"of", "points": [[celsius, share]], "figure",
+  "page"}, read with `workcenter curve`. A storage or junction
+  temperature given as the ambient is refused when the facts are read.
+  (c) is refused, whatever the facts say, for a part whose heat the
+  circuit sets: an IC of family `regulator.linear` or
+  `regulator.switching` or with a `switching` term, a pin of role
+  regulated, switched or feedback, an output whose net holds another
+  IC's supply pin, a connector's pin with a load behind it, an LED, an
+  inductor, a relay's coil or a transistor's channel; any transistor,
+  rectifier or clamp. Such a part needs its junction: choose one whose
+  maker prints a thermal figure. A part whose facts give `thermal` is
+  judged by junction, never by (c).
+- A connector held by its contacts, on any footprint (a DDR5 or PCIe
+  slot, a board-to-board joint): its facts give `contact`, {"amps",
+  "page"}, the maker's rated current per contact (and `derating` where
+  the maker prints one), each pin on a net through which a current
+  flows has its current stated as `parts.<ref>.<pin>.amps`, and ratings
+  holds each (`connector.current`). A connector of KiCad's own
+  libraries with no `contact` keeps the exemption above.
+- Copper that is no fitted part: a footprint the board marks out of the
+  bill of materials and out of the position files, with no 3D body and
+  copper pads alone (a solder joint between tiles, a touch electrode,
+  an edge pad), is not asked once the EXPORT gate's own `bom.csv` and
+  `placement.csv`, written by its commands, both leave it out. A part
+  either names is asked; a board-only footprint the assembler places
+  still fails.
 
 A part with no facts, no figure, or a pin with no current fails, on 1
 line that names the part, what (a) and (b) each lack, and the step; no

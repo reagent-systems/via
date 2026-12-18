@@ -465,12 +465,13 @@ QUICK_START = {
         "^FAIL   sim        2 decks, 32 corner runs, 2 failures, 1 warnings",
     ),
     "workcenter sim tests/boards/fail-freq-overlap": (1, "       - frequency plan: load's harmonic 3 "),
-    "workcenter new ~/divider": (0, "new: 5 files written, 0 kept. Next: edit "),
+    "workcenter new ~/divider": (0, "new: 7 files written, 0 kept. Next: edit "),
     "workcenter next ~/divider": (1, "^NEXT       Generate the KiCad project from its design file."),
     "workcenter design ~/divider/design.py --route": (0, "  routed: "),
-    # Since M361 the SIM gate's thermal check asks every part it cannot show small, and the template's
-    # R1, R2 and C1 have no facts in a new project: RED at SIM until they do.
-    "workcenter gates ~/divider --strict": (1, "RED: divider  report "),
+    # `new` writes the template's parts' facts (Vishay's CRCW and VJ datasheets) and its ratings.json:
+    # once `ratings` holds them the thermal check holds R1, R2 and C1, and the strict gates are GREEN.
+    "workcenter ratings ~/divider": (0, "RATINGS HELD: divider  report "),
+    "workcenter gates ~/divider --strict": (0, "GREEN (nothing to run for: sim): divider  report "),
 }
 
 

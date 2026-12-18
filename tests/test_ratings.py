@@ -3199,7 +3199,7 @@ REGULATOR_NEEDS = regulator(needs=[OUT_CAP])  # 500 nF from OUT to GND
     ("data", "message"),
     [
         ({"parts": []}, "x.json: parts: a list of parts is asked"),
-        (changed(RESISTOR, "kind", to="relay"), "x.json: kind: one of resistor, capacitor.ceramic,"),
+        (changed(RESISTOR, "kind", to="valve"), "x.json: kind: one of resistor, capacitor.ceramic,"),
         (
             changed(RESISTOR, "symbol", to="Device:R"),
             "x.json: exactly 1 of mpn, mpns, match, symbol says which parts the entry speaks of",

@@ -760,7 +760,10 @@ def passive_kind(part: ratings.Part, entry: ratings.Facts | None) -> str:
         return ""
     if kind == "crystal":
         return kind if _fp_library(part) == "Crystal" else ""
-    return kind if len(part.pins) == 2 else ""
+    # a 4-pad shunt's and a trimmer's facts name each pin (ratings.resistor_pins): its power line is
+    # taken between its force pads or its ends
+    pins = 4 if "terminals" in entry.data else 3 if "wiper" in entry.data else 2
+    return kind if len(part.pins) == pins else ""
 
 
 def covered(ref: str, kind: str, entry: ratings.Facts, held: Held) -> tuple[bool, str]:
@@ -780,6 +783,8 @@ def covered(ref: str, kind: str, entry: ratings.Facts, held: Held) -> tuple[bool
     if held.pack is not None:
         ids |= {r.id for r in held.pack.rules if r.stress in lines}
     mine = [f for f in held.findings if f.part == ref and f.rule in ids]
+    if "wiper" in entry.data:  # a trimmer's wiper line is its own: held, or the part is not covered
+        mine += [f for f in held.findings if f.part == f"{ref}.{entry.data['wiper']['pin']}"]
     worked = [f for f in mine if f.status in JUDGED]
     failed = [f for f in mine if f.status == "fail"]
     if failed:
@@ -1277,6 +1282,287 @@ def bound(
     }, ""
 
 
+# Path (c), the maker's operating ambient (the owner's brief of 2026-12-18): a part whose heat its own
+# rated operation sets, not a drop the circuit chooses, is held when the board's greatest stated ambient
+# is at or under its datasheet's operating ambient and ratings holds every one of its pins and its rated
+# load. The kinds that may take it: an IC that regulates, switches and feeds no power (a module, a
+# memory, a sensor, a microphone, a display), a relay, and an LED at a current its own derating curve
+# allows at that ambient. A part whose facts carry a junction figure is judged by junction, never here.
+AMBIENT_KINDS = ("ic", "relay", "diode.led")
+# The pin roles whose heat the circuit sets: what a regulator holds, a switch passes, a loop feeds back.
+CIRCUIT_ROLES = ("regulated", "switched", "feedback")
+DRIVE_ROLES = ("output", "io", "open_drain")
+REFUSED_C = (
+    "(c) {what}: the circuit sets its heat, so no ambient rating holds it; its junction is judged: choose a "
+    "part whose maker prints a thermal figure, and write junction_max and theta_ja into its facts as "
+    "`thermal` (the ratings skill)"
+)
+UNHELD_C = "(c) its operating ambient does not hold it: {why}"
+CONNECTOR_UNHELD = (
+    "a connector on its own footprint, not KiCad's connector, switch or jumper libraries, is held by its "
+    "contacts: write `contact` into its facts ({where}), the maker's rated current per contact with its page "
+    "(and `derating` where the maker prints one), and state each contact's current in ratings.json as "
+    "parts.{ref}.<pin>.amps"
+)
+
+
+def _other_nodes(net: ratings.Netlist, name: str, ref: str) -> list[ratings.Node]:
+    return [n for n in net.nets.get(name, []) if n.ref != ref]
+
+
+def _open(net: ratings.Netlist, name: str) -> bool:
+    nodes = net.nets.get(name, [])
+    return name.startswith("unconnected-(") or (len(nodes) == 1 and nodes[0].open)
+
+
+def _role_of(entry: ratings.Facts, pin: str) -> str | None:
+    return next((p["role"] for p in entry.data["pins"] if pin in p["numbers"]), None)
+
+
+def takes_current(net: ratings.Netlist, entries: dict, name: str, ref: str) -> str:
+    """The first part on a net, but `ref`, through which a steady current may leave it, as `R5 pin 1`;
+    "" when only pins that take none stand there (an IC's input, analog or unconnected pin, a capacitor,
+    a MOSFET's gate, a connector's pin with nothing behind it). A part with no facts may take any."""
+    for node in _other_nodes(net, name, ref):
+        entry = entries.get(node.ref, ("", None))[1]
+        at = f"{node.ref} pin {node.pin}"
+        if entry is None:
+            return f"{at} (no facts)"
+        kind = entry.kind
+        if kind.startswith("capacitor") or kind in ("testpoint", "mechanical"):
+            continue
+        if kind == "ic" and _role_of(entry, node.pin) in ("input", "analog", "nc"):
+            continue
+        if kind == "transistor.mosfet" and node.pin in [
+            p for t in entry.data["transistors"] for p in ratings._ends(t["gate"])
+        ]:
+            continue
+        if kind == "connector" and node.pin in [
+            n for p in entry.data.get("pins", []) if p["outside"] == "nothing" for n in p["numbers"]
+        ]:
+            continue
+        return at
+    return ""
+
+
+def _power_fed(net: ratings.Netlist, entries: dict, name: str, ref: str) -> str:
+    """What makes a pin's net a power output's: another IC's supply pin, a connector's pin with a load
+    behind it, an LED, an inductor, a relay's coil, a transistor's channel; "" for none."""
+    for node in _other_nodes(net, name, ref):
+        entry = entries.get(node.ref, ("", None))[1]
+        if entry is None:
+            continue
+        kind, at = entry.kind, f"{node.ref} pin {node.pin}"
+        if kind == "ic" and _role_of(entry, node.pin) == "supply":
+            return f"the supply pin of {at}"
+        if kind == "connector" and node.pin in [
+            n for p in entry.data.get("pins", []) if p["outside"] == "load" for n in p["numbers"]
+        ]:
+            return f"a load behind {at}"
+        if kind in ("diode.led", "inductor"):
+            return f"the {kind.split('.')[-1]} {node.ref}"
+        if kind == "relay" and node.pin in entry.data["coil"]["pins"]:
+            return f"the coil of {at}"
+        if kind.startswith("transistor"):
+            drive = "base" if kind == "transistor.bjt" else "gate"
+            if node.pin not in [p for t in entry.data["transistors"] for p in ratings._ends(t[drive])]:
+                return f"the channel of {at}"
+    return ""
+
+
+def _findings_of(held: Held, ref: str) -> list:
+    return [f for f in held.findings or [] if f.part == ref or f.part.startswith(f"{ref}.")]
+
+
+def ambient_held(
+    ref: str,
+    part: ratings.Part,
+    entry: ratings.Facts,
+    held: Held,
+    net: ratings.Netlist,
+    entries: dict,
+) -> tuple[dict | None, str]:
+    """Path (c): a part held by its maker's operating ambient, (record, "") or (None, why not). Refused
+    for a part whose heat the circuit sets: an IC of a regulator's family or with a switching term, a pin
+    that regulates, switches or feeds back, an output that feeds another part's supply or a load (the
+    netlist says so whatever its kind says); a part of another kind. Not held where its facts give no
+    `ambient`, the board states no ambient or one over the part's, ratings fails or does not judge a
+    line of the part, a supply pin is not held inside its recommended range, an output's current is not
+    stated or is over its rating (derated by the maker's curve where one is given)."""
+    data, kind = entry.data, entry.kind
+    if kind not in AMBIENT_KINDS:
+        return None, REFUSED_C.format(what=f"its facts ({entry.where}) are of kind {kind}")
+    if kind == "ic":
+        if data["family"] in ratings.CIRCUIT_HEAT_FAMILIES or "switching" in data:
+            return None, REFUSED_C.format(what=f"its facts ({entry.where}) make it a {data['family']}")
+        set_by = [p for p in data["pins"] if p["role"] in CIRCUIT_ROLES]
+        if set_by:
+            p = set_by[0]
+            return None, REFUSED_C.format(what=f"its pin {p['name']} is of role {p['role']}")
+        for p in (p for p in data["pins"] if p["role"] in DRIVE_ROLES):
+            for number in p["numbers"]:
+                name = part.pins.get(number)
+                fed = _power_fed(net, entries, name, ref) if name else ""
+                if fed:
+                    return None, REFUSED_C.format(what=f"its pin {p['name']} on {name} feeds {fed}")
+    if "ambient" not in data:
+        return None, UNHELD_C.format(
+            why=f"its facts ({entry.where}) give no `ambient`: write the datasheet's operating ambient "
+            'maximum as {"max": <C>, "row": <the row as printed>, "page": <its page>} (the ratings skill)'
+        )
+    rated = data["ambient"]
+    rated_said = f"{rated['max']:g} C ({rated['row']}, {entry.source}, {ratings._p(rated['page'])})"
+    if held.ambient is None:
+        return None, UNHELD_C.format(
+            why='ratings.json states no ambient: write `"ambient": {"max": <the greatest C>, "source": ...}`'
+        )
+    ambient, where = held.ambient
+    if ambient > rated["max"]:
+        return None, UNHELD_C.format(
+            why=f"the board's greatest ambient, {ambient:g} C ({where}), is over its operating ambient "
+            f"{rated_said}"
+        )
+    if held.findings is None:
+        return None, UNHELD_C.format(why=f"`workcenter ratings` did not judge the board: {held.why}")
+    mine = _findings_of(held, ref)
+    bad = next((f for f in mine if f.status == "fail"), None) or next(
+        (f for f in mine if f.status == "not judged"), None
+    )
+    if bad is not None:
+        said = "fails" if bad.status == "fail" else "does not judge"
+        return None, UNHELD_C.format(why=f"ratings {said} its line: {bad.text}")
+    share, how = ratings.derated(entry, ambient)
+    curve = data.get("derating", {}).get("of")
+    held_said: list[str] = []
+    if kind == "ic":
+        for p in data["pins"]:
+            for number in p["numbers"]:
+                name = part.pins.get(number)
+                if name is None or _open(net, name):
+                    continue
+                label = f"pin {number} ({p['name']}) on {name}"
+                if p["role"] == "supply":
+                    if "operating" not in p:
+                        return None, UNHELD_C.format(
+                            why=f"its facts give its supply {label} no recommended range: write `operating`"
+                        )
+                    if not any(f.rule == "supply.range" and f.part == f"{ref}.{number}" for f in mine):
+                        return None, UNHELD_C.format(why=f"ratings holds no supply range of its {label}")
+                if p["role"] not in DRIVE_ROLES:
+                    continue
+                who = takes_current(net, entries, name, ref)
+                if not who:
+                    continue
+                key = f"{ref}.{number}"
+                if key not in held.amps:
+                    return None, UNHELD_C.format(
+                        why=f"its {label} drives {who}, and ratings.json states no current for it: state "
+                        f"parts.{key}.amps with its source"
+                    )
+                if not isinstance(p.get("amps"), (int, float)):
+                    return None, UNHELD_C.format(
+                        why=f"its facts give its {label} no rated current: write `amps`, the datasheet's "
+                        "greatest output current, with its page"
+                    )
+                most = p["amps"] * (share if curve == p["name"] and share is not None else 1.0)
+                if curve == p["name"] and share is None:
+                    return None, UNHELD_C.format(why=how)
+                amps = held.amps[key]
+                if amps > most + ratings.EPS:
+                    return None, UNHELD_C.format(
+                        why=f"its {label} carries {ratings.si(amps, 'A')} (ratings.json), over its rated "
+                        f"{ratings.si(most, 'A')}" + (f", {how}" if curve == p["name"] else "")
+                    )
+                held_said.append(f"{label} {ratings.si(amps, 'A')} of {ratings.si(most, 'A')}")
+        if not any(p["role"] == "supply" for p in data["pins"]):
+            return None, UNHELD_C.format(why=f"its facts ({entry.where}) name no supply pin to hold")
+    elif kind == "diode.led":
+        if ref not in held.amps:
+            return None, UNHELD_C.format(
+                why=f"ratings.json states no current through it: state parts.{ref}.amps"
+            )
+        if "derating" not in data or share is None:
+            return None, UNHELD_C.format(
+                why=how
+                or "its facts give no `derating` of amps_forward: an LED is held by its ambient only at a "
+                "current its own curve rates there; write the curve with `workcenter curve`, or `thermal`"
+            )
+        most, amps = data["amps_forward"] * share, held.amps[ref]
+        if amps > most + ratings.EPS:
+            return None, UNHELD_C.format(
+                why=f"it carries {ratings.si(amps, 'A')} (ratings.json), over the {ratings.si(most, 'A')} "
+                f"its curve rates at the ambient: {how}"
+            )
+        if not any(f.rule == "diode.forward_current" and f.status in JUDGED for f in mine):
+            return None, UNHELD_C.format(why="ratings holds no forward current line of it")
+        held_said.append(f"{ratings.si(amps, 'A')} of {ratings.si(most, 'A')} ({how})")
+    else:  # a relay
+        lines = {f.rule for f in mine if f.status in JUDGED}
+        if not {"relay.coil", "relay.contact"} <= lines:
+            return None, UNHELD_C.format(why="ratings holds no relay.coil and relay.contact lines of it")
+        held_said.append("its coil and its contacts")
+    read_once = f"; read once: the facts {entry.where}" if not entry.read_twice else ""
+    held_said = held_said or [f"{len(mine)} line{'s' if len(mine) != 1 else ''}"]
+    return {
+        "ambient": ambient,
+        "rated": rated["max"],
+        "line": f"thermal {ref}: held by its operating ambient: the board's greatest ambient {ambient:g} C "
+        f"({where}) is at or under {rated_said}; ratings holds every line of it: "
+        f"{', '.join(held_said)}{read_once}",
+    }, ""
+
+
+def connector_held(
+    ref: str,
+    part: ratings.Part,
+    entry: ratings.Facts,
+    held: Held,
+    net: ratings.Netlist,
+    entries: dict,
+) -> tuple[bool, str]:
+    """A connector held by its contacts (on any footprint): each pin on a net through which a current
+    flows has its current stated in ratings.json, and ratings holds it under the maker's rated current
+    per contact (derated at the ambient where the maker prints a curve). (held, what is said)."""
+    if held.findings is None:
+        return (
+            False,
+            f"a connector: its contacts are not held: `workcenter ratings` did not judge: {held.why}",
+        )
+    mine = {
+        f.part: f for f in held.findings if f.rule == "connector.current" and f.part.startswith(f"{ref}.")
+    }
+    bad = next((f for f in mine.values() if f.status != "hold" and f.status != "accepted"), None)
+    if bad is not None:
+        said = "fails" if bad.status == "fail" else "does not judge"
+        return False, f"a connector: ratings {said} its connector.current line: {bad.text}"
+    carrying = []
+    for number in sorted(part.pins, key=ratings._natural):
+        name = part.pins[number]
+        if _open(net, name):
+            continue
+        who = takes_current(net, entries, name, ref)
+        if not who:
+            continue
+        if f"{ref}.{number}" not in mine:
+            return False, (
+                f"a connector: its pin {number} on {name} carries a current (through {who}) that "
+                f"ratings.json does not state: state parts.{ref}.{number}.amps, and ratings holds it "
+                f"against the rated current per contact of its facts ({entry.where})"
+            )
+        carrying.append(number)
+    if not mine:
+        return False, (
+            f"a connector: no current of its contacts is stated: state each pin's as parts.{ref}.<pin>.amps "
+            "in ratings.json"
+        )
+    rated = entry.data["contact"]
+    return True, (
+        f"a connector held by its contacts: ratings holds {len(mine)} contact current"
+        f"{'s' if len(mine) != 1 else ''} under {rated['amps']:g} A per contact ({entry.source}, "
+        f"{ratings._p(rated['page'])})"
+    )
+
+
 # The kinds of facts that take a thermal figure (tools/ratings.py, OTHER).
 THERMAL_KINDS = ("ic", "diode.rectifier", "diode.clamp", "diode.led", "transistor.mosfet", "transistor.bjt")
 
@@ -1287,16 +1573,29 @@ def asked_parts(
     held: Held,
     footprints: frozenset[str] | None,
     symbols: frozenset[str] | None,
+    unfitted: dict[str, str] | None = None,
 ) -> dict[str, dict]:
     """The board's parts under the rule above: {"exempt": {ref: why}, "covered": {ref: why}, "bounded":
-    {ref: record}, "asked": {ref: why}}; `asked` are the parts (a) alone can hold, each with what it lacks
-    for (b) or, for a passive, the ratings line not held. `entries` maps each part to its number and its
-    facts entry (None: none); a part missing from it (2 entries speak of it) has its own line."""
-    out: dict[str, dict] = {"exempt": {}, "covered": {}, "bounded": {}, "asked": {}}
+    {ref: record}, "ambient": {ref: record}, "asked": {ref: why}}; `asked` are the parts (a) alone can
+    hold, each with what it lacks for (b) or (c) or, for a passive or a connector, the ratings line not
+    held. `entries` maps each part to its number and its facts entry (None: none); a part missing from it
+    (2 entries speak of it) has its own line. `unfitted` maps the parts the board marks as no fitted part
+    (copper alone, out of the bill of materials and the placement file, `unfitted_copper`) to why."""
+    out: dict[str, dict] = {"exempt": {}, "covered": {}, "bounded": {}, "ambient": {}, "asked": {}}
     for ref in sorted(net.parts, key=_by_ref):
         if ref not in entries:
             continue
         part, entry = net.parts[ref], entries[ref][1]
+        if ref in (unfitted or {}):
+            out["exempt"][ref] = unfitted[ref]
+            continue
+        # a connector on an IC's, a diode's or a transistor's package is none, whatever its facts say
+        on_package = bool(PACKAGE_FOOTPRINT_RE.fullmatch(part.footprint))
+        if entry is not None and entry.kind == "connector" and "contact" in entry.data and not on_package:
+            # held by its contacts' rated current, on any footprint, never exempted past it
+            ok, said = connector_held(ref, part, entry, held, net, entries)
+            out["covered" if ok else "asked"][ref] = said
+            continue
         why = exempt(net, ref, entry, footprints, symbols)
         if why:
             out["exempt"][ref] = why
@@ -1305,6 +1604,20 @@ def asked_parts(
         if kind:
             ok, said = covered(ref, kind, entry, held)
             out["covered" if ok else "asked"][ref] = said if ok else f"a {kind}: {said}"
+            continue
+        if entry is not None and entry.kind == "connector" and not on_package:
+            out["asked"][ref] = CONNECTOR_UNHELD.format(where=entry.where, ref=ref)
+            continue
+        if (
+            entry is not None
+            and "thermal" not in entry.data
+            and ("ambient" in entry.data or entry.kind in AMBIENT_KINDS[1:])
+        ):
+            record, lack = ambient_held(ref, part, entry, held, net, entries)
+            if record is not None:
+                out["ambient"][ref] = record
+            else:
+                out["asked"][ref] = lack
             continue
         record, lack = bound(ref, part, entry, held, net, entries)
         if record is not None:
@@ -1854,6 +2167,10 @@ def power_line(ref: str, number: str, why: str, entry: ratings.Facts | None, nam
     held. No step asks for a key the facts' kind refuses."""
     row = "" if named else ": " + ROW.format(ref=ref, mpn=number or "<part number>")
     name = f"thermal: {ref} ({number or 'no part number'}) is asked ({ASKED})"
+    if why.startswith("(c) "):
+        return f"{name} and is not held: {why}"
+    if why.startswith("a connector"):
+        return f"{name} and is not held: {why}"
     if PASSIVE_WHY_RE.match(why):
         if "ratings fails its" in why:
             return (
@@ -1904,6 +2221,7 @@ def asked(
     bounded: dict[str, dict] | None = None,
     said: str = "",
     accepted: dict[str, dict] | None = None,
+    ambient: dict[str, dict] | None = None,
 ) -> dict:
     """The parts of the board that can get hot, and those sim/thermal.json leaves out: {"line", "asked",
     "unplanned", "not_judged", "failures", "mismatched", "strays"}; a stray is a row for a reference that
@@ -1921,7 +2239,8 @@ def asked(
     names the parts (b) holds, which need no row; `said` is what the line says of the rest. `accepted` is
     sim/thermal.json's `accepted` (`ACCEPT_KEYS`): an asked part no row holds that the owner accepts under
     its own number is not failed, and is printed on its own line (record `accepted`); an entry for any other
-    part, or under another number, fails."""
+    part, or under another number, fails. `ambient` names the parts (c) holds by their maker's operating
+    ambient (`ambient_held`), which need no row."""
     named, maybe = named or {}, {ref: m for ref, m in (maybe or {}).items() if m}
     failures, mismatched = [], []
     for ref in sorted(set(named) & set(entries), key=_by_ref):
@@ -2049,8 +2368,14 @@ def asked(
         said_power += f"; {len(taken)} accepted by the owner: {', '.join(taken)}"
     if bounded:
         said_power += f"; {len(bounded)} bounded by their facts: {', '.join(sorted(bounded, key=_by_ref))}"
+    ambient = ambient or {}
+    if ambient:
+        said_power += (
+            f"; {len(ambient)} held by their operating ambient: {', '.join(sorted(ambient, key=_by_ref))}"
+        )
     said_power += said
     record["bounded"] = {ref: bounded[ref] for ref in sorted(bounded, key=_by_ref)}
+    record["ambient"] = {ref: ambient[ref] for ref in sorted(ambient, key=_by_ref)}
     carrying = sorted([*hot, *by_row], key=_by_ref)
     if not carrying:
         bare = sum(1 for _, f in entries.values() if f is None)
@@ -2482,12 +2807,31 @@ def judge(
     return {"failures": failures, "not_judged": not_judged, "parts": parts}
 
 
+def block_judge(
+    ref: str,
+    mpn: str,
+    entry: ratings.Facts,
+    pack: ratings.Pack,
+    watts: float,
+    ambients: list[float],
+    inner: int | None,
+) -> list[str]:
+    """A block's part judged as the SIM gate judges its row (`judge`), at the block's greatest heat and at
+    each ambient it names: the gate's failures and not-judged lines, empty when the gate would hold it. A
+    block that works a junction itself calls this, so it never accepts what the gate then fails."""
+    plan = Plan(pack.name, {ref: Part(ref, mpn, "block", "p", "the block's greatest heat")})
+    runs = {"block": [(WRITTEN if i == 0 else f"{t:g} C", t, {"p": watts}) for i, t in enumerate(ambients)]}
+    judged = judge(plan, runs, [entry], pack, None, inner)
+    return judged["failures"] + judged["not_judged"]
+
+
 def lines(details: dict) -> list[str]:
     """The SIM gate's thermal lines from its record: that no junction was judged, or each part's junction
     as written and at its worst, what it started from, its limit and what it rests on. `sim` and `gates`
     print them, and `gates --report` writes them, where a reviewer decides a board is done."""
     said = []
-    for record in (((details.get("thermal") or {}).get("board") or {}).get("bounded") or {}).values():
+    board = (details.get("thermal") or {}).get("board") or {}
+    for record in [*(board.get("bounded") or {}).values(), *(board.get("ambient") or {}).values()]:
         said.append(record["line"])
     said += list((((details.get("thermal") or {}).get("board") or {}).get("accepted") or {}).values())
     if (details.get("thermal") or {}).get("unplanned"):

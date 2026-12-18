@@ -130,22 +130,21 @@ def test_an_empty_folder_is_told_new_then_the_design_then_the_route(tmp_path):
     made = run_line(step, env)
     assert made.returncode == 0, made.stdout + made.stderr
     assert made.stdout.splitlines()[-1] == (
-        f"new: 5 files written, 0 kept. Next: edit {board}/design.py, then workcenter next {board}"
+        f"new: 7 files written, 0 kept. Next: edit {board}/design.py, then workcenter next {board}"
     )
     code, step = ask(board, env)
     assert (code, step["next"]) == (1, "Generate the KiCad project from its design file.")
     # The design file by the system's separator in both steps (run 46089464718, Windows: this step
     # wrote `{board}/design.py` and the route step `{board}\design.py`).
     assert step["run"] == f"workcenter design {board / 'design.py'} --route"
-    # the user generates without --route: the route comes before the gates
+    # the user generates without --route. `new` wrote the template's ratings.json and its parts' facts,
+    # so the ratings come before the route: a part that changes takes its routes with it
     made = workcenter("design", str(board / "design.py"), env=env)
     assert made.returncode == 0, made.stdout + made.stderr
     code, step = ask(board, env)
-    assert (code, step["next"]) == (1, "Route the board before the gates: nets on it have no copper yet.")
-    assert step["run"] == f"workcenter design {board / 'design.py'} --route"
-    # 9 pads on 3 nets with no copper are 9 - 3 = 6 connections, KiCad DRC's count (test_route_open.py)
-    assert step["why"] == "9 pads on 3 nets have no track, via or pour, 6 unconnected: /OUT, GND, VCC"
-    assert "prints `route: 0 unconnected`" in step["done_when"]
+    assert (code, step["next"]) == (1, "Hold the schematic to its parts' ratings.")
+    assert step["run"] == f"workcenter ratings {board}"
+    assert step["done_when"] == "the last line starts with RATINGS HELD"
     assert not log.exists(), log.read_text(encoding="utf-8")
 
 
@@ -181,9 +180,18 @@ def test_new_writes_the_template_under_the_folders_name_and_the_headers(tmp_path
         ".gitignore",
         "design.py",
         "library",
+        "library/facts",
+        "library/facts/passives.json",
         "library/sources.csv",
         "parts.csv",
+        "ratings.json",
     ]
+    # the template's facts and supply, byte for byte: its parts are held by the thermal rule
+    template = ROOT / "templates" / "project"
+    assert (board / "ratings.json").read_bytes() == (template / "ratings.json").read_bytes()
+    assert (board / "library" / "facts" / "passives.json").read_bytes() == (
+        template / "facts-passives.json"
+    ).read_bytes()
     # Git converts no file of the project (Git for Windows' core.autocrlf=true included), so a
     # checkout on Windows holds the bytes `design --check` compares.
     assert (board / ".gitattributes").read_text(encoding="utf-8").splitlines()[-1] == "* -text"
@@ -245,12 +253,23 @@ def test_new_keeps_what_is_there_and_the_library_above(tmp_path):
         f"wrote {board / 'design.py'}",
         f"wrote {board / '.gitattributes'}",
         f"wrote {board / 'parts.csv'}",
+        f"wrote {board / 'ratings.json'}",
+        f"wrote {board / 'library' / 'facts' / 'passives.json'}",
         f"kept  {board / '.gitignore'} (it is there already)",
         f"kept  {tmp_path / 'library' / 'sources.csv'} (the library above serves this project)",
-        f"new: 3 files written, 1 kept. Next: edit {board}/design.py, then workcenter next {board}",
+        f"new: 5 files written, 1 kept. Next: edit {board}/design.py, then workcenter next {board}",
     ]
     assert (board / ".gitignore").read_text(encoding="utf-8") == "mine\n"
-    assert files(board) == [".gitattributes", ".gitignore", "design.py", "parts.csv"]
+    assert files(board) == [
+        ".gitattributes",
+        ".gitignore",
+        "design.py",
+        "library",
+        "library/facts",
+        "library/facts/passives.json",
+        "parts.csv",
+        "ratings.json",
+    ]
 
 
 def test_new_refuses_a_file(tmp_path):
@@ -324,7 +343,7 @@ def test_new_under_a_git_folder_starts_its_own_library(tmp_path):
     (board / ".git").mkdir(parents=True)
     made = workcenter("new", str(board), env=env)
     assert made.returncode == 0, made.stdout + made.stderr
-    assert made.stdout.splitlines()[-1].startswith("new: 5 files written, 0 kept.")
+    assert made.stdout.splitlines()[-1].startswith("new: 7 files written, 0 kept.")
     assert load_cli().find_sources(board) == board / "library" / "sources.csv"
 
 

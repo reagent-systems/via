@@ -1,0 +1,19 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "nets": {
+    "VCC": {
+      "volts": [
+        5,
+        5
+      ],
+      "source": "the template's supply: 5 V from the bench on J1 pin 1; state your own supply's span here"
+    },
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: J1 pin 3"
+    }
+  }
+}

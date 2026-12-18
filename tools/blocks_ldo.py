@@ -262,6 +262,10 @@ def _check_ic(chip, f, vin, vout, amps, ambient, pack, note, eq, inner=None):  #
     )
     if not junction <= limit:
         return None, f"{mpn}: {tj}, over {said} [{tj_where}]"
+    # The SIM gate's own judgement of the same heat: what it would fail is refused here.
+    gate = thermal.block_judge("U", mpn, f, pack, watts, [ambient_min, ambient_max], inner)
+    if gate:
+        return None, f"{mpn}: the SIM gate would not hold it: {gate[0]} [{tj_where}]"
     sums.append(
         f"U: {tj}, under {said}; PD(max) = ({limit:g} C - {ambient_max:g} C) / {theta:g} C/W = "
         f"{si((limit - ambient_max) / theta, 'W')}; {thermal.assumes('theta_ja', term, inner)} [{tj_where}]"

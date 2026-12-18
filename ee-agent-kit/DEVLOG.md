@@ -39,6 +39,23 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-18 — Honest ways through the thermal check for parts it gave none
+
+7 helpers tried to bring Via's own examples to a pass under the turned-round thermal check, and none
+could: radio modules, microphones, memories, relays and displays print an operating ambient and no
+junction figure; a slot or a board-to-board joint on a project's own footprint was no connector to the
+check; solder-joint pads and touch electrodes were asked as parts; a 4-pad shunt, a relay and a trimmer
+had no ratings line; a new project from the template was RED. Now a part whose own rated operation sets
+its heat is held by its maker's operating ambient when ratings holds every line of it, and never a part
+whose heat the circuit sets (a regulator, a power output, a transistor) nor one whose maker prints a
+junction figure. A connector on any footprint is held by its contacts' rated current. Copper the EXPORT
+gate's own bill of materials and placement file both leave out is not asked. ratings holds a shunt's force
+pads, a trimmer's ends and wiper, a relay's coil and contacts. The template ships its parts' facts, so a
+first board is GREEN under --strict after the README's steps. The charger and LDO blocks judge their part
+with the gate's own judge. Passives' facts from a series sheet are not done.
+
+Evidence: tests/test_thermal_paths.py (39 tests, every one failing on the commit before); M364.
+
 ## 2026-12-17 — The thermal check turned round: every part is asked
 
 3 reviews of the rule that found hot parts by their libraries, pin roles and nets each found new hot

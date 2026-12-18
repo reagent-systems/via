@@ -62,15 +62,19 @@ def _span(u: str, name: str, value, unit: str) -> tuple[float, float]:
     return float(value[0]), float(value[1])
 
 
+def _pack(u: str, pack: str, facts: Path):
+    try:
+        path = ratings.find_pack(pack, Path(facts).parent.parent, PACKS)
+        return ratings.read_pack(path, own="" if path.parent == PACKS else pack)
+    except ratings.Refusal as exc:
+        raise blocks.Refused(f"charger {u}: {exc}") from None
+
+
 def _limit(u: str, chip: dict, chip_facts, pack: str, facts: Path) -> tuple[float, str]:
     """The junction's limit: the least of the datasheet's recommended TJ and the rating pack's derated
     limit on the facts' junction_max, the limit the SIM gate's thermal check holds the part to."""
     own = chip["junction"]["value"]
-    try:
-        path = ratings.find_pack(pack, Path(facts).parent.parent, PACKS)
-        found = ratings.read_pack(path, own="" if path.parent == PACKS else pack)
-    except ratings.Refusal as exc:
-        raise blocks.Refused(f"charger {u}: {exc}") from None
+    found = _pack(u, pack, facts)
     rated = chip_facts.data["thermal"].get("junction_max")
     rule = thermal.rule_for(found, thermal.kind_of(chip_facts))
     if rule is None or rated is None:
@@ -310,6 +314,12 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
             f"charger {u}: {sum_p}, over {_g(limit)} C: at {_g(hot)} C the charge current reaches "
             f"{ratings.si(most_a, 'A')} at the most [{heat_where}]"
         )
+    # The SIM gate's own judgement of the same heat: a current it would fail is refused here.
+    gate = thermal.block_judge(
+        u, ic, chip_facts, _pack(u, pack, facts), watts, [amb_low, hot], blocks.inner_layers(d)
+    )
+    if gate:
+        raise blocks.Refused(f"charger {u}: the SIM gate would not hold it: {gate[0]} [{heat_where}]")
     sums.append(f"{u}: {sum_p}, under {_g(limit)} C [{heat_where}]")
 
     # The capacitors on IN and OUT: 1 uF to 10 uF, effective at the voltage each sees.
