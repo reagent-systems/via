@@ -1,0 +1,173 @@
+{
+  "kind": "ic",
+  "mpn": "W25Q128JVSIQ",
+  "family": "digital",
+  "source": {
+    "document": "Winbond W25Q128JV datasheet (winbond/w25q128jv.pdf)",
+    "revision": "Revision F, March 27, 2018",
+    "url": "https://www.winbond.com/resource-files/w25q128jv%20revf%2003272018%20plus.pdf",
+    "sha256": "809f066e62bcde10b12c2202daf05f4776929ad7dc5f9d3b5131cdcc84502bc1",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "ambient": {
+    "max": 85,
+    "row": "Ambient Temperature, Operating TA, Industrial",
+    "page": 61
+  },
+  "note": "Pages are the PDF's. The datasheet prints no thermal figure (no junction temperature, no theta_ja). The I of W25Q128JVSIQ is the Industrial grade, -40 to +85 C (ordering information, page 75). 9.2 Operating Ranges, page 61: TA Industrial -40 to +85 C, VCC 2.7 to 3.6 V. 9.1 Absolute Maximum Ratings, page 61: VCC -0.6 to 4.6 V, any pin -0.6 to VCC + 0.4 V. VCC's current: 25 mA, the greatest of ICC3 to ICC7 (page 63). The outputs' table gives VOL and VOH at 100 uA only, a test condition, so no `amps`",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "~{CS}",
+      "role": "input",
+      "abs": [
+        -0.6,
+        {
+          "pin": "VCC",
+          "plus": 0.4
+        }
+      ],
+      "page": [
+        6,
+        61
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "DO/IO_{1}",
+      "role": "io",
+      "abs": [
+        -0.6,
+        {
+          "pin": "VCC",
+          "plus": 0.4
+        }
+      ],
+      "swing": [
+        "GND",
+        "VCC"
+      ],
+      "page": [
+        6,
+        61
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "~{WP}/IO_{2}",
+      "role": "io",
+      "abs": [
+        -0.6,
+        {
+          "pin": "VCC",
+          "plus": 0.4
+        }
+      ],
+      "swing": [
+        "GND",
+        "VCC"
+      ],
+      "page": [
+        6,
+        61
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 6
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "DI/IO_{0}",
+      "role": "io",
+      "abs": [
+        -0.6,
+        {
+          "pin": "VCC",
+          "plus": 0.4
+        }
+      ],
+      "swing": [
+        "GND",
+        "VCC"
+      ],
+      "page": [
+        6,
+        61
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "CLK",
+      "role": "input",
+      "abs": [
+        -0.6,
+        {
+          "pin": "VCC",
+          "plus": 0.4
+        }
+      ],
+      "page": [
+        6,
+        61
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "~{HOLD}/~{RESET}/IO_{3}",
+      "role": "io",
+      "abs": [
+        -0.6,
+        {
+          "pin": "VCC",
+          "plus": 0.4
+        }
+      ],
+      "swing": [
+        "GND",
+        "VCC"
+      ],
+      "page": [
+        6,
+        61
+      ]
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "VCC",
+      "role": "supply",
+      "abs": [
+        -0.6,
+        4.6
+      ],
+      "operating": [
+        2.7,
+        3.6
+      ],
+      "amps": 0.025,
+      "page": [
+        61,
+        63
+      ]
+    }
+  ]
+}

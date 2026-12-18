@@ -1,0 +1,159 @@
+{
+  "kind": "ic",
+  "mpn": "PAM8302AASCR",
+  "family": "linear",
+  "source": {
+    "document": "Diodes PAM8302A datasheet (diodes/PAM8302A.pdf)",
+    "revision": "DS41333 Rev. 6 - 2, May 2021",
+    "url": "https://www.diodes.com/assets/Datasheets/PAM8302A.pdf",
+    "sha256": "fb2ab762c31b5fd45f352b116a5e528fa434e9f46aebbee2582e362fc64ef516",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 180,
+    "page": [
+      2,
+      3
+    ]
+  },
+  "note": "MSOP-8 (PAM8302AASCR, ordering information, page 9): SD 1, NC 2, IN+ 3, IN- 4, VO+ 5, VDD 6, GND 7, VO- 8 (pin assignments, page 1), as the symbol numbers them. junction_max is the maximum junction temperature of the absolute maximum ratings, 150 C (page 2). theta_ja is the MSOP-8 row of the thermal information, 180 C/W (page 3), on no board the datasheet names, so no `boards`. VDD's limit is the supply voltage at no input signal, 6.0 V (page 2); the table gives no least, and 0 V, the ground every voltage of the table is taken against, is written. The inputs' limit is -0.3 V to VDD + 0.3 V (page 2). VDD's range is 2.0 to 5.5 V (recommended operating conditions, page 3); its current the quiescent current at no load, 8 mA at most (page 3). The absolute maximum ratings give the outputs no voltage limit: their `abs` is written as GND to VDD, the H bridge's 2 rails (block diagram, page 2); the datasheet gives no output current, so they hold no `amps`. The amplifier switches at 200 to 300 kHz (fOSC, page 3) but is no regulator, so it holds no `switching` term.",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "~{SD}",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        1,
+        2
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "NC",
+      "role": "nc",
+      "page": 1
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "IN+",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        1,
+        2
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "IN-",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        1,
+        2
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "OUT+",
+      "role": "output",
+      "abs": [
+        0,
+        {
+          "pin": "VDD",
+          "plus": 0
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD"
+      ],
+      "page": [
+        1,
+        2
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "VDD",
+      "role": "supply",
+      "abs": [
+        0,
+        6.0
+      ],
+      "operating": [
+        2.0,
+        5.5
+      ],
+      "amps": 0.008,
+      "page": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 1
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "OUT-",
+      "role": "output",
+      "abs": [
+        0,
+        {
+          "pin": "VDD",
+          "plus": 0
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD"
+      ],
+      "page": [
+        1,
+        2
+      ]
+    }
+  ]
+}

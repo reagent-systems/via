@@ -1,0 +1,44 @@
+{
+  "kind": "transistor.mosfet",
+  "mpn": "AO3400A",
+  "transistors": [
+    {
+      "gate": "1",
+      "source": "2",
+      "drain": "3"
+    }
+  ],
+  "volts_drain_source": 30,
+  "volts_gate_source": 12,
+  "amps_drain": [
+    [
+      25,
+      5.7
+    ],
+    [
+      70,
+      4.7
+    ]
+  ],
+  "watts": 1.4,
+  "ohms_on": {
+    "ohms": 0.048,
+    "celsius": 25,
+    "gate_volts": 2.5,
+    "page": 2
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 125,
+    "page": 1
+  },
+  "source": {
+    "document": "Alpha and Omega Semiconductor AO3400A datasheet (aos/AO3400A.pdf)",
+    "revision": "Rev 3.1, July 2023",
+    "url": "https://www.aosmd.com/res/datasheets/AO3400A.pdf",
+    "sha256": "9c60d0b6c1ddc7609a4b788a91181468d8ffe6c3e9ba425c3d8ffc5ba88c5033",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "Absolute maximum ratings, page 1: VDS 30 V, VGS +/-12 V, ID 5.7 A at TA 25 C and 4.7 A at 70 C, PD 1.4 W at 25 C, TJ -55 to 150 C. Thermal characteristics, page 1: RthetaJA steady state 100 typ and 125 max C/W (note A: on 1 in2 of 2 oz FR-4, still air, no JEDEC board), the max entered. Page 2: RDS(on) max 26.5 mohm at VGS 10 V, 32 at 4.5 V, 48 at 2.5 V (the gate here is driven from 3.3 V, so the 2.5 V row is entered). SOT-23: gate 1, source 2, drain 3, as KiCad's Transistor_FET:AO3400A"
+}

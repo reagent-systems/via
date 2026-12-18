@@ -1,0 +1,112 @@
+{
+  "kind": "ic",
+  "mpn": "AP2112K-3.3TRG1",
+  "family": "regulator.linear",
+  "source": {
+    "document": "diodes/AP2112.pdf",
+    "revision": "DS39724 Rev. 2 - 2",
+    "url": "https://www.diodes.com/assets/Datasheets/AP2112.pdf",
+    "sha256": "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "Pages are the PDF's (the sheet's page n of 18 is the PDF's page n). SOT25 (K) pinout, page 1: VIN 1, GND 2, EN 3, NC 4, VOUT 5. Absolute maximum ratings, page 3: VCC 6.5 V, TJ +150 C, thetaJA of SOT25 184 C/W (no heatsink; no board named, so no `boards`). The sheet prints no least absolute voltage: the abs least of VIN and EN is entered as 0 V, the ground, which is no rating; the greatest EN is the recommended VEN high's 6.0 V of page 8, the sheet printing no absolute EN rating. Recommended operating conditions, page 3: VIN 2.5 to 6.0 V, TA -40 to +85 C. AP2112-3.3 electrical characteristics, page 8: VOUT 3.251 to 3.350 V (the IOUT(MAX) row's condition), IOUT(MAX) 600 mA, IQ 80 uA max",
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 184,
+    "page": 3
+  },
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "VIN",
+      "role": "supply",
+      "abs": [
+        0,
+        6.5
+      ],
+      "operating": [
+        2.5,
+        6.0
+      ],
+      "amps": 8e-05,
+      "page": [
+        1,
+        3,
+        8
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 1
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "EN",
+      "role": "input",
+      "abs": [
+        0,
+        6.0
+      ],
+      "operating": [
+        0,
+        6.0
+      ],
+      "page": [
+        1,
+        8
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "NC",
+      "role": "nc",
+      "page": 1
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "VOUT",
+      "role": "regulated",
+      "volts": [
+        3.251,
+        3.35
+      ],
+      "amps": 0.6,
+      "from": "VIN",
+      "page": [
+        1,
+        8
+      ]
+    }
+  ],
+  "needs": [
+    {
+      "capacitor": {
+        "from": "VIN",
+        "to": "GND",
+        "farads_min": 1e-06
+      },
+      "page": 1
+    },
+    {
+      "capacitor": {
+        "from": "VOUT",
+        "to": "GND",
+        "farads_min": 1e-06
+      },
+      "page": 1
+    }
+  ]
+}

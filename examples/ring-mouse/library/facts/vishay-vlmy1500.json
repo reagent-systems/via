@@ -1,0 +1,20 @@
+{
+  "kind": "diode.led",
+  "mpn": "VLMY1500-GS08",
+  "diodes": [{"anode": "2", "cathode": "1"}],
+  "amps_forward": 0.03,
+  "volts_reverse": 5,
+  "volts_forward": {"volts": 2.4, "amps": 0.02, "page": 3},
+  "amps_reverse": {"amps": 1e-05, "volts": 5, "celsius": 25, "page": 3},
+  "ambient": {"max": 85, "row": "Operating temperature range, Tamb", "page": 2},
+  "derating": {"of": "amps_forward", "points": [[0, 1.0], [25, 1.0], [79.95, 0.2007]], "figure": "Fig. 1 - Forward Current vs. Ambient Temperature, the curve of super red, soft orange, yellow, yellow green", "page": 5},
+  "source": {
+    "document": "Vishay VLMS150., VLMO1500, VLMY150., VLMG1500, VLMTG150., VLMB150. datasheet, document 82554 (vishay/vlmo1500.pdf)",
+    "revision": "Rev. 1.5, 19-Mar-2021",
+    "url": "https://www.vishay.com/docs/82554/vlmo1500.pdf",
+    "sha256": "74cf697af548f28ee4c3366112219a7efdc4cf39b4545cc8924450cbc41b245d",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "The 0402 ChipLED, AlInGaP, yellow (dominant 587 to 597 nm, page 3). Absolute maximum ratings at Tamb 25 C, page 2: VR 5 V, IF 30 mA DC, PV 75 mW, operating temperature range Tamb -30 to +85 C. Optical and electrical characteristics, page 3: VF 1.80 to 2.4 V at 20 mA, IR 10 uA at most at VR 5 V. The derating is Fig. 1 (page 5) read with `workcenter curve --page 5 --frame 118.11,545.46,254.18,668.77 --x lin:0:90 --y lin:0:35 --paths 33`: 30 mA flat to 25 C, falling straight to 6.02 mA at 79.95 C, where the curve ends; the shares are against 30 mA. The datasheet prints no thermal resistance and no junction temperature. Pin 1 is the cathode, as KiCad's Device:LED and LED_0402_1005Metric number it."
+}

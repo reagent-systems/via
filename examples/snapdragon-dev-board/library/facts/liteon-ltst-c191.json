@@ -1,0 +1,99 @@
+{
+  "parts": [
+    {
+      "kind": "diode.led",
+      "mpn": "LTST-C191KRKT",
+      "source": {
+        "document": "liteon/LTST-C191KRKT.pdf",
+        "revision": "Revision: F",
+        "url": "https://datasheet.lcsc.com/datasheet/pdf/d51ae7f7d38f4d17a71913c8d2030d23.pdf?productCode=C125099",
+        "sha256": "f0ca71aebc8cee237add2f159ba7094923e3263344f894a73f73e43be24451f4",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "diodes": [
+        {
+          "anode": "2",
+          "cathode": "1"
+        }
+      ],
+      "amps_forward": 0.03,
+      "volts_forward": {
+        "volts": 2.4,
+        "amps": 0.02,
+        "page": 5
+      },
+      "amps_reverse": {
+        "amps": 1e-05,
+        "volts": 5,
+        "celsius": 25,
+        "page": 5
+      },
+      "note": "Lite-On LTST-C191KRKT, revision F, page 3 (absolute maximum ratings at Ta=25 C): DC forward current 30 mA, derating linear from 50 C 0.4 mA/C, reverse voltage 5 V, power dissipation 75 mW, 'Operating Temperature Range -55 C to +85 C' (a row that names no ambient, so no `ambient`); page 5: VF 2.4 V max at 20 mA, IR 10 uA max at VR 5 V. The sheet prints no junction temperature and no thermal resistance",
+      "volts_reverse": 5
+    },
+    {
+      "kind": "diode.led",
+      "mpn": "LTST-C191KGKT",
+      "source": {
+        "document": "liteon/LTST-C191KGKT.pdf",
+        "revision": "Revision: H",
+        "url": "https://datasheet.lcsc.com/datasheet/pdf/1767ff17728a42c5853b108db014defc.pdf?productCode=C125098",
+        "sha256": "09332836b0b9c5019249ee3d2480f9c11f68465e1a9d6c3283b9ef01d5c072eb",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "diodes": [
+        {
+          "anode": "2",
+          "cathode": "1"
+        }
+      ],
+      "amps_forward": 0.03,
+      "volts_forward": {
+        "volts": 2.4,
+        "amps": 0.02,
+        "page": 5
+      },
+      "amps_reverse": {
+        "amps": 1e-05,
+        "volts": 5,
+        "celsius": 25,
+        "page": 5
+      },
+      "note": "Lite-On LTST-C191KGKT, revision H, page 3: DC forward current 30 mA, reverse voltage 5 V, power dissipation 75 mW, 'Operating Temperature Range -55 C to +85 C' (no ambient named, so no `ambient`), no derating row; page 5 (the sheet's page 4): VF 2.4 V max at 20 mA, IR 10 uA max at VR 5 V. No junction temperature, no thermal resistance",
+      "volts_reverse": 5
+    },
+    {
+      "kind": "diode.led",
+      "mpn": "LTST-C191TBKT",
+      "source": {
+        "document": "liteon/LTST-C191TBKT.pdf",
+        "revision": "Revision: I",
+        "url": "https://datasheet.lcsc.com/datasheet/pdf/42e7e01bb2064f33b5178426da8d0abc.pdf?productCode=C99290",
+        "sha256": "a919b4f4751aa5e1cbff9d9d61874c9e8d66c8aed7a5ef73eb573889a5200b16",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "diodes": [
+        {
+          "anode": "2",
+          "cathode": "1"
+        }
+      ],
+      "amps_forward": 0.02,
+      "volts_forward": {
+        "volts": 3.8,
+        "amps": 0.02,
+        "page": 5
+      },
+      "amps_reverse": {
+        "amps": 1e-05,
+        "volts": 5,
+        "celsius": 25,
+        "page": 5
+      },
+      "note": "Lite-On LTST-C191TBKT, revision I, page 3: DC forward current 20 mA, power dissipation 76 mW, 'Operating Temperature Range -20 C to +80 C' (no ambient named, so no `ambient`), no derating row; page 5: VF 3.80 V max at 20 mA, IR 10 uA max at VR 5 V, which note 5 says is a test condition only: the device is not designed for reverse operation, so no `volts_reverse`. No junction temperature, no thermal resistance"
+    }
+  ]
+}

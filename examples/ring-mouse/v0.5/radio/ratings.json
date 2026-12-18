@@ -1,0 +1,144 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 45,
+    "source": "the ring's greatest ambient in use, 45 C: the designer's decision in v0.5/README.md (Ambient), a mouse worn indoors at a desk and charged there"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the ring's ground, through J1 and J2"
+    },
+    "+3V3": {
+      "volts": [
+        2.423,
+        3.399
+      ],
+      "source": "the rail tile's TPS7A0533 round the ring through J1: at most 3.3 V + 3 % = 3.399 V (SBVS254D, page 7); at least the cell's least 2.668 V less its greatest dropout, 245 mV at 200 mA for the DBZ (page 8)"
+    },
+    "IMU_INT": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "the motion tile's LSM6DSL INT1, push-pull on its VDDIO on +3V3 (DocID028475 Rev 7, table 2, page 20): a line between ground and +3V3, 3.399 V at most"
+    },
+    "VBAT_SENSE": {
+      "volts": [
+        0,
+        2.2
+      ],
+      "source": "the gauge tile's divider, half the cell: the gauge deck holds it under 2.2 V (gauge/sim/vbat_sense.expect.json)"
+    },
+    "CHG_STAT": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the charger's STAT pin on the charge tile, pulled up by PC1 on +3V3: 0 V when it sinks; 3.6 V is the module's greatest VDD (DS13252 rev 8, table 3, page 19)"
+    },
+    "LED": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "PA1 driving the motion tile's R4 and light: a line between ground and +3V3, 3.399 V at most"
+    },
+    "I2C_SDA": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "pulled up to +3V3 on the motion tile, pulled low by PB9 or the LSM6DSL: a line between ground and +3V3, 3.399 V at most"
+    },
+    "I2C_SCL": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "pulled up to +3V3 on the motion tile, pulled low by PB8: a line between ground and +3V3, 3.399 V at most"
+    },
+    "BTN_L": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "PC13's pull-up on +3V3, pulled to ground by the clicks tile's switch: a line between ground and +3V3, 3.399 V at most"
+    },
+    "BTN_R": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "PC5's pull-up on +3V3, pulled to ground by the clicks tile's switch: a line between ground and +3V3, 3.399 V at most"
+    },
+    "TSC_A": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "PB13, the touch channel A through the touch tile's 10k: a line between ground and +3V3, 3.399 V at most"
+    },
+    "TSC_B": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "PB14, the touch channel B through the touch tile's 10k: a line between ground and +3V3, 3.399 V at most"
+    },
+    "TSC_C": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "PB15, the touch channel C through the touch tile's 10k: a line between ground and +3V3, 3.399 V at most"
+    },
+    "TSC_CS": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "PB12 and C7, the touch sampling capacitor: a line between ground and +3V3, 3.399 V at most"
+    },
+    "NRST": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "NRST, its own pull-up on +3V3 and C4: a line between ground and +3V3, 3.399 V at most"
+    },
+    "BOOT0": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "R1, 10k, to ground, into PH3-BOOT0, which takes no steady current: 0 V"
+    },
+    "SWDIO": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "PA13 and the SWD pad TP1, a probe on the module's +3V3: a line between ground and +3V3, 3.399 V at most"
+    },
+    "SWCLK": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "PA14 and the SWD pad TP2, a probe on the module's +3V3: a line between ground and +3V3, 3.399 V at most"
+    },
+    "RF": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "RF_OUT joined to ANT_IN, the module's own antenna: no voltage beyond the module's own supply, 3.6 V at most (DS13252 rev 8, table 3, page 19)"
+    }
+  },
+  "parts": {},
+  "accepted": []
+}

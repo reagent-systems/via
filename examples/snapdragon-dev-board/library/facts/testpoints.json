@@ -1,0 +1,14 @@
+{
+  "parts": [
+    {
+      "kind": "testpoint",
+      "symbol": "Connector:TestPoint",
+      "source": {
+        "document": "no datasheet: a bare copper pad for a probe (KiCad's TestPoint_Pad footprint), no part fitted",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "TP1 SWCLK and TP2 SWDIO: copper on 1 net each"
+    }
+  ]
+}

@@ -1,0 +1,1368 @@
+{
+ "kind": "ic",
+ "mpn": "STM32WB5MMGH6",
+ "family": "digital",
+ "source": {
+  "document": "ST STM32WB5MMG datasheet (st/stm32wb5mmg.pdf)",
+  "revision": "DS13252 Rev 8",
+  "url": "https://www.st.com/resource/en/datasheet/stm32wb5mmg.pdf",
+  "sha256": "3d63de4b48e2e00d351d2f9406fb98394664e0bd1f8b5adc74017960ed06af9e",
+  "read": "2026-12-18",
+  "second_reader": "no"
+ },
+ "thermal": {
+  "junction_max": 105,
+  "theta_ja": 37.36,
+  "page": 20
+ },
+ "pins": [
+  {
+   "numbers": [
+    "1"
+   ],
+   "name": "PA2",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "2"
+   ],
+   "name": "PA1",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "3"
+   ],
+   "name": "PA0",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "4"
+   ],
+   "name": "VREF",
+   "role": "supply",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "operating": [
+    1.71,
+    3.6
+   ],
+   "page": [
+    19,
+    84
+   ]
+  },
+  {
+   "numbers": [
+    "5",
+    "31",
+    "57",
+    "60",
+    "84",
+    "86"
+   ],
+   "name": "VSS",
+   "role": "ground"
+  },
+  {
+   "numbers": [
+    "6"
+   ],
+   "name": "VDDA",
+   "role": "supply",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "operating": [
+    1.71,
+    3.6
+   ],
+   "page": [
+    19,
+    84
+   ]
+  },
+  {
+   "numbers": [
+    "7"
+   ],
+   "name": "PC3",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "8"
+   ],
+   "name": "PC2",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "9"
+   ],
+   "name": "PC1",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "10"
+   ],
+   "name": "NRST",
+   "role": "input",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "page": 84
+  },
+  {
+   "numbers": [
+    "11"
+   ],
+   "name": "PB9",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "12"
+   ],
+   "name": "PC0",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "13"
+   ],
+   "name": "PH3-BOOT0",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "14"
+   ],
+   "name": "PB8",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "15"
+   ],
+   "name": "VBAT",
+   "role": "supply",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "operating": [
+    1.71,
+    3.6
+   ],
+   "page": [
+    19,
+    84
+   ]
+  },
+  {
+   "numbers": [
+    "16"
+   ],
+   "name": "VSSSMPS",
+   "role": "ground"
+  },
+  {
+   "numbers": [
+    "17"
+   ],
+   "name": "VDDSMPS",
+   "role": "supply",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "operating": [
+    1.71,
+    3.6
+   ],
+   "page": [
+    19,
+    84
+   ]
+  },
+  {
+   "numbers": [
+    "18"
+   ],
+   "name": "PB7",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "19"
+   ],
+   "name": "PB5",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "20"
+   ],
+   "name": "PB4",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "21"
+   ],
+   "name": "PB3",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "22"
+   ],
+   "name": "PC10",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "23"
+   ],
+   "name": "PC11",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "24"
+   ],
+   "name": "PC12",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "25"
+   ],
+   "name": "PA13",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "26"
+   ],
+   "name": "PA14",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "27"
+   ],
+   "name": "PA15",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "28"
+   ],
+   "name": "PA10",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "29"
+   ],
+   "name": "PA12",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "30"
+   ],
+   "name": "PA11",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "32"
+   ],
+   "name": "VDDUSB",
+   "role": "supply",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "operating": [
+    1.71,
+    3.6
+   ],
+   "page": [
+    19,
+    84
+   ]
+  },
+  {
+   "numbers": [
+    "33"
+   ],
+   "name": "PD0",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "34"
+   ],
+   "name": "PD1",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "35"
+   ],
+   "name": "PB13",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "36"
+   ],
+   "name": "PC6",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "37"
+   ],
+   "name": "PB14",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "38"
+   ],
+   "name": "PB15",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "39"
+   ],
+   "name": "PB6",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "40"
+   ],
+   "name": "PC13",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "41"
+   ],
+   "name": "PB12",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "42"
+   ],
+   "name": "PE4",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "43"
+   ],
+   "name": "PB1",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "44"
+   ],
+   "name": "PB0",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "45"
+   ],
+   "name": "PC5",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "46"
+   ],
+   "name": "PB11",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "47"
+   ],
+   "name": "PB10",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "48"
+   ],
+   "name": "PB2",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "49"
+   ],
+   "name": "PC4",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "50"
+   ],
+   "name": "PA8",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "51"
+   ],
+   "name": "PA9",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "52"
+   ],
+   "name": "PA7",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "53"
+   ],
+   "name": "PA6",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "54"
+   ],
+   "name": "PA5",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "55"
+   ],
+   "name": "PA4",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "56"
+   ],
+   "name": "PA3",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "58"
+   ],
+   "name": "ANT_IN",
+   "role": "analog",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "page": 84
+  },
+  {
+   "numbers": [
+    "59"
+   ],
+   "name": "RF_OUT",
+   "role": "analog",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "page": 84
+  },
+  {
+   "numbers": [
+    "61"
+   ],
+   "name": "PH0",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "62"
+   ],
+   "name": "PH1",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "63"
+   ],
+   "name": "PD14",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "64"
+   ],
+   "name": "PE1",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "65"
+   ],
+   "name": "PD13",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "66"
+   ],
+   "name": "PD12",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "67"
+   ],
+   "name": "PD7",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "68"
+   ],
+   "name": "PD2",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "69"
+   ],
+   "name": "PC9",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "70"
+   ],
+   "name": "PD3",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "71"
+   ],
+   "name": "PC7",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "72"
+   ],
+   "name": "PE3",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "73"
+   ],
+   "name": "PD4",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "74"
+   ],
+   "name": "PD9",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "75"
+   ],
+   "name": "PD8",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "76"
+   ],
+   "name": "PD15",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "77"
+   ],
+   "name": "PD10",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "78"
+   ],
+   "name": "PE2",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "79"
+   ],
+   "name": "PE0",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "80"
+   ],
+   "name": "PD5",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "81"
+   ],
+   "name": "PD6",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "82"
+   ],
+   "name": "PD11",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "83"
+   ],
+   "name": "PC8",
+   "role": "io",
+   "abs": [
+    -0.3,
+    4.0
+   ],
+   "swing": [
+    "VSS",
+    "VDDSMPS"
+   ],
+   "amps": 0.02,
+   "page": 84
+  },
+  {
+   "numbers": [
+    "85"
+   ],
+   "name": "ANT_NC",
+   "role": "nc"
+  }
+ ],
+ "note": "The module, SiP-LGA86: pins as KiCad's RF_Module:STM32WB5MMG numbers them, each pin's function from ST's open pin data (STM32_open_pin_data, mcu/STM32WB5MMGHx.xml). DS13252 (this document) gives the module's own figures: table 3 'STM32WB55VGY operating conditions', VDD 1.71 to 3.6 V and the operating ambient -40 to 85 C (page 19); table 4, theta_JA 37.36 C/W (EIA/JESD51-2 and -6, natural and forced convection; no JEDEC board named), at TJ 97.36 C (page 20). For the rest DS13252 refers to the STM32WB55 datasheet (section 7.2, page 19), DS11929 Rev 18 (st/stm32wb55vg.pdf), the die its table 3 names, STM32WB55VGY: the pages 84 to 86 here are DS11929's. junction_max is DS11929's junction temperature range for the suffix 6 part (H6), -40 to 105 C (table 24, General operating conditions, page 86; 130 C is the absolute maximum, table 22, page 85). abs: DS11929 table 20 (page 84): every supply -0.3 to 4.0 V against VSS; an input on a TT_xx pin or any other pin VSS-0.3 to 4.0 V, on an FT_xxx pin to min(VDD...) + 4.0 V: every I/O is given the lesser, 4.0 V, as its pin's FT or TT type is not entered. amps: DS11929 table 21 (page 84), 20 mA sunk or sourced by any I/O, 130 mA into all VDD lines together. The module ties its VDD inside; every supply pin of it stands on +3V3 on the ring, so each I/O's swing names VDDSMPS. The supply currents of DS11929 (tables 37 on, pages 98 on) give a maximum for the core alone, not with the radio, so no supply `amps`."
+}

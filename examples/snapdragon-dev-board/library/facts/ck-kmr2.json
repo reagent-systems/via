@@ -1,0 +1,15 @@
+{
+  "kind": "switch",
+  "mpn": "KMR221GLFS",
+  "amps": 0.05,
+  "volts": 32,
+  "source": {
+    "document": "ck/KMR2.pdf",
+    "revision": "8 jun 16",
+    "url": "https://datasheet.lcsc.com/datasheet/pdf/b3b49c9e2af6b33c7691f4b109b7083c.pdf?productCode=C72443",
+    "sha256": "2720f475dd31d921fcb70d1d32dd02bd52de8c88554f63b59809a1b744fb7a26",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "C&K KMR 2 series sheet, page 1: silver contacts (the 1 after KMR2 of the part number): maximum current 50 mA, maximum voltage 32 VDC, maximum power 1 VA; operating temperature -40 to 85 C"
+}

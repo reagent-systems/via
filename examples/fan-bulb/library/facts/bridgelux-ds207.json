@@ -1,0 +1,20 @@
+{
+  "parts": [
+    {
+      "kind": "diode.led",
+      "mpns": ["BXEN-27G-13H-9C-00-0-0", "BXEN-50G-13H-9C-00-0-0"],
+      "diodes": [{"anode": "2", "cathode": "1"}],
+      "amps_forward": 0.12,
+      "volts_forward": {"volts": 9.6, "amps": 0.1, "page": 6},
+      "source": {
+        "document": "Bridgelux SMD 2835 1W 9V Product Data Sheet DS207 (bridgelux/ds207.pdf)",
+        "revision": "DS207 Rev. G (01/2026)",
+        "url": "https://www.bridgelux.com/sites/default/files/ds207.pdf",
+        "sha256": "ddc5502e9334c7ac22273ca3a1bae483bf70805a03f1d710691cb7d40bdd118f",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Pages are the PDF's. Table 4 (page 7): Maximum Drive Current 120 mA, LED Junction Temperature 125 C, Operating Solder Point Temperature -40 to +105 C, Maximum Reverse Voltage: no rating is provided (note 2: not designed to be driven in reverse). Table 3 (page 6): VF 8.8 / 9.2 / 9.6 V at 100 mA, Tsp 25 C, pulsed; R j-sp 12 C/W typical, junction to solder point. The datasheet prints no theta_ja and no curve of the drive current against the ambient (Figures 2 to 6, pages 11 to 13, are against the drive current or the solder point's temperature), so no `thermal`, `ambient` or `derating` is entered. Pins of KiCad's Device:LED: 1 K, 2 A."
+    }
+  ]
+}

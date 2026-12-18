@@ -1,0 +1,9 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {"max": 40, "source": "README.md, The board, Ambient: the designer's decision of 2026-12-18 for a controller held in the hand indoors, 0 to 40 C"},
+  "nets": {
+    "GND": {"volts": [0, 0], "source": "the reference: J1's and J2's ground pins, the cell's minus behind R14"},
+    "VBUS": {"volts": [4.75, 5.5], "source": "USB 2.0, USB 2.0 ECN VBUS Max Limit, change (c) to section 7.3.2, table 7-7, page 4: a high-power port supplies 4.75 V to 5.50 V (Via's references index, usb-20)"}
+  },
+  "parts": {}
+}

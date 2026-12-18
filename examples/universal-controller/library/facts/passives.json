@@ -1,0 +1,346 @@
+{
+  "parts": [
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "C0603C105K3PACTU",
+      "volts": 25,
+      "tolerance": 0.1,
+      "dielectric": "X5R",
+      "source": {
+        "document": "KEMET X5R Dielectric, 4 - 100 VDC (Commercial Grade), C1006_X5R (kemet/KEM_C1006_X5R_SMD.pdf)",
+        "revision": "C1006_X5R (2026-09-07)",
+        "url": "https://content.kemet.com/datasheets/KEM_C1006_X5R_SMD.pdf",
+        "sha256": "9847c2d168995a12120b7d3c0c9b94a0f85d4ca669bc47618949ca87ec103b76",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "1.0 uF, K = 10 %, 3 = 25 V, P = X5R, 0603 (ordering information, page 1); Table 1A, page 5, lists 1.0 uF in 0603 at 25 V (code CJ). Pages are the PDF's."
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "C0805C106K3PACTU",
+      "volts": 25,
+      "tolerance": 0.1,
+      "dielectric": "X5R",
+      "source": {
+        "document": "KEMET X5R Dielectric, 4 - 100 VDC (Commercial Grade), C1006_X5R (kemet/KEM_C1006_X5R_SMD.pdf)",
+        "revision": "C1006_X5R (2026-09-07)",
+        "url": "https://content.kemet.com/datasheets/KEM_C1006_X5R_SMD.pdf",
+        "sha256": "9847c2d168995a12120b7d3c0c9b94a0f85d4ca669bc47618949ca87ec103b76",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "10 uF, K = 10 %, 3 = 25 V, P = X5R, 0805 (ordering information, page 1); Table 1A, page 5, lists 10 uF in 0805 at 25 V (code DH). Pages are the PDF's."
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "C0603C475K8PACTU",
+      "volts": 10,
+      "tolerance": 0.1,
+      "dielectric": "X5R",
+      "source": {
+        "document": "KEMET X5R Dielectric, 4 - 100 VDC (Commercial Grade), C1006_X5R (kemet/KEM_C1006_X5R_SMD.pdf)",
+        "revision": "C1006_X5R (2026-09-07)",
+        "url": "https://content.kemet.com/datasheets/KEM_C1006_X5R_SMD.pdf",
+        "sha256": "9847c2d168995a12120b7d3c0c9b94a0f85d4ca669bc47618949ca87ec103b76",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "4.7 uF, K = 10 %, 8 = 10 V, P = X5R, 0603 (ordering information, page 1); Table 1A, page 5, lists 4.7 uF in 0603 at 4, 6.3 and 10 V, no higher. Pages are the PDF's."
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "C0603C225K4PACTU",
+      "volts": 16,
+      "tolerance": 0.1,
+      "dielectric": "X5R",
+      "source": {
+        "document": "KEMET X5R Dielectric, 4 - 100 VDC (Commercial Grade), C1006_X5R (kemet/KEM_C1006_X5R_SMD.pdf)",
+        "revision": "C1006_X5R (2026-09-07)",
+        "url": "https://content.kemet.com/datasheets/KEM_C1006_X5R_SMD.pdf",
+        "sha256": "9847c2d168995a12120b7d3c0c9b94a0f85d4ca669bc47618949ca87ec103b76",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "2.2 uF, K = 10 %, 4 = 16 V, P = X5R, 0603 (ordering information, page 1); Table 1A, page 5, lists 2.2 uF in 0603 up to 16 V (code CK). Pages are the PDF's."
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "C0603C473K3RACTU",
+      "volts": 25,
+      "tolerance": 0.1,
+      "dielectric": "X7R",
+      "source": {
+        "document": "KEMET X7R Dielectric, 6.3 - 250 VDC (Commercial Grade), C1002_X7R (kemet/KEM_C1002_X7R_SMD.pdf)",
+        "revision": "C1002_X7R (2026-09-01)",
+        "url": "https://content.kemet.com/datasheets/KEM_C1002_X7R_SMD.pdf",
+        "sha256": "d8e6ca6631862e31a19b90b6cfe13f1b20153c2efd6c8e30f1a5d5ba147aa908",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "47 nF, K = 10 %, 3 = 25 V, R = X7R, 0603 (ordering information, page 2); Table 1A, page 4, lists 47 nF in 0603 at 25 V. Pages are the PDF's."
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "C0603C104K3RACTU",
+      "volts": 25,
+      "tolerance": 0.1,
+      "dielectric": "X7R",
+      "source": {
+        "document": "KEMET X7R Dielectric, 6.3 - 250 VDC (Commercial Grade), C1002_X7R (kemet/KEM_C1002_X7R_SMD.pdf)",
+        "revision": "C1002_X7R (2026-09-01)",
+        "url": "https://content.kemet.com/datasheets/KEM_C1002_X7R_SMD.pdf",
+        "sha256": "d8e6ca6631862e31a19b90b6cfe13f1b20153c2efd6c8e30f1a5d5ba147aa908",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "100 nF, K = 10 %, 3 = 25 V, R = X7R, 0603 (ordering information, page 2); Table 1A, page 4, lists 0.1 uF in 0603 at 25 V. Pages are the PDF's."
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "C0603C103K5RACTU",
+      "volts": 50,
+      "tolerance": 0.1,
+      "dielectric": "X7R",
+      "source": {
+        "document": "KEMET X7R Dielectric, 6.3 - 250 VDC (Commercial Grade), C1002_X7R (kemet/KEM_C1002_X7R_SMD.pdf)",
+        "revision": "C1002_X7R (2026-09-01)",
+        "url": "https://content.kemet.com/datasheets/KEM_C1002_X7R_SMD.pdf",
+        "sha256": "d8e6ca6631862e31a19b90b6cfe13f1b20153c2efd6c8e30f1a5d5ba147aa908",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "10 nF, K = 10 %, 5 = 50 V, R = X7R, 0603 (ordering information, page 2); Table 1A, page 4, lists 10 nF in 0603 at 50 V. Pages are the PDF's."
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "C0603C474K4RACTU",
+      "volts": 16,
+      "tolerance": 0.1,
+      "dielectric": "X7R",
+      "source": {
+        "document": "KEMET X7R Dielectric, 6.3 - 250 VDC (Commercial Grade), C1002_X7R (kemet/KEM_C1002_X7R_SMD.pdf)",
+        "revision": "C1002_X7R (2026-09-01)",
+        "url": "https://content.kemet.com/datasheets/KEM_C1002_X7R_SMD.pdf",
+        "sha256": "d8e6ca6631862e31a19b90b6cfe13f1b20153c2efd6c8e30f1a5d5ba147aa908",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "470 nF, K = 10 %, 4 = 16 V, R = X7R, 0603 (ordering information, page 2); Table 1A, page 5, lists 0.47 uF in 0603 at 16 V (code CF). Pages are the PDF's."
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "C0603C150J5GACTU",
+      "volts": 50,
+      "tolerance": 0.05,
+      "dielectric": "C0G",
+      "source": {
+        "document": "KEMET C0G Dielectric, 10 - 250 VDC (Commercial Grade), C1003_C0G (kemet/KEM_C1003_C0G_SMD.pdf)",
+        "revision": "C1003_C0G, 2/20/2025",
+        "url": "https://content.kemet.com/datasheets/KEM_C1003_C0G_SMD.pdf",
+        "sha256": "02d179914aeb9585eb2229ba8e18ef9d6b01c77c056de2af295d6950a2a5cc0d",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "15 pF, J = 5 %, 5 = 50 V, G = C0G, 0603 (ordering information, page 1); Table 1A, page 5, lists 15 pF in 0603 at 50 V. Pages are the PDF's."
+    },
+    {
+      "kind": "resistor",
+      "match": "CRCW0603*FKEA",
+      "tolerance": 0.01,
+      "watts": 0.1,
+      "volts": 75,
+      "source": {
+        "document": "Vishay D/CRCW e3 Standard Thick Film Chip Resistors, document 20035 (vishay/dcrcwe3.pdf)",
+        "revision": "14-Apr-2026",
+        "url": "https://www.vishay.com/docs/20035/dcrcwe3.pdf",
+        "sha256": "9bd72eadfaafd288f5311a2a14e819fb770da41fe409fbb2d6834b96d8cc24ec",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "CRCW0603 e3, F = 1 %, 1 ohm to 10 Mohm (E24, E96): rated dissipation P70 0.10 W in the standard operation mode (the extended mode's 0.125 W is not taken), operating voltage 75 V (technical specifications and maximum resistance change tables, page 1 and 2). Each value of the board's 0603 resistors (27 ohm to 100 kohm) is inside the 1 % range. Pages are the PDF's."
+    },
+    {
+      "kind": "resistor",
+      "mpn": "UCR03EVPFLR500",
+      "tolerance": 0.01,
+      "watts": 0.5,
+      "volts": 0.5,
+      "source": {
+        "document": "ROHM UCRC, UCR series lineup (rohm/ucr-e.pdf)",
+        "revision": "2026.10 - Rev.005",
+        "url": "https://fscdn.rohm.com/en/products/databook/datasheet/passive/resistor/chip_resistor/ucr-e.pdf",
+        "sha256": "77e433ce988e6eb91b5cd881f11b007fcc021cc2708e35306aad10c64aacbaa4",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "UCR03 (0603), F = 1 %, special code L for 100 mohm to 910 mohm, R500 = 0.5 ohm, which note *2 adds to the E24 range; rated power 0.5 W at a rated ambient of 70 C (UCR series products list, page 2; composition of part number, page 3). The datasheet gives the rated voltage as sqrt(rated power x nominal resistance) (page 2): sqrt(0.5 W x 0.5 ohm) = 0.5 V. Pages are the PDF's."
+    },
+    {
+      "kind": "resistor",
+      "mpn": "UCR03EVPFLR750",
+      "tolerance": 0.01,
+      "watts": 0.5,
+      "volts": 0.6124,
+      "source": {
+        "document": "ROHM UCRC, UCR series lineup (rohm/ucr-e.pdf)",
+        "revision": "2026.10 - Rev.005",
+        "url": "https://fscdn.rohm.com/en/products/databook/datasheet/passive/resistor/chip_resistor/ucr-e.pdf",
+        "sha256": "77e433ce988e6eb91b5cd881f11b007fcc021cc2708e35306aad10c64aacbaa4",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "UCR03 (0603), F = 1 %, special code L for 100 mohm to 910 mohm, R750 = 0.75 ohm (E24); rated power 0.5 W at a rated ambient of 70 C (UCR series products list, page 2; composition of part number, page 3). Rated voltage sqrt(rated power x nominal resistance) (page 2): sqrt(0.5 W x 0.75 ohm) = 0.6124 V. Pages are the PDF's."
+    },
+    {
+      "kind": "resistor",
+      "mpn": "UCR10CEWPFUR010",
+      "tolerance": 0.01,
+      "watts": 1,
+      "volts": 0.1,
+      "source": {
+        "document": "ROHM UCRC, UCR series lineup (rohm/ucr-e.pdf)",
+        "revision": "2026.10 - Rev.005",
+        "url": "https://fscdn.rohm.com/en/products/databook/datasheet/passive/resistor/chip_resistor/ucr-e.pdf",
+        "sha256": "77e433ce988e6eb91b5cd881f11b007fcc021cc2708e35306aad10c64aacbaa4",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "UCR10C (0805), F = 1 %, special code U for 10 mohm, R010 = 10 mohm; the products list gives the 10 mohm row a rated power of 1 W at a rated ambient of 70 C (the 1.25 W stands by the rows from 43 mohm up), page 1; composition of part number, page 3. Rated voltage sqrt(1 W x 0.01 ohm) = 0.1 V (page 1's formula). Pages are the PDF's."
+    },
+    {
+      "kind": "inductor",
+      "mpn": "XAL4020-102MEC",
+      "henries": 1e-06,
+      "tolerance": 0.2,
+      "amps_saturation": 8.7,
+      "amps_rms": 6.7,
+      "ohms_dc": 0.0146,
+      "source": {
+        "document": "Coilcraft XAL4000 series, document 806-1 (coilcraft/xal4000.pdf)",
+        "revision": "Document 806-1, revised 02/25/26",
+        "url": "https://www.coilcraft.com/pdfs/xal4000.pdf",
+        "sha256": "b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Page 1: XAL4020-102ME_ 1.0 uH +/-20 %, DCR 13.25 typical and 14.60 mohm max, Isat 8.7 A (a 30 % drop, typical, 25 C), Irms 6.7 A for a 20 C rise and 9.6 A for 40 C; the 20 C figure is entered. C = 7 inch reel."
+    },
+    {
+      "kind": "inductor",
+      "mpn": "LPS4018-222MRC",
+      "henries": 2.2e-06,
+      "tolerance": 0.2,
+      "amps_saturation": 2.7,
+      "amps_rms": 1.5,
+      "ohms_dc": 0.07,
+      "source": {
+        "document": "Coilcraft LPS4018 series, document 435-1 (coilcraft/lps4018.pdf)",
+        "revision": "Document 435-1, revised 02/23/22",
+        "url": "https://www.coilcraft.com/pdfs/lps4018.pdf",
+        "sha256": "0165e2a53524b2518b7367b6613b3b4ccc4ffc4ed8cdab5e267101581584eeac",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Page 1: LPS4018-222MR_ 2.2 uH +/-20 %, DCR 0.070 ohm max, Isat 2.7 A at a 10 % drop (2.8 A at 20 %, 2.9 A at 30 %), Irms 1.5 A for a 20 C rise and 2.0 A for 40 C; the 10 % drop and the 20 C rise are entered. The series has no 1.5 uH part (page 1 lists 0.56, 1.0 and 2.2 uH)."
+    },
+    {
+      "kind": "crystal",
+      "mpn": "ABM8-272-T3",
+      "hertz": 12000000.0,
+      "ohms_esr": 50,
+      "farads_load": 1e-11,
+      "source": {
+        "document": "Abracon ABM8-272-T3 (abracon/ABM8-272-T3.pdf)",
+        "revision": "Drawing 456603, revision B, issued Sept. 16th, 2024",
+        "url": "https://abracon.com/datasheets/ABM8-272-T3.pdf",
+        "sha256": "aead22b6bd9d6f8ad4472352f70fce3ade633e90b9772ba80fabe8fd0856ae91",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Key electrical specifications, PDF page 1 (the sheet's own Page (2) of (9)): 12.000 MHz fundamental AT, ESR 50 ohm max, load capacitance 10 pF, drive level 10 typ and 200 uW max, operating -40 to +85 C."
+    },
+    {
+      "kind": "connector",
+      "mpn": "S3B-PH-SM4-TB",
+      "source": {
+        "document": "JST's PH connector page (jst/ph-series-page.html)",
+        "revision": "the page as fetched on 2026-12-18; it prints no revision",
+        "url": "https://www.jst-mfg.com/product/detail_e.php?series=199",
+        "sha256": "677b5e3f9b0d41aacfe16edd11419bb9cac80571326d2491894dadc1275ac100",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "contact": {
+        "amps": 2.0,
+        "page": 1
+      },
+      "note": "The PH series page: current rating 2 A AC/DC (AWG #24), voltage rating 100 V AC/DC, temperature range -40 to +105 C (the page has 1 page). The catalog PDF (jst/ePH.pdf) is kept beside it; its text uses a Japanese font this machine cannot render. J9 carries the cell: pin 1 BAT+, pin 2 the thermistor, pin 3 the cell's minus; MP the mounting pads.",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "MP"
+          ],
+          "outside": "nothing"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "mpns": [
+        "SM02B-SRSS-TB"
+      ],
+      "source": {
+        "document": "JST's SH connector page (jst/sh-series-page.html)",
+        "revision": "the page as fetched on 2026-12-18; it prints no revision",
+        "url": "https://www.jst-mfg.com/product/detail_e.php?series=231",
+        "sha256": "21cdf305334198874f251cd92548d0284f4a7cdadbf1065e43b1ebcc9b7b859e",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "contact": {
+        "amps": 1.0,
+        "page": 1
+      },
+      "note": "The SH series page: current rating 1 A AC/DC (AWG #28), voltage rating 50 V AC/DC, temperature range -25 to +85 C (the page has 1 page). J7 and J8 each carry a rumble motor between pins 1 and 2; MP the mounting pads.",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "MP"
+          ],
+          "outside": "nothing"
+        }
+      ]
+    }
+  ]
+}

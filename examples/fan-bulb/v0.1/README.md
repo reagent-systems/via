@@ -26,10 +26,11 @@ Via supplies the tools and the gates.
 | Ear (`ear/`) | a 15.0 mm disc; 2 layers, 0.8 mm FR-4. 2 PDM microphones on its underside, their ports through the board |
 | Joints | each standing board's tongue passes a slot in a lying board; a row of pads on the tongue's 2 faces meets a pad beside the slot, and a solder fillet joins each pair across the corner, as LED bulbs join a driver to its LED board. 26 joints; the light disc's copper carries the driver's 8 signals to the brain |
 | Schematics | each board drawn with wires; ERC 0 errors and 0 warnings on all 4 |
-| Gates | all 4 boards GREEN: the driver with 5 warnings, the brain with 5, the ear with 2, the light with none; each a silkscreen outline at an edge or a deck with no temperature term ([`docs/gates.md`](docs/gates.md)) |
+| Gates | ERC and DRC pass on all 4 boards; SIM fails on each under the thermal rule that asks every fitted part (Datasheets, models and simulation, below), so EXPORT is not reached. [`docs/gates.md`](docs/gates.md) holds the 2026-11-17 run, all 4 GREEN under the rule of then |
 | Simulation | 13 decks: the driver's 7 (the bus at full power, an LED channel switching, the dimming filter, the bus sense, the bus's impedance, and the 2 fitted models against their datasheets), the light's 2, the brain's 3, the ear's 1; each at its corners of temperature and tolerance |
 | Datasheets and models | 22 parts with their datasheets in [`../library/`](../library/) (`library/sources.csv`); Infineon's MOSFET model and Diodes' US1J model used as published; 3 models fitted here: the HV9961 (Microchip publishes none for SPICE), the MB10S bridge and the Bridgelux LED |
 | Firmware | the light's rules: the mode from the slider, the warm and cool mix inside the power budget, low-line and thermal foldback (`firmware/src/light.c`), 6 host tests (`make -C firmware test`). The radio and voice firmware is not written; nothing has run on a board |
+| Ambient | 0 C to 85 C round every board: 0 C in an unheated porch fan, 85 C inside a closed fan globe, where the brain's NTC folds the light's current back (Firmware). Each board's `sim/corners.json` runs both ends, and its `ratings.json` states 85 C as `ambient.max` |
 | Verification | no verification package yet (P28): an open item |
 
 ## Images
@@ -242,16 +243,37 @@ turn-off) and Diodes' US1J. Fitted here, each with its own deck against its data
 Power Integrations publishes no SPICE model for the LNK3205 (PI Expert only), and none of the
 decks puts it in a loop: the 3.3 V rail's decks take its output as a source with its ripple.
 
-The ear and the brain have `parts.csv` with each line's part number (no distributor yet) and
-`ratings.json`; the light and the driver have neither. The SIM gate's thermal rule asks every fitted
-part the tool cannot show small, and no board passes it yet. The ear's and the brain's passives and
-crystal are covered by `workcenter ratings` from their datasheets (`../library/facts/`). Left, by what
-their documents give: the microphones (SPH0641LU4H-1 rev. B), the ESP32-C6-MINI-1, the ESP32-S3 and
-the W25Q128JV print no thermal figure; the light's LEDs give R j-sp only (Bridgelux DS207), its NTC no
-power rating (Murata NCP15, page 2); the driver's LinkSwitch gives theta_ja on its own copper areas,
-no JEDEC board (rev. Q, page 11), its varistor's (TDK) and its chokes' (Fastron 07HVP) datasheets
-refused the fetch, and F1 has no part number. The soldered joints (J) stand on the project's own
-footprints, which the rule asks too.
+Every board has `parts.csv` with each line's part number (no distributor yet); the ear, the brain
+and the light have `ratings.json`, the driver not yet. The SIM gate's thermal rule asks every fitted
+part the tool cannot show small, and no board passes it yet. Passives and the brain's crystal are
+covered by `workcenter ratings` from their datasheets (`../library/facts/`); the soldered joints
+(J, `lark-joints.json`: what stands behind each pad) and the test pads are copper, no fitted part, and
+not asked. Left, by what their documents give and what the rule takes:
+
+- Ear, MK1 and MK2 (Knowles SPH0641LU4H-1 rev. B): no thermal figure, and no operating ambient: the
+  only temperature row is "Temperature Range -40 to +100 C" among the absolute maximum ratings (page
+  2), with acoustic and electrical rows at 23 C. Knowles' later documents found say "Operating temp:
+  -40 to 100C", which names no ambient. So neither path (a) nor (c) holds them.
+- Brain: U1 (ESP32-C6-MINI-1-H4) and U2 (ESP32-S3R8) print no thermal figure; their operating
+  ambients (105 C, and 85 C for the S3R8 with its PSRAM's ECC on) are written, but path (c) is refused
+  for both: their I/O pins drive loads behind the joints (DIM_W, LED_EN, the NTC; PDM_CLK with the
+  ear's R3). U3 (W25Q128JVPJQ, 105 C TA, page 61) is refused path (c) on VDD_SPI, and ratings fails
+  its VCC: at +3V3's least 3.0 V, RSPI (14 ohm typ, ESP32-S3 table 5-3, page 65) times its 25 mA
+  (page 63) leaves 2.65 V against its 2.7 V; Espressif's note 2 to table 5-3 asks VDD3P3_RTC over
+  2.7 V + 25 mA x 14 ohm = 3.05 V. Open: the designer's choice between proving a higher least +3V3 and
+  driving VDD_SPI from +3V3 as an input (the S3 hardware guidelines allow it). Ratings also fails
+  U1's IO1 on VBUS_SENSE: a surge on the varistor's 395 V clamp puts up to 5.0 V on it through 2 Meg
+  (driver/sim/vbus_sense.expect.json, v_395), over the 3.3 V that VDD + 0.3 V gives at the least
+  VDD (ESP32-C6-MINI-1 v1.5, table 6-3, page 26); the module's datasheet prints no injection current
+  that would allow it.
+- Light: the LEDs (Bridgelux DS207 rev. G) give R j-sp 12 C/W typ and a 105 C solder point (pages
+  6, 7), no theta_ja and no curve against the ambient; the NTC (Murata NCP15, page 2) gives a
+  dissipation constant and a greatest voltage, no rated power.
+- Driver: under the pack the boards are held to (NASA EEE-INST-002, section M4, table 4: a linear or
+  mixed-signal IC's junction at 85 C at the most) and the 85 C ambient below, an HV9961 or the
+  LNK3205 has no heat to spare at all; US1J (Diodes DS16008) gives R thetaJT only, no theta_ja; the
+  varistor's datasheet (TDK) refused the fetch and a varistor has no thermal figure the rule takes;
+  F1 has no part number. The chokes' sheet is now held (Fastron 07HVP, a distributor's copy).
 
 ## Pin plan
 

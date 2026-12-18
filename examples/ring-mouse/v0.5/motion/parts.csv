@@ -1,0 +1,8 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+LSM6DSL,Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,1,STMicroelectronics,LSM6DSLTR,,,,
+AMBER,LED_SMD:LED_0402_1005Metric,1,Vishay,VLMY1500-GS08,,,,
+100n,Capacitor_SMD:C_0402_1005Metric,2,Yageo,CC0402KRX7R7BB104,,,,
+4.7u,Capacitor_SMD:C_0402_1005Metric,1,Yageo,CC0402MRX5R5BB475,,,,
+4.7k,Resistor_SMD:R_0402_1005Metric,2,Yageo,RC0402FR-074K7L,,,,
+10k,Resistor_SMD:R_0402_1005Metric,1,Yageo,RC0402FR-0710KL,,,,
+1k,Resistor_SMD:R_0402_1005Metric,1,Yageo,RC0402FR-071KL,,,,

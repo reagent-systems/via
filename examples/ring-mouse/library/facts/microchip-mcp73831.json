@@ -1,0 +1,22 @@
+{
+  "kind": "ic",
+  "mpn": "MCP73831T-2ACI/OT",
+  "family": "linear",
+  "source": {
+    "document": "Microchip MCP73831/2 datasheet (microchip/MCP73831-DS20001984H.pdf)",
+    "revision": "DS20001984H",
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+    "sha256": "75297f2a5235599368381adfb63df2652cc22d757f171f388147b2ab3d32776f",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "thermal": {"junction_max": 125, "theta_ja": 230, "boards": {"theta_ja": "2s2p", "page": 5}, "page": 5},
+  "note": "SOT-23-5 (OT): STAT 1, VSS 2, VBAT 3, VDD 4, PROG 5 (page 1), as the symbol numbers them. Absolute maximum ratings, page 3: VDD 7.0 V (the table gives VDD's greatest alone; its least is taken from the line for all inputs and outputs, -0.3 V w.r.t. VSS), all inputs and outputs -0.3 to VDD + 0.3 V, the junction internally limited. Temperature specifications, page 5: operating range TJ -40 to +125 C, which is junction_max; theta_JA 230 C/W for the SOT-23-5 on the 4-layer JC51-7 board (2s2p), natural convection. VDD 3.75 to 6 V, ISS 1500 uA at most while charging (page 3). VBAT: VREG 4.168 to 4.232 V for the -2 (page 3); the fast charge current IREG = 1000 V / RPROG (section 5.1.2, page 15), 15 to 500 mA over RPROG 2 to 67 k (pages 1 and 4), 550 mA at most at 2 k (page 3), which is its amps. STAT is push-pull on the MCP73831: sink 25 mA, source 35 mA at most (page 4); amps is the lesser. PROG is an analog input (page 4).",
+  "pins": [
+    {"numbers": ["1"], "name": "STAT", "role": "output", "abs": [-0.3, {"pin": "V_{DD}", "plus": 0.3}], "swing": ["V_{SS}", "V_{DD}"], "amps": 0.025, "page": [3, 4]},
+    {"numbers": ["2"], "name": "V_{SS}", "role": "ground"},
+    {"numbers": ["3"], "name": "V_{BAT}", "role": "regulated", "abs": [-0.3, {"pin": "V_{DD}", "plus": 0.3}], "volts": [4.168, 4.232], "amps": 0.55, "from": "V_{DD}", "page": [3, 15]},
+    {"numbers": ["4"], "name": "V_{DD}", "role": "supply", "abs": [-0.3, 7.0], "operating": [3.75, 6.0], "amps": 0.0015, "page": 3},
+    {"numbers": ["5"], "name": "PROG", "role": "analog", "abs": [-0.3, {"pin": "V_{DD}", "plus": 0.3}], "page": [3, 4]}
+  ]
+}

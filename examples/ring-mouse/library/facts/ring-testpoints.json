@@ -1,0 +1,10 @@
+{
+  "kind": "testpoint",
+  "symbol": "Connector:TestPoint",
+  "source": {
+    "document": "no datasheet: the ring's bare copper pads on KiCad's Connector:TestPoint, the radio's SWD pads (TestPoint_Pad_D1.0mm), the cell tile's tab pads (Ring:CellTab_1x1.4mm) and its charging pads, with no part fitted on them and no rating stated",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "A probe, a cell's tab or the charging post's spring pin meets each pad; what stands behind it is stated in each tile's ratings.json"
+}

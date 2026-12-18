@@ -1,0 +1,106 @@
+{
+  "kind": "ic",
+  "mpn": "SN74LVC1G07DCKR",
+  "family": "digital",
+  "source": {
+    "document": "ti/sn74lvc1g07.pdf",
+    "revision": "SCES296AG",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74lvc1g07.pdf",
+    "sha256": "771bc49a138ebfe0adbb87aeffbfab1112cb74a742da38323331dd085cdbc4b1",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "Pages are the PDF's. The DCK package (SC70-5), the pin table of section 4, page 3. 5.1 Absolute maximum ratings, page 4: VCC and VI -0.5 to 6.5 V, the output in the high or off state -0.5 to 6.5 V, IO +/-50 mA continuous, Tj 150 C. 5.3 Recommended operating conditions, page 5: VCC 1.65 to 5.5 V, VI and VO 0 to 5.5 V, IOL 4 mA at VCC 1.65 V; TA -40 to 125 C. 5.4 Thermal information, page 5: RthetaJA of the DCK column 371.0 C/W; its footnote names no board (it points to TI's thermal metrics note), so no `boards`. The supply's current is ICC, 10 uA with the input at a rail and IO = 0, page 6",
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 371.0,
+    "page": [
+      4,
+      5
+    ]
+  },
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "NC",
+      "role": "nc",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "2",
+      "role": "input",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "4",
+      "role": "open_drain",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.004,
+      "page": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "VCC",
+      "role": "supply",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        1.65,
+        5.5
+      ],
+      "amps": 1e-05,
+      "page": [
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ]
+}

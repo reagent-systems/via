@@ -1,8 +1,8 @@
 {
   "pack": "nasa-eee-inst-002",
   "ambient": {
-    "max": 85,
-    "source": "the radio module's operating ambient, -40 to 85 C (STM32WB5MMG datasheet DS13252 rev 8, table 3, page 19); the ring states no ambient of its own"
+    "max": 45,
+    "source": "the ring's greatest ambient in use, 45 C: the designer's decision in v0.5/README.md (Ambient), a mouse worn indoors at a desk and charged there"
   },
   "nets": {
     "GND": {

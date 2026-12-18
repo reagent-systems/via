@@ -28,7 +28,7 @@
 			)
 		)
 	)
-	(attr smd exclude_from_bom)
+	(attr smd exclude_from_pos_files exclude_from_bom)
 	(fp_rect
 		(start -3.4 -4.675)
 		(end 3.4 4.675)

@@ -1,0 +1,18 @@
+{
+  "kind": "inductor",
+  "mpn": "XAL1010-221MED",
+  "henries": 2.2e-07,
+  "tolerance": 0.2,
+  "amps_saturation": 98.8,
+  "amps_rms": 41.0,
+  "ohms_dc": 0.0005,
+  "source": {
+    "document": "Coilcraft XAL1010 datasheet, document 804-1 (coilcraft/xal1010.pdf)",
+    "revision": "Revised 02/25/26",
+    "url": "https://www.coilcraft.com/pdfs/xal1010.pdf",
+    "sha256": "c79a8bd74ae55bc8ca60d251b926c15fdb66f02d8dd1f249846fdd4505158990",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "Page 1, the table: XAL1010-221ME_ 0.22 uH +/-20 %, DCR 0.45 typ and 0.50 max mohm, Isat 98.8 A (a 30 % drop, typical), Irms 41.0 A for a 20 C rise and 55.5 A for a 40 C rise from 25 C ambient; the 20 C rise's figure is entered. Ambient -40 to +125 C with the 40 C rise's Irms (page 1). The datasheet lists no 150 nH part, the value v0.3 drew; v0.3 fits the 0.22 uH part (README, Decisions)"
+}

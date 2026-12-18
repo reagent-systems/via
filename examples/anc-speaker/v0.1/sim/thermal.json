@@ -1,0 +1,25 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "parts": {
+    "U2": {
+      "mpn": "TLV9061IDBVR",
+      "watts": "heat_on.p_u2",
+      "source": "heat_on.cir: +2V8 times the TLV9061's quiescent current at most (800 uA, SBOS839N page 14) plus its output's rms current, the line input at its greatest and a hum arriving"
+    },
+    "U3": {
+      "mpn": "TLV9061IDBVR",
+      "watts": "heat_on.p_u3",
+      "source": "heat_on.cir: +2V8 times the TLV9061's quiescent current at most (800 uA, SBOS839N page 14) plus its output's rms current, the line input at its greatest and a hum arriving"
+    },
+    "U4": {
+      "mpn": "TS5A3166DCKR",
+      "watts": "heat_off.p_u4",
+      "source": "heat_off.cir: ANC off, U4 closed: +2V8 times its supply current at most (0.5 uA, SCDS186E page 5) plus the switch's rms current squared times its peak ON resistance at most (2.6 ohm, page 7)"
+    },
+    "U5": {
+      "mpn": "PAM8302AASCR",
+      "watts": "heat_on.p_u5",
+      "source": "heat_on.cir: +5V times the PAM8302A's quiescent current at most (8 mA, DS41333 page 3) plus the speaker's rms current squared times the bridge's RDS(on) at most (0.50 + 0.25 ohm, page 3), the line input at its greatest (2 V peak) driving it into clipping"
+    }
+  }
+}

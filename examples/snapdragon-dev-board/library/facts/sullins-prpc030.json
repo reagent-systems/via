@@ -1,0 +1,199 @@
+{
+  "kind": "connector",
+  "mpn": "PRPC030SAAN-RC",
+  "source": {
+    "document": "sullins/11635.pdf",
+    "revision": "UPDATE LCP OPERATING TEMP TO -40 C TO +125 C",
+    "url": "https://drawings-pdf.s3.amazonaws.com/11635.pdf",
+    "sha256": "41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "Sullins drawing 11635, note 4: current rating 3 amps (per contact). The outside of each pin is the board's pin plan (v0.2/README.md, the pins): the 5V pin and the grounds bring a source, VBAT a coin cell; every other pin, 3V3, 1V8 and the signals, may feed a load the user wires there. J2 and J3 share the part number and differ at 3 places: pin 2 (J2's 5V, J3's RUN), 27 (J2's IO3, J3's VBAT) and 28 (J2's IO4, J3's GND); each is entered as a source outside, which a supply, a coin cell, a ground or a driver wired there is",
+  "contact": {
+    "amps": 3.0,
+    "page": 1
+  },
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "10"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "11"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "12"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "13"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "14"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "15"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "16"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "17"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "18"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "19"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "20"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "21"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "22"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "23"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "24"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "25"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "26"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "27"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "28"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "29"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "30"
+      ],
+      "outside": "source"
+    }
+  ]
+}

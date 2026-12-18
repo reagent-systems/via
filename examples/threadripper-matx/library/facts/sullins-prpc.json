@@ -1,0 +1,37 @@
+{
+  "kind": "connector",
+  "mpn": "PRPC004SAAN-RC",
+  "contact": {
+    "amps": 3.0,
+    "page": 1
+  },
+  "source": {
+    "document": "Sullins drawing 11635, header male .100 pitch, straight (sullins/11635.pdf)",
+    "revision": "E, 04/09/2015",
+    "url": "https://drawings-pdf.s3.amazonaws.com/11635.pdf",
+    "sha256": "41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "Drawing 11635, note 4: current rating 3 amps; the PRPC series' 4-position part with its pin 3 pulled, the ARGB header's key (Basalt:PinHeader_1x04_Key3). Pins: 1 +5V and 4 ground feed the user's LED strip, 2 its data input",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "outside": "load"
+    }
+  ]
+}

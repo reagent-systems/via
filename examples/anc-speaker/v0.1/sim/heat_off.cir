@@ -1,0 +1,46 @@
+* Hush: the heat of U4 at its worst, for the SIM gate's thermal row (sim/thermal.json). SW1 turns
+* the cancelling off: U4 closes across C17, and U3 holds CT_N and CT_OUT together at VREF. U2's
+* output still swings its widest, a 1 kHz square from 0 V to +2V8, and all it sends through C15, RV1,
+* R14, R15 and C16 into CT_N passes U4 to U3's output. U4's heat: +2V8 times its supply current at
+* most, 0.5 uA (SCDS186E, page 5), plus the switch's rms current (VU4) squared times its peak ON
+* resistance at most, 2.6 ohm at V+ = 2.3 V over the full range (page 7), the greatest of the tables
+* round the board's 2.8 V.
+
+* ---- supplies and the mid-rail reference
+VSUP p2v8 0 DC 2.8
+R3 p2v8 vref 100k
+R4 vref 0 100k
+C6 vref 0 10u
+EVP ea_n 0 vref 0 1
+
+* ---- U2's output at its widest swing, into its parts as heat_on.cir
+EU2 ea_out 0 sq 0 1
+VSQ sq 0 DC 0 PULSE(0 2.8 0 1u 1u 499u 1m)
+R8 ea_n ea_out 2.2Meg
+R9 ea_n ea_fbn 150k
+C10 ea_fbn ea_out 47n
+C15 ea_out ct_in 10u
+RV1 ct_in ct_rv 20
+R14 ct_rv ct_lead 6.2k
+R15 ct_lead ct_n 15k
+C16 ct_lead ct_n 1.2n
+
+* ---- U4 closed, at its ON resistance at most; U3's output holds at VREF
+C17 ct_n ct_out 10n
+R16 ct_n ct_out 10Meg
+VU4 ct_n ct_sw DC 0
+RU4 ct_sw ct_out 2.6
+EU3 ct_out 0 vref 0 1
+
+.options method=gear reltol=1e-3 vntol=1e-5 chgtol=1e-12
+.control
+op
+let vref_dc = v(vref)
+print vref_dc
+tran 2u 30m 0 2u
+meas tran vs2 avg v(p2v8) from=20m to=30m
+meas tran isw rms i(VU4) from=20m to=30m
+let p_u4 = vs2*0.5u + isw*isw*2.6
+print p_u4 isw
+.endc
+.end

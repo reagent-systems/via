@@ -20,8 +20,9 @@ the 3D bodies KiCad has none for in [`models/`](models/), the pictures in [`docs
 |---|---|
 | Schematic | 1 sheet, wired, in blocks the way the signal flows; ERC 0 errors, 0 warnings; no parity warning in the DRC (P24) |
 | Board | A ring 62 mm across round a 33 mm opening, a 9.2 mm hub on 3 spokes; 4 layers, 1.6 mm; 62 parts, all on the front; black mask, white silkscreen, ENIG. 0.2 mm tracks, 0.15 mm clearance, 0.5/0.3 mm vias |
-| Gates | GREEN with 6 warnings (ERC 0/0; DRC 0 errors, 0 unconnected, 0 parity, 4 silkscreen warnings where the jack and the switch hang over the edge; SIM 7 decks, 986 corner runs, 0 failures, 2 warnings from TI's model in its check deck; EXPORT 24 gerber files), see [`docs/gates.md`](docs/gates.md) |
-| Datasheets and models | 7 files in [`../library/`](../library/) with their revisions and hashes in `sources.csv`: the datasheets of the 5 chips and the speaker driver, and TI's TLV9062 model. 2 models written here, each held to its source in a deck of its own: the PAM8302A's and a TLV9061 fitted to TI's. 7 decks, 986 corner runs |
+| Gates | RED on 2026-12-18 (see [`docs/gates.md`](docs/gates.md)): ERC 0/0; DRC 0 errors, 0 unconnected, 0 parity, 4 silkscreen warnings, and 124 failures of Via's legend check (rules/legend.json) on the ring's arc lettering, which the check added after v0.1 was drawn; SIM, run on its own: 9 decks, 1258 corner runs, 5 failures, all of the thermal rule (U5, C10 to C13: Open items), 3 warnings; EXPORT not run behind DRC |
+| Datasheets and models | 18 files in [`../library/`](../library/) with their revisions and hashes in `sources.csv`: the datasheets of the 5 chips, the mic's maker's, the LED, the trimmer, the resistors' series sheet, 8 capacitors' reference sheets and the speaker driver, and TI's TLV9062 model. 2 models written here, each held to its source in a deck of its own: the PAM8302A's and a TLV9061 fitted to TI's. 9 decks, 2 of them for the parts' heat |
+| Ratings and heat | `ratings.json` and the facts in [`../library/facts/`](../library/facts/): RATINGS HELD with 6 lines not judged; the SIM gate's thermal rule asks 55 parts and holds 49 of them. Not held: U5, the amplifier, over its junction limit at full drive; C10 to C13, which no maker's sheet found makes in their cases; RV1, whose maker rates no wiper current (the gate counts it covered by its power line alone, a hole of the gate's). See [Parts' heat](#parts-heat) and Open items |
 | Cancelling | At the mic, nominal and at the worst corner: 7.5 and 3.0 dB at 50 Hz, 14.2 and 8.6 dB at 100 Hz, 20.4 and 16.9 dB at 200 Hz, 17.0 and 12.2 dB at 300 Hz, 11.3 and 6.9 dB at 500 Hz. No frequency louder by more than 2.6 dB, 5.9 dB at the worst corner |
 | Verification | Not written yet (P28): see Open items |
 | Firmware | None: the loop is analog |
@@ -121,6 +122,8 @@ bandwidth and delay, USB's 4.75 to 5.25 V, and 48 Monte Carlo draws.
 | `rail_5v` | +5V's impedance at U5 for the frequency plan | 0.059 ohm at 250 kHz; its resonance 0.45 ohm at 44.7 kHz | 0.069 ohm; 0.86 ohm, between 20 and 71 kHz | 0.1 ohm at 250 kHz |
 | `pam_model` | the PAM8302A model against its datasheet | gain 22.83 dB, 10k in, outputs at 2.5 V | (not cornered) | 23.5 dB ± 1 dB, `warn` |
 | `tlv9061_model` | the fitted op-amp against TI's model and the datasheet | 0.52 dB and 0.03° from TI's to 10 kHz; 125.7 dB, 9.16 MHz | (not cornered) | ±1 dB, ±5°, `warn` |
+| `heat_on` | the heat of U2, U3 and U5, ANC on: each op-amp's output held to a 1 kHz square across +2V8 into its parts, the line input at 2 V peak, U5 clipping into the speaker | U2 2.5 mW, U3 5.8 mW, U5 0.56 W (0.83 A in the speaker) | U5 0.67 W | VREF only; the heat goes to `sim/thermal.json` |
+| `heat_off` | the heat of U4, ANC off: U4 closed carries what U2's square sends into CT_N | 1.4 uW | | VREF only; the heat goes to `sim/thermal.json` |
 
 Every loop deck also holds VREF and U3's output at their DC values (1.36 to 1.44 V at every
 corner): a false operating point fails there (M143). The music's flatness is judged at nominal: the
@@ -157,6 +160,14 @@ Each line is a bound in `sim/`, and its source points here.
   under there (`anc_music`).
 - The rail at the amplifier's switching frequency: 0.1 ohm or less (`rail_5v`).
 - USB-C power alone: 5 V from any USB port or charger, no data.
+- Indoors: 0 to 40 °C of air round the board. The designer's decision of 2026-12-18: Hush is a
+  speaker for a desk or a room, and no requirement named its temperature before; the decks already
+  run 0 and 40 °C (`sim/corners.json`), and `ratings.json` takes 40 °C as the greatest ambient.
+- Line in: a source of up to 2 V peak on each channel. The designer's decision of 2026-12-18: the
+  music path takes 0.904 of the two channels' mean (R20, R21 into R22) and U5 plays it 5 times over
+  (150k over 10k and R18), so about 1.2 V peak already drives the amplifier to its rails; 2 V covers
+  a louder source with that margin. `ratings.json` holds the input's parts to it, and `heat_on`
+  plays it.
 
 ## Architecture
 
@@ -225,6 +236,10 @@ revision as the file prints it, its date and its SHA256:
 | TS5A3166 (U4) | `ti/ts5a3166.pdf` | SCDS186E, 2018-02 |
 | PAM8302A (U5) | `diodes/PAM8302A.pdf` | DS41333 Rev. 6 - 2, 2021-05 |
 | IM73A135V01 (MIC1) | `infineon/IM73A135.pdf` | V 1.20, 2021-07 |
+| VLMS1300-GS08 (D1) | `vishay/vlmo1300.pdf` | Rev. 1.6, 2023-03, document 82437 |
+| TC33X-2-503E (RV1) | `bourns/TC33.pdf` | REV. 08/19 |
+| RC0402FR-07 series (R1 to R25) | `yageo/PYU-RC_GROUP_51_ROHS_L.pdf` | V.14, 2025-11 |
+| 8 Murata capacitors (C1 to C9, C14 to C22) | `murata/<part>-01A.pdf` | each part's reference sheet, 2017-11 and 2026-06 |
 | CE40-4 (the driver) | `dayton/CE40-4.pdf` | no revision printed; the PDF is dated 2023-09 |
 
 TI's TLV9062 model is right against its datasheet, but in a closed loop ngspice settled on false
@@ -245,6 +260,25 @@ are the gate's 2.
 Not written yet: P28's package (requirements with their sources, a writeup per deck, the
 traceability table) is the first candidate for v0.2.
 
+### Parts' heat
+
+The SIM gate asks every fitted part how its heat is held (Via's thermal rule, the `simulate`
+skill), from the facts in [`../library/facts/`](../library/facts/) and the spans and currents
+[`ratings.json`](ratings.json) states, each with its source. The parts take these paths:
+
+| Path | Parts | How |
+|---|---|---|
+| Exempt by nature | J1, J2, J3, SW1 | connectors and a switch of KiCad's own libraries |
+| Not a fitted part | H1, H2, H3 | the mounting holes: copper, no body, out of the BOM and the position files |
+| Covered by ratings | R1 to R25 (Yageo RC0402, 1/16 W, 50 V), C1 to C9 and C14 to C22 (Murata, 10 to 50 V) | each part's ratings line holds |
+| Judged by a deck | U2, U3 (`heat_on`), U4 (`heat_off`) | 41.1, 42.6 and 40.0 °C at their worst run, under 85 °C |
+| Bounded by the tool | U1 | 50.7 °C: 5.5 V x 425 uA plus 2.76 V x 9.2 mA of load, x 2 x 193.4 °C/W, from 40 °C |
+| Held by its operating ambient | MIC1 (TA 85 °C, table 5), D1 (Tamb 85 °C; 6.2 mA of the 23.5 mA its curve allows at 40 °C) | the maker rates them by the air, and ratings holds every line of them |
+| Not held | U5, C10 to C13, RV1 | Open items |
+
+D1 is a Vishay VLMS1300-GS08: the parts list named no maker for the red LED, and Vishay prints the
+operating ambient and the curve of forward current against it that hold it.
+
 ## Pin plan
 
 No microcontroller: nothing to plan.
@@ -264,33 +298,33 @@ All parts on the front face.
 | J2 | LINE IN | PJ-320D | 3.5 mm jack |
 | J3 | SPEAKER | 2 wire pads, 4.2 mm | the CE40-4's wires |
 | SW1 | ANC | PCM12 | C&K PCM12, SPDT slide |
-| RV1 | 50k DEPTH | TC33X | Bourns TC33X trimmer |
-| D1 | red | 0603 | LED |
-| C1 | 10u | 0805 | X5R |
-| C2, C3, C4, C7 | 1u | 0402 | X5R |
-| C5, C6, C15 | 10u | 0603 | X5R |
-| C8, C9, C20, C21 | 2.2u | 0402 | X5R |
-| C10, C11 | 47n | 0603 | C0G, 5 % |
-| C12, C13 | 15n | 0402 | C0G, 5 % |
-| C14, C18, C19 | 100n | 0402 | X7R |
-| C16 | 1.2n | 0402 | C0G, 5 % |
-| C17 | 10n | 0402 | C0G, 5 % |
-| C22 | 470n | 0402 | X5R |
-| R1, R2 | 5.1k | 0402 | 1 % |
-| R3, R4, R19, R23 | 100k | 0402 | 1 % |
-| R5 | 100 | 0402 | 1 % |
-| R6, R7 | 30k | 0402 | 1 % |
-| R8, R10 | 2.2M | 0402 | 1 % |
-| R9, R11 | 150k | 0402 | 1 % |
-| R12, R13 | 56k | 0402 | 1 % |
-| R14 | 6.2k | 0402 | 1 % |
-| R15 | 15k | 0402 | 1 % |
-| R16 | 10M | 0402 | 1 % |
-| R17, R18 | 20k | 0402 | 1 % |
-| R20, R21 | 10k | 0402 | 1 % |
-| R22 | 47k | 0402 | 1 % |
-| R24 | 470 | 0402 | 1 % |
-| R25 | 10 | 0402 | 1 % |
+| RV1 | 50k DEPTH | TC33X | Bourns TC33X-2-503E trimmer |
+| D1 | red | 0603 | Vishay VLMS1300-GS08 LED |
+| C1 | 10u | 0805 | X5R 25 V, Murata GRM21BR61E106KA73L |
+| C2, C3, C4, C7 | 1u | 0402 | X5R 10 V, Murata GRM155R61A105KE15D |
+| C5, C6, C15 | 10u | 0603 | X5R 25 V, Murata GRM188R61E106KA73D |
+| C8, C9, C20, C21 | 2.2u | 0402 | X5R 16 V, Murata GRM155R61C225KE11D |
+| C10, C11 | 47n | 0603 | C0G, 5 %: no maker found (Open items) |
+| C12, C13 | 15n | 0402 | C0G, 5 %: no maker found (Open items) |
+| C14, C18, C19 | 100n | 0402 | X7R 16 V, Murata GRM155R71C104KA88D |
+| C16 | 1.2n | 0402 | C0G 50 V, 5 %, Murata GRM1555C1H122JA01D |
+| C17 | 10n | 0402 | C0G 50 V, 5 %, Murata GRM1555C1H103JE01D |
+| C22 | 470n | 0402 | X5R 10 V, Murata GRM155R61A474KE15D |
+| R1, R2 | 5.1k | 0402 | 1 %, Yageo RC0402FR-07 |
+| R3, R4, R19, R23 | 100k | 0402 | 1 %, Yageo RC0402FR-07 |
+| R5 | 100 | 0402 | 1 %, Yageo RC0402FR-07 |
+| R6, R7 | 30k | 0402 | 1 %, Yageo RC0402FR-07 |
+| R8, R10 | 2.2M | 0402 | 1 %, Yageo RC0402FR-07 |
+| R9, R11 | 150k | 0402 | 1 %, Yageo RC0402FR-07 |
+| R12, R13 | 56k | 0402 | 1 %, Yageo RC0402FR-07 |
+| R14 | 6.2k | 0402 | 1 %, Yageo RC0402FR-07 |
+| R15 | 15k | 0402 | 1 %, Yageo RC0402FR-07 |
+| R16 | 10M | 0402 | 1 %, Yageo RC0402FR-07 |
+| R17, R18 | 20k | 0402 | 1 %, Yageo RC0402FR-07 |
+| R20, R21 | 10k | 0402 | 1 %, Yageo RC0402FR-07 |
+| R22 | 47k | 0402 | 1 %, Yageo RC0402FR-07 |
+| R24 | 470 | 0402 | 1 %, Yageo RC0402FR-07 |
+| R25 | 10 | 0402 | 1 %, Yageo RC0402FR-07 |
 | H1, H2, H3 | M2 | 2.2 mm, plated, 3.5 mm pad | mounting holes on the spokes' axes, for button-head screws (ISO 7380) |
 
 Off the board: the Dayton Audio CE40-4 driver, and 3 M2 button-head screws that fix the ring, with
@@ -345,9 +379,34 @@ Candidates for v0.2, from v0.1's work:
 
 - The verification package (P28): requirements with their sources, a writeup per deck, the
   traceability table.
-- A parts file with distributor prices and stock (P25), and library rows for the passives, the
-  connectors, the switch and the trimmer (P27). Then `workcenter costs` and `workcenter docs`
-  write the version's priced list, `CONTENTS.md` and `datasheets/`.
+- U5, the PAM8302A, is over its junction limit at full drive, and no package of it passes: the
+  owner's decision. Driven to its rails into the CE40-4, by a loud noise through the loop or by the
+  line input, its bridge carries 0.83 A rms and loses 0.56 to 0.67 W (8 mA of quiescent current and
+  0.75 ohm of RDS(on) at most, DS41333 page 3; `heat_on`). Its datasheet gives theta_ja 180 °C/W for
+  the MSOP-8 on no board it names (page 3), which the gate takes 2 times: 228 °C as written, 260 °C
+  at the worst run, against NASA EEE-INST-002's 85 °C for a linear part. Its U-DFN3030-8 (47.9 °C/W,
+  2 times 95.8) would still reach about 104 °C. What would settle it: an amplifier whose maker prints
+  a theta_ja on a named JEDEC board low enough for about 0.7 W (under 32 °C/W at 2s2p on this 4-layer
+  board), or a bridge of lower RDS(on); or a drive the board itself bounds (a lower gain into U5,
+  which moves the loop and its decks).
+- C10, C11 (47n C0G 0603) and C12, C13 (15n C0G 0402): no maker's document found for either value in
+  its case. Murata's reference sheets of the numbers tried answer 403, and KEMET's C0G sheet
+  (C1003_C0G, 2/20/2025, table 1A) makes 15 nF in 0603 at the most and 47 nF in 0805 at the most.
+  Their facts carry their kind alone, ratings judges no line of them, and the SIM gate asks them.
+  What would settle it: a part a maker makes (KEMET C0603C153J3GACTU for C12 and C13, C0805C473J3GACTU
+  for C10 and C11, each a larger case on the ring), or a maker's sheet of these cases.
+- RV1, the TC33X: Bourns prints no rated wiper current (TC33, page 1), and the wiper, tied to an end,
+  carries all of RV1's current, 0.47 mA at most (`ratings.json`). Ratings cannot judge its
+  `resistor.wiper` line. What would settle it: a trimmer whose maker rates its wiper, or Bourns's
+  figure, or the owner's acceptance in `sim/thermal.json`.
+- SW1 can carry no facts: Via's `switch` kind takes 2 pins, and the PCM12 is a 3-pin SPDT. So
+  `ratings.json` states +2V8 from U1's datasheet, and ratings then judges U1's load against no
+  limit. C&K's PCM12 sheet answered 403 to the fetch.
+- U1 under a load step is held by no deck (`* deck: load-step U1`, a warning): the LP5907's load
+  transient needs its maker's model in `library/`.
+- Distributor prices and stock (P25). `parts.csv` names each part's maker and number, and the
+  library holds each one's datasheet but the connectors' and the switch's (P27); then `workcenter
+  costs` and `workcenter docs` write the version's priced list, `CONTENTS.md` and `datasheets/`.
 - rmic, the distance from the cone's centre to the mic's port: 4 mm is an estimate from the CE40-4's
   drawing. The corners take it from 3 to 5 mm; measure it on the first board.
 - The driver's spread: the music's flatness moves with the CE40-4's own Cms, Qms and Le (Decisions).

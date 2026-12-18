@@ -1,0 +1,87 @@
+* Hush: the heat of U2, U3 and U5 at their worst, ANC on, for the SIM gate's thermal rows
+* (sim/thermal.json). Each op-amp's output is held to its widest swing, a 1 kHz square from 0 V to
+* +2V8, into the parts the board hangs on it; the line input plays a 1 kHz tone at its greatest, 2 V
+* peak on both channels (README, What it must do); U5 takes both, and clips. The loop's other
+* parts and the air are left out: a held output swings wider than the closed loop lets it, which is
+* the worst case for heat. Each part's heat is counted from the top:
+*   U2, U3: +2V8 times (the TLV9061's quiescent current at most, 800 uA, SBOS839N page 14, plus the
+*           rms current its output carries, VU2O and VU3O): all the power it takes is its heat.
+*   U5:     +5V times its quiescent current at most, 8 mA (DS41333 Rev. 6 - 2, page 3), plus the
+*           speaker's rms current (VSPK) squared times the bridge's RDS(on) at most, P 0.50 + N 0.25
+*           ohm (page 3): the bridge's conduction loss. The datasheet gives no switching loss, and its
+*           efficiency row (85 % typical, page 3) is no bound.
+.include "models/pam8302a.lib"
+
+.param re=3.6 le=0.06m bl=1.5 mms=0.73m cms=0.92m qms=5
+.param pi4=3.14159265
+.param fsp={1/(2*pi4*sqrt(mms*cms))} rmsm={2*pi4*fsp*mms/qms}
+
+* ---- supplies (the LDO's +2V8, USB's +5V) and the mid-rail reference
+VSUP p2v8 0 DC 2.8
+VP5 p5v 0 DC 5
+R3 p2v8 vref 100k
+R4 vref 0 100k
+C6 vref 0 10u
+* U2's and U3's inputs stand at VREF while each holds its loop: their virtual grounds
+EVN ct_n 0 vref 0 1
+EVP ea_n 0 vref 0 1
+
+* ---- U2's output at its widest swing, into R8, R9 with C10, and C15 with RV1 and R14 to U3's input
+EU2 ea_o2 0 sq 0 1
+VSQ sq 0 DC 0 PULSE(0 2.8 0 1u 1u 499u 1m)
+VU2O ea_o2 ea_out DC 0
+R8 ea_n ea_out 2.2Meg
+R9 ea_n ea_fbn 150k
+C10 ea_fbn ea_out 47n
+C15 ea_out ct_in 10u
+RV1 ct_in ct_rv 20
+R14 ct_rv ct_lead 6.2k
+R15 ct_lead ct_n 15k
+C16 ct_lead ct_n 1.2n
+
+* ---- U3's output at its widest swing, into C17 and R16 back to its input, U4 open (its off
+* capacitance, 18 pF on COM, SCDS186E 6.6), and C20 with R17 into U5
+EU3 ct_o3 0 sq 0 1
+VU3O ct_o3 ct_out DC 0
+C17 ct_n ct_out 10n
+R16 ct_n ct_out 10Meg
+CSWO ct_out 0 18p
+C20 ct_out amp_inp_c 2.2u
+R17 amp_inp_c amp_inp 20k
+
+* ---- the line input at its greatest, 2 V peak on both channels, into U5's IN-
+R20 aud_l music 10k
+R21 aud_r music 10k
+R22 music 0 47k
+VAUDL aud_l 0 DC 0 SIN(0 2 1k)
+VAUDR aud_r 0 DC 0 SIN(0 2 1k)
+C21 music amp_inn_c 2.2u
+R18 amp_inn_c amp_inn 20k
+VSD amp_sd 0 DC 5
+XU5 amp_sd amp_inp amp_inn p5v 0 spk_p spk_n PAM8302A
+
+* ---- the speaker's electrical side: the coil and the motional branch (anc_hum.cir's)
+VSPK spk_p spk_pi DC 0
+RSPKE spk_pi ns1 {re} tc1=3.93m
+LSPKE ns1 ns2 {le}
+RSPKM ns2 spk_n {bl*bl/rmsm}
+LSPKM ns2 spk_n {cms*bl*bl}
+CSPKM ns2 spk_n {mms/(bl*bl)}
+
+.options method=gear reltol=1e-3 vntol=1e-5 chgtol=1e-12
+.control
+op
+let vref_dc = v(vref)
+print vref_dc
+tran 2u 30m 0 2u
+meas tran vs2 avg v(p2v8) from=20m to=30m
+meas tran vs5 avg v(p5v) from=20m to=30m
+meas tran io2 rms i(VU2O) from=20m to=30m
+meas tran io3 rms i(VU3O) from=20m to=30m
+meas tran ispk rms i(VSPK) from=20m to=30m
+let p_u2 = vs2*(800u + io2)
+let p_u3 = vs2*(800u + io3)
+let p_u5 = vs5*8m + ispk*ispk*0.75
+print p_u2 p_u3 p_u5 ispk
+.endc
+.end

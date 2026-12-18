@@ -1,0 +1,14 @@
+{
+  "parts": [
+    {
+      "kind": "testpoint",
+      "symbol": "Connector:TestPoint",
+      "source": {
+        "document": "no datasheet: a bare copper pad for a probe or a pogo pin (KiCad's TestPoint footprints), no part fitted",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Lark's test pads (the brain's TP1 to TP10) and the driver's mains entry pads (J1, J2): copper on 1 net each"
+    }
+  ]
+}

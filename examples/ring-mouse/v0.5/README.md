@@ -17,8 +17,9 @@ each tile's `design.py` is its board, and the `.kicad_*` files beside each are w
 | Ring | 8 tiles on an octagonal prism (since v0.5; 6 before) whose faces all touch a 20.0 mm cylinder (a 19.4 mm finger, US size 9 1/2, in a 0.3 mm liner) and whose neighbours share each inner corner; it turns 66.9 degrees at the radio's 2 corners and 37.7 at the 6 others; 12 mm along the finger; 0.8 mm boards, black mask, white legend, ENIG |
 | Tiles | radio 13.2 x 12 mm; touch and motion 10.016 x 12 mm; clicks, charge, cell, rail and gauge 6.831 x 12 mm (since v0.5). Every tile 4 layers, ground only on In1: both faces black (since v0.2). Every part on a tile's outer face; only flat pads on the inner faces |
 | Joints | each tile soldered to its 2 neighbours by a row of 8 plated pads, 1.0 mm across the edge and 0.8 mm along it (0.5 mm of mask between 2, since v0.3), 1.3 mm apart, 0.3 mm from the edge on both boards: the fillet fills the V the 2 boards open outside. A pad no signal needs is ground |
+| Ambient | 0 to 45 C in use (since v0.5, the designer's decision): the ring is a computer mouse worn on the hand indoors, at a desk, and charged there on its post; 45 C is a hot room with the hand's own warmth under the ring. A ring left in a hot car or in the sun is stored, not in use. Every tile's `ratings.json` states 45 C as its greatest ambient, and the SIM gate holds each part's junction or operating ambient there |
 | Schematics | each tile drawn with wires; ERC 0 errors and 0 warnings on all 8; no parity warning |
-| Gates | all 8 tiles GREEN; the radio with 2 legend warnings, the module's outline over its antenna edge ([`docs/gates.md`](docs/gates.md)) |
+| Gates | under the SIM gate's thermal rule of December 2026 (every fitted part asked): ERC clean and EXPORT passing on all 8 tiles; the touch tile GREEN; the 7 others stop at the DRC gate's legend check (their names at 0.6 mm on B.SilkS, under the 0.8 mm least height, and on the motion tile SIGNET over D1's pad), as before this pass. SIM passes on touch, cell and gauge and skips clicks (its 2 switches are KiCad's own); it fails on 4 parts, each in "Open items": radio C7, charge D1, rail U2, motion U1 |
 | Simulation | 1 deck on the gauge tile, the cell's gauge: its ratio, its drain on the cell and its top voltage at 52 corner runs (`gauge/sim/`) |
 | Firmware | the scroll strip's decoder (`firmware/src/strip.c`, 8 host tests) and the air mouse (`firmware/src/air.c`, 7 host tests, since v0.2): `make -C firmware test`; not yet run on a ring |
 
@@ -72,6 +73,30 @@ The owner asked for more sections, so that the ring reads smoother.
 | The motion tile turned to a new angle | `ring.face_angle("motion")` is -66.85 degrees | `AIR_TILE_DEG` is -66.85 |
 | The cell tile was missing from every assembly picture since v0.2: `assembly.py` wrote the tile's board body as `cell.wrl`, then the pouch under the same name, which replaced it | v0.4's `assembly-end.png`, its bottom face empty under the pouch; `build/assembly/bodies/cell.wrl`, 7 kB of pouch | the pouch is `pouch.wrl`; Via's `tools/scene.py` now refuses a second body under a name it wrote (M212) |
 | The turning GIF never showed the whole ring: since v0.1 it turned at twice the stills' zoom, 2 or 3 tiles to a frame | `site/examples.py --pictures`: "assembly-spin.gif cuts it off at frame 0"; v0.4's frames | `assembly.py` turns it at zoom 0.38, and all 4 frames of the framing check (`workcenter pictures . --frames 4`) hold the ring whole (M214) |
+
+### The parts' heat and ratings
+
+The SIM gate now asks every fitted part how its heat is held (Via's `simulate` skill, "Which path a
+part takes"). v0.5 answers it, each figure from its maker's document in `../library/` with its page:
+
+- The ring's greatest ambient is 45 C, the designer's decision ("Ambient" above); every tile's
+  `ratings.json` states it.
+- The joints (`Ring:Joint_Edge_1x08_P1.3mm`) and the scroll strip (`Ring:TouchStrip_3ch_6x`) are copper
+  and no part: their footprints are now out of the bill of materials and the position files
+  (`footprints/make_footprints.py`), so the assembler is handed nothing to place there, and the gate
+  checks that the EXPORT gate's own BOM and placement file leave them out. Every tile regenerated from
+  its design file, the router seeded with its routed board: every track kept.
+- The light is a Vishay VLMY1500-GS08 (yellow, 587 to 597 nm; document 82554): its maker rates it
+  by the ambient, Tamb up to 85 C, and its forward current on a derating curve (Fig. 1); at 45 C the
+  curve allows 21.3 mA and R4 lets 1.6 mA through.
+- The charge tile states the post's span, 4.75 to 5.5 V (the designer's decision: 5 V less 5 %, and at
+  most D1's 5.5 V stand-off), and the charge current, 34.8 mA at most (`1000 V / RPROG`, MCP73831
+  section 5.1.2, with R1 at 1 % and IREG's widest share over typical). U1 is bounded at 69.9 C; D2 is
+  judged at 82.1 C from `charge/sim/d2_forward.cir`, its greatest forward voltage times the current
+  it carries, both under the 85 C the derating pack allows.
+- The radio module is judged at 78.0 C from `radio/sim/module_power.cir`: +3V3 at its greatest times
+  the 130 mA absolute maximum into all its VDD lines (DS11929 table 21), against theta_JA 37.36 C/W
+  taken 2 times (DS13252 table 4 names no board) and the suffix 6 junction's 105 C.
 
 ### Board
 
@@ -245,7 +270,8 @@ and PC5 are wake-up pins).
 
 ### Charge (`charge/`)
 
-Since v0.5 (the power tile's charger before). The post's 5 V comes in on J2 from the cell tile's
+Since v0.5 (the power tile's charger before). The post's 5 V (4.75 to 5.5 V: the designer's decision,
+5 V less 5 %, and no more than D1's stand-off) comes in on J2 from the cell tile's
 inner pads. D1 (TPD1E05U06) takes a static discharge on those pads to ground: 5.5 V stand-off and
 6.5 V breakdown at least (TI SLVSBO7O), so a 5 V post never makes it conduct (on the cell tile until
 v0.5). D2 (BAT54XV2) keeps a post wired the wrong way round, or a wet ring, from driving the
@@ -351,7 +377,7 @@ and the IMU's interrupt are on 3 different wake-up pins.
 | gauge | R2, R3 | 1M | 0402 | Yageo RC0402FR-071ML, 1 %: the gauge |
 | gauge | C5 | 100n | 0402 | Yageo CC0402KRX7R7BB104, X7R 16 V: the gauge |
 | motion | U1 | LSM6DSL | LGA-14 3 x 2.5 mm | ST LSM6DSLTR |
-| motion | D1 | amber | 0402 | the light, since v0.3 (on the touch tile before) |
+| motion | D1 | amber | 0402 | Vishay VLMY1500-GS08, 587 to 597 nm (since v0.5; named by no part before): the light, since v0.3 (on the touch tile before) |
 | motion | C1, C2 | 100n | 0402 | |
 | motion | C3 | 4.7u | 0402 | X5R 6.3 V: the radio's bulk capacitor, since v0.5 (on the radio before) |
 | motion | R1, R2 | 4.7k | 0402 | I2C pull-ups |
@@ -433,6 +459,28 @@ Candidates for v0.6, from v0.5's work:
   are not known.
 - No deck holds the touch strip's charge transfer: the TSC's pulse times are in ST's reference
   manual, which was not read in this session.
+
+The SIM gate's thermal rule, 4 parts with no honest pass yet (the rest of each tile passes):
+
+- Radio C7: the design asks for 10 nF C0G in 0201, and no maker's 10 nF C0G 0201 was found (Murata's
+  and Yageo's 0201 C0G stop far lower; 10 nF in 0201 is X5R or X7R). Decide its dielectric (an X7R
+  0201) or its size (a C0G 0402 needs the right column's room), then name it in `radio/parts.csv`.
+- Charge D1, TPD1E05U06: TI prints theta_JA 772.1 C/W for the SOD-523 but no junction temperature
+  (SLVSBO7O, pages 6 and 7), so its junction cannot be held. Diodes Inc.'s DESD5V0S1BB (SOD523) prints
+  both (833 C/W, TJ to 150 C) but stands off only 5.0 V, under the post's 5.5 V: decide the post's
+  greatest voltage, or a clamp whose maker prints both at a 5.5 V stand-off.
+- Rail U2, TPS7A0533 (SOT-23, theta_JA 267.3 C/W): the only maximum the radio's datasheets give for its
+  draw is the 130 mA absolute maximum. At that load, 3.3 V from a 4.232 V cell, U2 would pass 85 C.
+  The ring's real draw is a few mA, but no document bounds it. Decide the +3V3 load to hold it to
+  (measured on the bench at its worst: radio transmitting, IMU at its highest rate, the light on), or a
+  regulator that dissipates 130 mA's drop. (Stating +3V3's span on the rail tile also makes `workcenter
+  ratings` hold VO's limit, VI + 0.3 V, at the cell's least against the rail's greatest, which never
+  meet.)
+- Motion U1, LSM6DSL: ST prints no thermal figure, and its only temperature row is "Top, Operating
+  temperature range, -40 to +85 C" (DocID028475, page 25), which names neither the ambient nor the free
+  air, so the rule takes it for no ambient. Decide an IMU whose maker prints a thermal figure or an
+  ambient row. (`workcenter ratings` also fails its SCL and SDA against VDDIO + 0.3 V, taking the bus's
+  greatest against VDDIO's least, though both are the same +3V3 through R1 and R2.)
 
 On the bench and elsewhere:
 

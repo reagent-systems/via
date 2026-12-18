@@ -1,0 +1,524 @@
+{
+  "parts": [
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x04",
+      "footprint": "Lark:Tongue_lv-front",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the driver: DIM_C and DIM_W come from the brain's ESP32-C6 PWM outputs through the disc (sources); +3V3 feeds the brain and the ear (a load); GND",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "4"
+          ],
+          "outside": "nothing"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x04",
+      "footprint": "Lark:Tongue_lv-back",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the driver: LED_EN comes from the brain's ESP32-C6 IO4 (a source); HALL_A and HALL_B are pulled up to +3V3 by the brain's 10k R6 and R7 (sources); VBUS_SENSE reaches only the ESP32-C6's ADC input, which takes no steady current",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "4"
+          ],
+          "outside": "nothing"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "Lark:Tongue_hv-front",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the driver: LED_KW and LED_KC are the strings' cathodes on the disc: the strings' current returns through them",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "Lark:Tongue_hv-back",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the driver: LED_A feeds the 2 strings' anodes on the disc",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "Lark:Tongue_brain-front",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the brain: GND; +3V3 from the driver's LinkSwitch (a source); DIM_W and DIM_C into the driver's RC filters, LED_EN into the HV9961s' PWMD pins with their 100k pull-downs, HALL_A and HALL_B into the DRV5033s' open-drain outputs, which sink the pull-ups' current (loads); VBUS_SENSE from the driver's 2 M over 24.9k divider (a source)",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "nothing"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "4"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "5"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "6"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "7"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "8"
+          ],
+          "outside": "source"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "Lark:Tongue_brain-back",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the brain: NTC reaches the disc's 100k NTC to GND (a load)",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "Lark:Tongue_ear-front",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the brain: +3V3 feeds the ear's 2 microphones through R2 (a load); PDM_CLK reaches the microphones' clock inputs and the ear's 100k R3 to GND (a load)",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "Lark:Tongue_ear-back",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the brain: GND; PDM_DATA is driven by the ear's microphones (a source)",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "nothing"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "source"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x04",
+      "footprint": "Lark:SlotPads_lv-front",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the disc: DIM_C and DIM_W reach the driver's RC filters (loads); +3V3 comes from the driver's LinkSwitch (a source); GND",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "4"
+          ],
+          "outside": "nothing"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x04",
+      "footprint": "Lark:SlotPads_lv-back",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the disc: LED_EN reaches the HV9961s' PWMD pins with their 100k pull-downs, HALL_A and HALL_B the DRV5033s' open-drain outputs (loads); VBUS_SENSE comes from the driver's divider (a source)",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "4"
+          ],
+          "outside": "source"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "Lark:SlotPads_hv-front",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the disc: LED_KW and LED_KC return the strings' current to the driver's chokes and MOSFETs (loads)",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "Lark:SlotPads_hv-back",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the disc: LED_A comes from the driver's bus through R9 (a source)",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "source"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x08",
+      "footprint": "Lark:SlotPads_brain-front",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the disc: GND; +3V3 feeds the brain (a load); DIM_W, DIM_C and LED_EN come from the brain's ESP32-C6, HALL_A and HALL_B from its 10k pull-ups (sources); VBUS_SENSE reaches only the ESP32-C6's ADC input",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "nothing"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "4"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "5"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "6"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "7"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "8"
+          ],
+          "outside": "nothing"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "Lark:SlotPads_brain-back",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the disc: NTC is pulled up to +3V3 by the brain's 10k R8 (a source)",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "source"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "Lark:SlotPads_ear-front",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the ear: +3V3 comes from the driver through the brain, PDM_CLK from the brain's ESP32-S3 GPIO4 (sources)",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "source"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "symbol": "Connector_Generic:Conn_01x02",
+      "footprint": "Lark:SlotPads_ear-back",
+      "source": {
+        "document": "no datasheet: Lark's soldered tongue-and-slot joints, plated pads drawn by v0.1/footprints/make_footprints.py, their nets from bulb.py JOINTS, with no current rating stated",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "on the ear: GND; PDM_DATA reaches only the brain's ESP32-S3 GPIO5, the PDM receiver's input, which takes no steady current",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "nothing"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "nothing"
+        }
+      ]
+    }
+  ]
+}

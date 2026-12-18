@@ -1,0 +1,7 @@
+{
+  "vref_dc": {
+    "min": 1.35,
+    "max": 1.45,
+    "source": "VREF is half of +2V8 (R3, R4): a value outside means ngspice settled on a false operating point"
+  }
+}

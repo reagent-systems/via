@@ -1,0 +1,209 @@
+{
+ "parts": [
+  {
+   "kind": "resistor",
+   "match": "RC0402FR-07*",
+   "tolerance": 0.01,
+   "watts": 0.0625,
+   "volts": 50,
+   "source": {
+    "document": "Yageo RC_L series chip resistors, product specification (yageo/PYU-RC_GROUP_51_ROHS_L.pdf)",
+    "revision": "V.14, November 14, 2025",
+    "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+    "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "Table 2, page 5: RC0402 at 1/16 W, 50 V maximum working voltage, -55 to 155 C; the F of the part number is 1 % (page 2), made from 1 ohm to 10 Mohm at 1 % (Table 2), which holds every value of this board, 10 ohm to 10 Mohm"
+  },
+  {
+   "kind": "capacitor.ceramic",
+   "mpn": "GRM21BR61E106KA73L",
+   "tolerance": 0.1,
+   "volts": 25,
+   "farads": 1e-05,
+   "dielectric": "X5R",
+   "source": {
+    "document": "Murata GRM21BR61E106KA73 reference sheet (murata/GRM21BR61E106KA73-01A.pdf)",
+    "revision": "GRM21BR61E106KA73-01A, specifications as of Jun.25,2026",
+    "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM21BR61E106KA73-01A-EN_PDF_CERAMICCAPACITORSMD",
+    "sha256": "230139e352266243a7075d09e68fc2cc4eab110c66618349a327ee7401f4e3ea",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "Rated value table, page 2: DC 25 V, X5R, +/-10 %. The value it keeps under a voltage is not entered"
+  },
+  {
+   "kind": "capacitor.ceramic",
+   "mpn": "GRM155R61A105KE15D",
+   "tolerance": 0.1,
+   "volts": 10,
+   "farads": 1e-06,
+   "dielectric": "X5R",
+   "source": {
+    "document": "Murata GRM155R61A105KE15 reference sheet (murata/GRM155R61A105KE15-01A.pdf)",
+    "revision": "GRM155R61A105KE15-01A, specifications as of Nov.17,2017",
+    "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R61A105KE15-01A-EN_PDF_CERAMICCAPACITORSMD",
+    "sha256": "1a82fb31fae8e2062af3989d440c70b9aecce902ed39abb9e2fdcbb0f6db1a8e",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "Rated value table, page 1: DC 10 V, X5R, +/-10 %. The value it keeps under a voltage is not entered"
+  },
+  {
+   "kind": "capacitor.ceramic",
+   "mpn": "GRM188R61E106KA73D",
+   "tolerance": 0.1,
+   "volts": 25,
+   "farads": 1e-05,
+   "dielectric": "X5R",
+   "source": {
+    "document": "Murata GRM188R61E106KA73 reference sheet (murata/GRM188R61E106KA73-01A.pdf)",
+    "revision": "GRM188R61E106KA73-01A, specifications as of Jun.16,2026",
+    "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM188R61E106KA73-01A-EN_PDF_CERAMICCAPACITORSMD",
+    "sha256": "3b5ccb36ad0a94d9d36d69da8c468dc22a112892435fd7cbd4c9638079f0c67f",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "Rated value table, page 2: DC 25 V, X5R, +/-10 %. The value it keeps under a voltage is not entered"
+  },
+  {
+   "kind": "capacitor.ceramic",
+   "mpn": "GRM155R61C225KE11D",
+   "tolerance": 0.1,
+   "volts": 16,
+   "farads": 2.2e-06,
+   "dielectric": "X5R",
+   "source": {
+    "document": "Murata GRM155R61C225KE11 reference sheet (murata/GRM155R61C225KE11-01A.pdf)",
+    "revision": "GRM155R61C225KE11-01A, specifications as of Jun.15,2026",
+    "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R61C225KE11-01A-EN_PDF_CERAMICCAPACITORSMD",
+    "sha256": "09be0abe51b996d758c7aff692a587252461e9d571dc15a68e7800cb70cedd8d",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "Rated value table, page 2: DC 16 V, X5R, +/-10 %. The value it keeps under a voltage is not entered"
+  },
+  {
+   "kind": "capacitor.ceramic",
+   "mpn": "GRM155R71C104KA88D",
+   "tolerance": 0.1,
+   "volts": 16,
+   "farads": 1e-07,
+   "dielectric": "X7R",
+   "source": {
+    "document": "Murata GRM155R71C104KA88 reference sheet (murata/GRM155R71C104KA88-01A.pdf)",
+    "revision": "GRM155R71C104KA88-01A, specifications as of Jun.17,2026",
+    "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R71C104KA88-01A-EN_PDF_CERAMICCAPACITORSMD",
+    "sha256": "530d3a4bf8e67af48379d3d027c23f87d1433a5c59abc51d313dada0d9e4b031",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "Rated value table, page 2: DC 16 V, X7R, +/-10 %. The value it keeps under a voltage is not entered"
+  },
+  {
+   "kind": "capacitor.ceramic",
+   "mpn": "GRM1555C1H122JA01D",
+   "tolerance": 0.05,
+   "volts": 50,
+   "farads": 1.2e-09,
+   "dielectric": "C0G",
+   "source": {
+    "document": "Murata GRM1555C1H122JA01 reference sheet (murata/GRM1555C1H122JA01-01A.pdf)",
+    "revision": "GRM1555C1H122JA01-01A, specifications as of Jun.13,2026",
+    "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM1555C1H122JA01-01A-EN_PDF_CERAMICCAPACITORSMD",
+    "sha256": "0486111bc2cb0290064def33371c1c43e6f15501cd4946344bdc3852c243c36e",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "Rated value table, page 2: DC 50 V, C0G, +/-5 %. The value it keeps under a voltage is not entered"
+  },
+  {
+   "kind": "capacitor.ceramic",
+   "mpn": "GRM1555C1H103JE01D",
+   "tolerance": 0.05,
+   "volts": 50,
+   "farads": 1e-08,
+   "dielectric": "C0G",
+   "source": {
+    "document": "Murata GRM1555C1H103JE01 reference sheet (murata/GRM1555C1H103JE01-01A.pdf)",
+    "revision": "GRM1555C1H103JE01-01A, specifications as of Jun.13,2026",
+    "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM1555C1H103JE01-01A-EN_PDF_CERAMICCAPACITORSMD",
+    "sha256": "af14fdf4dcbdd1db395b6c3ad068b55c9072cab1d0f232e6ee0cc08b33b92b49",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "Rated value table, page 2: DC 50 V, C0G, +/-5 %. The value it keeps under a voltage is not entered"
+  },
+  {
+   "kind": "capacitor.ceramic",
+   "mpn": "GRM155R61A474KE15D",
+   "tolerance": 0.1,
+   "volts": 10,
+   "farads": 4.7e-07,
+   "dielectric": "X5R",
+   "source": {
+    "document": "Murata GRM155R61A474KE15 reference sheet (murata/GRM155R61A474KE15-01A.pdf)",
+    "revision": "GRM155R61A474KE15-01A, specifications as of Jun.15,2026",
+    "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R61A474KE15-01A-EN_PDF_CERAMICCAPACITORSMD",
+    "sha256": "4f24268e460cbd50012ee43ed3abb4a30b585683a03811c4997ceaec1f499086",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "Rated value table, page 2: DC 10 V, X5R, +/-10 %. The value it keeps under a voltage is not entered"
+  },
+  {
+   "kind": "capacitor.ceramic",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0603_1608Metric",
+   "values": [
+    "47n"
+   ],
+   "source": {
+    "document": "no datasheet: no maker found who makes a 47n C0G capacitor in this case; Murata's reference sheets of the part numbers tried answer 403 (GRM1885C1H473JA01, GRM1555C1H153JA01 and their JE01 and 1E variants), and KEMET's C0G series sheet C1003_C0G (2/20/2025, table 1A) makes 15 nF in 0603 at most and 47 nF in 0805 at most",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "entered with its kind alone, as the ratings skill asks for a capacitor whose datasheet cannot be had: ratings judges none of its lines"
+  },
+  {
+   "kind": "capacitor.ceramic",
+   "symbol": "Device:C",
+   "footprint": "Capacitor_SMD:C_0402_1005Metric",
+   "values": [
+    "15n"
+   ],
+   "source": {
+    "document": "no datasheet: no maker found who makes a 15n C0G capacitor in this case; Murata's reference sheets of the part numbers tried answer 403 (GRM1885C1H473JA01, GRM1555C1H153JA01 and their JE01 and 1E variants), and KEMET's C0G series sheet C1003_C0G (2/20/2025, table 1A) makes 15 nF in 0603 at most and 47 nF in 0805 at most",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "entered with its kind alone, as the ratings skill asks for a capacitor whose datasheet cannot be had: ratings judges none of its lines"
+  },
+  {
+   "kind": "resistor",
+   "mpn": "TC33X-2-503E",
+   "tolerance": 0.25,
+   "watts": 0.15,
+   "volts": 50,
+   "ohms": 50000,
+   "wiper": {
+    "pin": "2",
+    "ends": [
+     "1",
+     "3"
+    ],
+    "page": 1
+   },
+   "source": {
+    "document": "Bourns TC33 3 mm SMD Trimpot trimming potentiometer datasheet (bourns/TC33.pdf)",
+    "revision": "REV. 08/19",
+    "url": "https://www.bourns.com/docs/Product-Datasheets/TC33.pdf",
+    "sha256": "b13258ee9f777b70198554ad4ed43cab2167b2bdf31bdcbe52c4956bfff1adbf",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "Electrical and environmental characteristics, page 1: resistance tolerance +/-25 %, power rating 0.15 W at 70 C (50 VDC max.); 50 kohm is code 503 (page 2). The datasheet prints no rated wiper current, so the wiper holds no `amps`"
+  }
+ ]
+}

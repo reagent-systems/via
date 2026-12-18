@@ -1,0 +1,41 @@
+{
+  "kind": "diode.rectifier",
+  "mpn": "BAT54C-7-F",
+  "diodes": [
+    {
+      "anode": "1",
+      "cathode": "3"
+    },
+    {
+      "anode": "2",
+      "cathode": "3"
+    }
+  ],
+  "volts_reverse": 30,
+  "amps_forward": 0.2,
+  "volts_forward": {
+    "volts": 0.32,
+    "amps": 0.001,
+    "page": 2
+  },
+  "amps_reverse": {
+    "amps": 2e-06,
+    "volts": 25,
+    "celsius": 25,
+    "page": 2
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 500,
+    "page": 2
+  },
+  "source": {
+    "document": "Diodes Incorporated BAT54 /A /C /S datasheet (diodes/ds11005.pdf)",
+    "revision": "DS11005 Rev. 35 - 2, October 2026",
+    "url": "https://www.diodes.com/assets/Datasheets/ds11005.pdf",
+    "sha256": "60fc13d1c6e1086759bfbb91871c1a4648db7464461d3904a539d5c52a668bfa",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "Maximum ratings at TA 25 C, page 2: VRRM, VRWM and VR 30 V, IO 200 mA (note 5). Thermal characteristics, page 2: PD 200 mW, RthetaJA 500 C/W typical (note 5: on FR-4 with the recommended pad layout, no JEDEC board named), TJ -65 to +150 C. Electrical characteristics at TA 25 C, page 2: VF 240 mV at 0.1 mA, 320 mV at 1 mA, 400 mV at 10 mA, 500 mV at 30 mA, 800 mV at 100 mA (max); IR 2.0 uA max at VR 25 V, at 25 C only (the datasheet prints no hotter row). BAT54C is the common-cathode pair: pins 1 and 2 the anodes, 3 the cathode (page 1's diagram), as KiCad's Diode:BAT54C numbers them"
+}

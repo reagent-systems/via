@@ -1,0 +1,4 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+STM32WB5MMG,RF_Module:ST-SiP-LGA-86-11x7.3mm,1,STMicroelectronics,STM32WB5MMGH6,,,,
+100n,Capacitor_SMD:C_0201_0603Metric,6,Yageo,CC0201KRX5R6BB104,,,,
+10k,Resistor_SMD:R_0201_0603Metric,1,Yageo,RC0201FR-0710KL,,,,
