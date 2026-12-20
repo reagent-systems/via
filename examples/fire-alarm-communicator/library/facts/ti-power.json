@@ -1,0 +1,679 @@
+{
+  "parts": [
+    {
+      "kind": "ic",
+      "mpn": "LMR33630ADDAR",
+      "family": "regulator.switching",
+      "source": {
+        "document": "ti/lmr33630.pdf",
+        "revision": "SNVSAN3F, August 2017, revised November 2020",
+        "url": "https://www.ti.com/lit/ds/symlink/lmr33630.pdf",
+        "sha256": "3b0920a4e56a0b3f5f214a6317d3c06cff6e541e5054024adc31c30acc50c04a",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 42.9,
+        "theta_jb": 13.6,
+        "psi_jt": 4.3,
+        "psi_jb": 13.8,
+        "page": [
+          6,
+          7
+        ],
+        "boards": {
+          "theta_ja": "2s2p",
+          "theta_jb": "2s2p",
+          "psi_jt": "2s2p",
+          "psi_jb": "2s2p",
+          "page": 7
+        }
+      },
+      "switching": {
+        "topology": "buck",
+        "hertz": [
+          340000,
+          460000
+        ],
+        "efficiency": 0.8976,
+        "page": [
+          8,
+          27
+        ]
+      },
+      "pins": [
+        {
+          "numbers": [
+            "1",
+            "9"
+          ],
+          "name": "GND",
+          "role": "ground",
+          "page": 5
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "name": "VIN",
+          "role": "supply",
+          "abs": [
+            -0.3,
+            38
+          ],
+          "operating": [
+            3.8,
+            36
+          ],
+          "amps": 3.4e-05,
+          "page": [
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "name": "EN",
+          "role": "input",
+          "abs": [
+            -0.3,
+            {
+              "pin": "VIN",
+              "plus": 0.3
+            }
+          ],
+          "operating": [
+            0,
+            {
+              "pin": "VIN",
+              "plus": 0
+            }
+          ],
+          "page": [
+            5,
+            6
+          ]
+        },
+        {
+          "numbers": [
+            "4"
+          ],
+          "name": "PG",
+          "role": "open_drain",
+          "abs": [
+            0,
+            22
+          ],
+          "swing": [
+            "GND"
+          ],
+          "page": [
+            5,
+            6
+          ]
+        },
+        {
+          "numbers": [
+            "5"
+          ],
+          "name": "FB",
+          "role": "feedback",
+          "abs": [
+            -0.3,
+            5.5
+          ],
+          "volts": [
+            0.985,
+            1.015
+          ],
+          "page": [
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "numbers": [
+            "6"
+          ],
+          "name": "VCC",
+          "role": "regulated",
+          "abs": [
+            -0.3,
+            5.5
+          ],
+          "volts": [
+            4.75,
+            5.25
+          ],
+          "page": [
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "numbers": [
+            "7"
+          ],
+          "name": "BOOT",
+          "role": "input",
+          "abs": [
+            {
+              "pin": "SW",
+              "plus": -0.3
+            },
+            {
+              "pin": "SW",
+              "plus": 5.5
+            }
+          ],
+          "page": [
+            5,
+            6
+          ]
+        },
+        {
+          "numbers": [
+            "8"
+          ],
+          "name": "SW",
+          "role": "switched",
+          "abs": [
+            -0.3,
+            {
+              "pin": "VIN",
+              "plus": 0.3
+            }
+          ],
+          "swing": [
+            "GND",
+            "VIN"
+          ],
+          "page": [
+            5,
+            6
+          ]
+        }
+      ],
+      "note": "DDA (HSOIC-8) pins, table 6-1, page 5: 1 PGND, 2 VIN, 3 EN, 4 PG, 5 FB, 6 VCC, 7 BOOT, 8 SW, the thermal pad AGND (pin 9 of KiCad's footprint). 7.1, page 6: VIN to PGND -0.3 to 38 V, EN -0.3 to VIN + 0.3, FB -0.3 to 5.5, PG 0 to 22, SW -0.3 to VIN + 0.3 (-3.5 V for under 100 ns, not entered), BOOT to SW -0.3 to 5.5, VCC -0.3 to 5.5 V, TJ -40 to 150 C. 7.3, page 6: VIN 3.8 to 36 V, EN 0 to VIN, IOUT 0 to 3 A. 7.5, page 7: IQ 34 uA max (non-switching, the VIN pin's current; the regulator's input power follows its load through `switching`), VCC 4.75 to 5.25 V, VFB 0.985 to 1.015 V. Page 8: fSW 340 to 460 kHz for the A version. 7.4, page 7: RthetaJA 42.9 C/W, simulated on a 4-layer JEDEC board per JESD 51-7 (2s2p); RthetaJC(top) 54, RthetaJB 13.6, psiJT 4.3, psiJB 13.8 C/W. Efficiency: figure 9-7, page 27 (VOUT 5 V, 400 kHz, DDA, VIN 24 V), read with `workcenter curve` at 0.65 A: 89.76 %; at the same load figure 9-8 (VOUT 3.3 V) gives 85.99 % at 24 V and 81.2 % at 36 V. This board's 3.8 V output lies between the 2; the 5 V figure, the greater, is the one entered, and sim/buck_heat.cir takes the 3.3 V figure's 36 V curve, the least. Needs: section 9.2.2.4, page 21: the inductor's saturation current at least the high-side current limit ISC, whose maximum is 5.05 A (7.5, page 7)",
+      "needs": [
+        {
+          "inductor": {
+            "from": "SW",
+            "to": "FB",
+            "amps_saturation_min": 5.05
+          },
+          "page": [
+            7,
+            21
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "ic",
+      "mpn": "TLV75733PDRVR",
+      "family": "regulator.linear",
+      "source": {
+        "document": "ti/tlv757p.pdf",
+        "revision": "SBVS322C, October 2017, revised March 2024",
+        "url": "https://www.ti.com/lit/ds/symlink/tlv757p.pdf",
+        "sha256": "6356c92059d250ea15d7118402e268eb230641426c18a69cb18e596621202a9c",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 100.2,
+        "theta_jc": 108.5,
+        "theta_jb": 64.3,
+        "psi_jt": 10.4,
+        "psi_jb": 64.8,
+        "page": [
+          4,
+          5
+        ],
+        "boards": {
+          "theta_ja": "2s2p",
+          "theta_jc": "2s2p",
+          "theta_jb": "2s2p",
+          "psi_jt": "2s2p",
+          "psi_jb": "2s2p",
+          "page": 5
+        }
+      },
+      "pins": [
+        {
+          "numbers": [
+            "6"
+          ],
+          "name": "IN",
+          "role": "supply",
+          "abs": [
+            -0.3,
+            6.0
+          ],
+          "operating": [
+            1.45,
+            5.5
+          ],
+          "amps": 4e-05,
+          "page": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "numbers": [
+            "3",
+            "7"
+          ],
+          "name": "GND",
+          "role": "ground",
+          "page": 3
+        },
+        {
+          "numbers": [
+            "4"
+          ],
+          "name": "EN",
+          "role": "input",
+          "abs": [
+            -0.3,
+            6.0
+          ],
+          "operating": [
+            0,
+            5.5
+          ],
+          "page": [
+            3,
+            4
+          ]
+        },
+        {
+          "numbers": [
+            "2",
+            "5"
+          ],
+          "name": "NC",
+          "role": "nc",
+          "page": 3
+        },
+        {
+          "numbers": [
+            "1"
+          ],
+          "name": "OUT",
+          "role": "regulated",
+          "abs": [
+            -0.3,
+            {
+              "pin": "IN",
+              "plus": 0.3
+            }
+          ],
+          "volts": [
+            3.2505,
+            3.3495
+          ],
+          "amps": 1.0,
+          "from": "IN",
+          "page": [
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "note": "DRV (WSON-6) pins, table 4-1, page 3: OUT 1, NC 2 and 5, GND 3 and the thermal pad (pin 7 of KiCad's footprint), EN 4, IN 6. 5.1, page 4: VIN and VEN -0.3 to 6.0 V, VOUT -0.3 to VIN + 0.3 V, TJ -40 to 150 C. 5.3, page 4: VIN 1.45 to 5.5 V, VEN 0 to 5.5 V, IOUT 0 to 1 A. 5.5, page 5: output accuracy -1.5 % to 1.5 % for VOUT of 1 V or more over TJ -40 to 125 C (3.2505 to 3.3495 V for the 3.3 V part); IGND 40 uA max, -40 to 125 C. 5.4, page 5: the JEDEC rows apply to the JEDEC 2s2p board (note 2): DRV RthetaJA 100.2, RthetaJC(top) 108.5, RthetaJB 64.3, psiJT 10.4, psiJB 64.8 C/W"
+    },
+    {
+      "kind": "ic",
+      "mpn": "TXS0104EPWR",
+      "family": "digital",
+      "source": {
+        "document": "ti/txs0104e.pdf",
+        "revision": "SCES651K, June 2006, revised October 2023",
+        "url": "https://www.ti.com/lit/ds/symlink/txs0104e.pdf",
+        "sha256": "88295316d8d520f1b967af2ce9c7dc4b7491c1e647968728b9690c6514fb7b41",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 120.1,
+        "theta_jc": 49.4,
+        "theta_jb": 61.8,
+        "psi_jt": 6.2,
+        "psi_jb": 61.2,
+        "page": [
+          8,
+          10
+        ],
+        "boards": {
+          "theta_ja": "2s2p",
+          "theta_jc": "2s2p",
+          "theta_jb": "2s2p",
+          "psi_jt": "2s2p",
+          "psi_jb": "2s2p",
+          "page": 10
+        }
+      },
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "name": "V_{CCA}",
+          "role": "supply",
+          "abs": [
+            -0.5,
+            4.6
+          ],
+          "operating": [
+            1.65,
+            3.6
+          ],
+          "amps": 2.4e-06,
+          "page": [
+            6,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "numbers": [
+            "14"
+          ],
+          "name": "V_{CCB}",
+          "role": "supply",
+          "abs": [
+            -0.5,
+            6.5
+          ],
+          "operating": [
+            2.3,
+            5.5
+          ],
+          "amps": 1.2e-05,
+          "page": [
+            6,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "numbers": [
+            "7"
+          ],
+          "name": "GND",
+          "role": "ground",
+          "page": 6
+        },
+        {
+          "numbers": [
+            "8"
+          ],
+          "name": "OE",
+          "role": "input",
+          "abs": [
+            -0.5,
+            4.6
+          ],
+          "operating": [
+            0,
+            5.5
+          ],
+          "page": [
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "name": "A1",
+          "role": "io",
+          "abs": [
+            -0.5,
+            4.6
+          ],
+          "swing": [
+            "GND",
+            "V_{CCA}"
+          ],
+          "operating": [
+            0,
+            {
+              "pin": "V_{CCA}",
+              "plus": 0
+            }
+          ],
+          "amps": 0.05,
+          "page": [
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "name": "A2",
+          "role": "io",
+          "abs": [
+            -0.5,
+            4.6
+          ],
+          "swing": [
+            "GND",
+            "V_{CCA}"
+          ],
+          "operating": [
+            0,
+            {
+              "pin": "V_{CCA}",
+              "plus": 0
+            }
+          ],
+          "amps": 0.05,
+          "page": [
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "numbers": [
+            "4"
+          ],
+          "name": "A3",
+          "role": "io",
+          "abs": [
+            -0.5,
+            4.6
+          ],
+          "swing": [
+            "GND",
+            "V_{CCA}"
+          ],
+          "operating": [
+            0,
+            {
+              "pin": "V_{CCA}",
+              "plus": 0
+            }
+          ],
+          "amps": 0.05,
+          "page": [
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "numbers": [
+            "5"
+          ],
+          "name": "A4",
+          "role": "io",
+          "abs": [
+            -0.5,
+            4.6
+          ],
+          "swing": [
+            "GND",
+            "V_{CCA}"
+          ],
+          "operating": [
+            0,
+            {
+              "pin": "V_{CCA}",
+              "plus": 0
+            }
+          ],
+          "amps": 0.05,
+          "page": [
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "numbers": [
+            "13"
+          ],
+          "name": "B1",
+          "role": "io",
+          "abs": [
+            -0.5,
+            6.5
+          ],
+          "swing": [
+            "GND",
+            "V_{CCB}"
+          ],
+          "operating": [
+            0,
+            {
+              "pin": "V_{CCB}",
+              "plus": 0
+            }
+          ],
+          "amps": 0.05,
+          "page": [
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "numbers": [
+            "12"
+          ],
+          "name": "B2",
+          "role": "io",
+          "abs": [
+            -0.5,
+            6.5
+          ],
+          "swing": [
+            "GND",
+            "V_{CCB}"
+          ],
+          "operating": [
+            0,
+            {
+              "pin": "V_{CCB}",
+              "plus": 0
+            }
+          ],
+          "amps": 0.05,
+          "page": [
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "numbers": [
+            "11"
+          ],
+          "name": "B3",
+          "role": "io",
+          "abs": [
+            -0.5,
+            6.5
+          ],
+          "swing": [
+            "GND",
+            "V_{CCB}"
+          ],
+          "operating": [
+            0,
+            {
+              "pin": "V_{CCB}",
+              "plus": 0
+            }
+          ],
+          "amps": 0.05,
+          "page": [
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "numbers": [
+            "10"
+          ],
+          "name": "B4",
+          "role": "io",
+          "abs": [
+            -0.5,
+            6.5
+          ],
+          "swing": [
+            "GND",
+            "V_{CCB}"
+          ],
+          "operating": [
+            0,
+            {
+              "pin": "V_{CCB}",
+              "plus": 0
+            }
+          ],
+          "amps": 0.05,
+          "page": [
+            6,
+            8,
+            9
+          ]
+        },
+        {
+          "numbers": [
+            "6",
+            "9"
+          ],
+          "name": "NC",
+          "role": "nc",
+          "page": 6
+        }
+      ],
+      "note": "PW (TSSOP-14) pins, table 5-3 and figure 5-6, page 6: VCCA 1, A1 to A4 2 to 5, GND 7, OE 8, B4 to B1 10 to 13, VCCB 14; pins 6 and 9 are NC. 6.1, page 8: VCCA -0.5 to 4.6 V, VCCB -0.5 to 6.5 V, A port inputs -0.5 to 4.6 V, B port -0.5 to 6.5 V, continuous output current +/-50 mA, TJ 150 C. 6.3, page 9: VCCA 1.65 to 3.6 V, VCCB 2.3 to 5.5 V (VCCA no more than VCCB); VIH of an A or B port I/O up to VCCI, of OE up to 5.5 V; TA -40 to 85 C. 6.6, page 10: ICCA 2.4 uA max, ICCB 12 uA max (-40 to 85 C). 6.5, page 10: PW RthetaJA 120.1 C/W calculated per JESD 51-7 (note 2: the 2s2p board), RthetaJC(top) 49.4, RthetaJB 61.8, psiJT 6.2, psiJB 61.2 C/W"
+    }
+  ]
+}

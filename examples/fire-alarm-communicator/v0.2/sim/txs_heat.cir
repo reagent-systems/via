@@ -1,0 +1,18 @@
+* U4 (TI TXS0104EPWR) heat. Its supply currents at their greatest, ICCA 2.4 uA and ICCB 12 uA
+* (SCES651K, 6.6, page 10), from +1V8 at its greatest, 1.827 V (U9, TLV75718P, +1.5 %) and +3V3 at its
+* greatest, 3.3495 V (U2, TLV75733P, +1.5 %); and its internal 10k pull-ups (8.3.5, page 20), 4 to VCCA
+* and 4 to VCCB, each with its line held low by the far driver (the UART at 115200 baud, STATUS and RI):
+* the 8 at once, the most they dissipate. The sheet prints the pull-ups as 10 kOhm with no tolerance.
+.options tnom=25 temp=25
+VA a 0 DC 1.827
+VB b 0 DC 3.3495
+ICCA a 0 DC 2.4u
+ICCB b 0 DC 12u
+RPA a 0 2.5k
+RPB b 0 2.5k
+.control
+op
+let p_u4 = -v(a) * i(va) - v(b) * i(vb)
+print p_u4
+.endc
+.end

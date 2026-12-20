@@ -1,0 +1,30 @@
+* D2 and D3 (Vishay SS36-E3/57T), the input's 2 rectifiers, each at its forward drop's greatest, 0.75 V
+* at 3.0 A (Vishay 88751, page 2), at a current far under it.
+* D2 passes U1's input power from the panel's least, 17 V (NFS-320 manual B.1, page 47), VIN 16.25 V:
+* 3.916 V x 0.642 A / 0.812 = 3.096 W (sim/buck_heat.cir) over 16.25 V, 0.1905 A; the line feed's
+* 31.8 mA (sim/feed_heat.cir); R19's 0.75 mA (16.25 V over 21.78k) and R3's 0.15 mA: 0.2232 A.
+* D3 passes it from USB's least, 4.75 V (USB 2.0, table 7-7), VIN 4.0 V: U1's efficiency there from
+* figure 9-8 (VOUT 3.3 V, 400 kHz, DDA), its 5 V curve at 0.65 A, 91.45 % (SNVSAN3F, page 27, read with
+* workcenter curve): 2.514 W / 0.9145 = 2.749 W over 4.0 V, 0.6873 A; the line feed can pass no more
+* than 4.0 V over R52 and R18 (357 ohm less 1 %), 11.3 mA; R19 0.18 mA, R3 0.04 mA: 0.6991 A.
+* D3 the other way: the panel's 28.1 V against a host's VBUS of 4.75 V, 23.35 V, at its reverse
+* current's greatest printed, 10 mA at 60 V and 100 C (page 2), taken whole.
+.options tnom=25 temp=25
+ID2 0 a2 DC 0.2232
+VD2 a2 0 DC 0.75
+ID3 0 a3 DC 0.6991
+VD3 a3 0 DC 0.75
+IR3 0 r3 DC 0.01
+VR3 r3 0 DC 23.35
+.control
+op
+let p_d2 = v(a2) * i(vd2)
+let p_d3_fwd = v(a3) * i(vd3)
+let p_d3_rev = v(r3) * i(vr3)
+let p_d3 = p_d3_fwd
+if p_d3_rev > p_d3_fwd
+  let p_d3 = p_d3_rev
+end
+print p_d2 p_d3
+.endc
+.end

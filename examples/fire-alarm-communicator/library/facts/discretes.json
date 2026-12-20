@@ -1,0 +1,467 @@
+{
+  "parts": [
+    {
+      "kind": "diode.clamp",
+      "mpn": "SMAJ30A-E3/61",
+      "diodes": [
+        {
+          "anode": "2",
+          "cathode": "1"
+        }
+      ],
+      "volts_standoff": 30,
+      "amps_reverse": {
+        "amps": 1e-06,
+        "volts": 30,
+        "celsius": 25,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 120,
+        "page": 1
+      },
+      "source": {
+        "document": "vishay/smaj50a.pdf",
+        "revision": "Document Number: 88390, Revision: 09-Jan-2024",
+        "url": "https://www.vishay.com/docs/88390/smaj50a.pdf",
+        "sha256": "b8617e715805bb3293892c4636279eac57c1ef18e8c87a481cec1b802731b72d",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Vishay SMAJ5.0A thru SMAJ188CA. Page 2, electrical characteristics at TA = 25 C: SMAJ30A, VWM 30 V, ID 1.0 uA at VWM, VBR 33.3 to 36.8 V at 1 mA, VC 48.4 V at IPPM 8.3 A. Page 1: TJ -55 to +150 C; page 2: RthetaJA 120 C/W typical, note 1 the maker's pads (no JEDEC board). Pin 1 is the cathode (the band) on KiCad's D_SMA land. The sheet prints no operating ambient, so no `ambient`; the leakage is printed at 25 C only. Chosen over v0.1's SMAJ28A: the panel's charger holds its 24 V up to 28.1 V (Honeywell NFS-320 manual, B.1, page 47), over the SMAJ28A's 28 V working voltage"
+    },
+    {
+      "kind": "diode.clamp",
+      "mpn": "SMAJ30CA-E3/61",
+      "diodes": [
+        {
+          "anode": "2",
+          "cathode": "1"
+        },
+        {
+          "anode": "1",
+          "cathode": "2"
+        }
+      ],
+      "volts_standoff": 30,
+      "amps_reverse": {
+        "amps": 1e-06,
+        "volts": 30,
+        "celsius": 25,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 120,
+        "page": 1
+      },
+      "source": {
+        "document": "vishay/smaj50a.pdf",
+        "revision": "Document Number: 88390, Revision: 09-Jan-2024",
+        "url": "https://www.vishay.com/docs/88390/smaj50a.pdf",
+        "sha256": "b8617e715805bb3293892c4636279eac57c1ef18e8c87a481cec1b802731b72d",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Bidirectional: the SMAJ30A row (marking YK for CA), page 2: VWM 30 V, ID 1.0 uA at VWM (note 3 doubles it only for VWM of 10 V and less), VBR 33.3 to 36.8 V; electrical characteristics apply in both directions (page 1). Written as 2 clamps, one each way. TJ -55 to +150 C (page 1); RthetaJA 120 C/W typical (page 2), no JEDEC board"
+    },
+    {
+      "kind": "diode.rectifier",
+      "mpn": "SS36-E3/57T",
+      "diodes": [
+        {
+          "anode": "2",
+          "cathode": "1"
+        }
+      ],
+      "volts_reverse": 60,
+      "amps_forward": 3.0,
+      "volts_forward": {
+        "volts": 0.75,
+        "amps": 3.0,
+        "page": 2
+      },
+      "amps_reverse": {
+        "amps": 0.01,
+        "volts": 60,
+        "celsius": 100,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 55,
+        "page": 2
+      },
+      "source": {
+        "document": "vishay/ss32.pdf",
+        "revision": "Document Number: 88751, Revision: 23-Apr-2020",
+        "url": "https://www.vishay.com/docs/88751/ss32.pdf",
+        "sha256": "6042805475958630851bf8f949f4c0c3d9aa672c8c0a321645b7626177660288",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Vishay SS32 to SS36, the SS36 column. Page 1: VRRM and VDC 60 V, IF(AV) 3.0 A, TJ -55 to +150 C. Page 2: VF 0.75 V max at 3.0 A; IR 0.5 mA at 25 C and 10 mA at 100 C at the rated DC blocking voltage; RthetaJA 55 C/W typical with the PCB's 14 mm x 14 mm copper pads (note 1, no JEDEC board). Pin 1 is the cathode on KiCad's SS36 symbol and D_SMA land. Chosen over the SS34 (40 V): 28.1 V stands across D3 when the panel and USB both feed the board, and NASA's derating allows 70 % of VRRM"
+    },
+    {
+      "kind": "diode.rectifier",
+      "mpn": "BAV99LT1G",
+      "diodes": [
+        {
+          "anode": "1",
+          "cathode": "3"
+        },
+        {
+          "anode": "3",
+          "cathode": "2"
+        }
+      ],
+      "volts_reverse": 100,
+      "amps_forward": 0.215,
+      "volts_forward": {
+        "volts": 1.0,
+        "amps": 0.05,
+        "page": 2
+      },
+      "amps_reverse": {
+        "amps": 5e-05,
+        "volts": 70,
+        "celsius": 150,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 556,
+        "page": 1
+      },
+      "source": {
+        "document": "onsemi/bav99lt1-d.pdf",
+        "revision": "BAV99LT1/D, Rev. 14, September 2026",
+        "url": "https://www.onsemi.com/pdf/datasheet/bav99lt1-d.pdf",
+        "sha256": "df5ff4f4a23e5fbb9cd48cf2c8f14470f5095dcff391c65ef3da3cdc880c680a",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Each diode: maximum ratings, page 1: VR 100 V, IF 215 mA; thermal: RthetaJA 556 C/W on the FR-5 board of note 1 (1.0 x 0.75 x 0.062 in.), TJ -65 to +150 C. Page 2: IR 1.0 uA at 100 V, 30 uA at 25 V and 150 C, 50 uA at 70 V and 150 C; VF 715 mV at 1 mA, 855 mV at 10 mA, 1000 mV at 50 mA, 1250 mV at 150 mA. Pins (page 1, style 11): 1 the anode of the first diode, 2 the cathode of the second, 3 their junction, as KiCad's BAV99 symbol numbers them"
+    },
+    {
+      "kind": "diode.rectifier",
+      "mpn": "1N4148W-7-F",
+      "diodes": [
+        {
+          "anode": "2",
+          "cathode": "1"
+        }
+      ],
+      "volts_reverse": 100,
+      "amps_forward": 0.3,
+      "volts_forward": {
+        "volts": 1.0,
+        "amps": 0.05,
+        "page": 2
+      },
+      "amps_reverse": {
+        "amps": 5e-05,
+        "volts": 75,
+        "celsius": 150,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 315,
+        "page": 2
+      },
+      "source": {
+        "document": "diodes/ds30086.pdf",
+        "revision": "DS30086 Rev. 32 - 2",
+        "url": "https://www.diodes.com/assets/Datasheets/ds30086.pdf",
+        "sha256": "f3bdb7a3d28c04d0148c300ddb0307000291dfce3a1deef62b3906383371a3f1",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Page 2: VRRM/VRWM/VR 100 V, IFM 300 mA; RthetaJA 315 C/W (note 5: the device on the maker's recommended pad, no JEDEC board), TJ -55 to +150 C; VFM 0.715 V at 1 mA, 0.855 V at 10 mA, 1.0 V at 50 mA, 1.25 V at 150 mA; IRM 1.0 uA at 75 V, 50 uA at 75 V and TJ 150 C. Pin 1 is the cathode (SOD-123 band)"
+    },
+    {
+      "kind": "diode.led",
+      "mpn": "APT1608SGC",
+      "diodes": [
+        {
+          "anode": "2",
+          "cathode": "1"
+        }
+      ],
+      "amps_forward": 0.025,
+      "volts_reverse": 5,
+      "volts_forward": {
+        "volts": 2.5,
+        "amps": 0.02,
+        "page": 2
+      },
+      "amps_reverse": {
+        "amps": 1e-05,
+        "volts": 5,
+        "celsius": 25,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 110,
+        "theta_ja": 510,
+        "page": 2
+      },
+      "source": {
+        "document": "kingbright/APT1608SGC.pdf",
+        "revision": "Spec No: DSAD0932, Rev No: V.22B, 12/07/2023",
+        "url": "https://www.kingbrightusa.com/images/catalog/SPEC/APT1608SGC.pdf",
+        "sha256": "3256acec755bc1983a85e4183d22de785a223d4ed97ea438d87f6f766bed8e31",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Page 2: VF 2.5 V max at 20 mA, IR 10 uA max at VR 5 V (at 25 C); absolute maximum ratings at TA = 25 C: DC forward current 25 mA, reverse voltage 5 V, Tj 110 C, RthJA 510 C/W (note 2, the maker's own board); operating temperature -40 to +85 C names no ambient. KiCad's LED symbol: 1 K, 2 A"
+    },
+    {
+      "kind": "diode.led",
+      "mpn": "APT1608SURCK",
+      "diodes": [
+        {
+          "anode": "2",
+          "cathode": "1"
+        }
+      ],
+      "amps_forward": 0.03,
+      "volts_reverse": 5,
+      "volts_forward": {
+        "volts": 2.5,
+        "amps": 0.02,
+        "page": 2
+      },
+      "amps_reverse": {
+        "amps": 1e-05,
+        "volts": 5,
+        "celsius": 25,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 115,
+        "theta_ja": 480,
+        "page": 2
+      },
+      "source": {
+        "document": "kingbright/APT1608SURCK.pdf",
+        "revision": "Spec No: DSAD0926, Rev No: V.22A, 04/08/2023",
+        "url": "https://www.kingbrightusa.com/images/catalog/SPEC/APT1608SURCK.pdf",
+        "sha256": "9e1b5b4425e7251bf67a228b42f881ef87ed5f4088d89dc1bcb74b29789dd156",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Page 2: VF 2.5 V max at 20 mA, IR 10 uA max at VR 5 V; DC forward current 30 mA, reverse voltage 5 V, Tj 115 C, RthJA 480 C/W (note 2). KiCad's LED symbol: 1 K, 2 A"
+    },
+    {
+      "kind": "diode.led",
+      "mpn": "APT1608SYCK",
+      "diodes": [
+        {
+          "anode": "2",
+          "cathode": "1"
+        }
+      ],
+      "amps_forward": 0.03,
+      "volts_reverse": 5,
+      "volts_forward": {
+        "volts": 2.5,
+        "amps": 0.02,
+        "page": 2
+      },
+      "amps_reverse": {
+        "amps": 1e-05,
+        "volts": 5,
+        "celsius": 25,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 115,
+        "theta_ja": 780,
+        "page": 2
+      },
+      "source": {
+        "document": "kingbright/APT1608SYCK.pdf",
+        "revision": "Spec No: DSAD0931, Rev No: V.19B, 04/08/2023",
+        "url": "https://www.kingbrightusa.com/images/catalog/SPEC/APT1608SYCK.pdf",
+        "sha256": "226e28ec7796c32274fc906be0c53526219ca8d09ea6cb8cbc05e05cbf3199f2",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Page 2: VF 2.5 V max at 20 mA, IR 10 uA max at VR 5 V; DC forward current 30 mA, reverse voltage 5 V, Tj 115 C, RthJA 780 C/W (note 2). KiCad's LED symbol: 1 K, 2 A"
+    },
+    {
+      "kind": "transistor.mosfet",
+      "mpn": "NTR4003NT1G",
+      "transistors": [
+        {
+          "gate": "1",
+          "source": "2",
+          "drain": "3"
+        }
+      ],
+      "volts_drain_source": 30,
+      "volts_gate_source": 20,
+      "amps_drain": [
+        [
+          25,
+          0.5
+        ],
+        [
+          85,
+          0.37
+        ]
+      ],
+      "ohms_on": {
+        "ohms": 2.0,
+        "celsius": 25,
+        "gate_volts": 2.5,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 300,
+        "page": 2
+      },
+      "source": {
+        "document": "onsemi/ntr4003n-d.pdf",
+        "revision": "NTR4003N/D, Rev. 6, January 2026",
+        "url": "https://www.onsemi.com/pdf/datasheet/ntr4003n-d.pdf",
+        "sha256": "a6fec962e38219c9775e98cd686f12c9c2c7f04675e33f780006cf548be90e98",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Page 1: VDSS 30 V, VGS +/-20 V, ID 0.5 A at TA 25 C and 0.37 A at 85 C (note 1, a 1 in2 pad), TJ -55 to 150 C. Page 2: RthetaJA 180 C/W on a 1 in2 pad (note 1) and 300 C/W on the minimum recommended pad (note 2): this board's lands are the minimum, so 300 is entered; RDS(on) 1.5 ohm max at VGS 4.0 V and 2.0 ohm max at VGS 2.5 V (ID 10 mA, TJ 25 C); VGS(TH) 0.8 to 1.4 V. Pins 1 G, 2 S, 3 D (SOT-23), as KiCad's Q_NMOS_GSD symbol",
+      "rds_on_celsius": {
+        "gate_volts": 4.5,
+        "share": [
+          [
+            25,
+            1.003
+          ],
+          [
+            50,
+            1.15
+          ],
+          [
+            75,
+            1.297
+          ],
+          [
+            100,
+            1.444
+          ],
+          [
+            125,
+            1.591
+          ]
+        ],
+        "figure": "the normalized RDS(on) against the junction temperature (ID = 0.3 A, VGS = 4.5 V), paths #174 and #175, read with workcenter curve",
+        "page": 3
+      }
+    },
+    {
+      "kind": "transistor.mosfet",
+      "mpn": "BSS138",
+      "transistors": [
+        {
+          "gate": "1",
+          "source": "2",
+          "drain": "3"
+        }
+      ],
+      "volts_drain_source": 50,
+      "volts_gate_source": 20,
+      "amps_drain": 0.22,
+      "ohms_on": {
+        "ohms": 6.0,
+        "celsius": 25,
+        "gate_volts": 4.5,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 350,
+        "page": 1
+      },
+      "source": {
+        "document": "onsemi/bss138-d.pdf",
+        "revision": "BSS138/D, Rev. 7, April 2024",
+        "url": "https://www.onsemi.com/pdf/datasheet/bss138-d.pdf",
+        "sha256": "fb1fe432934ba684a8985f84910047a8f9e160cf85a4cc923395e1827e8c3eac",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Page 1: VDSS 50 V, VGSS +/-20 V, ID 0.22 A continuous, TJ -55 to +150 C, RthetaJA 350 C/W (note 1, the maker's minimum pad; no JEDEC board). Page 2: VGS(th) 0.8 to 1.5 V; RDS(on) 3.5 ohm max at VGS 10 V and 6.0 ohm max at VGS 4.5 V (ID 0.22 A). Pins 1 G, 2 S, 3 D"
+    },
+    {
+      "kind": "transistor.bjt",
+      "mpn": "BCP53T1G",
+      "transistors": [
+        {
+          "base": "1",
+          "collector": [
+            "2",
+            "4"
+          ],
+          "emitter": "3"
+        }
+      ],
+      "volts_collector_emitter": 80,
+      "amps_collector": 1.5,
+      "volts_saturation": {
+        "volts": 0.5,
+        "amps": 0.5,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 83.3,
+        "page": 1
+      },
+      "source": {
+        "document": "onsemi/bcp53t1-d.pdf",
+        "revision": "BCP53T1/D, Rev. 15, November 2025",
+        "url": "https://www.onsemi.com/pdf/datasheet/bcp53t1-d.pdf",
+        "sha256": "994f0c96d99eb9a91e3b27e9cf22e7df4fd32668fb56fe03b2c3b76a5e69fa33",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "PNP. Page 1: VCEO -80 V, VCBO -100 V, VEBO -5.0 V, IC 1.5 A, TJ -65 to 150 C; RthetaJA 83.3 C/W (note 1: a glass epoxy board 1.575 x 1.575 x 0.059 in. with a collector pad of 0.93 sq. in.; no JEDEC board). Page 2: VCE(sat) -0.5 V max at IC -500 mA, IB -50 mA. Pins 1 B, 2 and 4 C, 3 E (SOT-223), as KiCad's BCP53 symbol"
+    },
+    {
+      "kind": "transistor.bjt",
+      "mpn": "MMBT3906LT1G",
+      "transistors": [
+        {
+          "base": "1",
+          "emitter": "2",
+          "collector": "3"
+        }
+      ],
+      "volts_collector_emitter": 40,
+      "amps_collector": 0.2,
+      "volts_saturation": {
+        "volts": 0.25,
+        "amps": 0.01,
+        "page": 2
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 556,
+        "page": 1
+      },
+      "source": {
+        "document": "onsemi/mmbt3906lt1-d.pdf",
+        "revision": "MMBT3906LT1/D, Rev. 15, September 2026",
+        "url": "https://www.onsemi.com/pdf/datasheet/mmbt3906lt1-d.pdf",
+        "sha256": "3a1f8c3648696a8007e9c638f4374580a976192a7252df48d62102f5b46460ba",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "PNP. Page 1: VCEO -40 V, IC -200 mA; RthetaJA 556 C/W on the FR-5 board of note 1, TJ -65 to +150 C. Page 2: VCE(sat) -0.25 V max at IC -10 mA, IB -1.0 mA; -0.4 V at -50 mA. Pins 1 B, 2 E, 3 C (SOT-23), as KiCad's MMBT3906 symbol"
+    }
+  ]
+}

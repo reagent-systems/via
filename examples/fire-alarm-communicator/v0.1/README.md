@@ -1,5 +1,7 @@
 # Herald v0.1: a fire alarm communicator
 
+> Archived: v0.1 of the fire-alarm-communicator series, as of commit `733b4df`. [`../v0.2/`](../v0.2/) is the version in work: the same board redone so that every part's heat and rating is held by its maker's figures.
+
 Herald sits in a cabinet beside a fire alarm control panel and reports what the panel reports to a
 monitoring station: over LTE-M first, over Wi-Fi when the cell path is down. It takes the panel's
 signals 2 ways. It answers the panel's own phone dialer as if it were the phone line, and it reads

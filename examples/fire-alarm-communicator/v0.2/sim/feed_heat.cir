@@ -1,0 +1,23 @@
+* Q3 (onsemi BCP53T1G) and Q4 (MMBT3906LT1G), the line feed, into a shorted line (TIP at 0 V) from the
+* panel's highest 28.1 V (VIN; Honeywell NFS-320 manual B.1, page 47), the worst steady case.
+* The loop current at its greatest: Q4 turns on at VBE 0.85 V at most (VBE(sat), MMBT3906LT1/D, page
+* 2) across R18 (27 ohm less 1 %): 31.8 mA. Q3 drops what R18 and R52 (330 ohm, 2 W) leave of VIN.
+* Q4 carries the rest of R19's current: FEED_B stands VEB(Q3) + 0.85 V under VIN, VEB(on) at most
+* 1.0 V (BCP53T1/D, page 2), and R19 (22k less 1 %) takes (28.1 - 1.85) / 21.78k = 1.21 mA to Q5,
+* all taken as Q4's at a VEC of 1.85 V.
+.options tnom=25 temp=25
+VIN vin 0 DC 28.1
+R18 vin fe 27
+ILOOP fe fc DC 0.0318
+VQ3 fc fc2 DC 0
+R52 fc2 0 330
+VQ4 vin q4e DC 0
+IQ4 q4e q4c DC 0.00121
+VEC q4c 0 DC 26.25
+.control
+op
+let p_q3 = (v(fe) - v(fc)) * i(vq3)
+let p_q4 = (v(vin) - v(q4c)) * i(vq4)
+print p_q3 p_q4
+.endc
+.end

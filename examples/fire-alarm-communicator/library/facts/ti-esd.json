@@ -1,0 +1,32 @@
+{
+  "parts": [
+    {
+      "kind": "diode.clamp",
+      "mpn": "TPD4E05U06DQAR",
+      "diodes": [
+        {"anode": ["3", "8"], "cathode": "1"},
+        {"anode": ["3", "8"], "cathode": "2"},
+        {"anode": ["3", "8"], "cathode": "4"},
+        {"anode": ["3", "8"], "cathode": "5"}
+      ],
+      "nc": {"numbers": ["6", "7", "9", "10"], "page": 4},
+      "volts_standoff": 5.5,
+      "amps_reverse": {"amps": 1e-05, "volts": 5.5, "celsius": 125, "page": 7},
+      "ambient": {"max": 125, "row": "TA, Operating free-air temperature (Recommended Operating Conditions)", "page": 6},
+      "theta_ja": {"value": 327, "row": "RthetaJA, Junction-to-ambient thermal resistance, DQA (USON) (5.3 Thermal Information)", "page": 7},
+      "source": {"document": "ti/tpd4e05u06.pdf", "revision": "SLVSBO7O, December 2012, revised August 2024", "url": "https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf", "sha256": "798ab5d3cf58d18abb1de446de304b402e794f10dbdba0d04bc40ea256002df8", "read": "2026-12-20", "second_reader": "no"},
+      "note": "TI TPD4E05U06, DQA package. Table 4-2, page 4: D1+ 1, D1- 2, D2+ 4, D2- 5 (each an ESD protected I/O to GND), GND 3 and 8, NC 6, 7, 9, 10 (not connected, for straight-through routing). Recommended operating conditions, page 6: VIO 0 to 5.5 V, TA -40 to 125 C (operating free-air). 5.4, page 7, over the operating free-air range: VRWM 5.5 V at IIO under 10 uA, VBR 6.5 to 8.5 V; ILEAK 10 nA max at VIO 2.5 V. 5.3, page 7: RthetaJA 327 C/W (DQA). The sheet prints no junction maximum; its only power figure, IEC 61000-4-5 40 W (8/20 us, page 6), is a surge's"
+    },
+    {
+      "kind": "diode.clamp",
+      "mpn": "TPD2E2U06DCKR",
+      "diodes": [{"anode": "3", "cathode": "1"}, {"anode": "3", "cathode": "2"}],
+      "volts_standoff": 5.5,
+      "amps_reverse": {"amps": 1e-05, "volts": 5.5, "celsius": 125, "page": 4},
+      "ambient": {"max": 125, "row": "TA, Operating Free Air Temperature (6.3, Recommended Operating Conditions)", "page": 4},
+      "theta_ja": {"value": 308.3, "row": "RthetaJA, Junction-to-ambient thermal resistance, DCK (6.4, Thermal Information)", "page": 4},
+      "source": {"document": "ti/tpd2e2u06.pdf", "revision": "SLLSEG9C, June 2013, revised December 2019", "url": "https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf", "sha256": "a133b86ea3d3c3d34667339b92d3b5e98d541d10e9775d63e7cdfa153794f4ed", "read": "2026-12-20", "second_reader": "no"},
+      "note": "Read from the file as Via's USB-C block's facts read it (tests/boards/library/facts/ti-tpd2e2u06.json), the same SHA256. The DCK package: IO1 pin 1, IO2 pin 2, GND pin 3 (section 5, page 3), as KiCad's TPD2E2U06DCK symbol numbers them; each IO clamps to GND (7.2, page 8). VRWM 5.5 V at most with IIO under 10 uA over the operating free-air range (6.5, page 4); VIO 0 to 5.5 V, TA to 125 C (6.3, page 4); RthetaJA 308.3 C/W, DCK (6.4, page 4). The datasheet prints no junction maximum; PPP 75 W (8/20 us, 6.1, page 3) is a surge's"
+    }
+  ]
+}

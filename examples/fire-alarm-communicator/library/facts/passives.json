@@ -1,0 +1,355 @@
+{
+  "parts": [
+    {
+      "kind": "resistor",
+      "match": "RC0402FR-07*",
+      "tolerance": 0.01,
+      "watts": 0.0625,
+      "volts": 50,
+      "source": {
+        "document": "yageo/PYU-RC_GROUP_51_ROHS_L.pdf",
+        "revision": "V.14, Nov. 14, 2025",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+        "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Yageo RC_L series. Table 2, page 5: RC0402, the standard-power row (the 07 of the part number, page 2), 1/16 W, -55 to 155 C, maximum working voltage 50 V; F is 1 % (page 2)"
+    },
+    {
+      "kind": "resistor",
+      "match": "RC0603FR-07*",
+      "tolerance": 0.01,
+      "watts": 0.1,
+      "volts": 75,
+      "source": {
+        "document": "yageo/PYU-RC_GROUP_51_ROHS_L.pdf",
+        "revision": "V.14, Nov. 14, 2025",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+        "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Table 2, page 5: RC0603 standard power, 1/10 W, maximum working voltage 75 V; F is 1 % (page 2)"
+    },
+    {
+      "kind": "resistor",
+      "match": "RC0805FR-07*",
+      "tolerance": 0.01,
+      "watts": 0.125,
+      "volts": 150,
+      "source": {
+        "document": "yageo/PYU-RC_GROUP_51_ROHS_L.pdf",
+        "revision": "V.14, Nov. 14, 2025",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+        "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Table 2, page 5: RC0805 standard power, 1/8 W, maximum working voltage 150 V; F is 1 % (page 2)"
+    },
+    {
+      "kind": "resistor",
+      "match": "RC2512FK-7W*",
+      "tolerance": 0.01,
+      "watts": 2.0,
+      "volts": 200,
+      "source": {
+        "document": "yageo/PYU-RC_GROUP_51_ROHS_L.pdf",
+        "revision": "V.14, Nov. 14, 2025",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+        "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Table 3, page 6: RC2512, the 2 x standard power row (7W of the part number: a 7-inch reel and 2 x standard power, page 2), 2 W at 70 C, maximum working voltage 200 V; F is 1 %, K an embossed reel (page 2). Only R52 (330 ohm) is fitted: its Value '330 2W' names the power, so the entry holds its ohms",
+      "ohms": 330
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R71C104KA88D",
+      "volts": 16,
+      "tolerance": 0.1,
+      "farads": 1e-07,
+      "dielectric": "X7R",
+      "source": {
+        "document": "murata/GRM155R71C104KA88-01A.pdf",
+        "revision": "GRM155R71C104KA88-01A, specifications as of Jun.17,2026",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R71C104KA88-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "530d3a4bf8e67af48379d3d027c23f87d1433a5c59abc51d313dada0d9e4b031",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Rated value, page 1: DC 16 V, 0.1 uF +/-10 %, X7R, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R61A105KE15D",
+      "volts": 10,
+      "tolerance": 0.1,
+      "farads": 1e-06,
+      "dielectric": "X5R",
+      "source": {
+        "document": "murata/GRM155R61A105KE15-01A.pdf",
+        "revision": "GRM155R61A105KE15-01A, specifications as of Nov.17,2017",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R61A105KE15-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "1a82fb31fae8e2062af3989d440c70b9aecce902ed39abb9e2fdcbb0f6db1a8e",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Rated value, page 1: DC 10 V, 1 uF +/-10 %, X5R, -55 to 85 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM21BR61A226ME44L",
+      "volts": 10,
+      "tolerance": 0.2,
+      "farads": 2.2e-05,
+      "dielectric": "X5R",
+      "source": {
+        "document": "murata/GRM21BR61A226ME44-01A.pdf",
+        "revision": "GRM21BR61A226ME44-01A, specifications as of Jun.25,2026",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM21BR61A226ME44-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "75e59cf8f5d2a28844771ac23b55b1b62b97c4b9d5e80067275bcb5f921bd960",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Rated value, page 1: DC 10 V, 22 uF +/-20 %, X5R, -55 to 85 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM32ER71H475KA88L",
+      "volts": 50,
+      "tolerance": 0.1,
+      "farads": 4.7e-06,
+      "dielectric": "X7R",
+      "source": {
+        "document": "murata/GRM32ER71H475KA88-01A.pdf",
+        "revision": "GRM32ER71H475KA88-01A, specifications as of Jun.26,2026",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM32ER71H475KA88-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "15c3e8537ea3927c4b29c9f72803048b497c408d7721347ca70466e2b4986c8b",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Rated value, page 1: DC 50 V, 4.7 uF +/-10 %, X7R, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM32ER61A107ME20L",
+      "volts": 10,
+      "tolerance": 0.2,
+      "farads": 0.0001,
+      "dielectric": "X5R",
+      "source": {
+        "document": "murata/GRM32ER61A107ME20-01A.pdf",
+        "revision": "GRM32ER61A107ME20-01A, specifications as of Jun.26,2026",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM32ER61A107ME20-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "6363371107ac35d042cbed2c79a217a2639df1f1362e021eac7fc03152bbbfc5",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Rated value, page 1: DC 10 V, 100 uF +/-20 %, X5R, -55 to 85 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM188R61E106KA73D",
+      "volts": 25,
+      "tolerance": 0.1,
+      "farads": 1e-05,
+      "dielectric": "X5R",
+      "source": {
+        "document": "murata/GRM188R61E106KA73-01A.pdf",
+        "revision": "GRM188R61E106KA73-01A, specifications as of Jun.16,2026",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM188R61E106KA73-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "3b5ccb36ad0a94d9d36d69da8c468dc22a112892435fd7cbd4c9638079f0c67f",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Rated value, page 1: DC 25 V, 10 uF +/-10 %, X5R, -55 to 85 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM188R61A475KE15D",
+      "volts": 10,
+      "tolerance": 0.1,
+      "farads": 4.7e-06,
+      "dielectric": "X5R",
+      "source": {
+        "document": "murata/GRM188R61A475KE15-01.pdf",
+        "revision": "GRM188R61A475KE15-01, specifications as of Mar.10,2016",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM188R61A475KE15-01.pdf",
+        "sha256": "d1a9d8f89ab0b2a6d05db906f32a6e74dcce18033e1cb45ae9b9d1a437e29b07",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "4. Rated value, page 1: DC 10 V, 4.7 uF +/-10 %, X5R, -55 to 85 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM188R71H104JA93D",
+      "volts": 50,
+      "tolerance": 0.05,
+      "farads": 1e-07,
+      "dielectric": "X7R",
+      "source": {
+        "document": "murata/GRM188R71H104JA93-01A.pdf",
+        "revision": "GRM188R71H104JA93-01, specifications as of Feb.27,2016",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM188R71H104JA93-01.pdf",
+        "sha256": "82b5bff2cc8a41f0b2968abce72b7a197611088e352a4d0e58dacdc92fb1babe",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "4. Rated value, page 1: DC 50 V, 0.1 uF +/-5 %, X7R, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM21BR71H105KA12L",
+      "volts": 50,
+      "tolerance": 0.1,
+      "farads": 1e-06,
+      "dielectric": "X7R",
+      "source": {
+        "document": "murata/GRM21BR71H105KA12-01.pdf",
+        "revision": "GRM21BR71H105KA12-01, specifications as of Mar.7,2016",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM21BR71H105KA12-01.pdf",
+        "sha256": "9921ee74a9703bfed89f091cba34075e54707b2487c428a984253470da53c52e",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "4. Rated value, page 1: DC 50 V, 1 uF +/-10 %, X7R, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM31CR71H225KA88L",
+      "volts": 50,
+      "tolerance": 0.1,
+      "farads": 2.2e-06,
+      "dielectric": "X7R",
+      "source": {
+        "document": "murata/GRM31CR71H225KA88-01.pdf",
+        "revision": "GRM31CR71H225KA88-01, specifications as of Mar.2,2016",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM31CR71H225KA88-01.pdf",
+        "sha256": "e0293118a5ea64fb9ec37be8b1400b7ce4891263dd57e3976161f9e69df6a715",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "4. Rated value, page 1: DC 50 V, 2.2 uF +/-10 %, X7R, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R71C683KA88D",
+      "volts": 16,
+      "tolerance": 0.1,
+      "farads": 6.8e-08,
+      "dielectric": "X7R",
+      "source": {
+        "document": "murata/GRM155R71C683KA88-01A.pdf",
+        "revision": "GRM155R71C683KA88-01A, specifications as of Jun.17,2026",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R71C683KA88-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "dcb41c99e97e5abed84be26e7e228405c0fb9a94eebebd10a306767ebbccdc98",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Rated value, page 1: DC 16 V, 68000 pF +/-10 %, X7R, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R71H103KA88D",
+      "volts": 50,
+      "tolerance": 0.1,
+      "farads": 1e-08,
+      "dielectric": "X7R",
+      "source": {
+        "document": "murata/GRM155R71H103KA88-01A.pdf",
+        "revision": "GRM155R71H103KA88-01A, specifications as of Jun.18,2026",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R71H103KA88-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "7f6df06f2f3de797c5a8a1a78e9554288f39d4eb167f0cc86fea91ac178960ab",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Rated value, page 1: DC 50 V, 10000 pF +/-10 %, X7R, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM1555C1H330JA01D",
+      "volts": 50,
+      "tolerance": 0.05,
+      "farads": 3.3e-11,
+      "dielectric": "C0G",
+      "source": {
+        "document": "murata/GRM1555C1H330JA01-01A.pdf",
+        "revision": "GRM1555C1H330JA01-01A, specifications as of Jun.14,2026",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM1555C1H330JA01-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "0f3acab2bb02358e81b7488e39f737c6a5e7fd415f854b64df86b7b9af34dd5a",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Rated value, page 1: DC 50 V, 33 pF +/-5 %, 0+/-30 ppm/C (C0G), -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM1555C1H100JA01D",
+      "volts": 50,
+      "tolerance": 0.05,
+      "farads": 1e-11,
+      "dielectric": "C0G",
+      "source": {
+        "document": "murata/GRM1555C1H100JA01-01A.pdf",
+        "revision": "GRM1555C1H100JA01-01A, specifications as of Jun.13,2026",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM1555C1H100JA01-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "5f487d20c0b95ac37d981491d969c8061e7a6cd3976070d3165ce3aeb72964e1",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Rated value, page 1: DC 50 V, 10 pF +/-5 %, 0+/-30 ppm/C (C0G), -55 to 125 C"
+    },
+    {
+      "kind": "inductor",
+      "mpn": "XAL6060-103MEC",
+      "henries": 1e-05,
+      "tolerance": 0.2,
+      "amps_saturation": 7.6,
+      "amps_rms": 5.0,
+      "ohms_dc": 0.02982,
+      "source": {
+        "document": "coilcraft/xal60xx.pdf",
+        "revision": "Document 887-1, Revised 02/25/26",
+        "url": "https://www.coilcraft.com/pdfs/xal60xx.pdf",
+        "sha256": "236888dabe560055e7eb40e24b8bf938db132b66a0e9f1a3c512fb3b04361681",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Coilcraft XAL6060, page 1: XAL6060-103ME_ 10 uH +/-20 % (at 1 MHz, 0 A), DCR 27.00 mOhm typ and 29.82 mOhm max, Isat 7.6 A (note 5: a 30 % drop of inductance), Irms 5.0 A for 20 C of rise and 7.0 A for 40 C (note 6, at 25 C ambient); the 20 C figure is entered. C is the 7-inch reel. Chosen over the v0.1's SRN6045TA-100M (Isat 4.6 A): the LMR33630 datasheet asks for a saturation current at least the high-side current limit ISC, 5.05 A max (section 9.2.2.4, page 21; 7.5, page 7)"
+    },
+    {
+      "kind": "fuse",
+      "mpn": "MF-MSMF075/33X",
+      "amps": 0.75,
+      "volts": 33,
+      "source": {
+        "document": "bourns/mfmsmf.pdf",
+        "revision": "MF-MSMF SERIES, REV. BE, 09/26",
+        "url": "https://www.bourns.com/docs/Product-Datasheets/mfmsmf.pdf",
+        "sha256": "50d80228581842471d563e28ba0f1b67ab095ee95dfac4079f4a49f7f7bbf3c8",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "A PTC resettable fuse. Electrical characteristics, page 1: Vmax 33 V, Ihold 0.75 A at 23 C, Itrip 1.50 A. Thermal derating table, page 9: Ihold 0.63 A at 40 C, 0.56 A at 50 C, the board's greatest ambient; the input's stated current is under the 50 C figure"
+    },
+    {
+      "kind": "fuse",
+      "mpn": "MF-MSMF010/60X",
+      "amps": 0.1,
+      "volts": 60,
+      "source": {
+        "document": "bourns/mfmsmf.pdf",
+        "revision": "MF-MSMF SERIES, REV. BE, 09/26",
+        "url": "https://www.bourns.com/docs/Product-Datasheets/mfmsmf.pdf",
+        "sha256": "50d80228581842471d563e28ba0f1b67ab095ee95dfac4079f4a49f7f7bbf3c8",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "A PTC resettable fuse. Electrical characteristics, page 1: Vmax 60 V, Ihold 0.10 A at 23 C, Itrip 0.30 A. Thermal derating table, page 9: Ihold 0.07 A at 50 C, the board's greatest ambient; the line feed's 28 mA is under it"
+    }
+  ]
+}

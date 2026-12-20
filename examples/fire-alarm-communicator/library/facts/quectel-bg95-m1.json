@@ -1,0 +1,1190 @@
+{
+  "kind": "ic",
+  "mpn": "BG95-M1",
+  "family": "digital",
+  "source": {
+    "document": "quectel/Quectel_BG95_Series_Hardware_Design_V1.3-2.pdf",
+    "revision": "Version 1.3",
+    "url": "https://quectel.com/content/uploads/2024/02/Quectel_BG95_Series_Hardware_Design_V1.3-2.pdf",
+    "sha256": "7f479ff9409bd9fc40c958f91f16250c5f13978d92e690665636da1206ae973e",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "PSM_IND",
+      "role": "output",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "ADC1",
+      "role": "analog",
+      "page": [
+        26,
+        34
+      ],
+      "abs": [
+        0.1,
+        1.8
+      ]
+    },
+    {
+      "numbers": [
+        "3",
+        "31",
+        "48",
+        "50",
+        "54",
+        "55",
+        "58",
+        "59",
+        "61",
+        "62",
+        "67",
+        "68",
+        "69",
+        "70",
+        "71",
+        "72",
+        "73",
+        "74",
+        "79",
+        "80",
+        "81",
+        "82",
+        "89",
+        "90",
+        "91",
+        "100",
+        "101",
+        "102"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 28
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "GPIO1",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "GPIO2",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "GPIO3",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "GPIO4",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "VBUS",
+      "role": "supply",
+      "page": [
+        29,
+        74
+      ],
+      "abs": [
+        -0.3,
+        5.5
+      ]
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "name": "USB_DP",
+      "role": "io",
+      "page": [
+        29,
+        26
+      ],
+      "swing": [
+        "GND",
+        "VBAT_BB"
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ]
+    },
+    {
+      "numbers": [
+        "10"
+      ],
+      "name": "USB_DM",
+      "role": "io",
+      "page": [
+        29,
+        26
+      ],
+      "swing": [
+        "GND",
+        "VBAT_BB"
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ]
+    },
+    {
+      "numbers": [
+        "11",
+        "12",
+        "13",
+        "14",
+        "16",
+        "51",
+        "57",
+        "63",
+        "76",
+        "77",
+        "78",
+        "92",
+        "93",
+        "94",
+        "95",
+        "97",
+        "98",
+        "99"
+      ],
+      "name": "RESERVED",
+      "role": "nc",
+      "page": 26
+    },
+    {
+      "numbers": [
+        "15"
+      ],
+      "name": "PWRKEY",
+      "role": "input",
+      "page": [
+        28,
+        29,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ]
+    },
+    {
+      "numbers": [
+        "17"
+      ],
+      "name": "~{RESET}",
+      "role": "input",
+      "page": [
+        28,
+        29,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ]
+    },
+    {
+      "numbers": [
+        "18"
+      ],
+      "name": "GPIO5",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "19"
+      ],
+      "name": "GPIO6",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "20"
+      ],
+      "name": "STATUS",
+      "role": "output",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ]
+    },
+    {
+      "numbers": [
+        "21"
+      ],
+      "name": "NET_STATUS",
+      "role": "output",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ]
+    },
+    {
+      "numbers": [
+        "22"
+      ],
+      "name": "GPIO7",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "23"
+      ],
+      "name": "GPIO8",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "24"
+      ],
+      "name": "ADC0",
+      "role": "analog",
+      "page": [
+        26,
+        34
+      ],
+      "abs": [
+        0.1,
+        1.8
+      ]
+    },
+    {
+      "numbers": [
+        "25"
+      ],
+      "name": "GPIO9",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "26"
+      ],
+      "name": "GPIO10",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "27"
+      ],
+      "name": "GPIO11",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "28"
+      ],
+      "name": "GPIO12",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "29"
+      ],
+      "name": "VDD_EXT",
+      "role": "regulated",
+      "page": [
+        28,
+        74
+      ],
+      "volts": [
+        1.35,
+        2.09
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "amps": 0.05,
+      "from": "VBAT_BB"
+    },
+    {
+      "numbers": [
+        "30"
+      ],
+      "name": "MAIN_DTR",
+      "role": "input",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "32",
+        "33"
+      ],
+      "name": "VBAT_BB",
+      "role": "supply",
+      "page": [
+        28,
+        74
+      ],
+      "abs": [
+        -0.5,
+        6.0
+      ],
+      "operating": [
+        2.6,
+        4.8
+      ],
+      "amps": 0.22542
+    },
+    {
+      "numbers": [
+        "34"
+      ],
+      "name": "MAIN_RXD",
+      "role": "input",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "35"
+      ],
+      "name": "MAIN_TXD",
+      "role": "output",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ]
+    },
+    {
+      "numbers": [
+        "36"
+      ],
+      "name": "MAIN_CTS",
+      "role": "output",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ]
+    },
+    {
+      "numbers": [
+        "37"
+      ],
+      "name": "MAIN_RTS",
+      "role": "input",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "38"
+      ],
+      "name": "MAIN_DCD",
+      "role": "output",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ]
+    },
+    {
+      "numbers": [
+        "39"
+      ],
+      "name": "MAIN_RI",
+      "role": "output",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ]
+    },
+    {
+      "numbers": [
+        "40"
+      ],
+      "name": "GPIO13",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "41"
+      ],
+      "name": "GPIO14",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "42"
+      ],
+      "name": "USIM_DET",
+      "role": "input",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "43"
+      ],
+      "name": "USIM_VDD",
+      "role": "regulated",
+      "page": 29,
+      "volts": [
+        1.7,
+        1.9
+      ],
+      "from": "VBAT_BB"
+    },
+    {
+      "numbers": [
+        "44"
+      ],
+      "name": "USIM_RST",
+      "role": "output",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ]
+    },
+    {
+      "numbers": [
+        "45"
+      ],
+      "name": "USIM_DATA",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "46"
+      ],
+      "name": "USIM_CLK",
+      "role": "output",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ]
+    },
+    {
+      "numbers": [
+        "47"
+      ],
+      "name": "USIM_GND",
+      "role": "ground",
+      "page": 30
+    },
+    {
+      "numbers": [
+        "49"
+      ],
+      "name": "ANT_GNSS",
+      "role": "io",
+      "page": [
+        29,
+        26
+      ],
+      "swing": [
+        "GND",
+        "VBAT_BB"
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ]
+    },
+    {
+      "numbers": [
+        "52",
+        "53"
+      ],
+      "name": "VBAT_RF",
+      "role": "supply",
+      "page": [
+        28,
+        74,
+        75
+      ],
+      "abs": [
+        -0.3,
+        6.0
+      ],
+      "operating": [
+        2.6,
+        4.8
+      ],
+      "amps": 0.22542
+    },
+    {
+      "numbers": [
+        "56"
+      ],
+      "name": "ANT_WIFI",
+      "role": "nc",
+      "page": 26
+    },
+    {
+      "numbers": [
+        "60"
+      ],
+      "name": "ANT_MAIN",
+      "role": "io",
+      "page": [
+        29,
+        26
+      ],
+      "swing": [
+        "GND",
+        "VBAT_BB"
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ]
+    },
+    {
+      "numbers": [
+        "64"
+      ],
+      "name": "GPIO15",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "65"
+      ],
+      "name": "GPIO16",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "66"
+      ],
+      "name": "GPIO17",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "75"
+      ],
+      "name": "USB_BOOT",
+      "role": "input",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "83"
+      ],
+      "name": "GRFC1",
+      "role": "output",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ]
+    },
+    {
+      "numbers": [
+        "84"
+      ],
+      "name": "GRFC2",
+      "role": "output",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ]
+    },
+    {
+      "numbers": [
+        "85"
+      ],
+      "name": "GPIO18",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "86"
+      ],
+      "name": "GPIO19",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "87"
+      ],
+      "name": "GPIO20",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "88"
+      ],
+      "name": "GPIO21",
+      "role": "io",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "swing": [
+        "GND",
+        "VDD_EXT"
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    },
+    {
+      "numbers": [
+        "96"
+      ],
+      "name": "PON_TRIG",
+      "role": "input",
+      "page": [
+        29,
+        30,
+        74
+      ],
+      "abs": [
+        -0.3,
+        2.09
+      ],
+      "operating": [
+        -0.3,
+        2.0
+      ]
+    }
+  ],
+  "note": "Quectel BG95 Series Hardware Design V1.3, the BG95-M1 rows. Table 5, pages 27 to 31: VBAT_BB 32, 33 and VBAT_RF 52, 53 2.6 to 4.8 V for the M1; VDD_EXT 29 a 1.8 V power output, IOmax 50 mA, printed with its nominal voltage alone; PWRKEY 15 and RESET_N 17 (one node inside the module), 1.5 V nominal, VILmax 0.45 V; every digital pin of the 1.8 V domain with VILmin -0.3, VIHmax 2.0, VOHmin 1.35 and VOLmax 0.45 V; USIM_VDD 43 1.7 to 1.9 V (1.8 V cards only). Table 35, page 74: VBAT_BB -0.5 to 6.0 V, VBAT_RF -0.3 to 6.0 V, USB_VBUS -0.3 to 5.5 V, digital pins -0.3 to 2.09 V. Table 36, page 74: VBAT 2.6 to 4.8 V for the M1. Table 38, page 75: the greatest average current in LTE Cat M1 data transfer, 225.42 mA (B13 at 20.92 dBm), entered on VBAT_RF; the M1's peak is printed per band, 571.8 mA at most (page 75). VDD_EXT has no printed tolerance: its `volts` are the bounds its own domain implies, VOHmin 1.35 V of the outputs it feeds (page 29) to the digital pins' 2.09 V absolute maximum (Table 35, page 74), not a regulation spec; it feeds from VBAT_BB (named by no document) and drives only U9's enable on this board. The datasheet prints no absolute maximum for USB_DP, USB_DM (USB 2.0 levels), ANT_MAIN, ANT_GNSS or the ADC pins: their `abs` is left out (not used on this board but ANT_MAIN). Table 37, page 74: operating temperature -35 to +75 C, extended -40 to +85 C, naming no ambient, so no `ambient`; the document prints no junction temperature and no thermal resistance, so no `thermal`. The ADC pins' 0.1 to 1.8 V is their voltage range of Table 5 (page 34), entered as `abs` since no absolute maximum is printed for them. USB_DP, USB_DM, ANT_MAIN and ANT_GNSS have no voltage printed at all: the digital pins' -0.3 to 2.09 V of Table 35 is entered for them as the module's only pin rating; none but ANT_MAIN is connected on this board, and ANT_MAIN meets only J4's centre contact. USIM_VDD's current comes from VBAT_BB (the baseband supply; the document names no pin, and the SIM is the baseband's). The current of Table 38 is the module's whole VBAT current; it is entered on VBAT_BB and on VBAT_RF alike, so the +3V8 rail counts it 2 times"
+}

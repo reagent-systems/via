@@ -1,0 +1,4 @@
+{
+  "p_q3": {"max": 0.6, "source": "Q3's junction under its own 150 C (BCP53T1/D, page 1; NASA EEE-INST-002 holds no junction of a bipolar) at the 50 C ambient: (150 - 50) / (2 x 83.3 C/W), the figure on a board that names no JEDEC board taken 2 times"},
+  "p_q4": {"max": 0.089, "source": "Q4's junction under its own 150 C (MMBT3906LT1/D, page 1) at 50 C: (150 - 50) / (2 x 556 C/W)"}
+}

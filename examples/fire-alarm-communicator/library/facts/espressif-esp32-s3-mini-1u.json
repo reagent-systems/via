@@ -1,0 +1,1308 @@
+{
+  "kind": "ic",
+  "mpn": "ESP32-S3-MINI-1U-N8",
+  "family": "digital",
+  "source": {
+    "document": "espressif/esp32-s3-mini-1_mini-1u_datasheet_en.pdf",
+    "revision": "Version 1.7",
+    "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3-mini-1_mini-1u_datasheet_en.pdf",
+    "sha256": "4d4b7f1c17b484c627aaa0f806566c48a6124a8e466c6d21d99210e6eacdef04",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "pins": [
+    {
+      "numbers": [
+        "1",
+        "2",
+        "42",
+        "43",
+        "46",
+        "47",
+        "48",
+        "49",
+        "50",
+        "51",
+        "52",
+        "53",
+        "54",
+        "55",
+        "56",
+        "57",
+        "58",
+        "59",
+        "60",
+        "61",
+        "62",
+        "63",
+        "64",
+        "65"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 11
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "3V3",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        3.6
+      ],
+      "operating": [
+        3.0,
+        3.6
+      ],
+      "amps": 0.355,
+      "page": [
+        11,
+        27,
+        28
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "IO0",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "IO1",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "IO2",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "IO3",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "IO4",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "name": "IO5",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "10"
+      ],
+      "name": "IO6",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "11"
+      ],
+      "name": "IO7",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "12"
+      ],
+      "name": "IO8",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "13"
+      ],
+      "name": "IO9",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "14"
+      ],
+      "name": "IO10",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "15"
+      ],
+      "name": "IO11",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "16"
+      ],
+      "name": "IO12",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "17"
+      ],
+      "name": "IO13",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "18"
+      ],
+      "name": "IO14",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "19"
+      ],
+      "name": "IO15",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "20"
+      ],
+      "name": "IO16",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "21"
+      ],
+      "name": "IO17",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "22"
+      ],
+      "name": "IO18",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "23"
+      ],
+      "name": "USB_D-",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "24"
+      ],
+      "name": "USB_D+",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "25"
+      ],
+      "name": "IO21",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "26"
+      ],
+      "name": "IO26",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "27"
+      ],
+      "name": "IO47",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "28"
+      ],
+      "name": "IO33",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "29"
+      ],
+      "name": "IO34",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "30"
+      ],
+      "name": "IO48",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "31"
+      ],
+      "name": "IO35",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "32"
+      ],
+      "name": "IO36",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "33"
+      ],
+      "name": "IO37",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "34"
+      ],
+      "name": "IO38",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "35"
+      ],
+      "name": "IO39",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "36"
+      ],
+      "name": "IO40",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "37"
+      ],
+      "name": "IO41",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "38"
+      ],
+      "name": "IO42",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "39"
+      ],
+      "name": "TXD0",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "40"
+      ],
+      "name": "RXD0",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "41"
+      ],
+      "name": "IO45",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "44"
+      ],
+      "name": "IO46",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "3V3"
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "amps": 0.028,
+      "page": [
+        11,
+        12,
+        27
+      ]
+    },
+    {
+      "numbers": [
+        "45"
+      ],
+      "name": "EN",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "operating": [
+        -0.3,
+        {
+          "pin": "3V3",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        12,
+        27,
+        28
+      ]
+    }
+  ],
+  "ambient": {
+    "max": 85,
+    "row": "TA, Operating ambient temperature (Table 6-2, Recommended Operating Conditions)",
+    "page": 27
+  },
+  "note": "Espressif ESP32-S3-MINI-1 and MINI-1U datasheet v1.7. Pins, Table 3-1, pages 11 and 12: GND 1, 2, 42, 43, 46 to 65; 3V3 3; IO0 to IO21 4 to 25 (IO19 and IO20 are USB_D- and USB_D+); IO26 26, IO47 27, IO33 28, IO34 29, IO48 30, IO35 to IO42 31 to 38, TXD0 39, RXD0 40, IO45 41, IO46 44, EN 45, as KiCad's symbol numbers them. Table 6-1, page 27: VDD33 -0.3 to 3.6 V, the only absolute maximum the module prints. Table 6-2, page 27: VDD33 3.0 to 3.6 V; TA, the operating ambient, -40 to 85 C. The module prints no absolute maximum for a signal pin: Table 6-3, page 27, gives VIL from -0.3 V and VIH up to VDD + 0.3 V, entered as both `abs` and `operating` (EN's VIH_nRST and VIL_nRST, pages 27 and 28, the same). IOL 28 mA at VOL 0.495 V and IOH 40 mA at VOH 2.64 V (PAD_DRIVER = 3, Table 6-3): `amps` is the lesser, 28 mA. Supply current: Table 6-4, page 28, the greatest peak, 355 mA (802.11b TX at 20.5 dBm, 100 % duty cycle). The datasheet prints no junction temperature and no thermal resistance, so no `thermal`: the module is held by its operating ambient"
+}

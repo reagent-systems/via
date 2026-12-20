@@ -1,0 +1,335 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 50,
+    "source": "README.md, Spec: Herald sits in the fire panel's cabinet or beside it, indoors; the design's range is 0 to 50 C (sim/corners.json), which covers the 0 to 49 C a fire alarm control panel is built for (Honeywell NFS-320 Installation Manual 52745 Rev M9, page 3: 'This system meets NFPA requirements for operation at 0-49 C')"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the panel's 0 V on J1 pins 2 and 3"
+    },
+    "VFACP": {
+      "volts": [
+        17,
+        28.1
+      ],
+      "source": "the panel's 24 V auxiliary output follows its batteries: Honeywell NFS-320 manual B.1, page 47: the batteries are cut off at 17 V, the charger holds them at 27.6 V +/- 0.24 V, the CHG-120's high charge is 28.1 V"
+    },
+    "VBUS": {
+      "volts": [
+        4.75,
+        5.25
+      ],
+      "source": "USB 2.0, table 7-7: a host's or a powered hub's port, 4.75 to 5.25 V"
+    },
+    "TRBL_C": {
+      "volts": [
+        0,
+        28.1
+      ],
+      "source": "the panel's supervised input that J7 reports into runs from its 24 V system, at most its charger's 28.1 V (NFS-320 manual B.1, page 47)"
+    },
+    "TRBL_NC": {
+      "volts": [
+        0,
+        28.1
+      ],
+      "source": "as TRBL_C"
+    },
+    "TRBL_NO": {
+      "volts": [
+        0,
+        28.1
+      ],
+      "source": "as TRBL_C"
+    },
+    "VIN": {
+      "volts": [
+        4.0,
+        28.1
+      ],
+      "source": "VFACP (17 to 28.1 V) through D2, or VBUS (4.75 to 5.25 V) through D3, less an SS36's forward drop, 0.75 V at most (Vishay 88751, page 2)"
+    },
+    "CC1": {
+      "volts": [
+        0,
+        5.25
+      ],
+      "source": "a USB source's Rp pulls CC up to at most its VBUS level, 5.25 V (USB 2.0, table 7-7); R15 (5.1k) holds it lower"
+    },
+    "CC2": {
+      "volts": [
+        0,
+        5.25
+      ],
+      "source": "as CC1"
+    },
+    "USB_DP": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "USB 2.0 full-speed signalling, VOH 2.8 to 3.6 V (USB 2.0, table 7-7)"
+    },
+    "USB_DN": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "as USB_DP"
+    },
+    "+3V3": {
+      "volts": [
+        3.2505,
+        3.3495
+      ],
+      "source": "U2, TLV75733P: output accuracy -1.5 % to 1.5 % for VOUT of 1 V or more (SBVS322C, 5.5, page 5); its input, +3V8, stands at 3.69 V or more (VFB 0.985 V x (1 + 100k x 0.99 / (35.7k x 1.01))), over the 3.3 V output"
+    },
+    "SIM_VCC": {
+      "volts": [
+        1.7,
+        1.9
+      ],
+      "source": "the BG95's USIM_VDD, 1.7 to 1.9 V (Quectel BG95 Hardware Design V1.3, Table 5, page 29)"
+    },
+    "Z1_EXT": {
+      "volts": [
+        0,
+        3.3495
+      ],
+      "source": "the zone's field loop, pulled up from +3V3 through R32 and R31; a dry contact and resistors bring nothing more"
+    },
+    "Z2_EXT": {
+      "volts": [
+        0,
+        3.3495
+      ],
+      "source": "as Z1_EXT"
+    },
+    "Z3_EXT": {
+      "volts": [
+        0,
+        3.3495
+      ],
+      "source": "as Z1_EXT"
+    },
+    "TAMPER_EXT": {
+      "volts": [
+        0,
+        3.3495
+      ],
+      "source": "the tamper loop, pulled up from +3V3 through R44 and R43; the cabinet's switch brings nothing more"
+    }
+  },
+  "parts": {
+    "R4": {
+      "amps": 0.000258,
+      "source": "R3 and R4 in series from VIN: 28.1 V over 110k less 1 %, 0.258 mA"
+    },
+    "R18": {
+      "amps": 0.0318,
+      "source": "the loop current: Q4 turns on at its VBE, at most 0.85 V (MMBT3906 VBE(sat) max, onsemi MMBT3906LT1/D, page 2), across R18 (27 ohm less 1 %): 31.8 mA"
+    },
+    "R52": {
+      "amps": 0.0318,
+      "source": "the loop current through Q3's collector, as R18"
+    },
+    "R31": {
+      "amps": 0.00072,
+      "source": "a shorted zone: +3V3 (3.3495 V) through R32 (4.7k less 1 %) and R31 (100 less 1 %): 0.72 mA"
+    },
+    "R35": {
+      "amps": 0.00072,
+      "source": "as R31"
+    },
+    "R39": {
+      "amps": 0.00072,
+      "source": "as R31"
+    },
+    "C3": {
+      "volts": 5.25,
+      "source": "the bootstrap capacitor is charged from VCC, 5.25 V at most (LMR33630 datasheet SNVSAN3F, 7.5, page 7); BOOT to SW is rated 5.5 V (7.1, page 6)"
+    },
+    "K1.11": {
+      "amps": 0.4,
+      "source": "the most a panel's monitor input can pass: the NFS-320's signalling line circuit, 400 mA peak at its short-circuit limit (NFS-320 manual B.1, page 47)"
+    },
+    "K1.21": {
+      "amps": 0.4,
+      "source": "as K1.11; both poles in parallel, each taken at the whole"
+    },
+    "Q3": {
+      "amps": 0.0318,
+      "source": "the loop current, as R18"
+    },
+    "Q4": {
+      "amps": 0.00121,
+      "source": "R19's current at its greatest, (28.1 - 1.85) V over 22k less 1 % (sim/feed_heat.cir), all taken as Q4's"
+    },
+    "Q5": {
+      "amps": 0.00129,
+      "source": "R19 (22k less 1 %) from FEED_B, at most VIN 28.1 V: 1.29 mA"
+    },
+    "Q6": {
+      "amps": 0.0409,
+      "source": "K1's coil: 3.3495 V (+3V3 at its top, TLV75733P +1.5 %) over 91 ohm less 10 % (Omron K106-E1-11, page 3)"
+    },
+    "D2": {
+      "amps": 0.2232,
+      "source": "sim/rectifier_heat.cir: U1's input power at the +3V8 rail's greatest load from the panel's least 17 V, the feed and the dividers"
+    },
+    "D3": {
+      "amps": 0.6991,
+      "source": "sim/rectifier_heat.cir: the same load from USB's least 4.75 V"
+    },
+    "D6": {
+      "amps": 0.0409,
+      "source": "K1's coil current, which D6 carries at the coil's turn-off; taken as steady"
+    },
+    "D7": {
+      "amps": 0.00338,
+      "source": "+3V3 at its top, 3.3495 V, over R47 (1k less 1 %), no forward drop counted"
+    },
+    "D8": {
+      "amps": 0.00338,
+      "source": "as D7, through R48 from GPIO35"
+    },
+    "D9": {
+      "amps": 0.00338,
+      "source": "as D7, through R49 from GPIO36"
+    },
+    "D10": {
+      "amps": 0.00338,
+      "source": "as D7, through R50 from GPIO37"
+    },
+    "D11": {
+      "amps": 0.00338,
+      "source": "as D7, through R51 from GPIO38"
+    },
+    "U2.1": {
+      "amps": 0.417,
+      "source": "the +3V3 rail's load, summed in sim/buck_heat.cir's header"
+    },
+    "J1.1": {
+      "amps": 0.2232,
+      "source": "the board's input current from the panel, as D2"
+    },
+    "J2.1": {
+      "amps": 0.0318,
+      "source": "the loop current, as R18"
+    },
+    "J2.2": {
+      "amps": 0.0318,
+      "source": "the loop current returning through R22"
+    },
+    "J6.A4": {
+      "amps": 0.6991,
+      "source": "the board's input current from USB, as D3"
+    },
+    "R9": {
+      "amps": 0.0002,
+      "source": "the reset line's greatest current, IOLmax 200 uA (ETSI TS 102 221 V17.1.0, Table 5.10, page 31, class C)"
+    },
+    "R10": {
+      "amps": 2e-05,
+      "source": "the clock's greatest current, IOHmax and IOLmax 20 uA (ETSI TS 102 221, Table 5.11, page 31)"
+    },
+    "R11": {
+      "amps": 0.001,
+      "source": "the I/O line's greatest current, IILmax and IOLmax 1 mA (ETSI TS 102 221, Table 5.12, page 32)"
+    },
+    "J5.1": {
+      "amps": 0.01,
+      "source": "a class C UICC's supply current during its session, 10 mA (ETSI TS 102 221, Table 6.4, page 35)"
+    },
+    "F1": {
+      "amps": 0.2232,
+      "source": "the board's input current from the panel, as D2"
+    },
+    "F2": {
+      "amps": 0.0318,
+      "source": "the loop current, as R18"
+    },
+    "D5": {
+      "amps": 0.0,
+      "source": "D5 clamps DTMF_ADC to the rails only past them: C29 blocks the line's DC, R29 and R30 hold the node at mid-rail, so no steady current flows in it"
+    },
+    "J1.2": {
+      "amps": 0.2232,
+      "source": "the input current's return, as J1.1"
+    },
+    "J1.3": {
+      "amps": 0.2232,
+      "source": "the input current's return, taken whole on either 0 V terminal"
+    },
+    "J3.1": {
+      "amps": 0.00072,
+      "source": "a shorted zone, as R31"
+    },
+    "J3.2": {
+      "amps": 0.00072,
+      "source": "as J3.1"
+    },
+    "J3.3": {
+      "amps": 0.00072,
+      "source": "as J3.1"
+    },
+    "J3.4": {
+      "amps": 0.00216,
+      "source": "the 3 zones' returns, each shorted"
+    },
+    "J5.2": {
+      "amps": 0.0002,
+      "source": "as R9"
+    },
+    "J5.3": {
+      "amps": 2e-05,
+      "source": "as R10"
+    },
+    "J5.5": {
+      "amps": 0.01,
+      "source": "the card's supply current returning, as J5.1"
+    },
+    "J5.7": {
+      "amps": 0.001,
+      "source": "as R11"
+    },
+    "J6.A1": {
+      "amps": 0.6991,
+      "source": "the USB input's return, as J6.A4"
+    },
+    "J6.A5": {
+      "amps": 0.00104,
+      "source": "CC1: a source's Rp at most at 5.25 V into R15, 5.1k less 1 %"
+    },
+    "J6.B5": {
+      "amps": 0.00104,
+      "source": "as J6.A5"
+    },
+    "J7.1": {
+      "amps": 0.4,
+      "source": "as K1.11"
+    },
+    "J7.2": {
+      "amps": 0.4,
+      "source": "as K1.11"
+    },
+    "J7.3": {
+      "amps": 0.4,
+      "source": "as K1.11"
+    },
+    "J8.1": {
+      "amps": 0.00338,
+      "source": "the closed tamper switch: +3V3 at 3.3495 V through R43 (1k less 1 %), the ESP32 pin driven high; R44 adds 0.34 mA, counted in the rounding"
+    },
+    "J8.2": {
+      "amps": 0.00338,
+      "source": "as J8.1, returning"
+    }
+  },
+  "accepted": []
+}

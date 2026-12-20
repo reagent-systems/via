@@ -1,0 +1,33 @@
+{
+  "parts": [
+    {
+      "kind": "relay",
+      "mpn": "G6K-2F-Y-DC3",
+      "coil": {"pins": ["A1", "A2"], "volts_max": 4.5, "celsius": 23, "page": 3},
+      "contacts": {"pairs": [["11", "12"], ["11", "14"], ["21", "22"], ["21", "24"]], "amps": 1.0, "volts": 30, "page": 3},
+      "ambient": {"max": 70, "row": "Ambient operating temperature (Characteristics)", "page": 3},
+      "source": {"document": "omron/en-g6k.pdf", "revision": "Cat. No. K106-E1-11", "url": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf", "sha256": "25d2046127b3ffa7e7a2047b7467c67587559e8e05111347260d5a892c0bec57", "read": "2026-12-20", "second_reader": "no"},
+      "note": "Omron G6K, single-side stable, 3 VDC coil. Ratings, page 3: rated current 33.0 mA, coil resistance 91 ohm (+/-10 % at a coil temperature of 23 C, note 1), must operate 80 % max, must release 10 % min, maximum voltage 150 % of rated (4.5 V), 'the highest voltage that can be imposed on the relay coil instantaneously' (note 3), approx. 100 mW. Contacts: rated load 0.3 A at 125 VAC and 1 A at 30 VDC (resistive), rated carry current 2 A, max switching voltage 125 VAC and 60 VDC, max switching current 1 A; the 30 VDC rated load is entered. Characteristics, page 3: ambient operating temperature -40 to 70 C. The sheet prints no curve of the maximum coil voltage against the ambient (page 4 draws the carry current and the must operate and must release voltages against it), so the coil's limit at the board's 50 C is not known: `coil.derating` is left out. Pins as KiCad's Omron_G6K-2 symbol: coil A1 (+) and A2, commons 11 and 21, NC 12 and 22, NO 14 and 24"
+    },
+    {
+      "kind": "switch",
+      "mpn": "TL3342F160QG",
+      "amps": 0.05,
+      "volts": 12,
+      "source": {"document": "eswitch/TL3342.pdf", "revision": "as served on 2026-12-20", "url": "https://configured-product-images.s3.amazonaws.com/Datasheets/TL3342.pdf", "sha256": "417970875850c881b84247e4ccab4d3004be718894711c651565e97bddd15a44", "read": "2026-12-20", "second_reader": "no"},
+      "note": "E-Switch TL3342, page 1: contact rating 50 mA at 12 VDC; operating temperature -20 to 70 C. TL3342 F160 Q G: 160 gf, silver contacts, gull wing (the ordering example, page 1). SW1 TEST pulls GPIO39 to 0 V (its internal 45k pull-up, 73 uA); SW2 RESET pulls EN to 0 V through C23 and R13 (10k, 0.33 mA)"
+    },
+    {
+      "kind": "mechanical",
+      "symbol": "Mechanical:MountingHole",
+      "source": {"document": "no datasheet: a bare 3.2 mm hole (KiCad's MountingHole_3.2mm_M3), no copper, no part fitted", "read": "2026-12-20", "second_reader": "no"},
+      "note": "H1 to H4: bare holes, on no net, so the panel's 0 V never meets the cabinet"
+    },
+    {
+      "kind": "mechanical",
+      "symbol": "Mechanical:Fiducial",
+      "source": {"document": "no datasheet: a 1 mm copper dot in a 2 mm mask opening (KiCad's Fiducial_1mm_Mask2mm), no part fitted", "read": "2026-12-20", "second_reader": "no"},
+      "note": "FID1 to FID3: on no net"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "p_green": {"max": 0.039, "source": "APT1608SGC: (110 - 50) C / (2 x 510 C/W) (Tj and RthJA, page 2; the maker's board, taken 2 times)"},
+  "p_red": {"max": 0.067, "source": "APT1608SURCK: (115 - 50) C / (2 x 480 C/W) (page 2)"},
+  "p_yellow": {"max": 0.041, "source": "APT1608SYCK: (115 - 50) C / (2 x 780 C/W) (page 2)"}
+}

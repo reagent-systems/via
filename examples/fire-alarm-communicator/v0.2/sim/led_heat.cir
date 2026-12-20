@@ -1,0 +1,18 @@
+* D7 to D11, the status lights (Kingbright APT1608SGC, SURCK, SYCK): each at its current's greatest,
+* +3V3 at 3.3495 V over 1k less 1 %, 3.38 mA with no forward drop counted, through its forward
+* voltage's greatest, 2.5 V at 20 mA (each sheet, page 2). No light stands reversed on this board.
+.options tnom=25 temp=25
+ID7 0 a7 DC 3.38m
+VD7 a7 0 DC 2.5
+ID10 0 a10 DC 3.38m
+VD10 a10 0 DC 2.5
+ID11 0 a11 DC 3.38m
+VD11 a11 0 DC 2.5
+.control
+op
+let p_green = v(a7) * i(vd7)
+let p_red = v(a10) * i(vd10)
+let p_yellow = v(a11) * i(vd11)
+print p_green p_red p_yellow
+.endc
+.end

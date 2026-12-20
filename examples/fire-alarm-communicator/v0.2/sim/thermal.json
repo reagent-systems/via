@@ -1,0 +1,65 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "parts": {
+    "U1": {
+      "mpn": "LMR33630ADDAR",
+      "watts": "buck_heat.p_u1",
+      "source": "the deck's input power less its output power, at the +3V8 rail's greatest load and the least efficiency figure 9-8 draws near it"
+    },
+    "U4": {
+      "mpn": "TXS0104EPWR",
+      "watts": "txs_heat.p_u4",
+      "source": "the deck's 2 supplies' power: the greatest supply currents and the 8 internal pull-ups, each line held low"
+    },
+    "Q3": {
+      "mpn": "BCP53T1G",
+      "watts": "feed_heat.p_q3",
+      "source": "VEC x IC into a shorted line from 28.1 V at the greatest loop current"
+    },
+    "Q4": {
+      "mpn": "MMBT3906LT1G",
+      "watts": "feed_heat.p_q4",
+      "source": "VEC x IC: R19's whole current at Q3's greatest VEB plus R18's greatest drop"
+    },
+    "Q6": {
+      "mpn": "NTR4003NT1G",
+      "watts": "relay_heat.p_q6",
+      "source": "the coil's greatest current squared through the greatest RDS(on), risen to 125 C"
+    },
+    "D2": {
+      "mpn": "SS36-E3/57T",
+      "watts": "rectifier_heat.p_d2",
+      "source": "the input's current from the panel's least voltage times the greatest forward drop"
+    },
+    "D3": {
+      "mpn": "SS36-E3/57T",
+      "watts": "rectifier_heat.p_d3",
+      "source": "the greater of USB's current at its least voltage times the greatest forward drop, and the panel's voltage against VBUS times the greatest reverse current"
+    },
+    "D7": {
+      "mpn": "APT1608SGC",
+      "watts": "led_heat.p_green",
+      "source": "the light's greatest current times its greatest forward voltage"
+    },
+    "D8": {
+      "mpn": "APT1608SGC",
+      "watts": "led_heat.p_green",
+      "source": "the light's greatest current times its greatest forward voltage"
+    },
+    "D9": {
+      "mpn": "APT1608SGC",
+      "watts": "led_heat.p_green",
+      "source": "the light's greatest current times its greatest forward voltage"
+    },
+    "D10": {
+      "mpn": "APT1608SURCK",
+      "watts": "led_heat.p_red",
+      "source": "the light's greatest current times its greatest forward voltage"
+    },
+    "D11": {
+      "mpn": "APT1608SYCK",
+      "watts": "led_heat.p_yellow",
+      "source": "the light's greatest current times its greatest forward voltage"
+    }
+  }
+}
