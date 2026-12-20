@@ -1,0 +1,76 @@
+(footprint "LED_Vishay_VLMRGB1500"
+	(version 20260206)
+	(generator "rosetta")
+	(layer "F.Cu")
+	(descr "Vishay VLMRGB1500 0404 RGB LED, common anode, document 80510 page 5")
+	(tags "LED RGB 0404")
+	(property "Reference" "REF**"
+		(at 0 -1.6 0)
+		(layer "F.SilkS")
+		(uuid "e26455cf-3bc8-516b-a43c-b28450e0f9ec")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "LED_Vishay_VLMRGB1500"
+		(at 0 1.6 0)
+		(layer "F.Fab")
+		(uuid "ebbcd544-2867-5804-9eb5-bf28c283e4a3")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_rect
+		(start -0.5 -0.5)
+		(end 0.5 0.5)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "0ef5b03a-86c8-5b48-8d92-654adeffde47")
+	)
+	(fp_rect
+		(start -0.85 -0.85)
+		(end 0.85 0.85)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "ab0912b8-bcac-58f5-b83c-3d3fee21e166")
+	)
+	(pad "1" smd rect
+		(at 0.425 -0.425)
+		(size 0.45 0.45)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "f57e53a0-301c-53ac-ac00-af7cc7e152e5")
+	)
+	(pad "2" smd rect
+		(at 0.425 0.425)
+		(size 0.45 0.45)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "2d6c0ee2-ce22-5fab-95a4-56c995799ce9")
+	)
+	(pad "3" smd rect
+		(at -0.425 0.425)
+		(size 0.45 0.45)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "996309f7-93ea-5fd3-9908-c95ad96abd88")
+	)
+	(pad "4" smd rect
+		(at -0.425 -0.425)
+		(size 0.45 0.45)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "9957f91c-616e-591d-97b0-3aeba12b6094")
+	)
+)

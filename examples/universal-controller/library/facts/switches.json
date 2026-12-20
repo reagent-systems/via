@@ -44,6 +44,49 @@
         "second_reader": "no"
       },
       "note": "Page 3, ratings and characteristics: 1 to 50 mA, 3 to 24 VDC, resistive load; ambient operating temperature -25 to +70 C. B3F-3150: side-operated, projected plunger, 100 gf (the ordering table, page 2)."
+    },
+    {
+      "kind": "switch",
+      "mpn": "NR01105ANG13",
+      "amps": 0.1,
+      "volts": 28,
+      "pairs": [
+        [
+          "C",
+          "1"
+        ],
+        [
+          "C",
+          "2"
+        ],
+        [
+          "C",
+          "3"
+        ],
+        [
+          "C",
+          "4"
+        ],
+        [
+          "C",
+          "5"
+        ]
+      ],
+      "nc": {
+        "numbers": [
+          "MP"
+        ],
+        "page": 4
+      },
+      "source": {
+        "document": "NKK Switches Series NR01 Subminiature Process Sealed Rotaries (nkk/CN-0313-NR01-Rotaries.pdf)",
+        "revision": "CN-0313",
+        "url": "https://www.nkkswitches.com/pdf/CN-0313%20NR01%20Rotaries.pdf",
+        "sha256": "1d95f2951773042cc4a2e9dd3fc97a9d76eb99ce074b639d2d7df3a40ea078d8",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Pages are the PDF's. General specifications, page 2: logic level 0.4 VA maximum at 28 V AC/DC maximum, applicable range 0.1 mA to 0.1 A at 20 mV to 28 V (resistive load): `amps` is the range's 0.1 A and `volts` 28 V; operating temperature -25 to +70 C; contact timing nonshorting. Poles and circuits, page 4: NR01105, SP5T, position 1 to 5 join C-1 to C-5. Ordering, page 4: G gold over bronze or copper, 13 straight PC with bracket. The bracket's legs (the footprint's MP) are no contact of the circuit table: written as nc. Typical switch dimensions, page 5: SP5T terminals C, 1 to 5 on a 2.54 mm grid (NR01105ANG13-2C)."
     }
   ]
 }

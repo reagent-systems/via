@@ -1,0 +1,779 @@
+{
+ "kind": "ic",
+ "mpn": "TLC5947DAPR",
+ "family": "linear",
+ "source": {
+  "document": "TI SBVS114B, TLC5947 24-Channel, 12-Bit PWM LED Driver With Internal Oscillator (ti/tlc5947.pdf)",
+  "revision": "SBVS114B, July 2008, revised January 2015",
+  "url": "https://www.ti.com/lit/ds/symlink/tlc5947.pdf",
+  "sha256": "5212c127bb5e5230ac9eadecbe356afb17a533dcca5649e4a376a3f5f73f416b",
+  "read": "2026-12-20",
+  "second_reader": "no"
+ },
+ "thermal": {
+  "junction_max": 150,
+  "theta_ja": 32.8,
+  "psi_jb": 17.8,
+  "psi_jt": 0.4,
+  "page": 5
+ },
+ "note": "Pages are the PDF's, which are the printed ones. Pin functions, pages 3 and 4 (DAP): GND 1, BLANK 2, SCLK 3, SIN 4, OUT0 to OUT23 5 to 28, SOUT 29, XLAT 30, IREF 31, VCC 32, and the thermal pad (33 on KiCad's symbol, to GND). 6.1, page 4: VCC -0.3 to 6.0 V; SIN, SCLK, XLAT, BLANK and SOUT -0.3 V to VCC + 0.3 V; OUT0 to OUT23 -0.3 to 33 V and 38 mA DC; TJ(MAX) 150 C. 6.3, page 5: VCC 3.0 to 5.5 V; VO on the outputs 30 V at most; VIH 0.7 VCC to VCC, VIL GND to 0.3 VCC; SOUT 3 mA; IOLC 2 to 30 mA (the `amps` of each output); TA -40 to 85 C. 6.4, page 5: DAP RthetaJA 32.8, psi_jb 17.8, psi_jt 0.4 C/W; the table cites SPRA953 and names no board. 6.6, page 6: ICC3 45 mA at most with RIREF 3.3 kohm, BLANK low and every output on (ICC grows as RIREF falls: 3 mA at 24 kohm and 6 mA at 3.3 kohm with BLANK high; the board's RIREF is 10 kohm, so 45 mA bounds it); VIREF 1.16 to 1.24 V at RIREF 1.6 kohm; IOUT(IDEAL) = 41 x 1.20 V / RIREF (equation 2, page 6); the device-to-device constant-current error 7 % at most (RIREF 1.6 kohm). IREF's voltage has no absolute maximum printed: it is the device's own reference output. Section 8.3 (page 16): BLANK high forces every output off and resets the grayscale counter; the data in the latch are random at power-up, so BLANK is held high until it is written.",
+ "pins": [
+  {
+   "numbers": [
+    "1"
+   ],
+   "name": "GND",
+   "role": "ground",
+   "page": 3
+  },
+  {
+   "numbers": [
+    "33"
+   ],
+   "name": "PowerPAD",
+   "role": "ground",
+   "page": 3
+  },
+  {
+   "numbers": [
+    "32"
+   ],
+   "name": "VCC",
+   "role": "supply",
+   "abs": [
+    -0.3,
+    6.0
+   ],
+   "operating": [
+    3.0,
+    5.5
+   ],
+   "amps": 0.045,
+   "page": [
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "2"
+   ],
+   "name": "BLANK",
+   "role": "input",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VCC",
+     "plus": 0.3
+    }
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC",
+     "plus": 0
+    }
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "3"
+   ],
+   "name": "SCLK",
+   "role": "input",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VCC",
+     "plus": 0.3
+    }
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC",
+     "plus": 0
+    }
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "4"
+   ],
+   "name": "SIN",
+   "role": "input",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VCC",
+     "plus": 0.3
+    }
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC",
+     "plus": 0
+    }
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "30"
+   ],
+   "name": "XLAT",
+   "role": "input",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VCC",
+     "plus": 0.3
+    }
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC",
+     "plus": 0
+    }
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "5"
+   ],
+   "name": "OUT0",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "6"
+   ],
+   "name": "OUT1",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "7"
+   ],
+   "name": "OUT2",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "8"
+   ],
+   "name": "OUT3",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "9"
+   ],
+   "name": "OUT4",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "10"
+   ],
+   "name": "OUT5",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "11"
+   ],
+   "name": "OUT6",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "12"
+   ],
+   "name": "OUT7",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "13"
+   ],
+   "name": "OUT8",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "14"
+   ],
+   "name": "OUT9",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "15"
+   ],
+   "name": "OUT10",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "16"
+   ],
+   "name": "OUT11",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "17"
+   ],
+   "name": "OUT12",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "18"
+   ],
+   "name": "OUT13",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "19"
+   ],
+   "name": "OUT14",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "20"
+   ],
+   "name": "OUT15",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "21"
+   ],
+   "name": "OUT16",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "22"
+   ],
+   "name": "OUT17",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "23"
+   ],
+   "name": "OUT18",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "24"
+   ],
+   "name": "OUT19",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "25"
+   ],
+   "name": "OUT20",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "26"
+   ],
+   "name": "OUT21",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "27"
+   ],
+   "name": "OUT22",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "28"
+   ],
+   "name": "OUT23",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    33
+   ],
+   "swing": [
+    "GND"
+   ],
+   "operating": [
+    0,
+    30
+   ],
+   "amps": 0.03,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "29"
+   ],
+   "name": "SOUT",
+   "role": "output",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VCC",
+     "plus": 0.3
+    }
+   ],
+   "swing": [
+    "GND",
+    "VCC"
+   ],
+   "amps": 0.003,
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "31"
+   ],
+   "name": "IREF",
+   "role": "regulated",
+   "volts": [
+    1.16,
+    1.24
+   ],
+   "page": [
+    3,
+    6
+   ]
+  }
+ ]
+}

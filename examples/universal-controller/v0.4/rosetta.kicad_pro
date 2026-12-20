@@ -123,9 +123,27 @@
         "line_style": 0,
         "microvia_diameter": 0.3,
         "microvia_drill": 0.1,
-        "name": "motor",
+        "name": "led",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
         "priority": 2,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.15,
+        "via_diameter": 0.45,
+        "via_drill": 0.2,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "motor",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 3,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.3,
         "via_diameter": 0.6,
@@ -182,6 +200,258 @@
       {
         "netclass": "rail",
         "pattern": "+1V1"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK0_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK0_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK0_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK1_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK1_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK1_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK2_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK2_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK2_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK3_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK3_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK3_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK4_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK4_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LK4_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL0_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL0_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL0_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL1_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL1_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL1_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL2_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL2_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL2_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL3_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL3_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL3_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL4_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL4_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL4_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL5_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL5_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL5_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL6_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL6_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL6_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL7_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL7_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LL7_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR0_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR0_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR0_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR1_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR1_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR1_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR2_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR2_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR2_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR3_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR3_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR3_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR4_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR4_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR4_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR5_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR5_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR5_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR6_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR6_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR6_B"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR7_R"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR7_G"
+      },
+      {
+        "netclass": "led",
+        "pattern": "/LR7_B"
       },
       {
         "netclass": "motor",

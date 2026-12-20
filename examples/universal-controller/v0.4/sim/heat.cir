@@ -17,13 +17,16 @@
 *   U1 RP2040: VREG_VIN's 100 mA, the most its core regulator gives (section 2.10, page 154), and
 *       IOVDD's 50 mA, the sum of its GPIOs' source currents at most (table 646, page 593), all of
 *       it taken as heat, at +3V3's 3.56 V.
-*   U14 SN74LV1T125: ICC 10 uA at most (SCLS745D, page 6) and the 1 uA D2's input takes (WS2812B-2020,
-*       page 3), at VSYS's 4.42 V.
+*   U14, U18, U19 TLC5947: VCC's 45 mA at most (ICC3, RIREF 3.3 kohm, every output on, SBVS114B page
+*       6; the board's 10 kohm draws less) at +3V3's 3.56 V, and each output's 5.5 mA (ratings.json)
+*       times what its LED leaves of VSYS's 4.42 V: red's least VF 1.5 V, green's and blue's 2.0 V
+*       (Vishay 80510, page 2): 5.5 mA x (2.92 + 2.42 + 2.42) V = 42.7 mW an LED, 5 on U14, 8 on U18
+*       and on U19.
 * The deck runs at 40 C, the greatest ambient (ratings.json).
-* +3V3's load (U12's), each at its facts' current at most: U1 0.15 A, U3 (ESP32) 0.379 A, U2 25 mA,
+* +3V3's load (U12's), each at its facts' current at most: U14, U18 and U19 45 mA each, U1 0.15 A, U3 (ESP32) 0.379 A, U2 25 mA,
 * DS1 26 mA, U15 and U16 4 mA each, U4 0.55 mA, U5 1 mA, U7 and U8 0.16 mA each, and the board's
 * resistors to GND at 3.56 V: the sticks' 4 pots (10k) 1.42 mA, the knob's ladder (6k) 0.59 mA,
-* 18 buttons' 10k pull-ups 6.4 mA, the I2C pull-ups 1.5 mA: 0.600 A.
+* 18 buttons' 10k pull-ups 6.4 mA, the I2C pull-ups 1.5 mA, R49 0.36 mA: 0.735 A.
 .temp 40
 VBUS vbus 0 DC 5.5
 VSYS vsys 0 DC 4.42
@@ -33,16 +36,15 @@ V3V3 v3v3 0 DC 3.56
 I11 vbus 0 DC {390/(270*0.99)}
 I11B vcell 0 DC 2.6
 * U12: +3V3's load
-I12 v3v3 0 DC 0.600
+I12 v3v3 0 DC 0.735
 * U6: 2 bridges at their chop current, VM's own current
 I6 vsys 0 DC 3m
 I6A vsys 0 DC {0.24/(0.5*0.99)}
 * U13: the donor's current, IN's own
 I13 vbus 0 DC 0.5
 I13Q vbus 0 DC 90u
-* U1, U14
+* U1
 I1 v3v3 0 DC 0.15
-I14 vsys 0 DC 11u
 .control
 op
 let p11_in = v(vbus) * (-i(VBUS))
@@ -52,12 +54,15 @@ let p_u11 = p_u11_conv
 if p_u11_fet > p_u11_conv
   let p_u11 = p_u11_fet
 end
-let p_u12 = v(v3v3) * 0.600 * (1 / 0.96 - 1)
+let p_u12 = v(v3v3) * 0.735 * (1 / 0.96 - 1)
 let i_bridge = 0.24 / (0.5 * 0.99)
 let p_u6 = 2 * i_bridge * i_bridge * (0.35 + 0.30) + v(vsys) * 3m
 let p_u13 = 0.5 * 0.5 * 0.154 + v(vbus) * 90u
 let p_u1 = v(v3v3) * 0.15
-let p_u14 = v(vsys) * 11u
-print p_u11 p_u12 p_u6 p_u13 p_u1 p_u14
+let p_led = 5.5m * ((v(vsys) - 1.5) + 2 * (v(vsys) - 2.0))
+let p_u14 = v(v3v3) * 45m + 5 * p_led
+let p_u18 = v(v3v3) * 45m + 8 * p_led
+let p_u19 = p_u18
+print p_u11 p_u12 p_u6 p_u13 p_u1 p_u14 p_u18 p_u19
 .endc
 .end

@@ -1,11 +1,45 @@
 {
   "pack": "nasa-eee-inst-002",
   "parts": {
-    "U11": {"mpn": "BQ25895RTWR", "watts": "heat.p_u11", "source": "heat.cir: the converter's loss at its input's ILIM cap, 5.5 V x 1.459 A x (1 - 0.93), or the BATFET's 2.6 A through 19 mOhm on the cell alone, the greater"},
-    "U12": {"mpn": "TPS63000DRCR", "watts": "heat.p_u12", "source": "heat.cir: +3V3's 0.600 A at 3.56 V over 96 %, less what it gives"},
-    "U6": {"mpn": "DRV8833PWPR", "watts": "heat.p_u6", "source": "heat.cir: both bridges at their chop current, 0.485 A, through HS + LS 650 mOhm at most, and VM's 3 mA at 4.42 V"},
-    "U13": {"mpn": "TPS2051CDBVR", "watts": "heat.p_u13", "source": "heat.cir: the donor's 0.5 A through 154 mOhm, and IN's 90 uA at 5.5 V"},
-    "U1": {"mpn": "RP2040", "watts": "heat.p_u1", "source": "heat.cir: VREG_VIN's 100 mA and IOVDD's 50 mA at +3V3's 3.56 V, all taken as heat"},
-    "U14": {"mpn": "SN74LV1T125DBVR", "watts": "heat.p_u14", "source": "heat.cir: ICC 10 uA and D2's 1 uA input at VSYS's 4.42 V"}
+    "U11": {
+      "mpn": "BQ25895RTWR",
+      "watts": "heat.p_u11",
+      "source": "heat.cir: the converter's loss at its input's ILIM cap, 5.5 V x 1.459 A x (1 - 0.93), or the BATFET's 2.6 A through 19 mOhm on the cell alone, the greater"
+    },
+    "U12": {
+      "mpn": "TPS63000DRCR",
+      "watts": "heat.p_u12",
+      "source": "heat.cir: +3V3's 0.735 A at 3.56 V over 96 %, less what it gives"
+    },
+    "U6": {
+      "mpn": "DRV8833PWPR",
+      "watts": "heat.p_u6",
+      "source": "heat.cir: both bridges at their chop current, 0.485 A, through HS + LS 650 mOhm at most, and VM's 3 mA at 4.42 V"
+    },
+    "U13": {
+      "mpn": "TPS2051CDBVR",
+      "watts": "heat.p_u13",
+      "source": "heat.cir: the donor's 0.5 A through 154 mOhm, and IN's 90 uA at 5.5 V"
+    },
+    "U1": {
+      "mpn": "RP2040",
+      "watts": "heat.p_u1",
+      "source": "heat.cir: VREG_VIN's 100 mA and IOVDD's 50 mA at +3V3's 3.56 V, all taken as heat"
+    },
+    "U14": {
+      "mpn": "TLC5947DAPR",
+      "watts": "heat.p_u14",
+      "source": "heat.cir: VCC's 45 mA at +3V3's 3.56 V, and 5 LEDs' 3 outputs at 5.5 mA each, each over what its LED leaves of VSYS's 4.42 V"
+    },
+    "U18": {
+      "mpn": "TLC5947DAPR",
+      "watts": "heat.p_u18",
+      "source": "heat.cir: VCC's 45 mA at +3V3's 3.56 V, and 8 LEDs' 3 outputs at 5.5 mA each, each over what its LED leaves of VSYS's 4.42 V"
+    },
+    "U19": {
+      "mpn": "TLC5947DAPR",
+      "watts": "heat.p_u19",
+      "source": "heat.cir: as U18's"
+    }
   }
 }

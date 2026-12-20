@@ -2,7 +2,8 @@
 picked with a 5-position knob, on a board shaped and laid out like an Xbox 360 controller's.
 
 v0.4 holds every fitted part to its maker's ratings and heat (README.md, "What changed in v0.4"):
-single pull-ups for the packs, a BMI160, a Midas screen, an SN74LV1T125, a TPS63000 with its divider,
+single pull-ups for the packs, a BMI160, a Midas screen, light rings of Vishay RGB LEDs on 3 TLC5947
+sinks (in place of the WS2812Bs and their level shifter), a TPS63000 with its divider,
 the DRV8833 in its PowerPAD, the charger's input held to 1.46 A, the gauge's sense resistor on the
 cell's positive lead, an XH cell connector, and E-Switch and Omron buttons. The rest is as below.
 
@@ -187,6 +188,20 @@ FACE = (208.0, 127.0)
 # The ESP32 module on the back, turned so its antenna hangs past the dip's edge into the air
 # between the horns: the antenna's clearance (the bar of its courtyard) is off the board.
 ESP_AT = (160.0, DIP_Y + 6.31)
+# The 3 LED drivers (TLC5947, HTSSOP-32) on the back, each beside its ring, where the back is clear.
+# KiCad's HTSSOP-32 without its thermal vias: they pass through to the front, where the rings' LEDs and
+# the sticks' pins stand over each driver; the pad joins GND on the back.
+FP_TLC = "Package_SO:HTSSOP-32-1EP_6.1x11mm_P0.65mm_EP5.2x11mm_Mask4.11x4.36mm"
+KNOB_TLC = (149.3, 142.5)
+LEFT_TLC = (103.0, 116.0)
+RIGHT_TLC = (184.0, 139.5)
+# Each driver's RIREF and VCC capacitor beside its pins 31 (IREF) and 32 (VCC), the top right at 0
+# degrees and the top left at 90: (dx, dy, rotation) from the driver, each driver's own.
+TLC_PARTS = {
+    "U14": (((3.0, -7.0), 0), ((5.6, -5.5), 90)),  # R74 above the knob's pin row, C41 beside pin 32
+    "U18": (((5.6, -2.3), 90), ((5.6, -5.5), 90)),
+    "U19": (((-1.8, -6.1), 0), ((-5.0, -6.1), 0)),
+}
 
 
 def label_at(deg: float) -> tuple[float, float]:
@@ -217,7 +232,7 @@ def stick_keepouts(d: kicadgen.Design, x: float, y: float, name: str) -> None:
 
 # ---- the schematic: blocks, each IC with its own parts; labels between blocks -----------------
 BLOCKS = [
-    # name, sheet origin in 2.54 mm steps (the A1 sheet is 331 x 234 steps), the parts
+    # name, sheet origin in 2.54 mm steps (the A0 sheet is 468 x 331 steps), the parts
     ("console USB", (12, 14), ["J1", "R1", "R2", "R3", "R4"]),
     ("auth port", (12, 52), ["J2", "R5", "R6", "R7", "R8", "R9", "R10", "U13", "C1", "C2", "R11"]),
     ("power", (12, 100), ["J9", "U11", "U17", "U12", "L1", "L2", "R12", "R13", "R15", "C3", "C4", "C5", "C6", "C7",
@@ -227,8 +242,8 @@ BLOCKS = [
     ("RP2040", (115, 14), ["U1", "C10", "C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "Y1", "C19", "C20",
                           "R16", "U2", "C21", "R17", "R18", "SW17", "R19", "J10", "R26", "R27", "R47", "R48", "R49"]),
     ("ESP32", (115, 105), ["U3", "C22", "C23", "R20", "C24", "R21"]),
-    ("knob ring", (115, 150), ["U14", "C41", "D2", "D3", "D4", "D5", "D6", "C42", "C43", "C44", "C45", "C46"]),
-    ("stick rings", (115, 190), [f"D{k}" for k in range(7, 23)] + [f"C{k}" for k in range(55, 63)]),
+    ("light rings", (12, 240), ["U14", "U18", "U19", "C41", "C42", "C43", "R74", "R75", "R76"]
+                                + [f"D{k}" for k in range(2, 23)]),
     ("sticks, ADC, knob", (200, 14), ["U4", "C25", "C26", "R22", "SL", "SR", "SW1", "R40", "R41", "R42", "R43",
                                        "R44", "R45", "R46", "C27"]),
     ("rumble", (200, 70), ["U6", "C28", "C29", "C30", "R23", "R24", "R50", "R51", "J7", "J8"]),
@@ -261,9 +276,10 @@ def lay_out_schematic(d: kicadgen.Design) -> None:
             col_h = max(col_h, round(h))
             block_of[ref] = name
         sx, sy = bx, by + col_h + 6
+        row = 32 if name == "light rings" else 8  # the light rings' 27 small parts in 1 row
         for k, ref in enumerate(small):
             p = parts[ref]
-            p.sch_at = ((sx + 10 * (k % 8)) * g, (sy + 9 * (k // 8)) * g)
+            p.sch_at = ((sx + 10 * (k % row)) * g, (sy + 9 * (k // row)) * g)
             p.sch_rot = 0
             block_of[ref] = name
     missing = [r for r in parts if r not in block_of]
@@ -282,7 +298,7 @@ def build() -> kicadgen.Design:
         name="rosetta",
         namespace=uuid.UUID("9b2f6c41-5d0e-4a8b-b3c7-2e8f1a6d4c90"),
         outline=(86.0, 100.0, 234.0, 182.0),
-        sheet="A1",
+        sheet="A0",  # v0.4: A1 had no room for the light rings' 3 drivers and 21 LEDs
         # 6 layers: F.Cu, In1.Cu a whole GND plane, In2-In4 signal, B.Cu. On 4 the RP2040's 0.4 mm
         # pins had 1 inner layer to fan out on, and every route left 2 to 6 of them open.
         copper_layers=6,
@@ -311,6 +327,9 @@ def build() -> kicadgen.Design:
         # left 3 of its supply pins open on every route). Under 300 mA on any branch.
         "rail": {"width": 0.25, "clearance": 0.15, "via": 0.45, "via_drill": 0.2, "nets": ["+3V3", "+1V1"]},
         # 0.3 mm: a motor draws 400 mA at most (R50, R51), about 70 mV over the 100 mm run to J7.
+        # 0.15 mm: the rings' cathodes, 5.5 mA each, out of the LEDs' 0.45 mm pads 0.40 mm apart.
+        "led": {"width": 0.15, "clearance": 0.15, "via": 0.45, "via_drill": 0.2,
+                "nets": [f"{p}{k}_{c}" for p, n in (("LK", 5), ("LL", 8), ("LR", 8)) for k in range(n) for c in "RGB"]},
         "motor": {"width": 0.3, "clearance": 0.15, "via": 0.6, "via_drill": 0.3,
                   "nets": ["MOT_L+", "MOT_L-", "MOT_R+", "MOT_R-"]},
     }  # fmt: skip
@@ -463,7 +482,7 @@ def build() -> kicadgen.Design:
         "51": "QSPI_SD3", "52": "QSPI_SCLK", "53": "QSPI_SD0", "54": "QSPI_SD2", "55": "QSPI_SD1", "56": "QSPI_SS",
         "2": "ESP_RXD", "3": "ESP_TXD", "4": "ESP_EN", "5": "ESP_IO0", "6": "I2C0_SDA", "7": "I2C0_SCL", "8": "TURBO_A", "9": "TURBO_B",
         "11": "ADC_MISO", "12": "ADC_CS", "13": "ADC_SCK", "14": "ADC_MOSI",
-        "15": "SR_PL", "16": "SR_CLK", "17": "SR_Q", "18": "LED_DATA",
+        "15": "SR_PL", "16": "SR_CLK", "17": "SR_Q", "18": "LED_LAT",
         "27": "PIO_D+", "28": "PIO_D-", "29": "HOST_EN", "30": "FAULT_N",
         "31": "RUMBLE_L_A", "32": "RUMBLE_L_B", "34": "RUMBLE_R_A", "35": "RUMBLE_R_B",
         "36": "MOT_SLEEP", "37": "IMU_INT", "38": "CHG_INT", "39": "PADDLE_L", "40": "PADDLE_R", "41": "CHG_STAT",
@@ -609,7 +628,7 @@ def build() -> kicadgen.Design:
         shift | {"10": "SR_MID", "9": "SR_Q"} | {p: f"BTN_{n}" for p, n in zip(order, right, strict=True)}, 0, B)  # fmt: skip
     r("R47", "10k", "SR_PL", "+3V3", (144.5, 115.0), 90)  # the RP2040's pins float in reset
     r("R48", "100k", "SR_CLK", "GND", (146.9, 115.0), 90)
-    r("R49", "100k", "LED_DATA", "GND", (149.3, 115.0), 90)
+    r("R49", "10k", "LED_LAT", "+3V3", (149.3, 115.0), 90)  # the LED drivers' BLANK high in reset
     c("C39", "100n", "+3V3", (138.0, 163.0))
     c("C40", "100n", "+3V3", (208.0, 120.5))
     # Each input's 10k pull-up to +3V3, 1 resistor a button. v0.3 had 4 resistor packs (RN1-RN4): a
@@ -658,23 +677,45 @@ def build() -> kicadgen.Design:
     for ref, at in (("H1", (124.0, 108.0)), ("H2", (196.0, 108.0)), ("H3", (126.0, 140.0)), ("H4", (202.0, 160.0))):
         add(ref, "Mechanical:MountingHole_Pad", "M2.5", HOLE, at, {"1": "GND"})
 
-    # ---- the light ring: 5 RGB LEDs round the knob, data level-shifted to VSYS (U14) -----------
-    # v0.4: an SN74LV1T125 in place of v0.3's 74AHCT1G125, whose VCC is 4.5 to 5.5 V: VSYS runs from
-    # 2.15 V to 4.42 V (the BQ25895's limits), and the LV1T125 works from 1.6 V to 5.5 V with its input
-    # thresholds lowered for a 3.3 V input (TI SCLS745D, 6.3 and 6.5). KiCad's 74LVC1G125 symbol has
-    # its pinout: OE 1, A 2, GND 3, Y 4, VCC 5.
-    add("U14", "74xGxx:74LVC1G125", "SN74LV1T125", "Package_TO_SOT_SMD:SOT-23-5", (147.0, 138.0),
-        {"1": "GND", "2": "LED_DATA", "3": "GND", "4": "LED_D0", "5": "VSYS"}, 90, B)  # fmt: skip
-    c("C41", "100n", "VSYS", (147.0, 142.0))
-    chain = ["LED_D0", "LED_D1", "LED_D2", "LED_D3", "LED_D4", "LED_D5"]
+    # ---- the light rings: 21 RGB LEDs, each colour sunk by a constant-current driver -----------
+    # v0.4: v0.3's WS2812B-2020s took VDD 3.7 to 5.3 V, and VSYS runs from 2.9 V; Worldsemi prints no
+    # thermal figure and no ambient. Each ring is now Vishay VLMRGB1500s (1 x 1 mm, common anode, held by
+    # their operating ambient, Tamb to 85 C, and their derating curve, document 80510 pages 2 and 4),
+    # their anodes on VSYS, each colour's cathode on 1 output of a TI TLC5947 (SBVS114B), a 24-channel
+    # 12-bit PWM sink: U14 the knob's 5, U18 the left stick's 8, U19 the right stick's 8. Each output
+    # sinks 41 x VIREF / RIREF (equation 2, page 6): R74-R76 10k, 4.9 mA. The 3 drivers are 1 chain on
+    # the ADC's SPI lines (the MCP3208 ignores them while ADC_CS is high, and the drivers' shift registers
+    # are latched only by XLAT): SIN from ADC_MOSI, SCLK from ADC_SCK, SOUT to the next SIN. XLAT and
+    # BLANK are 1 line, LED_LAT (GPIO15, v0.3's LED_DATA): a pulse latches the new data and restarts the
+    # PWM count; R49 holds it high through reset, so the outputs stay off until the firmware has written
+    # the latch (section 8.3, page 16: the latch holds random data at power-up).
+    LED = "Rosetta:LED_Vishay_VLMRGB1500"
+    tlc_in = {"1": "GND", "33": "GND", "32": "+3V3", "3": "ADC_SCK", "2": "LED_LAT", "30": "LED_LAT"}
+
+    def tlc(ref, at, rot, sin, sout, iref, rref, cref, ring):
+        nets = tlc_in | {"4": sin, "31": iref}
+        if sout:
+            nets["29"] = sout
+        for k, prefix in enumerate(ring):
+            for j, colour in enumerate("RGB"):
+                nets[str(5 + 3 * k + j)] = f"{prefix}_{colour}"
+        add(ref, "Driver_LED:TLC5947DAP", "TLC5947", FP_TLC, at, nets, rot, B)
+        ((dx, dy), rr), ((cx, cy), cr) = TLC_PARTS[ref]
+        r(rref, "10k", iref, "GND", (at[0] + dx, at[1] + dy), rr)
+        dx, dy = cx, cy
+        c(cref, "100n", "+3V3", (at[0] + dx, at[1] + dy), cr)
+
+    def rgb(ref, at, rot, prefix):
+        add(ref, "Device:LED_ARGB", "VLMRGB1500", LED, at,
+            {"1": "VSYS", "2": f"{prefix}_R", "3": f"{prefix}_G", "4": f"{prefix}_B"}, rot)
+
+    knob = [f"LK{k}" for k in range(len(MODES))]
+    tlc("U14", KNOB_TLC, 0, "ADC_MOSI", "LED_SO1", "IREF_K", "R74", "C41", knob)
     for k, (deg, label) in enumerate(MODES):
         a = math.radians(deg)
         at = (round(KNOB[0] + RING_R * math.cos(a), 3), round(KNOB[1] - RING_R * math.sin(a), 3))
-        add(f"D{k + 2}", "LED:WS2812B-2020", label, "LED_SMD:LED_WS2812B-2020_PLCC4_2.0x2.0mm", at,
-            {"1": chain[k + 1], "2": "GND", "3": chain[k], "4": "VSYS"},
-            90 - deg)  # fmt: skip
+        rgb(f"D{k + 2}", at, 90 - deg, knob[k])
         d.text(label, *label_at(deg), "F.SilkS", 1.0, 0.15)
-        c(f"C{42 + k}", "100n", "VSYS", at, 90 - deg)  # behind its LED
 
     # ---- the screen: a 0.91 in 128 x 32 OLED module on I2C0, over the ESP32, between the horns ----
     # v0.4: Midas's MDOB128032GV-WI in place of East Rising's ER-OLEDM0.91-1, whose data sheet its maker
@@ -685,28 +726,20 @@ def build() -> kicadgen.Design:
         {"1": "GND", "2": "+3V3", "3": "I2C0_SCL", "4": "I2C0_SDA"}, OLED_ROT)  # fmt: skip
     c("C54", "100n", "+3V3", (OLED_AT[0] - 3.0, OLED_AT[1] + 2.54), 90, layer=B)
 
-    # ---- a ring of 8 RGB LEDs round each stick, chained after the knob's ring ------------------
-    ring_chain = ["LED_D5"] + [f"LED_S{k}" for k in range(1, 17)]
+    # ---- a ring of 8 RGB LEDs round each stick, each ring on its own driver ---------------------
     n = 0
-    for side, (sx, sy) in (("L", STICK_L), ("R", STICK_R)):
+    for side, (sx, sy), (uref, at, rot, sin, sout, iref, rref, cref) in (
+        ("L", STICK_L, ("U18", LEFT_TLC, 0, "LED_SO1", "LED_SO2", "IREF_L", "R75", "C42")),
+        ("R", STICK_R, ("U19", RIGHT_TLC, 90, "LED_SO2", None, "IREF_R", "R76", "C43")),
+    ):  # fmt: skip
+        ring = [f"L{side}{k}" for k in range(8)]
+        tlc(uref, at, rot, sin, sout, iref, rref, cref, ring)
         for k in range(8):
             deg = STICK_RING_PHASE + 45 * k
             a = math.radians(deg)
-            at = (round(sx + STICK_RING_R * math.cos(a), 3), round(sy - STICK_RING_R * math.sin(a), 3))
-            ref = f"D{7 + n}"
-            nets = {"2": "GND", "3": ring_chain[n], "4": "VSYS"} | ({"1": ring_chain[n + 1]} if n + 1 < 16 else {})
-            add(ref, "LED:WS2812B-2020", f"STICK_{side}{k}", "LED_SMD:LED_WS2812B-2020_PLCC4_2.0x2.0mm", at, nets, 0)
-            d.model(ref, "${KIPRJMOD}/models/ws2812b_2020.wrl", replace=True)
-            if k % 2 == 1:  # 1 cap for each 2 LEDs, behind the second of the pair
-                c(f"C{55 + n // 2}", "100n", "VSYS", at, 0)
+            led_at = (round(sx + STICK_RING_R * math.cos(a), 3), round(sy - STICK_RING_R * math.sin(a), 3))
+            rgb(f"D{7 + n}", led_at, 0, ring[k])
             n += 1
-    # The right ring's link under its stick: 12 passes left it open, so it is drawn on In3, probed
-    # clear on the unrouted board.
-    d.track("LED_S14", [(175.34, 167.31), (174.4, 167.31)], "F.Cu")
-    d.via("LED_S14", 174.4, 167.31)
-    d.track("LED_S14", [(174.4, 167.31), (174.4, 168.7), (189.4, 168.7), (189.4, 168.41)], "In3.Cu")
-    d.via("LED_S14", 189.4, 168.41)
-    d.track("LED_S14", [(189.4, 168.41), (188.66, 168.41)], "F.Cu")
 
     # ---- the face's words -----------------------------------------------------------------------
     for label, x, y in (("LB", 114.0, 112.6), ("RB", 206.0, 112.6), ("LT", 101.5, 110.0), ("RT", 218.5, 110.0),
@@ -720,8 +753,6 @@ def build() -> kicadgen.Design:
     d.model("DS1", "${KIPRJMOD}/models/oled_091.wrl", replace=True)
     d.model("L2", "${KIPRJMOD}/models/lps4018.wrl", replace=True)
     d.model("U12", "${KIPRJMOD}/models/son10_drc.wrl", replace=True)
-    for k in range(len(MODES)):
-        d.model(f"D{k + 2}", "${KIPRJMOD}/models/ws2812b_2020.wrl", replace=True)
 
     # Pulls the board does not hold itself, each with what holds it.
     d.defined_nets = {
@@ -736,7 +767,8 @@ def build() -> kicadgen.Design:
         "IMU_INT": "the BMI160 drives INT1 push-pull",
         "SR_Q": "U8 drives Q7",
         "SR_MID": "U7 drives Q7",
-        "LED_D0": "U14 drives it: its OE (pin 1) is tied to GND",
+        "LED_SO1": "U14 drives SOUT push-pull",
+        "LED_SO2": "U18 drives SOUT push-pull",
         "SWCLK": "the RP2040's internal pull-up on SWCLK (datasheet 2.3.4)",
         "XIN": "the crystal Y1 and C19; the RP2040's oscillator drives the pair",
         "BOOT_R": "R19 (1k) to QSPI_SS, which R17 pulls up to +3V3",

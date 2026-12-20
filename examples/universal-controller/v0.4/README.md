@@ -12,7 +12,8 @@ the controller and makes the controller wireless:
 - **A screen.** DS1, a 0.91 in 128 x 32 OLED, sits under the dip between the horns. It shows the
   console the knob chose, the cell's charge, and each button's turbo setting.
 - **A light ring round each stick.** 8 RGB LEDs circle each Hall stick, and the firmware draws
-  patterns round them: the mode's colour, the stick's direction, the charge.
+  patterns round them: the mode's colour, the stick's direction, the charge. Each colour of each
+  LED is 1 output of a 24-channel PWM driver (TI TLC5947), 1 driver a ring.
 - **Turbo from 2 back buttons.** SW19 and SW20 set any button to repeat in 1 of 4 fixed patterns:
   rapid, staggered, burst or pulsed.
 - **A cell, charged over USB-C.** A BQ25895 charges a 1S Li-ion cell at up to 1.5 A, taking up to
@@ -42,7 +43,7 @@ gate's thermal rule). The product does what v0.3 did; these parts changed to get
 | The buttons' pull-ups | RN1-RN4, 4 packs of 4 | R56-R71, 16 single 0603s | A pack of 4 resistors in 1 body has no ratings line that holds its power. |
 | The IMU, U5 | ST LSM6DSL | Bosch BMI160, SDO through R52 to GND (0x68) | ST prints its range as "Top" and no thermal figure; Bosch prints the operating ambient, TA -40 to 85 C (BST-BMI160-DS000, page 7). |
 | The screen, DS1 | East Rising ER-OLEDM0.91-1 | Midas MDOB128032GV-WI | East Rising refused its data sheet (HTTP 403); Midas's module has the same 4 pins in the same row (its drawing, page 4) and fits KiCad's ER footprint. |
-| The level shifter, U14 | 74AHCT1G125 | SN74LV1T125 | The AHCT's VCC is 4.5 to 5.5 V; VSYS runs from 2.9 to 4.42 V. The LV1T125 works from 1.6 V with lowered input thresholds (SCLS745D). |
+| The light rings, D2-D22 and their drivers | 21 Worldsemi WS2812B-2020 on VSYS, in 1 chain from U14 (74AHCT1G125), a 100 nF capacitor at each knob LED and 1 for 2 stick LEDs (C42-C46, C55-C62) | 21 Vishay VLMRGB1500 (1 x 1 mm, common anode) on VSYS, each colour sunk by 1 output of a TI TLC5947: U14 the knob's 5, U18 the left ring's 8, U19 the right ring's 8; R74-R76 (10k) set 4.9 mA an output; C41-C43 on the drivers' VCC; R49 (10k to +3V3) holds the latch line high in reset | The WS2812B-2020's VDD works from 3.7 to 5.3 V, and VSYS falls to 2.9 V on the cell alone: 21 LEDs out of their supply range. Worldsemi prints no thermal figure and no ambient ("Operation junction temperature, Topt"), and no addressable LED found prints an ambient by name. Vishay prints Tamb -40 to 85 C and a derating curve (document 80510, pages 2 and 4); TI prints the TLC5947's RthetaJA (SBVS114B, page 5); a sink takes the LED's drop at any VSYS. The 3 drivers are 1 chain on the ADC's SPI lines, latched by GPIO15 (v0.3's LED_DATA, now LED_LAT). |
 | The buck-boost, U12 | TPS63001 (fixed 3.3 V), 1.5 uH | TPS63000 with R72 (1M) and R73 (169k), 2.2 uH | TI prints no accuracy of the TPS63001's output; the TPS63000's feedback is 495 to 505 mV (SLVS520C, page 5). +3V3 is 3.37 to 3.55 V, so a USB line's 3.6 V stays within IOVDD + 0.3 V of the RP2040. Coilcraft's LPS4018 has no 1.5 uH part; 2.2 uH is TI's typical application's. |
 | The motor driver, U6 | DRV8833PW (TSSOP) | DRV8833PWP (PowerPAD) | 2 stalled motors heat it by 0.32 W; the PW's RthetaJA is 103.1 C/W, the PWP's 40.5 (SLVSAR1E, page 5). |
 | The charger, U11 | 2.96 A in (R12 120 ohm), 2.5 A of charge | 1.46 A in (R12 270 ohm), 1.536 A of charge | The BQ25895's RthetaJA, 31.8 C/W on no named board (taken 2 times), allows 0.71 W at 40 C; 1.46 A in at 93 % is 0.56 W (`sim/heat.cir`). |
@@ -106,7 +107,7 @@ and the 7 bodies in `models/`.
 | The problem | The answer on this board |
 |---|---|
 | Thumbsticks on the board, with no drift | SL and SR take ALPS RKJXV122400R sticks, the stick of PlayStation and Xbox pads, or a Hall-effect drop-in in the same holes. KiCad has no footprint for it: `footprints/make_footprints.py` writes one from the catalog's mounting-hole drawing, and the drawing's "prohibited wiring area" under each stick is a keep-out on the front. |
-| A ring of light round a stick whose body is a rectangle | Each ring is 8 WS2812B-2020s on a 15 mm circle, the first at 22.5 degrees, so each LED sits between the stick's 4 directions, where the stick's 20 x 23 mm body leaves room. The right stick moved 3 mm down from v0.2's place so its ring clears Home and Capture. The 16 LEDs follow the knob's 5 in 1 chain on LED_DATA, so 1 PIO program drives all 21. |
+| A ring of light round a stick whose body is a rectangle | Each ring is 8 VLMRGB1500s on a 15 mm circle, the first at 22.5 degrees, so each LED sits between the stick's 4 directions, where the stick's 20 x 23 mm body leaves room. The right stick moved 3 mm down from v0.2's place so its ring clears Home and Capture. Each ring has its own TLC5947 on the back beside it (U18 left, U19 right, U14 the knob's); the 3 share ADC_MOSI and ADC_SCK with the MCP3208, which ignores them while ADC_CS is high, and 1 pulse on LED_LAT latches all 63 colours at once (XLAT) and restarts the PWM (BLANK). |
 | A screen in a board with no spare face | DS1's module lies under the dip with its 4 pins in a column at its right end. Its I2C shares I2C0 with the IMU, the charger and the gauge: 0x3C, 0x68, 0x6A and 0x55. The BMI160's SDO goes to GND through R52 for 0x68. |
 | Turbo that a console sees | The firmware's `turbo.c` repeats a held button at 5, 8, 10 or 20 presses a second. Every console polls its controller at least every 8 ms; the fastest press is 25 ms down and 25 ms up, so each one is seen. The timing is fixed and regular, so the same hold gives the same presses every time. |
 | Charging from USB-C at only 5 V, cool enough | U11 (BQ25895) takes up to 1.45 A (the firmware's IINLIM), capped at 1.46 A by R12 (270 ohms on ILIM, KILIM's greatest over R12's least), and its input current optimizer finds what the source can give without its voltage sagging. 1.46 A at 93 % is 0.56 W of heat, under the 0.71 W its RthetaJA allows at 40 C. Its high-voltage modes (HVDCP and MaxCharge) stay off: VBUS also feeds the auth donor on J2, which takes 5 V only. D+ and D- are not wired to the charger, and the firmware clears both enables at boot. |
@@ -133,7 +134,8 @@ and the 7 bodies in `models/`.
 ### Power
 
 J1's VBUS feeds U11 (BQ25895), a switch-mode charger with a power path: L1 (1 uH) is its
-inductor, VSYS its output. VSYS feeds the rumble driver, the 21 LEDs (through U14's level shift),
+inductor, VSYS its output. VSYS feeds the rumble driver, the 21 LEDs' anodes (their 63 cathodes sink
+into U14, U18 and U19, 4.9 mA each),
 and U12 (TPS63000, with L2, 2.2 uH, and its divider R72 and R73), which makes +3V3 for everything
 else. U11 charges the cell on J9 from its BAT pins through R14; R13 and R15 bias the cell's 10k
 NTC on TS as TI's BQ2589x EVM does for a 103AT. U17 measures the cell's current across R14 and its
@@ -147,9 +149,9 @@ voltage on the cell's side (CELL). R54 and R55 halve VSYS for the ADC.
 | 2, 3 | ESP_EN, ESP_IO0 | U3 reset and boot strap (R20, R21) |
 | 4, 5 | I2C0 | U5, U11, U17, DS1 (R26, R27, 2.2k: 100 kHz, Standard-mode, up to 400 pF, sim/i2c_rise.cir) |
 | 6, 7 | TURBO_A, TURBO_B | SW19, SW20 on the back |
-| 8-11 | ADC_MISO, ADC_CS, ADC_SCK, ADC_MOSI | U4 (SPI1); R22 holds CS high in reset |
+| 8-11 | ADC_MISO, ADC_CS, ADC_SCK, ADC_MOSI | U4 (SPI1); R22 holds CS high in reset. SCK and MOSI also clock the LED drivers' chain, U14, U18, U19 (SIN, SCLK) |
 | 12, 13, 14 | SR_PL, SR_CLK, SR_Q | U7, U8 (R47, R48) |
-| 15 | LED_DATA | U14, then the knob's ring and both stick rings (R49) |
+| 15 | LED_LAT | XLAT and BLANK of U14, U18 and U19: a pulse latches the 864 bits shifted in and restarts the PWM; R49 (10k to +3V3) keeps the rings dark until the firmware has written them (SBVS114B, page 16) |
 | 16, 17 | PIO_D+, PIO_D- | J2 (R7-R10) |
 | 18, 19 | HOST_EN, FAULT_N | U13 enable (R11); U13's and U6's faults (R24) |
 | 20-23 | RUMBLE_L_A/B, RUMBLE_R_A/B | U6 inputs, PWM slices 2 and 3 |
@@ -210,20 +212,21 @@ python3 models/make_models.py               # the bodies KiCad's 3D library lack
 ```
 
 <!-- gates:begin -->
-`workcenter gates . --strict` prints **RED** (2026-12-20):
+`workcenter gates . --strict` prints **RED** (2026-12-20); EXPORT does not run after a failed SIM:
 
 | Gate | Verdict |
 |---|---|
 | ERC | PASS, 0 errors, 0 warnings |
 | DRC | PASS, 0 errors, 0 warnings, 0 unconnected, 0 parity; legend 0 fail, 0 not judged |
-| SIM | FAIL: 8 decks, 406 corner runs, 40 failures (the thermal rule's lines of "What is open") |
-| RATINGS | not held: 21 fail (the LEDs' VDD on VSYS), 21 not judged (the sticks, the knob, L1's peak) |
+| SIM | FAIL: 8 decks, 406 corner runs, 11 failures (the lines of "What keeps v0.4 from GREEN") |
+| RATINGS | `workcenter ratings .`: 0 fail, 721 hold, 10 not judged (the sticks and the 8 lines behind them) |
 
-What the SIM gate holds: U1 91.3 C (limit 95 C), U6 65.8 C, U11 75.7 C, U12 48.3 C, U13 57.5 C
-and U14 40.0 C by `sim/heat.cir` at 40 C; U15 and U16 bounded at 46.1 C by their facts; U2, U3
-and U5 by their makers' operating ambient; 107 passives by their ratings lines; every connector by
-its contact rating; the switches and holes exempt. Each RthetaJA is taken 2 times: no maker names
-its JEDEC board. U11's row fails on the tool's least heat (What is open).
+What the SIM gate holds: U1 91.3 C (limit 95 C), U6 65.8 C, U11 75.7 C, U12 50.2 C, U13 57.5 C,
+U14 64.5 C, U18 and U19 72.9 C by `sim/heat.cir` at 40 C; U15 and U16 bounded at 46.1 C by their
+facts; the 21 LEDs (D2-D22), U2, U3 and U5 by their makers' operating ambient, the LEDs' 5.5 mA under
+the 16.2 mA their curve keeps at 40 C; 111 passives by their ratings lines; the 6 connectors by their
+contact ratings; the switches and holes exempt. Each RthetaJA is taken 2 times: no maker names its
+JEDEC board.
 
 Routed by Tracewright (`--router auto`), 0 unconnected. Hand-drawn links in `design.py`, each
 probed clear on the unrouted board with `workcenter inspect probe` before it went in:
@@ -233,7 +236,6 @@ probed clear on the unrouted board with `workcenter inspect probe` before it wen
   BAT's 2 pins to a bar and 2 vias, PMID to C4, VSYS's 2 pins joined, U12's VIN, VINA and EN to
   C50 and a via, U12's 3 ground pins in to its pad, the gauge's sense pin to a via.
 - The RP2040's IOVDD pins 48 and 49 joined at their pads.
-- The right stick's ring, D20 to D21, under the stick on In3.
 <!-- gates:end -->
 
 ## Parts and why
@@ -244,16 +246,17 @@ probed clear on the unrouted board with `workcenter inspect probe` before it wen
 | U17 | TI BQ27441-G1 | A fuel gauge that needs only a high-side sense resistor and the cell's capacity to report a percentage. |
 | U12 | TI TPS63000 | A 1.8 A buck-boost, set by R72 and R73: its feedback's 495 to 505 mV is printed, the fixed TPS63001's accuracy is not. |
 | L1 | Coilcraft XAL4020-102 | 1 uH, 4 x 4 mm, saturating at 8.7 A, over the charger's 5.5 A peak. |
-| L2 | Coilcraft LPS4018-222 | 2.2 uH, TI's typical application's value, 3.9 x 3.9 mm; 2.7 A saturation, 1.5 A rms, over its 0.9 A peak. |
+| L2 | Coilcraft LPS4018-222 | 2.2 uH, TI's typical application's value, 3.9 x 3.9 mm; 2.7 A saturation, 1.5 A rms, over its 1.07 A peak. |
 | U5 | Bosch BMI160 | A 6-axis IMU whose maker prints its operating ambient; KiCad has its symbol and footprint. |
 | U6 | TI DRV8833PWP | The DRV8833 in its PowerPAD package, for its RthetaJA. |
-| U14 | TI SN74LV1T125 | A buffer that works from VSYS's whole span and takes the RP2040's 3.3 V as a high. |
+| U14, U18, U19 | TI TLC5947 (DAP, HTSSOP-32) | 24 constant-current sinks with 12-bit PWM, from 3.0 V: each LED's drop is its own at any VSYS, and the driver takes the rest. 1 a ring. |
 | DS1 | Midas MDOB128032GV-WI | A 0.91 in 128 x 32 SSD1306 OLED module on I2C, on KiCad's ER-OLEDM0.91 footprint (the same pins and row). |
-| D7-D22 | WS2812B-2020 | 2 x 2 mm addressable RGB LEDs, the knob ring's part. |
+| D2-D22 | Vishay VLMRGB1500-GS08 | 1 x 1 mm RGB LEDs, common anode, whose maker prints the operating ambient and the derating curve. KiCad has no footprint for it: `footprints/make_footprints.py` writes one from page 5. |
 | J9 | JST S3B-XH-SM4-TB | A 3-way XH header lying down, 3 A a contact: the cell's +, its thermistor and its -. |
 | SW2-SW9, SW15, SW16, SW19, SW20 | E-Switch TL3342F160QG | v0.2's tactile switch; 19 and 20 on the back where the middle fingers rest. |
 | SW12-SW14, SW17, SW18 | E-Switch TL3305AF160QG | A 4.5 mm tactile switch whose maker serves its data sheet. |
 | SW10, SW11 | Omron B3F-3150 | A side-operated tactile switch for the bumpers. |
+| SW1 | NKK NR01105ANG13 | The knob: a 5-position rotary switch whose facts name its 5 contacts (C to 1 to 5), 0.1 A at 28 V (NKK CN-0313, page 2), so its ladder's nets are judged. |
 
 The rest is v0.2's (its README's "Parts and why").
 
@@ -263,40 +266,39 @@ The rest is v0.2's (its README's "Parts and why").
   SLUUAC9, "Configuring the Design Capacity"). The firmware does not write it yet.
 - **The thermistor's divider** is TI's EVM values for a 103AT (R13 5.23k, R15 30.1k). A cell with
   another thermistor needs them worked out again against the BQ25895's TS thresholds.
-- **What keeps v0.4 from GREEN** (each line is the gates' own; none is waived):
+- **What keeps v0.4 from GREEN** (each line is the gates' own; none is waived, and each needs
+  something outside this folder):
   - **The sticks, SL and SR.** An ALPS RKJXV122400R is 2 potentiometers and a push switch in 1
-    body, 9 pins: `workcenter ratings` has no kind for such a part (a resistor takes 2 pins, a
-    trimmer 3, a switch 2), so it has no facts, and the SIM gate's thermal rule asks it and fails.
-    The nets it stands on are not judged, and with them the ADC's (U4) and the shift registers'
-    (U7, U8) path by their operating ambient. ALPS's catalog also refused Via's client (HTTP 403).
-    A tool kind for a part of several elements, or the owner's acceptance in `sim/thermal.json`,
-    settles it.
-  - **The knob, SW1.** An NKK NR01 is a 5-position rotary switch, 7 pins; ratings refuses switch
-    facts on more than 2 pins (`switches.json: SW1 is a switch and has 7 pins, not 2`), so its
-    ladder's nets (TAP1-TAP5, MODE_SENSE) are not judged. Its maker's sheet is kept (nkk/).
-  - **The 21 LEDs, D2-D22.** Worldsemi's WS2812B-2020 sheet prints no thermal resistance and no
-    operating ambient (its only row is "Operation junction temperature, Topt -25 to +85 C"), so
-    the thermal rule can hold them by no path; and its VDD works from 3.7 V, while VSYS falls to
-    2.9 V on the cell alone: 21 `supply.range` failures, a fault of v0.3's design that v0.4 keeps.
-    The fix is a light ring on a 5 V rail with LEDs whose maker prints a thermal figure or an
-    operating ambient: at their 36.6 mA each, the 21 LEDs take 3.84 W at 5 V, and the boost's
-    loss at its maker's efficiency must sit under its RthetaJA's budget at 40 C (taken 2 times,
-    as every figure here); U14 moves to that rail. No addressable LED with such a figure was found
-    and fetched for v0.4. A candidate for v0.5.
-  - **The gauge, U17.** TI's BQ27441-G1 sheet prints RthetaJA (64.1 C/W) and no junction
-    temperature, and its VDD is an LDO's output, which keeps it from the operating-ambient path.
-  - **The screen, DS1.** Midas prints "Operating Temperature, TOP -40 to +80 C", a row that
-    names neither the ambient nor the free air, and no thermal figure.
-  - **L1's peak** is not worked out by ratings while VSYS is stated (a tool fault: the stated
-    current in `ratings.json` does not reach that line).
-  - **U11's least heat.** The SIM gate works the charger's least heat as every load it finds past
-    its outputs, 24.55 W, times (1 / 0.93 - 1): 1.85 W. That count takes the cell's own discharge
-    current on J9 (2.6 A, stated for the connector's contact) as the charger's output, and does not
-    see R12's cap on the input, 1.46 A, under which the charger cannot take more than 8 W. A tool
-    fault; `sim/heat.cir` gives 0.56 W, 75.7 C.
-  - **U12's load step.** The gate asks a load-step deck of the TPS63000, which runs its maker's
-    model: TI's TPS63000_TRANS (SLIM104A, kept in `library/ti/`) says `PARAMS:` twice on its line
-    `X_U3_U23`, and ngspice stops on it; the workcenter's model translation does not hold that fix.
+    body, 9 pins: `workcenter ratings` has no kind for such a part (a resistor takes 2 pins, or 3
+    as a trimmer with 1 wiper; a switch names its contacts' pairs), so it has no facts, and the SIM
+    gate's thermal rule asks it and fails. Its nets are then not judged, and with them R61 and R69
+    (the clicks' pull-ups), the ADC (U4, whose inputs reach a part with no facts) and the shift
+    registers (U7, U8): 7 of SIM's 11 failures and all 10 of ratings' not-judged lines. ALPS's
+    catalog also refused Via's client (HTTP 403); every other stick found (C&K THB001P, CTS 252,
+    APEM's Hall sticks) is a part of several elements too. A ratings kind for a part of several
+    elements (2 trimmers and a switch), or the owner's acceptance, settles it.
+  - **The screen, DS1.** Midas prints "Operating Temperature, TOP -40 to +80 C" (page 6), a row that
+    names neither the ambient nor the free air, and no thermal figure. Every 0.91 in 128 x 32 module
+    found prints its range the same way (Crystalfontz, ICBanq, DFRobot). The owner's call: accept it
+    in `sim/thermal.json` with that row, or the tool reads a display module's operating row.
+  - **The gauge, U17.** TI's BQ27441-G1 sheet prints RthetaJA (64.1 C/W, page 5) and no junction
+    temperature, so no junction can be judged or bounded; its operating free-air row (TA -40 to 85 C,
+    page 5) cannot hold it either, since its symbol is of KiCad's Battery_Management library, which the
+    gate reads as a part whose heat its circuit sets. TI's other gauges (BQ27220, BQ27421, BQ27426,
+    BQ27427) print the same tables. A gauge whose maker prints a junction maximum (ADI's LTC2942,
+    MAX17048) was not to be had: analog.com closed the connection to `workcenter fetch`.
+  - **The load-step decks of U11 and U12.** The gate asks a load-step deck of each regulator under
+    `--strict`. TI publishes no model of the BQ25895. Its TPS63000_TRANS model (SLIM104, in
+    `library/ti/`) now loads (the workcenter folds its doubled `PARAMS:`, ngspice's psa mode), but in
+    ngspice it ran a 200 to 600 mA step from 2.9 V only with gear integration and a 20 ns step,
+    stopped on others (timestep too small), and where it ran its output dipped 0.17 to 0.23 V, against
+    about 0.1 V on TI's Figure 15 (SLVS520C, page 14), with 20 uF or 44 uF on the output alike. A deck
+    whose model disagrees with its own maker's figure, and that stops at some corners, judges nothing;
+    no deck is kept.
+- **The light rings at the cell's end.** A blue or green chip drops up to 3.2 V at 5 mA (Vishay 80510,
+  page 2) and the TLC5947 sinks its current only with some volts left across it: with VSYS near its
+  least, 2.9 V on a nearly flat cell, those colours dim or go out. On USB, VSYS is 3.5 V or more.
+  The firmware can read VSYS (the ADC's channel 7) and say so; it does not yet.
 - **The buck-boost's feedforward capacitor.** TI recommends one across R72 (2.2 us / R1, 2.2 pF,
   SLVS520C, section 8.2.2.1); v0.4 fits none.
 - **The screen's drawing, the rings' patterns and the back buttons' menu** are not written; the

@@ -137,6 +137,447 @@
         1.16
       ],
       "source": "the RP2040's core regulator (VREG_VOUT) holds DVDD in its recommended range, 1.05 to 1.16 V (RP2040 datasheet, table 655, page 599), which its facts give as the output's span"
+    },
+    "LK0_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK0_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK0_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK1_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK1_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK1_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK2_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK2_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK2_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK3_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK3_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK3_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK4_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK4_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LK4_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL0_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL0_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL0_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL1_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL1_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL1_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL2_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL2_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL2_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL3_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL3_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL3_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL4_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL4_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL4_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL5_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL5_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL5_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL6_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL6_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL6_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL7_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL7_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LL7_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR0_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR0_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR0_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR1_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR1_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR1_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR2_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR2_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR2_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR3_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR3_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR3_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR4_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR4_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR4_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR5_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR5_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR5_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR6_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR6_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR6_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR7_R": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR7_G": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "LR7_B": {
+      "volts": [
+        0,
+        4.42
+      ],
+      "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
     }
   },
   "parts": {
@@ -202,7 +643,7 @@
     },
     "R14": {
       "amps": 2.6,
-      "source": "the cell's current: charging, at most the charge current the firmware sets, 1.536 A (firmware/src/charger.c, ICHG 24); on the cell alone, the system's loads: +3V3's 0.60 A at 3.56 V through U12 (96 %) from 2.9 V, 0.77 A, the 21 LEDs at 36.6 mA, 0.77 A, the 2 motors at their chop current, 2 x 0.24 V / 0.495 ohm, 0.97 A, and U6 and U14, 3 mA: 2.51 A, stated as 2.6 A"
+      "source": "the cell's current: charging, at most the charge current the firmware sets, 1.536 A (firmware/src/charger.c, ICHG 24); on the cell alone, the system's loads: +3V3's 0.735 A at 3.56 V through U12 (96 %) from 2.9 V, 0.94 A, the 21 LEDs' 63 colours at 5.5 mA (the TLC5947s' outputs), 0.35 A, the 2 motors at their chop current, 2 x 0.24 V / 0.495 ohm, 0.97 A, and U6's 3 mA: 2.26 A, stated as 2.6 A"
     },
     "L1": {
       "amps": 5.5,
@@ -281,8 +722,8 @@
       "source": "the return of J10's 2 lines, 2 x 73 uA"
     },
     "L2": {
-      "amps": 0.9,
-      "source": "U12's inductor at its peak: in boost from the cell's 2.9 V to 3.56 V, +3V3's 0.600 A x 3.56 V / 2.9 V / 0.96 = 0.77 A on average, and half the ripple, 2.9 V x (1 - 2.9 / 3.56) / (1.25 MHz x 2.2 uH x 0.8) / 2 = 0.12 A: 0.89 A (SLVS520C: the oscillator's least, page 5)"
+      "amps": 1.07,
+      "source": "U12's inductor at its peak: in boost from the cell's 2.9 V to 3.56 V, +3V3's 0.735 A x 3.56 V / 2.9 V / 0.96 = 0.94 A on average, and half the ripple, 2.9 V x (1 - 2.9 / 3.56) / (1.25 MHz x 2.2 uH x 0.8) / 2 = 0.12 A: 1.06 A (SLVS520C: the oscillator's least, page 5)"
     },
     "U3.25": {
       "amps": 0.00036,
@@ -383,6 +824,90 @@
     "J2.SH": {
       "amps": 0,
       "source": "the shell joins GND at the receptacle; the cable's return is carried by its 4 ground contacts, rated 6.25 A together (GCT's USB4085 drawing, sheet 1), and no current is meant through the shell"
+    },
+    "D2": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D3": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D4": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D5": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D6": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D7": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D8": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D9": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D10": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D11": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D12": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D13": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D14": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D15": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D16": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D17": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D18": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D19": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D20": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D21": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "D22": {
+      "amps": 0.0055,
+      "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
     }
   },
   "accepted": []

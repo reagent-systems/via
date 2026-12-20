@@ -1,8 +1,42 @@
 {
-  "p_u11": {"min": 0.5, "max": 0.707, "source": "U11's junction budget: (85 C, the pack's limit for a regulator, less 40 C, the ambient) over 2 x 31.8 C/W (RthetaJA on no named board, taken 2 times): 0.707 W; at least the converter's loss at the ILIM cap, 0.56 W"},
-  "p_u12": {"min": 0.05, "max": 0.48, "source": "U12's junction budget: (85 C - 40 C) over 2 x 46.8 C/W: 0.48 W; at least +3V3's 2.14 W over 96 %, less what it gives"},
-  "p_u6": {"min": 0.25, "max": 0.555, "source": "U6's junction budget: (85 C - 40 C) over 2 x 40.5 C/W: 0.555 W; at least its 2 bridges at their chop current"},
-  "p_u13": {"min": 0.03, "max": 0.1, "source": "U13's junction budget: (85 C - 40 C) over 2 x 224.9 C/W: 0.1 W; at least the donor's 0.5 A through 154 mOhm"},
-  "p_u1": {"min": 0.4, "max": 0.572, "source": "U1's junction budget: (95 C, the pack's limit for a digital part, less 40 C) over 2 x 48 C/W: 0.572 W; at least its 2 supplies' greatest currents at +3V3"},
-  "p_u14": {"min": 1e-05, "max": 0.0989, "source": "U14's junction budget: (95 C - 40 C) over 2 x 278 C/W: 0.0989 W"}
+  "p_u11": {
+    "min": 0.5,
+    "max": 0.707,
+    "source": "U11's junction budget: (85 C, the pack's limit for a regulator, less 40 C, the ambient) over 2 x 31.8 C/W (RthetaJA on no named board, taken 2 times): 0.707 W; at least the converter's loss at the ILIM cap, 0.56 W"
+  },
+  "p_u12": {
+    "min": 0.05,
+    "max": 0.48,
+    "source": "U12's junction budget: (85 C - 40 C) over 2 x 46.8 C/W: 0.48 W; at least +3V3's 2.62 W over 96 %, less what it gives"
+  },
+  "p_u6": {
+    "min": 0.25,
+    "max": 0.555,
+    "source": "U6's junction budget: (85 C - 40 C) over 2 x 40.5 C/W: 0.555 W; at least its 2 bridges at their chop current"
+  },
+  "p_u13": {
+    "min": 0.03,
+    "max": 0.1,
+    "source": "U13's junction budget: (85 C - 40 C) over 2 x 224.9 C/W: 0.1 W; at least the donor's 0.5 A through 154 mOhm"
+  },
+  "p_u1": {
+    "min": 0.4,
+    "max": 0.572,
+    "source": "U1's junction budget: (95 C, the pack's limit for a digital part, less 40 C) over 2 x 48 C/W: 0.572 W; at least its 2 supplies' greatest currents at +3V3"
+  },
+  "p_u14": {
+    "min": 0.1,
+    "max": 0.686,
+    "source": "U14's junction budget: (85 C, the pack's limit for a linear part, less 40 C) over 2 x 32.8 C/W (RthetaJA, DAP, SBVS114B page 5, on no named board, taken 2 times): 0.686 W; at least its 5 LEDs' share of VSYS"
+  },
+  "p_u18": {
+    "min": 0.2,
+    "max": 0.686,
+    "source": "U18's junction budget: (85 C, the pack's limit for a linear part, less 40 C) over 2 x 32.8 C/W (RthetaJA, DAP, SBVS114B page 5, on no named board, taken 2 times): 0.686 W; at least its 8 LEDs' share of VSYS"
+  },
+  "p_u19": {
+    "min": 0.2,
+    "max": 0.686,
+    "source": "U19's junction budget: (85 C, the pack's limit for a linear part, less 40 C) over 2 x 32.8 C/W (RthetaJA, DAP, SBVS114B page 5, on no named board, taken 2 times): 0.686 W; at least its 8 LEDs' share of VSYS"
+  }
 }

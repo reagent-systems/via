@@ -1,0 +1,67 @@
+{
+ "kind": "diode.led",
+ "mpn": "VLMRGB1500-GS08",
+ "diodes": [
+  {
+   "anode": "1",
+   "cathode": "2"
+  },
+  {
+   "anode": "1",
+   "cathode": "3"
+  },
+  {
+   "anode": "1",
+   "cathode": "4"
+  }
+ ],
+ "amps_forward": 0.02,
+ "volts_reverse": 5,
+ "volts_forward": {
+  "volts": 3.2,
+  "amps": 0.005,
+  "page": [
+   1,
+   2
+  ]
+ },
+ "amps_reverse": {
+  "amps": 1e-05,
+  "volts": 5,
+  "celsius": 25,
+  "page": 2
+ },
+ "ambient": {
+  "max": 85,
+  "row": "Operating temperature, Tamb",
+  "page": 2
+ },
+ "derating": {
+  "of": "amps_forward",
+  "points": [
+   [
+    0,
+    1.0
+   ],
+   [
+    25,
+    1.0
+   ],
+   [
+    85,
+    0.2499
+   ]
+  ],
+  "figure": "Fig. 1 - Forward Current vs. Ambient Temperature, the curve of blue and green",
+  "page": 4
+ },
+ "source": {
+  "document": "Vishay VLMRGB1500 Multi SMD Chip LED RGB, document 80510 (vishay/vlmrgb1500.pdf)",
+  "revision": "Rev. 1.1, 11-Sep-2025",
+  "url": "https://www.vishay.com/docs/80510/vlmrgb1500.pdf",
+  "sha256": "aaef463c0d649049b6c3ba62fc303a7067654e02e2e44f3e842c76fb5aad815c",
+  "read": "2026-12-20",
+  "second_reader": "no"
+ },
+ "note": "Pages are the PDF's. A 1.0 x 1.0 mm 0404 RGB LED with a common anode (page 1). Package dimensions, page 5: pad 1 the anode (the anode mark), 2 red, 3 true green, 4 blue cathodes; pads 0.45 mm square, 0.40 mm apart. Absolute maximum ratings at Tamb 25 C, page 2: red IF 25 mA, true green and blue IF 20 mA (the entry takes 20 mA, the least of the 3), RthJA 500 K/W for 1 chip on FR4 with a copper pad over 16 mm2 (no JEDEC board), operating temperature Tamb -40 to +85 C. Characteristics, page 2 (IF 5 mA): VF red 1.5 to 2.15 V, true green and blue 2.0 to 3.2 V; IR 10 uA at most at VR 5 V (not for operation in reverse, a test only). The derating is Fig. 1 (page 4), the blue and green curve, the lower of the 2. The entry carries no `thermal`: RthJA is on no JEDEC board and no junction maximum is printed; the LED is held by its operating ambient and its curve. Fig. 1 read with `workcenter curve --page 4 --frame 98.39,541.14,245.74,666.06 --x lin:0:100 --y lin:0:30 --paths 33`: 20.01 mA flat to 24.98 C, falling straight to 5.00 mA at 85.00 C; the shares are against 20 mA (path 32 is red's, 25 mA to 25 C)."
+}
