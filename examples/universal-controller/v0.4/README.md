@@ -289,7 +289,7 @@ The rest is v0.2's (its README's "Parts and why").
     MAX17048) was not to be had: analog.com closed the connection to `workcenter fetch`.
   - **The load-step decks of U11 and U12.** The gate asks a load-step deck of each regulator under
     `--strict`. TI publishes no model of the BQ25895. Its TPS63000_TRANS model (SLIM104, in
-    `library/ti/`) now loads (the workcenter folds its doubled `PARAMS:`, ngspice's psa mode), but in
+    `library/ti/`) now loads (Via folds its doubled `PARAMS:` and runs it in ngspice's psa mode), but in
     ngspice it ran a 200 to 600 mA step from 2.9 V only with gear integration and a 20 ns step,
     stopped on others (timestep too small), and where it ran its output dipped 0.17 to 0.23 V, against
     about 0.1 V on TI's Figure 15 (SLVS520C, page 14), with 20 uF or 44 uF on the output alike. A deck
