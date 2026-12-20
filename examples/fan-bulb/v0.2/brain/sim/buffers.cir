@@ -21,7 +21,8 @@ VPDM pdm 0 PULSE(0 3.6 0 2n 2n 323.5n 651n)
 * U4, gate 1: DIM_W
 S41U vcc4 y41 pwm 0 swu
 S41D y41 0 pwm 0 swd
-RD5 y41 ld1 12.1k
+VM5 y41 m5 0
+RD5 m5 ld1 12.1k
 RD6 ld1 0 10k
 CD7 ld1 0 1u
 S41PU vcc4 pd41 pwm 0 swu
@@ -30,7 +31,8 @@ CPD41 pd41 0 19p
 * U4, gate 2: DIM_C
 S42U vcc4 y42 pwm 0 swu
 S42D y42 0 pwm 0 swd
-RD7 y42 ld2 12.1k
+VM7 y42 m7 0
+RD7 m7 ld2 12.1k
 RD8 ld2 0 10k
 CD8 ld2 0 1u
 S42PU vcc4 pd42 pwm 0 swu
@@ -39,6 +41,9 @@ CPD42 pd42 0 19p
 * U4, gate 3: LED_EN high
 RON43 vcc4 y43 29
 RPWMD y43 0 50k
+BPL1 npl1 0 V=v(y41)*i(VM5)
+BPL2 npl2 0 V=v(y42)*i(VM7)
+BPL3 npl3 0 V=v(y43)*v(y43)/50k
 * U5, gate 3: PDM_DATA into U2's GPIO5
 S53U vcc5 y53 pdm 0 swu
 S53D y53 0 pdm 0 swd
@@ -54,9 +59,9 @@ meas tran vs4 avg v(vcc4) from=1m to=1.2m
 meas tran is4 avg i(VCC4) from=1m to=1.2m
 meas tran vs5 avg v(vcc5) from=1m to=1.2m
 meas tran is5 avg i(VCC5) from=1m to=1.2m
-meas tran pl1 avg par('v(y41)*i(RD5)') from=1m to=1.2m
-meas tran pl2 avg par('v(y42)*i(RD7)') from=1m to=1.2m
-meas tran pl3 avg par('v(y43)*v(y43)/50k') from=1m to=1.2m
+meas tran pl1 avg v(npl1) from=1m to=1.2m
+meas tran pl2 avg v(npl2) from=1m to=1.2m
+meas tran pl3 avg v(npl3) from=1m to=1.2m
 let p_u4 = -vs4 * is4 - pl1 - pl2 - pl3
 let p_u5 = -vs5 * is5
 print p_u4 p_u5

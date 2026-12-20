@@ -43,7 +43,7 @@ R_IN = R_LED - 2.0  # the cool string's links, inside it
 PLACES = 17  # 16 LEDs and the gap at -x
 ORDER = "WCWCWCWCCWCWCWCW"  # round the ring anticlockwise from the gap
 W_LINK = 0.6  # a link's width: the strings carry 0.13 A, and the copper spreads each LED's heat
-NTC_X = 3.5  # R1's middle across the slot's +x pads' GND trace (bulb x)
+NTC_X = 3.7  # R1's middle across the slot's +x pads' GND trace (bulb x)
 HV_CLEAR = 0.6  # LED net to LED net, up to 2 strings' 70 V: IPC-2221B B2 (bare), 51-100 V. To logic: rules/lark.kicad_dru
 
 

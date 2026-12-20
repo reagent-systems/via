@@ -105,6 +105,10 @@
     "U1.12": {
       "amps": 0.00136,
       "source": "IO0 on NTC, the disc's divider (RT1 to GND under 120k): at most 3.6 V over RT1 at 125 C, 2.66k with R25 1 % low and B 1 % high, were the ADC pin driven high"
+    },
+    "U2.53": {
+      "amps": 0.028,
+      "source": "XTAL_N drives the 40 MHz crystal Y1 and C15: Espressif prints no drive current for it; at most the pin's own drive, 28 mA (ESP32-S3 datasheet v2.2, table 5-4, page 65, IOL), the most it can put into the crystal and its load"
     }
   }
 }
