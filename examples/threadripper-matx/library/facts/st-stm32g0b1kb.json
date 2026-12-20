@@ -1,0 +1,975 @@
+{
+  "kind": "ic",
+  "mpn": "STM32G0B1KBT6",
+  "family": "digital",
+  "source": {
+    "document": "ST DS13560, STM32G0B1xB/xC/xE datasheet (st/stm32g0b1kb.pdf)",
+    "revision": "DS13560 Rev 6",
+    "url": "https://www.st.com/resource/en/datasheet/stm32g0b1kb.pdf",
+    "sha256": "8433e47bc5da5cac459a1d3d5a6add183655061f5655d3c653248de65ca535c9",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 59,
+    "theta_jb": 27,
+    "theta_jc": 13,
+    "page": [
+      67,
+      158,
+      159
+    ]
+  },
+  "note": "Pages are the PDF's (the footers print the same numbers, 66/165 and so on). LQFP32 pinout as KiCad's STM32G0B1KBTx numbers it (section 4, pinouts). Table 21 (page 66): VDD -0.3 to 4.0 V; input voltage on FT_xx pins up to VDD + 4.0, on FT_c pins 5.5 V, on any other pin 4.0 V: every I/O is written with the least of these, -0.3 to 4.0 V, since no pin of this board stands above 3.6 V. Table 22 (pages 66 and 67): 15 mA sunk or sourced by any I/O but FT_f (20 mA), 100 mA into VDD; the 15 mA is each io pin's amps and the 100 mA VDD's. Table 23 (page 67): TJ 150 C at the most. Table 24 (pages 67 and 68): VDD 1.7 to 3.6 V; VIN of every I/O but RST, TT_xx and FT_c -0.3 to Min(VDD + 3.6, 5.5) V, written as each io pin's operating range; the PF2-NRST pin (6) is written with no operating range: its row, -0.3 to VDD + 0.3 V, follows its own VDD, and on this board only U2's own pull-up and a debugger's probe at the same rail hold MCU_NRST; TA -40 to 85 C for suffix 6, the T6 of STM32G0B1KBT6. Table 97 (pages 158 and 159), LQFP32 7 x 7 mm: ThetaJA 59, ThetaJB 27, ThetaJC 13 C/W; section 6.12.1 cites JESD51-2 (natural convection) and names no test board, so no `boards`. Table 28 (page 72): IDD(Run) 9.9 mA at the most at 64 MHz from SRAM, 130 C; Table 36 (pages 78 and 79): all AHB peripherals 31 and all APB peripherals 120 uA/MHz in range 1, which sim/mcu_power.cir adds. Table 57 (page 96): VOH at least VDDIO - 1.3 V and VOL at most 1.3 V at 15 mA.",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "PB9",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "PC14",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "PC15",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "VDD",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "operating": [
+        1.7,
+        3.6
+      ],
+      "amps": 0.1,
+      "page": [
+        66,
+        67
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "VSS",
+      "role": "ground",
+      "page": 46
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "PF2",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "PA0",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "PA1",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "name": "PA2",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "10"
+      ],
+      "name": "PA3",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "11"
+      ],
+      "name": "PA4",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "12"
+      ],
+      "name": "PA5",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "13"
+      ],
+      "name": "PA6",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "14"
+      ],
+      "name": "PA7",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "15"
+      ],
+      "name": "PB0",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "16"
+      ],
+      "name": "PB1",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "17"
+      ],
+      "name": "PB2",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "18"
+      ],
+      "name": "PA8",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "19"
+      ],
+      "name": "PA9/UCPD1_DBCC1",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "20"
+      ],
+      "name": "PC6",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "21"
+      ],
+      "name": "PA10/UCPD1_DBCC2",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "22"
+      ],
+      "name": "PA9/PA11",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "23"
+      ],
+      "name": "PA10/PA12",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "24"
+      ],
+      "name": "PA13",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "25"
+      ],
+      "name": "PA14",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "26"
+      ],
+      "name": "PA15",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "27"
+      ],
+      "name": "PB3",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "28"
+      ],
+      "name": "PB4",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "29"
+      ],
+      "name": "PB5",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "30"
+      ],
+      "name": "PB6",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "31"
+      ],
+      "name": "PB7",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    },
+    {
+      "numbers": [
+        "32"
+      ],
+      "name": "PB8",
+      "role": "io",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "swing": [
+        "VSS",
+        "VDD"
+      ],
+      "operating": [
+        -0.3,
+        [
+          {
+            "pin": "VDD",
+            "plus": 3.6
+          },
+          5.5
+        ]
+      ],
+      "amps": 0.015,
+      "page": [
+        66,
+        67,
+        68
+      ]
+    }
+  ]
+}

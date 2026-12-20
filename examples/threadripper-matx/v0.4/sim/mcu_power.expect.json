@@ -1,0 +1,3 @@
+{
+  "p_u2": {"min": 0.05, "max": 0.1, "source": "U2's heat, PD = PINT + PI/O (ST DS13560 Rev 6, section 6.12, page 158): 3.465 V x 19.56 mA = 68 mW of core and peripherals, and the pins' few mW; under 0.1 W, which at 2 x 59 C/W (Table 97, page 158, LQFP32, on no named board) rises its junction 12 C over the air"}
+}

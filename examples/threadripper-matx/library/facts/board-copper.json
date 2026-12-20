@@ -1,0 +1,24 @@
+{
+  "parts": [
+    {
+      "kind": "mechanical",
+      "symbol": "Mechanical:MountingHole_Pad",
+      "source": {
+        "document": "no datasheet: a plated hole in a ground ring, drawn by the version's footprints/make_footprints.py (ATX mounting holes, the M.2 standoffs, the heatsinks' screw holes); no part is fitted",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "H1 to H11 and HS1, HS2: copper on GND alone; the screws, standoffs and heatsinks they hold are not electrical parts"
+    },
+    {
+      "kind": "testpoint",
+      "symbol": "Connector:TestPoint",
+      "source": {
+        "document": "no datasheet: a bare 1.0 mm copper pad for a probe (KiCad's TestPoint_Pad_D1.0mm), no part fitted",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "TP1 SWDIO, TP2 SWCLK, TP3 NRST, TP4 GND: the board controller's debug pads, copper on 1 net each"
+    }
+  ]
+}

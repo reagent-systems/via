@@ -40,5 +40,36 @@
     "read": "2026-12-18",
     "second_reader": "no"
   },
-  "note": "Absolute maximum ratings, page 1: VDS 30 V, VGS +/-12 V, ID 5.7 A at TA 25 C and 4.7 A at 70 C, PD 1.4 W at 25 C, TJ -55 to 150 C. Thermal characteristics, page 1: RthetaJA steady state 100 typ and 125 max C/W (note A: on 1 in2 of 2 oz FR-4, still air, no JEDEC board), the max entered. Page 2: RDS(on) max 26.5 mohm at VGS 10 V, 32 at 4.5 V, 48 at 2.5 V (the gate here is driven from 3.3 V, so the 2.5 V row is entered). SOT-23: gate 1, source 2, drain 3, as KiCad's Transistor_FET:AO3400A"
+  "note": "Absolute maximum ratings, page 1: VDS 30 V, VGS +/-12 V, ID 5.7 A at TA 25 C and 4.7 A at 70 C, PD 1.4 W at 25 C, TJ -55 to 150 C. Thermal characteristics, page 1: RthetaJA steady state 100 typ and 125 max C/W (note A: on 1 in2 of 2 oz FR-4, still air, no JEDEC board), the max entered. Page 2: RDS(on) max 26.5 mohm at VGS 10 V, 32 at 4.5 V, 48 at 2.5 V (the gate here is driven from 3.3 V, so the 2.5 V row is entered). SOT-23: gate 1, source 2, drain 3, as KiCad's Transistor_FET:AO3400A Figure 4 (page 3), normalized on-resistance against junction temperature, read with `workcenter curve library/aos/AO3400A.pdf --page 3 --frame 336.35,425.5,500.1,541.1 --x lin:0:175 --y lin:0.8:1.8 --paths 69,70`: its 2 curves (VGS 4.5 V at 5 A, VGS 10 V at 5.7 A) differ by under 0.015; the higher, #70, is entered: 1.004 at 25 C to 1.713 at 149.9 C. The figure gives no curve at VGS 2.5 V, the gate the board drives at 3.3 V nears; the share is applied to the 2.5 V row's 48 mohm",
+  "rds_on_celsius": {
+    "gate_volts": 4.5,
+    "share": [
+      [
+        25,
+        1.004
+      ],
+      [
+        50,
+        1.133
+      ],
+      [
+        75,
+        1.269
+      ],
+      [
+        100,
+        1.415
+      ],
+      [
+        125,
+        1.563
+      ],
+      [
+        149.9,
+        1.713
+      ]
+    ],
+    "figure": "Figure 4: On-Resistance vs. Junction Temperature, the higher of its 2 curves (path #70)",
+    "page": 3
+  }
 }

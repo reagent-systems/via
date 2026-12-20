@@ -1,0 +1,129 @@
+{
+  "kind": "ic",
+  "mpn": "SN74AHCT1G125DBVR",
+  "family": "digital",
+  "source": {
+    "document": "TI SN74AHCT1G125 datasheet (ti/sn74ahct1g125.pdf)",
+    "revision": "SCLS378P, revised March 2024",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74ahct1g125.pdf",
+    "sha256": "564b239f73ff629f960832fa7e1c64f6a651eea28f64115ecefcdb7af22ca416",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 278,
+    "theta_jb": 184.4,
+    "psi_jb": 183.4,
+    "psi_jt": 115.4,
+    "page": [
+      4,
+      5
+    ]
+  },
+  "ambient": {
+    "max": 125,
+    "row": "TA, Operating free-air temperature",
+    "page": 4
+  },
+  "note": "DBV (SOT-23-5), table 4-1 (page 3): 1 OE, 2 A, 3 GND, 4 Y, 5 VCC. Absolute maximum ratings, section 5.1 (page 4): VCC and VI -0.5 to 7 V, VO -0.5 to VCC + 0.5 V, IO 25 mA, Tj 150 C. Recommended operating conditions, section 5.3 (page 4): VCC 4.5 to 5.5 V, VI 0 to 5.5 V, VO 0 to VCC, IOH -8 mA and IOL 8 mA, TA -40 to 125 C. Thermal information, section 5.4 (page 5), the DBV column: RthetaJA 278, RthetaJB 184.4, psi_JB 183.4, psi_JT 115.4 C/W; the table cites SPRA953 only and names no JEDEC board, so no `boards`. Section 5.5 (page 5): ICC 10 uA at the most, delta ICC 1.5 mA at the most with 1 input at 3.4 V; section 5.7 (page 6): Cpd 14 pF typical at 5 V, 1 MHz, no maximum printed. The 8 mA of the recommended conditions is the output's amps",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "~{OE}",
+      "role": "input",
+      "abs": [
+        -0.5,
+        7
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "A",
+      "role": "input",
+      "abs": [
+        -0.5,
+        7
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "Y",
+      "role": "output",
+      "abs": [
+        -0.5,
+        {
+          "pin": "VCC",
+          "plus": 0.5
+        }
+      ],
+      "swing": [
+        "GND",
+        "VCC"
+      ],
+      "operating": [
+        0,
+        {
+          "pin": "VCC",
+          "plus": 0
+        }
+      ],
+      "amps": 0.008,
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "VCC",
+      "role": "supply",
+      "abs": [
+        -0.5,
+        7
+      ],
+      "operating": [
+        4.5,
+        5.5
+      ],
+      "amps": 0.00151,
+      "page": [
+        3,
+        4,
+        5
+      ]
+    }
+  ]
+}

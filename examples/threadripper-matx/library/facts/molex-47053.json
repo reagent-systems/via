@@ -13,7 +13,7 @@
     "read": "2026-12-18",
     "second_reader": "no"
   },
-  "note": "Section 4.2, sheet 2: current by the mating wire, 4.00 A at 22 AWG down to 2.50 A at 30 AWG, for a single circuit and a 30 C rise; the fan's own cable is the user's, so the least row, 2.50 A, is entered. Section 4.3, sheet 2: operating -40 to +80 C with brass terminals, including the terminals' rise. KiCad's FanPinHeader_1x04_P2.54mm_Vertical is this 4-circuit KK 254 friction-lock header. Pins (Intel's 4-wire fan pinout, the board's own): 1 ground and 2 +12 V feed the fan, 3 the fan's speed sense (an open collector the board pulls up), 4 the PWM input the board drives",
+  "note": "Section 4.2, sheet 2: current by the mating wire, 4.00 A at 22 AWG down to 2.50 A at 30 AWG, for a single circuit and a 30 C rise; the fan's own cable is the user's, so the least row, 2.50 A, is entered. Section 4.3, sheet 2: operating -40 to +80 C with brass terminals, including the terminals' rise. KiCad's FanPinHeader_1x04_P2.54mm_Vertical is this 4-circuit KK 254 friction-lock header. Pins (Intel's 4-wire fan pinout, the board's own): 1 ground and 2 +12 V feed the fan, 3 the fan's speed sense (an open collector the board pulls up), 4 the PWM input the board drives. Pin 3, the speed sense, is the fan's open collector, which sinks the board's pull-up current (`load`); pin 4, the PWM input, is pulled up inside the fan, so its current comes from the fan into the board's open drain (`source`)",
   "pins": [
     {
       "numbers": [
@@ -31,13 +31,13 @@
       "numbers": [
         "3"
       ],
-      "outside": "source"
+      "outside": "load"
     },
     {
       "numbers": [
         "4"
       ],
-      "outside": "load"
+      "outside": "source"
     }
   ]
 }

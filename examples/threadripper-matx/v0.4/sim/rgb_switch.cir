@@ -1,0 +1,25 @@
+* Basalt: the 12 V RGB header's 3 switches, Q15 to Q17 (AO3400A), each fully on with its colour's
+* 1 A, the header's rating (README, Specification; ratings.json). A switch's heat is its channel's:
+* the current squared times its on-resistance.
+* - The on-resistance: 48 mohm at the most at VGS 2.5 V, 25 C (AOS AO3400A rev 3.1, page 2; the gate
+*   is driven from the controller's 3.3 V through 1 resistor), risen by figure 4's normalized
+*   on-resistance at 149.9 C, 1.713 (page 3, read with `workcenter curve`): 82.2 mohm, the most the
+*   channel reaches below its 150 C limit.
+* - The current: a source of 1 A into each drain, the strip's colour at the header's rating.
+I15 0 a15 DC 1
+VM15 a15 d15 DC 0
+RQ15 d15 0 0.0822
+I16 0 a16 DC 1
+VM16 a16 d16 DC 0
+RQ16 d16 0 0.0822
+I17 0 a17 DC 1
+VM17 a17 d17 DC 0
+RQ17 d17 0 0.0822
+.control
+op
+let p_q15 = v(d15) * i(vm15)
+let p_q16 = v(d16) * i(vm16)
+let p_q17 = v(d17) * i(vm17)
+print p_q15 p_q16 p_q17
+.endc
+.end

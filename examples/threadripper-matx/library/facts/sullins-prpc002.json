@@ -1,0 +1,31 @@
+{
+  "kind": "connector",
+  "mpn": "PRPC002SAAN-RC",
+  "contact": {
+    "amps": 3.0,
+    "page": 1
+  },
+  "source": {
+    "document": "Sullins drawing 11635, header male .100 pitch, straight",
+    "revision": "E, 04/09/2015",
+    "url": "https://drawings-pdf.s3.amazonaws.com/11635.pdf",
+    "sha256": "41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Drawing 11635, note 4: current rating 3 amps; ordering code _R_C___S__N-RC, the 2-position single row PRPC002SAAN-RC. J31, CLR_CMOS: a jumper shunt joins pin 1 (RTC_RST) to pin 2 (ground); outside the pins stands only the shunt, which passes what R351 lets through (ratings.json)",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "outside": "source"
+    }
+  ]
+}

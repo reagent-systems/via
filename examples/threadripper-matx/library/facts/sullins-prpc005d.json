@@ -1,0 +1,44 @@
+{
+  "kind": "connector",
+  "mpn": "PRPC005DAAN-RC",
+  "contact": {
+    "amps": 3.0,
+    "page": 1
+  },
+  "source": {
+    "document": "Sullins drawing 11636, header .100 pitch, 2 rows, straight (sullins/11636.pdf)",
+    "revision": "F, 10/21/2016",
+    "url": "https://drawings-pdf.s3.amazonaws.com/11636.pdf",
+    "sha256": "cd2c137f886b38bfaa59cf485d8a804c8c9af82761f4616c8c8d3bc085f1e68a",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Drawing 11636, note 4: current rating 3 amps; ordering code _R_C___D__N-RC (2 rows), the 10-position PRPC005DAAN-RC. J32 front panel (Intel's front panel I/O): 1 and 2 the case's LED anodes (`load`), 6 and 7 the case's power and reset switches to ground (`load`: a switch closed draws the pull-up's current), 4, 5 and 8 ground (`source`, the return); 3, 9 and 10 not joined (`nothing`). J33 USB 2.0 header: 1 and 2 +5V to the front ports' devices (`load`), 7 and 8 ground (`source`); 3 to 6 and 9, 10 not joined. One entry speaks of both, so a pin's `outside` is the union of the 2 headers' use: the front panel's 1, 2, 6, 7 and the USB header's 1, 2 are loads; 4, 5, 7, 8 return",
+  "pins": [
+    {
+      "numbers": [
+        "1",
+        "2",
+        "6",
+        "7"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "3",
+        "9",
+        "10"
+      ],
+      "outside": "nothing"
+    },
+    {
+      "numbers": [
+        "4",
+        "5",
+        "8"
+      ],
+      "outside": "source"
+    }
+  ]
+}

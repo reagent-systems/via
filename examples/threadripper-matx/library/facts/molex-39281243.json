@@ -1,0 +1,53 @@
+{
+  "kind": "connector",
+  "mpn": "39281243",
+  "contact": {
+    "amps": 9.0,
+    "page": 2
+  },
+  "source": {
+    "document": "Molex part data sheet 39281243, Mini-Fit Jr. vertical header, 24 circuits (molex/39281243.pdf)",
+    "revision": "Status Active, as distributed by Electrokit",
+    "url": "https://electrokit.com/upload/quick/cd/59/186c_41013169-tds.pdf",
+    "sha256": "c1a88cc35bcf7f5460fcc70ef4b7a5e0ab56adb6b4ec50e712429f78fb588b74",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Page 1: part number 39281243, engineering number 5566-24A (KiCad's Molex_Mini-Fit_Jr_5566-24A_2x12_P4.20mm_Vertical), status Active. Page 2, Electrical: current, maximum per contact, 9.0 A; voltage 600 V. The 24-pin ATX plug's far end is the power supply (Intel 336521 rev 2.1a, the 24-pin's pin assignment): +3.3 V on 1, 2, 12, 13; +5 V on 4, 6, 21, 22, 23; +12 V on 10, 11; +5VSB on 9; ground on 3, 5, 7, 15, 17, 18, 19, 24, each the supply's: `source`. 8 PWR_OK, 14 -12 V, 16 PS_ON# and 20 (no connection) are not joined on this board: `nothing`",
+  "pins": [
+    {
+      "numbers": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "15",
+        "17",
+        "18",
+        "19",
+        "21",
+        "22",
+        "23",
+        "24"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "8",
+        "14",
+        "16",
+        "20"
+      ],
+      "outside": "nothing"
+    }
+  ]
+}

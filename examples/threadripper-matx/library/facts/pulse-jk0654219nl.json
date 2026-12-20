@@ -1,0 +1,37 @@
+{
+  "kind": "connector",
+  "mpn": "JK0654219NL",
+  "source": {
+    "document": "Pulse PulseJack gigabit JK series datasheet (pulse/jk-series.pdf)",
+    "revision": "as Digi-Key keeps it, JK Series Rev2009",
+    "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/2894/JK%20Series_Rev2009.pdf",
+    "sha256": "3a03e49cb1776cbb2d213654a94958ed1b083521a51d60dcd4b56c561eec1c81",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Page 1: a 10/100/1000 Base-T single port RJ45 with integrated magnetics, electrical specifications at 25 C, operating temperature 0 to +70 C; JK0654219NL tab up, green/green LEDs. The sheet prints no current for its contacts, so no `contact`: the SIM gate holds this jack by nothing until Pulse gives one. Pins 1 to 16 are the PHY side of the transformers and the LEDs, open on this board until the network controllers come (`nothing`); SH, the shield, is on ground and carries no load (`nothing`)",
+  "pins": [
+    {
+      "numbers": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "SH"
+      ],
+      "outside": "nothing"
+    }
+  ]
+}

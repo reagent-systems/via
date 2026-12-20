@@ -1,0 +1,5 @@
+{
+  "p_q15": {"min": 0.06, "max": 0.1, "source": "Q15's heat: (1 A)^2 x 82.2 mohm = 82 mW (AO3400A rev 3.1, page 2 and figure 4, page 3); under 0.1 W, which at 2 x 125 C/W (page 1, on 1 in2 of FR-4, no JEDEC board) rises its junction 25 C over the air"},
+  "p_q16": {"min": 0.06, "max": 0.1, "source": "as p_q15, for Q16"},
+  "p_q17": {"min": 0.06, "max": 0.1, "source": "as p_q15, for Q17"}
+}

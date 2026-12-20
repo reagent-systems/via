@@ -1,0 +1,316 @@
+{
+  "kind": "ic",
+  "mpn": "EMC2305-1-AP-TR",
+  "family": "digital",
+  "source": {
+    "document": "Microchip EMC2301/2/3/5 data sheet (microchip/emc2305.pdf)",
+    "revision": "DS20006532A",
+    "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MSLD/ProductDocuments/DataSheets/EMC2301-2-3-5-Data-Sheet-DS20006532A.pdf",
+    "sha256": "6cb6c487d2a6d82796c8a3e4815222f1b1c65c641b6bbf9d334d63cc70e1e344",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Pages are the data sheet's (DS20006532A-page N). Absolute maximum ratings, section 1.1, page 3: ambient temperature under bias -40 to +125 C; VDD -0.3 to 4 V; 5 V tolerant pins -0.3 to 5.5 V; any other pin -0.3 to VDD + 0.3 V; thetaJA of the QFN-16 40 C/W, on no named board. The data sheet prints no junction temperature: no maximum, no operating junction range, so the facts carry no `thermal` (the loader asks junction_max with theta_ja) and the SIM gate can judge no junction (README, Open items). DC characteristics, section 1.2, page 4: VDD 3 to 3.6 V; IDD 800 uA at the most for the EMC2305, all channels active; VOL 0.4 V at 8 mA sink for the PWM and ALERT outputs; SMBus VOL 0.4 V at 4 mA (section 1.3). Table 3-1 and 3-2, page 11: pin types; SMDATA, ALERT, TACH and SMCLK 5 V tolerant (DIOD, OD, DI); PWM is DO/OD, open drain on this board (README, Ports and headers), written as 5 V tolerant as the OD type; ADDR_SEL analog and CLK DI/DO, 'any other pin'",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "SMDATA",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.004,
+      "page": [
+        3,
+        4,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "SMCLK",
+      "role": "input",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "page": [
+        3,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "VDD",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        4.0
+      ],
+      "operating": [
+        3.0,
+        3.6
+      ],
+      "amps": 0.0008,
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "ADDR_SEL",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        3,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "PWM1",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.008,
+      "page": [
+        3,
+        4,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "TACH1",
+      "role": "input",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "page": [
+        3,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "PWM2",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.008,
+      "page": [
+        3,
+        4,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "TACH2",
+      "role": "input",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "page": [
+        3,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "name": "PWM3",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.008,
+      "page": [
+        3,
+        4,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "10"
+      ],
+      "name": "TACH3",
+      "role": "input",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "page": [
+        3,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "11"
+      ],
+      "name": "CLK",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD"
+      ],
+      "amps": 0.008,
+      "page": [
+        3,
+        4,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "12"
+      ],
+      "name": "~{ALERT}",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.008,
+      "page": [
+        3,
+        4,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "13"
+      ],
+      "name": "PWM4",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.008,
+      "page": [
+        3,
+        4,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "14"
+      ],
+      "name": "TACH4",
+      "role": "input",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "page": [
+        3,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "15"
+      ],
+      "name": "PWM5",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.008,
+      "page": [
+        3,
+        4,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "16"
+      ],
+      "name": "TACH5",
+      "role": "input",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "page": [
+        3,
+        11
+      ]
+    },
+    {
+      "numbers": [
+        "17"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 11
+    }
+  ]
+}

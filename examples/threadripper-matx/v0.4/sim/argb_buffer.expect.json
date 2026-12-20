@@ -1,0 +1,3 @@
+{
+  "p_u5": {"min": 0.005, "max": 0.015, "source": "U5's heat: 5.25 V x 1.51 mA = 7.9 mW static, and (Cpd + CL) x VCC^2 x f = 64 pF x 5.25^2 x 800 kHz = 1.4 mW; under 15 mW, which at 2 x 278 C/W (SCLS378P, section 5.4, page 5, on no named board) rises its junction 8.3 C over the air"}
+}

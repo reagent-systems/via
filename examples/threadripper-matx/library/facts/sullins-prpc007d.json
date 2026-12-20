@@ -1,0 +1,48 @@
+{
+  "kind": "connector",
+  "mpn": "PRPC007DAAN-RC",
+  "contact": {
+    "amps": 3.0,
+    "page": 1
+  },
+  "source": {
+    "document": "Sullins drawing 11636, header .100 pitch, 2 rows, straight (sullins/11636.pdf)",
+    "revision": "F, 10/21/2016",
+    "url": "https://drawings-pdf.s3.amazonaws.com/11636.pdf",
+    "sha256": "cd2c137f886b38bfaa59cf485d8a804c8c9af82761f4616c8c8d3bc085f1e68a",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Drawing 11636, note 4: current rating 3 amps; the 14-position PRPC007DAAN-RC. J35, the TPM header: 4 +3V3 feeds the module (`load`), 7 and 11 ground (`source`); its SPI signals are not joined yet (`nothing`)",
+  "pins": [
+    {
+      "numbers": [
+        "1",
+        "2",
+        "3",
+        "5",
+        "6",
+        "8",
+        "9",
+        "10",
+        "12",
+        "13",
+        "14"
+      ],
+      "outside": "nothing"
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "7",
+        "11"
+      ],
+      "outside": "source"
+    }
+  ]
+}

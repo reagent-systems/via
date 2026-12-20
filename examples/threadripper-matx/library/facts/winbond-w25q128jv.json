@@ -15,7 +15,7 @@
     "row": "Ambient Temperature, Operating TA, Industrial",
     "page": 61
   },
-  "note": "Pages are the PDF's. The datasheet prints no thermal figure (no junction temperature, no theta_ja). The I of W25Q128JVSIQ is the Industrial grade, -40 to +85 C (ordering information, page 75). 9.2 Operating Ranges, page 61: TA Industrial -40 to +85 C, VCC 2.7 to 3.6 V. 9.1 Absolute Maximum Ratings, page 61: VCC -0.6 to 4.6 V, any pin -0.6 to VCC + 0.4 V. VCC's current: 25 mA, the greatest of ICC3 to ICC7 (page 63). The outputs' table gives VOL and VOH at 100 uA only, a test condition, so no `amps`",
+  "note": "Pages are the PDF's. The datasheet prints no thermal figure (no junction temperature, no theta_ja). The I of W25Q128JVSIQ is the Industrial grade, -40 to +85 C (ordering information, page 75). 9.2 Operating Ranges, page 61: TA Industrial -40 to +85 C, VCC 2.7 to 3.6 V. 9.1 Absolute Maximum Ratings, page 61: VCC -0.6 to 4.6 V, any pin -0.6 to VCC + 0.4 V. VCC's current: 25 mA, the greatest of ICC3 to ICC7 (page 63). The outputs' table (section 9.4, page 63) guarantees VOL 0.2 V at IOL 100 uA and VOH VCC - 0.2 V at IOH -100 uA and gives no other output current, so 100 uA is each output's and io pin's `amps`",
   "pins": [
     {
       "numbers": [
@@ -55,7 +55,8 @@
       "page": [
         6,
         61
-      ]
+      ],
+      "amps": 0.0001
     },
     {
       "numbers": [
@@ -77,7 +78,8 @@
       "page": [
         6,
         61
-      ]
+      ],
+      "amps": 0.0001
     },
     {
       "numbers": [
@@ -107,7 +109,8 @@
       "page": [
         6,
         61
-      ]
+      ],
+      "amps": 0.0001
     },
     {
       "numbers": [
@@ -147,7 +150,8 @@
       "page": [
         6,
         61
-      ]
+      ],
+      "amps": 0.0001
     },
     {
       "numbers": [

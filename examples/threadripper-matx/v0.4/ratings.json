@@ -1,0 +1,295 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 50,
+    "source": "the product's air: Basalt runs inside a desktop case beside its ATX power supply, and the hottest air the ATX design guide asks that supply to run in is +50 C (Intel 336521 rev 2.1a, section 7.1 Temperature, page 71); README, Specification"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the 24-pin's and the EPS connectors' grounds"
+    },
+    "+12V": {
+      "volts": [
+        11.2,
+        12.6
+      ],
+      "source": "Intel ATX Version 3 Multi Rail Desktop Platform Power Supply Design Guide, 336521 rev 2.1a (library/intel/336521_Rev2p1a.pdf), Table 4-2 DC Output Voltage Regulation, page 36: +12V1DC, +5% / -7%, on the 24-pin J10"
+    },
+    "+12V_CPU": {
+      "volts": [
+        11.2,
+        12.6
+      ],
+      "source": "Intel ATX Version 3 Multi Rail Desktop Platform Power Supply Design Guide, 336521 rev 2.1a (library/intel/336521_Rev2p1a.pdf), Table 4-2 DC Output Voltage Regulation, page 36: +12V2DC, +5% / -7%, on the EPS 8-pin J11 and J12"
+    },
+    "+5V": {
+      "volts": [
+        4.75,
+        5.25
+      ],
+      "source": "Intel ATX Version 3 Multi Rail Desktop Platform Power Supply Design Guide, 336521 rev 2.1a (library/intel/336521_Rev2p1a.pdf), Table 4-2 DC Output Voltage Regulation, page 36: +5VDC, 5 %, on J10"
+    },
+    "+3V3": {
+      "volts": [
+        3.14,
+        3.47
+      ],
+      "source": "Intel ATX Version 3 Multi Rail Desktop Platform Power Supply Design Guide, 336521 rev 2.1a (library/intel/336521_Rev2p1a.pdf), Table 4-2 DC Output Voltage Regulation, page 36: +3.3VDC, 5 %, on J10"
+    },
+    "+5VSB": {
+      "volts": [
+        4.75,
+        5.25
+      ],
+      "source": "Intel ATX Version 3 Multi Rail Desktop Platform Power Supply Design Guide, 336521 rev 2.1a (library/intel/336521_Rev2p1a.pdf), Table 4-2 DC Output Voltage Regulation, page 36: +5VSB, 5 %, on J10 pin 9"
+    },
+    "RGB_G": {
+      "volts": [
+        0,
+        12.6
+      ],
+      "source": "each colour's cathodes, pulled to +12V through the strip when its switch is off: +12V's greatest, 12.6 V (Intel 336521 rev 2.1a, Table 4-2, page 36)"
+    },
+    "RGB_R": {
+      "volts": [
+        0,
+        12.6
+      ],
+      "source": "each colour's cathodes, pulled to +12V through the strip when its switch is off: +12V's greatest, 12.6 V (Intel 336521 rev 2.1a, Table 4-2, page 36)"
+    },
+    "RGB_B": {
+      "volts": [
+        0,
+        12.6
+      ],
+      "source": "each colour's cathodes, pulled to +12V through the strip when its switch is off: +12V's greatest, 12.6 V (Intel 336521 rev 2.1a, Table 4-2, page 36)"
+    },
+    "+3V3SB": {
+      "volts": [
+        3.251,
+        3.35
+      ],
+      "source": "U6's output, AP2112-3.3: VOUT 3.251 to 3.350 V (Diodes DS39724, page 8)"
+    },
+    "VBAT": {
+      "volts": [
+        0,
+        3.465
+      ],
+      "source": "the higher of +3V3 less D5's drop and the cell less its drop; no higher than +3V3's greatest, 3.465 V (Intel 336521 rev 2.1a, Table 4-2, page 36, +3.3VDC 5 %) or the cell's open-circuit voltage, whichever is higher"
+    },
+    "RTC_RST": {
+      "volts": [
+        0,
+        3.465
+      ],
+      "source": "the higher of +3V3 less D5's drop and the cell less its drop; no higher than +3V3's greatest, 3.465 V (Intel 336521 rev 2.1a, Table 4-2, page 36, +3.3VDC 5 %) or the cell's open-circuit voltage, whichever is higher"
+    }
+  },
+  "parts": {
+    "U2.16": {
+      "amps": 0.0036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over R31x's least 990 ohm (1k, 1 %), the LED taken as 0 V"
+    },
+    "U2.17": {
+      "amps": 0.0036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over R31x's least 990 ohm (1k, 1 %), the LED taken as 0 V"
+    },
+    "U2.18": {
+      "amps": 0.0036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over R31x's least 990 ohm (1k, 1 %), the LED taken as 0 V"
+    },
+    "U2.26": {
+      "amps": 0.0036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over R31x's least 990 ohm (1k, 1 %), the LED taken as 0 V"
+    },
+    "D1": {
+      "amps": 0.0036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over its 1k resistor's least 990 ohm, the LED taken as 0 V"
+    },
+    "D2": {
+      "amps": 0.0036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over its 1k resistor's least 990 ohm, the LED taken as 0 V"
+    },
+    "D3": {
+      "amps": 0.0036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over its 1k resistor's least 990 ohm, the LED taken as 0 V"
+    },
+    "D4": {
+      "amps": 0.0036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over its 1k resistor's least 990 ohm, the LED taken as 0 V"
+    },
+    "U2.13": {
+      "amps": 4e-05,
+      "source": "the most the netlist lets through: 3.465 V over the 100k (99k least) to ground; a gate and a CMOS input take no steady current"
+    },
+    "U2.14": {
+      "amps": 4e-05,
+      "source": "the most the netlist lets through: 3.465 V over the 100k (99k least) to ground; a gate and a CMOS input take no steady current"
+    },
+    "U2.15": {
+      "amps": 4e-05,
+      "source": "the most the netlist lets through: 3.465 V over the 100k (99k least) to ground; a gate and a CMOS input take no steady current"
+    },
+    "U2.9": {
+      "amps": 4e-05,
+      "source": "the most the netlist lets through: 3.465 V over the 100k (99k least) to ground; a gate and a CMOS input take no steady current"
+    },
+    "U2.30": {
+      "amps": 0.00075,
+      "source": "the most the netlist lets through: 3.465 V over the 4.7k pull-up's least 4.653k, when U2 pulls the line low"
+    },
+    "U2.31": {
+      "amps": 0.00075,
+      "source": "the most the netlist lets through: 3.465 V over the 4.7k pull-up's least 4.653k, when U2 pulls the line low"
+    },
+    "U2.29": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: 3.465 V over R322's least 9.9k"
+    },
+    "Q15": {
+      "amps": 1.0,
+      "source": "Basalt's 12 V RGB header rating: 1 A for each colour (README, Specification)"
+    },
+    "Q16": {
+      "amps": 1.0,
+      "source": "Basalt's 12 V RGB header rating: 1 A for each colour (README, Specification)"
+    },
+    "Q17": {
+      "amps": 1.0,
+      "source": "Basalt's 12 V RGB header rating: 1 A for each colour (README, Specification)"
+    },
+    "J20.1": {
+      "amps": 3.0,
+      "source": "the 3 colours' 1 A each, together through the strip's common anode (README, Specification)"
+    },
+    "J20.2": {
+      "amps": 1.0,
+      "source": "1 colour's 1 A (README, Specification)"
+    },
+    "J20.3": {
+      "amps": 1.0,
+      "source": "1 colour's 1 A (README, Specification)"
+    },
+    "J20.4": {
+      "amps": 1.0,
+      "source": "1 colour's 1 A (README, Specification)"
+    },
+    "J32.1": {
+      "amps": 0.017,
+      "source": "the most the netlist lets through: +5V's 5.25 V over the 330 ohm's least 326.7 ohm, the case's LED taken as 0 V"
+    },
+    "J32.2": {
+      "amps": 0.017,
+      "source": "the most the netlist lets through: +5V's 5.25 V over the 330 ohm's least 326.7 ohm, the case's LED taken as 0 V"
+    },
+    "J32.6": {
+      "amps": 0.00034,
+      "source": "the most the netlist lets through: +3V3SB's 3.35 V over the 10k pull-up's least 9.9k, with the case's switch closed"
+    },
+    "J32.7": {
+      "amps": 0.00034,
+      "source": "the most the netlist lets through: +3V3SB's 3.35 V over the 10k pull-up's least 9.9k, with the case's switch closed"
+    },
+    "J21.3": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over the 10k pull-up's least 9.9k, the fan's open collector on"
+    },
+    "J22.3": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over the 10k pull-up's least 9.9k, the fan's open collector on"
+    },
+    "J23.3": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over the 10k pull-up's least 9.9k, the fan's open collector on"
+    },
+    "J25.3": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over the 10k pull-up's least 9.9k, the fan's open collector on"
+    },
+    "J34.3": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over the 10k pull-up's least 9.9k, the fan's open collector on"
+    },
+    "D5": {
+      "amps": 0.0002,
+      "source": "the most the netlist lets through: VBAT's 3.465 V over R351's least 19.8k, with CLR_CMOS shorted; the processor's RTC joins in a later version"
+    },
+    "U6.5": {
+      "amps": 0.001,
+      "source": "+3V3SB's loads: R360 and R361, 3.35 V over 9.9k each, 0.68 mA, with both buttons held"
+    },
+    "J31.1": {
+      "amps": 0.0002,
+      "source": "the most the netlist lets through: VBAT's 3.465 V over R351's least 19.8k, the jumper on"
+    },
+    "C100": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C101": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C102": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C103": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C104": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C105": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C106": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C107": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C108": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C109": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C110": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C111": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C112": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "C113": {
+      "volts": 5.55,
+      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+    },
+    "U4.3": {
+      "amps": 7.5e-05,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over the 47k pull-up's least 46.53k, when the flash drives the pin low in quad mode"
+    },
+    "U4.7": {
+      "amps": 7.5e-05,
+      "source": "the most the netlist lets through: +3V3's 3.465 V over the 47k pull-up's least 46.53k, when the flash drives the pin low in quad mode"
+    }
+  }
+}

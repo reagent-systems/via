@@ -1,0 +1,248 @@
+{
+  "kind": "ic",
+  "mpn": "CSD95490Q5MC",
+  "family": "regulator.switching",
+  "source": {
+    "document": "TI CSD95490Q5MC smart power stage datasheet (ti/csd95490q5mc.pdf)",
+    "revision": "SLPS669A, revised January 2018",
+    "url": "https://www.ti.com/lit/ds/symlink/csd95490q5mc.pdf",
+    "sha256": "4f00cffc4ca8309d52a4669d71e962ca8c685c9e98d4cd29d2a807be05a48201",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Pin functions, page 3: 1 REFIN, 2 IOUT, 3 LSET, 4 VDD, 5 VOS, 6 SW, 7 VIN, 8 BOOTR (the switch node inside the package), 9 BOOT, 10 PWM, 11 EN/FCCM, 12 TAO/FAULT, 13 PGND. Absolute maximum ratings, section 6.1, page 4: VIN and VSW to PGND -0.3 to 20 V; VDD -0.3 to 7 V; EN/FCCM, TAO/FLT, LSET -0.3 to VDD + 0.3 V; IOUT, VOS, PWM -0.3 to 7 V; REFIN -0.3 to 3.6 V; BOOT to BOOTR -0.3 to VDD + 0.3 V; BOOT to PGND -0.3 to 30 V; TJ -55 to 150 C. Recommended operating conditions, section 6.3, page 4: VDD 4.5 to 5.5 V, VIN 4.5 to 16 V, VOUT 5.5 V at the most, IOUT 75 A continuous at VIN 12 V, VOUT 1.2 V, 500 kHz; operating junction -40 to 125 C. The 13 pages print no thermal resistance and no power loss at a load, so the facts carry no `thermal` and no `switching` efficiency: the SIM gate can neither judge nor bound the stage (README, Open items). BOOT's limit to BOOTR (VDD + 0.3 V) is a limit across 2 pins, which ratings.json states for the bootstrap capacitors as their volts",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "REFIN",
+      "role": "input",
+      "abs": [
+        -0.3,
+        3.6
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "IOUT",
+      "role": "output",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "swing": [
+        "PGND",
+        "VDD"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "LSET",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "VDD",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "operating": [
+        4.5,
+        5.5
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "VOS",
+      "role": "input",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "SW",
+      "role": "switched",
+      "abs": [
+        -0.3,
+        20
+      ],
+      "swing": [
+        "PGND",
+        "VIN"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "VIN",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        20
+      ],
+      "operating": [
+        4.5,
+        16
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "BOOTR",
+      "role": "switched",
+      "abs": [
+        -0.3,
+        20
+      ],
+      "swing": [
+        "PGND",
+        "VIN"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "name": "BOOT",
+      "role": "input",
+      "abs": [
+        -0.3,
+        30
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "10"
+      ],
+      "name": "PWM",
+      "role": "input",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "operating": [
+        0,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "11"
+      ],
+      "name": "EN/FCCM",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "12"
+      ],
+      "name": "TAO/FLT",
+      "role": "output",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "PGND",
+        "VDD"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "13"
+      ],
+      "name": "PGND",
+      "role": "ground",
+      "page": 3
+    }
+  ]
+}

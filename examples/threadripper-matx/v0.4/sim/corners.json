@@ -1,0 +1,19 @@
+{
+  "temperature": {
+    "values": [
+      10,
+      50
+    ],
+    "source": "the air Basalt runs in: inside a desktop case beside its ATX supply, +10 to +50 C, the range the ATX design guide asks that supply to run in (Intel 336521 rev 2.1a, section 7.1 Temperature, page 71); ratings.json's ambient"
+  },
+  "tolerance": {
+    "R": 0.01,
+    "C": 0.1,
+    "parts": {},
+    "source": "parts.csv: Vishay CRCW0402 1 % (dcrcwe3, page 2); Murata GRM 10 % (each specification, page 1)"
+  },
+  "monte_carlo": {
+    "runs": 20,
+    "seed": 1
+  }
+}

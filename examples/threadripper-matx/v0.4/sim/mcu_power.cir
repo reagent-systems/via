@@ -1,0 +1,51 @@
+* Basalt: the board controller U2's heat (STM32G0B1KBT6, ST DS13560 Rev 6). Section 6.12 (page 158):
+* PD = PINT + PI/O, PINT = IDD x VDD, PI/O = sum of VOL x IOL + (VDD - VOH) x IOH.
+* - VDD at 3.465 V, +3V3's greatest (Intel 336521 rev 2.1a, Table 4-2, page 36).
+* - IDD: 9.9 mA, Run mode at 64 MHz, the table's greatest (Table 28, page 72, 130 C), plus every
+*   AHB (31 uA/MHz) and APB (120 uA/MHz) peripheral clocked at 64 MHz in range 1 (Table 36,
+*   pages 78 and 79): 9.66 mA. 19.56 mA in all.
+* - The 4 LED pins (16, 17, 18, 26) high, each through its 1k (990 ohm at 1 %) to its LED, the LED
+*   taken as 0 V; the pin's high side as VDD - VOH = 1.3 V at 15 mA (Table 57, page 96): 86.7 ohm.
+* - The 2 SMBus pins (30, 31) low, each sinking its 4.7k pull-up; the pin's low side as VOL 0.4 V at
+*   3 mA (Table 57): 133.3 ohm.
+* - The PWM pins (13 to 15) and PA2 (9) high into 100k to ground; the high side as above.
+VDD vdd 0 DC 3.465
+ICORE vdd 0 DC 19.56m
+RH16 vdd p16 86.7
+R310 p16 m16 1k
+VM16 m16 0 DC 0
+RH17 vdd p17 86.7
+R311 p17 m17 1k
+VM17 m17 0 DC 0
+RH18 vdd p18 86.7
+R312 p18 m18 1k
+VM18 m18 0 DC 0
+RH26 vdd p26 86.7
+R313 p26 m26 1k
+VM26 m26 0 DC 0
+RH13 vdd p13 86.7
+R304 p13 m13 100k
+VM13 m13 0 DC 0
+RH14 vdd p14 86.7
+R305 p14 m14 100k
+VM14 m14 0 DC 0
+RH15 vdd p15 86.7
+R306 p15 m15 100k
+VM15 m15 0 DC 0
+RH9 vdd p9 86.7
+R362 p9 m9 100k
+VM9 m9 0 DC 0
+VM30 vdd u30 DC 0
+R320 u30 p30 4.7k
+RL30 p30 0 133.3
+VM31 vdd u31 DC 0
+R321 u31 p31 4.7k
+RL31 p31 0 133.3
+.control
+op
+let p_supply = -v(vdd) * i(vdd)
+let p_outside = v(p16)*i(vm16) + v(p17)*i(vm17) + v(p18)*i(vm18) + v(p26)*i(vm26) + v(p13)*i(vm13) + v(p14)*i(vm14) + v(p15)*i(vm15) + v(p9)*i(vm9) + (v(vdd)-v(p30))*i(vm30) + (v(vdd)-v(p31))*i(vm31)
+let p_u2 = p_supply - p_outside
+print p_u2
+.endc
+.end

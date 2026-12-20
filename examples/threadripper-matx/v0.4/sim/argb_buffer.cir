@@ -1,0 +1,37 @@
+* Basalt: the ARGB buffer U5's heat (SN74AHCT1G125, TI SCLS378P). Its power is its supply's: the
+* static ICC, the extra ICC of an input driven from 3.3 V, and the charge each edge takes from VCC into
+* its own Cpd and into the load; a capacitive load stores nothing on average.
+* - VCC at 5.25 V, +5V's greatest (Intel 336521 rev 2.1a, Table 4-2, page 36).
+* - ICC 10 uA at the most (section 5.5, page 5), and delta ICC 1.5 mA at the most with the input at
+*   3.4 V (section 5.5): the controller drives A from +3V3, so the extra current flows while A is high;
+*   taken all the time.
+* - Cpd 14 pF, typical at 5 V, 1 MHz (section 5.7, page 6): TI prints no maximum.
+* - The load: 50 pF, the heaviest load TI times the part at (section 5.6, page 6), for R300 and the
+*   strip's first data input (README, Ports and headers).
+* - The output's switches from section 5.5: VOH 3.8 V at IOH -8 mA and VOL 0.44 V at IOL 8 mA at
+*   VCC 4.5 V: 87.5 ohm up and 55 ohm down.
+* - The input: the ARGB stream, 3 SPI bits at 2.4 Mbit/s for each LED bit (README, Pin plan), at
+*   its fastest a 800 kHz square wave: 1 rise and 1 fall in each 1.25 us. The deck runs 1 such cycle
+*   as a single event (a PWL, no period) and takes the energy it draws from VCC above the static
+*   current, which repeats 800 000 times a second.
+VCC vcc 0 DC 5.25
+ICC vcc 0 DC 1.51m
+VIN a 0 PWL(0 0 1u 0 1.005u 3.3 1.625u 3.3 1.630u 0 3u 0)
+SUP vcc y a 0 swu
+SDN y 0 a 0 swd
+CL y 0 50p
+SUPD vcc pd a 0 swu
+SDND pd 0 a 0 swd
+CPD pd 0 14p
+.model swu sw(vt=1.65 vh=0 ron=87.5 roff=1e9)
+.model swd sw(vt=1.65 vh=0 ron=1e9 roff=55)
+.control
+tran 1n 3u
+meas tran vs avg v(vcc) from=0.5u to=2.75u
+meas tran is avg i(VCC) from=0.5u to=2.75u
+meas tran is0 avg i(VCC) from=0.1u to=0.9u
+let e_cycle = -vs * (is - is0) * 2.25u
+let p_u5 = -vs * is0 + e_cycle * 800k
+print p_u5
+.endc
+.end

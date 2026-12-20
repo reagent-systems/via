@@ -1,0 +1,15 @@
+{
+  "kind": "switch",
+  "mpn": "KSC623GLFG",
+  "amps": 0.01,
+  "volts": 32,
+  "source": {
+    "document": "C&K KSC series sealed tact switches for SMT, catalog pages (ck/ksc.pdf)",
+    "revision": "1 mar 17",
+    "url": "https://assets.rs-online.com/v1698937896/Datasheets/3978c06b30a18e924c496f1d8559c8f9.pdf",
+    "sha256": "ff8eae38cc25f852730f9d1fde0d90002122d88930e430bb2aefdb997273663e",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Page 1, electrical, gold contacts: maximum power 0.2 VA, maximum voltage 32 VDC, maximum current 10 mA, minimum current 0.1 mA; operating temperature -40 to 125 C (gold). Page 8, the KSC6 series: KSC62x is the 1.7 N hard actuator, 7.7 mm high; the ordering code's next digit is the contact, 3 gold; G gullwing (KiCad's SW_Push_1P1T_NO_CK_KSC6xxG); LFG lead free, gold plated. SW1 and SW2 each pull PWR_BTN or RST_BTN to ground through a 10k pull-up: 0.34 mA at the most, inside gold's 0.1 to 10 mA. The silver KSC621GLFS (50 mA, 1 mA least) would switch under its least current"
+}
