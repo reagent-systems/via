@@ -1,4 +1,4 @@
-"""The board's own footprints: 1 library footprint copied with 1 change, 2 drawn from their makers' drawings.
+"""The board's own footprints: 2 library footprints copied with 1 change each, 2 drawn from their makers' drawings.
 
     python3 footprints/make_footprints.py      # from the board's folder; writes footprints/wyvern.pretty/
 
@@ -20,11 +20,18 @@
   of its area (64 % on PGND); the copy opens 3 windows 1.0 mm long on VIN, SW1, SW2 and VOUT and
   3 windows 0.9 mm long on PGND.
 
+- The 2 rows of 30 pins, `PinHeader_1x30_P2.54mm_Vertical_NoSilk`: KiCad's
+  `PinHeader_1x30_P2.54mm_Vertical` without its silkscreen lines. The rows stand 1.27 mm from the
+  board's long edges, so the outline's lines run over the edge (KiCad's silk_edge_clearance), and
+  the pins' names, 0.8 mm high in 2 staggered lines, sit where the outline runs; each pin is named
+  on the back (design.py), and the name of pin 1 marks it.
+
 The rest comes from KiCad's library as it is.
 """
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -169,6 +176,11 @@ def ryq0021a() -> str:
     )
 
 
+# Library footprints copied with their silkscreen lines taken out (see the docstring).
+NO_SILK = [("Connector_PinHeader_2.54mm.pretty/PinHeader_1x30_P2.54mm_Vertical", "PinHeader_1x30_P2.54mm_Vertical_NoSilk", 6)]
+SILK_LINE = re.compile(r'\t\(fp_line\n(?:\t\t[^\n]*\n)*?\t\t\(layer "F\.SilkS"\)\n\t\)\n')
+
+
 def main() -> None:
     out_dir = HERE / "wyvern.pretty"
     out_dir.mkdir(exist_ok=True)
@@ -181,6 +193,17 @@ def main() -> None:
             if text_.count(old) != count:
                 raise SystemExit(f"{path.name}: expected {count} '{old}', found {text_.count(old)}; the library changed")
             text_ = text_.replace(old, new)
+        old_name = f'(footprint "{Path(source).name}"'
+        if text_.count(old_name) != 1:
+            raise SystemExit(f"{path.name}: its name line changed")
+        text_ = text_.replace(old_name, f'(footprint "{name}"')
+        (out_dir / f"{name}.kicad_mod").write_text(text_, encoding="utf-8")
+        print(f"wrote {out_dir / name}.kicad_mod")
+    for source, name, lines in NO_SILK:
+        path = KICAD / f"{source}.kicad_mod"
+        text_, n = SILK_LINE.subn("", path.read_text(encoding="utf-8"))
+        if n != lines:
+            raise SystemExit(f"{path.name}: expected {lines} silkscreen lines, found {n}; the library changed")
         old_name = f'(footprint "{Path(source).name}"'
         if text_.count(old_name) != 1:
             raise SystemExit(f"{path.name}: its name line changed")

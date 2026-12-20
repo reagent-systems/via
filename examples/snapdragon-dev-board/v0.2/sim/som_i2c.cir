@@ -1,3 +1,4 @@
+* deck: i2c-rise SOM_I2C_SDA SOM_I2C_SCL SOM_I2C2_SDA SOM_I2C2_SCL
 * The Snapdragon's I2C on the pins (SOM_I2C_SDA, SOM_I2C_SCL: APPS_I2C on the module's AA16 and AA15,
 * the header's SDA and SCL), pulled up by R40 and R41, 2.2k, to +1V8 (the module's VCC_OUT_IO). The
 * OSM standard puts a 2.2k pull-up on the module's side as well (F&S Application Note OSM01, OSM

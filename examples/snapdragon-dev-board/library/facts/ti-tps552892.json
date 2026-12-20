@@ -1,0 +1,44 @@
+{
+  "kind": "ic",
+  "mpn": "TPS552892RYQR",
+  "family": "regulator.switching",
+  "source": {
+    "document": "ti/tps552892.pdf",
+    "revision": "SLVSH28A",
+    "url": "https://www.ti.com/lit/ds/symlink/tps552892.pdf",
+    "sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {"junction_max": 150, "theta_ja": 43.4, "psi_jb": 7.2, "psi_jt": 0.7, "page": [5, 6]},
+  "switching": {"topology": "buck-boost", "hertz": [6.71e5, 8.21e5], "efficiency": 0.96, "page": [7, 9, 20]},
+  "pins": [
+    {"numbers": ["1"], "name": "EN/UVLO", "role": "input", "abs": [-0.3, 20], "page": 5},
+    {"numbers": ["2"], "name": "MODE", "role": "input", "abs": [-0.3, [6, {"pin": "VCC", "plus": 0.3}]], "page": 5},
+    {"numbers": ["3"], "name": "PG", "role": "open_drain", "abs": [-0.3, [6, {"pin": "VCC", "plus": 0.3}]], "swing": ["AGND"], "page": 5},
+    {"numbers": ["4"], "name": "~{CC}", "role": "open_drain", "abs": [-0.3, [6, {"pin": "VCC", "plus": 0.3}]], "swing": ["AGND"], "page": 5},
+    {"numbers": ["5"], "name": "DITH/SYNC", "role": "input", "abs": [-0.3, [6, {"pin": "VCC", "plus": 0.3}]], "page": 5},
+    {"numbers": ["6"], "name": "FSW", "role": "input", "abs": [-0.3, [6, {"pin": "VCC", "plus": 0.3}]], "page": 5},
+    {"numbers": ["7"], "name": "VIN", "role": "supply", "abs": [-0.3, 42], "operating": [3.0, 36], "amps": 0.00086, "page": [5, 6]},
+    {"numbers": ["8"], "name": "SW1", "role": "switched", "abs": [-0.3, 42], "swing": ["PGND", "VIN"], "page": 5},
+    {"numbers": ["9"], "name": "PGND", "role": "ground", "page": 3},
+    {"numbers": ["10"], "name": "SW2", "role": "switched", "abs": [-0.3, 25], "swing": ["PGND", "VOUT"], "page": 5},
+    {"numbers": ["11"], "name": "VOUT", "role": "regulated", "set_by": "FB", "abs": [-0.3, 25], "page": 5},
+    {"numbers": ["12"], "name": "ISP", "role": "input", "abs": [-0.3, 25], "page": 5},
+    {"numbers": ["13"], "name": "ISN", "role": "input", "abs": [-0.3, 25], "page": 5},
+    {"numbers": ["14"], "name": "FB", "role": "feedback", "from": "VIN", "abs": [-0.3, [6, {"pin": "VCC", "plus": 0.3}]], "volts": [1.188, 1.212], "page": [5, 6]},
+    {"numbers": ["15"], "name": "COMP", "role": "output", "abs": [-0.3, [6, {"pin": "VCC", "plus": 0.3}]], "swing": ["AGND", "VCC"], "page": 5},
+    {"numbers": ["16"], "name": "CDC", "role": "output", "abs": [-0.3, [6, {"pin": "VCC", "plus": 0.3}]], "swing": ["AGND", "VCC"], "page": 5},
+    {"numbers": ["17"], "name": "AGND", "role": "ground", "page": 4},
+    {"numbers": ["18"], "name": "VCC", "role": "regulated", "volts": [5.05, 5.45], "abs": [-0.3, 6], "from": "VIN", "page": [5, 6]},
+    {"numbers": ["19"], "name": "BOOT2", "role": "supply", "abs": [{"pin": "SW2", "plus": -0.3}, {"pin": "SW2", "plus": 6}], "page": 5},
+    {"numbers": ["20"], "name": "BOOT1", "role": "supply", "abs": [{"pin": "SW1", "plus": -0.3}, {"pin": "SW1", "plus": 6}], "page": 5},
+    {"numbers": ["21"], "name": "EXTVCC", "role": "input", "abs": [-0.3, [6, {"pin": "VCC", "plus": 0.3}]], "page": 5}
+  ],
+  "needs": [
+    {"capacitor": {"from": "VCC", "to": "AGND", "farads_min": 4.7e-06}, "page": 4},
+    {"capacitor": {"from": "BOOT1", "to": "SW1", "farads_min": 1e-07}, "page": 4},
+    {"capacitor": {"from": "BOOT2", "to": "SW2", "farads_min": 1e-07}, "page": 4}
+  ],
+  "note": "U3, the 5.0 V buck-boost. Pages are the PDF's (the sheet's own). Pins: Table 5-1, pages 3 and 4. 6.1 Absolute Maximum Ratings, page 5: VIN and SW1 -0.3 to 42 V; BOOT1 SW1-0.3 to SW1+6; VCC, PG, CC, FSW, COMP, FB, MODE, CDC, DITH/SYNC, EXTVCC -0.3 to 6 V and, for all but VCC, to VCC+0.3; VOUT, SW2, ISP, ISN -0.3 to 25 V; EN -0.3 to 20 V; BOOT2 SW2-0.3 to SW2+6; TJ -40 to 150 C. 6.3, page 5: VIN 3.0 to 36 V, TJ to 125 C. 6.4 Thermal Information, pages 5 and 6: RthetaJA 43.4 C/W, psi_JB 7.2, psi_JT 0.7 on the 'Standard' column, whose footnote names no board (it points to TI's thermal metrics report), so no `boards`; the EVM column (27.5 C/W on TPS552892EVM-111) is left out. 6.5, page 6: IQ into VIN 860 uA at most (no load, no switching), VCC 5.05 to 5.45 V, VREF 1.188 to 1.212 V. fSW: R33 26.1k gives 1000 / (0.05 x 26.1 + 35) = 746 kHz by equation 3 (section 7.3.4, page 20); the spread is not printed for this resistor, so the hertz span is 746 kHz +/-10 %, the spread of the RFSW = 100k row (180 to 220 kHz, page 7). Efficiency: Figure 6-1 (page 9, VOUT 5 V, FPWM, VIN 5 V curve, path 55), read with `workcenter curve library/ti/tps552892.pdf --page 9 --frame 93.37,545.018,293.166,672.051 --x log:0.0001:10 --y lin:0:100 --paths 55 --at 3`: 96.03 % at 3 A, the greatest the sheet gives at that load; it gives no curve at the board's 3.8 V least input. Needs, Table 5-1, page 4: more than 4.7 uF from VCC to AGND, 0.1 uF from each BOOT to its SW; CIN 4.7 uF and COUT 10 uF effective at the least (6.3, page 5) are written in the README, not as needs, the parts' kept value under bias not being entered. The PG, CC, CDC and EXTVCC pins are left open here (EXTVCC floating selects the internal LDO, page 4)"
+}

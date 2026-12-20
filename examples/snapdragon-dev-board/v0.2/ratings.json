@@ -1,11 +1,97 @@
 {
   "pack": "nasa-eee-inst-002",
-  "ambient": {"max": 40, "source": "the designer's decision of 2026-12-18 in README.md, Spec: Wyvern is a development board used on a bench or in a breadboard indoors, 0 to 40 C, the normal environment IEC 61010-1 gives laboratory equipment (5 to 40 C); the module's own operating range is -20 to +60 C (VOSM6490 datasheet V1.5, page 2)"},
-  "nets": {
-    "GND": {"volts": [0, 0], "source": "the reference: J1's ground pins"},
-    "VBUS": {"volts": [3.8, 5.5], "source": "README.md, Power: the board runs from any VBUS between 3.8 and 5.5 V (5.5 V, the top of a USB Type-C supply's vSafe5V; 3.8 V, the far end of a cable carrying 3 A, design.py's docstring)"},
-    "+1V8": {"volts": [1.7, 1.85], "source": "the module's VCC_OUT_IO (U18): VOSM6490 datasheet V1.5, page 4, Recommended Operating Conditions, Voltage of the Carrier (VCC_IO_OUT) 1.7 to 1.85 V"}
+  "ambient": {
+    "max": 40,
+    "source": "the designer's decision of 2026-12-18 in README.md, Spec: Wyvern is a development board used on a bench or in a breadboard indoors, 0 to 40 C, the normal environment IEC 61010-1 gives laboratory equipment (5 to 40 C); the module's own operating range is -20 to +60 C (VOSM6490 datasheet V1.5, page 2)"
   },
-  "parts": {},
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: J1's ground pins"
+    },
+    "VBUS": {
+      "volts": [
+        3.8,
+        5.5
+      ],
+      "source": "README.md, Power: the board runs from any VBUS between 3.8 and 5.5 V (5.5 V, the top of a USB Type-C supply's vSafe5V; 3.8 V, the far end of a cable carrying 3 A, design.py's docstring)"
+    },
+    "+1V8": {
+      "volts": [
+        1.7,
+        1.85
+      ],
+      "source": "the module's VCC_OUT_IO (U18): VOSM6490 datasheet V1.5, page 4, Recommended Operating Conditions, Voltage of the Carrier (VCC_IO_OUT) 1.7 to 1.85 V"
+    },
+    "USB_D_P": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "USB 2.0 specification (Via's references index, usb-20), table 7-7, page 207: a low- or full-speed driver's VOH is 3.6 V at most, the highest a host puts on D+ and D-"
+    },
+    "USB_D_N": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "USB 2.0 specification (Via's references index, usb-20), table 7-7, page 207: a low- or full-speed driver's VOH is 3.6 V at most, the highest a host puts on D+ and D-"
+    },
+    "USB_CC1": {
+      "volts": [
+        0,
+        5.5
+      ],
+      "source": "USB Type-C Cable and Connector Specification, Release 2.5 (Via's references index, usb-typec-r2.5), table 4-27, page 245: a source's Rp pulls CC up to 5.5 V at the most"
+    },
+    "USB_CC2": {
+      "volts": [
+        0,
+        5.5
+      ],
+      "source": "USB Type-C Cable and Connector Specification, Release 2.5 (Via's references index, usb-typec-r2.5), table 4-27, page 245: a source's Rp pulls CC up to 5.5 V at the most"
+    }
+  },
+  "parts": {
+    "U2.1": {
+      "amps": 0.000405,
+      "source": "USB Type-C Cable and Connector Specification, Release 2.5 (Via's references index, usb-typec-r2.5), table 4-27, page 245: the most a source's Rp sends into a CC pin is 5.5 V through 10 kOhm - 5 % (9.5k) into U2's least Rd of 4.1 kOhm (HD3SS3220 SLLSES1E, R(CC_DB), page 6): 5.5 / 13.6k = 0.404 mA, as 3.3 V + 5 % through 4.7k - 5 % (3.465 / 8.565k = 0.405 mA)"
+    },
+    "U2.2": {
+      "amps": 0.000405,
+      "source": "USB Type-C Cable and Connector Specification, Release 2.5 (Via's references index, usb-typec-r2.5), table 4-27, page 245: the most a source's Rp sends into a CC pin is 5.5 V through 10 kOhm - 5 % (9.5k) into U2's least Rd of 4.1 kOhm (HD3SS3220 SLLSES1E, R(CC_DB), page 6): 5.5 / 13.6k = 0.404 mA, as 3.3 V + 5 % through 4.7k - 5 % (3.465 / 8.565k = 0.405 mA)"
+    },
+    "U2.26": {
+      "amps": 0.0011,
+      "source": "D3 through R39 (4.7k, 1 %, 4653 ohm at the least) from +5V, 5.125 V at the most (U3's VREF 1.212 V x (1 + 101k / 31.284k), R30 and R31 at their 1 % corners): 5.125 / 4653 = 1.10 mA with the light's drop taken as 0"
+    },
+    "U2.11": {
+      "amps": 1.8e-05,
+      "source": "R37 (200k, 1 %, 198k at the least) from +3V3, 3.35 V at the most (AP2112-3.3, DS39724, page 8): 3.35 / 198k = 16.9 uA"
+    },
+    "D1": {
+      "amps": 0.0034,
+      "source": "R44 (1k, 1 %, 990 ohm at the least) from +3V3, 3.35 V at the most (AP2112-3.3, DS39724, page 8): 3.35 / 990 = 3.38 mA with the light's drop taken as 0"
+    },
+    "D2": {
+      "amps": 0.0034,
+      "source": "R12 (1k, 1 %, 990 ohm at the least) from GP25, at most IOVDD on +3V3, 3.35 V (AP2112-3.3, DS39724, page 8): 3.35 / 990 = 3.38 mA with the light's drop taken as 0"
+    },
+    "D3": {
+      "amps": 0.0011,
+      "source": "R39 (4.7k, 1 %, 4653 ohm at the least) from +5V, 5.125 V at the most (U3's VREF 1.212 V x (1 + 101k / 31.284k)): 5.125 / 4653 = 1.10 mA with the light's drop taken as 0"
+    },
+    "C38": {
+      "volts": 5.45,
+      "source": "TPS552892 (SLVSH28A): each bootstrap capacitor charges from VCC, 5.45 V at the most (6.5, page 6), and the sheet holds BOOT to SW+6 V at the most (6.1, page 5): the volts across it are VCC's at the most"
+    },
+    "C39": {
+      "volts": 5.45,
+      "source": "TPS552892 (SLVSH28A): each bootstrap capacitor charges from VCC, 5.45 V at the most (6.5, page 6), and the sheet holds BOOT to SW+6 V at the most (6.1, page 5): the volts across it are VCC's at the most"
+    }
+  },
   "accepted": []
 }

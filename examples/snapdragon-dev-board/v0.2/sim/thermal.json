@@ -1,0 +1,20 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "parts": {
+    "U3": {
+      "mpn": "TPS552892RYQR",
+      "watts": "u3_heat.p_u3",
+      "source": "sim/u3_heat.cir: the input power less the output power at the module's most load, 3.0 A at 5.125 V, and Figure 6-1's 94.94 %"
+    },
+    "U7": {
+      "mpn": "SN74LVC1G07DCKR",
+      "watts": "mcu_control.p_u7",
+      "source": "sim/mcu_control.cir: the output's current times its voltage while it holds its line low, plus its supply's ICC at +1V8's highest"
+    },
+    "U8": {
+      "mpn": "SN74LVC1G07DCKR",
+      "watts": "mcu_control.p_u8",
+      "source": "sim/mcu_control.cir: the output's current times its voltage while it holds its line low, plus its supply's ICC at +1V8's highest"
+    }
+  }
+}

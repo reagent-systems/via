@@ -22,12 +22,12 @@ the `.kicad_*` files beside it are what `workcenter design` writes from it.
 | Item | State |
 |---|---|
 | Schematic | drawn with wires in blocks, the module's 662 pins in 13 banks named from the OSM standard and Vantron's datasheet; ERC <!-- erc -->0 errors, 0 warnings<!-- /erc -->; no parity warning |
-| Board | 76.2 x 53.34 mm (3.0 x 2.1 in), **6 layers**, 1.6 mm, black mask, white legend, ENIG, made to Sierra Circuits' Web PCB limits; 2 rows of 30 pins on the 0.1 in grid, 2.0 in apart; the module, USB-C, the power, the RP2350 and the buttons on the top face, the microSD and the pins' names on the bottom |
-| Gates | <!-- gates -->GREEN with 16 warnings: ERC 0 and 0; DRC 0 errors, 0 unconnected, 0 parity, 9 warnings (silkscreen at the edge, 4 vias with nothing past them); SIM 7 decks, 397 corner runs, 0 failures; EXPORT 4 of 4 (`docs/gates.md`)<!-- /gates --> |
+| Board | 76.2 x 53.34 mm (3.0 x 2.1 in), **6 layers**, 1.6 mm, black mask, white legend, ENIG, made to PCBWay's standard limits (`rules/pcbway-standard.kicad_dru`: 0.1 mm track and gap, 0.15 mm ring, legend 0.8 mm high); 2 rows of 30 pins on the 0.1 in grid, 2.0 in apart; the module, USB-C, the power, the RP2350 and the buttons on the top face, the microSD and the pins' names on the bottom |
+| Gates | <!-- gates -->RED on 2026-12-20 under the reverse thermal rule: ERC 0 and 0; DRC 0 errors, 0 unconnected, 0 parity, legend 0 fail, 2 warnings (2 vias with nothing past them); SIM 8 decks, 431 corner runs, 67 failures (U3's junction, and the parts the module's and the RP2350's missing facts leave not judged); RATINGS 1 fail (U2's VBUS_DET), 104 not judged ("The gates' remaining lines"; `docs/gates.md`)<!-- /gates --> |
 | USB | the module's SuperSpeed lane through an HD3SS3220 to both sides of the USB-C receptacle, drawn by hand as 90 ohm pairs; CC by the HD3SS3220, which answers a charger with nothing else powered; the USB 2 pair to both rows |
 | Power | 5 V from USB-C (or the 5V pin) to the module's 5.0 V by a TPS552892 buck-boost, 4.86 to 5.17 V at every corner; 3.3 V from that by an AP2112K; the module's own 1.8 V on 2 pins |
-| Simulation | 7 decks, each at every corner of its parts' tolerances (`sim/`): the 5.0 V rail inside the module's window, where the converter starts, the USB input's resonance with a cable, the Snapdragon's I2C on the pins, the RP2350's reset and boot lines; a frequency plan holds the 3 clocks against the resonance |
-| Parts and cost | an orderable part for every line (`../parts/catalog.csv`); the board's parts $34.18 for 1, $26.00 each for 10, with 4 lines not priced and each reason named; 7 lines out of stock at Digi-Key when read, most with a restock date; the module is sold by quote and not priced |
+| Simulation | 8 decks, each at every corner of its parts' tolerances (`sim/`): the 5.0 V rail inside the module's window, where the converter starts, the USB input's resonance with a cable, the Snapdragon's I2C on the pins, the RP2350's reset and boot lines and U7's and U8's heat, U3's heat at the module's 3 A; a frequency plan holds the 3 clocks against the resonance |
+| Parts and cost | an orderable part for every line (`../parts/catalog.csv`); the board's parts $34.63 for 1, $26.26 each for 10, with 4 lines not priced and each reason named; 8 lines out of stock at Digi-Key (U9, the TPD2E2U06, until June 2027) when read, most with a restock date; the module is sold by quote and not priced |
 | Firmware | none yet |
 | Ambient | 0 to 40 C: the designer's decision of 2026-12-18. Wyvern is a development board used indoors on a bench or in a breadboard, the environment IEC 61010-1 gives laboratory equipment (5 to 40 C); the module itself is rated -20 to +60 C (VOSM6490 datasheet V1.5, page 2). `ratings.json` states the 40 C, and the SIM gate's thermal check holds every part there |
 
@@ -65,6 +65,10 @@ looks like you slapped two board together too. Can it be one board for v0.2?"
 | Power: v0.1's module wanted 3.45 to 4.75 V from USB's 5 V through a buck whose input stood 0.13 ohm from oscillating with a long cable; this module wants 4.8 to 5.2 V, which a cable carrying 3 A does not deliver | part of the same answer: 5 V in | a TPS552892 buck-boost makes 5.0 V from any VBUS between 3.8 and 5.5 V (4.86 to 5.17 V at every corner), and a damper holds the cable's resonance at 0.51 ohm at worst against the converter's 1.33 ohm ("Power") |
 | Data: v0.1 relied on the module's own Type-C controller and lane order, which its maker documents only in a carrier guide behind a registration | part of the same answer | an HD3SS3220 owns the plug: CC, orientation and the SuperSpeed lane, and it answers a charger before anything is powered; every module pad the board uses is named from Vantron's public pin tables ("USB-C") |
 | Supply: Digi-Key lists the Open-Q 845 uSOM as obsolete | part of the same answer | the VOSM6490 carries the QCS6490 on SGET's open OSM standard, so its land pattern is public and other makers' OSM-L modules share it |
+| The gates' new rules (2026-12-20): `workcenter ratings` failed U9, the USBLC6-2SC6, whose VBUS clamp stands off 5.25 V where VBUS reaches 5.5 V | none asked: a gate fix of the version in work (PROCESSES.md P22, step 2) | U9 is TI's TPD2E2U06 on D+ and D- alone: 5.5 V standoff over D+ and D-'s 3.6 V, its leakage and RthetaJA printed ("USB-C") |
+| The SIM gate now asks every fitted part for its heat; the Lite-On lights print no ambient row and no thermal figure | none asked | D1 to D3 are Vishay's VLMS1300, VLMG1300 and VLMB1300 (document 82437: Tamb rows, a derating curve); D3 sits between +5V and R39, so the resistor that sets its current stands between U2's OUT2 and the light, and R39 is 4.7k (1.1 mA at most, under the 1.6 mA OUT2's VOL is given at) |
+| The legend rules: Sierra Circuits' page names no least text height, so no name could be judged, and the 0.6 mm pin names overlapped each other and vias | none asked | the board is made to PCBWay's standard limits, which name 0.8 mm; the pin names stand in 2 staggered lines, a GPIO by its number, and "1.8 V ONLY" moved to the top face |
+| What the new rules still leave red on this version | the owner's to decide (open items, "The gates' remaining lines") | written down with each document's words: the module, the RP2350, the buck-boost's heat, the 3.3 V regulator's heat, the USB-C receptacle's contacts, the HD3SS3220's VBUS_DET |
 
 ### Board
 
@@ -73,15 +77,16 @@ USB-C lane) facing the USB-C end, its right edge 1.0 mm from the board's. The 31
 everything else on the top face: the buttons down the left edge, the RP2350 block in the upper half
 (v0.1's, turned a quarter turn), USB-C, its mux and the buck-boost in the lower half. The microSD
 slot sits under the far end, its card standing out past the right edge. Every module pad the board
-uses has a via in the middle of the 4 pads round it (`module_fanout`), so the router takes each
-signal out from under the module on the inner layers. The router (FreeRouting) drew <!-- route -->1007 segments and 76 vias round
+uses but 5 has a via in the middle of the 4 pads round it (`module_fanout`), so the router takes
+each signal out from under the module on the inner layers; the router takes SD_CMD, SD_D1, SD_D3
+and the 2 RP2350 control lines out on the top layer, so their pads get none. The router (FreeRouting) drew <!-- route -->883 segments and 75 vias round
 what `design.py` draws by hand: the buck-boost's power pads, the SuperSpeed lane through its mux,
-the receptacle's B row, the RP2350's supplies and fan-out, the module's 184 vias and a spine that
+the receptacle's B row, the RP2350's supplies and fan-out, the module's 179 vias and a spine that
 holds the 5 V plane together under the module<!-- /route -->.
 
 ### Simulation
 
-7 decks, run at every corner (`workcenter sim .`): the module's 5.0 V at 4.86 to 5.17 V against
+8 decks, run at every corner (`workcenter sim .`): the module's 5.0 V at 4.86 to 5.17 V against
 its 4.8 to 5.2 V; where the buck-boost starts, 3.51 to 3.78 V of VBUS; the USB input's peak
 impedance with a cable, 0.26 ohm at 37 kHz and 0.51 ohm at the worst corner against 1.33 ohm; the
 Snapdragon's I2C on the pins, the RP2350's reset and boot lines. A frequency plan holds the
@@ -115,7 +120,7 @@ the pins; its folder, [`../v0.1/`](../v0.1/), tells the rest.
 USB-C (J1) ─VBUS─┬─ 5V pin
                  ├─ C30, C31, C42 + R45 (damper) ─ U3 TPS552892 ─ L1 2.2 uH ─ +5V ─┬─ module VCC_IN_5V x17
                  ├─ R36 ─ U2 VBUS_DET;  R38 ─ module USB-C_VBUS_DET (C9)         ├─ U2 VDD5
-                 └─ U9 USBLC6 (D+, D-)                                           └─ U4 AP2112K ─ +3V3 ─ RP2350, U2, 3V3 pins
+                 └─ U9 TPD2E2U06 (D+, D-)                                        └─ U4 AP2112K ─ +3V3 ─ RP2350, U2, 3V3 pins
 USB-C CC1, CC2 ─ U2 HD3SS3220 (UFP; dead-battery Rd)
 USB-C TX1/RX1, TX2/RX2 ═ U2 mux ═ module USB0 SS lane (TX through C47, C48)
 USB-C D+, D- ──────────────────── module USB0 HS
@@ -131,7 +136,7 @@ U5 RP2350 GP0..GP29 ─ the pins (3.3 V)
 
 | Layer | Copper | Use |
 |---|---|---|
-| F.Cu | 35 um | parts, the module's pads and their 184 vias, the SuperSpeed lane, ground pour |
+| F.Cu | 35 um | parts, the module's pads and their 179 vias, the SuperSpeed lane, ground pour |
 | In1.Cu | 15 um | ground plane, under F.Cu's pairs (0.21 mm of 7628) |
 | In2.Cu | 15 um | signals, CC1 and CC2 |
 | In3.Cu | 15 um | signals; the 5 V plane under the power stage and the module's 5 V pads |
@@ -188,7 +193,8 @@ equations 24 and 25 for a crossover near 10 kHz, under a fifth of the right-half
 (77 kHz at 4.0 V in and 3 A out). It is not simulated: TI publishes no model of the TPS552892.
 
 The 3 A of a 5 V USB-C supply is the budget for the whole board: the module is rated 5 V / 3 A. The
-blue light D3 says the charger offers 3 A (U2's OUT2); the red D1 says +3V3 is up.
+blue light D3 says the charger offers 3 A (U2's OUT2, sinking it through R39 4.7k: 1.1 mA at the most,
+under the 1.6 mA its VOL is given at); the red D1 says +3V3 is up.
 
 ## USB-C
 
@@ -219,7 +225,8 @@ USB 2 pair. U2, an HD3SS3220, does the rest:
 The mux's TX1 pins run the other way round from the receptacle's A2 and A3, so the TX1 pair lands
 turned over (its P on A3): every USB 3 receiver inverts a lane by itself during training, and the
 pair stays on the top layer without crossing itself. The receptacle's B row reaches 11 vias in 2
-staggered columns in front of it, as in v0.1. U9, a USBLC6-2SC6, clamps D+ and D-.
+staggered columns in front of it, as in v0.1. U9, a TPD2E2U06, clamps D+ and D- (it stands off 5.5 V; D+ and D-
+reach 3.6 V at most, USB 2.0 table 7-7).
 
 ## The RP2350
 
@@ -329,7 +336,8 @@ board's 1 % resistors, C30, C31 and C42 at 50 % either way and a cable from 0.5 
 | `vbus_uvlo_high.cir` | the same at 1.26 V | 3.73 V; 3.78 V at the highest corner (4.0 V at most) |
 | `vbus_pdn.cir` | the USB input's impedance: a cable with C30, C31 and the damper | a peak of 0.26 ohm at 37 kHz, Q 1.4; 0.51 ohm at the worst corner, under U3's 1.33 ohm |
 | `som_i2c.cir` | the Snapdragon's I2C on the pins, 2.2k on the board and 2.2k on the module, 100 pF | rise 93 ns (300 ns allowed); low 0.25 V at 1.4 mA |
-| `mcu_control.cir` | RUN and QSPI_SS pulled by U7, U8 and BOOT | RUN 48 mV; QSPI_SS 0.42 V by U8, 0.38 V by BOOT (0.8 V allowed) |
+| `mcu_control.cir` | RUN and QSPI_SS pulled by U7, U8 and BOOT, at +3V3's 3.35 V; each buffer's heat | RUN 48 mV; QSPI_SS 0.42 V by U8, 0.38 V by BOOT (0.8 V allowed); U7's and U8's junctions 40.03 C at 40 C, under 95 C |
+| `u3_heat.cir` | U3's heat at the module's 3 A at 5.125 V and Figure 6-1's 94.94 % | 0.82 W; its junction 111 C at 40 C, over the 85 C NASA's pack allows a regulator ("The gates' remaining lines") |
 
 ### Frequency plan
 
@@ -392,9 +400,9 @@ closed-loop output, and none of the makers publishes its output impedance.
 | C49 | 1u | C_0402_1005Metric | bottom | Murata GRM155R61A105KE15D |
 | C50 | 22u | C_0805_2012Metric | bottom | Murata GRM21BR61A226ME51L |
 | C51 | 22u | C_0805_2012Metric | bottom | Murata GRM21BR61A226ME51L |
-| D1 | red | LED_0603_1608Metric | top | Lite-On LTST-C191KRKT |
-| D2 | green | LED_0603_1608Metric | top | Lite-On LTST-C191KGKT |
-| D3 | blue | LED_0603_1608Metric | top | Lite-On LTST-C191TBKT |
+| D1 | VLMS1300 | LED_0603_1608Metric | top | Vishay VLMS1300-GS08 (super red) |
+| D2 | VLMG1300 | LED_0603_1608Metric | top | Vishay VLMG1300-GS08 (yellow green) |
+| D3 | VLMB1300 | LED_0603_1608Metric | top | Vishay VLMB1300-GS08 (blue) |
 | J1 | 12401610E4#2A | USB_C_Receptacle_Amphenol_12401610E4-2A_Ring6mil | top | Amphenol ICC 12401610E4#2A |
 | J2 | 1x30 header | PinHeader_1x30_P2.54mm_Vertical | bottom | Sullins PRPC030SAAN-RC |
 | J3 | 1x30 header | PinHeader_1x30_P2.54mm_Vertical | bottom | Sullins PRPC030SAAN-RC |
@@ -424,7 +432,7 @@ closed-loop output, and none of the makers publishes its output impedance.
 | R36 | 910k | R_0402_1005Metric | bottom | YAGEO RC0402FR-07910KL |
 | R37 | 200k | R_0402_1005Metric | top | YAGEO RC0402FR-07200KL |
 | R38 | 10k | R_0402_1005Metric | top | YAGEO RC0402FR-0710KL |
-| R39 | 2.2k | R_0402_1005Metric | top | YAGEO RC0402FR-072K2L |
+| R39 | 4.7k | R_0402_1005Metric | top | YAGEO RC0402FR-074K7L |
 | R40 | 2.2k | R_0402_1005Metric | bottom | YAGEO RC0402FR-072K2L |
 | R41 | 2.2k | R_0402_1005Metric | bottom | YAGEO RC0402FR-072K2L |
 | R42 | 2.2k | R_0402_1005Metric | bottom | YAGEO RC0402FR-072K2L |
@@ -446,7 +454,7 @@ closed-loop output, and none of the makers publishes its output impedance.
 | U6 | W25Q128JV | WSON-8-1EP_6x5mm_P1.27mm_EP3.4x4.3mm | top | Winbond W25Q128JVPIQ |
 | U7 | 74LVC1G07 | SOT-353_SC-70-5 | top | Texas Instruments SN74LVC1G07DCKR |
 | U8 | 74LVC1G07 | SOT-353_SC-70-5 | top | Texas Instruments SN74LVC1G07DCKR |
-| U9 | USBLC6-2SC6 | SOT-23-6 | top | STMicroelectronics USBLC6-2SC6 |
+| U9 | TPD2E2U06DCK | SOT-323_SC-70 | top | Texas Instruments TPD2E2U06DCKR |
 | Y1 | 12MHz ABM8-272-T3 | Crystal_SMD_3225-4Pin_3.2x2.5mm | bottom | Abracon ABM8-272-T3 |
 
 The bare board is off the board: `../parts/offboard/v0.2.csv`. The priced list is
@@ -458,7 +466,7 @@ The tools come from Via, this repository's `tools/`. Run the commands from this
 folder.
 
 ```sh
-workcenter design design.py --route --seed wyvern.kicad_pcb   # regenerate and route from the committed route
+workcenter design design.py --route --router auto   # regenerate and route (FreeRouting, 2 rounds)
 workcenter gates . --report docs/gates.md    # ERC, DRC, simulation, export; GREEN means done
 workcenter sim .                             # the sim/ decks at every corner
 workcenter pictures .                        # what pictures.json names: renders, layers, GIFs
@@ -477,14 +485,22 @@ RP2350, turned with it; `module_fanout` puts a via beside each module pad the bo
 `five_volt_spine` runs 5 V on In3 along the module's middle pad line, which no fan-out via touches,
 so the router cannot cut the 5 V plane under the module in pieces.
 
-Route with `--seed wyvern.kicad_pcb`. The committed board is a route seeded with the one before it.
-The same design routed without a seed leaves 1 link of SD_VDD (C23 to J4) open. Seeded with the
-committed board, the router keeps 1006 of its 1007 tracks, and the board it writes differs from
-the committed one by a few hundredths of a millimetre where 3 tracks split or join (0 errors, 0
-unconnected).
+Route with `--router auto`. FreeRouting 1.9.0 routes the board in 2 rounds: 883 segments and 75 vias
+round the hand-drawn copper, 2 ground vias stitching U3's and U6's ground islands to In1, 0
+unconnected, and the same input gives the same session (its log's `repeat` line). 2 vias of
+`core_rail` stand joined on 1 layer (QSPI_SD0's and GP25's); taking them out moved the route, and
+the router that finished it cut the 5 V plane on In3 in 2, so they stay (`docs/gates.md`).
 
 ## Decisions
 
+- **Parts the new rules can read** (v0.2, 2026-12-20). Every fitted part is now asked for its heat
+  and every pin for its rating. Where a maker prints what the rules read, the part was changed for
+  one that does the same job: U9 (TPD2E2U06), D1 to D3 (Vishay's VLMx1300). Where no maker does (the
+  module), or where the change is a new power stage or a new receptacle (U3, U4, J1), the line is
+  written down for the owner ("The gates' remaining lines") and the part stays.
+- **PCBWay's limits** (v0.2, 2026-12-20). Sierra Circuits' page names no least text height, so the
+  legend could not be judged; PCBWay's standard limits name 0.8 mm and hold every other number the
+  board uses (0.127 mm tracks, 0.11 mm gaps, a 0.155 mm ring on 0.2 mm holes).
 - **A soldered module** (v0.2). The owner asked for one board. An OSM module is made to be soldered:
   its 662 pads reflow with the rest, and its pinout and land pattern are a public standard. The
   QCS6490 itself, like v0.1's SDA845, needs LPDDR5 and a PMIC routed on an HDI board, which
@@ -531,6 +547,51 @@ unconnected).
   far end would bring one of each out.
 - **Firmware.** The RP2350's side of the USB link and the pin map; the module's device tree for
   EXT_GPIO_1 and _2 and for USB0 as a peripheral with VBUS on C9.
+
+### The gates' remaining lines (2026-12-20)
+
+`workcenter gates v0.2 --strict` is RED on these lines, each of which no change inside this folder
+settles honestly; the owner's decision or a change of the tools does:
+
+- **U1, the VOSM6490: no heat path.** Vantron's datasheet V1.5 prints a junction limit (+95 C,
+  "Operating temperature ... Junction", page 4) and no thermal resistance, so neither the judged path
+  nor the tool's bound can hold it; its only operating range is "Temperature: Operating -20 C ~ +60 C"
+  under "Environmental Condition" (page 2), a row the tool refuses because it does not name the
+  ambient or the free air. No QCS6490 OSM-L module whose maker prints either was found (Geniatech's
+  SOM-Q6490-OSM gives -40 to 85 C on its web page and no datasheet). Settles it: the owner's entry in
+  `sim/thermal.json` `accepted` (the simulate skill, "A part the tool cannot hold"), or the tool
+  taking an "Environmental Condition" row as the ambient.
+- **U1 and U5 have no facts, and ~100 lines are not judged behind them.** `workcenter ratings`
+  refuses facts whose supply, io or switched pin has no `abs`. Vantron prints the absolute limits of
+  the module's supply rails (page 3), not of its I/O pins; the RP2350 datasheet's Table 1680
+  (page 1336) gives DVDD, IOVDD/QSPI_IOVDD and the I/O pins, and no limit for VREG_VIN, VREG_AVDD,
+  USB_OTP_VDD, ADC_AVDD, VREG_LX or the USB pins. Writing a recommended maximum in `abs` is refused by
+  the ratings skill. Settles it: the tool taking a pin whose maker prints no absolute limit as not
+  judged for that pin alone.
+- **U2's VBUS_DET.** R36 (910k) from VBUS into the pin's internal 95k pull-down holds it near 0.5 V,
+  TI's own sizing (5.3, page 5, V(BUS) up to 28 V through 880 to 910k); the tool knows no internal
+  pull-down and judges the pin at VBUS's 5.5 V against its 4 V limit. Settles it: the owner's
+  acceptance of `U2.5`, rule `pin.voltage`, or a facts key for an internal pull-down.
+- **U3, the TPS552892: too hot under NASA's derating.** At the module's 3 A (15.4 W out) and
+  Figure 6-1's 94.94 %, it gives 0.82 W (`sim/u3_heat.cir`); TI's 43.4 C/W names no board, so it is
+  taken 2 times: 40 C + 86.8 x 0.82 = 111 C, over the pack's 85 C for a regulator. Settles it: a
+  buck-boost whose maker prints RthetaJA on a JEDEC board with a lower figure (a new power stage, a
+  new version), or a lower stated load from a module document that gives one.
+- **U4, the AP2112K: no stated load, and little room.** Its 184 C/W names no board (368 C/W taken 2
+  times): at 40 C it may drop at most 0.12 W under the pack's 85 C, 64 mA at 1.9 V. The RP2350, the
+  flash and the 3V3 pins take more than that. A 3.3 V buck, or an LDO with a named-board figure fed
+  from a lower rail, belongs to the next version.
+- **J1's contacts.** Amphenol publishes no per-contact rating for 12401610E4#2A that this machine
+  could reach (the cut sheet gives none; the series flyer's "5A" is for the series); the SIM gate holds
+  a connector by its maker's contact rating only. A receptacle whose maker prints one (as GCT
+  prints "5.00A collectively for VBUS pins ... 0.25A per pin for all other pins" on its USB4115
+  drawing, Via's references index) is a new footprint under the hand-drawn SuperSpeed lane, a new
+  version.
+- **2 DRC warnings.** QSPI_SD0's and GP25's escape vias beside the RP2350 stand joined on 1 layer
+  (`via_dangling`), which `--strict` fails. Taking them out moved the route, and the board that
+  route gave had its 5 V plane on In3 cut in 2; the route that keeps them keeps the plane whole.
+- **J4's card supply.** Molex rates each contact 0.5 A (its part sheet, page 1), but no document the
+  library keeps gives the card's current on VDD, so its contact current is not stated.
 
 ### On the bench
 

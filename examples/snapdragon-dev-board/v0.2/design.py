@@ -77,7 +77,7 @@ C0603 = "Capacitor_SMD:C_0603_1608Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 LED0603 = "LED_SMD:LED_0603_1608Metric"
 USBC = "Wyvern:USB_C_Receptacle_Amphenol_12401610E4-2A_Ring6mil"
-HEADER = "Connector_PinHeader_2.54mm:PinHeader_1x30_P2.54mm_Vertical"
+HEADER = "Wyvern:PinHeader_1x30_P2.54mm_Vertical_NoSilk"  # KiCad's, without its silk outline (footprints/)
 BUTTON = "Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2"
 SOT353 = "Package_TO_SOT_SMD:SOT-353_SC-70-5"
 TP = "TestPoint:TestPoint_Pad_D1.0mm"
@@ -139,7 +139,7 @@ PAIR_W, PAIR_GAP = 0.25, 0.15  # 90 ohm on 0.21 mm of 7628 to the plane under it
 
 
 def hand_via(d: kicadgen.Design, net: str, x: float, y: float) -> None:
-    """A signal-size via (0.51 mm, 0.2 mm hole, Sierra's 6 mil ring) on any net, the supplies included."""
+    """A signal-size via (0.51 mm, 0.2 mm hole, a 6 mil ring) on any net, the supplies included."""
     d.via(net, x, y, size=0.51, drill=0.2)
 
 
@@ -267,7 +267,8 @@ def usb_lane(d: kicadgen.Design) -> None:
             ("B6", "USB_D_P"), ("B5", "USB_CC2"), ("B4", "VBUS"), ("B3", "SS_TX2_N"), ("B2", "SS_TX2_P"),
             ("B1", "GND")]  # fmt: skip
     for k, (_, net) in enumerate(brow):
-        if not net:
+        # B4's and B9's VBUS reach A4 and A9 by the ties below; a via of theirs is joined on 1 layer only.
+        if not net or net == "VBUS":
             continue
         y = round(UY - 3.0 + 0.5 * k, 2)
         x = vx[0] if k % 2 else vx[1]
@@ -306,11 +307,11 @@ def usb_lane(d: kicadgen.Design) -> None:
 
     # The receptacle side. TX1 on top, west to A3 (P) and A2 (N).
     pair(d, "SS_TX1", [(113.9, 134.2), (110.8, 134.2), (110.4, 133.8), (110.0, 133.8)], f, p_left=True,
-         p_ends=((), [(109.25, 134.05)]), n_ends=((), [(109.25, 133.55)]))
+         p_ends=([(114.25, 134.4)], [(109.25, 134.05)]), n_ends=([(114.25, 134.0)], [(109.25, 133.55)]))
     # RX2 on top: west, then south past the receptacle's middle pads' vias, west to A11 (P), A10 (N).
     pair(d, "SS_RX2", [(113.9, 135.0), (112.2, 135.0), (111.6, 135.6), (111.6, 137.2), (111.0, 137.8),
                        (110.0, 137.8)], f, p_left=True,
-         p_ends=((), [(109.25, 138.05)]), n_ends=((), [(109.25, 137.55)]))
+         p_ends=([(114.25, 135.2)], [(109.25, 138.05)]), n_ends=([(114.25, 134.8)], [(109.25, 137.55)]))
     # CC1, D+ and D- from the A row to vias just behind it.
     for net, pad, via in (("USB_CC1", (109.6, 135.05), (110.2, 135.0)), ("USB_D_P", (109.6, 135.55), (110.75, 135.6)),
                           ("USB_D_N", (109.6, 136.05), (110.2, 136.3))):  # fmt: skip
@@ -324,8 +325,8 @@ def usb_lane(d: kicadgen.Design) -> None:
                         (117.7, 137.75)], "In2.Cu", width=0.127)  # fmt: skip
     d.track("USB_CC1", [(110.2, 135.0), (114.6, 135.0), (116.7, 137.1), (118.3, 137.1)], "In2.Cu", width=0.127)
     # TX2: mux pins 20 and 21 west to 2 vias, the bottom layer west to the B row's B3 (N) and B2 (P).
-    d.track("SS_TX2_N", [(113.9, 135.6), (113.0, 135.6), (112.6, 136.0)], f, width=NECK)
-    d.track("SS_TX2_P", [(113.9, 136.0), (113.6, 136.0), (113.3, 136.3), (113.3, 136.6)], f, width=NECK)
+    d.track("SS_TX2_N", [(114.25, 135.6), (113.0, 135.6), (112.6, 136.0)], f, width=NECK)
+    d.track("SS_TX2_P", [(114.25, 136.0), (113.6, 136.0), (113.3, 136.3), (113.3, 136.6)], f, width=NECK)
     hand_via(d, "SS_TX2_N", 112.6, 136.0)
     hand_via(d, "SS_TX2_P", 113.3, 136.6)
     d.track("SS_TX2_N", [(112.6, 136.0), (111.35, 137.25), (107.55, 137.25)], b)
@@ -333,8 +334,8 @@ def usb_lane(d: kicadgen.Design) -> None:
     d.track("SS_TX2_P", [(113.3, 136.6), (112.25, 137.65), (107.6, 137.65)], b)
     d.track("SS_TX2_P", [(107.6, 137.65), (107.45, 137.8), (106.0, 137.8)], b, width=NECK)
     # RX1: mux pins 15 (P) and 14 (N) north to 2 vias, the bottom layer west to B11 (P) and B10 (N).
-    d.track("SS_RX1_P", [(114.7, 133.2), (114.7, 132.5), (114.4, 132.2), (114.4, 132.0)], f, width=NECK)
-    d.track("SS_RX1_N", [(115.1, 133.2), (115.1, 132.75), (115.2, 132.55)], f, width=NECK)
+    d.track("SS_RX1_P", [(114.7, 133.55), (114.7, 132.5), (114.4, 132.2), (114.4, 132.0)], f, width=NECK)
+    d.track("SS_RX1_N", [(115.1, 133.55), (115.1, 132.75), (115.2, 132.55)], f, width=NECK)
     hand_via(d, "SS_RX1_P", 114.4, 132.0)
     hand_via(d, "SS_RX1_N", 115.2, 132.55)
     # Clear of the receptacle's locating peg (108.59, 132.2) by Sierra's 13 mil from a hole.
@@ -456,6 +457,9 @@ def core_rail(d: kicadgen.Design) -> None:
 
 # ---- the module's fan-out ----------------------------------------------------------------------
 HAND_PADS = {"A8", "A9", "B10", "B11"}  # the SuperSpeed lane leaves on the top layer by hand (`usb_lane`)
+# Pads the router takes out on the top layer by itself: a fan-out via of theirs stood joined on 1 layer
+# only (KiCad's via_dangling), so they get none.
+NO_FANOUT_NETS = {"SD_CMD", "SD_D1", "SD_D3", "MCU_RUN_CTL", "MCU_BOOT_CTL"}
 
 
 def module_fanout(d: kicadgen.Design, module_nets: dict[str, str]) -> int:
@@ -471,9 +475,9 @@ def module_fanout(d: kicadgen.Design, module_nets: dict[str, str]) -> int:
     order = sorted(module_nets, key=lambda p: (module_nets[p] in ("GND", "+5V"), p))
     placed = 0
     for pad in order:
-        if pad in HAND_PADS:
-            continue
         net = module_nets[pad]
+        if pad in HAND_PADS or net in NO_FANOUT_NETS:
+            continue
         px, py = osm_l.pad_xy(pad)
         h = osm_l.PITCH / 2
         sx = 1 if px > 0 else -1
@@ -602,12 +606,12 @@ def build() -> kicadgen.Design:
         # 0.2 mm copper to an edge or a hole: the USB-C receptacle's rear shell slot and its locating peg
         # are 0.375 mm apart, so a 6 mil ring leaves 0.22 mm, under Via's 0.3 mm default.
         edge_clearance=0.2,
-        via_size=0.51,  # Sierra's 6 mil ring on a 0.2 mm hole
+        via_size=0.51,  # a 6 mil ring on a 0.2 mm hole, over PCBWay's 0.15 mm
         via_drill=0.2,
     )
-    d.fab = "sierra-circuits-web"
-    d.rules = {"min_through_hole_diameter": 0.2, "min_hole_clearance": 0.2, "min_text_height": 0.6,
-               "min_text_thickness": 0.13}
+    d.fab = "pcbway-standard"
+    d.rules = {"min_through_hole_diameter": 0.2, "min_hole_clearance": 0.2, "min_text_height": 0.8,
+               "min_text_thickness": 0.15}
     d.symbol_dirs = {"Wyvern": HERE / "symbols" / "wyvern.kicad_sym"}
     d.footprint_dirs = {"Wyvern": HERE / "footprints" / "wyvern.pretty"}
     d.power_nets = {
@@ -681,8 +685,10 @@ def build() -> kicadgen.Design:
     r("R36", "910k", "VBUS", "HD_VBUS_DET", (119.6, 137.6), 90, B)  # TI's 900k to VBUS_DET
     r("R37", "200k", "HD_DIR", "+3V3", (116.6, 131.9), 0)  # DIR is open drain and needs its pull-up
     r("R38", "10k", "VBUS", "SOM_VBUS_DET", (128.6, 140.4), 0)  # the module's own VBUS sense (C9)
-    add("U9", "Power_Protection:USBLC6-2SC6", "USBLC6-2SC6", "Package_TO_SOT_SMD:SOT-23-6", (114.4, 129.6),
-        {"1": "USB_D_P", "6": "USB_D_P", "3": "USB_D_N", "4": "USB_D_N", "2": "GND", "5": "VBUS"}, 0)  # fmt: skip
+    # The USB 2 pair's clamp: TI's TPD2E2U06 stands off 5.5 V, D+ and D- reach 3.6 V at most.
+    # (v0.2's first USBLC6-2SC6 also clamped VBUS, which stands at 5.5 V over its 5.25 V standoff.)
+    add("U9", "Power_Protection:TPD2E2U06DCK", "TPD2E2U06DCK", "Package_TO_SOT_SMD:SOT-323_SC-70", (114.4, 129.6),
+        {"1": "USB_D_P", "2": "USB_D_N", "3": "GND"}, 0)  # fmt: skip
 
     # ---- power: USB-C VBUS to the module's 5.0 V (U3), 5.0 V to 3.3 V (U4) ---------------------------
     # U3 turned so its input and output leave west to their capacitors and its 2 switch nodes east to
@@ -797,18 +803,18 @@ def build() -> kicadgen.Design:
                                             ("SW1", "PWR", "SOM_PWR_N", "GND"), ("SW4", "RST", "SOM_RST_N", "GND"),
                                             ("SW5", "REC", "SOM_REC_N", "GND"))):  # fmt: skip
         add(ref, "Switch:SW_Push", name, BUTTON, (102.6, 105.1 + 5.6 * k), {"1": a, "2": b_}, 90)
-    # The 3 lights in a row clear of the buttons' names; each anode faces its resistor straight below.
-    for ref, rref, net, colour, src, rv, x in (("D1", "R44", "LED_PWR", "red", "+3V3", "1k", 107.7),
-                                               ("D2", "R12", "LED_GP25", "green", "GP25", "1k", 109.5),
-                                               ("D3", "R39", "LED_3A", "blue", "+5V", "2.2k", 111.3)):  # fmt: skip
-        if ref == "D3":  # the mux's OUT2 sinks it when the charger offers 3 A
-            add(ref, "Device:LED", colour, LED0603, (x, 126.3), {"1": "LED_3A", "2": "LED_3A_A"}, 270)
-            r(rref, rv, "LED_3A_A", src, (x, 129.4), 270)
-            d.track("LED_3A_A", [(x, 127.09), (x, 128.89)], "F.Cu", width=0.2)
+    # The 3 lights in a row clear of the buttons' names; each faces its resistor straight below.
+    for ref, rref, net, colour, src, rv, x in (("D1", "R44", "LED_PWR", "VLMS1300", "+3V3", "1k", 107.7),
+                                               ("D2", "R12", "LED_GP25", "VLMG1300", "GP25", "1k", 109.5),
+                                               ("D3", "R39", "LED_3A_K", "VLMB1300", "LED_3A", "4.7k", 111.3)):  # fmt: skip
+        if ref == "D3":
+            # The mux's OUT2 sinks it when the charger offers 3 A: +5V, the light, then R39 to the pin,
+            # so the resistor that sets its current stands between the pin and the light.
+            add(ref, "Device:LED", colour, LED0603, (x, 126.3), {"1": net, "2": "+5V"}, 90)
         else:
             add(ref, "Device:LED", colour, LED0603, (x, 126.3), {"1": "GND", "2": net}, 270)
-            r(rref, rv, net, src, (x, 129.4), 270)
-            d.track(net, [(x, 127.09), (x, 128.89)], "F.Cu", width=0.2)
+        r(rref, rv, net, src, (x, 129.4), 270)
+        d.track(net, [(x, 127.09), (x, 128.89)], "F.Cu", width=0.2)
 
     # ---- the microSD slot (J4) under the far end; the card stands out past the right edge --------
     add("J4", "Connector:Micro_SD_Card_Det2", "104031-0811", "Connector_Card:microSD_HC_Molex_104031-0811",
@@ -826,20 +832,31 @@ def build() -> kicadgen.Design:
         {str(k + 1): PIN_NET[name] for k, name in enumerate(BOTTOM_PINS)}, 270, B)  # fmt: skip
 
     # ---- the words: each pin named on the back, under its pad, the way a Teensy's pinout card reads;
-    # the buttons named on the front; the board's name on both faces.
-    for row, y in ((TOP_PINS, 103.55), (BOTTOM_PINS, 149.8)):
+    # the buttons named on the front; the board's name on both faces. PCBWay prints 0.8 mm text at the
+    # least (rules/pcbway-standard.kicad_dru), and a 0.8 mm name of 3 or 4 letters is wider than the
+    # 2.54 mm pitch: the names stand in 2 staggered lines, each name 5.08 mm from the next in its line,
+    # and a GPIO is named by its number alone.
+    def label(name: str) -> str:
+        return name[2:] if name.startswith("GP") else name
+
+    # The 2 lines fit between the pads and the module's first row of fan-out vias; the end names stand
+    # a little inward, clear of the board's edge.
+    for row, ys in ((TOP_PINS, (102.75, 103.95)), (BOTTOM_PINS, (150.6, 149.4))):
         for k, name in enumerate(row):
-            d.text(name, pin_x(k), y, "B.SilkS", 0.6, 0.13)
+            x = pin_x(k) + (0.35 if k == 0 else -0.35 if k == len(row) - 1 else 0.0)
+            d.text(label(name), x, ys[k % 2], "B.SilkS", 0.8, 0.15)
+    # Each button's name east of it; RUN a little lower, clear of C17's pad.
     for k, name in enumerate(("BOOT", "RUN", "PWR", "RST", "REC")):
-        d.text(name, 105.6, 105.1 + 5.6 * k, "F.SilkS", 0.6, 0.13)
-    # The Snapdragon's pins (20 to 29 of each row) are 1.8 V: said under their names.
+        d.text(name, 105.8, 105.1 + 5.6 * k + (0.3 if name == "RUN" else 0.0), "F.SilkS", 0.8, 0.15)
+    # The Snapdragon's pins (20 to 29 of each row) are 1.8 V: said on the top face, between each row
+    # and the module, where the back has no room between its fan-out vias.
     mid = (pin_x(19) + pin_x(28)) / 2
-    for y in (105.0, 148.35):
-        d.text("1.8 V ONLY", mid, y, "B.SilkS", 0.8, 0.15)
+    for y in (102.75, 150.2):
+        d.text("1.8 V ONLY", mid, y, "F.SilkS", 0.8, 0.15)
     # The name on the back, in the patch under the module that no pad of it reaches (an OSM cut-out area).
     d.text("WYVERN", 145.2, 114.6, "B.SilkS", 2.0, 0.3)
     d.text("QCS6490 + RP2350", 145.2, 117.3, "B.SilkS", 0.8, 0.15)
-    d.text("v0.2", 145.2, 119.0, "B.SilkS", 0.6, 0.13)
+    d.text("v0.2", 145.2, 118.6, "B.SilkS", 0.8, 0.15)
     # And on the top face, in the strip between the RP2350's parts and the module.
     d.text("WYVERN", 125.0, 108.0, "F.SilkS", 1.5, 0.25)
     d.text("v0.2", 125.0, 110.1, "F.SilkS", 0.8, 0.15)

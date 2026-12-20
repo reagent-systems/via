@@ -1,6 +1,26 @@
 {
-  "run_low": {"max": 0.8, "source": "RUN reads low below 0.8 V (RP2350 datasheet, Table 1683, VIL at IOVDD 3.3 V)"},
-  "ss_low_u8": {"max": 0.8, "source": "QSPI_SS reads low below 0.8 V at reset (RP2350 datasheet, Table 1683), so the RP2350 starts in its USB bootloader"},
-  "ss_low_button": {"max": 0.8, "source": "the same, with the BOOT button pressed"},
-  "i_u8": {"max": 0.004, "source": "the current U8 sinks stays under the 4 mA its VOL is stated at (SCES296AG)"}
+  "run_low": {
+    "max": 0.8,
+    "source": "RUN reads low below 0.8 V (RP2350 datasheet, Table 1683, VIL at IOVDD 3.3 V)"
+  },
+  "ss_low_u8": {
+    "max": 0.8,
+    "source": "QSPI_SS reads low below 0.8 V at reset (RP2350 datasheet, Table 1683), so the RP2350 starts in its USB bootloader"
+  },
+  "ss_low_button": {
+    "max": 0.8,
+    "source": "the same, with the BOOT button pressed"
+  },
+  "i_u8": {
+    "max": 0.004,
+    "source": "the current U8 sinks stays under the 4 mA its VOL is stated at (SCES296AG)"
+  },
+  "p_u7": {
+    "max": 0.005,
+    "source": "U7's heat: under 5 mW, the sum the deck gives (about 1.4 mW); the SIM gate holds its junction"
+  },
+  "p_u8": {
+    "max": 0.005,
+    "source": "U8's heat: the same"
+  }
 }

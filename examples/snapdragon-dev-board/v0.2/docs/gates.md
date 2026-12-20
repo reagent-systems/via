@@ -1,7 +1,7 @@
 # Gates report — Wyvern v0.2
 
-The 4 gates on Wyvern v0.2, in their order: ERC on the schematic, DRC on the routed board at Sierra
-Circuits' limits, every simulation deck at every corner, and the fabrication outputs. `workcenter
+The 4 gates on Wyvern v0.2, in their order: ERC on the schematic, DRC on the routed board at PCBWay's
+standard limits, every simulation deck at every corner, and the fabrication outputs. `workcenter
 gates . --report docs/gates.md` runs them and rewrites the table below; the sections after it say
 what each gate held the board to.
 
@@ -11,11 +11,13 @@ what each gate held the board to.
 | Gate | Status | Summary |
 |---|---|---|
 | ERC | pass | 0 errors, 0 warnings |
-| DRC | pass | 0 errors, 9 warnings (0 unconnected, 0 parity) |
-| SIM | pass | 7 decks, 397 corner runs, 0 failures, 7 warnings |
-| EXPORT | pass | 4/4 outputs, 26 gerber files |
+| DRC | pass | 0 errors, 2 warnings (0 unconnected, 0 parity), legend (fab pcbway-standard): 0 fail, 0 not judged |
+| SIM | fail | 8 decks, 431 corner runs, 67 failures, 7 warnings |
+| EXPORT | not run | an earlier gate was red |
 
-GREEN with 16 warnings on 2026-11-12: `workcenter gates` with KiCad 10.0.8, ngspice 42.
+RATINGS not held: 1 fail, 104 not judged (workcenter ratings v0.2)
+
+RED on 2026-12-20: `workcenter gates` with KiCad 10.0.8, ngspice 42.
 <!-- /workcenter gates wyvern -->
 
 ## Simulation
@@ -28,13 +30,21 @@ the datasheets each deck names.
 <!-- workcenter decks wyvern -->
 | Deck | What it simulates | Bounds | Corner runs | Result |
 |---|---|---|---|---|
-| `sim/mcu_control.cir` | The Snapdragon resets the RP2350 and puts it in its bootloader through U7 and U8, 74LVC1G07 open-drain buffers on the module's 1.8 V. Each output low is 0.45 V at most sinking 4 mA at VCC 1.65 V (SN74LVC1G07 datasheet SCES296AG, VOL): 112.5 Ohm | 4 | 70 | 1 warning |
-| `sim/som_i2c.cir` | The Snapdragon's I2C on the pins (SOM_I2C_SDA, SOM_I2C_SCL: APPS_I2C on the module's AA16 and AA15, the header's SDA and SCL), pulled up by R40 and R41, 2.2k, to +1V8 (the module's VCC_OUT_IO) | 3 | 42 | 1 warning |
+| `sim/mcu_control.cir` | The Snapdragon resets the RP2350 and puts it in its bootloader through U7 and U8, 74LVC1G07 open-drain buffers on the module's 1.8 V. Each output low is 0.45 V at most sinking 4 mA at VCC 1.65 V (SN74LVC1G07 datasheet SCES296AG, VOL): 112.5 Ohm | 6 | 70 | pass |
+| `sim/som_i2c.cir` | deck: i2c-rise SOM_I2C_SDA SOM_I2C_SCL SOM_I2C2_SDA SOM_I2C2_SCL The Snapdragon's I2C on the pins (SOM_I2C_SDA, SOM_I2C_SCL: APPS_I2C on the module's AA16 and AA15, the header's SDA and SCL), pulled up by R40 and R41, 2.2k, to +1V8 (the module's VCC_OUT_IO) | 3 | 42 | 1 warning |
 | `sim/sys_rail_high.cir` | +5V at its highest: VREF at its 1.212 V maximum (SLVSH28A, 6.5), and the FB pin sinking its most: 100 nA of leakage (IFB_LKG) and 0.3 uA of the cable-droop current (IFB_CDC; ISP and ISN are tied together, so the CDC current is at its 0 mV figure), which R30 must carry too | 1 | 54 | 1 warning |
 | `sim/sys_rail_low.cir` | +5V, the module's supply, at its lowest | 1 | 54 | 1 warning |
+| `sim/u3_heat.cir` | U3's heat: the TPS552892 (SLVSH28A) giving the module its most | 1 | 34 | pass |
 | `sim/vbus_pdn.cir` | VBUS, the converter's input, as U3 draws from it: a USB-C charger behind its cable, C30 and C31 at U3's input, and the damper C42 with R45 | 1 | 69 | 1 warning |
 | `sim/vbus_uvlo_high.cir` | Where U3 starts, at the latest: as vbus_uvlo_low.cir, with VUVLO at its 1.26 V maximum (SLVSH28A, 6.5): the highest VBUS it may need before it starts | 1 | 54 | 1 warning |
 | `sim/vbus_uvlo_low.cir` | Where U3 starts, at the earliest | 1 | 54 | 1 warning |
+
+- thermal D3: held by its operating ambient: the board's greatest ambient 40 C (the greatest ambient ratings.json states) is at or under 80 C (Operating temperature range, Tamb (absolute maximum ratings, InGaN technology), vishay/vlmo1300.pdf, Rev. 1.6, 30-Mar-2023, p 2); ratings holds every line of it: 1.1 mA of 16.2 mA (0.809 of it at 40 C by its derating curve (Fig. 1 - Forward Current vs. Ambient Temperature, the lower curve (true green, blue), p 5)); read once: the facts vishay-vlmb1300.json
+- thermal U9: held by its operating ambient: the board's greatest ambient 40 C (the greatest ambient ratings.json states) is at or under 125 C (TA, Operating Free Air Temperature (6.3, Recommended Operating Conditions), ti/tpd2e2u06.pdf, SLLSEG9C, p 4); ratings holds every line of it: its steady heat is its reverse current, at most 10 uA at 5.5 V (p 4) times 3.6 V and 3.6 V across its 2 diodes, 72 uW, which lifts its junction 2 x 308.3 C/W x 72 uW = 0.044 C over the air (RthetaJA, Junction-to-ambient thermal resistance, DCK (6.4, Thermal Information), p 4); read once: the facts ti-tpd2e2u06.json
+- thermal: 4 parts of the board carry a thermal figure in their facts: U3, U4, U7, U8; sim/thermal.json names 3 of them; 68 parts asked and not bounded: C9, C10, C11, C12, C13, C14, C15, C16, C17, C18, C19, C20, C21, C23, C24, C33, C34, C35, C36, C37, C43, C44, C45, C46, C47, C48, C50, C51, D1, D2, J1, J2, J3, J4, L1, L2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12, R18, R19, R20, R21, R30, R31, R37, R38, R39, R40, R41, R42, R43, R44, U1, U2, U3, U4, U5, U6, U7, U8, 3 of them judged; 2 held by their operating ambient: D3, U9; 5 exempt by nature (fewer than 2 nets, or a switch or a jumper), 17 passives covered by ratings; 2 copper and no fitted part, not asked: TP1, TP2
+- thermal U3: junction 98.127 C as written (27 C), 111.13 C at its worst of 35 runs (40 C); limit 85 C; theta_ja 43.4 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2); read once: the facts ti-tps552892.json
+- thermal U7: junction 27.029 C as written (27 C), 40.03 C at its worst of 71 runs (40 C, R8 -1 %, R4 -1 %, R9 -1 %); limit 95 C; theta_ja 371 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2); read once: the facts ti-sn74lvc1g07.json
+- thermal U8: junction 27.026 C as written (27 C), 40.026 C at its worst of 71 runs (40 C, R8 -1 %, R4 -1 %, R9 -1 %); limit 95 C; theta_ja 371 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2); read once: the facts ti-sn74lvc1g07.json
 <!-- /workcenter decks wyvern -->
 
 - `sys_rail_low`, `sys_rail_high`: the TPS552892's feedback divider, R30 over R31, holds +5V inside
@@ -65,19 +75,16 @@ for the 64 the board uses, from Vantron's datasheet (`symbols/make_symbols.py`, 
 
 ## DRC warnings
 
-9 warnings. 5 are `silk_edge_clearance`: the outlines of the 2 rows of 30 pins (J2, J3) on the back
-silkscreen run along the board's long edges, as a Teensy's rows do. The holes sit 1.27 mm in from
-the edge; the outline is KiCad's library footprint's, and the fab clips silkscreen at the edge.
+2 warnings, both `via_dangling`: a via joined on 1 layer only, a stub with nothing on its other end.
+No legend line (`legend (fab pcbway-standard): 0 fail, 0 not judged`), no silkscreen warning: the
+pins' names stand in 2 staggered lines and the rows of pins carry no silk outline
+(`footprints/make_footprints.py`).
 
-4 are `via_dangling`: a via joined on 1 layer only, a stub with nothing on its other end.
+- QSPI_SD0's and GP25's escape vias beside the RP2350 (`core_rail`, v0.1's copper turned): the router
+  took both from their pads another way. Taking the 2 vias out moved the route: FreeRouting then left
+  2 links open and Tracewright, finishing them, cut the 5 V plane on In3 in 2, so they stay.
 
-- SOM_VBUS_DET and SOM_SPI_CS, under the module: `module_fanout` gives every module pad the board
-  uses a via, and the router took these 2 signals from their pads on the top layer instead.
-- VBUS behind the receptacle's B row (`usb_lane`): the router joined B4 and B9 to the rest of VBUS
-  on the top layer, as on v0.1.
-- GP25's escape via beside the RP2350 (`core_rail`): the router took GP25 from its pad another way.
-
-None carries a signal past its via. Removing them changes the route.
+None carries a signal past its via. `workcenter gates --strict` fails on the 2 warnings.
 
 ## Pull check
 
@@ -93,24 +100,18 @@ GPIO on the pins (firmware or Linux sets it).
 `workcenter export .` writes `build/fab/`: the Gerbers of all 6 copper layers, masks, pastes,
 silkscreens and the outline; the drill files; the positions; the BOM. The board file carries the 6
 layer, 1.6 mm stackup (`kicadgen`'s 7628 prepregs, 35 um outer and 15 um inner copper; black masks,
-white legends and ENIG, from `WyvernDesign` in `design.py`) and Sierra Circuits' Web PCB limits as
-`wyvern.kicad_dru` (`rules/sierra-circuits-web.kicad_dru`): 4 mil track and gap, 6 mil hole and
-ring, 13 mil from a hole to inner-layer copper. The vias under the module are tented: an open via
+white legends and ENIG, from `WyvernDesign` in `design.py`) and PCBWay's standard limits as
+`wyvern.kicad_dru` (`rules/pcbway-standard.kicad_dru`): 0.1 mm track and gap, 0.15 mm hole and
+ring, legend 0.8 mm high and 0.15 mm stroke; the board keeps 0.127 mm tracks, 0.11 mm gaps and
+0.2 mm from copper to a hole. The vias under the module are tented: an open via
 beside an LGA pad draws its solder away.
 
 ## Routing
 
-FreeRouting 1.9.0 through `workcenter design design.py --route --passes 100 --timeout 3600 --rounds
-2 --seed wyvern.kicad_pcb`: 1007 segments and 76 vias of its own, on top of the copper `design.py`
-draws by hand (the buck-boost's power pads in `power_stage`; the SuperSpeed lane, the receptacle's
-B row and the mux's control vias in `usb_lane`; v0.1's RP2350 copper, turned, in `core_rail`; the
-module's 184 vias in `module_fanout`; the 5 V spine in `five_volt_spine`). 0 unconnected, 0 islands.
-
-It took 7 routes. The first 2 left the 5 V plane under the module (In3) in 3 pieces: the router
-crossed its narrow strip. A spine of 0.38 mm copper along the module's middle pad line, which no
-fan-out via touches, held it together; the next route left only the converter's output off the
-plane, and 3 vias closed it. The same command without a seed then left SD_VDD's last link open
-(C23 to J4); seeded with the route before it, the router kept all 1001 of its seed's tracks and
-closed it. That command, seeded with the committed board, keeps 1006 of its 1007 tracks; the board
-it writes differs by a few hundredths of a millimetre where 3 tracks split or join, with 0 errors
-and 0 unconnected.
+`workcenter design design.py --route --router auto`: FreeRouting 1.9.0, 2 rounds, 883 segments and
+75 vias of its own, on top of the copper `design.py` draws by hand (the buck-boost's power pads in
+`power_stage`; the SuperSpeed lane, the receptacle's B row and the mux's control vias in `usb_lane`;
+v0.1's RP2350 copper, turned, in `core_rail`; the module's 179 vias in `module_fanout`; the 5 V spine
+in `five_volt_spine`), and 2 ground vias of its own stitching tying U3's and U6's ground pads'
+islands to In1. 0 unconnected; the same input gives the same session (the log's `repeat` line), and
+the 5 V plane on In3 is 1 piece.

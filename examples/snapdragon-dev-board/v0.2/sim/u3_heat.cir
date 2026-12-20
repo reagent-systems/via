@@ -1,0 +1,21 @@
+* U3's heat: the TPS552892 (SLVSH28A) giving the module its most.
+* Load: 3.0 A at +5V's highest, 5.125 V (U3's VREF 1.212 V x (1 + 101k / 31.284k), R30 and R31 at
+* their 1 % corners): the module's input is "5V/3A DC input" (VOSM6490 datasheet V1.5, page 2), and
+* U4, the RP2350 and the rest are fed inside what a 3 A USB-C source gives (USB Type-C R2.5, table
+* 4-27, page 245: 3.0 A at 5 V is the most a Type-C current advertises). 3.0 A x 5.125 V = 15.4 W.
+* Efficiency: 94.94 %, the lowest the VIN = 5 V, VOUT = 5 V, FPWM curve of Figure 6-1 (page 9)
+* shows from 1 to 4 A (read with workcenter curve, path 55, at 4 A); the sheet gives no curve at 3.8 V.
+* The input power is the output's over the efficiency (TI SLVA477C, section 2); the heat is the
+* difference, all of it taken in U3 (its inductor's copper loss is in it too, on the safe side).
+VBUS vbus 0 DC 5.5
+BIN vbus 0 I = V(out) * 3.0 / (0.9494 * V(vbus))
+VOUT out 0 DC 5.125
+ILOAD out 0 DC 3.0
+.control
+op
+let p_in = -v(vbus) * i(vbus)
+let p_out = -v(out) * i(vout)
+let p_u3 = p_in - p_out
+print p_in p_out p_u3
+.endc
+.end

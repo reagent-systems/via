@@ -1,0 +1,653 @@
+{
+ "kind": "ic",
+ "mpn": "HD3SS3220RNHR",
+ "family": "digital",
+ "source": {
+  "document": "ti/hd3ss3220.pdf",
+  "revision": "SLLSES1E",
+  "url": "https://www.ti.com/lit/ds/symlink/hd3ss3220.pdf",
+  "sha256": "44ad645ff24f1bf27915a491df9af6d71812663cb14936a87b1e814ce8eeb108",
+  "read": "2026-12-20",
+  "second_reader": "no"
+ },
+ "ambient": {
+  "max": 70,
+  "row": "TA, Operating free-air/ambient temperature (HD3SS3220)",
+  "page": 5
+ },
+ "pins": [
+  {
+   "numbers": [
+    "1"
+   ],
+   "name": "CC2",
+   "role": "io",
+   "abs": [
+    -0.3,
+    6
+   ],
+   "swing": [
+    "GND",
+    "VDD5"
+   ],
+   "amps": 0.225,
+   "page": [
+    3,
+    5,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "2"
+   ],
+   "name": "CC1",
+   "role": "io",
+   "abs": [
+    -0.3,
+    6
+   ],
+   "swing": [
+    "GND",
+    "VDD5"
+   ],
+   "amps": 0.225,
+   "page": [
+    3,
+    5,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "3"
+   ],
+   "name": "CURRENT_MODE",
+   "role": "input",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VDD5",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    3,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "4"
+   ],
+   "name": "PORT",
+   "role": "input",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VDD5",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    3,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "5"
+   ],
+   "name": "VBUS_DET",
+   "role": "input",
+   "abs": [
+    -0.3,
+    4
+   ],
+   "page": [
+    3,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "6"
+   ],
+   "name": "TXp",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "7"
+   ],
+   "name": "TXn",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "8"
+   ],
+   "name": "VCC33",
+   "role": "supply",
+   "abs": [
+    -0.3,
+    4
+   ],
+   "operating": [
+    3,
+    3.6
+   ],
+   "amps": 0.0009,
+   "page": [
+    3,
+    5,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "9"
+   ],
+   "name": "RXp",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "10"
+   ],
+   "name": "RXn",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "11"
+   ],
+   "name": "DIR",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VCC33",
+     "plus": 0.3
+    }
+   ],
+   "swing": [
+    "GND"
+   ],
+   "amps": 0.0016,
+   "page": [
+    3,
+    5,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "12"
+   ],
+   "name": "ENn_MUX",
+   "role": "input",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VCC33",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    3,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "13",
+    "28"
+   ],
+   "name": "GND",
+   "role": "ground",
+   "page": 3
+  },
+  {
+   "numbers": [
+    "14"
+   ],
+   "name": "RX1n",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "15"
+   ],
+   "name": "RX1p",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "16"
+   ],
+   "name": "TX1n",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "17"
+   ],
+   "name": "TX1p",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "18"
+   ],
+   "name": "RX2n",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "19"
+   ],
+   "name": "RX2p",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "20"
+   ],
+   "name": "TX2n",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "21"
+   ],
+   "name": "TX2p",
+   "role": "io",
+   "abs": [
+    -0.3,
+    2.5
+   ],
+   "swing": [
+    "GND",
+    "VCC33"
+   ],
+   "operating": [
+    0,
+    2
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "22"
+   ],
+   "name": "ADDR",
+   "role": "input",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VDD5",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "23"
+   ],
+   "name": "INT_N/OUT3",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VDD5",
+     "plus": 0.3
+    }
+   ],
+   "swing": [
+    "GND"
+   ],
+   "amps": 0.0016,
+   "page": [
+    4,
+    5,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "24"
+   ],
+   "name": "VCONN_FAULT_N",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VDD5",
+     "plus": 0.3
+    }
+   ],
+   "swing": [
+    "GND"
+   ],
+   "amps": 0.0016,
+   "page": [
+    4,
+    5,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "25"
+   ],
+   "name": "SDA/OUT1",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VDD5",
+     "plus": 0.3
+    }
+   ],
+   "swing": [
+    "GND"
+   ],
+   "amps": 0.0016,
+   "page": [
+    4,
+    5,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "26"
+   ],
+   "name": "SCL/OUT2",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VDD5",
+     "plus": 0.3
+    }
+   ],
+   "swing": [
+    "GND"
+   ],
+   "amps": 0.0016,
+   "page": [
+    4,
+    5,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "27"
+   ],
+   "name": "ID",
+   "role": "open_drain",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VDD5",
+     "plus": 0.3
+    }
+   ],
+   "swing": [
+    "GND"
+   ],
+   "amps": 0.0016,
+   "page": [
+    4,
+    5,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "29"
+   ],
+   "name": "ENn_CC",
+   "role": "input",
+   "abs": [
+    -0.3,
+    {
+     "pin": "VDD5",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "30"
+   ],
+   "name": "VDD5",
+   "role": "supply",
+   "abs": [
+    -0.3,
+    6
+   ],
+   "operating": [
+    4.5,
+    5.5
+   ],
+   "amps": 0.0009,
+   "page": [
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "31"
+   ],
+   "name": "EP",
+   "role": "ground",
+   "page": 4
+  }
+ ],
+ "note": "U2, the USB-C CC controller and SuperSpeed mux. Pages are the PDF's (the sheet's own). Pin Functions, pages 3 and 4. 5.1 Absolute Maximum Ratings, page 5: VDD5 -0.3 to 6 V; VCC33 -0.3 to 4 V; ADDR, PORT, ID, INT_N/OUT3, ENn_CC, SDA/OUT1, SCL/OUT2 -0.3 to VDD5+0.3; CC1, CC2 -0.3 to 6 V; ENn_MUX, DIR -0.3 to VCC33+0.3; VBUS_DET -0.3 to 4 V; the SuperSpeed pins -0.3 to 2.5 V. The table names no limit for CURRENT_MODE (a tri-level input like PORT and ADDR, page 6's '3-Level Input Pins') nor VCONN_FAULT_N (an open drain like ID, page 7's 'Open Drain Output Pins'): each takes its group's limit, VDD5+0.3; both are left open here. The table prints no junction temperature, so no `thermal` (5.4, page 6, gives RthetaJA 60.9 C/W, which holds nothing without a junction limit). 5.3 Recommended Operating Conditions, page 5: VDD5 4.5 to 5.5 V, VCC33 3 to 3.6 V, the high-speed pins' common mode 0 to 2 V, TA 0 to 70 C (HD3SS3220), R(VBUS) 880 to 910 kOhm. 5.5, page 6: I(ACTIVE) 0.9 mA at most with the CC controller and the mux on; the sheet does not split it between VDD5 and VCC33, so each supply pin is given the whole 0.9 mA. CC pins: the VCONN FET's current limit, 225 mA at the least (page 7), is the most a CC pin carries by the sheet, entered as `amps`; in UFP mode, as here (PORT tied to GND), a CC pin only sinks the source's Rp current through its 4.1 to 6.1 kOhm Rd. Open drain outputs: VOL 0.4 V at most at IOL 1.6 mA (page 7), the only current the sheet gives them, entered as `amps`. The SuperSpeed pins are a passive switch (RON 8 ohm, page 8); their swing is written GND to VCC33 and their working range the 0 to 2 V common mode. The exposed pad is ground (Pin Functions, page 4)"
+}

@@ -3,17 +3,21 @@
 * datasheet SCES296AG, VOL): 112.5 Ohm. RUN is held up by R8 (10k) and the RP2350's own pull-up, 32k at
 * its lowest (RP2350 datasheet, Table 1683, RPU at IOVDD 3.3 V); QSPI_SS by R4 (10k) and the same
 * pull-up, and pulled down through R9 (1k), by U8 or by the BOOT button. Both are inputs of the RP2350
-* that read low below 0.8 V (Table 1683, VIL at IOVDD 3.3 V).
-VDD v33 0 DC 3.3
+* that read low below 0.8 V (Table 1683, VIL at IOVDD 3.3 V). +3V3 at its highest, 3.35 V (AP2112-3.3,
+* DS39724, page 8). Each buffer's heat: its output's current times its voltage, plus its supply's 10 uA
+* (ICC, SCES296AG, page 6) at +1V8's highest, 1.85 V (VOSM6490 datasheet V1.5, VCC_IO_OUT).
+VDD v33 0 DC 3.35
 * RUN, U7 on
 R8 v33 run 10k
 RPURUN v33 run 32k
-RU7 run 0 112.5
+VSU7 run nu7 DC 0
+RU7 nu7 0 112.5
 * QSPI_SS, U8 on
 R4 v33 ss 10k
 RPUSS v33 ss 32k
 R9 ss bootr 1k
-RU8 bootr 0 112.5
+VSU8 bootr nu8 DC 0
+RU8 nu8 0 112.5
 * QSPI_SS, the BOOT button pressed
 R4B v33 ssb 10k
 RPUSSB v33 ssb 32k
@@ -24,6 +28,8 @@ let run_low = v(run)
 let ss_low_u8 = v(ss)
 let ss_low_button = v(ssb)
 let i_u8 = (3.3 - v(ss)) / 10k + (3.3 - v(ss)) / 32k
-print run_low ss_low_u8 ss_low_button i_u8
+let p_u7 = v(run) * i(vsu7) + 1.85 * 10u
+let p_u8 = v(bootr) * i(vsu8) + 1.85 * 10u
+print run_low ss_low_u8 ss_low_button i_u8 p_u7 p_u8
 .endc
 .end

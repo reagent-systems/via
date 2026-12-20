@@ -1,0 +1,18 @@
+{
+  "kind": "diode.clamp",
+  "mpn": "TPD2E2U06DCKR",
+  "diodes": [{"anode": "3", "cathode": "1"}, {"anode": "3", "cathode": "2"}],
+  "volts_standoff": 5.5,
+  "amps_reverse": {"amps": 1e-05, "volts": 5.5, "celsius": 125, "page": 4},
+  "ambient": {"max": 125, "row": "TA, Operating Free Air Temperature (6.3, Recommended Operating Conditions)", "page": 4},
+  "theta_ja": {"value": 308.3, "row": "RthetaJA, Junction-to-ambient thermal resistance, DCK (6.4, Thermal Information)", "page": 4},
+  "source": {
+    "document": "ti/tpd2e2u06.pdf",
+    "revision": "SLLSEG9C",
+    "url": "https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf",
+    "sha256": "a133b86ea3d3c3d34667339b92d3b5e98d541d10e9775d63e7cdfa153794f4ed",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "U9, the USB 2 pair's clamp. Pages are the PDF's (the sheet's own). The DCK package (SC70, 3 pins): IO1 pin 1, IO2 pin 2, GND pin 3 (section 5, Pin Functions, page 3), as KiCad's symbol TPD2E2U06DCK numbers them; each IO clamps to GND. 6.5 Electrical Characteristics, page 4, over the operating free-air range: VRWM 5.5 V with IIO under 10 uA; 6.3, page 4: VIO 0 to 5.5 V, TA -40 to 125 C. 6.4 Thermal Information, page 4: RthetaJA 308.3 C/W (DCK); its footnote names no board. The sheet prints no junction maximum (the abs max table's 'Operating temperature -40 to 125 C', page 3, names no ambient), so no `thermal`. The only power rating, PPP 75 W for 8/20 us (DCK, page 3), is a surge's"
+}

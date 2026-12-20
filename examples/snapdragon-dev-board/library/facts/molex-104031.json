@@ -2,13 +2,13 @@
   "kind": "connector",
   "mpn": "1040310811",
   "source": {
-    "document": "molex/1040310811.pdf",
-    "url": "https://datasheet.lcsc.com/datasheet/pdf/541e9f28cb856b9ee4390625509ae3af.pdf?productCode=C585350",
-    "sha256": "8d0dadd650e3472f6b91339132a7a1135a3ebf08ff8eb7b23f682b8a439df88c",
-    "read": "2026-12-18",
+    "document": "molex/104031-0811-part-sheet.pdf",
+    "url": "https://s3.amazonaws.com/snapeda/datasheet/104031-0811_Molex,_LLC.pdf",
+    "sha256": "e26426a3121207e2b3d7435c539f74809263cbafe26288f1c4b523ab28f96e74",
+    "read": "2026-12-20",
     "second_reader": "no"
   },
-  "note": "Molex 104031-0811 drawing: an image with no text layer; no rating read from it. The card is a load on VDD (pin 4); its data, command and clock lines are driven both ways or by the host; the detect switch (9) and the grounds bring nothing",
+  "note": "Molex's own part sheet of 1040310811 (generated 08/15/2018, as SnapEDA keeps it; molex.com refused this machine), page 1, Electrical: Current - Maximum per Contact 0.5A, Voltage - Maximum 10V AC (RMS)/DC; Temperature Range - Operating -25 to +85 C. The drawing (molex/1040310811.pdf) is an image with no text layer. The card is a load on VDD (pin 4); its data, command and clock lines are driven both ways or by the host; the detect switch (9) and the grounds bring nothing",
   "pins": [
     {
       "numbers": [
@@ -41,5 +41,9 @@
       ],
       "outside": "nothing"
     }
-  ]
+  ],
+  "contact": {
+    "amps": 0.5,
+    "page": 1
+  }
 }

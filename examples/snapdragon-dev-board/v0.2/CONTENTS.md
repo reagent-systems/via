@@ -31,7 +31,7 @@ What this folder holds, for Wyvern — board prototype v0.2. Made by `workcenter
   - [wyvern.kicad_pcb](wyvern.kicad_pcb): board
   - [wyvern.kicad_pro](wyvern.kicad_pro): KiCad project
   - [wyvern.kicad_sch](wyvern.kicad_sch): schematic
-  - [footprints/](footprints/): project footprints, 4 files
+  - [footprints/](footprints/): project footprints, 5 files
   - [symbols/](symbols/): project symbols, 2 files
   - [models/](models/): 3D bodies, 6 files
 - [osm_l.py](osm_l.py): The Vantron VOSM6490: a Qualcomm QCS6490 on an OSM Size-L module, 45 x 45 mm, 662 LGA pads.
@@ -39,9 +39,10 @@ What this folder holds, for Wyvern — board prototype v0.2. Made by `workcenter
 ## Simulation
 
 - [sim/mcu_control.cir](sim/mcu_control.cir), bounds in [sim/mcu_control.expect.json](sim/mcu_control.expect.json): The Snapdragon resets the RP2350 and puts it in its bootloader through U7 and U8, 74LVC1G07 open-drain
-- [sim/som_i2c.cir](sim/som_i2c.cir), bounds in [sim/som_i2c.expect.json](sim/som_i2c.expect.json): The Snapdragon's I2C on the pins (SOM_I2C_SDA, SOM_I2C_SCL: APPS_I2C on the module's AA16 and AA15,
+- [sim/som_i2c.cir](sim/som_i2c.cir), bounds in [sim/som_i2c.expect.json](sim/som_i2c.expect.json): deck: i2c-rise SOM_I2C_SDA SOM_I2C_SCL SOM_I2C2_SDA SOM_I2C2_SCL
 - [sim/sys_rail_high.cir](sim/sys_rail_high.cir), bounds in [sim/sys_rail_high.expect.json](sim/sys_rail_high.expect.json): +5V at its highest: VREF at its 1.212 V maximum (SLVSH28A, 6.5), and the FB pin sinking its most:
 - [sim/sys_rail_low.cir](sim/sys_rail_low.cir), bounds in [sim/sys_rail_low.expect.json](sim/sys_rail_low.expect.json): +5V, the module's supply, at its lowest
+- [sim/u3_heat.cir](sim/u3_heat.cir), bounds in [sim/u3_heat.expect.json](sim/u3_heat.expect.json): U3's heat: the TPS552892 (SLVSH28A) giving the module its most
 - [sim/vbus_pdn.cir](sim/vbus_pdn.cir), bounds in [sim/vbus_pdn.expect.json](sim/vbus_pdn.expect.json): VBUS, the converter's input, as U3 draws from it: a USB-C charger behind its cable, C30 and C31 at
 - [sim/vbus_uvlo_high.cir](sim/vbus_uvlo_high.cir), bounds in [sim/vbus_uvlo_high.expect.json](sim/vbus_uvlo_high.expect.json): Where U3 starts, at the latest: as vbus_uvlo_low.cir, with VUVLO at its 1.26 V maximum (SLVSH28A,
 - [sim/vbus_uvlo_low.cir](sim/vbus_uvlo_low.cir), bounds in [sim/vbus_uvlo_low.expect.json](sim/vbus_uvlo_low.expect.json): Where U3 starts, at the earliest
@@ -79,9 +80,9 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 | base | C33-C36,C42,C50,C51 | Murata GRM21BR61A226ME51L | [murata/C02E.pdf](datasheets/murata/C02E.pdf) | C02E.pdf Jan. 18,2021 |
 | base | C41 | Murata GRM155R71H103KA88D | [murata/GRM155R71H103KA88-01A.pdf](datasheets/murata/GRM155R71H103KA88-01A.pdf) | GRM155R71H103KA88-01A |
 | base | C43,C44,C49 | Murata GRM155R61A105KE15D | [murata/GRM155R61A105KE15-01A.pdf](datasheets/murata/GRM155R61A105KE15-01A.pdf) | GRM155R61A105KE15-01A |
-| base | D1 | Lite-On LTST-C191KRKT | [liteon/LTST-C191KRKT.pdf](datasheets/liteon/LTST-C191KRKT.pdf) | Revision: F |
-| base | D2 | Lite-On LTST-C191KGKT | [liteon/LTST-C191KGKT.pdf](datasheets/liteon/LTST-C191KGKT.pdf) | Revision: H |
-| base | D3 | Lite-On LTST-C191TBKT | [liteon/LTST-C191TBKT.pdf](datasheets/liteon/LTST-C191TBKT.pdf) | Revision: I |
+| base | D1 | Vishay VLMS1300-GS08 | [vishay/vlmo1300.pdf](datasheets/vishay/vlmo1300.pdf) | Rev. 1.6 |
+| base | D2 | Vishay VLMG1300-GS08 | [vishay/vlmo1300.pdf](datasheets/vishay/vlmo1300.pdf) | Rev. 1.6 |
+| base | D3 | Vishay VLMB1300-GS08 | [vishay/vlmo1300.pdf](datasheets/vishay/vlmo1300.pdf) | Rev. 1.6 |
 | base | J1 | Amphenol ICC 12401610E4#2A | [amphenol/usb-type-c-cut-sheet.pdf](datasheets/amphenol/usb-type-c-cut-sheet.pdf) |  |
 | base | J2,J3 | Sullins PRPC030SAAN-RC | none kept: the file (SHA256 41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a) is Via's references index entry sullins-11635, held outside every repository (rules/references/README.md); drawing 11635, REV E (the revision table's last row, ECO 2828); the 1 x 30 headers; 0.3 MB |  |
 | base | J4 | Molex 1040310811 | [molex/1040310811.pdf](datasheets/molex/1040310811.pdf) |  |
@@ -94,12 +95,12 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 | base | R10,R11,R30,R34 | YAGEO RC0402FR-07100KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R18-R21 | YAGEO RC0402FR-0747KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R31 | YAGEO RC0402FR-0731K6L | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
-| base | R32 | YAGEO RC0402FR-074K7L | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R32,R39 | YAGEO RC0402FR-074K7L | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R33 | YAGEO RC0402FR-0726K1L | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R35 | YAGEO RC0402FR-0751KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R36 | YAGEO RC0402FR-07910KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R37 | YAGEO RC0402FR-07200KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
-| base | R39-R43 | YAGEO RC0402FR-072K2L | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R40-R43 | YAGEO RC0402FR-072K2L | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R45 | Panasonic ERJ-2BQFR33X | [panasonic/AOA0000C313.pdf](datasheets/panasonic/AOA0000C313.pdf) | 10-May-24 |
 | base | SW1 | C&K KMR221GLFS | [ck/KMR2.pdf](datasheets/ck/KMR2.pdf) | 8 jun 16 |
 | base | SW2 | C&K KMR221GLFS | [ck/KMR2.pdf](datasheets/ck/KMR2.pdf) | 8 jun 16 |
@@ -113,6 +114,6 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 | base | U5 | Raspberry Pi RP2350A | [raspberrypi/rp2350-datasheet.pdf](datasheets/raspberrypi/rp2350-datasheet.pdf) | f6dffdf503a8 |
 | base | U6 | Winbond W25Q128JVPIQ | [winbond/W25Q128JV_RevM.pdf](datasheets/winbond/W25Q128JV_RevM.pdf) | Revision M |
 | base | U7,U8 | Texas Instruments SN74LVC1G07DCKR | [ti/sn74lvc1g07.pdf](datasheets/ti/sn74lvc1g07.pdf) | SCES296AG |
-| base | U9 | STMicroelectronics USBLC6-2SC6 | [st/usblc6-2.pdf](datasheets/st/usblc6-2.pdf) | Doc ID 11265 Rev 5 |
+| base | U9 | Texas Instruments TPD2E2U06DCKR | [ti/tpd2e2u06.pdf](datasheets/ti/tpd2e2u06.pdf) | SLLSEG9C |
 | base | Y1 | Abracon ABM8-272-T3 | [abracon/ABM8-272-T3.pdf](datasheets/abracon/ABM8-272-T3.pdf) | Revision #: B |
 | base | Heatsink for the module, 40 x 40 mm, with thermal tape |  | none: no part number chosen yet (the parts list's note says why) |  |
