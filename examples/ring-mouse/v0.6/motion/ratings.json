@@ -14,31 +14,17 @@
     },
     "+3V3": {
       "volts": [
-        2.423,
-        3.399
+        3.247,
+        3.353
       ],
-      "source": "the rail tile's TPS7A0533 through J1 and J2: at most 3.3 V + 3 % = 3.399 V (SBVS254D, page 7); at least the cell's least 2.668 V less its greatest dropout, 245 mV at 200 mA for the DBZ (page 8)"
-    },
-    "IMU_INT": {
-      "volts": [
-        0,
-        3.399
-      ],
-      "source": "U1's INT1, push-pull between GND and its VDDIO on +3V3 (LSM6DSL DocID028475 Rev 7, table 2, page 19): 3.399 V at most"
-    },
-    "IMU_SA0": {
-      "volts": [
-        0,
-        0
-      ],
-      "source": "R3, 10k, to GND, and U1's SDO/SA0 and SDx, which take no current: 0 V"
+      "source": "the rail tile's TPS7A2533 while U3, the TPS3840DL35, lets it run: at most 3.3 V + 1.6 % = 3.353 V (accuracy, line and load regulation, TI SBVS372C 6.5, page 6); at least 3.2675 V, the cell at U3's least threshold, 3.5 V - 1.5 % = 3.4475 V (SNVSB03E 6.5, page 6), less U2's greatest dropout, 180 mV at 150 mA (page 6), above U2's own least, 3.247 V: 3.247 V. Below the threshold U2 is off and +3V3 is 0 V; through the joints"
     },
     "LED": {
       "volts": [
         0,
-        3.399
+        3.353
       ],
-      "source": "the radio's PA1 through J2, an I/O of the module on +3V3: within +3V3's span, 3.399 V at most"
+      "source": "the radio's PA1 through J2, an I/O of the module on +3V3: within +3V3's span, 3.353 V at most"
     },
     "LED_A": {
       "volts": [
@@ -64,22 +50,26 @@
     "I2C_SCL": {
       "volts": [
         0,
-        3.399
+        3.353
       ],
-      "source": "pulled up to +3V3 by R1, pulled low by the radio's I2C1: within +3V3's span, 3.399 V at most; it stands no higher than +3V3 at the same moment"
+      "source": "pulled up to +3V3 by R1, pulled low by the radio's I2C1 through J2 (or U1, on SDA): within +3V3's span, 3.353 V at most, and no higher than +3V3 at the same moment"
     },
     "I2C_SDA": {
       "volts": [
         0,
-        3.399
+        3.353
       ],
-      "source": "pulled up to +3V3 by R2, pulled low by the radio's I2C1 or U1: within +3V3's span, 3.399 V at most; it stands no higher than +3V3 at the same moment"
+      "source": "pulled up to +3V3 by R2, pulled low by the radio's I2C1 through J2 (or U1, on SDA): within +3V3's span, 3.353 V at most, and no higher than +3V3 at the same moment"
     }
   },
   "parts": {
     "D1": {
-      "amps": 0.001615,
-      "source": "PA1 high at +3V3's greatest 3.399 V, less D1's least forward voltage 1.80 V (Vishay 82554 Rev. 1.5, page 3), over R4's least, 1k less 1 % (Yageo RC, page 2): 1.615 mA"
+      "amps": 0.001569,
+      "source": "PA1 high at +3V3's greatest 3.353 V, less D1's least forward voltage 1.80 V (Vishay 82554 Rev. 1.5, page 3), over R4's least, 1k less 1 % (Yageo RC, page 2): 1.569 mA"
+    },
+    "U1.14": {
+      "amps": 0.000721,
+      "source": "SDx low sinks R2's pull-up: +3V3's greatest 3.353 V over R2's least, 4.7k less 1 % (Yageo RC, page 2): 0.721 mA, under the 3 mA its VOL row is given at (BST-BMI160-DS000-09 table 1, page 7)"
     }
   },
   "accepted": []

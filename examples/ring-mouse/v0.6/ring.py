@@ -73,6 +73,11 @@ JOINT_NETS = {
 }
 JOINT_PITCH = 1.3
 JOINT_FP = "Ring:Joint_Edge_1x08_P1.3mm"
+# A joint is KiCad's Conn_01x08, but where a tile's ratings need what stands behind each pad (since
+# v0.6: the motion tile's IMU, held by its operating ambient, whose pins reach both joints): there it
+# is the ring's own symbol, its pins named by their nets, so that its facts (library/facts/
+# ring-joint-motion.json) speak of that joint alone. Facts tell parts apart by symbol, not by value.
+JOINT_SYMBOLS = {("motion", "gauge"): "Ring:Joint_MOTION_GAUGE", ("motion", "radio"): "Ring:Joint_MOTION_RADIO"}
 JOINT_INSET = 0.8  # the pads' centres from the edge: 0.3 mm of board, then half a pad 1.0 mm across
 
 R0402 = "Resistor_SMD:R_0402_1005Metric"
@@ -163,7 +168,7 @@ def tile(name: str, namespace: uuid.UUID, sheet: str = "A4") -> TileDesign:
         ("J1", left, JOINT_NETS[(left, name)], X0 + JOINT_INSET),
         ("J2", right, JOINT_NETS[(name, right)], X0 + w - JOINT_INSET),
     ):
-        d.add(ref, "Connector_Generic:Conn_01x08", other.upper(), JOINT_FP, sch_at=(0, 0), pcb_at=(x, Y0 + H / 2),
+        d.add(ref, JOINT_SYMBOLS.get((name, other), "Connector_Generic:Conn_01x08"), other.upper(), JOINT_FP, sch_at=(0, 0), pcb_at=(x, Y0 + H / 2),
               pcb_rot=0, pcb_layer="F.Cu", nets={str(k + 1): net for k, net in enumerate(nets)},
               descr=f"Solder joint to the {other} tile")  # fmt: skip
     return d

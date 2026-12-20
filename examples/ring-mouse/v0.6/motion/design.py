@@ -1,7 +1,10 @@
 """Signet v0.6, the motion tile: the IMU and the light, 4 layers, 10.02 mm.
 
-U1, an LSM6DSL, a 6-axis accelerometer and gyroscope on I2C1 of the radio, address 0x6A (SA0 held
-low by R3). The gyro's turn rates are the cursor's motion; INT1 wakes the radio when the hand moves.
+U1, a Bosch BMI160 (since v0.6; ST's LSM6DSL before, whose datasheet names no ambient), a 6-axis
+accelerometer and gyroscope on I2C1 of the radio, address 0x68 (SDO held low by R3, CSB to VDDIO
+for I2C, BST-BMI160-DS000-09 table 25, page 89). Its secondary interface's 4 pins and INT2 are left
+open, as its pin table allows (table 30, page 101). The gyro's turn rates are the cursor's motion;
+INT1 wakes the radio when the hand moves.
 R1 and R2 are the bus's pull-ups. D1, the amber light, sits by the name, where the wearer sees it on
 the side of the hand; the radio drives it from PA1 through J2 and R4, its 1k, beside it. C3, 4.7u,
 is the radio's bulk capacitor on +3V3, 4 mm from the radio's supply pins across J2. R4 and C3 stood
@@ -39,11 +42,11 @@ def build():
         return d.add(ref, lib, value, fp, sch_at=(0, 0), pcb_at=at(NAME, dx, dy), pcb_rot=rot, nets=nets)
 
     # Turned so SDA and SCL face J2 and leave straight for it, INT1 on the top side.
-    add("U1", "Sensor_Motion:LSM6DSL", "LSM6DSL", "Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y",
-        {"1": "IMU_SA0", "2": "IMU_SA0", "3": "GND", "4": "IMU_INT", "5": "+3V3", "6": "GND", "7": "GND",
-         "8": "+3V3", "12": "+3V3", "13": "I2C_SCL", "14": "I2C_SDA"}, 0.6, 2.6, -90)  # fmt: skip
+    add("U1", "Sensor_Motion:BMI160", "BMI160", "Package_LGA:Bosch_LGA-14_3x2.5mm_P0.5mm",
+        {"1": "IMU_SDO", "4": "IMU_INT", "5": "+3V3", "6": "GND", "7": "GND", "8": "+3V3", "12": "+3V3",
+         "13": "I2C_SCL", "14": "I2C_SDA"}, 0.6, 2.6, -90)  # fmt: skip
     for ref, value, a, b, dx, dy in (
-        ("C1", "100n", "+3V3", "GND", -0.4, 4.85),  # VDD (8), on the bottom side
+        ("C1", "100n", "+3V3", "GND", -0.4, 5.0),  # VDD (8), on the bottom side, 100 nF as table 25 draws
         ("C2", "100n", "+3V3", "GND", -2.0, 2.0),  # VDDIO (5), on the left side
         ("C3", "4.7u", "+3V3", "GND", -2.0, -0.3),  # the radio's bulk capacitor on +3V3
     ):
@@ -51,15 +54,15 @@ def build():
     for ref, value, a, b, dx, dy, rot in (
         ("R1", "4.7k", "I2C_SCL", "+3V3", -2.0, -1.3, 0),
         ("R2", "4.7k", "I2C_SDA", "+3V3", -2.0, -2.3, 0),
-        ("R3", "10k", "IMU_SA0", "GND", 2.9, 0.4, 90),  # SA0 low: address 0x6A; the unused aux bus's SDx with it
-        ("R4", "1k", "LED", "LED_A", 2.4, -3.55, 180),  # PA1 (radio pin 2) through J2's pad 1; under the light
+        ("R3", "10k", "IMU_SDO", "GND", 2.9, 0.4, 90),  # SDO low: address 0x68 (KiCad's ERC refuses SDO, an I/O, on ground's power flag)
+        ("R4", "1k", "LED", "LED_A", 2.45, -3.55, 180),  # PA1 (radio pin 2) through J2's pad 1; under the light
     ):
         add(ref, "Device:R", value, R0402, {"1": a, "2": b}, dx, dy, rot)
     d.defined_nets = {
-        "IMU_INT": "the LSM6DSL drives INT1 push-pull",
+        "IMU_INT": "the BMI160 drives INT1, push-pull as the firmware sets it",
         "CHG_STAT": "PC1's internal pull-up on the radio tile, through J2",
     }
-    add("D1", "Device:LED", "AMBER", "LED_SMD:LED_0402_1005Metric", {"1": "GND", "2": "LED_A"}, 2.4, -4.55, 180)
+    add("D1", "Device:LED", "AMBER", "LED_SMD:LED_0402_1005Metric", {"1": "GND", "2": "LED_A"}, 2.45, -4.55, 180)
     d.check_pulls = True
-    ring.finish(d, [("MOTION", *at(NAME, 0, 0), "B.SilkS", 0.8), ("SIGNET", *at(NAME, -0.9, -4.6), "F.SilkS", 0.8)])
+    ring.finish(d, [("MOTION", *at(NAME, 0, 0), "B.SilkS", 0.8), ("SIGNET", *at(NAME, -1.0, -4.6), "F.SilkS", 0.8)])
     return d

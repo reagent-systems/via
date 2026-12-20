@@ -1,5 +1,5 @@
 Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
-LSM6DSL,Package_LGA:LGA-14_3x2.5mm_P0.5mm_LayoutBorder3x4y,1,STMicroelectronics,LSM6DSLTR,,,,
+BMI160,Package_LGA:Bosch_LGA-14_3x2.5mm_P0.5mm,1,Bosch Sensortec,BMI160,,,,
 AMBER,LED_SMD:LED_0402_1005Metric,1,Vishay,VLMY1500-GS08,,,,
 100n,Capacitor_SMD:C_0402_1005Metric,2,Yageo,CC0402KRX7R7BB104,,,,
 4.7u,Capacitor_SMD:C_0402_1005Metric,1,Yageo,CC0402MRX5R5BB475,,,,

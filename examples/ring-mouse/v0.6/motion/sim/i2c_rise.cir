@@ -1,0 +1,43 @@
+* deck: i2c-rise I2C_SCL I2C_SDA
+* Motion tile: the rise time of the ring's I2C bus, I2C1 of the radio (PB8 SCL, PB9 SDA) to the
+* BMI160. Both lines have the same pull-up, R1 (SCL) and R2 (SDA), 4.7k each to +3V3, and the same
+* load, so R1's line stands for both. The last device lets the line go at 1 us; its pull-up then
+* charges the bus capacitance.
+* UM10204 Rev. 7.0 (NXP, 1 October 2021):
+*   Table 11, page 44: tr is measured from 0.3 VDD to 0.7 VDD; Fast-mode 20 to 300 ns.
+*   Section 7.1, page 50: this circuit gives tr = 0.8473 x Rp x Cb.
+*   Table 10, page 43: a device sinks 3 mA at VOL 0.4 V at the least (VDD over 2 V).
+* VDD: +3V3 at its greatest, 3.353 V (the rail tile's TPS7A2533, SBVS372C page 6): the most current the
+* pull-up asks of the device that holds the line low.
+VDD vdd 0 DC 3.353
+R1 vdd scl 4.7k
+* CBUS: 2 device pins, 10 pF at most each (UM10204 Table 10, page 43; the BMI160's own input is 5 pF
+* at most, BST-BMI160-DS000-09 table 26, page 89), and the copper: the line's tracks over the ground
+* plane on the motion and radio tiles and the joint's pads between them, about 20 mm in all, taken as
+* 20 pF: 40 pF in all. Cb may be 400 pF at most (Table 11, page 44).
+CBUS scl 0 40p
+* SOD is the device that pulls the line low, at its limit: 0.4 V at 3 mA is 0.4 / 0.003 = 133.3 ohm.
+SOD scl 0 ctl 0 SWOD
+.model SWOD SW(Ron=133.3 Roff=1G Vt=0.5 Vh=0.1)
+* Low until 1 us, released until 20 us, then low again.
+VCTL ctl 0 PWL(0 1 1u 1 1.001u 0 20u 0 20.001u 1)
+.tran 1n 24u
+.control
+run
+let vtop = vecmax(v(vdd))
+let v30 = 0.3 * vtop
+let v70 = 0.7 * vtop
+meas tran t30 when v(scl)=$&v30 rise=1
+meas tran t70 when v(scl)=$&v70 rise=1
+let tr = t70 - t30
+meas tran ilow find i(vdd) at=23u
+let isink = abs(ilow)
+* The least current a device sinks (Table 10, page 43): 3 mA for VDD over 2 V, 2 mA at 2 V or below.
+let iol = 0.003
+if vtop le 2
+  let iol = 0.002
+end
+let isink_share = isink / iol
+print tr isink isink_share
+.endc
+.end
