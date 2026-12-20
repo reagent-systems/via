@@ -17,7 +17,7 @@ The latest version, [v0.6](v0.6/), turning:
 
 | The thumb's side | Along the finger |
 |---|---|
-| <img src="v0.5/docs/assembly-iso.png" width="400" alt="The ring from the thumb's side: the scroll strip's six stripes and the two click switches"> | <img src="v0.5/docs/assembly-end.png" width="400" alt="The ring seen along the finger: a closed octagon of tiles, the radio on top, the cell at the bottom"> |
+| <img src="v0.6/docs/assembly-iso.png" width="400" alt="The ring from the thumb's side: the scroll strip's six stripes and the two click switches"> | <img src="v0.6/docs/assembly-end.png" width="400" alt="The ring seen along the finger: a closed octagon of tiles, the radio on top, the cell at the bottom"> |
 
 ## Versions
 
@@ -28,7 +28,7 @@ The latest version, [v0.6](v0.6/), turning:
 | [v0.3](v0.3/) | as v0.2; the joint pads 0.8 mm along the edge | the second pass: the light moves from under the thumb to the motion tile, by the name; a TVS diode guards the charging pads; 0.5 mm of mask between the joint pads; smaller solder beads in the pictures | as v0.2 | `07a3ccb` |
 | [v0.4](v0.4/) | 6 tiles whose neighbours share each inner corner: radio 15.6 mm, touch and motion 12.18 mm, clicks and power 9.79 mm, cell 10.82 mm | the third pass: the ring closes at the radio's 2 joints, which stood 1.3 mm open; the assembly at its measured heights | the air mouse at the motion tile's new angle, -75.90 degrees | `6b56b1f` |
 | [v0.5](v0.5/) | 8 tiles: radio 13.2 mm, touch and motion 10.02 mm, clicks, charge, cell, rail and gauge 6.83 mm; corners of 66.9 degrees beside the radio and 37.7 elsewhere | the owner's ask, a smoother ring: 8 sections; the power tile split in 3 (charge, rail, gauge); the radio's small parts as 0201s, or on the tiles beside it; the cell tile back in the pictures | the air mouse at the motion tile's new angle, -66.85 degrees | `5fdfa79` |
-| [v0.6](v0.6/) (current) | as v0.5 | as v0.5 | as v0.5 | in work |
+| [v0.6](v0.6/) (current) | as v0.5 | the redo for every part's heat and the legend: the rail's regulator in a 2 x 2 mm WSON with a supervisor that holds it off under 3.45 V; the BMI160 for the LSM6DSL; a 10n X7R named for the touch capacitor; the tiles' names 0.8 mm high; an I2C deck; all 8 tiles strict GREEN | as v0.5 | in work |
 
 Before v0.1, 2 flat boards were tried: the face of a signet ring, then a ring-shaped PCB with a
 finger hole and a crown. Neither wrapped the finger, and the owner asked for the circuit on the

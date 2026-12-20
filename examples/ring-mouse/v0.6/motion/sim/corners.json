@@ -1,4 +1,11 @@
 {
-  "tolerance": { "R": 0.01, "C": 0.1, "source": "the BOM: 1 % thick-film 0402 pull-ups (R1, R2); the bus capacitance taken 10 % either side" },
-  "monte_carlo": { "runs": 16, "seed": 7 }
+  "tolerance": {
+    "R": 0.01,
+    "C": 0.1,
+    "source": "the BOM: 1 % thick-film 0402 pull-ups (R1, R2); CBUS is no part of the board and stays at its estimate, 40 pF (i2c_rise.cir)"
+  },
+  "monte_carlo": {
+    "runs": 16,
+    "seed": 7
+  }
 }

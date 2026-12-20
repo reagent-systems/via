@@ -17,10 +17,11 @@ each tile's `design.py` is its board, and the `.kicad_*` files beside each are w
 | Ring | 8 tiles on an octagonal prism (since v0.5; 6 before) whose faces all touch a 20.0 mm cylinder (a 19.4 mm finger, US size 9 1/2, in a 0.3 mm liner) and whose neighbours share each inner corner; it turns 66.9 degrees at the radio's 2 corners and 37.7 at the 6 others; 12 mm along the finger; 0.8 mm boards, black mask, white legend, ENIG |
 | Tiles | radio 13.2 x 12 mm; touch and motion 10.016 x 12 mm; clicks, charge, cell, rail and gauge 6.831 x 12 mm (since v0.5). Every tile 4 layers, ground only on In1: both faces black (since v0.2). Every part on a tile's outer face; only flat pads on the inner faces |
 | Joints | each tile soldered to its 2 neighbours by a row of 8 plated pads, 1.0 mm across the edge and 0.8 mm along it (0.5 mm of mask between 2, since v0.3), 1.3 mm apart, 0.3 mm from the edge on both boards: the fillet fills the V the 2 boards open outside. A pad no signal needs is ground |
-| Ambient | 0 to 45 C in use (since v0.5, the designer's decision): the ring is a computer mouse worn on the hand indoors, at a desk, and charged there on its post; 45 C is a hot room with the hand's own warmth under the ring. A ring left in a hot car or in the sun is stored, not in use. Every tile's `ratings.json` states 45 C as its greatest ambient, and the SIM gate holds each part's junction or operating ambient there |
+| Ambient | 0 to 45 C in use (since v0.5, the designer's decision): the ring is a computer mouse worn on the hand indoors, at a desk, and charged there on its post; 45 C is a hot room with the hand's own warmth under the ring. A ring left in a hot car or in the sun is stored, not in use. The `ratings.json` of every tile with a fitted part to rate (all but the cell and clicks tiles) states 45 C as its greatest ambient, and the SIM gate holds each part's junction or operating ambient there |
+| +3V3 | off, or 3.247 to 3.353 V (since v0.6): the rail's TPS3840 holds its TPS7A2533 off while the cell is under 3.4475 V, so the regulator never runs in dropout |
 | Schematics | each tile drawn with wires; ERC 0 errors and 0 warnings on all 8; no parity warning |
-| Gates | under the SIM gate's thermal rule of December 2026 (every fitted part asked): ERC clean and EXPORT passing on all 8 tiles; the touch tile GREEN; the 7 others stop at the DRC gate's legend check (their names at 0.6 mm on B.SilkS, under the 0.8 mm least height, and on the motion tile SIGNET over D1's pad), as before this pass. SIM passes on touch, cell and gauge and skips clicks (its 2 switches are KiCad's own); it fails on 4 parts, each in "Open items": radio C7, charge D1, rail U2, motion U1 |
-| Simulation | 1 deck on the gauge tile, the cell's gauge: its ratio, its drain on the cell and its top voltage at 52 corner runs (`gauge/sim/`) |
+| Gates | `--strict` GREEN on all 8 tiles (`docs/gates.md`, 2026-12-20): ERC and DRC clean with every legend rule held; SIM holding every fitted part's heat: judged from a deck, the radio module at 77.6 C and D2 at 82.1 C; bounded from held facts, the charger at 69.9 C, the regulator at 64.1 C and the supervisor at 45.0 C; held by its maker's operating ambient, the IMU and the light; held as a clamp, D1; EXPORT passing. `workcenter ratings` holds the 6 tiles with a `ratings.json`, 0 not judged; `workcenter next` says nothing is left on each |
+| Simulation | 4 decks: the cell's gauge (`gauge/sim/vbat_sense.cir`), D2's forward heat (`charge/sim/d2_forward.cir`), the radio module's greatest power (`radio/sim/module_power.cir`), the I2C bus's rise (`motion/sim/i2c_rise.cir`, since v0.6); each at the corners of its tile's `sim/corners.json` |
 | Firmware | the scroll strip's decoder (`firmware/src/strip.c`, 8 host tests) and the air mouse (`firmware/src/air.c`, 7 host tests, since v0.2): `make -C firmware test`; not yet run on a ring |
 
 ## Images
@@ -58,6 +59,39 @@ schematics: [radio](docs/radio-schematic.png), [touch](docs/touch-schematic.png)
 [clicks](docs/clicks-schematic.png), [charge](docs/charge-schematic.png),
 [cell](docs/cell-schematic.png), [rail](docs/rail-schematic.png), [gauge](docs/gauge-schematic.png),
 [motion](docs/motion-schematic.png).
+
+## What changed in v0.6: every part's heat held
+
+Via's SIM gate now asks every fitted part how its heat is held (its `simulate` skill, "Which path a
+part takes"), and the DRC gate holds every text of the legend to the least a fab prints. v0.5 met
+neither: 7 tiles stopped at the legend, and 4 parts had no honest pass. v0.6 is the redo that
+passes both on all 8 tiles, every figure from its maker's document in `../library/` with its page.
+
+| Finding | Evidence | What v0.6 does |
+|---|---|---|
+| The tiles' names stood 0.6 mm high on the inner faces, under the 0.8 mm least a fab prints (PCBWay), and 5 or 6 letters at 0.8 mm do not fit between the 2 joints' pads on a 6.83 mm tile | v0.5's DRC lines, `legend size` and `legend overlap` | every name 0.8 mm; on the 6.83 mm tiles the 4-letter names KEYS (clicks), CHRG (charge), RAIL and GAGE (gauge); the cell's GND below its pad |
+| Rail U2, the TPS7A0533 in a SOT-23 (267.3 C/W on no named board, taken 2 times), would reach 155 C at its greatest load, the radio's 130 mA absolute maximum, from a charged cell | `workcenter sim rail`: (b) 45 C + 2 x 267.3 C/W x 0.206 W | U2 is a TPS7A2533 in a 2 x 2 mm WSON (73.3 C/W, SBVS372C page 5) with 2 vias from its pad to In1's ground: bounded at 64 C at 132.5 mA (`rail/ratings.json`, U2.1), under the pack's 85 C |
+| +3V3 fell with the cell to 2.33 V in dropout, and `workcenter ratings` paired that with the I2C lines at 3.35 V against the IMU's VDDIO + 0.3 V; the TPS7A0533's output limit followed its input too | `workcenter ratings motion` and `rail` | U3, a TPS3840DL35 supervisor (SNVSB03E), holds U2 off while the cell is under 3.4475 V: +3V3 is off, or between 3.247 and 3.353 V. The TPS7A2533's fixed output is rated to 5.5 V whatever its input (page 4). The radio never browns out, and the ring stops drawing on the cell below 3.45 V |
+| Motion U1, the LSM6DSL: ST prints no thermal figure and no ambient row, only "Top, operating temperature range" (DocID028475 page 25) | v0.5's "Open items" | U1 is a Bosch BMI160 (BST-BMI160-DS000-09): the same 14 pads of an LGA 2.5 x 3.0 mm in the same places, "Operating Temperature TA -40 to +85 C" (table 1, page 7), held by that ambient. I2C address 0x68 (SDO held low by R3, 10k, as the LSM6DSL's SA0 was), CSB to VDDIO for I2C (table 25, page 89) |
+| A part held by its ambient must show that no pin of it feeds power out through a joint, and the joints said nothing of what stands behind their pads | `workcenter sim motion`: J1 pin 1 "a connector's pin its facts give no outside" | the motion tile's 2 joints are the ring's own symbols, `Ring:Joint_MOTION_GAUGE` and `Ring:Joint_MOTION_RADIO`, each pin named by its net (`ring.py`, `JOINT_SYMBOLS`), and `../library/facts/ring-joint-motion.json` says what stands behind each pad: a source, a load or nothing. The other tiles keep KiCad's `Conn_01x08` |
+| Radio C7: 10 nF C0G in 0201 is made by neither Murata nor Yageo | v0.5's "Open items" | C7 is a Yageo CC0201KRX7R7BB103, X7R, 16 V, 10 % (its specification sheet, page 1). X7R, by its class, moves up to 15 % between -55 and 125 C; the strip's firmware tracks each channel's untouched count, which follows a slow drift |
+| Charge D1, the TPD1E05U06: no junction temperature | v0.5's "Open items" | held as a clamp (the `simulate` skill): its operating free-air range, TA to 125 C (SLVSBO7O page 6), its reverse current at its stand-off, under 10 uA at 5.5 V over that range (page 7), and RthetaJA 772.1 C/W: 55 uW, 0.085 C of rise |
+| No deck held the I2C bus's rise | `workcenter sim motion`: "no deck says `* deck: i2c-rise`" | `motion/sim/i2c_rise.cir`: 4.7k into 40 pF, about 160 ns, under the 300 ns of Fast-mode (UM10204 table 11, page 44) |
+| The clicks tile had no parts file, and the gate took its 2 switches for the diode whose 2 pins they share | `workcenter sim clicks` | `clicks/parts.csv` names the C&K KMR211G LFS; the switches are exempt by nature (KiCad's own switch) |
+| The charge and radio decks ran at 1 condition | "no sim/corners.json" | each tile with a deck has its `sim/corners.json`, the ring's 0 to 45 C |
+
+### Board
+
+The rail tile carries 3 parts more than before: U2 in its WSON at the top, U3 (SOT-23-5) turned a
+quarter turn under C3 and C4, R1 (1M, U3's pull-up) beside them. Every tile
+is generated and routed again from its design file; the radio's hand-drawn links stay as v0.5 drew
+them (`radio/design.py`).
+
+### Firmware
+
+No change: the firmware does not yet drive the IMU. The BMI160's axes in its package are not those
+of the LSM6DSL by assumption: `AIR_CHIP_X`, `_Y` and `_Z` stay to be read from its datasheet's axis
+figure ("Open items").
 
 ## What changed in v0.5: 8 sections, a smoother ring
 
@@ -289,9 +323,13 @@ slides onto a charging post whose 2 spring pins meet them.
 
 ### Rail (`rail/`)
 
-Since v0.5 (the power tile's regulator before). U2 (TPS7A0533, 1 uA typical quiescent, 3 uA at
-most, datasheet SBVS254D) makes +3V3 from the cell; it drops 235 mV at 200 mA, and the ring draws a
-few mA. C3 and C4 (1u) on its input and output.
+Since v0.5 (the power tile's regulator before). U2 (TPS7A2533 since v0.6, TI SBVS372C; the
+TPS7A0533 before) makes +3V3 from the cell: 3.3 V within 1.6 % (accuracy, line and load), 4.5 uA at
+most with no load, 180 mV of dropout at most at 150 mA. Its 2 x 2 mm WSON's pad sinks its heat into
+In1's ground through 2 vias (73.3 C/W). U3 (TPS3840DL35 since v0.6, TI SNVSB03E) watches the cell
+and holds U2's EN low below 3.5 V less 1.5 %, releasing it 175 to 225 mV higher; R1 (1M) pulls its
+open-drain RESET up to the cell. C3 (1u) is U2's input and U3's VDD capacitor, C4 (1u) U2's output.
+U2's PG and U3's MR and CT are left open, as both datasheets allow.
 
 ### Gauge (`gauge/`)
 
@@ -300,8 +338,9 @@ Since v0.5 (the power tile's gauge before). R2 and R3 (1M each) halve the cell f
 
 ### Motion (`motion/`)
 
-U1, an LSM6DSL 6-axis IMU on I2C1 at 0x6A (SA0 low through R3), turned so SDA and SCL leave for J2
-straight. R1 and R2 (4.7k) are the bus's pull-ups. INT1 wakes the radio when the hand moves. D1,
+U1, a Bosch BMI160 6-axis IMU (since v0.6; the LSM6DSL before) on I2C1 at 0x68 (SDO low through R3,
+CSB to VDDIO), turned so SDx and SCx leave for J2 straight; its secondary interface's 4 pins and INT2
+are open. R1 and R2 (4.7k) are the bus's pull-ups. INT1 wakes the radio when the hand moves. D1,
 the amber light (since v0.3), sits by the name at the radio's edge, on the side of the hand where
 its wearer sees it; the radio drives it from PA1 through J2 and R4, its 1k, under it. C3 (4.7u) is
 the radio's bulk capacitor on +3V3, across J2 from its supply pins. R4 and C3 stood on the radio
@@ -339,7 +378,7 @@ Pin numbers from KiCad's symbol; each pin's functions from ST's open pin data
 | 7 | PC3 | VBAT_SENSE | ADC1_IN4 |
 | 9 | PC1 | CHG_STAT | GPIO, internal pull-up |
 | 10 | NRST | NRST | 100n to ground (C4); SWD pad |
-| 11, 14 | PB9, PB8 | I2C_SDA, I2C_SCL | I2C1 |
+| 11, 14 | PB9, PB8 | I2C_SDA, I2C_SCL | I2C1, to the BMI160 at 0x68 (since v0.6) |
 | 13 | PH3-BOOT0 | BOOT0 | 10k to ground: boot from flash |
 | 25, 26 | PA13, PA14 | SWDIO, SWCLK | SWD |
 | 35, 37, 38 | PB13, PB14, PB15 | TSC_A, TSC_B, TSC_C | TSC_G1_IO2, IO3, IO4: the strip's 3 channels, through 10k on the touch tile (since v0.5) |
@@ -359,12 +398,12 @@ and the IMU's interrupt are on 3 different wake-up pins.
 | radio | U1 | STM32WB5MMG | LGA-86 11 x 7.3 mm | ST STM32WB5MMGH6 |
 | radio | C2, C3, C5, C6, C8 | 100n | 0201 | X5R; a filled via in each ground pad |
 | radio | C4 | 100n | 0201 | NRST |
-| radio | C7 | 10n | 0201 | C0G: the touch sampling capacitor |
+| radio | C7 | 10n | 0201 | Yageo CC0201KRX7R7BB103, X7R 16 V (since v0.6): the touch sampling capacitor |
 | radio | R1 | 10k | 0201 | BOOT0 |
 | radio | TP1-TP5 | | 1.0 mm pad, inner face | SWDIO, SWCLK, NRST, 3V3, GND |
 | touch | E1 | | 6 stripes | copper |
 | touch | R1, R2, R3 | 10k | 0402 | Yageo RC0402FR-0710KL: the touch channels, since v0.5 (on the radio before) |
-| clicks | SW1, SW2 | KMR2 | 4.2 x 2.8 mm | C&K KMR211G LFS |
+| clicks | SW1, SW2 | KMR2 | 4.2 x 2.8 mm | C&K KMR211G LFS (in `clicks/parts.csv` since v0.6) |
 | charge | U1 | MCP73831-2 | SOT-23-5 | Microchip MCP73831T-2ACI/OT |
 | charge | D1 | TPD1E05U06 | SOD-523 | TI TPD1E05U06DYAR: the charging pads' ESD guard (on the cell tile until v0.5) |
 | charge | D2 | BAT54XV2 | SOD-523 | onsemi BAT54XV2T1G |
@@ -372,16 +411,18 @@ and the IMU's interrupt are on 3 different wake-up pins.
 | charge | R1 | 33k | 0402 | the charge current |
 | cell | TP1, TP2 | | 1.0 x 1.4 mm pads | the cell's tabs |
 | cell | TP3, TP4 | | 1.0 mm round pads, inner face | the charging post |
-| rail | U2 | TPS7A0533 | SOT-23 | TI TPS7A0533PDBZR |
+| rail | U2 | TPS7A2533 | WSON-6 2 x 2 mm | TI TPS7A2533DRVR (since v0.6; the TPS7A0533PDBZR before) |
+| rail | U3 | TPS3840DL35 | SOT-23-5 | TI TPS3840DL35DBVR: U2's enable, off under 3.4475 V (since v0.6) |
+| rail | R1 | 1M | 0402 | Yageo RC0402FR-071ML: U3's pull-up (since v0.6) |
 | rail | C3, C4 | 1u | 0402 | Yageo CC0402KRX5R7BB105, X5R 16 V |
 | gauge | R2, R3 | 1M | 0402 | Yageo RC0402FR-071ML, 1 %: the gauge |
 | gauge | C5 | 100n | 0402 | Yageo CC0402KRX7R7BB104, X7R 16 V: the gauge |
-| motion | U1 | LSM6DSL | LGA-14 3 x 2.5 mm | ST LSM6DSLTR |
+| motion | U1 | BMI160 | LGA-14 2.5 x 3 mm | Bosch Sensortec BMI160 (since v0.6; ST LSM6DSLTR before) |
 | motion | D1 | amber | 0402 | Vishay VLMY1500-GS08, 587 to 597 nm (since v0.5; named by no part before): the light, since v0.3 (on the touch tile before) |
 | motion | C1, C2 | 100n | 0402 | |
 | motion | C3 | 4.7u | 0402 | X5R 6.3 V: the radio's bulk capacitor, since v0.5 (on the radio before) |
 | motion | R1, R2 | 4.7k | 0402 | I2C pull-ups |
-| motion | R3 | 10k | 0402 | SA0 |
+| motion | R3 | 10k | 0402 | SDO low: address 0x68 |
 | motion | R4 | 1k | 0402 | the light, since v0.5 (on the radio before) |
 | off the ring | | 301010 LiPo pouch, about 20 mAh, with its protection board | | not chosen |
 
@@ -393,7 +434,8 @@ Run from this folder.
 python3 footprints/make_footprints.py        # Ring.pretty: the joint, the scroll strip, the cell tab
 workcenter design radio/design.py --route    # likewise touch, clicks, charge, cell, rail, gauge, motion
 workcenter gates radio --strict              # each tile; GREEN means done
-workcenter sim gauge                         # the gauge's deck at its corners
+workcenter ratings rail                      # each tile with a ratings.json: every part against its ratings
+workcenter sim gauge                         # likewise charge, radio, motion: the decks at their corners
 make -C firmware test                        # the decoder's host tests
 workcenter pictures .                        # the renders, GIFs and the assembly into docs/
 ```
@@ -403,6 +445,29 @@ to fetch them into `KICAD10_3DMODEL_DIR`).
 
 ## Decisions
 
+- **A supervisor on the rail, not a regulator in dropout** (v0.6). A cell run down takes +3V3 with it
+  through the regulator's dropout, and every part on +3V3 then sees its signal lines above its own
+  supply's least plus 0.3 V, which `workcenter ratings` holds to. A TPS3840DL35 (SNVSB03E) holds the
+  regulator off under 3.4475 V: +3V3 is off or in regulation, the radio never browns out, and the ring
+  stops drawing on the cell there. The push-pull TPS3840PL has no 3.5 V version in production
+  (the orderable addendum lists PL34 and PL40), so the open-drain DL35 with a 1M pull-up, which
+  draws 4.3 uA only while it holds the regulator off.
+- **The TPS7A2533 in a WSON** (v0.6). The radio's datasheets bound its draw only by the 130 mA
+  absolute maximum into its VDD lines; the ring's real draw is a few mA, but no document says so. At
+  130 mA from a charged cell the SOT-23 regulator's junction was bounded at 155 C. The TPS7A25's 2 x 2
+  mm pad and 73.3 C/W bound it at 64 C, and its fixed output is rated to 5.5 V whatever its input.
+  2 uA typical ground current, as the TPS7A05's 1 uA.
+- **The BMI160 for the LSM6DSL** (v0.6). The SIM gate holds a sensor by its maker's operating ambient,
+  and ST names none; Bosch prints "Operating Temperature TA -40 to +85 C". The BMI160's 14 pads are the
+  LSM6DSL's, in the same places, and its pins nearly so (SDO, the aux bus, INT1, VDDIO, grounds, VDD,
+  INT2, CSB, SCx, SDx), so the tile's placement stands. Its full-operation current is 990 uA at most at
+  25 C (table 1, page 7).
+- **The motion tile's joints as the ring's own symbols** (v0.6). The facts library tells parts apart by
+  symbol, part number or footprint; a connector's value cannot pick its facts entry (only a passive's
+  can). The 2 joints whose pads must say what stands behind them get a symbol each, pins named by
+  their nets; the 14 others stay KiCad's `Conn_01x08`.
+- **The names of the small tiles in 4 letters** (v0.6). 0.8 mm letters are 0.84 mm wide each; between
+  the 2 joints' pads a 6.83 mm tile has 4.2 mm.
 - **8 tiles, the radio's 13.2 mm** (v0.5). The owner asked for a smoother ring. More tiles turn the
   ring less at each corner, and leave each tile less room. The radio's module sets the widest tile:
   13.2 mm holds it with a column of 0201s beside it each side, and turns the ring 66.9 degrees at its
@@ -446,7 +511,7 @@ to fetch them into `KICAD10_3DMODEL_DIR`).
 
 ## Open items
 
-Candidates for v0.6, from v0.5's work:
+Candidates for v0.7, from v0.6's work:
 
 - The cell's pouch reaches 1.6 mm past its tile, over the 2 joints beside it. A cell 6 to 7 mm wide,
   or one curved to the ring, would sit within it; its capacity and its maker are open.
@@ -456,42 +521,31 @@ Candidates for v0.6, from v0.5's work:
 - The ring is 12 mm wide all round. Tiles narrower on the palm's side would sit better between the
   fingers; the joints there would then be shorter than 8 pads at 1.3 mm.
 - The cell holds about 20 mAh. The ring's draw while connected is not measured, so its hours of use
-  are not known.
+  are not known. The rail is bounded for the radio's 130 mA absolute maximum because no document
+  bounds its real draw; a measured worst case would let a smaller regulator hold.
 - No deck holds the touch strip's charge transfer: the TSC's pulse times are in ST's reference
   manual, which was not read in this session.
-
-The SIM gate's thermal rule, 4 parts with no honest pass yet (the rest of each tile passes):
-
-- Radio C7: the design asks for 10 nF C0G in 0201, and no maker's 10 nF C0G 0201 was found (Murata's
-  and Yageo's 0201 C0G stop far lower; 10 nF in 0201 is X5R or X7R). Decide its dielectric (an X7R
-  0201) or its size (a C0G 0402 needs the right column's room), then name it in `radio/parts.csv`.
-- Charge D1, TPD1E05U06: TI prints theta_JA 772.1 C/W for the SOD-523 but no junction temperature
-  (SLVSBO7O, pages 6 and 7), so its junction cannot be held. Diodes Inc.'s DESD5V0S1BB (SOD523) prints
-  both (833 C/W, TJ to 150 C) but stands off only 5.0 V, under the post's 5.5 V: decide the post's
-  greatest voltage, or a clamp whose maker prints both at a 5.5 V stand-off.
-- Rail U2, TPS7A0533 (SOT-23, theta_JA 267.3 C/W): the only maximum the radio's datasheets give for its
-  draw is the 130 mA absolute maximum. At that load, 3.3 V from a 4.232 V cell, U2 would pass 85 C.
-  The ring's real draw is a few mA, but no document bounds it. Decide the +3V3 load to hold it to
-  (measured on the bench at its worst: radio transmitting, IMU at its highest rate, the light on), or a
-  regulator that dissipates 130 mA's drop. (Stating +3V3's span on the rail tile also makes `workcenter
-  ratings` hold VO's limit, VI + 0.3 V, at the cell's least against the rail's greatest, which never
-  meet.)
-- Motion U1, LSM6DSL: ST prints no thermal figure, and its only temperature row is "Top, Operating
-  temperature range, -40 to +85 C" (DocID028475, page 25), which names neither the ambient nor the free
-  air, so the rule takes it for no ambient. Decide an IMU whose maker prints a thermal figure or an
-  ambient row. (`workcenter ratings` also fails its SCL and SDA against VDDIO + 0.3 V, taking the bus's
-  greatest against VDDIO's least, though both are the same +3V3 through R1 and R2.)
+- No deck holds U2's output under a load step. The SIM gate asks for one only for a regulator on
+  KiCad's own symbols, and the TPS7A2533 is drawn on the ring's (KiCad has none). TI's transient model
+  (SBVM941, the adjustable TPS7A2501) would need its own deck against the datasheet first (Via's
+  PROCESSES.md P27, step 4).
+- C&K's KMR2 datasheet: C&K's site refused `workcenter fetch` (HTTP 403) and the distributors' copies
+  closed the connection, so `../library/` keeps none; its row in `sources.csv` says so.
+- The TPS7A2533's ground current under load is typical only (15 uA at 1 mA, SBVS372C page 6): its
+  ratings hold it at the 4.5 uA it gives a maximum for, with no load.
+- `workcenter sources` names no spice row for any U or D of the ring yet (P27, step 1).
 
 On the bench and elsewhere:
 
-- The LSM6DSL's axes in its package (`AIR_CHIP_X`, `_Y`, `_Z` in `firmware/src/air.h`): from its
-  datasheet's axis figure, not read in this session; check with the ring turned by hand.
-- ST's datasheet (DS13252) was not read: check the supply pins' hookup and decoupling, and the
-  RF_OUT to ANT_IN link, against it before an order. Since v0.5 the 4.7u bulk capacitor sits on the
-  motion tile, across J1, about 4 mm from the supply pins: check that against the datasheet's
-  layout advice too.
+- The BMI160's axes in its package (`AIR_CHIP_X`, `_Y`, `_Z` in `firmware/src/air.h`): from its
+  datasheet's axis figure, not read in this session; check with the ring turned by hand. The
+  firmware sets INT1 push-pull and the I2C address 0x68.
+- ST's datasheet (DS13252) was not read in full: check the supply pins' hookup and decoupling, and the
+  RF_OUT to ANT_IN link, against it before an order. The 4.7u bulk capacitor sits on the motion tile,
+  across J1, about 4 mm from the supply pins: check that against the datasheet's layout advice too.
 - The antenna lies 1.1 mm from the skin; ST tuned it for free space. Measure the range on a hand.
-- The touch strip's counts with a real thumb through the mask; the decoder's thresholds are
-  modelled, not measured.
+- The touch strip's counts with a real thumb through the mask, with C7 now X7R; the decoder's
+  thresholds are modelled, not measured.
+- The supervisor's cut-off on a real cell: the ring should stop at 3.45 V and start again near 3.65 V.
 - The joints' strength: a solder fillet across a V of 38 to 67 degrees on 0.8 mm boards.
 - Not ordered.
