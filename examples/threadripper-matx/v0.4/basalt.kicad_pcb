@@ -85761,7 +85761,7 @@
 				)
 			)
 		)
-		(property "Value" "AP2112K-3.3"
+		(property "Value" "LP5907-3.3"
 			(at 0 2.4 0)
 			(layer "F.Fab")
 			(uuid "f5c315c9-35af-50c9-809a-3955c8792de5")

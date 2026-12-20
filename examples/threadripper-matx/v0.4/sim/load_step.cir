@@ -1,0 +1,23 @@
+* deck: load-step U6
+* Basalt: +3V3SB when its load steps from light (0.1 mA) to the load ratings.json states (U6.5, 1 mA)
+* at 1 ms, and back at 2 ms, each step in 10 us, the datasheet's load-transient edge (TI SNVS798Q,
+* 5.5, page 6). U6 is the fitted LP5907-3.3 (models/lp5907_fit.lib, held to its datasheet in
+* lp5907_model.cir), from +5VSB at its least, 4.75 V (ratings.json); C308 (1u) at its input and
+* C309 (1u) on its output, as the board has them.
+.include "models/lp5907_fit.lib"
+VIN in 0 DC 4.75
+C308 in 0 1u
+XU6 in 0 out LP5907_FIT
+C309 out 0 1u
+ILOAD out 0 PWL(0 0.1m 1m 0.1m 1.01m 1m 2m 1m 2.01m 0.1m 3m 0.1m)
+.tran 1u 3m
+.control
+run
+meas tran v_light find v(out) at=0.999m
+meas tran v_low min v(out) from=1m to=2m
+meas tran v_high max v(out) from=2m to=3m
+let undershoot = v_light - v_low
+let overshoot = v_high - v_light
+print v_light v_low undershoot overshoot
+.endc
+.end

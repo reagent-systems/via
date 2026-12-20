@@ -15,5 +15,14 @@
   "monte_carlo": {
     "runs": 20,
     "seed": 1
+  },
+  "decks": {
+    "lp5907_model": {
+      "skip": "the fitted model against its datasheet's rows, which hold over the junction range, -40 to 125 C (SNVS798Q, 5.5, note 2, page 6)"
+    },
+    "load_step": {
+      "temperature": false,
+      "why": "the fitted LP5907 is its datasheet's limits over the junction range, -40 to 125 C (SNVS798Q, 5.5, note 2, page 6), at every temperature, and the deck's capacitors move by their tolerance"
+    }
   }
 }

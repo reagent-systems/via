@@ -16,7 +16,7 @@ libraries lack, each written by a script from its maker's drawing.
 |---|---|
 | Schematic | 1 A0 sheet drawn with wires, the processor as banks; the 576 bus nets as labels at both ends; ERC 0 errors, 0 warnings; no parity warning |
 | Board | 244 x 244 mm (9.6 x 9.6 in), microATX; 10 layers, 1.6 mm; black mask, white legend, immersion silver; 179 parts, 676 nets, 5137 vias, 5915 track segments |
-| Gates | RED under `--strict`, see [`docs/gates.md`](docs/gates.md): ERC 0/0, DRC 0 errors and 0 unconnected with every legend rule, EXPORT as v0.3; SIM fails on the parts in "Open items" (the socket, the power stages and their chokes, the fan controller, the connectors with no maker's rating kept, the CMOS cell, D5, the standby regulator's load step) |
+| Gates | RED under `--strict`, see [`docs/gates.md`](docs/gates.md): ERC 0/0, DRC 0 errors and 0 unconnected with every legend rule, EXPORT as v0.3; SIM fails on the parts in "Open items" (the socket, the power stages and their chokes and load steps, the fan controller, the connectors with no maker's rating kept or no load stated, the CMOS cell) |
 | Processor | the sTR5 socket's 4844 lands on a 0.94 x 0.81 mm interstitial array; its ground, VDDCR_CPU and VDDCR_SOC lands each with a via; 576 memory lands joined to their slots; the memory bands' other lands ground |
 | Memory | 4 DDR5 RDIMM slots, 1 per channel, each with its 12 V and 3.3 V; the 4 channels' 576 traces drawn by `buses.py`, 144 a layer on F.Cu, In2, In3 and In6, 864 vias |
 | Expansion | 3 PCI Express x16 slots and 2 M.2 sockets with their supplies; the lanes come later |
@@ -71,19 +71,24 @@ facts found wrong changed, and 4 decks for the parts whose heat a deck must prin
 | SW1 and SW2, silver-contact KSC6 buttons, switch 0.34 mA (the 10k pull-up); C&K gives silver a least current of 1 mA | not asked in this round | KSC623GLFG, the gold contact: 0.1 to 10 mA |
 | The chokes drawn as 150 nH; Coilcraft makes no 150 nH XAL1010, and `parts.csv` named the 220 nH part | not asked in this round | the schematic's value is the part's, 220 nH (XAL1010-221MED) |
 | The 5 fan headers were drawn with KiCad's fan symbol (Motor:Fan_4pin): the board carries a Molex KK header, not a fan, and the gate read it as a motor | not asked in this round | each header drawn as the 4-pin connector it is (Connector_Generic:Conn_01x04), the same pins and nets |
+| D5, Diodes' BAT54C-7-F: its reverse current is printed only at 25 C (DS11005, page 2), so the gate cannot bound its heat at the junction its bound gives (50.3 C) | not asked in this round (second pass) | ST's BAT54CFILM, the same SOT-23 common-cathode pair: IR 100 uA at the most at 30 V and 100 C (DocID5505 Rev 12, table 4, page 2); the gate bounds it |
+| U6, Diodes' AP2112K-3.3: the gate asks a regulator's load step, and Diodes gives the AP2112's load transient as a typical figure only | not asked in this round (second pass) | TI's LP5907MFX-3.3, the same SOT-23-5 pins (IN 1, GND 2, EN 3, OUT 5): its load transient is bounded, 40 mV (SNVS798Q 5.5, page 6); `sim/load_step.cir` holds +3V3SB on a model fitted to those rows |
+| The fan, ARGB, CLR_CMOS and front panel headers' supply and ground contacts carried currents no file stated, so the gate held none of them | not asked in this round (second pass) | Basalt rates each fan header 1 A and the ARGB header 1.5 A (Specification); `ratings.json` states those and the front panel's and jumper's currents the netlist sets; J19, J31 and J32 are held |
 | The flash's WP# and HOLD# are its IO2 and IO3 in quad mode; Winbond rates its outputs at 100 uA (VOL and VOH, section 9.4, page 63), and 10k to +3V3 asked 0.35 mA of them | not asked in this round | R331 and R332 47k: 74.5 uA at the most; CS#'s R330 stays 10k |
 
 ### Board
 
 - R340 and R341 1k (were 330 ohm); R331 and R332 47k (were 10k); L1 to L14 valued 220n (were
   150n); J21 to J23, J25 and J34 drawn as 4-pin connectors; nothing moved, the copper is v0.3's.
+- Second pass: D5 ST BAT54CFILM (was Diodes BAT54C-7-F) and U6 TI LP5907MFX-3.3 (was Diodes
+  AP2112K-3.3), each on the same footprint and pins; the copper is v0.3's.
 - `parts.csv` names a part number for the 24-pin ATX (Molex 39281243), the 12 V RGB, CLR_CMOS,
   front panel, USB 2.0 and TPM headers (Sullins PREC004SAAN-RC, PRPC002SAAN-RC, PRPC005DAAN-RC,
   PRPC007DAAN-RC) and the buttons (C&K KSC623GLFG).
 
 ### Simulation
 
-4 decks (`sim/`), each with its bounds, run at +10 and +50 C (`sim/corners.json`):
+6 decks (`sim/`), each with its bounds, run at +10 and +50 C (`sim/corners.json`):
 
 | Deck | What it holds | The parts it prints the heat of |
 |---|---|---|
@@ -91,9 +96,11 @@ facts found wrong changed, and 4 decks for the parts whose heat a deck must prin
 | `argb_buffer.cir` | the ARGB buffer's static, input-shift and switching power at 800 kHz | U5, about 9 mW |
 | `rgb_switch.cir` | each 12 V RGB switch at 1 A and its on-resistance at 149.9 C | Q15 to Q17, 82 mW each |
 | `i2c_rise.cir` | the SMBus's rise time at 4.7k and 50 pF | (UM10204 Table 11) |
+| `load_step.cir` | +3V3SB under a load step from 0.1 to 1 mA (U6.5's stated load) in 10 us | (`* deck: load-step U6`) |
+| `lp5907_model.cir` | the fitted LP5907-3.3 model (`sim/models/lp5907_fit.lib`) against SNVS798Q's output, load-transient and dropout rows, as `warn` bounds | |
 
-`sim/thermal.json` names the 5 parts the decks print. The gate bounds U6 (AP2112K-3.3) and D5
-(BAT54C) from their facts and `ratings.json`, and holds the status LEDs D1 to D4 and the flash U4
+`sim/thermal.json` names the 5 parts the decks print. The gate bounds U6 (LP5907-3.3) and D5
+(BAT54CFILM) from their facts and `ratings.json`, and holds the status LEDs D1 to D4 and the flash U4
 by their makers' operating ambients.
 
 ### Firmware
@@ -239,7 +246,10 @@ What the board's parts are held to (`ratings.json`, `sim/corners.json`):
 | Supplies | +12V and +12V_CPU 11.2 to 12.6 V, +5V and +5VSB 4.75 to 5.25 V, +3V3 3.135 to 3.465 V | Intel 336521 rev 2.1a, Table 4-2, page 36 |
 | Rating pack | NASA EEE-INST-002 | `ratings.json` |
 | 12 V RGB header | 1 A for each colour, 3 A through the common anode | Basalt's own rating (v0.4): the AO3400A's heat at 1 A (`sim/rgb_switch.cir`) and the header's 3 A contact (Sullins drawing 11635) |
+| Fan headers | 1 A from +12V to each of the 5 | Basalt's own rating (v0.4): under the KK 254 header's 2.50 A at its least wire (Molex PS-47053-001, section 4.2, sheet 2); a fan that draws more needs its own supply |
+| ARGB header | 1.5 A from +5V | Basalt's own rating (v0.4): half the header's 3 A contact (Sullins drawing 11635); a strip that draws more needs its own supply |
 | Front panel LEDs | 1k from +5V: 5.3 mA into a shorted pin, 27.8 mW in the 0402 resistor | v0.4, Decisions |
+| Standby rail | +3V3SB 3.234 to 3.366 V | U6, LP5907-3.3: 3.3 V +/-2 % (TI SNVS798Q, 5.5, page 5) |
 
 ## Architecture
 
@@ -350,7 +360,7 @@ VDDCR_SOC. A heatsink sits over each group; the left one is one piece with the r
 | ARGB header | (174, 7), top edge | J19, a 1 x 4 header without pin 3 (`PinHeader_1x04_Key3`) | +5V, DIN, key, GND; the controller's SPI stream through a 74AHCT1G125 to 5 V and 33 ohm |
 | 12 V RGB header | (186, 7) | J20; Q15 to Q17 AO3400A | each colour switched to ground; 100 ohm into each gate, 100k holding it off in reset |
 | Power and reset buttons | (203, 7.5), (217, 7.5) | SW1, SW2, C&K KSC6 | in parallel with the front panel's; 10k to the standby rail |
-| Standby rail | (226, 22) | U6 AP2112K-3.3 | +3V3SB from the 24-pin's +5VSB, alive whenever the supply is plugged in |
+| Standby rail | (226, 22) | U6 TI LP5907-3.3 (v0.3: Diodes AP2112K-3.3) | +3V3SB from the 24-pin's +5VSB, alive whenever the supply is plugged in |
 | CPU_FAN, CPU_OPT, PUMP | (174, 26), (187, 26), (200, 26) | J21 to J23, 4-pin fan headers | 12 V, ground, speed sense with 10k to 3.3 V, PWM |
 | Fan controller | (190, 40), turned 180 | U3 EMC2305 | 5 PWM channels with speed sense on SMBus at 0x2C (ADDR_SEL 10k to 3.3 V, Table 5-1); PWM open drain, 5 V tolerant, so the fan's own pull-up sets its level; CLK 10k to ground (the datasheet gives no termination for it unused); all fans to full after 4 s with no host write (section 4.11.1) |
 | Board controller | (208, 48), turned 180 | U2 STM32G0B1KBT6 | a USB device of the host, the fan controller's SMBus master, the RGB headers' driver and the status LEDs'; SWD on 4 test pads |
@@ -359,8 +369,8 @@ VDDCR_SOC. A heatsink sits over each group; the left one is one piece with the r
 | SYS_FAN1 | (207, 84) | J25 | |
 | USB 3 front header | (224, 122), turned 180 | J24, 2 x 10 at 2.0 mm | Intel's 19-pin pinout; +5V on pins 1 and 19 |
 | SATA ports | the right edge at v = 105, 124, 143, 210 | J36 to J39, Adam Tech SATA-A-PL-SMT-K | right angle, the faces flush with the edge (`SATA_7P_RA_SMT`); grounds joined now |
-| CMOS battery | (196, 214) | BT1 CR2032 in a Keystone 3034; D5 BAT54C; J31 CLR_CMOS | VBAT from the cell through 1k or from +3V3, whichever is higher; RTC_RST held at VBAT by 20k and 1 uF, the jumper clears it |
-| Front panel | (194, 240), bottom edge | J32, 2 x 5 | Intel's front panel I/O pinout; 330 ohm from +5V to each LED's anode |
+| CMOS battery | (196, 214) | BT1 CR2032 in a Keystone 3034; D5 BAT54CFILM; J31 CLR_CMOS | VBAT from the cell through 1k or from +3V3, whichever is higher; RTC_RST held at VBAT by 20k and 1 uF, the jumper clears it |
+| Front panel | (194, 240), bottom edge | J32, 2 x 5 | Intel's front panel I/O pinout; 1k from +5V to each LED's anode (330 ohm in v0.3) |
 | USB 2.0 header | (176, 240) | J33, 2 x 5 | 2 ports; +5V on pins 1 and 2 |
 | SYS_FAN2 | (210, 239) | J34 | |
 | TPM header | (140, 240) | J35, 2 x 7 | an SPI TPM module; +3V3 and ground joined now |
@@ -417,10 +427,10 @@ headers) are behind the 74AHCT1G125 and the EMC2305, never on a controller pin.
 | U3 | Microchip EMC2305-1-AP | 5-channel PWM fan controller with speed sense (v0.3) |
 | U4 | Winbond W25Q128JVSIQ | the BIOS flash, 16 MB, SOIC-8 208 mil (v0.3); WP# and HOLD# pulled up by 47k from v0.4 |
 | U5 | 74AHCT1G125 | the ARGB stream to 5 V (v0.3) |
-| U6 | Diodes AP2112K-3.3 | the 3.3 V standby rail (v0.3) |
+| U6 | TI LP5907MFX-3.3/NOPB | the 3.3 V standby rail (v0.3); from v0.4 the LP5907 in place of Diodes' AP2112K-3.3, the same SOT-23-5 pins: TI bounds its load transient (SNVS798Q 5.5, page 6), Diodes gives the AP2112's as a typical figure only |
 | Q15-Q17 | AO3400A | the 12 V RGB header's 3 colours (v0.3) |
 | D1-D4 | LED 0603 | status: CPU, DRAM, VGA, BOOT (v0.3) |
-| D5 | BAT54C | VBAT from the cell or the 3.3 V rail (v0.3) |
+| D5 | ST BAT54CFILM | VBAT from the cell or the 3.3 V rail (v0.3); from v0.4 ST's part in place of Diodes' BAT54C-7-F: ST prints the reverse current's maximum hot, 100 uA at 30 V and 100 C (DocID5505 Rev 12, table 4, page 2), Diodes only at 25 C |
 | BT1 | CR2032 in a Keystone 3034 | the CMOS battery (v0.3) |
 | SW1, SW2 | C&K KSC623GLFG | power and reset (v0.3); gold contacts from v0.4: the pull-up's 0.34 mA is under silver's 1 mA least (C&K KSC catalog, page 1) |
 | J19 | 1 x 4 header, pin 3 left out | ARGB (v0.3) |
@@ -546,16 +556,15 @@ What keeps v0.4 RED under the reverse thermal rule, each with what would settle 
   they are stated, the 24-pin's 2 +12 V contacts (9 A each) must carry the 3 slots, the 4 memory
   slots, 5 fans and both RGB headers together, which may ask for a supplementary slot power
   connector.
-- **D5, the BAT54C.** Diodes prints its reverse current only at 25 C (2 uA at 25 V, DS11005 page
-  2) and its 125 C curve as typical (figure 2, page 3); the gate bounds a rectifier's heat by a
-  reverse current at a junction no colder than the bound gives (50.3 C). A dual Schottky whose
-  maker prints a hot maximum would settle it.
-- **U6's load step.** The gate asks a regulator's output under a load step (`* deck: load-step
-  U6`); Diodes' AP2112 sheet gives its load transient as a typical figure only and the series keeps
-  no model, so no deck is written.
 - **BT1, the CMOS cell and its holder.** Keystone's 3034 catalog page gives no contact current,
   and no cell maker's sheet is kept for the cell's voltage, so VBAT_CELL has no span and D5's and
-  R350's lines are not judged.
+  R350's lines are not judged. The second pass fetched Panasonic's CR2032 sheet (energy.panasonic.com):
+  it gives a nominal 3 V and no greatest open-circuit voltage, so it cannot state the span either;
+  Murata's, Maxell's, Varta's, Energizer's and Duracell's sheets were refused or gone (HTTP 404, 500).
+- **The fans' PWM and the USB 2.0, TPM, slots' and modules' currents.** Each fan header's pin 4 (the
+  fan's own pull-up into U3's open drain) carries a current and a voltage only Intel's 4-wire fan
+  specification sets; the series could not fetch it (intel.com: HTTP 404). J33's, J35's, J24's and
+  the slots' loads are their interfaces' specifications', likewise not kept.
 
 Candidates for v0.5, from v0.3's work:
 

@@ -1,0 +1,109 @@
+{
+  "kind": "ic",
+  "mpn": "LP5907MFX-3.3/NOPB",
+  "family": "regulator.linear",
+  "source": {
+    "document": "TI LP5907 datasheet (ti/lp5907.pdf)",
+    "revision": "SNVS798Q, April 2012, revised July 2025",
+    "url": "https://www.ti.com/lit/ds/symlink/lp5907.pdf",
+    "sha256": "f5deda2f0cd6f251622fa0fbb57fd0ddff831b797f96b9a0a53ed35059e1c4ba",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 193.4,
+    "psi_jb": 45.3,
+    "psi_jt": 8.4,
+    "page": [
+      4,
+      5
+    ]
+  },
+  "note": "DBV, the 5-pin SOT-23: IN 1, GND 2, EN 3, N/C 4, OUT 5 (table 4-2, page 3), as KiCad's Regulator_Linear:LP5907MFX-3.3 numbers them, and as the AP2112K it replaces in v0.4. junction_max is TJMAX of the absolute maximum ratings, 150 C (page 4). The thermal table (5.4, page 5), DBV column: RthetaJA 193.4, psi_JB 45.3, psi_JT 8.4 C/W; it names no JEDEC board, only TI's thermal metrics note, so no `boards`. Absolute maximum ratings (5.1, page 4): IN and EN -0.3 to 6 V, OUT -0.3 V to the lesser of VIN + 0.3 V and 6 V. Recommended operating conditions (5.3, page 4): VIN 2.2 to 5.5 V, EN 0 to 5.5 V, IOUT 0 to 250 mA. OUT's span is 3.3 V +/-2 %, the output voltage tolerance for VOUT >= 1.8 V over VIN = VOUT + 1 V to 5.5 V and IOUT = 1 to 250 mA (5.5, page 5). IN's current is the quiescent current at IOUT = 250 mA, 425 uA at most (page 5). Load transient (5.5, page 6): -40 mV (MIN column) for IOUT 1 mA to 250 mA in 10 us, +40 mV (MAX column) for 250 mA to 1 mA. LP5907MFX-3.3/NOPB: SOT-23 (DBV), active, production (packaging information, page 22)",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "IN",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        6
+      ],
+      "operating": [
+        2.2,
+        5.5
+      ],
+      "amps": 0.000425,
+      "page": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "EN",
+      "role": "input",
+      "abs": [
+        -0.3,
+        6
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "NC",
+      "role": "nc",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "OUT",
+      "role": "regulated",
+      "volts": [
+        3.234,
+        3.366
+      ],
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "IN",
+            "plus": 0.3
+          },
+          6
+        ]
+      ],
+      "amps": 0.25,
+      "page": [
+        3,
+        4,
+        5
+      ]
+    }
+  ]
+}

@@ -70,10 +70,10 @@
     },
     "+3V3SB": {
       "volts": [
-        3.251,
-        3.35
+        3.234,
+        3.366
       ],
-      "source": "U6's output, AP2112-3.3: VOUT 3.251 to 3.350 V (Diodes DS39724, page 8)"
+      "source": "U6's output, LP5907-3.3: 3.3 V +/-2 % for VIN = VOUT + 1 V to 5.5 V and IOUT 1 to 250 mA (TI SNVS798Q, 5.5, page 5); +5VSB's 4.75 to 5.25 V (Intel 336521 rev 2.1a, Table 4-2) is inside that input range"
     },
     "VBAT": {
       "volts": [
@@ -180,20 +180,20 @@
       "source": "1 colour's 1 A (README, Specification)"
     },
     "J32.1": {
-      "amps": 0.017,
-      "source": "the most the netlist lets through: +5V's 5.25 V over the 330 ohm's least 326.7 ohm, the case's LED taken as 0 V"
+      "amps": 0.0054,
+      "source": "the most the netlist lets through: +5V's 5.25 V over R340's (R341's) least 990 ohm (1k, 1 %), the case's LED taken as 0 V (v0.4: 1k, Decisions)"
     },
     "J32.2": {
-      "amps": 0.017,
-      "source": "the most the netlist lets through: +5V's 5.25 V over the 330 ohm's least 326.7 ohm, the case's LED taken as 0 V"
+      "amps": 0.0054,
+      "source": "the most the netlist lets through: +5V's 5.25 V over R340's (R341's) least 990 ohm (1k, 1 %), the case's LED taken as 0 V (v0.4: 1k, Decisions)"
     },
     "J32.6": {
       "amps": 0.00034,
-      "source": "the most the netlist lets through: +3V3SB's 3.35 V over the 10k pull-up's least 9.9k, with the case's switch closed"
+      "source": "the most the netlist lets through: +3V3SB's 3.366 V over the 10k pull-up's least 9.9k, with the case's switch closed"
     },
     "J32.7": {
       "amps": 0.00034,
-      "source": "the most the netlist lets through: +3V3SB's 3.35 V over the 10k pull-up's least 9.9k, with the case's switch closed"
+      "source": "the most the netlist lets through: +3V3SB's 3.366 V over the 10k pull-up's least 9.9k, with the case's switch closed"
     },
     "J21.3": {
       "amps": 0.00036,
@@ -221,7 +221,7 @@
     },
     "U6.5": {
       "amps": 0.001,
-      "source": "+3V3SB's loads: R360 and R361, 3.35 V over 9.9k each, 0.68 mA, with both buttons held"
+      "source": "+3V3SB's loads: R360 and R361, 3.366 V over 9.9k each, 0.68 mA, with both buttons held"
     },
     "J31.1": {
       "amps": 0.0002,
@@ -290,6 +290,74 @@
     "U4.7": {
       "amps": 7.5e-05,
       "source": "the most the netlist lets through: +3V3's 3.465 V over the 47k pull-up's least 46.53k, when the flash drives the pin low in quad mode"
+    },
+    "J32.4": {
+      "amps": 0.0115,
+      "source": "the case's returns, all taken through 1 ground pin at once: the 2 LEDs' 5.4 mA each (J32.1, J32.2) and the 2 switches' 0.34 mA each (J32.6, J32.7)"
+    },
+    "J32.5": {
+      "amps": 0.0115,
+      "source": "the case's returns, all taken through 1 ground pin at once: the 2 LEDs' 5.4 mA each (J32.1, J32.2) and the 2 switches' 0.34 mA each (J32.6, J32.7)"
+    },
+    "J32.8": {
+      "amps": 0.0115,
+      "source": "the case's returns, all taken through 1 ground pin at once: the 2 LEDs' 5.4 mA each (J32.1, J32.2) and the 2 switches' 0.34 mA each (J32.6, J32.7)"
+    },
+    "J31.2": {
+      "amps": 0.0002,
+      "source": "the jumper's return: what J31.1 passes, VBAT's 3.465 V over R351's least 19.8k"
+    },
+    "J21.2": {
+      "amps": 1.0,
+      "source": "Basalt's fan header rating: 1 A from +12V to each fan header (CPU_FAN; README, Specification)"
+    },
+    "J21.1": {
+      "amps": 1.0004,
+      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification) and its speed sense's 0.36 mA back through ground"
+    },
+    "J22.2": {
+      "amps": 1.0,
+      "source": "Basalt's fan header rating: 1 A from +12V to each fan header (CPU_OPT; README, Specification)"
+    },
+    "J22.1": {
+      "amps": 1.0004,
+      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification) and its speed sense's 0.36 mA back through ground"
+    },
+    "J23.2": {
+      "amps": 1.0,
+      "source": "Basalt's fan header rating: 1 A from +12V to each fan header (PUMP; README, Specification)"
+    },
+    "J23.1": {
+      "amps": 1.0004,
+      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification) and its speed sense's 0.36 mA back through ground"
+    },
+    "J25.2": {
+      "amps": 1.0,
+      "source": "Basalt's fan header rating: 1 A from +12V to each fan header (SYS_FAN1; README, Specification)"
+    },
+    "J25.1": {
+      "amps": 1.0004,
+      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification) and its speed sense's 0.36 mA back through ground"
+    },
+    "J34.2": {
+      "amps": 1.0,
+      "source": "Basalt's fan header rating: 1 A from +12V to each fan header (SYS_FAN2; README, Specification)"
+    },
+    "J34.1": {
+      "amps": 1.0004,
+      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification) and its speed sense's 0.36 mA back through ground"
+    },
+    "J19.1": {
+      "amps": 1.5,
+      "source": "Basalt's ARGB header rating: 1.5 A from +5V to the strip (README, Specification)"
+    },
+    "J19.4": {
+      "amps": 1.5,
+      "source": "the strip's 1.5 A back through ground (Basalt's ARGB header rating, README, Specification)"
+    },
+    "J19.2": {
+      "amps": 0.025,
+      "source": "the strip's first LED's data input is a CMOS input that takes no steady current; the most that passes is what U5's output is rated to carry, IO 25 mA (TI SCLS378P, section 5.1, page 4), through R300"
     }
   }
 }

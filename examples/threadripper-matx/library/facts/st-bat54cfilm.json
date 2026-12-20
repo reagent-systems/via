@@ -1,0 +1,41 @@
+{
+  "kind": "diode.rectifier",
+  "mpn": "BAT54CFILM",
+  "diodes": [
+    {
+      "anode": "1",
+      "cathode": "3"
+    },
+    {
+      "anode": "2",
+      "cathode": "3"
+    }
+  ],
+  "volts_reverse": 40,
+  "amps_forward": 0.3,
+  "volts_forward": {
+    "volts": 0.32,
+    "amps": 0.001,
+    "page": 2
+  },
+  "amps_reverse": {
+    "amps": 0.0001,
+    "volts": 30,
+    "celsius": 100,
+    "page": 2
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 500,
+    "page": 2
+  },
+  "source": {
+    "document": "STMicroelectronics BAT54 small signal Schottky diodes datasheet (st/bat54.pdf)",
+    "revision": "DocID5505 Rev 12, June 2016",
+    "url": "https://www.st.com/resource/en/datasheet/bat54.pdf",
+    "sha256": "47b6e3175bbe78aee6fd89dc05edb6978063a1dadb2e8d9c532dbc6d9c08074c",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Table 2, absolute ratings, page 2: VRRM 40 V, IF 300 mA continuous, Tj -40 to +150 C operating. Table 3, page 2: Rth(j-a) 500 C/W for SOT-23 on an epoxy board with the recommended pad layout (note 1; no JEDEC board named). Table 4, page 2, maxima: IR 1 uA at VR 30 V and Tj 25 C, 100 uA at VR 30 V and Tj 100 C (the hot row entered); VF at Tj 25 C 240 mV at 0.1 mA, 320 mV at 1 mA, 400 mV at 10 mA, 500 mV at 30 mA, 900 mV at 100 mA. Page 1: BAT54CFILM is the SOT-23 common-cathode pair, the 2 lower leads the anodes and the upper lead the cathode in top view, the SOT-23's pins 1 and 2 and pin 3, as KiCad's Diode:BAT54C numbers them"
+}

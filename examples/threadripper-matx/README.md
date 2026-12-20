@@ -18,7 +18,7 @@ Each version adds one thing and is GREEN before the next starts.
 | [v0.1](v0.1/) | 244 x 244 mm, 10 layers | the floor plan: every big part where the microATX drawings put it, the processor's 4844 lands, power in, 14 phases of power stages, the planes | `4c25dc0` |
 | [v0.2](v0.2/) | as v0.1 | the DDR5 buses: 576 traces from the processor's lands to its 4 slots, drawn by rule | `4cd1d72` |
 | [v0.3](v0.3/) | as v0.2 | the ports and headers a modern board carries: SATA, fans and their controller, RGB and the board controller, the CMOS battery, front panel, USB and TPM headers, the BIOS flash | `b8b3a6e` |
-| [v0.4](v0.4/) (current) | as v0.3 | every part asked for its heat (Via's reverse thermal rule): makers' facts, `ratings.json`, 4 decks; the front panel's LED resistors, the buttons' contacts and the chokes' value corrected; not GREEN, see its Open items | in work |
+| [v0.4](v0.4/) (current) | as v0.3 | every part asked for its heat (Via's reverse thermal rule): makers' facts, `ratings.json`, 4 decks; the front panel's LED resistors, the buttons' contacts and the chokes' value corrected; D5 and U6 replaced by parts whose makers bound what the gate asks; not GREEN, see its Open items | in work |
 
 The commit is where that version was finished; its folder holds the files from that commit.
 

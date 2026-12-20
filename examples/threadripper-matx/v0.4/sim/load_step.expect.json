@@ -1,0 +1,5 @@
+{
+  "undershoot": {"max": 0.04, "source": "LP5907 SNVS798Q, 5.5, page 6: load transient, -40 mV at the most (MIN column) for IOUT = 1 mA to 250 mA in 10 us; this step, 0.1 mA to 1 mA, is smaller"},
+  "overshoot": {"max": 0.04, "source": "LP5907 SNVS798Q, 5.5, page 6: load transient, 40 mV at the most (MAX column) for IOUT = 250 mA to 1 mA in 10 us"},
+  "v_low": {"min": 3.234, "source": "+3V3SB's least in ratings.json, 3.3 V -2 % (SNVS798Q 5.5, page 5): what the buttons' pull-ups (R360, R361) and the parts that join +3V3SB later are held to"}
+}

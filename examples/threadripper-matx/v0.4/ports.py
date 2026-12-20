@@ -173,7 +173,9 @@ def build(d, at, add) -> set[str]:
     passive("R362", "R", "100k", "ARGB_DIN", "GND", (178.5, 20.5), 0)
 
     # ---- the standby rail: 3.3 V from the 24-pin's +5VSB, alive whenever the supply is plugged in ---------
-    put("U6", "Regulator_Linear:AP2112K-3.3", "AP2112K-3.3", SOT23_5,
+    # TI's LP5907 (v0.4, for v0.3's AP2112K): the same SOT-23-5 pins, and a load transient TI bounds
+    # (SNVS798Q 5.5, page 6), which sim/load_step.cir holds.
+    put("U6", "Regulator_Linear:LP5907MFX-3.3", "LP5907-3.3", SOT23_5,
         {"1": "+5VSB", "2": "GND", "3": "+5VSB", "5": "+3V3SB"})
     passive("C308", "C", "1u", "+5VSB", "GND", (222.5, 22.0), 90)
     passive("C309", "C", "1u", "+3V3SB", "GND", (229.5, 22.0), 90)
