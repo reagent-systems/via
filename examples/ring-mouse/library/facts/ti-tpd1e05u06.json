@@ -1,16 +1,36 @@
 {
   "kind": "diode.clamp",
   "mpn": "TPD1E05U06DYAR",
-  "diodes": [{"anode": "2", "cathode": "1"}],
+  "diodes": [
+    {
+      "anode": "2",
+      "cathode": "1"
+    }
+  ],
   "volts_standoff": 5.5,
-  "amps_reverse": {"amps": 1e-08, "volts": 2.5, "celsius": 25, "page": 7},
+  "amps_reverse": {
+    "amps": 1e-05,
+    "volts": 5.5,
+    "celsius": 125,
+    "page": 7
+  },
   "source": {
     "document": "TI TPD1E05U06, TPD4E05U06, TPD6E05U06 datasheet (ti/tpd1e05u06.pdf)",
     "revision": "SLVSBO7O, December 2012, revised August 2024",
     "url": "https://www.ti.com/lit/ds/symlink/tpd1e05u06.pdf",
     "sha256": "798ab5d3cf58d18abb1de446de304b402e794f10dbdba0d04bc40ea256002df8",
-    "read": "2026-12-18",
+    "read": "2026-12-20",
     "second_reader": "no"
   },
-  "note": "DYA (SOD-523): IO 1, GND 2 (table 4-1, page 4). VRWM 5.5 V at IIO < 10 uA, VBR 6.5 V at least at 1 mA, ILEAK 10 nA at most at VIO 2.5 V (5.4, page 7; the electrical characteristics hold over the operating free-air range, the typical at 25 C). Thermal information (5.3, page 7): RthetaJA 772.1 C/W for the DYA package, on no named board. The datasheet prints no junction temperature: its absolute maximum ratings give the ambient operating temperature, -40 to 125 C, and the storage temperature (page 6), so `thermal` is not written: a figure without its junction maximum holds no part."
+  "note": "DYA (SOD-523): IO 1, GND 2 (table 4-1, page 4). VRWM 5.5 V at IIO < 10 uA, VBR 6.5 V at least at 1 mA, ILEAK 10 nA at most at VIO 2.5 V (5.4, page 7; the electrical characteristics hold over the operating free-air range, -40 to 125 C, the typical at 25 C). amps_reverse is the VRWM row, 10 uA at most at 5.5 V over that range, written at its hottest, 125 C: the post's 5.5 V reaches past the ILEAK row's 2.5 V. Recommended operating conditions (page 6): VIO 0 to 5.5 V, operating free-air temperature TA -40 to 125 C, the ambient. Thermal information (5.3, page 7): RthetaJA 772.1 C/W for the DYA package, on no named board. The datasheet prints no junction temperature, so `thermal` is not written: the clamp is held by its operating ambient (the simulate skill, a clamp).",
+  "ambient": {
+    "max": 125,
+    "row": "Operating free-air temperature, TA",
+    "page": 6
+  },
+  "theta_ja": {
+    "value": 772.1,
+    "row": "R\u03b8JA, Junction-to-ambient thermal resistance, DYA (SOD523)",
+    "page": 7
+  }
 }

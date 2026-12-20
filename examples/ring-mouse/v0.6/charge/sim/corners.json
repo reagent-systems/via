@@ -1,0 +1,4 @@
+{
+  "temperature": { "values": [0, 45], "source": "the ring's ambient in use, 0 to 45 C: the designer's decision in the version's README (Ambient)" },
+  "tolerance": { "R": 0.01, "C": 0.1, "source": "the BOM: 1 % thick-film resistors, 10 % ceramic capacitors; the deck draws the part as its greatest power and names no R or C" }
+}

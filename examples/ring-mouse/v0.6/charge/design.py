@@ -52,5 +52,5 @@ def build():
         0, 4.3, 180)  # fmt: skip
     d.defined_nets = {"CHG_STAT": "PC1's internal pull-up on the radio tile, round the ring from J2"}
     d.check_pulls = True
-    ring.finish(d, [("CHARGE", *at(NAME, 0, 0), "B.SilkS", 0.6)])
+    ring.finish(d, [("CHRG", *at(NAME, 0, 0), "B.SilkS", 0.8)])
     return d
