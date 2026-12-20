@@ -26,6 +26,12 @@ each tile's `design.py` is its board, and the `.kicad_*` files beside each are w
 
 ## Images
 
+The pictures below are v0.5's, copied with the folder: `workcenter pictures .` drew none in v0.6's
+session, whose machine has no KiCad 3D model library (each tile's strict render: "parts drawn without
+a 3D body ... nothing drawn"). They do not show v0.6's changes: the rail tile's WSON regulator, its
+supervisor and R1, the BMI160 in the LSM6DSL's place, the light 0.05 mm further right, and the names at
+0.8 mm. Draw them again where the library is installed (Via's `site/media/README.md`).
+
 The ring with the solder in its joints and the cell on its tile, from the thumb's side and along the
 finger (`assembly.py` on Via's `tools/scene.py`, drawn by `workcenter pictures .` from
 [`pictures.json`](pictures.json)):
@@ -351,6 +357,20 @@ tile until v0.5.
 `gauge/sim/vbat_sense.cir`: the gauge with the cell at 4.2 V, every resistor at both ends of 1 %,
 the capacitor at both ends of 10 %, and 32 Monte Carlo draws (`gauge/sim/corners.json`): the ratio
 stays inside 0.495 to 0.505, the drain under 2.2 uA, and the ADC's input under 2.2 V.
+
+`charge/sim/d2_forward.cir`: D2 carrying the charger's whole supply, 36.5 mA, at its greatest forward
+voltage, 0.80 V at 100 mA: the power its junction is judged at, 82.1 C against the pack's 85 C.
+
+`radio/sim/module_power.cir`: the module drawing its 130 mA absolute maximum from +3V3 at its greatest,
+3.353 V (since v0.6): its junction is judged at 77.6 C against 84 C, its theta_JA taken 2 times.
+
+`motion/sim/i2c_rise.cir` (since v0.6): the I2C bus, 4.7k into 40 pF, rises from 0.3 to 0.7 of +3V3
+in 159 ns, under Fast-mode's 300 ns (UM10204 table 11, page 44), and asks 0.69 mA of the device that
+holds it low, under the 3 mA every device sinks (table 10, page 43).
+
+The charge and radio decks run at 0 and 45 C (`sim/corners.json`), the I2C deck at both ends of its
+pull-up's 1 %. The rail's regulator and supervisor, the charger and the clamp are held by their facts
+alone, with no deck (the SIM gate's report in `docs/gates.md`, and each tile's `build/gates.json`).
 
 ## Firmware
 
