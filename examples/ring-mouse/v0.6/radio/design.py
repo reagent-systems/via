@@ -23,6 +23,7 @@ B.Cu (inside, toward the finger) signals; no pour on either face. Via-free: the 
 
 from __future__ import annotations
 
+import copy
 import sys
 import uuid
 from pathlib import Path
@@ -87,7 +88,17 @@ def build():
         # sampling capacitor, PB13, PB14 and PB15 the 3 channels, read one after another.
         "41": "TSC_CS", "35": "TSC_A", "37": "TSC_B", "38": "TSC_C",
     }  # fmt: skip
-    add("U1", "RF_Module:STM32WB5MMG", "STM32WB5MMG", "RF_Module:ST-SiP-LGA-86-11x7.3mm", wb, U1_AT)
+    u1 = add("U1", "RF_Module:STM32WB5MMG", "STM32WB5MMG", "RF_Module:ST-SiP-LGA-86-11x7.3mm", wb, U1_AT)
+    # The footprint's silk outline marks the module's corners 5.62 mm above its middle, 0.075 mm past the
+    # tile's fingertip edge, where the antenna end sits 0.05 mm in: KiCad's DRC finds it clipped by the
+    # edge (silk_edge_clearance). Since v0.6 the 2 top corner marks stop 5.42 mm up, 0.13 mm inside the
+    # edge, on this board's copy of the footprint; the library's stays as KiCad ships it.
+    u1.footprint = copy.deepcopy(u1.footprint)
+    for item in u1.footprint.node:
+        if isinstance(item, list) and item[:1] == ["fp_line"] and ["layer", "F.SilkS"] in item:
+            for end in (e for e in item if isinstance(e, list) and e[0] in ("start", "end")):
+                if float(end[2]) < -5.42:
+                    end[2] = "-5.42"
     # The inner ground pad (84) is ringed by pads: a via in it, filled and capped at the fab.
     p84 = next(b for b in d.pad_boxes() if b.ref == "U1" and b.number == "84")
     d.via("GND", round((p84.x1 + p84.x2) / 2, 4), round((p84.y1 + p84.y2) / 2, 4))
@@ -113,7 +124,7 @@ def build():
     grounded("R1")
 
     # Right: the touch sampling capacitor and VDDUSB's, on end; C7 above PC13's line to J2.
-    c("C7", "10n", "TSC_CS", (RIGHT_X, 105.6), 90)  # C0G: the TSC counts charge into it
+    c("C7", "10n", "TSC_CS", (RIGHT_X, 105.6), 90)  # X7R since v0.6: the 0201 C0G of Murata and Yageo stop far under 10n (v0.5 README); the TSC counts charge into it
     c("C8", "100n", "+3V3", (RIGHT_X, 110.44), 90)  # VDDUSB (32)
     grounded("C7")
     grounded("C8")
@@ -169,5 +180,5 @@ def build():
         "NRST": "the STM32's own pull-up on NRST, always on",
     }
     d.check_pulls = True
-    ring.finish(d, [("SIGNET", *at(NAME, 0, -3.2), "B.SilkS", 1.0), ("RADIO", *at(NAME, 0, -1.6), "B.SilkS", 0.6)])
+    ring.finish(d, [("SIGNET", *at(NAME, 0, -3.2), "B.SilkS", 1.0), ("RADIO", *at(NAME, 0, -1.6), "B.SilkS", 0.8)])
     return d

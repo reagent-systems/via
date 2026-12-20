@@ -2,11 +2,11 @@
 * running with its radio: DS11929's run currents hold a maximum for the core alone (tables 37 on,
 * page 98 on) and the radio's are typical. The one bound they give is the absolute maximum total current
 * into all its VDD lines, 130 mA (DS11929 Rev 18, table 21, page 84). U1 is drawn as that current from
-* +3V3 at its greatest, 3.399 V (the rail's TPS7A0533, SBVS254D page 7): everything it takes it turns to
+* +3V3 at its greatest, 3.353 V (the rail's TPS7A2533: 3.3 V + 1.6 %, SBVS372C page 6): everything it takes it turns to
 * heat or passes to its pins' loads, so its input power is the most its junction can dissipate.
 * The deck runs at the ring's greatest ambient, 45 C (README, Ambient).
 .options tnom=25 temp=45
-V3V3 v3v3 0 DC 3.399
+V3V3 v3v3 0 DC 3.353
 IU1 v3v3 0 DC 130m
 .control
 op
