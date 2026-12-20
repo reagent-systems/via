@@ -1,0 +1,1452 @@
+{
+ "kind": "ic",
+ "mpn": "RP2350A",
+ "family": "digital",
+ "source": {
+  "document": "raspberrypi/rp2350-datasheet.pdf",
+  "revision": "f6dffdf503a8",
+  "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+  "sha256": "b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537",
+  "read": "2026-12-20",
+  "second_reader": "no"
+ },
+ "thermal": {
+  "junction_max": 125,
+  "theta_ja": 40.542,
+  "theta_jb": 12.588,
+  "theta_jc": 14.315,
+  "page": [
+   1326,
+   1336
+  ]
+ },
+ "pins": [
+  {
+   "numbers": [
+    "1",
+    "11",
+    "20",
+    "30",
+    "38",
+    "45"
+   ],
+   "name": "IOVDD",
+   "role": "supply",
+   "abs": [
+    -0.5,
+    3.63
+   ],
+   "operating": [
+    1.62,
+    3.63
+   ],
+   "amps": 0.1,
+   "page": [
+    1336,
+    1338,
+    1341
+   ]
+  },
+  {
+   "numbers": [
+    "2"
+   ],
+   "name": "GPIO0",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "3"
+   ],
+   "name": "GPIO1",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "4"
+   ],
+   "name": "GPIO2",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "5"
+   ],
+   "name": "GPIO3",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "6",
+    "23",
+    "39"
+   ],
+   "name": "DVDD",
+   "role": "supply",
+   "abs": [
+    -0.5,
+    1.21
+   ],
+   "operating": [
+    1.05,
+    1.16
+   ],
+   "page": [
+    1336,
+    1342
+   ]
+  },
+  {
+   "numbers": [
+    "7"
+   ],
+   "name": "GPIO4",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "8"
+   ],
+   "name": "GPIO5",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "9"
+   ],
+   "name": "GPIO6",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "10"
+   ],
+   "name": "GPIO7",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "12"
+   ],
+   "name": "GPIO8",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "13"
+   ],
+   "name": "GPIO9",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "14"
+   ],
+   "name": "GPIO10",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "15"
+   ],
+   "name": "GPIO11",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "16"
+   ],
+   "name": "GPIO12",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "17"
+   ],
+   "name": "GPIO13",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "18"
+   ],
+   "name": "GPIO14",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "19"
+   ],
+   "name": "GPIO15",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "21"
+   ],
+   "name": "XIN",
+   "role": "input",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1339
+   ]
+  },
+  {
+   "numbers": [
+    "22"
+   ],
+   "name": "XOUT",
+   "role": "output",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "page": [
+    1336,
+    1339
+   ]
+  },
+  {
+   "numbers": [
+    "24"
+   ],
+   "name": "SWCLK",
+   "role": "input",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ]
+  },
+  {
+   "numbers": [
+    "25"
+   ],
+   "name": "SWDIO",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "26"
+   ],
+   "name": "RUN",
+   "role": "input",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ]
+  },
+  {
+   "numbers": [
+    "27"
+   ],
+   "name": "GPIO16",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "28"
+   ],
+   "name": "GPIO17",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "29"
+   ],
+   "name": "GPIO18",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "31"
+   ],
+   "name": "GPIO19",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "32"
+   ],
+   "name": "GPIO20",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "33"
+   ],
+   "name": "GPIO21",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "34"
+   ],
+   "name": "GPIO22",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "35"
+   ],
+   "name": "GPIO23",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "36"
+   ],
+   "name": "GPIO24",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "37"
+   ],
+   "name": "GPIO25",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "40"
+   ],
+   "name": "GPIO26/ADC0",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "41"
+   ],
+   "name": "GPIO27/ADC1",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "42"
+   ],
+   "name": "GPIO28/ADC2",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "43"
+   ],
+   "name": "GPIO29/ADC3",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "44"
+   ],
+   "name": "ADC_AVDD",
+   "role": "supply",
+   "operating": [
+    1.62,
+    3.63
+   ],
+   "page": [
+    1342,
+    1345
+   ],
+   "amps": 0.000142
+  },
+  {
+   "numbers": [
+    "46"
+   ],
+   "name": "VREG_AVDD",
+   "role": "supply",
+   "operating": [
+    3.135,
+    3.63
+   ],
+   "page": [
+    1342,
+    1345
+   ],
+   "amps": 0.00022
+  },
+  {
+   "numbers": [
+    "47"
+   ],
+   "name": "VREG_PGND",
+   "role": "ground",
+   "page": 7
+  },
+  {
+   "numbers": [
+    "48"
+   ],
+   "name": "VREG_LX",
+   "role": "regulated",
+   "volts": [
+    1.067,
+    1.133
+   ],
+   "amps": 0.2,
+   "from": "VREG_VIN",
+   "page": [
+    7,
+    1342
+   ]
+  },
+  {
+   "numbers": [
+    "49"
+   ],
+   "name": "VREG_VIN",
+   "role": "supply",
+   "operating": [
+    2.7,
+    5.5
+   ],
+   "page": [
+    7,
+    1342
+   ],
+   "amps": 0.2
+  },
+  {
+   "numbers": [
+    "50"
+   ],
+   "name": "VREG_FB",
+   "role": "regulated",
+   "volts": [
+    1.067,
+    1.133
+   ],
+   "from": "VREG_VIN",
+   "page": [
+    7,
+    1342
+   ]
+  },
+  {
+   "numbers": [
+    "51"
+   ],
+   "name": "USB_DM",
+   "role": "io",
+   "swing": [
+    "GND",
+    "USB_OTP_VDD"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "USB_OTP_VDD",
+     "plus": 0
+    }
+   ],
+   "page": 1338
+  },
+  {
+   "numbers": [
+    "52"
+   ],
+   "name": "USB_DP",
+   "role": "io",
+   "swing": [
+    "GND",
+    "USB_OTP_VDD"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "USB_OTP_VDD",
+     "plus": 0
+    }
+   ],
+   "page": 1338
+  },
+  {
+   "numbers": [
+    "53"
+   ],
+   "name": "USB_OTP_VDD",
+   "role": "supply",
+   "operating": [
+    3.135,
+    3.63
+   ],
+   "page": [
+    1342,
+    1345
+   ],
+   "amps": 0.00605
+  },
+  {
+   "numbers": [
+    "54"
+   ],
+   "name": "QSPI_IOVDD",
+   "role": "supply",
+   "abs": [
+    -0.5,
+    3.63
+   ],
+   "operating": [
+    1.62,
+    3.63
+   ],
+   "amps": 0.02,
+   "page": [
+    1336,
+    1338,
+    1341
+   ]
+  },
+  {
+   "numbers": [
+    "55"
+   ],
+   "name": "QSPI_SD3",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "QSPI_IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "56"
+   ],
+   "name": "QSPI_SCLK",
+   "role": "output",
+   "abs": [
+    -0.5,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "QSPI_IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "57"
+   ],
+   "name": "QSPI_SD0",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "QSPI_IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "58"
+   ],
+   "name": "QSPI_SD2",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "QSPI_IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "59"
+   ],
+   "name": "QSPI_SD1",
+   "role": "io",
+   "abs": [
+    -0.5,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "QSPI_IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "60"
+   ],
+   "name": "~{QSPI_SS}",
+   "role": "output",
+   "abs": [
+    -0.5,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.5
+    }
+   ],
+   "operating": [
+    -0.3,
+    {
+     "pin": "QSPI_IOVDD",
+     "plus": 0.3
+    }
+   ],
+   "page": [
+    1336,
+    1337
+   ],
+   "swing": [
+    "GND",
+    "QSPI_IOVDD"
+   ],
+   "amps": 0.012
+  },
+  {
+   "numbers": [
+    "61"
+   ],
+   "name": "GND",
+   "role": "ground",
+   "page": 7
+  }
+ ],
+ "note": "U5, the RP2350A (QFN-60). Pages are the PDF's (the printed page numbers are 1 less). Pin descriptions, section 1.2.2, page 7. Thermal: Table 1670, section 14.1.1, page 1326: theta_ja 40.542 C/W in still air, theta_jb 12.588, theta_jc 14.315, on no named board; junction -40 to 125 C, Table 1680, page 1336. Absolute maximum, Table 1680, page 1336: DVDD -0.5 to 1.21 V, IOVDD and QSPI_IOVDD -0.5 to 3.63 V, a standard IO -0.5 to IOVDD + 0.5 V (the FT pins' higher limit is not used: every IO is held to the standard one, the stricter); the table names no limit for VREG_VIN, VREG_AVDD, USB_OTP_VDD, ADC_AVDD, the regulator's pins or the USB pins, so those give `operating` alone. Power supplies, Table 1688, pages 1341 and 1342: IOVDD and QSPI_IOVDD 1.62 to 3.63 V, DVDD 1.05 to 1.16 V, VREG_VIN 2.7 to 5.5 V, VREG_AVDD and USB_OTP_VDD 3.135 to 3.63 V, ADC_AVDD 1.62 to 3.63 V. Signal pins' range: VIL min -0.3 V to VIH max IOVDD + 0.3 V (Table 1683, page 1337; QSPI pins against QSPI_IOVDD, as its header says); XIN 0 to IOVDD + 0.3 V (Table 1686, page 1339). Each GPIO's and QSPI pin's `amps` is the 12 mA of its strongest drive setting (Table 1683's VOH and VOL rows, page 1337); IIOVDD_MAX 100 mA and IQSPI_IOVDD_MAX 20 mA, the sums of the currents sourced by GPIO and QSPI pins (page 1338), are the supplies' `amps`. USB_DP and USB_DM: Table 1684, page 1338, gives VOL from 0 V and VOH up to USB_OTG_VDD and no absolute limit. The core regulator: VREG_LX is its switched-mode output, 'Max current 200 mA, nominal voltage 1.1 V after filtering' (page 7), written `regulated` with Table 1689's IMAX 200 mA and its +/-3 % about the 1.1 V default (page 1342); VREG_FB senses the filtered output it regulates (page 7), written `regulated` with the same span. The datasheet gives no greatest current of DVDD, VREG_VIN, VREG_AVDD, USB_OTP_VDD or ADC_AVDD. ADC_AVDD, USB_OTP_VDD and VREG_AVDD have no greatest current in the datasheet; each `amps` is the greatest any of its tables reads, typical at room temperature: ADC_AVDD 142 uA (hello_adc), USB_OTP_VDD 6050 uA (USB boot mode, the peak during boot) and VREG_AVDD 220 uA (USB boot mode), Table 1693, page 1345. VREG_VIN's `amps` is the regulator's IMAX, 200 mA (Table 1689, page 1342): a step-down regulator draws no more from its input than it gives at its output while VREG_VIN stands above the 1.1 V it makes; the datasheet prints no input current of its own."
+}

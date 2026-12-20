@@ -53,6 +53,10 @@
         5.5
       ],
       "source": "USB Type-C Cable and Connector Specification, Release 2.5 (Via's references index, usb-typec-r2.5), table 4-27, page 245: a source's Rp pulls CC up to 5.5 V at the most"
+    },
+    "MCU_RUN": {
+      "follows": "+3V3",
+      "source": "README.md, Pin plan: the bottom row's pin 2 is the RP2350's RUN, a 3.3 V pin like every RP2350 pin of the rows (\"30 pins at 3.3 V\"): a 3.3 V driver of the user's or a button to ground, swinging from 0 V to +3V3"
     }
   },
   "parts": {
@@ -91,6 +95,22 @@
     "C39": {
       "volts": 5.45,
       "source": "TPS552892 (SLVSH28A): each bootstrap capacitor charges from VCC, 5.45 V at the most (6.5, page 6), and the sheet holds BOOT to SW+6 V at the most (6.1, page 5): the volts across it are VCC's at the most"
+    },
+    "R3": {
+      "amps": 0.00022,
+      "source": "VREG_AVDD's current through R3, its filter resistor: the RP2350 datasheet gives no greatest VREG_AVDD current; the most any of its tables reads is 220 uA (Table 1693, USB boot mode, page 1345, typical at room temperature), the figure stated here, and the one a heavier load would have to beat by 30 times to move R3's power past 1 % of its rating"
+    },
+    "J2.3": {
+      "amps": 0.05,
+      "source": "README.md, Pin plan: the 3V3 pins (top row 3, bottom row 3 and 29) give the user's circuit 50 mA each, 150 mA in all, the designer's budget beside the RP2350's and the flash's draw on U4"
+    },
+    "J3.3": {
+      "amps": 0.05,
+      "source": "README.md, Pin plan: the 3V3 pins (top row 3, bottom row 3 and 29) give the user's circuit 50 mA each, 150 mA in all, the designer's budget beside the RP2350's and the flash's draw on U4"
+    },
+    "J3.29": {
+      "amps": 0.05,
+      "source": "README.md, Pin plan: the 3V3 pins (top row 3, bottom row 3 and 29) give the user's circuit 50 mA each, 150 mA in all, the designer's budget beside the RP2350's and the flash's draw on U4"
     }
   },
   "accepted": []

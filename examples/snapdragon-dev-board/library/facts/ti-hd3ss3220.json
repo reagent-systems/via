@@ -106,8 +106,17 @@
    ],
    "page": [
     3,
-    5
-   ]
+    5,
+    7
+   ],
+   "pull": {
+    "ohms": [
+     95000.0,
+     95000.0
+    ],
+    "to": "GND",
+    "page": 7
+   }
   },
   {
    "numbers": [
@@ -649,5 +658,5 @@
    "page": 4
   }
  ],
- "note": "U2, the USB-C CC controller and SuperSpeed mux. Pages are the PDF's (the sheet's own). Pin Functions, pages 3 and 4. 5.1 Absolute Maximum Ratings, page 5: VDD5 -0.3 to 6 V; VCC33 -0.3 to 4 V; ADDR, PORT, ID, INT_N/OUT3, ENn_CC, SDA/OUT1, SCL/OUT2 -0.3 to VDD5+0.3; CC1, CC2 -0.3 to 6 V; ENn_MUX, DIR -0.3 to VCC33+0.3; VBUS_DET -0.3 to 4 V; the SuperSpeed pins -0.3 to 2.5 V. The table names no limit for CURRENT_MODE (a tri-level input like PORT and ADDR, page 6's '3-Level Input Pins') nor VCONN_FAULT_N (an open drain like ID, page 7's 'Open Drain Output Pins'): each takes its group's limit, VDD5+0.3; both are left open here. The table prints no junction temperature, so no `thermal` (5.4, page 6, gives RthetaJA 60.9 C/W, which holds nothing without a junction limit). 5.3 Recommended Operating Conditions, page 5: VDD5 4.5 to 5.5 V, VCC33 3 to 3.6 V, the high-speed pins' common mode 0 to 2 V, TA 0 to 70 C (HD3SS3220), R(VBUS) 880 to 910 kOhm. 5.5, page 6: I(ACTIVE) 0.9 mA at most with the CC controller and the mux on; the sheet does not split it between VDD5 and VCC33, so each supply pin is given the whole 0.9 mA. CC pins: the VCONN FET's current limit, 225 mA at the least (page 7), is the most a CC pin carries by the sheet, entered as `amps`; in UFP mode, as here (PORT tied to GND), a CC pin only sinks the source's Rp current through its 4.1 to 6.1 kOhm Rd. Open drain outputs: VOL 0.4 V at most at IOL 1.6 mA (page 7), the only current the sheet gives them, entered as `amps`. The SuperSpeed pins are a passive switch (RON 8 ohm, page 8); their swing is written GND to VCC33 and their working range the 0 to 2 V common mode. The exposed pad is ground (Pin Functions, page 4)"
+ "note": "U2, the USB-C CC controller and SuperSpeed mux. Pages are the PDF's (the sheet's own). Pin Functions, pages 3 and 4. 5.1 Absolute Maximum Ratings, page 5: VDD5 -0.3 to 6 V; VCC33 -0.3 to 4 V; ADDR, PORT, ID, INT_N/OUT3, ENn_CC, SDA/OUT1, SCL/OUT2 -0.3 to VDD5+0.3; CC1, CC2 -0.3 to 6 V; ENn_MUX, DIR -0.3 to VCC33+0.3; VBUS_DET -0.3 to 4 V; the SuperSpeed pins -0.3 to 2.5 V. The table names no limit for CURRENT_MODE (a tri-level input like PORT and ADDR, page 6's '3-Level Input Pins') nor VCONN_FAULT_N (an open drain like ID, page 7's 'Open Drain Output Pins'): each takes its group's limit, VDD5+0.3; both are left open here. The table prints no junction temperature, so no `thermal` (5.4, page 6, gives RthetaJA 60.9 C/W, which holds nothing without a junction limit). 5.3 Recommended Operating Conditions, page 5: VDD5 4.5 to 5.5 V, VCC33 3 to 3.6 V, the high-speed pins' common mode 0 to 2 V, TA 0 to 70 C (HD3SS3220), R(VBUS) 880 to 910 kOhm. 5.5, page 6: I(ACTIVE) 0.9 mA at most with the CC controller and the mux on; the sheet does not split it between VDD5 and VCC33, so each supply pin is given the whole 0.9 mA. CC pins: the VCONN FET's current limit, 225 mA at the least (page 7), is the most a CC pin carries by the sheet, entered as `amps`; in UFP mode, as here (PORT tied to GND), a CC pin only sinks the source's Rp current through its 4.1 to 6.1 kOhm Rd. Open drain outputs: VOL 0.4 V at most at IOL 1.6 mA (page 7), the only current the sheet gives them, entered as `amps`. The SuperSpeed pins are a passive switch (RON 8 ohm, page 8); their swing is written GND to VCC33 and their working range the 0 to 2 V common mode. The exposed pad is ground (Pin Functions, page 4). VBUS_DET's internal pull-down: R(VBUS_DET_INT) 95 kOhm (5.5, page 7), printed as a typical with no least or greatest, so `pull` writes it at both ends; the pin stays under its 4 V limit at VBUS 5.5 V through R36's least 900.9k for any pull-down under 2.4 MOhm, 25 times the printed value"
 }
