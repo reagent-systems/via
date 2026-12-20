@@ -29,6 +29,7 @@ the `.kicad_*` files beside it are what `workcenter design` writes from it.
 | Simulation | 7 decks, each at every corner of its parts' tolerances (`sim/`): the 5.0 V rail inside the module's window, where the converter starts, the USB input's resonance with a cable, the Snapdragon's I2C on the pins, the RP2350's reset and boot lines; a frequency plan holds the 3 clocks against the resonance |
 | Parts and cost | an orderable part for every line (`../parts/catalog.csv`); the board's parts $34.18 for 1, $26.00 each for 10, with 4 lines not priced and each reason named; 7 lines out of stock at Digi-Key when read, most with a restock date; the module is sold by quote and not priced |
 | Firmware | none yet |
+| Ambient | 0 to 40 C: the designer's decision of 2026-12-18. Wyvern is a development board used indoors on a bench or in a breadboard, the environment IEC 61010-1 gives laboratory equipment (5 to 40 C); the module itself is rated -20 to +60 C (VOSM6490 datasheet V1.5, page 2). `ratings.json` states the 40 C, and the SIM gate's thermal check holds every part there |
 
 ## Images
 

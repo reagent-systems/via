@@ -22,8 +22,20 @@
   },
   "parts": {
     "J2.1": {
-      "amps": 0.1,
-      "source": "the load on J2: 0.1 A at the most, this fixture's own"
+      "amps": 0.05,
+      "source": "the load on J2: 0.05 A at the most, this fixture's own"
+    },
+    "J2.2": {
+      "amps": 0.05,
+      "source": "the load's return on J2: 0.05 A, this fixture's own"
+    },
+    "J1.1": {
+      "amps": 0.05004,
+      "source": "the load, 0.05 A, and U1's greatest ground current, 40 uA (ti-tlv755p.json, IN)"
+    },
+    "J1.2": {
+      "amps": 0.05004,
+      "source": "the load, 0.05 A, and U1's greatest ground current, 40 uA (ti-tlv755p.json, IN)"
     }
   }
 }

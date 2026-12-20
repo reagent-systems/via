@@ -1,0 +1,215 @@
+{
+  "kind": "ic",
+  "mpn": "LSM6DSLTR",
+  "family": "digital",
+  "source": {
+    "document": "ST LSM6DSL datasheet (st/lsm6dsl.pdf)",
+    "revision": "DocID028475 Rev 7",
+    "url": "https://www.st.com/resource/en/datasheet/lsm6dsl.pdf",
+    "sha256": "3449f752fff3bc69023ef9da18698e8e14379e3a920093d003c867bea195bcf2",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "LGA-14: pin descriptions, table 2 (page 20), as the symbol numbers them. Absolute maximum ratings, table 9, page 29: Vdd -0.3 to 4.8 V, Vin on any control pin (CS, SCL, SDA, SDO/SA0) -0.3 to Vdd_IO + 0.3 V, and no pin over 4.8 V. Electrical characteristics, table 3, page 24: Vdd 1.71 to 3.6 V, Vdd_IO 1.62 to 3.6 V; the supply currents are typical only (0.65 mA in high-performance mode), so no `amps`. The datasheet prints no thermal figure and no junction temperature, and its only operating temperature is `Top, Operating temperature range, -40 to +85 C` (tables 3, 4 and 5, pages 23 to 25), a row that names neither the ambient nor the free air: `ambient` is not written, as the ratings skill refuses such a row. The outputs' currents are not given, so no `amps`. The ring uses mode 1 over I2C (CS high): SDO/SA0 is the address's least bit, an input there, and SDx and SCx are tied to VDDIO or GND (table 2, page 20), inputs; the sensor hub (mode 2) that drives them is never enabled.",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "SDO/SA0",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDDIO",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        20,
+        29
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "SDX",
+      "role": "input",
+      "abs": [
+        -0.3,
+        4.8
+      ],
+      "page": [
+        20,
+        29
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "SCX",
+      "role": "input",
+      "abs": [
+        -0.3,
+        4.8
+      ],
+      "page": [
+        20,
+        29
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "INT1",
+      "role": "output",
+      "abs": [
+        -0.3,
+        4.8
+      ],
+      "swing": [
+        "GND",
+        "VDDIO"
+      ],
+      "page": [
+        20,
+        29
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "VDDIO",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        4.8
+      ],
+      "operating": [
+        1.62,
+        3.6
+      ],
+      "page": [
+        20,
+        24,
+        29
+      ]
+    },
+    {
+      "numbers": [
+        "6",
+        "7"
+      ],
+      "name": "GND",
+      "role": "ground"
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "VDD",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        4.8
+      ],
+      "operating": [
+        1.71,
+        3.6
+      ],
+      "page": [
+        20,
+        24,
+        29
+      ]
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "name": "INT2",
+      "role": "output",
+      "abs": [
+        -0.3,
+        4.8
+      ],
+      "swing": [
+        "GND",
+        "VDDIO"
+      ],
+      "page": [
+        20,
+        29
+      ]
+    },
+    {
+      "numbers": [
+        "10",
+        "11"
+      ],
+      "name": "NC",
+      "role": "nc"
+    },
+    {
+      "numbers": [
+        "12"
+      ],
+      "name": "CS",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDDIO",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        20,
+        29
+      ]
+    },
+    {
+      "numbers": [
+        "13"
+      ],
+      "name": "SCL",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDDIO",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        20,
+        29
+      ]
+    },
+    {
+      "numbers": [
+        "14"
+      ],
+      "name": "SDA",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDDIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND"
+      ],
+      "page": [
+        20,
+        29
+      ]
+    }
+  ]
+}

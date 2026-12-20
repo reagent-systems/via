@@ -173,7 +173,9 @@ Correct the file at that place and run again.
 - `ambient`: the highest air temperature. A limit that falls with
   temperature is judged there; without it, as under the temperature where
   it starts to fall, and the report says so.
-- `parts`: `REF.PIN` with `amps` is the load behind a connector's pin.
+- `parts`: `REF.PIN` with `amps` is the load behind a connector's pin,
+  or behind an IC's output, io, open-drain or regulated pin (a
+  charger's charge current, which the SIM gate's thermal check reads).
   `REF` with `amps` is the current through a part that the board cannot
   say: a sense resistor's, an inductor's peak, a rectifier diode's, a
   transistor's drain current, a fuse's, a ferrite's, a switch's. State
@@ -186,8 +188,11 @@ Correct the file at that place and run again.
   once the part has facts. `REF` with `amps` is refused for an IC, a
   capacitor, a clamp diode, a link, a test point, a mechanical part and
   a connector named with no pin (`J2` for `J2.1`). `REF.PIN` with `amps`
-  is refused for a pin of any part but a connector and an IC, and for a
-  pin of an IC that is no `output`, `io` or `open_drain` pin. `REF` with
+  is refused for a pin of any part but a connector, an IC, a relay's
+  common pin and a trimmer's wiper, and for a pin of an IC that is no
+  `output`, `io` or `open_drain` pin. A connector's pin its facts call a
+  `source` keeps its source when its current is stated: the current is
+  what its contact carries. `REF` with
   `volts` is refused for any part but a capacitor and a resistor. 1
   current is taken and held to nothing yet: the one behind an `output`,
   `io` or `open_drain` pin of an IC. A note of the report names it.
@@ -196,7 +201,9 @@ Correct the file at that place and run again.
 
 Each entry names its parts 1 way: `mpn`, `mpns` (a list), `match` (a part
 number with `*` and `?`), or `symbol` (the library symbol, and `footprint`
-to narrow it). A symbol's entry speaks only of a part with no part
+and `values`, the values the series makes that the entry speaks of, to
+narrow it: `"values": ["10k"]`; a part of another value then has no
+facts). A symbol's entry speaks only of a part with no part
 number. The closest wins: the part number, before a pattern, before
 the symbol. Each entry has a `source`: `document`, `revision`, `url`,
 `sha256`, `read` (the date) and `second_reader` (`no`, or the date). A
@@ -204,19 +211,48 @@ date is written `2026-11-17`, a URL whole and a SHA256 as its 64 hex
 digits. Another word in their place is refused: any word but `no` would
 count as a second reading.
 
+Facts name every pin of the part's symbol (M389): an IC's `pins`, a
+diode's and a transistor's units, a relay's coil and contacts, a
+connector's `pins` where it gives any, a shunt's or a trimmer's
+terminals. A pin the datasheet leaves unconnected is listed as
+`"nc": {"numbers": [...], "page"}`. Facts that leave a pin out are
+refused, for every kind: a clamp array whose facts left out 1 of its
+diodes was held while that pin stood over its working voltage.
+
 | `kind` | Keys | Keys it may hold |
 |---|---|---|
-| `resistor` | `tolerance` (0.01 for 1 %), `watts`, `volts` | `ohms` |
+| `resistor` | `tolerance` (0.01 for 1 %), `watts`, `volts` | `ohms`; `terminals`: a 4-pad (Kelvin) shunt's `{"force": [2 pins], "sense": [2 pins], "page"}`, its power taken between the force pads; `wiper`: a 3-pin trimmer's `{"pin", "ends": [2 pins], "amps": the wiper's rated current, "page"}`, its power taken across the ends and its wiper's stated current (`parts.<ref>.<wiper>.amps`) held to `amps` (`resistor.wiper`) |
 | `capacitor.ceramic`, `.tantalum`, `.film`, `.electrolytic` | | `volts`, `tolerance`, `farads`, `dielectric`, `kept`: pairs `[volts, share of the value kept]` from the DC bias curve; `kept_celsius`: pairs `[celsius, share against 25 C]`, which the SIM gate alone reads |
 | `inductor` | `tolerance`, `amps_saturation` | `henries`, `amps_rms`, `kept`: pairs `[amps, share of the value kept]`, which the SIM gate alone reads; `ohms_dc`: the DC resistance at the most, which a buck block's dropout sum reads |
-| `diode.rectifier` (rectifier, switching, Schottky) | `diodes`: `[{"anode": "2", "cathode": "1"}]`, `volts_reverse` | `amps_forward`: held to the current the project states for the part |
-| `diode.clamp` (zener, TVS) | `diodes`, `volts_standoff` | |
-| `transistor.mosfet` | `transistors`: `[{"gate": "1", "drain": "3", "source": "2"}]`, `volts_drain_source`, `volts_gate_source` | `amps_drain`: a number, or pairs `[celsius, amps]` when the datasheet states it at 2 temperatures; held to the current the project states. `watts` |
-| `connector` | | `pins`: `[{"numbers": ["1"], "outside": "source"}]`, with `source`, `load` or `nothing` |
+| `diode.rectifier` (rectifier, switching, Schottky) | `diodes`: `[{"anode": "2", "cathode": "1"}]`, `volts_reverse` | `amps_forward`: held to the current the project states for the part; `volts_forward`: `{"volts": the MAX, "amps": the IF it is given at, "page"}`, which the SIM gate's thermal check holds a rectifier's row to and bounds its heat by; `amps_reverse`, as a clamp's; `thermal` |
+| `diode.clamp` (zener, TVS) | `diodes`, `volts_standoff` | `amps_reverse`: `{"amps": the MAX leakage, "volts": the VR it is given at, "celsius", "page"}`, which the SIM gate's bound reads; `thermal`; for a clamp whose maker prints no junction maximum, `ambient` (the operating free-air row) and `theta_ja`: `{"value", "row", "page"}`, which hold it by its ambient while its nets stay under its working voltage (the simulate skill, (c) for a clamp) |
+| `diode.led` | `diodes`, `amps_forward`: held to the current the project states | `volts_reverse`, held against the part's own rating; `volts_forward`; `amps_reverse`; `thermal`; `ambient` and `derating` (of `amps_forward`), as an IC's |
+| `transistor.mosfet` | `transistors`: `[{"gate": "1", "drain": "3", "source": "2"}]`, `volts_drain_source`, `volts_gate_source` | `amps_drain`: a number, or pairs `[celsius, amps]` when the datasheet states it at 2 temperatures; held to the current the project states. `watts`; `ohms_on`: `{"ohms": the RDS(on) MAX, "celsius": 25, "gate_volts", "page"}`, which the SIM gate's thermal check holds a MOSFET's row to |
+| `transistor.bjt` | `transistors`: `[{"base": "1", "collector": "2", "emitter": "3"}]`, `volts_collector_emitter` (VCEO), held against the part's own rating | `amps_collector`: held to the current the project states, against the part's own rating. `watts`; `volts_saturation`: `{"volts": the VCE(sat) MAX, "amps": the IC it is given at, "page"}`, which the SIM gate holds a bipolar's row to; `thermal` |
+| `connector` | | `pins`: `[{"numbers": ["1"], "outside": "source"}]`, with `source`, `load` or `nothing`; `contact`: `{"amps": the maker's rated current per contact, "page"}`, each pin's current `parts.<ref>.<pin>.amps` states held to it (`connector.current`), with `groups`: `[{"numbers", "amps", "together"}]` for pins the maker rates apart (`together`: pins in parallel rated as 1, as "5.00A collectively for VBUS pins"); `derating` (of `contact`). `ordering`: `{"code", "page"}`, the maker's ordering code as its document prints it (`_R_C___S__N-RC`), beside a `match` that keeps its every letter. Write the entry under the part number of its `parts.csv` row (`mpn`, `mpns`, or a `match` with its `ordering`), from a maker's document: a PDF or a kept page a `datasheet` or `page` row of `library/sources.csv` names with its SHA256, or a document of Via's references index (`source.sha256`): the SIM gate holds a connector by nothing else |
+| `relay` | `coil`: `{"pins": [2 pins], "volts_max": the greatest coil voltage, "celsius": the temperature the maker rates it at, "page"}`, with `derating`: `{"points": [[celsius, share of volts_max]], "figure", "page"}`, the maker's curve of the greatest coil voltage against the ambient, read with `workcenter curve`; `contacts`: `{"pairs": [[common, contact]], "amps", "volts", "page"}` | `ambient`, `derating` (of `contacts`). ratings holds `relay.coil` (the volts across the coil, against `volts_max` at an ambient up to `celsius`, past it on the coil's curve, and not judged with none) and `relay.contact` (the volts across each open contact, and the current `parts.<ref>.<common>.amps` states through it). A pack that names no line of either, or of `connector.current`, holds it at 1.00 of the part's own rating, and the line says so |
 | `fuse.cartridge`, `fuse.cermet` (metal film on ceramic), `fuse` (any other style) | `amps`: the rated current, held to the current the project states for the part | `volts` |
 | `ferrite`, `switch` | | `amps`: held to the current the project states. `volts` |
-| `link`, `testpoint`, `mechanical` | | |
-| `ic` | `family`: `digital`, `linear`, `regulator.linear` or `regulator.switching`; `pins` | `needs`, `switching` |
+| `link` (a 0 ohm part) | | `amps`: its rated current, held to the current the project states |
+| `testpoint`, `mechanical` | | |
+| `ic` | `family`: `digital`, `linear`, `regulator.linear` or `regulator.switching`; `pins` | `needs`, `switching`, `thermal`; `ambient`: `{"max", "row", "page"}`, the datasheet's operating ambient maximum and the row's name as printed (refused for a regulator's family, for a storage, junction, case, board, die or channel temperature, and for a row that names neither the ambient nor the free air, TA); `derating`: `{"of": a pin's name with `amps`, "points": [[celsius, share]], "figure", "page"}`, the maker's curve read with `workcenter curve`. The SIM gate's path (c) reads both (the `simulate` skill) |
+
+The SIM gate asks every fitted part but one it shows small (the
+`simulate` skill, A part's temperature). A connector, a switch or a
+jumper on KiCad's own footprint and symbol, and a part on fewer than 2
+nets, are not asked. A resistor, a capacitor, an inductor, a ferrite, a
+fuse, a link or a switch is covered by the line this command holds from
+its facts: `resistor.power`, `capacitor.voltage`, `inductor.heating`,
+`ferrite.current`, `fuse.current`, `link.current`, `switch.current`; state what such a line lacks (a net's
+volts, the current through the part). Every other part is bounded from
+its facts: write `thermal` (junction_max, theta_ja and its JEDEC board,
+with the page) and every pin's `amps` (a supply's greatest current, an
+output's greatest current), a diode's `volts_forward` and `amps_reverse`,
+and state the ambient (`"ambient": {"max": C, "source": ...}`) and the
+loads here. `--facts-skeleton` asks `thermal` of an IC, and a diode's 2
+keys, as `FILL`; delete a key the datasheet gives no number for. Never
+change a kind, a family, a pin's role, a footprint or a symbol to take a
+part out: the gate decides from what the part is on the board.
 
 A resistor's, a capacitor's or an inductor's value is read from the
 schematic's Value: `4k7`, `100n`, `100 nF`, `2.2u XAL4020`. Without a
@@ -273,9 +309,12 @@ name share an entry, as `"numbers": ["2", "5"]`.
   as `amps_saturation_min`, or both.
   An end that names a `feedback` pin is the output's net. `from` and
   `to` are 2 pins, and a need asks for more than 0.
-- `switching`, for a buck converter:
+- `switching`, for a switching regulator:
   `{"topology": "buck", "hertz": [1.5e6, 1.5e6], "page": 5}`, and
-  `efficiency` when the datasheet states one.
+  `efficiency` when the datasheet states one. The topology is 1 of `buck`,
+  `boost`, `buck-boost`, `inverting`, `sepic`, `flyback` or `cuk`: the
+  command works out a buck's inductor, and reads every topology's
+  `efficiency` (a load's power through it, and the SIM gate's least heat).
 
 Recorded and held to nothing yet: `volts` of a fuse, a ferrite and a
 switch; `amps` of an `output`, `io` and `open_drain` pin; `watts` of a

@@ -1,5 +1,6 @@
 file,seconds,engine,alone
 *,41.9,yes,
+tests/test_no_traceback.py,900.0,yes,
 tests/test_chips.py,417.0,yes,
 tests/test_fields_solver.py,382.0,yes,
 tests/test_docs.py,368.3,yes,
@@ -132,3 +133,6 @@ tests/test_timings_stages.py,4.0,yes,
 tests/test_ci_apt_cache.py,3.1,no,
 tests/test_timings.py,2.9,yes,
 tests/test_timings_session.py,1.7,no,
+tests/test_thermal_paths.py,1.7,yes,
+tests/test_thermal_power.py,0.1,no,
+tests/test_thermal_recheck.py,0.5,no,

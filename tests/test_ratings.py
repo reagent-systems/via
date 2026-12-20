@@ -1150,7 +1150,11 @@ def test_a_pull_up_to_a_higher_rail_lifts_a_net_the_project_states(tmp_path):
         R1=("4k7", "R-0402", {"1": "V5", "2": "SDA"}),
         J1=("IN", "HDR-1", {"1": "SDA", "2": "GND"}),
     )
-    source = entry("connector", "HDR-1", pins=[{"numbers": ["1"], "outside": "source"}])
+    source = entry(
+        "connector",
+        "HDR-1",
+        pins=[{"numbers": ["1"], "outside": "source"}, {"numbers": ["2"], "outside": "nothing"}],
+    )
     nets = {"V5": (4.5, 5.5), "SDA": (0.0, 3.3), **RAILS}
     report = ratings.judge(net, mpns, library(tmp_path, chip, chip_resistor(), source), project(nets), NASA)
     assert any(
@@ -1661,6 +1665,39 @@ def test_a_resistor_that_alone_feeds_a_supply_pin_carries_what_the_pin_takes(tmp
     said = "hold R1 330 between VBAT and VDD, with the 5.5 uA that VDD takes: "
     assert lines["resistor.voltage"].startswith(said + "1.83 mV on 50 V rated is 0.00, the limit is 0.80")
     assert lines["resistor.power"].startswith(said + "10.1 nW on 62.5 mW rated is 0.00, the limit is 0.50")
+
+
+def test_a_resistor_that_feeds_a_supply_pin_carries_what_the_part_gives_at_its_other_pins(tmp_path):
+    """Review 4: a resistor feeding an amplifier's supply pin was judged at the pin's own 5.5 uA, though
+    the part gives its output 0.3 A from that supply. The output's current, as ratings.json states it or
+    else as the facts give it, comes in through the resistor too: (5.5 uA + 0.3 A)^2 x 333.3 ohm = 30 W,
+    a failure, where 10.1 nW held. With the output's load stated at 1 mA it holds again."""
+    net, mpns = circuit(
+        R1=("330", "R-0402", {"1": "VBAT", "2": "VDD"}),
+        C1=("100n", "C-16V", {"1": "VDD", "2": "GND"}),
+        U1=("A", "LOAD-O", {**FILTERED, "3": ("OUT", "OUT", "output")}),
+    )
+    part = entry(
+        "ic",
+        "LOAD-O",
+        family="linear",
+        pins=[
+            pin("VDD", ["1"], "supply", abs=[-0.3, 6.0], amps=5.5e-6),
+            pin("VSS", ["2"], "ground"),
+            pin("OUT", ["3"], "output", abs=[-0.3, 6.0], swing=["VSS", "VDD"], amps=0.3),
+        ],
+    )
+    facts = library(tmp_path, chip_resistor(), ceramic("C-16V", 16), part)
+    report = ratings.judge(net, mpns, facts, project({"VBAT": (2.8, 4.2), **GND}), NASA)
+    lines = {f.rule: f.line for f in report.findings if f.part == "R1"}
+    assert lines["resistor.power"].startswith(
+        "fail R1 330 between VBAT and VDD, with the 300 mA that VDD takes: 30 W on 62.5 mW rated"
+    ), lines
+    stated = project({"VBAT": (2.8, 4.2), **GND}, amps={"U1.3": 0.001})
+    lines = {f.rule: f.line for f in ratings.judge(net, mpns, facts, stated, NASA).findings if f.part == "R1"}
+    assert lines["resistor.power"].startswith(
+        "hold R1 330 between VBAT and VDD, with the 1.01 mA that VDD"
+    ), lines
 
 
 def test_a_supply_pin_behind_a_filter_resistor_is_held_to_its_working_range(tmp_path):
@@ -3166,7 +3203,7 @@ REGULATOR_NEEDS = regulator(needs=[OUT_CAP])  # 500 nF from OUT to GND
     ("data", "message"),
     [
         ({"parts": []}, "x.json: parts: a list of parts is asked"),
-        (changed(RESISTOR, "kind", to="relay"), "x.json: kind: one of resistor, capacitor.ceramic,"),
+        (changed(RESISTOR, "kind", to="valve"), "x.json: kind: one of resistor, capacitor.ceramic,"),
         (
             changed(RESISTOR, "symbol", to="Device:R"),
             "x.json: exactly 1 of mpn, mpns, match, symbol says which parts the entry speaks of",
@@ -3216,8 +3253,9 @@ REGULATOR_NEEDS = regulator(needs=[OUT_CAP])  # 500 nF from OUT to GND
             "x.json: switching: the family is digital, not regulator.switching",
         ),
         (
-            changed(SWITCHER, "switching", "topology", to="boost"),
-            "x.json: switching: topology: `buck` is the 1 topology the command computes",
+            changed(SWITCHER, "switching", "topology", to="magic"),
+            "x.json: switching: topology: one of buck, boost, buck-boost, inverting, sepic, flyback, cuk is "
+            "asked; the command computes a buck's inductor, and of any other its `efficiency` alone",
         ),
         (
             changed(SWITCHER, "switching", "hertz", to=[0, 1e6]),

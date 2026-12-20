@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from conftest import engine
@@ -54,6 +55,46 @@ LDO_LINE = (
     "no deck says `* deck: load-step U1`: its output under a load step is held to nothing (its datasheet's "
     "load transient); copy templates/project/sim/load_step.cir"
 )
+
+
+# Since the owner's decision of 2026-12-17 (M373) the SIM gate's thermal check asks every part it cannot
+# show small. U1 is the fixture's made-up regulator, FIXREG, with no facts entry (it has no datasheet),
+# and R1, R2, C1 and C2 have no facts in this fixture: every SIM run of the board fails on these 5 lines
+# and its headers' (header_line), and a run with no deck names them among its failures too.
+def asked_line(ref: str, number: str = "") -> str:
+    return (
+        f"thermal: {ref} ({number or 'no part number'}) is asked (every fitted part but one the tool shows "
+        "small) and is neither judged nor bounded: (a) it has no facts; (b) it has no facts: write its facts "
+        "from its datasheet (none yet; `workcenter ratings --facts-skeleton`, the ratings skill): a "
+        "resistor, "
+        "a capacitor, an inductor, a ferrite, a fuse, a link or a switch on 2 pins is then covered by the "
+        "ratings line of its kind; any other part takes `thermal` from the datasheet's thermal table "
+        "(junction_max, theta_ja and the JEDEC board of each figure, with the pages)"
+    )
+
+
+# J1 and J2, headers of KiCad's libraries with no facts: no connector is exempt (M379).
+def header_line(ref: str) -> str:
+    return (
+        f"thermal: {ref} (no part number) is asked (every fitted part but one the tool shows small) and is "
+        "not held: a connector with no facts: no connector is exempt for lacking them: write its facts of "
+        "kind connector under the part number of its parts.csv row, with `contact`, the maker's rated "
+        "current per contact and its page, from the maker's document kept in library/ (`workcenter fetch`) "
+        "or held by Via's references index (the source's sha256 is the document's), and state each "
+        f"contact's current in ratings.json as parts.{ref}.<pin>.amps"
+    )
+
+
+ASKED = [
+    asked_line("C1"),
+    asked_line("C2"),
+    header_line("J1"),
+    header_line("J2"),
+    asked_line("R1"),
+    asked_line("R2"),
+    asked_line("U1", "FIXREG"),
+]
+POWER_LINE = ASKED[0]
 
 
 def run(*args: object) -> tuple[int, str]:
@@ -89,12 +130,12 @@ def board(tmp_path: Path, *drop: str) -> Path:
     return project
 
 
-def next_after_gates(project: Path) -> dict:
+def next_after_gates(project: Path, *words: str) -> dict:
     """`next`'s answer once ratings (whose step comes first: the board has a ratings.json) and the
     gates have run. The ratings run judges no part of this board (no facts), which `next` names after
     the gates' steps."""
     run("ratings", project)
-    run("gates", project)
+    run("gates", project, *words)
     code, text = run("next", project, "--json", "--trust-design")
     assert code == 1, text
     return json.loads(text)
@@ -106,10 +147,11 @@ def test_the_fixture_is_what_its_design_file_writes():
     assert code == 0 and "check: pass-sim-bus: 2 files match design.py" in text, text
 
 
-def test_the_board_with_both_decks_passes_strict(tmp_path):
-    """Both decks run and hold their bounds at every corner; no deck is asked for. tr is 199.1 ns."""
+def test_the_board_with_both_decks_holds_them_and_fails_on_its_regulator_alone(tmp_path):
+    """Both decks run and hold their bounds at every corner; no deck is asked for. tr is 199.1 ns. The 1
+    failures, plain or strict, are the 7 parts the thermal check asks and no facts bound (ASKED)."""
     r = sim(board(tmp_path), "--strict")
-    assert (r["status"], r["details"]["failures"], r["details"]["warnings"]) == ("pass", [], [])
+    assert (r["status"], r["details"]["failures"], r["details"]["warnings"]) == ("fail", ASKED, [])
     tr = r["details"]["decks"]["i2c_rise"]["measures"]["tr"]
     assert tr == pytest.approx(199.1e-9, rel=1e-3)
     assert r["details"]["decks"]["i2c_rise"]["measures"]["isink"] == pytest.approx(0.683e-3, rel=1e-3)
@@ -131,32 +173,39 @@ def test_a_bus_with_no_deck_is_a_warning_and_fails_strict(tmp_path):
     project = board(tmp_path, "i2c_rise")
     plain = sim(project)
     assert (plain["status"], plain["details"]["warnings"], plain["details"]["failures"]) == (
-        "pass",
+        "fail",
         [I2C_LINE],
-        [],
+        ASKED,
     )
     strict = sim(project, "--strict")
-    assert (strict["status"], strict["details"]["failures"]) == ("fail", [I2C_LINE])
+    assert (strict["status"], strict["details"]["failures"]) == ("fail", [*ASKED, I2C_LINE])
 
 
 def test_a_board_with_no_deck_at_all_is_not_green_strict(tmp_path):
-    """Without sim/*.cir: SIM skips with the 2 lines as warnings, so the gates are GREEN with 2 warnings;
-    with --strict SIM fails on the 2 lines, and the gates are RED."""
+    """Without sim/*.cir: SIM fails, plain or strict, on U1, a power part no deck judges (M370): taking
+    the decks out never turns such a board GREEN. Plain, the 2 decks it asks for are warnings; with
+    --strict SIM fails on the 2 lines as well, and the gates are RED."""
     project = board(tmp_path, "i2c_rise", "load_step")
     plain = sim(project)
-    assert (plain["status"], plain["details"]["warnings"]) == ("skip", [I2C_LINE, LDO_LINE])
+    assert (plain["status"], plain["details"]["failures"], plain["details"]["warnings"]) == (
+        "fail",
+        ASKED,
+        [I2C_LINE, LDO_LINE],
+    )
     strict = sim(project, "--strict")
-    assert (strict["status"], strict["details"]["failures"]) == ("fail", [I2C_LINE, LDO_LINE])
+    assert (strict["status"], strict["details"]["failures"]) == ("fail", [I2C_LINE, LDO_LINE, *ASKED])
     code, text = run("gates", project, "--strict")
     assert code == 1 and text.splitlines()[-1].startswith("RED: bus")
 
 
 def test_next_names_the_copy_of_the_deck_the_board_lacks(tmp_path):
-    """After a gates run, `next` names the I2C deck's copy first; its RUN line copies the deck and its
-    bounds. Run as written, the copy holds the template's `* fill:` lines, and the SIM gate fails on
-    each, so a copy never passes unwritten."""
+    """After a gates run with no deck, SIM fails on U1, a power part no deck judges, and `next` names its
+    step. After a `--strict` run the decks the board asks for come first: `next` names the I2C deck's
+    copy; its RUN line copies the deck and its bounds. Run as written, the copy holds the template's
+    `* fill:` lines, and the SIM gate fails on each, so a copy never passes unwritten."""
     project = board(tmp_path, "i2c_rise", "load_step")
-    step = next_after_gates(project)
+    assert next_after_gates(project)["why"] == f"SIM failed: {POWER_LINE}"
+    step = next_after_gates(project, "--strict")
     assert step["next"].startswith("Copy the I2C rise-time deck into sim/.")
     # `mkdir -p` and `cp` once: Windows has neither. `new --deck` copies the same way on every system.
     assert step["run"] == f"workcenter new {project} --deck i2c_rise"
@@ -172,22 +221,30 @@ def test_next_names_the_copy_of_the_deck_the_board_lacks(tmp_path):
 
 
 def test_next_never_names_a_deck_the_project_has(tmp_path):
-    """The I2C deck is there and answers SDA and SCL: `next` names the load-step deck."""
+    """The I2C deck is there and answers SDA and SCL. SIM runs it and fails on U1, a power part, before
+    the load-step deck's warning: `next` names U1's step, and no copy of the I2C deck."""
     project = board(tmp_path, "load_step")
     step = next_after_gates(project)
-    assert step["next"].startswith("Copy the load-step deck into sim/.")
-    assert step["why"] == f"SIM: {LDO_LINE}"
+    assert step["why"] == f"SIM failed: {POWER_LINE}"
+    assert step["next"].startswith("The gate asks every fitted part but one it shows small.")
     assert "i2c_rise" not in step["run"]
 
 
 def test_a_copy_never_replaces_a_file(tmp_path):
-    """sim/i2c_rise.cir is another deck that says no `* deck:` line: the copy goes to i2c_rise_2."""
+    """sim/i2c_rise.cir is another deck that says no `* deck:` line: the copy `next` names for the I2C
+    lines goes to i2c_rise_2. SIM fails on U1 first (POWER_LINE), so the step is taken from guide.copy_deck,
+    the function `next` answers that line with."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import guide
+
     project = board(tmp_path, "load_step")
     deck = project / "sim" / "i2c_rise.cir"
     deck.write_text(deck.read_text().replace("* deck: i2c-rise SDA SCL", "* the bus"))
-    step = next_after_gates(project)
-    assert step["why"] == f"SIM: {I2C_LINE}"
-    assert step["run"] == f"workcenter new {project} --deck i2c_rise --as i2c_rise_2"
+    r = sim(project)
+    assert I2C_LINE in r["details"]["warnings"] and r["details"]["failures"] == ASKED
+    step = guide.copy_deck(None, SimpleNamespace(dir=project), str(project), "i2c_rise", I2C_LINE, "gates")
+    assert step.why == f"SIM: {I2C_LINE}"
+    assert step.run == f"workcenter new {project} --deck i2c_rise --as i2c_rise_2"
 
 
 def test_the_templates_run_and_fail_until_they_are_written(tmp_path):
@@ -268,6 +325,7 @@ def test_a_bus_on_a_sheet_in_a_subfolder_is_asked_for(tmp_path):
             "says `* deck: i2c-rise /bus/SCL /bus/SDA`: their rise time is held to nothing (UM10204 "
             "Rev. 7.0, Table 11, page 44); copy templates/project/sim/i2c_rise.cir",
             LDO_LINE,
+            *ASKED,
         ],
     )
 

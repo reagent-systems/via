@@ -116,7 +116,7 @@ def off_board(ref: str, x: str, y: str, at: str = "") -> str:
 @needs_kicad
 @needs_router
 def test_the_template_generates_routes_and_passes_erc_and_drc(tmp_path):
-    shutil.copy(TEMPLATE, tmp_path / "design.py")  # as a reader takes it: a copy in a project's folder
+    shutil.copy(TEMPLATE, tmp_path / "design.py")  # the design file alone: a copy in a project's folder
     r = run("design", tmp_path / "design.py", "--route")
     assert r.returncode == 0, r.stdout + r.stderr
     assert re.search(r"^  routed: [1-9]\d* segments, \d+ vias, DRC decides, 1 round", r.stdout, re.M), (
@@ -124,10 +124,45 @@ def test_the_template_generates_routes_and_passes_erc_and_drc(tmp_path):
     )
     assert not re.search(r"^  (part|pull|via|sim|island): ", r.stdout, re.M), r.stdout
     assert (tmp_path / "divider.kicad_sch").is_file() and (tmp_path / "divider.kicad_pcb").is_file()
+    # The design file alone passes ERC and DRC. Since M373 the SIM gate's thermal check asks every fitted
+    # part it cannot show small: with no facts of its own, R1, R2 and C1 fail SIM, each named, and the
+    # header J1, a connector with no facts (no connector is exempt, M379).
     gates = run("--json", "gates", tmp_path, "--strict")
-    assert gates.returncode == 0, gates.stdout + gates.stderr
-    status = {record["gate"]: record["status"] for record in json.loads(gates.stdout)}
-    assert (status["erc"], status["drc"]) == ("pass", "pass")
+    assert gates.returncode == 1, gates.stdout + gates.stderr
+    records = {record["gate"]: record for record in json.loads(gates.stdout)}
+    assert [records[gate]["status"] for gate in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
+    asked = records["sim"]["details"]["failures"]
+    assert [line.split(" (", 1)[0] for line in asked] == [
+        "thermal: C1",
+        "thermal: J1",
+        "thermal: R1",
+        "thermal: R2",
+    ], asked
+    assert all("is asked" in line for line in asked), asked
+    assert ["a connector with no facts" in line or "it has no facts" in line for line in asked] == [True] * 4
+    assert "a connector with no facts" in asked[1], asked
+    # The README's first board: `workcenter new` writes the template with its parts' facts (Vishay's CRCW
+    # and VJ datasheets) and its ratings.json; after the design, the route and `ratings`, the strict
+    # gates are GREEN, with no deck yet to run (SIM has nothing to run for, and says so).
+    board = tmp_path / "first"
+    assert run("new", board).returncode == 0
+    assert run("design", board / "design.py", "--route").returncode == 0
+    rated = run("ratings", board)
+    assert rated.returncode == 0 and "RATINGS HELD" in rated.stdout, rated.stdout + rated.stderr
+    first = run("--json", "gates", board, "--strict")
+    assert first.returncode == 0, first.stdout + first.stderr
+    records = {record["gate"]: record for record in json.loads(first.stdout)}
+    assert [records[gate]["status"] for gate in ("erc", "drc", "sim", "export")] == [
+        "pass",
+        "pass",
+        "skip",
+        "pass",
+    ]
+    # its header J1 is a Sullins PRPC003SAAN-RC, its row in parts.csv: held by its contacts (M379)
+    assert records["sim"]["details"]["thermal"]["board"]["line"].endswith(
+        "0 exempt by nature (fewer than 2 nets, or a switch or a jumper), 3 passives covered by ratings; 1 "
+        "connector held by their contacts: J1"
+    )
     # The fixture pass-first-design is this design, built: the README's pictures and its first run are
     # of that board. Its design file is the template, and its schematic and project file are what the
     # template writes. The router's tracks may differ between 2 machines, so the board is held by the
@@ -135,7 +170,13 @@ def test_the_template_generates_routes_and_passes_erc_and_drc(tmp_path):
     assert (FIXTURE / "design.py").read_bytes() == TEMPLATE.read_bytes()
     for name in ("divider.kicad_pro", "divider.kicad_sch"):
         assert (tmp_path / name).read_bytes() == (FIXTURE / name).read_bytes(), name
-    built = run("--json", "gates", FIXTURE, "--strict", "--out", tmp_path / "fixture")
+    # The strict gates read the record of a `ratings` run on the project's own files (board-gates.yml and
+    # the desktop smoke run it first): a copy of the fixture, so nothing is written into the repository.
+    fixture = tmp_path / "pass-first-design"
+    shutil.copytree(FIXTURE, fixture, ignore=shutil.ignore_patterns("build"))
+    rated = run("ratings", fixture)
+    assert rated.returncode == 0 and "RATINGS HELD" in rated.stdout, rated.stdout + rated.stderr
+    built = run("--json", "gates", fixture, "--strict", "--out", tmp_path / "fixture")
     assert built.returncode == 0, built.stdout + built.stderr
     records = {record["gate"]: record for record in json.loads(built.stdout)}
     assert [records[gate]["status"] for gate in ("erc", "drc", "sim", "export")] == ["pass"] * 4

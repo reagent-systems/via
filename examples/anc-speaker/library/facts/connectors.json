@@ -1,0 +1,97 @@
+{
+ "parts": [
+  {
+   "kind": "connector",
+   "symbol": "Connector:USB_C_Receptacle_PowerOnly_6P",
+   "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal",
+   "source": {
+    "document": "no datasheet held: a power-only USB-C receptacle on KiCad's GCT USB4125 footprint",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "USB's VBUS on A9 and B9 comes from the source; CC1 and CC2 carry the source's Rp into the board's Rd (R1, R2); A12, B12 and the shell are the ground. The entry holds no rating of its contacts",
+   "pins": [
+    {
+     "numbers": [
+      "A9",
+      "B9"
+     ],
+     "outside": "source"
+    },
+    {
+     "numbers": [
+      "A5",
+      "B5"
+     ],
+     "outside": "source"
+    },
+    {
+     "numbers": [
+      "A12",
+      "B12",
+      "SH"
+     ],
+     "outside": "nothing"
+    }
+   ]
+  },
+  {
+   "kind": "connector",
+   "symbol": "Connector_Audio:AudioJack4",
+   "footprint": "Connector_Audio:Jack_3.5mm_PJ320D_Horizontal",
+   "source": {
+    "document": "no datasheet held: a 3.5 mm jack on KiCad's PJ320D footprint",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "The line input: the tip and the ring carry the source's left and right channels; ring 2 and the sleeve are the ground. The entry holds no rating of its contacts",
+   "pins": [
+    {
+     "numbers": [
+      "T",
+      "R1"
+     ],
+     "outside": "source"
+    },
+    {
+     "numbers": [
+      "R2",
+      "S"
+     ],
+     "outside": "nothing"
+    }
+   ]
+  },
+  {
+   "kind": "connector",
+   "symbol": "Connector_Generic:Conn_01x02",
+   "footprint": "Connector_Wire:SolderWire-0.25sqmm_1x02_P4.2mm_D0.65mm_OD1.7mm",
+   "source": {
+    "document": "no datasheet held: 2 solder pads for the speaker's wires, KiCad's SolderWire footprint",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "The CE40-4 driver's 2 wires (dayton/CE40-4.pdf): the speaker is the load on both pads. The entry holds no rating of its contacts",
+   "pins": [
+    {
+     "numbers": [
+      "1",
+      "2"
+     ],
+     "outside": "load"
+    }
+   ]
+  },
+  {
+   "kind": "mechanical",
+   "symbol": "Mechanical:MountingHole_Pad",
+   "footprint": "MountingHole:MountingHole_2.2mm_M2_ISO7380_Pad",
+   "source": {
+    "document": "no datasheet: an M2 plated mounting hole on KiCad's footprint",
+    "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "its pad stands on GND alone"
+  }
+ ]
+}

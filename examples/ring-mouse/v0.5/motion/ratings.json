@@ -1,0 +1,86 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 45,
+    "source": "the ring's greatest ambient in use, 45 C: the designer's decision in v0.5/README.md (Ambient), a mouse worn indoors at a desk and charged there"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the ring's ground, through J1 and J2"
+    },
+    "+3V3": {
+      "volts": [
+        2.423,
+        3.399
+      ],
+      "source": "the rail tile's TPS7A0533 through J1 and J2: at most 3.3 V + 3 % = 3.399 V (SBVS254D, page 7); at least the cell's least 2.668 V less its greatest dropout, 245 mV at 200 mA for the DBZ (page 8)"
+    },
+    "IMU_INT": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "U1's INT1, push-pull between GND and its VDDIO on +3V3 (LSM6DSL DocID028475 Rev 7, table 2, page 19): 3.399 V at most"
+    },
+    "IMU_SA0": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "R3, 10k, to GND, and U1's SDO/SA0 and SDx, which take no current: 0 V"
+    },
+    "LED": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "the radio's PA1 through J2, an I/O of the module on +3V3: within +3V3's span, 3.399 V at most"
+    },
+    "LED_A": {
+      "volts": [
+        0,
+        2.4
+      ],
+      "source": "D1's anode: at most its greatest forward voltage at 20 mA, 2.4 V (Vishay 82554 Rev. 1.5, page 3), above the 1.6 mA R4 lets through; 0 V with PA1 low"
+    },
+    "VBAT_SENSE": {
+      "volts": [
+        0,
+        2.2
+      ],
+      "source": "the gauge tile's divider, half the cell: the gauge deck holds it under 2.2 V (gauge/sim/vbat_sense.expect.json); it crosses this tile from J1 to J2"
+    },
+    "CHG_STAT": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the charger's STAT pin on the charge tile, pulled up by the radio's PC1 on +3V3: 0 V when it sinks; it crosses this tile from J1 to J2. 3.6 V is the radio's greatest VDD (STM32WB5MMG datasheet DS13252 rev 8, table 3, page 19)"
+    },
+    "I2C_SCL": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "pulled up to +3V3 by R1, pulled low by the radio's I2C1: within +3V3's span, 3.399 V at most; it stands no higher than +3V3 at the same moment"
+    },
+    "I2C_SDA": {
+      "volts": [
+        0,
+        3.399
+      ],
+      "source": "pulled up to +3V3 by R2, pulled low by the radio's I2C1 or U1: within +3V3's span, 3.399 V at most; it stands no higher than +3V3 at the same moment"
+    }
+  },
+  "parts": {
+    "D1": {
+      "amps": 0.001615,
+      "source": "PA1 high at +3V3's greatest 3.399 V, less D1's least forward voltage 1.80 V (Vishay 82554 Rev. 1.5, page 3), over R4's least, 1k less 1 % (Yageo RC, page 2): 1.615 mA"
+    }
+  },
+  "accepted": []
+}

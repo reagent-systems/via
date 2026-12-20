@@ -262,7 +262,7 @@ def protect(  # noqa: PLR0913, PLR0915
             f"protect {u}: {line}: over the {si(cell.discharge_amps, 'A')} the cell gives, which the cell "
             f"carries before the protector opens [{where}; the cell: {cell.source}]"
         )
-    hot = _hot(u, refs, g, t, fet, fet_facts, amps, cell.charge_amps)
+    hot = _hot(u, refs, g, t, fet, fet_facts, amps, cell.charge_amps, blocks.inner_layers(d))
     heat = (
         "its rise with heat is judged below" if isinstance(hot, tuple) else "its rise with heat is not judged"
     )
@@ -389,6 +389,11 @@ def protect(  # noqa: PLR0913, PLR0915
         },
         "not_judged": unjudged,
     }
+    sums.append(
+        thermal.block_step(
+            f"{refs['dsg']}, {refs['chg']}", fet.mpn, fet_facts, "this block writes no deck",
+        )
+    )  # fmt: skip
     return Block("protect", sums, entries, rows, {}, placement, _class(u, "power", [neg, pack, n_mid], width),
                  links)  # fmt: skip
 
@@ -406,7 +411,7 @@ def _along(points: list, x: float) -> float | None:
     return None
 
 
-def _hot(u, refs, g, t, fet, fet_facts, amps, charge_amps):  # noqa: PLR0913
+def _hot(u, refs, g, t, fet, fet_facts, amps, charge_amps, inner=None):  # noqa: PLR0913
     """The 2 transistors' drops at heat, from the maker's normalized RDS(on) curve (`rds_on_celsius`):
     RDS(on) MAX x the curve's share at the hottest the protector runs plus the part's own heat by its
     theta_ja, iterated. Returns (the sums, the curve's source, words for the low gate's line) when judged;
@@ -424,8 +429,9 @@ def _hot(u, refs, g, t, fet, fet_facts, amps, charge_amps):  # noqa: PLR0913
     most = t["rds_on"]["value"][1]
     pair = f"{refs['dsg']}, {refs['chg']}"
     ambient = g["ambient"]["value"][1]
-    boards = term.get("boards", {})
-    margin = thermal.UNNAMED_MARGIN if "theta_ja" not in boards else 1.0
+    # theta_ja as the SIM gate takes it: 2 times on no board its facts name, or on the 2s2p board on a
+    # design of fewer than 2 inner copper layers (tools/thermal.py, `ja_margin`)
+    margin, margin_why = thermal.ja_margin(term, inner)
     theta = term["theta_ja"]
     current = max(amps, charge_amps)
     page = f"{fet_facts.source}, {curve['figure']}, page {curve['page']}"
@@ -433,7 +439,7 @@ def _hot(u, refs, g, t, fet, fet_facts, amps, charge_amps):  # noqa: PLR0913
     if curve["gate_volts"] != volts:  # a normalized curve is drawn at 1 VGS; its share is said as taken
         page += f" (drawn at VGS = {_g(curve['gate_volts'])} V, its share taken for the MAX at {_g(volts)} V)"
     where = f"{page}; thermal theta_ja, {ratings._p(term['page'])}" + (
-        f"; {thermal.UNNAMED_SAID}" if margin != 1.0 else ""
+        f"; {margin_why}" if margin != 1.0 else ""
     )
     first = curve["share"][0][0]
     if first > min(rated, ambient):
@@ -773,11 +779,15 @@ def switch(  # noqa: PLR0913, PLR0915
         )
     ron = _row(chip["ron"]["rows"], vin[0], over=False)[1]
     watts = amps**2 * ron
-    junction = ambient + chip["theta_ja"]["value"] * watts
+    # The datasheet names no JEDEC board for its thetaJA, so the SIM gate takes it 2 times
+    # (tools/thermal.py, `ja_margin`): the block does too, or it would pass what the gate fails.
+    margin = thermal.UNNAMED_MARGIN
+    junction = ambient + margin * chip["theta_ja"]["value"] * watts
     line = (
         f"VIN - VOUT = {si(amps, 'A')} x {si(ron, 'ohm')} = {si(amps * ron, 'V')}; PD = {si(amps, 'A')}^2 x "
-        f"{si(ron, 'ohm')} = {si(watts, 'W')}; TJ = {ambient:g} C + {chip['theta_ja']['value']:g} C/W x "
-        f"{si(watts, 'W')} = {junction:.4g} C"
+        f"{si(ron, 'ohm')} = {si(watts, 'W')}; TJ = {ambient:g} C + {margin:g} x "
+        f"{chip['theta_ja']['value']:g} "
+        f"C/W x {si(watts, 'W')} = {junction:.4g} C, theta_ja on no board its datasheet names taken 2 times"
     )
     where = f"{_doc(chip, 'ron')}; {eq['12']}; {chip['theta_ja']['where']}"
     if junction > chip["junction"]["value"]:
@@ -876,6 +886,18 @@ def switch(  # noqa: PLR0913, PLR0915
         f"{chip['layout']}]"
     )
     entries = {"nets": {vin_net: {"volts": [vin[0], vin[1]], "source": f"the input of the switch block {u}"}}}
+    own = next((f for f in ratings.read_facts(facts) if f.speaks_of(chip["mpn"], "", "") >= 2), None)
+    sums.append(
+        thermal.block_step(
+            u, chip["mpn"], own, "this block writes no deck",
+        )
+    )  # fmt: skip
+    if diode:
+        sums.append(
+            thermal.block_step(
+                refs["diode"], diode[0].mpn, diode[1], "this block writes no deck",
+            )
+        )  # fmt: skip
     return Block("switch", sums, entries, blocks.rows_of(parts), {}, placement,
                  _class(u, "power", [vin_net, out], width))  # fmt: skip
 
@@ -1132,6 +1154,11 @@ def guard(  # noqa: PLR0913, PLR0915
     placement.insert(0, ("group", *a.refs))
     rows = blocks.rows_of(parts)
     entries = {"nets": {vin_net: {"volts": [vin[0], vin[1]], "source": f"the input of the guard block {f1}"}}}
+    sums.append(
+        thermal.block_step(
+            q, fet.mpn, fet_facts, "this block writes no deck",
+        )
+    )  # fmt: skip
     return Block(
         "guard", sums, entries, rows, {}, placement, _class(f1, "power", [vin_net, fused, out], width)
     )

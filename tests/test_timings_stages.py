@@ -27,6 +27,9 @@ import kicadgen  # noqa: E402
 import timings  # noqa: E402
 
 needs_ngspice = engine(pytest.mark.skipif(engine_absent("ngspice"), reason="ngspice is not installed"))
+# The SIM gate reads the schematic's parts with kicad-cli itself (its thermal check asks every fitted
+# part), even where ngspice is a stand-in.
+needs_kicad_cli = engine(pytest.mark.skipif(engine_absent("kicad-cli"), reason="kicad-cli is not installed"))
 LIBS = kicadgen.SYMBOL_DIR / "Device.kicad_sym"
 needs_libs = pytest.mark.skipif(not LIBS.is_file(), reason="KiCad symbol libraries are not installed")
 
@@ -185,6 +188,7 @@ def fake_run(deck: Path, log: Path, home: Path) -> dict:
     return {"exit": 0, "errors": [], "unsound": [], "measures": {"vout": 2.5}, "text": "", "early": []}
 
 
+@needs_kicad_cli
 def test_sim_logs_each_deck_and_each_group_of_its_corners(tmp_path, logging_on, monkeypatch):
     cli = load_cli_module()
     folder = tmp_path / "pass-rc-divider"
@@ -218,6 +222,7 @@ def test_sim_with_ngspice_logs_the_deck_and_its_corners(tmp_path, logging_on):
     assert line["result"] == "PASS sim"
 
 
+@needs_kicad_cli
 def test_gates_holds_the_sim_gates_own_stages_in_its_line(tmp_path, logging_on, monkeypatch):
     cli = load_cli_module()
     folder = tmp_path / "pass-rc-divider"

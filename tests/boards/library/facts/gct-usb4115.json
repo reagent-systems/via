@@ -1,6 +1,41 @@
 {
   "kind": "connector",
   "mpn": "USB4115-03-C",
+  "contact": {
+    "amps": 0.25,
+    "page": 1,
+    "groups": [
+      {
+        "numbers": [
+          "A4",
+          "A9",
+          "B4",
+          "B9"
+        ],
+        "amps": 5.0,
+        "together": true
+      },
+      {
+        "numbers": [
+          "A1",
+          "A12",
+          "B1",
+          "B12",
+          "SH"
+        ],
+        "amps": 6.25,
+        "together": true
+      },
+      {
+        "numbers": [
+          "A5",
+          "B5"
+        ],
+        "amps": 1.25,
+        "together": false
+      }
+    ]
+  },
   "source": {
     "document": "GCT USB4115 drawing",
     "revision": "revision B, 17/12/25",
@@ -9,5 +44,57 @@
     "read": "2026-11-17",
     "second_reader": "no"
   },
-  "note": "The USB-C block's receptacle, a vertical USB 3.2 receptacle of which the block wires the USB 2.0 pins. Page 1: 5.00 A collectively for the VBUS pins, 48 V DC, -25 C to +85 C. The facts of a connector hold no current: rules/blocks/usbc.json holds the VBUS current, and the block holds the load to it"
+  "pins": [
+    {
+      "numbers": [
+        "A4",
+        "A9",
+        "B4",
+        "B9"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A5",
+        "B5"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A6",
+        "A7",
+        "B6",
+        "B7"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A1",
+        "A12",
+        "B1",
+        "B12",
+        "SH"
+      ],
+      "outside": "nothing"
+    },
+    {
+      "numbers": [
+        "A2",
+        "A3",
+        "A8",
+        "A10",
+        "A11",
+        "B2",
+        "B3",
+        "B8",
+        "B10",
+        "B11"
+      ],
+      "outside": "nothing"
+    }
+  ],
+  "note": "The USB-C block's receptacle, a vertical USB 3.2 receptacle of which the block wires the USB 2.0 pins. Page 1, Electrical: Current Rating 5.00A collectively for VBUS pins, 6.25A collectively for GND pins, 1.25A for A5/B5 pin, 0.25A per pin for all other pins; 48 V DC; -25 C to +85 C. Page 2, the pin table: A1, A12, B1 and B12 are GND, A4, A9, B4 and B9 VBUS, and the SHELL's signal is GND, so the shell is one of the GND pins rated together. VBUS comes from the plug: its pins' outside is the source. Every pin of KiCad's USB_C_Receptacle has its `outside` (M389): VBUS from the plug's source; CC1 and CC2 (A5, B5) from the source's Rp; D+ and D- (A6, A7, B6, B7) from the host's transceiver; the GND pins and the shell are the reference, nothing; the SuperSpeed pairs and SBU (A2, A3, A8, A10, A11, B2, B3, B8, B10, B11), which the block leaves open, nothing"
 }

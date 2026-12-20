@@ -1,0 +1,43 @@
+{
+  "kind": "connector",
+  "mpn": "47053-1000",
+  "contact": {
+    "amps": 2.5,
+    "page": 2
+  },
+  "source": {
+    "document": "Molex product specification PS-47053-001, .100 center KK connectors (molex/PS-47053-001-001.pdf)",
+    "revision": "revision C, 20/03/2020",
+    "url": "https://extranet.mandieselturbo.com/electronics/datasheets/Molex/47053_Series/PS-47053-001-001.pdf",
+    "sha256": "cb26246c1f8c53dcd086359ccc25c3b8f1321990d42eb1746e2a5805435ba1cb",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "Section 4.2, sheet 2: current by the mating wire, 4.00 A at 22 AWG down to 2.50 A at 30 AWG, for a single circuit and a 30 C rise; the fan's own cable is the user's, so the least row, 2.50 A, is entered. Section 4.3, sheet 2: operating -40 to +80 C with brass terminals, including the terminals' rise. KiCad's FanPinHeader_1x04_P2.54mm_Vertical is this 4-circuit KK 254 friction-lock header. Pins (Intel's 4-wire fan pinout, the board's own): 1 ground and 2 +12 V feed the fan, 3 the fan's speed sense (an open collector the board pulls up), 4 the PWM input the board drives",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "outside": "load"
+    }
+  ]
+}

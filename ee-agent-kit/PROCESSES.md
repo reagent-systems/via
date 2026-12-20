@@ -924,7 +924,29 @@ When: a change is about to be called done.
    that refuses a number its document gives (a figure on no named test
    board) names the sourced way it can be judged, with a margin read from
    the document itself, never only a line no true fact can clear: such a
-   dead end rewards deleting the true fact (M351).
+   dead end rewards deleting the true fact (M351). A check that judges
+   only what a designer wrote down (a figure, a row, a facts file) is
+   attacked by leaving each out: the part that should be judged is found
+   by the gate from the project's own files, and leaving its input out
+   fails, never passes (M369). It is attacked too with true inputs that
+   steer it (facts written as the datasheet says, a reference, a kind),
+   and with the input it judges from taken away (the decks): each leaves
+   the part judged or the gate failing (M370). Its helpers are attacked
+   on the boards an honest designer draws by default (a gate resistor, a
+   load on the board, a jumper, a project's own symbol), and a number it
+   holds a measure to is worked at the worst case, never at the case that
+   flatters the measure (M371). Every kind of part it can name has a
+   facts kind that takes the figure it asks for, and every step a line
+   asks for is one the facts accept; a load drawn as a resistor or an
+   LED, a part drawn with a symbol that says nothing of it, and an input
+   it cannot read (a schematic, 2 facts entries, a DNP the board does not
+   share) are attacked too (M372). When 3 reviews in a row each find new
+   parts a recognising rule misses, the rule is turned round: every item
+   is asked, and only a small closed set is taken out, each by a fact the
+   tool shows from what the item is (its pads and its nets, a line another
+   gate holds, a bound worked from held numbers), never by its name, its
+   symbol or its kind. The set is listed in the skill, and a test holds
+   every earlier escape failing (M373).
 
 7. A branch put on `main` without a pull request (a board repository's
    version, on the owner's word) goes by a fast-forward push, never by
@@ -975,6 +997,17 @@ When: a change is about to be called done.
     names. Such a figure goes in no tracked file, comment or message; a
     figure removed after a commit was built on is still in that history
     (M345).
+14. A change to a gate's code is run over every board Via holds before it
+    is called done: `tests/test_no_traceback.py` runs `ratings`, `sim`
+    and `gates` on every fixture and every example's version in work and
+    fails on any traceback, whatever the verdict (M386). A board shape the
+    attack builds that no fixture has becomes a fixture. A rule that
+    names a part by its facts holds the facts to the part: the exact part
+    number of the `parts.csv` row (a pattern only as the document's own
+    ordering code), a document that is a maker's by its sources.csv row
+    and its bytes, and every pin of the symbol (M387 to M389). A circuit
+    block is done when its pass fixture reaches `gates --strict` GREEN by
+    the steps its skill names, from what the block writes (M390).
 
 Done when: the remote has the commit, its CI run is green, and the report
 has been sent. For a gate's method: the attack's cases are tests; after 2

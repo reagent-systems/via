@@ -181,6 +181,11 @@ FOR_ANOTHER_COMMAND = {
 }
 
 
+# The fixtures whose ratings.json and facts let the SIM gate's thermal check cover their passives by their
+# ratings lines (M373): `ratings` judges them whole, RATINGS HELD.
+HELD_FOR_SIM = ("pass-rc-divider", "pass-first-design")
+
+
 def test_a_fixture_with_ratings_json_is_a_ratings_fixture_or_named_for_another_command(tmp_path, capsys):
     """Every fixture with a ratings.json asks for the ratings. One named `*-ratings-*` is judged by
     `ratings`, and so is a circuit block's `pass-block-*`, which its block's tests hold to
@@ -190,7 +195,7 @@ def test_a_fixture_with_ratings_json_is_a_ratings_fixture_or_named_for_another_c
     whose ratings judged nothing."""
     cli = load_cli()
     asked = sorted(p.parent.name for p in BOARDS.glob("*/ratings.json"))
-    judged = [n for n in asked if "-ratings-" in n or n.startswith("pass-block-")]
+    judged = [n for n in asked if "-ratings-" in n or n.startswith("pass-block-") or n in HELD_FOR_SIM]
     assert sorted(set(asked) - set(judged)) == sorted(FOR_ANOTHER_COMMAND)
     for name in FOR_ANOTHER_COMMAND:
         proj = tmp_path / name
@@ -476,11 +481,13 @@ def run(*args: object) -> subprocess.CompletedProcess:
 @needs_kicad
 def test_the_real_gates_follow_the_real_ratings(tmp_path):
     """`pass-ratings-node` is held whole (`ratings --strict` prints RATINGS HELD), so the gates say the
-    ratings are held, and a plain run is GREEN with 1 warning: its U1, a `Regulator_Switching` part with
-    a load stated in ratings.json, has no load-step deck (User round 1, G), the SIM gate's own line, which
-    a strict run fails on. The 2 lines print together, the ratings line last before the verdict. With the
-    453k resistor's row taken out of parts.csv the ratings run again leaves something not judged: a
-    strict run says so, and a plain run counts it as a second warning."""
+    ratings are held, the ratings line last before the verdict. Its U1, a `Regulator_Switching` part with
+    a load stated in ratings.json, has no load-step deck (User round 1, G), the SIM gate's own line: a
+    warning of a plain run, a failure of a strict one. Since the owner's decision of 2026-12-16 U1, a
+    regulator by its facts' family with no thermal figure, is a power part not judged: with no deck SIM
+    fails on it, plain or strict (M370), so every run here is RED, plain or strict. With the 453k
+    resistor's row taken out of parts.csv the ratings run again leaves something not judged: the
+    ratings line says so, plain or strict."""
     proj = node(tmp_path / "a")
     shutil.copytree(BOARDS / "library", tmp_path / "a" / "library")  # the facts, above the project
     held = run("ratings", proj, "--strict")
@@ -489,8 +496,10 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     green = run("gates", proj)
     lines = green.stdout.splitlines()
     assert lines[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", green.stdout
-    assert green.returncode == 0 and lines[-1].startswith("GREEN with 1 warning "), green.stdout
-    assert deckless in green.stdout
+    assert green.returncode == 1 and lines[-1].startswith("RED: node"), green.stdout
+    assert "FAIL   sim        no sim/*.cir in project" in green.stdout
+    assert "       - thermal: U1 (TLV62569DBVR) is asked" in green.stdout
+    assert f"- warning: {deckless}" not in green.stdout and deckless in green.stdout
     strict = run("gates", proj, "--strict")
     lines = strict.stdout.splitlines()
     assert lines[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", strict.stdout
@@ -512,7 +521,7 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     assert lines[-2].startswith("RATINGS not held: ") and lines[-2].endswith(f"(workcenter ratings {proj})")
     plain = run("gates", proj)
     lines = plain.stdout.splitlines()
-    assert plain.returncode == 0 and lines[-1].startswith("GREEN with 2 warnings "), plain.stdout
+    assert plain.returncode == 1 and lines[-1].startswith("RED: node"), plain.stdout
     assert lines[-2].startswith("RATINGS not held: ") and lines[-2].endswith(f"(workcenter ratings {proj})")
 
 
@@ -520,8 +529,8 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
 def test_the_real_record_names_the_files_its_run_read(tmp_path):
     """F1 and F2 of the review on real runs. `ratings --strict --parts ../parts/catalog.csv` holds the
     fixture; its record names the catalog and the facts. The catalog without its 453k row, then the
-    catalog put back as it was, then passives.json taken away: RED, GREEN (a plain run, with U1's missing
-    load-step deck its 1 warning), RED."""
+    catalog put back as it was, then passives.json taken away: RED, held (a plain run, RED on SIM alone:
+    its parts are asked and none is shown small with no number, M373), RED."""
     proj = node(tmp_path / "a")
     shutil.copytree(BOARDS / "library", tmp_path / "a" / "library")
     (tmp_path / "a" / "parts").mkdir()
@@ -555,12 +564,14 @@ def test_the_real_record_names_the_files_its_run_read(tmp_path):
     # schematic alone, and this copy keeps them in ../parts/catalog.csv. So U1, U2 and U3 have no number
     # there and the pins of TLV75533PDBVR, whose facts carry a thermal figure: each is not judged.
     green = run("gates", proj)
-    assert green.returncode == 0 and green.stdout.splitlines()[-2].startswith("RATINGS held:"), green.stdout
-    assert green.stdout.splitlines()[-1].startswith("GREEN with 4 warnings "), green.stdout
-    thermal = [line.strip() for line in green.stdout.splitlines() if "warning: thermal:" in line]
-    assert [line.split(" not judged:")[0] for line in thermal] == [
-        f"- warning: thermal: {ref}" for ref in ("U1", "U2", "U3")
-    ], green.stdout
+    assert green.returncode == 1 and green.stdout.splitlines()[-2].startswith("RATINGS held:"), green.stdout
+    assert green.stdout.splitlines()[-1].startswith("RED: node"), green.stdout
+    # With no number here, no part has a facts entry: the SIM gate's thermal check asks each, and none is
+    # shown small (the owner's decision of 2026-12-17): U1, U2 and U3 fail SIM with no deck, in place of
+    # the lines that each may be 1 of the entries with a figure.
+    assert not [line for line in green.stdout.splitlines() if "warning: thermal:" in line], green.stdout
+    for ref in ("U1", "U2", "U3"):
+        assert f"- thermal: {ref} (no part number) is asked" in green.stdout, green.stdout
     (tmp_path / "a" / "library" / "facts" / "passives.json").unlink()
     gone = run("gates", proj, "--strict")
     assert gone.returncode == 1, gone.stdout

@@ -194,6 +194,15 @@ def test_1_5_a_with_the_1_5_a_advertisement_builds_the_port_and_its_sums():
         "3.2.3, table 3-5, notes 1 to 5, page 77]; the length of the A6 to B6 and A7 to B7 shorts, at most "
         f"3.5 mm, is not judged: the block runs before the router [{TC}, section 3.2.3, table 3-5, note 2, "
         "page 77: the maximum shorting trace length should not exceed 3.5 mm]",
+        # The owner's decision of 2026-12-17: the SIM gate asks every part but one it shows small, and
+        # the clamps' facts carry no thermal figure: the block names the step.
+        "U1, U2 (TPD2E2U06DCKR): the SIM gate's thermal check asks them (every fitted part but one the tool"
+        " shows small), and this block's deck prints no power of them: each is held by (b) its bound: write"
+        " `thermal` with theta_ja into its facts (ti-tpd2e2u06.json) from the datasheet's thermal table "
+        "(junction_max, theta_ja and the JEDEC board of each figure, with the pages), and ratings.json then"
+        " states the ambient and its loads, or by (a) a deck that prints its power at every run, named in "
+        "sim/thermal.json (the simulate skill, A part's temperature, steps 1 to 3); until one holds them "
+        "the SIM gate fails on them",
     ]
 
 
@@ -723,7 +732,8 @@ def test_the_fixture_is_what_its_design_file_writes_and_passes_ratings_strict(tm
     )
     assert run.returncode == 0, run.stdout + run.stderr
     assert run.stdout.splitlines()[-1].startswith("RATINGS HELD: node "), run.stdout
-    assert "0 fail, 0 accepted, 9 hold, 0 not judged" in run.stdout
+    # 9 lines of the block's parts, and 22 contact currents of J1 to J4 (M379)
+    assert "0 fail, 0 accepted, 31 hold, 0 not judged" in run.stdout
 
 
 @needs_kicad
@@ -757,7 +767,9 @@ SPANS = {
 @needs_kicad
 def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     """ERC, DRC (0 unconnected: the router finished), SIM and EXPORT pass, and a `ratings` run holds the
-    fixture's ratings: the gates read that record. The fixture is copied beside the fixtures' shared
+    fixture's ratings: the gates read that record. The clamps are held by their operating ambient under
+    their working voltage (M381), J1 and the 3 Sullins headers by their contacts (M379). The fixture is
+    copied beside the fixtures' shared
     library, and the record is written into the copy. The CC deck's worst corners are the hand sums.
 
     1 warning, which fails a strict run: C1 holds its maker's data (it is held to its rating by its DC
@@ -781,9 +793,13 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     assert run.returncode == 0, run.stdout + run.stderr
     said = run.stderr.splitlines()
     assert said[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", run.stderr
-    assert said[-1].startswith("GREEN with 1 warning"), run.stderr
+    assert said[-1].startswith("GREEN with 1 warning: node"), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
+    assert records["sim"]["details"]["failures"] == []
+    board = records["sim"]["details"]["thermal"]["board"]
+    assert sorted(board["ambient"]) == ["U1", "U2"], board
+    assert sorted(board["covered"]) == ["C1", "J1", "J2", "J3", "J4", "R1", "R2"], board
     assert records["sim"]["details"]["warnings"] == [
         "not judged: C1 hold their makers' data, and no deck holds a capacitor or an inductor: a deck runs "
         "a board part on it only under the part's reference"

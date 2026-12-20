@@ -451,10 +451,12 @@ def test_the_image_path_runs_the_same_command_inside_it_as_the_runners_user(tmp_
     code, calls = gates_case(tmp_path, "image", 0, "true")
     assert code == 0
     assert calls == [
-        "docker run --rm --network none --user 1001:121 -e CI -e GITHUB_ACTIONS "
+        "docker run --rm --network none --user 1001:121 -e CI -e GITHUB_ACTIONS -e PROJECT "
         "-v /ws:/ws -v /ws/.via:/ws/.via:ro -v /rt/board-gates:/rt/board-gates -w /ws "
         "ghcr.io/o/via:tc-x bash -e -c python3 .via/tools/image.py check --src .via; "
-        'python3 .via/tools/workcenter "$@" workcenter '
+        # A project with a ratings.json gets its ratings run first: the gates read its record.
+        'if [ -f "$PROJECT/ratings.json" ]; then python3 .via/tools/workcenter ratings -- "$PROJECT" || '
+        'true; fi; python3 .via/tools/workcenter "$@" workcenter '
         "gates --report /rt/board-gates/board-gates.md --strict -- v0.2/display"
     ]
     assert gates_case(tmp_path, "image", 1)[0] == 1

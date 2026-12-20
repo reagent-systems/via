@@ -187,6 +187,15 @@ def test_half_an_amp_takes_the_first_stocked_inductor_that_holds_equation_4():
         "C1: 10 uF of input capacitance, X5R, 9 uF less its tolerance; its value under 5.25 V is not judged: "
         "its facts give none; 4.7 uF asked [TLV62569 datasheet, SLVSDG1C, section 8.2.2.5, "
         f"page 10: 4.7 uF of input capacitance is sufficient for most applications; {DIELECTRIC}]",
+        # The owner's decision of 2026-12-17: the SIM gate asks every part but one it shows small.
+        # TLV62569's facts carry no figure and the deck is lossless, so the block names the step.
+        "U1 (TLV62569DBVR): the SIM gate's thermal check asks it (every fitted part but one the tool shows "
+        "small), and this block's deck is a lossless stage that prints no power of it: it is held by (b) "
+        "its bound: write `thermal` with theta_ja into its facts (ti-tlv62569.json) from the datasheet's "
+        "thermal table (junction_max, theta_ja and the JEDEC board of each figure, with the pages), and "
+        "ratings.json then states the ambient and its loads, or by (a) a deck that prints its power at "
+        "every run, named in sim/thermal.json (the simulate skill, A part's temperature, steps 1 to 3); "
+        "until one holds it the SIM gate fails on it",
     ]
 
 
@@ -763,14 +772,32 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_4_warnings_name
         text=True,
         check=False,
     )
-    assert run.returncode == 0, run.stdout + run.stderr
+    # Since the owner's decision of 2026-12-17 every part but one the gate shows small is asked, and U1 is
+    # neither judged nor bounded: TLV62569's facts carry no thermal figure (its datasheet is not in the
+    # fixtures' library) and the block's lossless deck prints no power of it. Its passives are covered by
+    # their ratings lines. The header J2, of KiCad's libraries, carries the load ratings.json states
+    # through its pin 1 with no rated current per contact in any facts (M377): it is held by its contacts
+    # now, and asked. SIM fails on those 2 lines, the gates stop there, and EXPORT does not run: the
+    # honest verdict until the figure, a lossy deck and the header's contact rating are there.
+    assert run.returncode == 1, run.stdout + run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
-    assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
+    assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
+    assert "export" not in records or records["export"]["status"] != "pass"
     assert records["drc"]["summary"] == (
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
         "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged"
     )
-    assert records["sim"]["summary"] == "1 decks, 20 corner runs, 0 failures, 4 warnings"
+    # Since M379 no connector is exempt: the fixture's made-up headers, named by their symbol with no
+    # parts.csv row, are asked too (the honest verdict until a header's facts and row are there).
+    assert records["sim"]["summary"] == "1 decks, 20 corner runs, 3 failures, 4 warnings"
+    assert [f[:72] for f in records["sim"]["details"]["failures"]] == [
+        "thermal: J1 (Connector_Generic:Conn_01x02) is asked (every fitted part b",
+        "thermal: J2 (Connector_Generic:Conn_01x02) is asked (every fitted part b",
+        "thermal: U1 (TLV62569DBVR) is asked (every fitted part but one the tool ",
+    ]
+    assert all("a connector with no parts.csv row" in f for f in records["sim"]["details"]["failures"][:2]), (
+        records["sim"]["details"]["failures"]
+    )
     text = json.dumps(records["sim"])
     assert all(w in text for w in WARNINGS)
     low, high, bound = PEAKS[name]

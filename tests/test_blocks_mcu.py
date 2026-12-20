@@ -604,13 +604,22 @@ def test_the_fixture_is_what_its_design_file_writes_and_passes_ratings_strict(tm
 
 @needs_kicad
 def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
-    """ERC, DRC (0 unconnected: the router finished) and EXPORT pass; the block writes no deck."""
+    """ERC and DRC (0 unconnected: the router finished) pass; the block writes no deck. Since M373 the SIM
+    gate's thermal check asks the MCU, whose facts carry no thermal figure (its datasheet's thermal table
+    is not in the fixtures' library): SIM fails on that 1 line, and EXPORT does not run."""
     run = subprocess.run(
         [sys.executable, str(CLI), "--json", "gates", str(BOARDS / "pass-block-mcu"), "--out", str(tmp_path)],
         capture_output=True, text=True, check=False,
     )  # fmt: skip
-    assert run.returncode == 0, run.stdout + run.stderr
+    assert run.returncode == 1, run.stdout + run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
-    assert [records[g]["status"] for g in ("erc", "drc", "export")] == ["pass"] * 3
+    assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
+    # Since M379 no connector is exempt: the fixture's made-up headers, named by their symbol with no
+    # parts.csv row, are asked too (the honest verdict until a header's facts and row are there).
+    assert [f.split(" (every fitted part")[0] for f in records["sim"]["details"]["failures"]] == [
+        "thermal: J1 (Connector_Generic:Conn_01x02) is asked",
+        "thermal: J2 (Connector_Generic:Conn_02x07_Odd_Even) is asked",
+        "thermal: U1 (MSP430FR5720IRGE) is asked",
+    ]
     assert records["drc"]["summary"].startswith("0 errors")
     assert "0 unconnected" in records["drc"]["summary"]

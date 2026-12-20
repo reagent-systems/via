@@ -1,0 +1,40 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 85,
+    "source": "the ear under the dome's tip: 0 C to 85 C (sim/corners.json)"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the brain's ground through J2 pin 1"
+    },
+    "+3V3": {
+      "volts": [
+        3.0,
+        3.6
+      ],
+      "source": "the driver's LinkSwitch rail through the brain: held to the ESP32s' 3.0 to 3.6 V VDD rows (brain/sim/rail_3v3.expect.json); U3's FB pin at 1.97 to 2.03 V and 44 to 54 uA (LinkSwitch-TN2 datasheet rev. Q, page 11) with R10 1.54k over R11 2.49k at 1 % (driver/design.py) set at most 2.03 + 1.555k x (2.03 / 2.465k + 54 uA) = 3.40 V, and the deck takes 60 mV of ripple on it (sim/mic_supply.cir)"
+    },
+    "PDM_CLK": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the ESP32-S3's GPIO4 on its 3.3 V I/O supply, the +3V3 rail (README.md, pin plan)"
+    }
+  },
+  "parts": {
+    "J2.2": {
+      "amps": 0,
+      "source": "PDM_DATA's far end is the ESP32-S3's GPIO5, the PDM receiver's input (README.md, pin plan): the microphones drive the net, the S3 takes no steady current from it"
+    },
+    "R1": {
+      "volts": 3.6,
+      "source": "R1 holds PDM_DATA to GND; only the 2 microphones drive the net, each to at most its VDD (VOH max = VDD, SPH0641LU4H-1 rev. B, page 4), and MIC_VDD stands under +3V3's 3.6 V"
+    }
+  }
+}

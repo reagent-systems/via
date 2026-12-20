@@ -1,0 +1,2 @@
+### Changed
+- Fixtures on the 2s2p figure taken 2 times (M374): `pass-sim-thermal` runs to 25 C (104.46 C at its worst), `fail-sim-thermal` reaches 164.94 C at 85 C, `pass-block-ldo` asks 0.05 A and `pass-block-ldo-2x` 0.1 A (each takes the IC it took before), `refuse-block-charger-2x` names 279.6 C, `pass-block-charger`'s deck holds `p_u1` to 0.267584 W; the charger block's tests stand at 0.08 A, the fixture's own current.

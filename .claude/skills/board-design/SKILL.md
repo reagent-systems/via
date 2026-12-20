@@ -82,9 +82,14 @@ stock; do not write the block's parts by hand to get round it.
    `parts.csv` and `library/sources.csv` with their headers. It refuses a
    folder that holds a design. Its last line names the next command.
    The template is the smallest complete design file: it
-   generates, routes and passes `workcenter gates . --strict` as it stands,
-   and a comment states the rule on each line a first design gets wrong.
-   Its 2 resistors come from `blockcalc.divider`, and a comment shows a
+   generates, routes and passes ERC and DRC as it stands, and a comment
+   states the rule on each line a first design gets wrong. SIM fails on its
+   R1, R2 and C1 until their facts and a `ratings.json` are written and
+   `workcenter ratings .` holds them (the ratings skill; the thermal check
+   asks every fitted part); `tests/boards/pass-first-design` is the
+   template with both, GREEN under `--strict`.
+   Its 2 resistors' values are worked out by `blockcalc.divider` (the
+   design stops if the parts' values differ), and a comment shows a
    block's call. For a part no block covers, one `d.add(ref, "Lib:Symbol",
    value, "Lib:Footprint", sch_at=(x, y), pcb_at=(x, y), nets={pin: net})`
    per part. Rules:

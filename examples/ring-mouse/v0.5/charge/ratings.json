@@ -1,0 +1,66 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 45,
+    "source": "the ring's greatest ambient in use, 45 C: the designer's decision in v0.5/README.md (Ambient), a mouse worn indoors at a desk and charged there"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the cell's negative tab, through J2 and the cell tile"
+    },
+    "VCHG": {
+      "volts": [
+        4.75,
+        5.5
+      ],
+      "source": "the charging post's 5 V on the cell tile's TP3, through J2: the designer's decision in v0.5/README.md (Charge): 4.75 V at least, 5 V less 5 %, and 5.5 V at most, D1's reverse stand-off (TPD1E05U06, SLVSBO7O, 5.4, page 7), above which D1 conducts"
+    },
+    "VIN_CHG": {
+      "volts": [
+        4.25,
+        5.5
+      ],
+      "source": "VCHG through D2: at most VCHG's 5.5 V; at least VCHG's 4.75 V less D2's greatest forward voltage at 30 mA, 0.50 V (BAT54XV2, Rev. 13, page 2)"
+    },
+    "VBAT": {
+      "volts": [
+        2.668,
+        4.232
+      ],
+      "source": "the cell on U1, MCP73831-2: at most VREG 4.232 V (DS20001984H, page 3); at least the precondition threshold's least, 64 % of VREG's least 4.168 V = 2.668 V (page 4), where the fast charge starts (the simulate skill, A part's temperature)"
+    },
+    "CHG_STAT": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "U1's STAT, pulled up by the radio's PC1 on +3V3 round the ring: 0 V when it sinks; 3.6 V is the radio's greatest VDD (STM32WB5MMG datasheet DS13252 rev 8, table 3, page 19)"
+    },
+    "PROG": {
+      "volts": [
+        0,
+        4.25
+      ],
+      "source": "U1's PROG, which only U1 drives, into R1 to ground: it stands no higher than U1's own supply, VIN_CHG, whose least is 4.25 V; the datasheet prints no PROG voltage (DS20001984H, pages 3 and 4), only the charge current it sets through R1 (section 5.1.2, page 15)"
+    }
+  },
+  "parts": {
+    "U1.3": {
+      "amps": 0.035,
+      "source": "the charge current IREG = 1000 V / RPROG (DS20001984H, section 5.1.2, page 15): 1000 V / (33 k less R1's 1 %) = 30.6 mA, and 13.8 % over that, the widest share of IREG's rows over its typical (16.5 mA against 14.5 at 67 k, page 3) = 34.8 mA"
+    },
+    "U1.1": {
+      "amps": 0.000144,
+      "source": "STAT low sinks the radio's PC1 pull-up: 3.6 V over its least weak pull-up, 25 kohm (STM32WB55 datasheet DS11929 rev 18, RPU, page 133)"
+    },
+    "D2": {
+      "amps": 0.0365,
+      "source": "D2 carries U1's whole supply: the charge current 34.8 mA (U1.3) and its supply current while charging, 1.5 mA at most (DS20001984H, ISS, page 3)"
+    }
+  },
+  "accepted": []
+}

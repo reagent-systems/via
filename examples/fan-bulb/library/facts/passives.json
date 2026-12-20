@@ -1,0 +1,357 @@
+{
+  "parts": [
+    {
+      "kind": "resistor",
+      "match": "RC0402FR-07*",
+      "tolerance": 0.01,
+      "watts": 0.0625,
+      "volts": 50,
+      "source": {
+        "document": "Yageo RC series general purpose chip resistors, product specification (yageo/PYU-RC_GROUP_51_ROHS_L.pdf)",
+        "revision": "V.14, November 14, 2025",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+        "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "RC0402: 1/16 W at 70 C and 50 V working voltage, page 5; the F of the part number is 1 %, page 2"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R71C104KA88D",
+      "tolerance": 0.1,
+      "volts": 16,
+      "farads": 1e-07,
+      "dielectric": "X7R",
+      "source": {
+        "document": "Murata GRM155R71C104KA88 reference sheet (murata/GRM155R71C104KA88-01A.pdf)",
+        "revision": "GRM155R71C104KA88-01A, specifications as of Jun.17,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM155R71C104KA88-01A.pdf",
+        "sha256": "530d3a4bf8e67af48379d3d027c23f87d1433a5c59abc51d313dada0d9e4b031",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 16 V, 0.1 uF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R61C225KE11D",
+      "tolerance": 0.1,
+      "volts": 16,
+      "farads": 2.2e-06,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata GRM155R61C225KE11 reference sheet (murata/GRM155R61C225KE11-01A.pdf)",
+        "revision": "GRM155R61C225KE11-01A, specifications as of Jun.15,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM155R61C225KE11-01A.pdf",
+        "sha256": "09be0abe51b996d758c7aff692a587252461e9d571dc15a68e7800cb70cedd8d",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 16 V, 2.2 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM188R61E106KA73D",
+      "tolerance": 0.1,
+      "volts": 25,
+      "farads": 1e-05,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata GRM188R61E106KA73 reference sheet (murata/GRM188R61E106KA73-01A.pdf)",
+        "revision": "GRM188R61E106KA73-01A, specifications as of Jun.16,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM188R61E106KA73-01A.pdf",
+        "sha256": "3b5ccb36ad0a94d9d36d69da8c468dc22a112892435fd7cbd4c9638079f0c67f",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 25 V, 10 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R61C105KA12D",
+      "tolerance": 0.1,
+      "volts": 16,
+      "farads": 1e-06,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata GRM155R61C105KA12 reference sheet (murata/GRM155R61C105KA12-01A.pdf)",
+        "revision": "GRM155R61C105KA12-01A, specifications as of Jun.15,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM155R61C105KA12-01A.pdf",
+        "sha256": "43b1170f13389231f143a687c94ce02f3e37838da7de5e9b0a4f0eeb261377e0",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 16 V, 1 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R71H103KA88D",
+      "tolerance": 0.1,
+      "volts": 50,
+      "farads": 1e-08,
+      "dielectric": "X7R",
+      "source": {
+        "document": "Murata GRM155R71H103KA88 reference sheet (murata/GRM155R71H103KA88-01A.pdf)",
+        "revision": "GRM155R71H103KA88-01A, specifications as of Jun.18,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM155R71H103KA88-01A.pdf",
+        "sha256": "7f6df06f2f3de797c5a8a1a78e9554288f39d4eb167f0cc86fea91ac178960ab",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 50 V, 10000 pF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM1555C1H120JA01D",
+      "tolerance": 0.05,
+      "volts": 50,
+      "farads": 1.2e-11,
+      "dielectric": "C0G",
+      "source": {
+        "document": "Murata GRM1555C1H120JA01 reference sheet (murata/GRM1555C1H120JA01-01A.pdf)",
+        "revision": "GRM1555C1H120JA01-01A, specifications as of Jun.13,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM1555C1H120JA01-01A.pdf",
+        "sha256": "8b7748801858a36e444330a854e6ae84d3b062260a3c74e6315fda7ada3a7090",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 50 V, 12 pF +/-5 %, 0 +/-30 ppm/C (C0G), -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM31CR61C476ME44L",
+      "tolerance": 0.2,
+      "volts": 16,
+      "farads": 4.7e-05,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata GRM31CR61C476ME44 reference sheet (murata/GRM31CR61C476ME44-01A.pdf)",
+        "revision": "GRM31CR61C476ME44-01A, specifications as of Jun.25,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM31CR61C476ME44-01A.pdf",
+        "sha256": "24361f85e68da05b404cf37514ed362a00af02ae3f26134bd3fa80711d86d427",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 16 V, 47 uF +/-20 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "resistor",
+      "match": "RT0402BRD07*",
+      "tolerance": 0.001,
+      "watts": 0.0625,
+      "volts": 50,
+      "source": {
+        "document": "Yageo RT series high precision chip resistors, product specification (yageo/PYU-RT_1-TO-0-01_ROHS_L.pdf)",
+        "revision": "V.17, February 12, 2026",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RT_1-TO-0-01_ROHS_L",
+        "sha256": "00a9148c2958122200e8a93292e389392a795adcfe40562d6ca4f690d1e5d7d1",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "RT0402: 1/16 W and 50 V working voltage, page 5; the B of the part number is 0.1 % and the D 25 ppm/C, page 2"
+    },
+    {
+      "kind": "crystal",
+      "mpn": "8Y-40.000MEHQ-T",
+      "hertz": 40000000.0,
+      "ohms_esr": 50,
+      "farads_load": 1e-11,
+      "farads_shunt_max": 3e-12,
+      "watts_drive": 0.0002,
+      "source": {
+        "document": "TXC 8Y MHz crystal datasheet (txc/8y.pdf)",
+        "revision": "Rev. 1.08",
+        "url": "https://www.txccrystal.com/images/pdf/8y.pdf",
+        "sha256": "803b4296f6d2eb612a915012b19e3de87cc82417d91b0bd6bad9080703a95ccc",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Page 1: 16 to 66 MHz, ESR 50 ohm max from 30 to 66 MHz, C0 3 pF max, drive level 1 to 200 uW; page 2, the ordering code: 40.000M, E +/-10 ppm at 25 C, H +/-30 ppm from -40 to 85 C, Q 10 pF load, T tape and reel; 2.0 x 1.6 x 0.5 mm"
+    },
+    {
+      "kind": "resistor",
+      "match": "RC0603FR-07*",
+      "tolerance": 0.01,
+      "watts": 0.1,
+      "volts": 75,
+      "source": {
+        "document": "Yageo RC series general purpose chip resistors, product specification (yageo/PYU-RC_GROUP_51_ROHS_L.pdf)",
+        "revision": "V.14, November 14, 2025",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+        "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "RC0603, standard power (07 = 7 inch reel and standard power, PDF page 2): 1/10 W at 70 C and 75 V maximum working voltage, Table 2, PDF page 5; F = 1 %, PDF page 2"
+    },
+    {
+      "kind": "resistor",
+      "match": "RC1206FR-07*",
+      "tolerance": 0.01,
+      "watts": 0.25,
+      "volts": 200,
+      "source": {
+        "document": "Yageo RC series general purpose chip resistors, product specification (yageo/PYU-RC_GROUP_51_ROHS_L.pdf)",
+        "revision": "V.14, November 14, 2025",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+        "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "RC1206, standard power: 1/4 W at 70 C and 200 V maximum working voltage, Table 3, PDF page 6; F = 1 %, PDF page 2"
+    },
+    {
+      "kind": "link",
+      "mpn": "RC1206JR-070RL",
+      "amps": 2.0,
+      "source": {
+        "document": "Yageo RC series general purpose chip resistors, product specification (yageo/PYU-RC_GROUP_51_ROHS_L.pdf)",
+        "revision": "V.14, November 14, 2025",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+        "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "RC1206 jumper (J and 0R, PDF page 2: jumpers are ordered with J): rated current 2.0 A, maximum current 10.0 A, Table 3, PDF page 6"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM43DR72J104KW01L",
+      "tolerance": 0.1,
+      "volts": 630,
+      "farads": 1e-07,
+      "dielectric": "X7R",
+      "source": {
+        "document": "Murata GRM43DR72J104KW01 reference sheet (murata/GRM43DR72J104KW01.pdf)",
+        "revision": "Product Search Data Sheet, last updated 2020/05/11",
+        "url": "https://static.chipdip.ru/lib/973/DOC031973627.pdf",
+        "sha256": "bcfba3e82650717cc007736b4ca6659e8c285f4faa3bc0882fe7a4e54ffccac5",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "A distributor's copy of Murata's own product sheet (Murata's hosts give 404 and 403). Page 2: 0.10 uF +/-10 %, 630 Vdc, X7R, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM188R72A104KA35D",
+      "tolerance": 0.1,
+      "volts": 100,
+      "farads": 1e-07,
+      "dielectric": "X7R",
+      "source": {
+        "document": "Murata GRM188R72A104KA35 reference sheet (murata/GRM188R72A104KA35-01A.pdf)",
+        "revision": "GRM188R72A104KA35-01A, specifications as of Jun.17,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM188R72A104KA35-01A.pdf",
+        "sha256": "ca571dfe69187de285983d07da3b80f7cd703e77ecc262a42583a78d81aaf538",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 100 V, 0.1 uF +/-10 %, X7R, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM21BR61E106KA73L",
+      "tolerance": 0.1,
+      "volts": 25,
+      "farads": 1e-05,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata GRM21BR61E106KA73 reference sheet (murata/GRM21BR61E106KA73-01A.pdf)",
+        "revision": "GRM21BR61E106KA73-01A, specifications as of Jun.25,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM21BR61E106KA73-01A.pdf",
+        "sha256": "230139e352266243a7075d09e68fc2cc4eab110c66618349a327ee7401f4e3ea",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 25 V, 10 uF +/-10 %, X5R, -55 to 85 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM31CR72A225KA73L",
+      "tolerance": 0.1,
+      "volts": 100,
+      "farads": 2.2e-06,
+      "dielectric": "X7R",
+      "source": {
+        "document": "Murata GRM31CR72A225KA73 reference sheet (murata/GRM31CR72A225KA73-01.pdf)",
+        "revision": "GRM31CR72A225KA73-01, specifications as of Mar.7,2016",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM31CR72A225KA73-01.pdf",
+        "sha256": "f16dcf7815c329d898d599727a91af658a7057b88c6622c21d429d465c1b90df",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Rated value, page 1: DC 100 V, 2.2 uF +/-10 %, X7R, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.electrolytic",
+      "mpn": "ULD2G3R3MPD",
+      "tolerance": 0.2,
+      "volts": 400,
+      "farads": 3.3e-06,
+      "source": {
+        "document": "Nichicon ULD series catalog (nichicon/e-uld.pdf)",
+        "revision": "CAT.8100N",
+        "url": "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uld.pdf",
+        "sha256": "68762bbe2f202e723113684065136d1ec6a52bb56255a523142055251cf33e49",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Page 1: category temperature -40 to +105 C, capacitance tolerance +/-20 % at 120 Hz; the dimension table, page 2: 400 V, 3.3 uF, 8 x 11.5, rated ripple 47 mA rms, ULD2G3R3MPD"
+    },
+    {
+      "kind": "inductor",
+      "mpn": "SDR0604-471KL",
+      "tolerance": 0.1,
+      "amps_saturation": 0.3,
+      "amps_rms": 0.21,
+      "henries": 0.00047,
+      "ohms_dc": 3.3,
+      "source": {
+        "document": "Bourns SDR0604 series datasheet (bourns/sdr0604.pdf)",
+        "revision": "REV. 04/26",
+        "url": "https://www.bourns.com/docs/product-datasheets/sdr0604.pdf",
+        "sha256": "d88632ec9de23700807a1e9d278b933d171493158b23f8912cf9d4877d36f652",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Page 1: 470 uH +/-10 %, RDC 3.30 ohm, Irms 0.21 A (40 C rise), Isat 0.30 A (10 % drop typ.); operating -40 to +125 C"
+    },
+    {
+      "kind": "inductor",
+      "mpn": "SDR0604-151KL",
+      "tolerance": 0.1,
+      "amps_saturation": 0.54,
+      "amps_rms": 0.4,
+      "henries": 0.00015,
+      "ohms_dc": 1.1,
+      "source": {
+        "document": "Bourns SDR0604 series datasheet (bourns/sdr0604.pdf)",
+        "revision": "REV. 04/26",
+        "url": "https://www.bourns.com/docs/product-datasheets/sdr0604.pdf",
+        "sha256": "d88632ec9de23700807a1e9d278b933d171493158b23f8912cf9d4877d36f652",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Page 1: 150 uH +/-10 %, RDC 1.10 ohm, Irms 0.40 A (40 C rise), Isat 0.54 A (10 % drop typ.); operating -40 to +125 C"
+    },
+    {
+      "kind": "inductor",
+      "mpn": "07HVP-222K-51",
+      "tolerance": 0.1,
+      "amps_saturation": 0.32,
+      "amps_rms": 0.26,
+      "henries": 0.0022,
+      "ohms_dc": 5.2,
+      "source": {
+        "document": "Fastron 07 HVP, 07 HVP/T sheet (fastron/07HVP.pdf, a distributor's copy of Fastron's PDF)",
+        "revision": "Revision date: 11 Apr 2016",
+        "url": "https://static.chipdip.ru/lib/525/DOC036525566.pdf",
+        "sha256": "4c37c837597cd0ffa1512b9bbca3798915fa21c0d7c2f08d647cb796409a3e57",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Page 1: 07HVP-222K-51, 2200 uH +/-10 %, DCR 5.20 ohm max, rated DC current IN max 0.26 A, Isat typ 0.32 A (a typical figure: the sheet gives no minimum); for high voltages up to 400 V DC"
+    }
+  ]
+}

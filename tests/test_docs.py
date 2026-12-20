@@ -454,7 +454,7 @@ def test_every_run_a_document_shows_is_what_the_command_prints(tmp_path):
 # of a line it prints ("^" for its first line). From runs of 2026-11-11 on fresh copies.
 QUICK_START = {
     "workcenter doctor": (0, "^workcenter ee: "),
-    "workcenter gates tests/boards/pass-first-design": (0, "GREEN: divider  report "),
+    "workcenter gates tests/boards/pass-first-design": (0, "GREEN with 1 warning: divider  report "),
     "workcenter gates tests/boards/fail-drc-clearance": (1, "RED: rc_divider  report "),
     "workcenter next tests/boards/fail-drc-clearance": (
         1,
@@ -465,9 +465,12 @@ QUICK_START = {
         "^FAIL   sim        2 decks, 32 corner runs, 2 failures, 1 warnings",
     ),
     "workcenter sim tests/boards/fail-freq-overlap": (1, "       - frequency plan: load's harmonic 3 "),
-    "workcenter new ~/divider": (0, "new: 5 files written, 0 kept. Next: edit "),
+    "workcenter new ~/divider": (0, "new: 7 files written, 0 kept. Next: edit "),
     "workcenter next ~/divider": (1, "^NEXT       Generate the KiCad project from its design file."),
     "workcenter design ~/divider/design.py --route": (0, "  routed: "),
+    # `new` writes the template's parts' facts (Vishay's CRCW and VJ datasheets) and its ratings.json:
+    # once `ratings` holds them the thermal check holds R1, R2 and C1, and the strict gates are GREEN.
+    "workcenter ratings ~/divider": (0, "RATINGS HELD: divider  report "),
     "workcenter gates ~/divider --strict": (0, "GREEN (nothing to run for: sim): divider  report "),
 }
 

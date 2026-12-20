@@ -74,44 +74,44 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 
 | Board | Refs | Part | Datasheet | Revision |
 |---|---|---|---|---|
-| base | C1,C2 | Murata GRM21BR61C106KE15L | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. 10 uF 16 V X5R 0805 (its loss at 5 V of DC bias is taken as 50 % in sim/corners.json: this catalog has no curve for it); 20.2 MB |  |
-| base | C3-C5 | Murata GRM21BR61A226ME51L | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. 22 uF 10 V X5R 0805 (its loss at 5 V of DC bias is taken as 50 % in sim/corners.json: this catalog has no curve for it); 20.2 MB |  |
-| base | C6 | Murata GRM155R71H332KA01D | none kept: no row in `../library/sources.csv` |  |
-| base | C7,C8 | Murata GRM155R61A105KE15D | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. 1 uF 10 V X5R; 0.8 MB |  |
-| base | C9-C11 | Murata GRM155R61A475MEAAD | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. 4.7 uF 10 V X5R 0402; 20.2 MB |  |
-| base | C12-C19,C22,C24 | Murata GRM155R71C104KA88D | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. 100 nF 16 V X7R; 2.0 MB |  |
-| base | C20,C21 | Murata GRM1555C1H150JA01D | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. 15 pF C0G, the crystal's load; 2.0 MB |  |
-| base | C23 | Murata GRM188R61A475KE15D | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. 4.7 uF 10 V X5R 0603, the microSD's supply; 0.8 MB |  |
-| base | D1 | Lite-On LTST-C191KRKT | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the red light's forward voltage; 0.4 MB |  |
-| base | D2,D4 | Lite-On LTST-C191KGKT | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the green light's forward voltage; 0.5 MB |  |
-| base | D3 | Lite-On LTST-C191TBKT | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the blue light's forward voltage; 0.8 MB |  |
-| base | J1-J3 | Hirose DF40HC(3.0)-100DS-0.4V(51) | none kept: no row in `../library/sources.csv` |  |
-| base | J4 | Amphenol ICC 12401610E4#2A | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. Amphenol's USB Type-C cut sheet: the receptacle's land pattern and the 9.59 mm from its face to its pegs; 0.6 MB |  |
-| base | J5,J6 | Sullins PRPC024SAAN-RC | none kept: no row in `../library/sources.csv` |  |
-| base | J7 | Molex 1040310811 | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the microSD socket and its card detect; 0.2 MB |  |
-| base | L1 | Coilcraft XAL4020-222MEB | none kept: no row in `../library/sources.csv` |  |
-| base | L2 | Abracon AOTA-B201610S3R3-101-T | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the RP2350 core regulator's 3.3 uH inductor; 0.7 MB |  |
-| base | R1 | YAGEO RC0402FR-07374KL | none kept: no row in `../library/sources.csv` |  |
-| base | R2,R10,R11,R14,R23 | YAGEO RC0402FR-07100KL | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the resistors: 1 %, 1/16 W, their temperature coefficient; 0.5 MB |  |
-| base | R3 | YAGEO RC0402FR-0733RL | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the resistors: 1 %, 1/16 W, their temperature coefficient; 0.5 MB |  |
-| base | R4,R8 | YAGEO RC0402FR-0710KL | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the resistors: 1 %, 1/16 W, their temperature coefficient; 0.5 MB |  |
-| base | R5,R9,R12,R13 | YAGEO RC0402FR-071KL | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the resistors: 1 %, 1/16 W, their temperature coefficient; 0.5 MB |  |
-| base | R6,R7 | YAGEO RC0402FR-0727RL | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the resistors: 1 %, 1/16 W, their temperature coefficient; 0.5 MB |  |
-| base | R15 | YAGEO RC0402JR-070RL | none kept: no row in `../library/sources.csv` |  |
-| base | R16,R17 | YAGEO RC0402FR-072K2L | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the resistors: 1 %, 1/16 W, their temperature coefficient; 0.5 MB |  |
-| base | R18-R22 | YAGEO RC0402FR-0747KL | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the resistors: 1 %, 1/16 W, their temperature coefficient; 0.5 MB |  |
-| base | SW1 | C&K KMR221GLFS | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the 5 buttons; 0.1 MB |  |
-| base | SW2 | C&K KMR221GLFS | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the 5 buttons; 0.1 MB |  |
-| base | SW3 | C&K KMR221GLFS | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the 5 buttons; 0.1 MB |  |
-| base | SW4 | C&K KMR221GLFS | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the 5 buttons; 0.1 MB |  |
-| base | SW5 | C&K KMR221GLFS | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the 5 buttons; 0.1 MB |  |
-| base | TH1 | Murata NCP15WF104F03RC | none kept: no row in `../library/sources.csv` |  |
-| base | U1 | STMicroelectronics USBLC6-2SC6 | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the USB 2 clamp's pinout; 0.2 MB |  |
-| base | U2 | Texas Instruments TPS62130RGTR | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the 3.8 V buck: 6.5 for the reference and FB; 8.4 for PWM and power save; 2.5 MB |  |
-| base | U3 | Diodes AP2112K-3.3TRG1 | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the 3.3 V regulator: 600 mA, its pinout; 0.8 MB |  |
-| base | U4 | Raspberry Pi RP2350A | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. pins and functions (1.2.3), the core regulator (6.3 and Table 1689), input levels; with Hardware design with RP2350 at datasheets.raspberrypi.com/rp2350/hardware-design-with-rp2350.pdf for the minimal design; 10.6 MB |  |
-| base | U5 | Winbond W25Q128JVPIQ | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the RP2350's flash: pinout, 3.3 V; 2.6 MB |  |
-| base | U6,U7 | Texas Instruments SN74LVC1G07DCKR | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the open-drain buffers on RUN and QSPI_SS: output low at 1.65 V; 2.9 MB |  |
-| base | Y1 | Abracon ABM8-272-T3 | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. the RP2350's 12 MHz crystal and its load; 0.3 MB |  |
-| base | Lantronix Open-Q 845 uSOM, 4 GB / 32 GB | Lantronix QC-DB-P10004 | none kept: Not kept in the repository, to keep the repository small; SHA256 is of the copy the design was read from. Open-Q 845 uSOM: pin names (Tables 2 to 4), supply (Table 7), power (Table 9), socket places (Figure 7); 1.3 MB |  |
+| base | C1,C2 | Murata GRM21BR61C106KE15L | [murata/C02E.pdf](datasheets/murata/C02E.pdf) | C02E.pdf Jan. 18,2021 |
+| base | C3-C5 | Murata GRM21BR61A226ME51L | [murata/C02E.pdf](datasheets/murata/C02E.pdf) | C02E.pdf Jan. 18,2021 |
+| base | C6 | Murata GRM155R71H332KA01D | [murata/GRM155R71H332KA01-01A.pdf](datasheets/murata/GRM155R71H332KA01-01A.pdf) | GRM155R71H332KA01-01A |
+| base | C7,C8 | Murata GRM155R61A105KE15D | [murata/GRM155R61A105KE15-01A.pdf](datasheets/murata/GRM155R61A105KE15-01A.pdf) | GRM155R61A105KE15-01A |
+| base | C9-C11 | Murata GRM155R61A475MEAAD | [murata/C02E.pdf](datasheets/murata/C02E.pdf) | C02E.pdf Jan. 18,2021 |
+| base | C12-C19,C22,C24 | Murata GRM155R71C104KA88D | [murata/GRM155R71C104KA88-01A.pdf](datasheets/murata/GRM155R71C104KA88-01A.pdf) | GRM155R71C104KA88-01A |
+| base | C20,C21 | Murata GRM1555C1H150JA01D | [murata/GRM1555C1H150JA01-01A.pdf](datasheets/murata/GRM1555C1H150JA01-01A.pdf) | GRM1555C1H150JA01-01A |
+| base | C23 | Murata GRM188R61A475KE15D | [murata/GRM188R61A475KE15-01.pdf](datasheets/murata/GRM188R61A475KE15-01.pdf) | GRM188R61A475KE15-01 |
+| base | D1 | Lite-On LTST-C191KRKT | [liteon/LTST-C191KRKT.pdf](datasheets/liteon/LTST-C191KRKT.pdf) | Revision: F |
+| base | D2,D4 | Lite-On LTST-C191KGKT | [liteon/LTST-C191KGKT.pdf](datasheets/liteon/LTST-C191KGKT.pdf) | Revision: H |
+| base | D3 | Lite-On LTST-C191TBKT | [liteon/LTST-C191TBKT.pdf](datasheets/liteon/LTST-C191TBKT.pdf) | Revision: I |
+| base | J1-J3 | Hirose DF40HC(3.0)-100DS-0.4V(51) | none kept: Not kept: Hirose's DF40 catalog D31649 is mirrored at this Mouser URL and at farnell.com/datasheets/1824826.pdf; both hosts closed the connection to the fetch tool on 2026-12-17. Download it by hand and give it with fetch --file |  |
+| base | J4 | Amphenol ICC 12401610E4#2A | [amphenol/usb-type-c-cut-sheet.pdf](datasheets/amphenol/usb-type-c-cut-sheet.pdf) |  |
+| base | J5,J6 | Sullins PRPC024SAAN-RC | none kept: the file (SHA256 41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a) is Via's references index entry sullins-11635, held outside every repository (rules/references/README.md); the same Sullins drawing as PRPC030SAAN-RC: it covers the series by its part number coding (_R_C___S__N-RC); v0.1's 1 x 24 headers |  |
+| base | J7 | Molex 1040310811 | [molex/1040310811.pdf](datasheets/molex/1040310811.pdf) |  |
+| base | L1 | Coilcraft XAL4020-222MEB | none kept: the file (SHA256 b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15) is Via's references index entry coilcraft-806, held outside every repository (rules/references/README.md); revised 02/25/26; L1 of v0.1: 2.2 uH |  |
+| base | L2 | Abracon AOTA-B201610S3R3-101-T | [abracon/AOTA-B201610S3R3-101-T.pdf](datasheets/abracon/AOTA-B201610S3R3-101-T.pdf) | REVISION A |
+| base | R1 | YAGEO RC0402FR-07374KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R2,R10,R11,R14,R23 | YAGEO RC0402FR-07100KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R3 | YAGEO RC0402FR-0733RL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R4,R8 | YAGEO RC0402FR-0710KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R5,R9,R12,R13 | YAGEO RC0402FR-071KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R6,R7 | YAGEO RC0402FR-0727RL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R15 | YAGEO RC0402JR-070RL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R16,R17 | YAGEO RC0402FR-072K2L | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R18-R22 | YAGEO RC0402FR-0747KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | SW1 | C&K KMR221GLFS | [ck/KMR2.pdf](datasheets/ck/KMR2.pdf) | 8 jun 16 |
+| base | SW2 | C&K KMR221GLFS | [ck/KMR2.pdf](datasheets/ck/KMR2.pdf) | 8 jun 16 |
+| base | SW3 | C&K KMR221GLFS | [ck/KMR2.pdf](datasheets/ck/KMR2.pdf) | 8 jun 16 |
+| base | SW4 | C&K KMR221GLFS | [ck/KMR2.pdf](datasheets/ck/KMR2.pdf) | 8 jun 16 |
+| base | SW5 | C&K KMR221GLFS | [ck/KMR2.pdf](datasheets/ck/KMR2.pdf) | 8 jun 16 |
+| base | TH1 | Murata NCP15WF104F03RC | [murata/SPEC_NCP15.pdf](datasheets/murata/SPEC_NCP15.pdf) | JEWB01BR-2900H |
+| base | U1 | STMicroelectronics USBLC6-2SC6 | [st/usblc6-2.pdf](datasheets/st/usblc6-2.pdf) | Doc ID 11265 Rev 5 |
+| base | U2 | Texas Instruments TPS62130RGTR | [ti/tps62130.pdf](datasheets/ti/tps62130.pdf) | SLVSAG7F |
+| base | U3 | Diodes AP2112K-3.3TRG1 | [diodes/AP2112.pdf](datasheets/diodes/AP2112.pdf) | DS39724 Rev. 2 - 2 |
+| base | U4 | Raspberry Pi RP2350A | [raspberrypi/rp2350-datasheet.pdf](datasheets/raspberrypi/rp2350-datasheet.pdf) | f6dffdf503a8 |
+| base | U5 | Winbond W25Q128JVPIQ | [winbond/W25Q128JV_RevM.pdf](datasheets/winbond/W25Q128JV_RevM.pdf) | Revision M |
+| base | U6,U7 | Texas Instruments SN74LVC1G07DCKR | [ti/sn74lvc1g07.pdf](datasheets/ti/sn74lvc1g07.pdf) | SCES296AG |
+| base | Y1 | Abracon ABM8-272-T3 | [abracon/ABM8-272-T3.pdf](datasheets/abracon/ABM8-272-T3.pdf) | Revision #: B |
+| base | Lantronix Open-Q 845 uSOM, 4 GB / 32 GB | Lantronix QC-DB-P10004 | [lantronix/PDS-0007c-Open-Q-845-uSOM-HW-Datasheet.pdf](datasheets/lantronix/PDS-0007c-Open-Q-845-uSOM-HW-Datasheet.pdf) | PDS-0007 Rev C |
 | base | Wi-Fi and Bluetooth antennas, U.FL, 2.4 and 5 GHz |  | none: no part number chosen yet (the parts list's note says why) |  |

@@ -1063,16 +1063,22 @@ def sim_gate(
         # With no deck no power is given, so every part of the board whose facts carry a thermal
         # figure is not judged all the same (roadmap item 7).
         board, hot = thermal_board(project, out / "sim" / "thermal", None) if only is None else ({}, [])
+        # A power part that is not judged fails the gate, plain or strict: taking the decks out judges
+        # none of them, so the gate fails rather than skips (the owner's decision of 2026-12-16).
+        power = list(board.get("failures", []))
         record = {"thermal": {"board": board}} if board else {}
-        if asked or hot:
+        if asked or hot or power:
+            junctions = len(hot) + len(power)
             wants = [f"{len(asked)} decks"] if asked else []
-            wants += [f"{len(hot)} junction{'s' if len(hot) != 1 else ''}"] if hot else []
+            wants += [f"{junctions} junction{'s' if junctions != 1 else ''}"] if junctions else []
             said = f"no sim/*.cir in project, and the schematic asks for {' and '.join(wants)}"
+            failures = asked + power + hot if strict else power
+            warnings = [] if strict else asked + hot
             return Result(
                 "sim",
-                "fail" if strict else "skip",
+                "fail" if failures else "skip",
                 said,
-                {**record, "failures": asked + hot} if strict else {**record, "warnings": asked + hot},
+                {**record, "failures": failures, **({"warnings": warnings} if warnings else {})},
             )
         return Result("sim", "skip", "no sim/*.cir in project", record)
     if only is not None:
@@ -1424,6 +1430,55 @@ def sim_gate(
         heated["not_judged"] = heated["not_judged"] + board_unjudged
         warned += board_unjudged
         failures += board.get("failures", [])
+        # A power part is judged when judge() held it or failed it at every run, not when its facts carry
+        # a figure: one judge() left not judged fails, plain or strict. Only a run this command was told
+        # to leave out (--deck, --nominal) stays a warning.
+        asked_power = set(board.get("power_failed") or [])
+        unjudged = power_unjudged(
+            {
+                r: w
+                for r, w in (board.get("power") or {}).items()
+                if r not in asked_power and r not in (board.get("accepted") or {})
+            },
+            heated["parts"],
+            warned,
+        )
+        failures += unjudged
+        for ref, floor in (board.get("floors") or {}).items():
+            row = heated["parts"].get(ref)
+            low = (
+                th.under_floor(ref, row, floor, f"{heat.parts[ref].deck}.{heat.parts[ref].measure}")
+                if row
+                else None
+            )
+            if low:
+                failures.append(low)
+                row["held"] = False
+        # A row's measure is the part's heat only when the deck computes a power, and, for a regulator or
+        # a charger, only when its least heat at the worst input can be worked to hold the measure to.
+        for ref, row in heated["parts"].items():
+            if ref not in heat.parts:
+                continue
+            named = f"{heat.parts[ref].deck}.{heat.parts[ref].measure}"
+            deck = sim_dir / f"{heat.parts[ref].deck}.cir"
+            text = deck.read_text(encoding="utf-8", errors="replace") if deck.is_file() else None
+            lines = []
+            if text is not None and not th.computes_power(text, heat.parts[ref].measure):
+                lines.append(th.not_a_power(ref, named))
+            why = (board.get("unworked") or {}).get(ref)
+            if why:
+                lines.append(th.unworked_line(ref, why, named))
+            if lines:
+                failures += lines
+                row["held"] = False
+        warned = [w for w in warned if w not in unjudged]
+        ready = board.get("power_ready") or []
+        if ready and board.get("line"):
+            done = [r for r in ready if (heated["parts"].get(r) or {}).get("held", None) is not None]
+            done = [r for r in done if not any(line_of(r, w) for w in unjudged)]
+            board["line"] = board["line"].replace(
+                f", {len(ready)} of them judged", f", {len(done)} of them judged"
+            )
         for ref in board.get("mismatched", []):
             if ref in heated["parts"]:
                 heated["parts"][ref]["held"] = False
@@ -1453,6 +1508,29 @@ def sim_gate(
     )
 
 
+def line_of(ref: str, line: str) -> bool:
+    """Whether a thermal line speaks of the part `ref`."""
+    return line.startswith((f"thermal: {ref} (", f"thermal: {ref}:"))
+
+
+LEFT_OUT = ("(--deck)", "(--nominal)")
+
+
+def power_unjudged(power: dict[str, str], parts: dict, warned: list[str]) -> list[str]:
+    """The not-judged lines of the power parts judge() did not judge whole: each such part's line that
+    says it is not judged or not held, unless every such line is a run this command was told to leave
+    out (--deck, --nominal)."""
+    out = []
+    for ref in power:
+        held = (parts.get(ref) or {}).get("held", None)
+        if held is not None:
+            continue
+        lines = [w for w in warned if line_of(ref, w) and (" not judged" in w or " not held" in w)]
+        if lines and not all(w.endswith(LEFT_OUT) for w in lines):
+            out += [w for w in lines if not w.endswith(LEFT_OUT)]
+    return out
+
+
 def sim_thermal(
     project: Project, heat, heat_runs: dict, unrun: dict | None = None
 ) -> tuple[dict | None, list[str], list[str]]:
@@ -1475,7 +1553,7 @@ def sim_thermal(
     ran = th.Plan(heat.pack, {r: p for r, p in heat.parts.items() if p.deck in heat_runs})
     judged = {"failures": [], "not_judged": [], "parts": {}}
     if ran.parts:
-        judged = th.judge(ran, heat_runs, facts, pack, unrun)
+        judged = th.judge(ran, heat_runs, facts, pack, unrun, board_inner(project))
     unjudged = judged["not_judged"] + [
         f"thermal: {p.ref} ({p.mpn}) not judged: its deck {p.deck} was not run (--deck)" for p in left
     ]
@@ -1491,23 +1569,30 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     pins are those of an entry with a figure, is not judged; a row for a reference the board does not fit
     is named (`strays`, with the number its row names), and gate_sim does not judge it. With no
     schematic, an entry with a figure whose part number a deck names is asked for (tools/thermal.py,
-    `from_decks`). kicad-cli reads the schematic's parts only when a facts entry of the library carries
-    `thermal`."""
+    `from_decks`). Every power part of the board (tools/thermal.py, `power_parts`) that is not judged is
+    in the record's `failures`, plain or strict: the rule reads the schematic's parts with kicad-cli, the
+    facts and ratings.json, so a board whose facts or schematic cannot be read fails, as does a part 2
+    facts entries speak of as closely and a part the schematic marks not fitted that the board places."""
     th, rt = thermal(), ratings()
     library = rt.find_facts(project.dir)
-    if library is None:
-        if not named:
-            return {"line": th.NO_LIBRARY}, []
-        count = f"{len(named)} part{'s' if len(named) != 1 else ''}"
-        return {"line": th.NO_LIBRARY_PLANNED.format(count=count)}, []
-    try:
-        facts = rt.read_facts(library)
-    except (ValueError, OSError) as exc:
-        return {"line": None}, [th.UNREAD.format(why=f"library/facts: {exc}")]
-    if not any("thermal" in f.data for f in facts):
-        return {"line": th.no_figure(len(facts))}, []
+    facts = []
+    if library is not None:
+        try:
+            facts = rt.read_facts(library)
+        except (ValueError, OSError) as exc:
+            # Which parts are power parts rests on the facts: a board whose facts cannot be read is not
+            # one with none.
+            return {"line": None, "failures": [th.UNREAD_POWER.format(why=f"library/facts: {exc}")]}, []
     hot = [f for f in facts if "thermal" in f.data]
+    if library is None:
+        # A plan's rows are judged on library/facts: with none, they are not judged (M362).
+        count = f"{len(named)} part{'s' if len(named) != 1 else ''}" if named else ""
+        quiet = {"line": th.NO_LIBRARY_PLANNED.format(count=count) if named else th.NO_LIBRARY}
+    else:
+        quiet = {"line": th.no_figure(len(facts))}
     if not project.sch:
+        if not hot:
+            return quiet, []
         # No board to read: the decks give the power, so an entry with a figure whose number a deck
         # names is asked for (a project that simulates before layout).
         decks = {
@@ -1516,22 +1601,24 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
         }
         board = th.from_decks(decks, hot, named)
         return board, board["not_judged"]
+    # Which parts are power parts rests on the schematic: a board whose schematic cannot be read is not
+    # one with none.
     if not shutil.which(KICAD_CLI):
-        return {"line": None}, [
-            th.UNREAD.format(why=f"{KICAD_CLI} is not on PATH to read the schematic's parts")
-        ]
+        why = f"{KICAD_CLI} is not on PATH to read the schematic's parts: run the gate where KiCad is"
+        return {"line": None, "failures": [th.UNREAD_BOARD.format(why=why)]}, []
     folder.mkdir(parents=True, exist_ok=True)
     try:
         net, stderr = rt.export_netlist(project, folder, sys.modules[__name__])
         if net is None:
-            return {"line": None}, [
-                th.UNREAD.format(why=f"kicad-cli wrote no netlist: {stderr.strip()[-200:]}")
-            ]
+            why = f"kicad-cli wrote no netlist: {stderr.strip()[-200:]}"
+            return {"line": None, "failures": [th.UNREAD_BOARD.format(why=why)]}, []
         listed = project.dir / "parts.csv"
         rows = rt.parts_rows([listed], sys.modules[__name__]) if listed.is_file() else []
         mpns = rt.part_numbers(net, rows)
     except (ValueError, OSError) as exc:
-        return {"line": None}, [th.UNREAD.format(why=str(exc))]
+        return {"line": None, "failures": [th.UNREAD_BOARD.format(why=str(exc))]}, []
+    unfitted, unfitted_problems = unfitted_copper(project, folder, net)
+    placed = board_dnp(project, net.absent) + board_only(project, net, unfitted)
     entries, maybe, unread, refused = {}, {}, [], []
     for ref, part in net.parts.items():
         try:
@@ -1543,10 +1630,278 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
         if entries[ref] == ("", None):
             # No number and no entry: the gate cannot tell which part it is, so it may be one with a figure.
             maybe[ref] = th.could_be(part, hot)
-    board = th.asked(entries, named, maybe, "parts.csv" if listed.is_file() else None, tuple(refused))
+    loads = thermal_loads(project.dir / "ratings.json")
+    dirs = hostos.kicad_dirs()
+    symbols, footprints = Path(dirs["symbols"]), Path(dirs["footprints"])
+    kicad_symbols = frozenset(p.stem for p in symbols.glob("*.kicad_sym")) if symbols.is_dir() else None
+    kicad_footprints = frozenset(p.stem for p in footprints.glob("*.pretty")) if footprints.is_dir() else None
+    held = thermal_held(project, net, mpns, facts, loads)
+    accepted, accept_problems = th.read_accepted(project.dir / "sim")
+    rule = th.asked_parts(net, entries, held, kicad_footprints, kicad_symbols, unfitted)
+    power = rule["asked"]
+    # A part 2 facts entries speak of as closely is asked by either: it fails, as facts that cannot be
+    # read do. So does a part the board places that the schematic leaves out (DNP).
+    refusals = unread + unfitted_problems + placed + accept_problems
+    joints = [ref for ref, why in rule["covered"].items() if why.startswith("a connector held by its")]
+    copper = [ref for ref in rule["exempt"] if ref in unfitted]
+    passives, natural = len(rule["covered"]) - len(joints), len(rule["exempt"]) - len(copper)
+    said = (
+        f"; {natural} exempt by nature (fewer than 2 nets, or a switch or a jumper)"
+        f", {passives} passive{'s' if passives != 1 else ''} covered by ratings"
+    )
+    if copper:
+        said += f"; {len(copper)} copper and no fitted part, not asked: {', '.join(copper)}"
+    if joints:
+        said += (
+            f"; {len(joints)} connector{'s' * (len(joints) != 1)} held by their contacts: {', '.join(joints)}"
+        )
+    board = th.asked(
+        entries,
+        named,
+        maybe,
+        "parts.csv" if listed.is_file() else None,
+        tuple(refused),
+        power,
+        rule["bounded"],
+        said,
+        accepted,
+        rule["ambient"],
+    )
+    board["failures"] = refusals + board["failures"]
+    board["exempt"], board["covered"] = rule["exempt"], rule["covered"]
+    # The least heat a regulator, a charger, a MOSFET or a rectifier gives by its facts and ratings.json:
+    # a row's measure under it at every run is not the part's heat (sim_gate fails it).
+    board["floors"], board["unworked"] = th.floors(net, entries, *loads, power)
     # A stray row comes before the parts left out: a row under the wrong reference leaves its part out,
     # and moving the row clears both lines, so `next` names the stray's step first.
-    return board, unread + [s["line"] for s in board["strays"].values()] + board["not_judged"]
+    strays = [] if board.get("strays_fail") else [s["line"] for s in board["strays"].values()]
+    return board, strays + board["not_judged"]
+
+
+# Copper that is no fitted part: a footprint the board marks out of the bill of materials and out of the
+# placement files, with no 3D body and nothing but copper pads (a solder joint between tiles, a touch
+# electrode, an edge pad). The thermal rule asks it not, once the EXPORT gate's own bill of materials and
+# placement file are seen to leave it out: a part either names is placed, and is asked.
+PAD_RE = re.compile(r'\(pad\s+"(?:[^"\\]|\\.)*"\s+(\w+)')
+
+
+def copper_only(block: str) -> bool:
+    """Whether a board footprint is copper and no part: out of the bill of materials and the placement
+    files, no 3D body, and pads, each of them copper (no hole without copper) and none with paste: a pad
+    the stencil opens takes a part's solder."""
+    attr = re.search(r"\(attr\b([^)]*)\)", block)
+    words = attr.group(1).split() if attr else []
+    if "exclude_from_bom" not in words or "exclude_from_pos_files" not in words:
+        return False
+    if re.search(r"\(model\s", block):
+        return False
+    pieces = PAD_RE.split(block)[1:]  # each pad's type, then its text up to the next pad
+    pads = [(pieces[i], re.search(r"\(layers\s+([^)]*)\)", pieces[i + 1])) for i in range(0, len(pieces), 2)]
+    return bool(pads) and all(
+        kind != "np_thru_hole" and found and ".Cu" in found.group(1) and ".Paste" not in found.group(1)
+        for kind, found in pads
+    )
+
+
+def unfitted_copper(project: Project, folder: Path, net) -> tuple[dict[str, str], list[str]]:
+    """The footprints of the board that are copper and no fitted part (`copper_only`), each with why,
+    and the failures of the check: the EXPORT gate's bill of materials and placement file, written here
+    by its own commands, must both leave the part out, or it is asked. A board whose outputs cannot be
+    written fails on 1 line."""
+    if project.pcb is None or not project.pcb.is_file():
+        return {}, []
+    candidates = []
+    for block in footprint_blocks(project.pcb.read_text(encoding="utf-8", errors="replace")):
+        ref = re.search(r'\(property\s+"Reference"\s+"((?:[^"\\]|\\.)*)"', block)
+        if ref and copper_only(block):
+            candidates.append(ref.group(1))
+    if not candidates:
+        return {}, []
+    out = folder / "unfitted"
+    out.mkdir(parents=True, exist_ok=True)
+    jobs = [("placement", placement_command(project.pcb, out / "placement.csv"), out / "placement.csv")]
+    if project.sch:
+        jobs.append(("bom", bom_command(project, out / "bom.csv"), out / "bom.csv"))
+    named: dict[str, set[str]] = {}
+    for name, cmd, target in jobs:
+        proc = subprocess.run([str(c) for c in cmd], capture_output=True, text=True, check=False)
+        if proc.returncode != 0 or not target.is_file():
+            why = (proc.stderr or proc.stdout).strip()[-200:]
+            return {}, [
+                f"thermal: {', '.join(candidates)}: the board marks copper and no fitted part, and the "
+                f"EXPORT gate's {name} could not be written to check it: {why}"
+            ]
+        named[name] = {
+            cell.strip()
+            for row in csv.reader(target.read_text(encoding="utf-8", errors="replace").splitlines())
+            for field in row
+            for cell in field.split(",")
+        }
+    found, problems = {}, []
+    for ref in candidates:
+        listed = [name for name, refs in named.items() if ref in refs]
+        if listed:
+            continue  # the assembler is handed it: it is asked as any part is
+        found[ref] = (
+            "copper and no fitted part: the board marks it out of the bill of materials and the placement "
+            "files, with no 3D body and copper pads alone, and the EXPORT gate's "
+            + " and ".join(f"{name} ({'bom.csv' if name == 'bom' else 'placement.csv'})" for name in named)
+            + " leave it out"
+        )
+    return found, problems
+
+
+def board_only(project: Project, net, unfitted: dict[str, str] | None = None) -> list[str]:
+    """A failure for each footprint the board places, not marked DNP, with pads on 2 nets or more, that the
+    schematic's netlist does not carry: marked `board_only`, or left on the board. The assembler places
+    it, and the thermal rule and ratings read the schematic without it, so nothing asks its heat. Copper
+    that is no fitted part (`unfitted_copper`, which saw the assembler's files leave it out) is none."""
+    if project.pcb is None or not project.pcb.is_file():
+        return []
+    th, found = thermal(), []
+    for block in footprint_blocks(project.pcb.read_text(encoding="utf-8", errors="replace")):
+        ref = re.search(r'\(property\s+"Reference"\s+"((?:[^"\\]|\\.)*)"', block)
+        if ref is None or re.search(r"\(attr\b[^)]*\bdnp\b", block):
+            continue
+        nets = {n for n in re.findall(r'\(net\s+(?:\d+\s+)?"((?:[^"\\]|\\.)*)"\)', block) if n}
+        name = ref.group(1)
+        if len(nets) < 2 or (name in net.parts and not re.search(r"\(attr\b[^)]*\bboard_only\b", block)):
+            continue
+        if name in net.absent:
+            continue  # board_dnp names a part the schematic marks not fitted
+        if name in (unfitted or {}):
+            continue  # no fitted part: the assembler's files leave it out
+        found.append((name, sorted(nets)))
+    return [
+        f"thermal: {name}: the board places it with pads on {len(nets)} nets ({', '.join(nets)}), and the "
+        "schematic's netlist does not carry it (board only, or left on the board), so neither the thermal "
+        "rule nor ratings asks it: put it on the schematic, or mark the footprint DNP"
+        for name, nets in sorted(found, key=lambda f: th._by_ref(f[0]))
+    ]
+
+
+def board_inner(project: Project) -> int | None:
+    """The inner copper layers of the project's board (In1.Cu ...), or None when it has no board."""
+    if project.pcb is None or not project.pcb.is_file():
+        return None
+    text = project.pcb.read_text(encoding="utf-8", errors="replace")
+    head = re.search(r"\(layers\b(.*?)\n\t\)", text, re.S)
+    return len(set(re.findall(r'"In\d+\.Cu"', head.group(1) if head else text)))
+
+
+def board_dnp(project: Project, absent: list[str]) -> list[str]:
+    """A failure for the parts the schematic marks not fitted (DNP) that the board places (its footprint
+    carries no `dnp`): the board is built with them, and the thermal rule read the schematic without."""
+    if not absent or project.pcb is None or not project.pcb.is_file():
+        return []
+    th, placed = thermal(), []
+    for block in footprint_blocks(project.pcb.read_text(encoding="utf-8", errors="replace")):
+        ref = re.search(r'\(property\s+"Reference"\s+"((?:[^"\\]|\\.)*)"', block)
+        if ref and ref.group(1) in absent and not re.search(r"\(attr\b[^)]*\bdnp\b", block):
+            placed.append(ref.group(1))
+    if not placed:
+        return []
+    refs, it = ", ".join(sorted(set(placed), key=th._by_ref)), "it" if len(placed) == 1 else "them"
+    return [
+        f"thermal: {refs}: the schematic marks {it} not fitted (DNP) and the board places {it}, so which "
+        "parts of the built board the thermal rule asks is not known: update the board from the schematic "
+        "(its "
+        "DNP), or fit the part on the schematic"
+    ]
+
+
+def thermal_held(project: Project, net, mpns: dict[str, str], facts: list, loads: tuple) -> object:
+    """What the thermal rule's bound and its passives read from ratings.json and from `workcenter
+    ratings`' judgement of the board (tools/thermal.py, `Held`): the nets' volts, the parts' amps, the
+    greatest ambient ratings.json and sim/corners.json state, the pack, and the findings, or why ratings
+    could not judge."""
+    th, rt = thermal(), ratings()
+    path = project.dir / "ratings.json"
+    ambient, pack, findings, why = None, None, None, ""
+    if not path.is_file():
+        why = f"the project has no ratings.json: `workcenter ratings {project.dir} --init` writes one"
+    else:
+        try:
+            stated = rt.read_project(path, net)
+            packs = SRC_DIR / "rules" / "ratings"
+            found = rt.find_pack(stated.pack, project.dir, packs)
+            pack = rt.read_pack(found, "" if found.resolve().parent == packs.resolve() else stated.pack)
+            findings = rt.judge(net, mpns, facts, stated, pack).findings
+            if stated.ambient is not None:
+                ambient = (stated.ambient, "the greatest ambient ratings.json states")
+        except (ValueError, OSError, KeyError) as exc:
+            why = f"ratings refused the board: {exc}"
+    corners = project.dir / "sim" / simcorners().CORNERS_FILE
+    try:
+        temps = json.loads(corners.read_text(encoding="utf-8"))["temperature"]["values"]
+        hottest = max(float(t) for t in temps)
+        if ambient is None or hottest > ambient[0]:
+            ambient = (hottest, f"the greatest temperature sim/{simcorners().CORNERS_FILE} names")
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return th.Held(
+        loads[0], loads[1], ambient, pack, findings, why, board_inner(project), library_documents(project)
+    )
+
+
+REFERENCES_INDEX = SRC_DIR / "rules" / "references" / "index.json"
+
+
+def library_documents(project: Project) -> frozenset[str]:
+    """The SHA256 of each maker's document a connector's rated current per contact may come from
+    (tools/thermal.py, `connector_unheld`): each file a datasheet or page row of the library's
+    sources.csv names, whose bytes have the row's SHA256 and are what `workcenter fetch` keeps under that
+    name (a PDF, a maker's page), and each document Via's references index holds by its SHA256, which
+    `workcenter references fetch` gets and checks (Via's own fixtures and its template hold none: the
+    index's documents stay outside every repository). Any other file of library/ is none: the SHA256 of
+    sources.csv itself, and of a junk file, held a regulator drawn as a header (M388)."""
+    out = set()
+    try:
+        index = json.loads(REFERENCES_INDEX.read_text(encoding="utf-8"))
+        out |= {d["sha256"] for d in index.get("documents", []) if isinstance(d, dict) and "sha256" in d}
+    except (OSError, ValueError):
+        pass
+    facts = ratings().find_facts(project.dir)
+    sources = facts.parent / "sources.csv" if facts is not None else None
+    if sources is None or not sources.is_file():
+        return frozenset(out)
+    try:
+        rows = read_sources(sources)
+    except (OSError, ValueError):
+        return frozenset(out)
+    for row in rows:
+        path = sources.parent / row.file
+        if row.kind not in ("datasheet", "page") or not row.file or not path.is_file():
+            continue
+        if row.kind == "datasheet" and path.suffix.lower() != ".pdf":
+            continue
+        body = path.read_bytes()
+        if page_name_wrong(row.kind, path.name) or body_wrong(path.name, body[:BODY_HEAD], len(body)):
+            continue
+        digest = hashlib.sha256(body).hexdigest()
+        if digest == row.sha256:
+            out.add(digest)
+    return frozenset(out)
+
+
+def thermal_loads(path: Path) -> tuple[dict[str, tuple[float, float]], dict[str, float]]:
+    """The net voltages and the pin currents ratings.json states (`nets.<net>.volts`, `parts.<ref>.<pin>.
+    amps`); a file that cannot be read gives neither: `workcenter ratings` refuses it."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        volts = {
+            k.lstrip("/"): (float(v["volts"][0]), float(v["volts"][1]))
+            for k, v in data.get("nets", {}).items()
+            if isinstance(v, dict) and isinstance(v.get("volts"), list) and len(v["volts"]) == 2
+        }
+        amps = {
+            k: float(v["amps"])
+            for k, v in data.get("parts", {}).items()
+            if isinstance(v, dict) and isinstance(v.get("amps"), (int, float))
+        }
+    except (OSError, ValueError, AttributeError, TypeError):
+        return {}, {}
+    return volts, amps
 
 
 BUNDLE_RUN = "run.sp"
@@ -2585,13 +2940,7 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
         ("drill", [KICAD_CLI, "pcb", "export", "drill", "--output", f"{gerbers}/", project.pcb], gerbers),
     ]
     if project.sch:
-        jobs.append(
-            (
-                "bom",
-                [KICAD_CLI, "sch", "export", "bom", "--output", fab / "bom.csv", project.sch],
-                fab / "bom.csv",
-            )
-        )
+        jobs.append(("bom", bom_command(project, fab / "bom.csv"), fab / "bom.csv"))
         jobs.append(
             (
                 "schematic-pdf",
@@ -2655,6 +3004,21 @@ def fabfiles():
     return module
 
 
+def bom_command(project: Project, target: Path) -> list:
+    """The EXPORT gate's bill of materials, as kicad-cli writes it from the schematic."""
+    return [KICAD_CLI, "sch", "export", "bom", "--output", target, project.sch]
+
+
+def placement_command(pcb: Path, target: Path) -> list:
+    """The EXPORT gate's placement file: kicad-cli 10's, DNP parts left out."""
+    return [KICAD_CLI, "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both"] + [
+        "--exclude-dnp",
+        "--output",
+        target,
+        pcb,
+    ]
+
+
 # The files an assembler takes, each read back against the board by tools/fabfiles.py.
 READ_BACK = ("placement", "assembly-top", "assembly-bottom", "ipc2581")
 KIKIT_PYTHON = os.environ.get("KIKIT_PYTHON")
@@ -2665,12 +3029,7 @@ def assembly_jobs(project: Project, fab: Path, facts: dict) -> list[tuple[str, l
     (DNP parts hidden, the back one mirrored, as the assembler sees it), and IPC-2581."""
     pcb = project.pcb
     jobs: list[tuple[str, list, Path]] = [
-        (
-            "placement",
-            [KICAD_CLI, "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both"]
-            + ["--exclude-dnp", "--output", fab / "placement.csv", pcb],
-            fab / "placement.csv",
-        )
+        ("placement", placement_command(pcb, fab / "placement.csv"), fab / "placement.csv")
     ]
     for side, layer, extra in (("top", "F.Fab", []), ("bottom", "B.Fab", ["--mirror"])):
         if side in facts["placed"].values():

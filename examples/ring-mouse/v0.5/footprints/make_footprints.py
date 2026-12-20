@@ -73,7 +73,7 @@ def joint() -> str:
         '\t(tags "joint board-to-board edge castellated ring")\n'
         + text("Reference", "J**", -half - 1.2, "F.SilkS", "joint/ref")
         + text("Value", name, half + 1.2, "F.Fab", "joint/value")
-        + "\t(attr through_hole)\n"
+        + "\t(attr through_hole exclude_from_pos_files exclude_from_bom)\n"
         + rect("F.CrtYd", -c, -half - c, c, half + c, 0.05, "joint/court")
         + rect("F.Fab", -JOINT_PAD / 2, -half - JOINT_PAD_ALONG / 2, JOINT_PAD / 2, half + JOINT_PAD_ALONG / 2, 0.1, "joint/fab")
         + "\n".join(pads)
@@ -100,7 +100,7 @@ def strip() -> str:
         '\t(tags "touch slider capacitive TSC")\n'
         + text("Reference", "E**", -cy - 0.8, "F.SilkS", "strip/ref")
         + text("Value", name, cy + 0.8, "F.Fab", "strip/value")
-        + "\t(attr smd exclude_from_bom)\n"
+        + "\t(attr smd exclude_from_pos_files exclude_from_bom)\n"
         + rect("F.CrtYd", -cx, -cy, cx, cy, 0.05, "strip/court")
         + "\n".join(pads)
         + "\n)\n"

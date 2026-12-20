@@ -11,7 +11,8 @@ The model's rules, each from its place in TI SPRA953D (the copy rules/references
 - Section 1.1, equation 1, page 2: TJ = TA + RthetaJA x power.
 - Section 1.2, page 3: a 2s2p board gives a best case, a 1s board a typical one, and as much as a 50 %
   RthetaJA variation comes of the board alone; figure 1-1 counts the shift from the 1s figure (SOIC 8 Cu,
-  216 and 108 C/W), so a theta_ja on a board the facts do not name is taken 2 times.
+  216 and 108 C/W), so a theta_ja on a board the facts do not name is taken 2 times; so is one on the 2s2p
+  board, whose 2 buried planes no generated case's board is shown to carry (a case has no .kicad_pcb).
 - Section 2, page 6: RthetaJC was devised for a case on a heat sink.
 - Section 2.2, equation 4, page 7: TJ = TC + RthetaJC x power, a junction higher than reality.
 - Section 2.2, equation 5, page 7: TJ = TA + (RthetaJC + Rtheta(CS) + Rtheta(SA)) x power, with a heat
@@ -128,8 +129,9 @@ def judge_part(term: dict | None, stated: dict | None, runs: list, narrower: boo
             figure, start = stated["figure"], hit[0]
             junction = start + term[figure] * watts  # equations 4, 8 and 9 (pages 7, 8 and 11)
         elif "theta_ja" in term:
-            # Equation 1, page 2; on no named board 2 times (section 1.2, figure 1-1, page 3).
-            times = 1 if "theta_ja" in boards else 2
+            # Equation 1, page 2; on no named board, or on the 2s2p board with no board of 2 inner planes
+            # read, 2 times (section 1.2, figure 1-1, page 3).
+            times = 1 if boards.get("theta_ja") == "1s0p" else 2
             figure, junction = "theta_ja", ambient + times * term["theta_ja"] * watts
         elif sink:
             reasons.append("a run with no stated case and no theta_ja")

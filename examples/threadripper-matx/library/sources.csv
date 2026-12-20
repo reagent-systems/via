@@ -1,0 +1,20 @@
+MPN,Kind,URL,File,Member,Revision,Dated,Subckt,Ngspice,SHA256,Checked,Note
+CSD95490Q5MC,datasheet,https://www.ti.com/lit/ds/symlink/csd95490q5mc.pdf,ti/csd95490q5mc.pdf,,SLPS669A,2018-01,,,4f00cffc4ca8309d52a4669d71e962ca8c685c9e98d4cd29d2a807be05a48201,2026-12-17,"SLPS669A (13 pages) prints no thermal resistance: TJ limits only (6.1 and 6.3, page 4)"
+AP2112K-3.3TRG1,datasheet,https://www.diodes.com/assets/Datasheets/AP2112.pdf,diodes/AP2112.pdf,,,,,,ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f,2026-12-18,
+CRCW0402,datasheet,https://www.vishay.com/docs/20035/dcrcwe3.pdf,vishay/dcrcwe3.pdf,,,,,,9bd72eadfaafd288f5311a2a14e819fb770da41fe409fbb2d6834b96d8cc24ec,2026-12-18,
+STM32G0B1KBT6,datasheet,https://www.st.com/resource/en/datasheet/stm32g0b1kb.pdf,st/stm32g0b1kb.pdf,,,,,,8433e47bc5da5cac459a1d3d5a6add183655061f5655d3c653248de65ca535c9,2026-12-18,
+EMC2305-1-AP,datasheet,https://ww1.microchip.com/downloads/aemDocuments/documents/MSLD/ProductDocuments/DataSheets/EMC2301-2-3-5-Data-Sheet-DS20006532A.pdf,microchip/emc2305.pdf,,,,,,6cb6c487d2a6d82796c8a3e4815222f1b1c65c641b6bbf9d334d63cc70e1e344,2026-12-18,
+W25Q128JVSIQ,datasheet,https://www.winbond.com/resource-files/w25q128jv%20revf%2003272018%20plus.pdf,winbond/w25q128jv.pdf,,,,,,809f066e62bcde10b12c2202daf05f4776929ad7dc5f9d3b5131cdcc84502bc1,2026-12-18,
+SN74AHCT1G125DBVR,datasheet,https://www.ti.com/lit/ds/symlink/sn74ahct1g125.pdf,ti/sn74ahct1g125.pdf,,,,,,564b239f73ff629f960832fa7e1c64f6a651eea28f64115ecefcdb7af22ca416,2026-12-18,
+AO3400A,datasheet,https://www.aosmd.com/res/datasheets/AO3400A.pdf,aos/AO3400A.pdf,,,,,,9c60d0b6c1ddc7609a4b788a91181468d8ffe6c3e9ba425c3d8ffc5ba88c5033,2026-12-18,
+BAT54C-7-F,datasheet,https://www.diodes.com/assets/Datasheets/ds11005.pdf,diodes/ds11005.pdf,,,,,,60fc13d1c6e1086759bfbb91871c1a4648db7464461d3904a539d5c52a668bfa,2026-12-18,
+XAL1010-151MEB,datasheet,https://www.coilcraft.com/pdfs/xal1010.pdf,coilcraft/xal1010.pdf,,,,,,c79a8bd74ae55bc8ca60d251b926c15fdb66f02d8dd1f249846fdd4505158990,2026-12-18,
+VLMS1300-GS08,datasheet,https://www.vishay.com/docs/82437/vlmo1300.pdf,vishay/vlmo1300.pdf,,,,,,c5cea115d4ed158d250fa6c14ba0575182cc70b57cddcf33507c6a2786c6bb5b,2026-12-18,
+GRM155R71C104KA88D,datasheet,https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R71C104KA88-01A-EN_PDF_CERAMICCAPACITORSMD,murata/GRM155R71C104KA88-01A.pdf,,,,,,530d3a4bf8e67af48379d3d027c23f87d1433a5c59abc51d313dada0d9e4b031,2026-12-18,
+GRM155R61C105KA12D,datasheet,https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R61C105KA12-01A-EN_PDF_CERAMICCAPACITORSMD,murata/GRM155R61C105KA12-01A.pdf,,,,,,43b1170f13389231f143a687c94ce02f3e37838da7de5e9b0a4f0eeb261377e0,2026-12-18,
+GRM31CR61E226KE15D,datasheet,https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM31CR61E226KE15-01A-EN_PDF_CERAMICCAPACITORSMD,murata/GRM31CR61E226KE15-01A.pdf,,,,,,8152a6a1c658f2bcb4a0d99b141c1deb0ea5a794f78b7cdb2b0b808336514d3c,2026-12-18,
+GRM188R61A475KE15D,datasheet,https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM188R61A475KE15-01.pdf,murata/GRM188R61A475KE15-01.pdf,,,,,,d1a9d8f89ab0b2a6d05db906f32a6e74dcce18033e1cb45ae9b9d1a437e29b07,2026-12-18,
+PRPC004SAAN-RC,datasheet,https://drawings-pdf.s3.amazonaws.com/11635.pdf,,,,,,,,2026-12-18,"the file (SHA256 41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a) is Via's references index entry sullins-11635, held outside every repository (rules/references/README.md)"
+47053-1000,datasheet,https://extranet.mandieselturbo.com/electronics/datasheets/Molex/47053_Series/PS-47053-001-001.pdf,molex/PS-47053-001-001.pdf,,,,,,cb26246c1f8c53dcd086359ccc25c3b8f1321990d42eb1746e2a5805435ba1cb,2026-12-18,
+87715-9306,datasheet,https://media.onlinecomponents.com/productfiles/mf-mol/2136351792637750877159306_edge_card_necto.pdf,molex/877159306-datasheet.pdf,,,,,,d68b77dc7669014a7870afcb7262704a40ef1e2b94b34db499e6c106418c74a3,2026-12-18,
+ATX3-PSDG,datasheet,https://cdrdv2-public.intel.com/336521/336521_Rev2p1a.pdf,intel/336521_Rev2p1a.pdf,,,,,,91f412b7592d6948c7d88af7867dcdbbe7de0b4d6fcc11aa8a08a969919e5c40,2026-12-18,

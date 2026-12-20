@@ -166,7 +166,7 @@ def built(chip) -> tuple[float, float]:
     return round(nom * (1 - acc), 9), round(nom * (1 + acc), 9)
 
 
-def _check_ic(chip, f, vin, vout, amps, ambient, pack, note, eq):  # noqa: PLR0913
+def _check_ic(chip, f, vin, vout, amps, ambient, pack, note, eq, inner=None):  # noqa: PLR0913
     """The sums of 1 IC, or the line that says why it misses: (sums, None) or (None, miss)."""
     mpn = chip["mpn"]
     ds = chip["source"]["document"]
@@ -235,7 +235,10 @@ def _check_ic(chip, f, vin, vout, amps, ambient, pack, note, eq):  # noqa: PLR09
         f"{si(watts, 'W')} [{pd_where}]"
     )
     term = f.data["thermal"]
-    theta, rated = term["theta_ja"], term["junction_max"]
+    # theta_ja as the SIM gate takes it: 2 times on no board its facts name, or on the 2s2p board on a
+    # design of fewer than 2 inner copper layers (tools/thermal.py, `ja_margin`)
+    margin, _ = thermal.ja_margin(term, inner)
+    theta, rated = margin * term["theta_ja"], term["junction_max"]
     kind = thermal.kind_of(f)
     rule = thermal.rule_for(pack, kind)
     if rule is None:
@@ -251,12 +254,21 @@ def _check_ic(chip, f, vin, vout, amps, ambient, pack, note, eq):  # noqa: PLR09
         f"{note['short']}, equation 10, page {note['equations']['10']['page']}; {pd_where}; "
         f"theta_ja and junction_max of {f.source}, {ratings._p(term['page'])}"
     )
-    tj = f"TJ = {ambient_max:g} C + {theta:g} C/W x {si(watts, 'W')} = {junction:.5g} C at the most ambient"
+    times = f"{margin:g} x " if margin != 1.0 else ""
+    tj = (
+        f"TJ = {ambient_max:g} C + {times}{theta / margin:g} C/W x {si(watts, 'W')} = {junction:.5g} C at "
+        "the "
+        "most ambient"
+    )
     if not junction <= limit:
         return None, f"{mpn}: {tj}, over {said} [{tj_where}]"
+    # The SIM gate's own judgement of the same heat: what it would fail is refused here.
+    gate = thermal.block_judge("U", mpn, f, pack, watts, [ambient_min, ambient_max], inner)
+    if gate:
+        return None, f"{mpn}: the SIM gate would not hold it: {gate[0]} [{tj_where}]"
     sums.append(
         f"U: {tj}, under {said}; PD(max) = ({limit:g} C - {ambient_max:g} C) / {theta:g} C/W = "
-        f"{si((limit - ambient_max) / theta, 'W')}; {thermal.assumes('theta_ja', term)} [{tj_where}]"
+        f"{si((limit - ambient_max) / theta, 'W')}; {thermal.assumes('theta_ja', term, inner)} [{tj_where}]"
     )
     # The junction from the least ambient, where it starts at no load, to the most: the recommended span.
     tj_lo, tj_hi = chip["junction_span"]["value"]
@@ -411,7 +423,7 @@ def ldo(  # noqa: PLR0913
         if f is None:
             misses.append(f"{item.mpn}: {facts} holds no facts of it")
             continue
-        got, miss = _check_ic(chip, f, vin, vout, amps, ambient, the_pack, note, eq)
+        got, miss = _check_ic(chip, f, vin, vout, amps, ambient, the_pack, note, eq, blocks.inner_layers(d))
         if miss:
             misses.append(miss)
             sums.append(f"{u}: {item.mpn} passed over: {miss[len(item.mpn) :].lstrip(': ')}")

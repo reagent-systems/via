@@ -1,0 +1,272 @@
+{
+  "parts": [
+    {
+      "kind": "resistor",
+      "match": "RC0402FR-07*",
+      "tolerance": 0.01,
+      "watts": 0.0625,
+      "volts": 50,
+      "source": {
+        "document": "Yageo RC_L series general purpose chip resistors, product specification (yageo/PYU-RC_GROUP_51_ROHS_L.pdf)",
+        "revision": "V.14, November 14, 2025",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+        "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "RC0402: 1/16 W at 70 C and 50 V maximum working voltage, table 2, page 5; the F of the part number is 1 %, page 2"
+    },
+    {
+      "kind": "link",
+      "mpn": "RC0402JR-070RL",
+      "amps": 1.0,
+      "source": {
+        "document": "Yageo RC_L series general purpose chip resistors, product specification (yageo/PYU-RC_GROUP_51_ROHS_L.pdf)",
+        "revision": "V.14, November 14, 2025",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+        "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "RC0402 jumper (under 50 mOhm): rated current 1.0 A, maximum current 2.0 A, table 2, page 5; the J and the 0R of the part number are the jumper's code, page 2"
+    },
+    {
+      "kind": "resistor",
+      "mpn": "ERJ-2BQFR33X",
+      "tolerance": 0.01,
+      "watts": 0.166,
+      "volts": 0.234,
+      "source": {
+        "document": "Panasonic thick film chip resistors, low resistance type ERJ2B/3B/6B/8B/14B/12B (panasonic/AOA0000C313.pdf)",
+        "revision": "10-May-24",
+        "url": "https://industrial.panasonic.com/cdbs/www-data/pdf/RDN0000/AOA0000C313.pdf",
+        "sha256": "862e7d5fff1ed6e44f61298912bb7a3fc84298e53e17d1348edd7641444a90cc",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "ERJ2BQ (0402), 0.22 to 1.0 ohm: 0.166 W at 70 C, F is 1 %, ratings table, page 3. The sheet's rated voltage is sqrt(power x resistance) (page 3, note 1): sqrt(0.166 x 0.33) = 0.234 V"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM1555C1H150JA01D",
+      "tolerance": 0.05,
+      "volts": 50,
+      "farads": 1.5e-11,
+      "dielectric": "C0G",
+      "source": {
+        "document": "Murata GRM1555C1H150JA01 reference sheet (murata/GRM1555C1H150JA01-01A.pdf)",
+        "revision": "GRM1555C1H150JA01-01A, specifications as of Jun.13,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM1555C1H150JA01-01A.pdf",
+        "sha256": "c0ec67c96a26f56d3d2dbb4c6b5aa6536f100e74c6919f3079c8604abe655a15",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 50 V, 15 pF +/-5 %, C0G, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R61A105KE15D",
+      "tolerance": 0.1,
+      "volts": 10,
+      "farads": 1e-06,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata GRM155R61A105KE15 reference sheet (murata/GRM155R61A105KE15-01A.pdf), an LCSC copy of Murata's sheet",
+        "revision": "GRM155R61A105KE15-01A, specifications as of Nov.17,2017",
+        "url": "https://datasheet.lcsc.com/datasheet/pdf/e5c72272099da1bff0aaf3d7013523cc.pdf?productCode=C76999",
+        "sha256": "1a82fb31fae8e2062af3989d440c70b9aecce902ed39abb9e2fdcbb0f6db1a8e",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 1: DC 10 V, 1 uF +/-10 %, X5R, -55 to 85 C. Murata's own host gave 404 for this sheet on 2026-12-17. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R71C104KA88D",
+      "tolerance": 0.1,
+      "volts": 16,
+      "farads": 1e-07,
+      "dielectric": "X7R",
+      "source": {
+        "document": "Murata GRM155R71C104KA88 reference sheet (murata/GRM155R71C104KA88-01A.pdf)",
+        "revision": "GRM155R71C104KA88-01A, specifications as of Jun.17,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM155R71C104KA88-01A.pdf",
+        "sha256": "530d3a4bf8e67af48379d3d027c23f87d1433a5c59abc51d313dada0d9e4b031",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 16 V, 0.1 uF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R71H103KA88D",
+      "tolerance": 0.1,
+      "volts": 50,
+      "farads": 1e-08,
+      "dielectric": "X7R",
+      "source": {
+        "document": "Murata GRM155R71H103KA88 reference sheet (murata/GRM155R71H103KA88-01A.pdf)",
+        "revision": "GRM155R71H103KA88-01A, specifications as of Jun.18,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM155R71H103KA88-01A.pdf",
+        "sha256": "7f6df06f2f3de797c5a8a1a78e9554288f39d4eb167f0cc86fea91ac178960ab",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 50 V, 10000 pF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R71H332KA01D",
+      "tolerance": 0.1,
+      "volts": 50,
+      "farads": 3.3e-09,
+      "dielectric": "X7R",
+      "source": {
+        "document": "Murata GRM155R71H332KA01 reference sheet (murata/GRM155R71H332KA01-01A.pdf)",
+        "revision": "GRM155R71H332KA01-01A, specifications as of Jun.19,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM155R71H332KA01-01A.pdf",
+        "sha256": "a2b82ac4303f1c1a19567171bca834ddc423116553098334f5ec0b304aca63e8",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 50 V, 3300 pF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM188R61A475KE15D",
+      "tolerance": 0.1,
+      "volts": 10,
+      "farads": 4.7e-06,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata GRM188R61A475KE15 reference sheet (murata/GRM188R61A475KE15-01.pdf)",
+        "revision": "GRM188R61A475KE15-01, specifications as of Mar.10,2016",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM188R61A475KE15-01.pdf",
+        "sha256": "d1a9d8f89ab0b2a6d05db906f32a6e74dcce18033e1cb45ae9b9d1a437e29b07",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 1: DC 10 V, 4.7 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R61A475MEAAD",
+      "tolerance": 0.2,
+      "volts": 10,
+      "farads": 4.7e-06,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata Chip Monolithic Ceramic Capacitors catalog C02E (murata/C02E.pdf), a Digi-Key copy of Murata's catalog",
+        "revision": "C02E, Jan. 18, 2021",
+        "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8942/490_Chip_Multilayer_CAT2021_MLCC.pdf",
+        "sha256": "40827b0048b9af98017b011f5497ee063e5c4382c2d9eef3d95b5e8141530bb4",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Catalog table of GRM 0402 (1.0 x 0.5 mm) parts, page 106: 10 Vdc, X5R, 4.7 uF, +/-20 %, GRM155R61A475MEAA; the part numbering, pages 9 and 10: 1A is 10 V, M is +/-20 %. Murata's own sheet of the part gave 404 on 2026-12-17. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM21BR61A226ME51L",
+      "tolerance": 0.2,
+      "volts": 10,
+      "farads": 2.2e-05,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata Chip Monolithic Ceramic Capacitors catalog C02E (murata/C02E.pdf), a Digi-Key copy of Murata's catalog",
+        "revision": "C02E, Jan. 18, 2021",
+        "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8942/490_Chip_Multilayer_CAT2021_MLCC.pdf",
+        "sha256": "40827b0048b9af98017b011f5497ee063e5c4382c2d9eef3d95b5e8141530bb4",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Catalog table of GRM 0805 (2.0 x 1.25 mm) parts, page 109: 10 Vdc, X5R, 22 uF, +/-20 %, GRM21BR61A226ME51; the part numbering, pages 9 and 10: 1A is 10 V, M is +/-20 %. Murata's own sheet of the part gave 404 on 2026-12-17. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM21BR61C106KE15L",
+      "tolerance": 0.1,
+      "volts": 16,
+      "farads": 1e-05,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata Chip Monolithic Ceramic Capacitors catalog C02E (murata/C02E.pdf), a Digi-Key copy of Murata's catalog",
+        "revision": "C02E, Jan. 18, 2021",
+        "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8942/490_Chip_Multilayer_CAT2021_MLCC.pdf",
+        "sha256": "40827b0048b9af98017b011f5497ee063e5c4382c2d9eef3d95b5e8141530bb4",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Catalog table of GRM 0805 (2.0 x 1.25 mm) parts, page 109: 16 Vdc, X5R, 10 uF, +/-10 %, GRM21BR61C106KE15; the part numbering, pages 9 and 10: 1C is 16 V, K is +/-10 %. Murata's own sheet of the part gave 404 on 2026-12-17. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "inductor",
+      "match": "XAL6030-222ME*",
+      "tolerance": 0.2,
+      "amps_saturation": 15.9,
+      "amps_rms": 7.0,
+      "ohms_dc": 0.01397,
+      "source": {
+        "document": "Coilcraft XAL60xx shielded power inductors, document 887 (coilcraft/xal60xx.pdf)",
+        "revision": "Document 887-1, revised 02/25/26",
+        "url": "https://www.coilcraft.com/pdfs/xal60xx.pdf",
+        "sha256": "236888dabe560055e7eb40e24b8bf938db132b66a0e9f1a3c512fb3b04361681",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Page 1: XAL6030-222ME_ 2.2 uH +/-20 %, DCR 12.70 typical and 13.97 mOhm max, Isat 15.9 A (a 30 % drop, typical, 25 C), Irms 7.0 A for a 20 C rise and 10 A for 40 C; the 20 C figure is entered"
+    },
+    {
+      "kind": "inductor",
+      "match": "XAL4020-222ME*",
+      "tolerance": 0.2,
+      "amps_saturation": 5.6,
+      "amps_rms": 4.0,
+      "ohms_dc": 0.0387,
+      "source": {
+        "document": "Coilcraft XAL40xx shielded power inductors, document 806 (coilcraft/xal4000.pdf)",
+        "revision": "Document 806-1, revised 02/25/26",
+        "url": "https://www.coilcraft.com/getmedia/6adcb47d-8b55-416c-976e-1e22e0d2848c/xal4000.pdf",
+        "sha256": "b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Page 1: XAL4020-222ME_ 2.2 uH +/-20 %, DCR 35.20 typical and 38.70 mOhm max, Isat 5.6 A (a 30 % drop, typical, 25 C), Irms 4.0 A for a 20 C rise and 5.5 A for 40 C; the 20 C figure is entered"
+    },
+    {
+      "kind": "inductor",
+      "mpn": "AOTA-B201610S3R3-101-T",
+      "tolerance": 0.2,
+      "amps_saturation": 2.4,
+      "amps_rms": 2.1,
+      "ohms_dc": 0.14,
+      "source": {
+        "document": "Abracon AOTA-B201610S3R3-101-T datasheet (abracon/AOTA-B201610S3R3-101-T.pdf)",
+        "revision": "REVISION A : 9/13/2024",
+        "url": "https://abracon.com/datasheets/AOTA-B201610S3R3-101-T.pdf",
+        "sha256": "b15dcb32224c50ddf5c7643358bdef49177b451d72933d7fbb02f3756aca7827",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Electrical specifications, page 1: 3.3 uH, M (+/-20 %), DCR 115 typical and 140 mOhm max, Isat 2.8 typical and 2.4 A max column (a 30 % drop), Irms 2.3 typical and 2.1 A max column (about a 40 C rise from 25 C); the lower column of each is entered"
+    },
+    {
+      "kind": "crystal",
+      "mpn": "ABM8-272-T3",
+      "hertz": 12000000.0,
+      "ohms_esr": 50,
+      "farads_load": 1e-11,
+      "farads_shunt_max": 3e-12,
+      "watts_drive": 0.0002,
+      "source": {
+        "document": "Abracon ABM8-272-T3 datasheet, drawing 456603 (abracon/ABM8-272-T3.pdf)",
+        "revision": "Revision B, issued Sept. 16th, 2024",
+        "url": "https://abracon.com/datasheets/ABM8-272-T3.pdf",
+        "sha256": "aead22b6bd9d6f8ad4472352f70fce3ade633e90b9772ba80fabe8fd0856ae91",
+        "read": "2026-12-17",
+        "second_reader": "no"
+      },
+      "note": "Key electrical specifications, page 1 of the file (the sheet's page 2 of 9): 12.000 MHz fundamental, ESR 50 ohm max, C0 3.0 pF max, CL 10 pF, drive level 10 typical and 200 uW max, -40 to 85 C"
+    }
+  ]
+}

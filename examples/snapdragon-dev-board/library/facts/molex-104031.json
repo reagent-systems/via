@@ -1,0 +1,45 @@
+{
+  "kind": "connector",
+  "mpn": "1040310811",
+  "source": {
+    "document": "molex/1040310811.pdf",
+    "url": "https://datasheet.lcsc.com/datasheet/pdf/541e9f28cb856b9ee4390625509ae3af.pdf?productCode=C585350",
+    "sha256": "8d0dadd650e3472f6b91339132a7a1135a3ebf08ff8eb7b23f682b8a439df88c",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "Molex 104031-0811 drawing: an image with no text layer; no rating read from it. The card is a load on VDD (pin 4); its data, command and clock lines are driven both ways or by the host; the detect switch (9) and the grounds bring nothing",
+  "pins": [
+    {
+      "numbers": [
+        "4"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "1",
+        "2",
+        "3",
+        "5",
+        "7",
+        "8"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "6",
+        "10",
+        "SH"
+      ],
+      "outside": "nothing"
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "outside": "nothing"
+    }
+  ]
+}

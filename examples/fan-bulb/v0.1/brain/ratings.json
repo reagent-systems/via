@@ -1,0 +1,43 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 85,
+    "source": "the brain in the dome: 0 C to 85 C (sim/corners.json); the ESP32-S3R8 is rated to 85 C (README.md)"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the driver's ground through J1"
+    },
+    "+3V3": {
+      "volts": [
+        3.0,
+        3.6
+      ],
+      "source": "the driver's LinkSwitch rail: held to the ESP32s' 3.0 to 3.6 V VDD rows (sim/rail_3v3.expect.json; ESP32-S3 datasheet v2.2, table 5-2, page 64); U3's FB pin at 1.97 to 2.03 V and 44 to 54 uA (LinkSwitch-TN2 datasheet rev. Q, page 11) with the driver's R10 1.54k over R11 2.49k at 1 % (driver/design.py) set at most 2.03 + 1.555k x (2.03 / 2.465k + 54 uA) = 3.40 V"
+    },
+    "VBUS_SENSE": {
+      "volts": [
+        0,
+        5.0
+      ],
+      "source": "the driver's R13 + R14 (2 Meg) over R15 (24.9k) from VBUS: under 2.6 V at the top of the line's range, 140 V rms (driver/sim/vbus_sense.expect.json, v_198), and up to 5.0 V when a surge stands on the varistor RV1's 395 V clamp, through 2 Meg (v_395, max 5.0)"
+    },
+    "VDD_SPI": {
+      "volts": [
+        2.65,
+        3.6
+      ],
+      "source": "U2's VDD_SPI is VDD3P3_RTC (+3V3) through RSPI, 14 ohm typ (ESP32-S3 datasheet v2.2, table 5-3, page 65): at most +3V3's 3.6 V; at least +3V3's 3.0 V less 14 ohm x U3's 25 mA (W25Q128JV rev. F, ICC4 to ICC7 max, PDF page 63) = 2.65 V. The in-package PSRAM's current through RSPI is not printed and is not counted, so the least is lower still"
+    }
+  },
+  "parts": {
+    "C14": {
+      "volts": 3.6,
+      "source": "C14 stands between XTAL_P and GND: XTAL_P is U2's crystal input, biased inside U2 in its VDDA domain (ESP32-S3 datasheet v2.2, table 2-1, page 19), which +3V3 holds at 3.6 V at the most (table 5-2, page 64); the crystal's swing stays inside it"
+    }
+  }
+}

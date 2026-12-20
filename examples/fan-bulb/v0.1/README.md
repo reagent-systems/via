@@ -26,10 +26,11 @@ Via supplies the tools and the gates.
 | Ear (`ear/`) | a 15.0 mm disc; 2 layers, 0.8 mm FR-4. 2 PDM microphones on its underside, their ports through the board |
 | Joints | each standing board's tongue passes a slot in a lying board; a row of pads on the tongue's 2 faces meets a pad beside the slot, and a solder fillet joins each pair across the corner, as LED bulbs join a driver to its LED board. 26 joints; the light disc's copper carries the driver's 8 signals to the brain |
 | Schematics | each board drawn with wires; ERC 0 errors and 0 warnings on all 4 |
-| Gates | all 4 boards GREEN: the driver with 5 warnings, the brain with 5, the ear with 2, the light with none; each a silkscreen outline at an edge or a deck with no temperature term ([`docs/gates.md`](docs/gates.md)) |
+| Gates | ERC and DRC pass on all 4 boards; SIM fails on each under the thermal rule that asks every fitted part (Datasheets, models and simulation, below), so EXPORT is not reached. [`docs/gates.md`](docs/gates.md) holds the 2026-11-17 run, all 4 GREEN under the rule of then |
 | Simulation | 13 decks: the driver's 7 (the bus at full power, an LED channel switching, the dimming filter, the bus sense, the bus's impedance, and the 2 fitted models against their datasheets), the light's 2, the brain's 3, the ear's 1; each at its corners of temperature and tolerance |
 | Datasheets and models | 22 parts with their datasheets in [`../library/`](../library/) (`library/sources.csv`); Infineon's MOSFET model and Diodes' US1J model used as published; 3 models fitted here: the HV9961 (Microchip publishes none for SPICE), the MB10S bridge and the Bridgelux LED |
 | Firmware | the light's rules: the mode from the slider, the warm and cool mix inside the power budget, low-line and thermal foldback (`firmware/src/light.c`), 6 host tests (`make -C firmware test`). The radio and voice firmware is not written; nothing has run on a board |
+| Ambient | 0 C to 85 C round every board: 0 C in an unheated porch fan, 85 C inside a closed fan globe, where the brain's NTC folds the light's current back (Firmware). Each board's `sim/corners.json` runs both ends, and its `ratings.json` states 85 C as `ambient.max` |
 | Verification | no verification package yet (P28): an open item |
 
 ## Images
@@ -242,6 +243,38 @@ turn-off) and Diodes' US1J. Fitted here, each with its own deck against its data
 Power Integrations publishes no SPICE model for the LNK3205 (PI Expert only), and none of the
 decks puts it in a loop: the 3.3 V rail's decks take its output as a source with its ripple.
 
+Every board has `parts.csv` with each line's part number (no distributor yet); the ear, the brain
+and the light have `ratings.json`, the driver not yet. The SIM gate's thermal rule asks every fitted
+part the tool cannot show small, and no board passes it yet. Passives and the brain's crystal are
+covered by `workcenter ratings` from their datasheets (`../library/facts/`); the soldered joints
+(J, `lark-joints.json`: what stands behind each pad) and the test pads are copper, no fitted part, and
+not asked. Left, by what their documents give and what the rule takes:
+
+- Ear, MK1 and MK2 (Knowles SPH0641LU4H-1 rev. B): no thermal figure, and no operating ambient: the
+  only temperature row is "Temperature Range -40 to +100 C" among the absolute maximum ratings (page
+  2), with acoustic and electrical rows at 23 C. Knowles' later documents found say "Operating temp:
+  -40 to 100C", which names no ambient. So neither path (a) nor (c) holds them.
+- Brain: U1 (ESP32-C6-MINI-1-H4) and U2 (ESP32-S3R8) print no thermal figure; their operating
+  ambients (105 C, and 85 C for the S3R8 with its PSRAM's ECC on) are written, but path (c) is refused
+  for both: their I/O pins drive loads behind the joints (DIM_W, LED_EN, the NTC; PDM_CLK with the
+  ear's R3). U3 (W25Q128JVPJQ, 105 C TA, page 61) is refused path (c) on VDD_SPI, and ratings fails
+  its VCC: at +3V3's least 3.0 V, RSPI (14 ohm typ, ESP32-S3 table 5-3, page 65) times its 25 mA
+  (page 63) leaves 2.65 V against its 2.7 V; Espressif's note 2 to table 5-3 asks VDD3P3_RTC over
+  2.7 V + 25 mA x 14 ohm = 3.05 V. Open: the designer's choice between proving a higher least +3V3 and
+  driving VDD_SPI from +3V3 as an input (the S3 hardware guidelines allow it). Ratings also fails
+  U1's IO1 on VBUS_SENSE: a surge on the varistor's 395 V clamp puts up to 5.0 V on it through 2 Meg
+  (driver/sim/vbus_sense.expect.json, v_395), over the 3.3 V that VDD + 0.3 V gives at the least
+  VDD (ESP32-C6-MINI-1 v1.5, table 6-3, page 26); the module's datasheet prints no injection current
+  that would allow it.
+- Light: the LEDs (Bridgelux DS207 rev. G) give R j-sp 12 C/W typ and a 105 C solder point (pages
+  6, 7), no theta_ja and no curve against the ambient; the NTC (Murata NCP15, page 2) gives a
+  dissipation constant and a greatest voltage, no rated power.
+- Driver: under the pack the boards are held to (NASA EEE-INST-002, section M4, table 4: a linear or
+  mixed-signal IC's junction at 85 C at the most) and the 85 C ambient below, an HV9961 or the
+  LNK3205 has no heat to spare at all; US1J (Diodes DS16008) gives R thetaJT only, no theta_ja; the
+  varistor's datasheet (TDK) refused the fetch and a varistor has no thermal figure the rule takes;
+  F1 has no part number. The chokes' sheet is now held (Fastron 07HVP, a distributor's copy).
+
 ## Pin plan
 
 U1, the ESP32-C6-MINI-1-H4 (Espressif datasheet v1.5, Table 3-1; straps Tables 4-1 and 4-3):
@@ -328,22 +361,22 @@ U2, the ESP32-S3R8 (Espressif datasheet v2.2, Tables 2-1 and 2-11):
 | U1 | ESP32-C6-MINI-1-H4 | module | front | Espressif |
 | U2 | ESP32-S3R8 | QFN-56 7 x 7 mm | front | Espressif |
 | U3 | W25Q128JVPJQ | WSON-8 6 x 5 mm | back | Winbond |
-| Y1 | 40 MHz, 10 pF | 2016 | front | crystal |
-| C14, C15 | 12 pF | 0402 | front | crystal load |
-| C1, C4 | 10 uF | 0603 | back, front | |
-| C3, C5, C9, C11, C13 | 1 uF | 0402 | both | |
-| C2, C6, C7, C8, C12, C16 | 100 nF | 0402 | both | |
-| C10 | 10 nF | 0402 | front | |
-| C17 | 47 uF | 1206 | front | the rail's bulk at the brain |
-| R1 to R8 | 10k | 0402 | both | enables, straps, pull-ups, the NTC's divider (R8, 0.1 %) |
+| Y1 | 40 MHz, 10 pF | 2016 | front | TXC 8Y-40.000MEHQ-T |
+| C14, C15 | 12 pF, 50 V, C0G | 0402 | front | crystal load, Murata GRM1555C1H120JA01D |
+| C1, C4 | 10 uF, 25 V, X5R | 0603 | back, front | Murata GRM188R61E106KA73D |
+| C3, C5, C9, C11, C13 | 1 uF, 16 V, X5R | 0402 | both | Murata GRM155R61C105KA12D |
+| C2, C6, C7, C8, C12, C16 | 100 nF, 16 V, X7R | 0402 | both | Murata GRM155R71C104KA88D |
+| C10 | 10 nF, 50 V, X7R | 0402 | front | Murata GRM155R71H103KA88D |
+| C17 | 47 uF, 16 V, X5R | 1206 | front | the rail's bulk at the brain, Murata GRM31CR61C476ME44L |
+| R1 to R8 | 10k, 0.1 % | 0402 | both | enables, straps, pull-ups, the NTC's divider; all 8 Yageo RT0402BRD0710KL, as R8's 0.1 % asks, since `parts.csv` names a part by its Value and Footprint |
 | TP1 to TP10 | test pads | 1.0 mm | back | |
 | J1 to J4 | tongues | | front and back | solder joints to the light disc and the ear |
 | **ear** | | | | |
 | MK1, MK2 | SPH0641LU4H-1 | LGA 3.50 x 2.65 mm | back | Knowles |
-| R2 | 47 ohm | 0402 | back | supply filter |
-| C1 | 2.2 uF | 0402 | back | supply filter |
-| C3, C4 | 100 nF | 0402 | back | at each microphone |
-| R1, R3 | 100k | 0402 | back | PDM_DATA and PDM_CLK held low |
+| R2 | 47 ohm, 1 % | 0402 | back | supply filter, Yageo RC0402FR-0747RL |
+| C1 | 2.2 uF, 16 V, X5R | 0402 | back | supply filter, Murata GRM155R61C225KE11D |
+| C3, C4 | 100 nF, 16 V, X7R | 0402 | back | at each microphone, Murata GRM155R71C104KA88D |
+| R1, R3 | 100k, 1 % | 0402 | back | PDM_DATA and PDM_CLK held low, Yageo RC0402FR-07100KL |
 | J1, J2 | slot pads | | back | solder joints to the brain's top tongue |
 
 ## Regulation and safety

@@ -4,13 +4,14 @@
 It runs the installed `workcenter` command, as a person runs it after the installer, in this order:
 
     1 doctor        `workcenter doctor`: exit 0, no required engine missing
-    2 gates-green   `workcenter gates --strict` on a copy of tests/boards/pass-first-design: GREEN, exit 0
-    3 gates-drc     `workcenter gates` on a copy of tests/boards/fail-drc-clearance: RED, exit 1, `clearance`
-    4 gates-sim     `workcenter gates` on a copy of tests/boards/fail-sim-spec: RED, exit 1, `vout`
-    5 design-check  `workcenter design tests/boards/pass-first-design/design.py --check`: exit 0
-    6 next          `workcenter next` on the copy of pass-first-design: exit 0 or 1, a `NEXT` line
-    7 autoroute     `workcenter autoroute --apply` on a copy of tests/boards/route-me: exit 0, a `PASS` line
-    8 tests         verify/testshards.py on the test files verify/desktop.csv names: exit 0, at least 1 passed
+    2 ratings       `workcenter ratings` on a copy of tests/boards/pass-first-design: RATINGS HELD, exit 0
+    3 gates-green   `workcenter gates --strict` on that copy: GREEN, exit 0 (it reads step 2's record)
+    4 gates-drc     `workcenter gates` on a copy of tests/boards/fail-drc-clearance: RED, exit 1, `clearance`
+    5 gates-sim     `workcenter gates` on a copy of tests/boards/fail-sim-spec: RED, exit 1, `vout`
+    6 design-check  `workcenter design tests/boards/pass-first-design/design.py --check`: exit 0
+    7 next          `workcenter next` on the copy of pass-first-design: exit 0 or 1, a `NEXT` line
+    8 autoroute     `workcenter autoroute --apply` on a copy of tests/boards/route-me: exit 0, a `PASS` line
+    9 tests         verify/testshards.py on the test files verify/desktop.csv names: exit 0, at least 1 passed
                     (PATH ends in the folder of each engine Via finds off PATH: kicad-cli, ngspice)
 
 The 2 RED fixtures matter as much as the GREEN one: a gate that passes because its engine never ran
@@ -18,7 +19,7 @@ must show as wrong. A gate whose engine is absent exits 2 (SKIPPED), never 1. Ea
 into the work folder first, so the gates write nothing into the checkout.
 
 Each step prints its command, what its environment adds under `  + `, its output under `  | `, then 1
-line: `desktop-smoke: [n/8] <name>: ok` or `FAIL (<why>)`, with its seconds. Every step runs, after a
+line: `desktop-smoke: [n/9] <name>: ok` or `FAIL (<why>)`, with its seconds. Every step runs, after a
 failed one too, so 1 run reports every step's state. The last line is `DESKTOP SMOKE GREEN: ...` (exit
 0) or `DESKTOP SMOKE RED: ...` (exit 1); misuse is exit 2. Standard library only, and tools/hostos.py
 to end a step's process tree on time and to find the engines where Via looks for them.
@@ -134,6 +135,14 @@ def steps(repo: Path, wc: str, python: str, work: Path) -> list[Step]:
     env, notes = tests_env(dict(os.environ))
     return [
         Step("doctor", "workcenter doctor", [wc, "doctor"], (0,)),
+        # The fixture's ratings.json (M373): the strict gates are GREEN only on a record that holds them.
+        Step(
+            "ratings",
+            "ratings HELD on pass-first-design",
+            [wc, "ratings", first],
+            (0,),
+            [last_line_starts("RATINGS HELD")],
+        ),
         Step(
             "gates-green",
             "gates GREEN on pass-first-design",

@@ -441,8 +441,8 @@ def test_switch_sizes_its_slew_capacitor_by_the_inrush():
     d = build("switch")
     text = "\n".join(d.block.sums)
     assert (
-        "U1: VIN - VOUT = 500 mA x 200 mohm = 100 mV; PD = 500 mA^2 x 200 mohm = 50 mW; TJ = 60 C + 183 C/W "
-        "x 50 mW = 69.15 C, under 125 C"
+        "U1: VIN - VOUT = 500 mA x 200 mohm = 100 mV; PD = 500 mA^2 x 200 mohm = 50 mW; TJ = 60 C + 2 x 183 "
+        "C/W x 50 mW = 78.3 C, theta_ja on no board its datasheet names taken 2 times, under 125 C"
     ) in text
     assert (
         "C2: slew = 150 mA / 47 uF = 3.191 mV/us; CT = 1900 / 3.191 = 595.3 pF at the least (the row of VIN "
@@ -508,8 +508,11 @@ def test_switch_with_no_inrush_leaves_ct_open_and_refuses_a_hot_junction():
     d = block_battery.board("t")
     blocks.switch(d, vin=(3.135, 3.465), amps=0.5, ambient=60, nets=("+3V3", "OUT", "ON", "GND"), **common)
     assert "4" not in refs_of(d)["U1"][1] and "C2" not in refs_of(d) and "D1" not in refs_of(d)
-    # at 1.0 V the row is 0.39 ohm: 2^2 x 0.39 = 1.56 W, 85 + 183 x 1.56 = 370.5 C
-    with pytest.raises(blocks.Refused, match=r"TJ = 85 C \+ 183 C/W x 1.56 W = 370.5 C, over 125 C"):
+    # at 1.0 V the row is 0.39 ohm: 2^2 x 0.39 = 1.56 W; SLVSDW8B names no board for its thetaJA, so the
+    # gate takes it 2 times (review 4 of M373), and so does the block: 85 + 2 x 183 x 1.56 = 656 C
+    with pytest.raises(
+        blocks.Refused, match=r"TJ = 85 C \+ 2 x 183 C/W x 1.56 W = 656 C, theta_ja on no board"
+    ):
         blocks.switch(block_battery.board("u"), vin=(1.0, 1.2), amps=2.0, ambient=85,
                       nets=("+3V3", "OUT", "ON", "GND"), **common)  # fmt: skip
     with pytest.raises(blocks.Refused, match="load_farads and inrush are given together"):
@@ -785,9 +788,9 @@ RATINGS = {
     "protect": ("RATINGS HELD, 2 NOT JUDGED", 14, 2),
     "shunt": ("RATINGS HELD, 3 NOT JUDGED", 8, 3),
     "switch": ("RATINGS HELD, 1 NOT JUDGED", 11, 1),
-    "ntc": ("RATINGS HELD", 5, 0),
+    "ntc": ("RATINGS HELD", 8, 0),
     "guard": ("RATINGS HELD", 6, 0),
-    "swd": ("NOTHING JUDGED (0 not judged)", 0, 0),
+    "swd": ("RATINGS HELD", 6, 0),
     "sensor": ("RATINGS HELD", 14, 0),
     "display": ("RATINGS HELD, 1 NOT JUDGED", 11, 1),
 }
@@ -899,7 +902,7 @@ RATED = {
     "switch": (0, "RATINGS HELD, 1 NOT JUDGED: switch", 1),
     "ntc": (0, "RATINGS HELD: ntc", 0),
     "guard": (0, "RATINGS HELD: guard", 0),
-    "swd": (1, "NOTHING JUDGED", 1),
+    "swd": (0, "RATINGS HELD: swd", 0),
     "sensor": (0, "RATINGS HELD: sensor", 0),
     "display": (0, "RATINGS HELD, 1 NOT JUDGED: display", 1),
 }
@@ -947,16 +950,34 @@ def test_each_fixture_is_what_its_design_file_writes_and_its_ratings_are_judged(
 # way to accept 1 ERC item, so the 2 boards with the switch stay RED. The --strict REDs: the shunt's deck
 # has no corners.json and no thermal row for U1, the guard no deck for Q1's junction, the swd board
 # nothing judged by `ratings`, the protector its 2 items not judged (the on-resistance at a run-down
-# cell's gate drive, the trip under the typical); the switch and the display stay RED on ERC.
+# cell's gate drive, the trip under the typical); the switch and the display stay RED on ERC. Since M370
+# the protector (Q1 and Q2, power parts whose facts carry no thermal figure) and the guard (Q1, a power
+# part with a figure and no deck to give its watts) are RED on SIM plain as well: no deck judges them.
+# Since M373 the SIM gate's thermal check asks every part it cannot show small: the protector's U1 too,
+# the shunt's U1 (its facts' figure, and no ambient in ratings.json to bound it from) and R1 (a 4-pad
+# shunt, no 2-pin passive), the sensor's U1 (no thermal figure in its facts), and the guard's D1, D2 (no
+# figure) and F1 (no current stated for its fuse.current line). Each is RED on SIM, plain.
 GATED = {
-    "protect": ("pass", "GREEN", 1),
-    "shunt": ("pass", "GREEN", 1),
+    "protect": ("pass", "RED", 1),
+    "shunt": ("pass", "RED", 1),
     "switch": ("fail", "RED", 1),
     "ntc": ("pass", "GREEN", 0),
-    "guard": ("pass", "GREEN", 1),
-    "swd": ("pass", "GREEN", 1),
-    "sensor": ("pass", "GREEN", 0),
+    "guard": ("pass", "RED", 1),
+    "swd": ("pass", "GREEN", 0),
+    "sensor": ("pass", "RED", 1),
     "display": ("fail", "RED", 1),
+}
+# The parts each RED fixture's SIM asks and no fact holds, in the order its lines come. Since M379 no
+# connector is exempt: the fixtures' made-up headers (named by their symbol, no parts.csv row) and the
+# SWD header whose facts gave no rated current per contact were asked too. Since M390 each header is a
+# Sullins PRPC with its parts.csv row, the SWD header's facts give Samtec's FTSH rating (samtec-ftsh-smt),
+# and the ntc and swd boards state their contacts' currents: held by their contacts, both are GREEN,
+# --strict too.
+ASKED = {
+    "protect": ["J1", "J2", "Q1", "Q2", "U1"],
+    "shunt": ["J1", "J2", "R1", "U1"],
+    "guard": ["D1", "D2", "F1", "J1", "J2", "Q1"],
+    "sensor": ["J1", "J2", "U1"],
 }
 
 
@@ -991,9 +1012,16 @@ def test_each_fixture_is_routed_whole_and_its_gates_say_what_gated_says(name, tm
     else:
         assert records["drc"]["status"] == "pass"
         assert records["drc"]["summary"].startswith("0 errors, 0 warnings (0 unconnected, 0 parity)")
-        assert records["export"]["status"] == "pass"
         decks = any(rel.startswith("sim/") for rel in WRITTEN[name])
-        assert records["sim"]["status"] == ("pass" if decks else "skip")
+        if verdict == "RED":  # SIM fails on the parts no fact holds, and the gates stop there
+            assert records["sim"]["status"] == "fail"
+            failures = records["sim"]["details"]["failures"]
+            assert [f.split(" (")[0].removeprefix("thermal: ") for f in failures] == ASKED[name], failures
+            assert all(" is asked (every fitted part" in f for f in failures), failures
+            assert "export" not in records
+        else:
+            assert records["export"]["status"] == "pass"
+            assert records["sim"]["status"] == ("pass" if decks else "skip")
     again = subprocess.run(
         [sys.executable, str(CLI), "gates", str(proj), "--out", str(tmp_path / "s"), "--strict"],
         capture_output=True,

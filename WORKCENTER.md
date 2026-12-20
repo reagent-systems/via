@@ -163,7 +163,7 @@ file: it needs nothing else.
 |---|---|---|---|
 | ERC | `workcenter erc <project>` | 0 errors in the ERC report | layout |
 | DRC | `workcenter drc <project>` | 0 errors, 0 unconnected items, 0 parity errors, 0 legend failures; with the project's fab rules (`<name>.kicad_dru`) when its design names a fab | export |
-| SIM | `workcenter sim <project>` | every `sim/*.cir` runs clean with no analysis aborted, every `*.expect.json` bound holds as written and at every corner of `sim/corners.json`, every overlap `sim/frequency-plan.json` shows is answered, every part `sim/thermal.json` names keeps its junction under its pack's derated limit at every run, every part of the board whose facts carry a thermal figure is named in `sim/thermal.json` (a warning; a failure with --strict), and every library model a deck includes is unchanged since its `sources.csv` row, and every I2C line with a pull-up and every regulator with a load stated in ratings.json has a deck that names it (a warning; a failure with --strict) | export |
+| SIM | `workcenter sim <project>` | every `sim/*.cir` runs clean with no analysis aborted, every `*.expect.json` bound holds as written and at every corner of `sim/corners.json`, every overlap `sim/frequency-plan.json` shows is answered, every part `sim/thermal.json` names keeps its junction under its pack's derated limit at every run, every part of the board whose facts carry a thermal figure and that its bound does not hold is named in `sim/thermal.json` (a warning; a failure with --strict), every fitted part is exempt by nature, copper the EXPORT gate's BOM and placement file both leave out, covered by its ratings line (a connector by its contacts), bounded from its facts, held by its maker's operating ambient or judged by a row (a failure), and every library model a deck includes is unchanged since its `sources.csv` row, and every I2C line with a pull-up and every regulator with a load stated in ratings.json has a deck that names it (a warning; a failure with --strict) | export |
 | EXPORT | `workcenter export <project>` | gerbers, drill, BOM, schematic PDF, placement file (each part at its place and rotation), an assembly page per side that holds a part (DNP parts hidden; each designator of that side drawn, read from the page's text), IPC-2581 produced, and each of the last 3 read back against the board; with `panel.json`, a KiKit panel of rows x cols boards in a closed outline at least their size, and its Gerbers | hand-off to fabrication |
 | ALL | `workcenter gates <project>` | the 4 gates above in order, none red, none skipped for a missing engine | a board is called done |
 
@@ -608,6 +608,101 @@ the board does not fit is named and not judged. With no schematic, the
 gate asks for the facts entries with a figure whose part number a deck
 names. With decks and no `sim/thermal.json`, SIM prints that no junction
 is judged; that line is no warning, and the board's line follows it.
+Every fitted part is asked (the owner's decision of 2026-12-17: nothing is
+recognised), but one SIM shows carries no heat that matters, by what it is
+on the board: a part whose pins stand on fewer than 2 nets that reach
+another part (a mounting hole, a fiducial, a test point, a logo); a
+switch or a jumper whose footprint is of KiCad's own switch, jumper, net
+tie or battery holder libraries, whose symbol is of KiCad's own switch or
+jumper libraries, and whose facts, if any, call it one (never a part on an
+IC's, a diode's or a transistor's package); and a resistor, capacitor,
+inductor, ferrite, fuse, link or switch on 2 pins whose line `workcenter
+ratings` holds from its facts (`resistor.power`, `capacitor.voltage`,
+`inductor.heating`, `ferrite.current`, `fuse.current`, `link.current`,
+`switch.current`; a crystal on
+KiCad's Crystal footprints by its facts alone; a capacitor's ripple and a
+crystal's drive are held by no line). Every other part is held by (a) a
+thermal figure in its facts and a row of `sim/thermal.json` judged at
+every run, or by (b) the bound SIM works from held facts and
+`ratings.json` alone, with no deck: its greatest heat (an IC's supply
+pins' greatest volts times their `amps`, plus each output's current times
+the most it can drop; a diode's stated current times its forward voltage
+plus its rated reverse voltage times its `amps_reverse`; a MOSFET's rated
+VDS times its stated current) times `theta_ja` (2 times on no named
+board), from the greatest ambient `ratings.json` or `sim/corners.json`
+states, under its limit, or by (c) its maker's operating ambient: its
+facts give `ambient` (`max`, the row as printed, its page), the greatest
+ambient `ratings.json` states is at or under it, and `workcenter ratings`
+holds every line of the part (each supply pin in its `operating` range,
+each output that drives a current stated in `ratings.json` under its
+`amps`, an LED's current under its `derating` curve at the ambient, a
+relay's `relay.coil` and `relay.contact`), none failed or not judged;
+the maker's `derating` curve governs where it is given. (c) is refused
+for a part whose heat the circuit sets (a regulator's family, a
+switching term, a symbol of KiCad's driver, transistor, regulator or
+power libraries, a regulated, switched or feedback pin, a pin that
+reaches another IC's supply pin, a load, an LED with no resistor before
+it, an inductor, a coil or a channel on its net or past a part in series,
+or that alone holds such a net up whatever its role, any transistor or
+rectifier; 2 supply pins on a net no part holds up are not judged) and
+for one whose facts give `thermal` (but an LED
+(b) cannot bound whose forward-current curve its facts hold); a part with
+no facts, or a connector's pin with no `outside`, on that path leaves it
+not judged. The ambient's row must name the ambient or the free air:
+a storage, junction, case, board, die or channel temperature is refused.
+A relay's coil is held to its greatest voltage at the temperature its
+maker rates it at, past that on its `coil.derating` curve. A clamp
+(`diode.clamp`) whose facts give `ambient`, `amps_reverse` and `theta_ja`
+is held by (c) while its nets stay under its working voltage and not
+forward: its heat is its reverse current times the volts across it. No
+connector is exempt: a part on KiCad's connector symbols or footprints,
+or with facts of kind connector, is held only by facts of kind connector
+that name its `parts.csv` row's number (`mpn`, `mpns`, or a `match` that
+keeps every letter of the maker's ordering code its `ordering` gives),
+whose `contact` (the rated current per contact, `groups` for pins rated
+apart or together) is from a maker's document: a PDF or a kept page that a
+`datasheet` or `page` row of the library's `sources.csv` names with the
+file's SHA256, or a document Via's references index holds by its SHA256,
+when ratings holds each pin's stated current (`connector.current`, at the
+part's own rating where the pack names no line), every pin that carries a
+current is stated, and a source pin that alone feeds its net states no
+less than the net's stated loads, an IC's supply pin there counted at its
+facts' `amps` and a linear regulator's with the loads beyond its output;
+else it fails. Facts of every kind name every pin of the part's symbol, or
+list it `nc` with its page; `workcenter ratings` refuses facts that leave
+a pin out. A current `ratings.json` states under the one a chain of resistors
+between 2 nets of stated volts lets through (the greatest volts across
+over the least resistance) fails each part of the chain with that
+figure; a
+footprint the board marks out of the BOM and the position files, with
+no 3D body, copper pads alone with no paste, no component's facts and no
+symbol of KiCad's but its mechanical, connector, jumper or net tie
+libraries, is not asked once the EXPORT gate's own `bom.csv` and
+`placement.csv` both leave it out. A 4-pad shunt (`terminals`) and a 3-pin trimmer (`wiper`) are
+covered by `resistor.power` (and `resistor.wiper`). A part held by none
+of these fails SIM, with or without `--strict`, on 1 line that names the
+part, what (a), (b) or (c) lack, and the step; facts SIM cannot read fail it too, as do a schematic it cannot read
+(no kicad-cli, 2 parts of 1 reference), a part 2 facts entries speak of
+as closely, and a part the schematic marks DNP that the board places. No
+wattage decides it. A row whose
+measure the deck does not compute as a power (a constant, a current
+alone or a voltage alone) fails. A regulator's, a charger's, a MOSFET's,
+a bipolar's, a rectifier's or an LED's row is held to the least
+heat it gives at its worst input: a linear regulator's (greatest input
+less least output) times its stated load (a pass transistor's
+controller: its stated drive current), a charger's its greatest input
+less the least volts `ratings.json` states on the cell, times the charge
+current it states on its regulated pin, a switcher's of any topology its
+output's stated power times (1 / the efficiency its facts give - 1), a
+MOSFET's its stated current squared times its facts' greatest RDS(on)
+(`ohms_on`) risen by `rds_on_celsius` at its row's junction, a
+rectifier's or an LED's its stated current times its greatest forward
+voltage (`volts_forward`), a bipolar's times its VCE(sat)
+(`volts_saturation`); a measure under it fails, and a row whose least heat
+cannot be worked (a number only a document gives is not stated) is
+not judged and fails, unless (b) holds the part. The facts take a
+diode's `amps_reverse` and a bipolar's `volts_saturation`, and `ratings
+--facts-skeleton` asks an IC's `thermal`.
 `workcenter gates` prints
 each part's thermal line, and its `--report` writes them under the deck
 table.
@@ -676,7 +771,11 @@ its own, `.gitignore`, `.gitattributes` (`* -text`, so Git converts no
 line end of the project), `parts.csv` with the header `procure` reads, and
 `library/sources.csv` with the header `fetch --row` appends to; a
 `library/sources.csv` above, found as `fetch --row` finds it (it stops
-at the project's own `.git`), serves instead. A file that is there is
+at the project's own `.git`), serves instead. It writes the template's
+`ratings.json` (its supply and ground) and `library/facts/passives.json`
+(its resistors', capacitor's and header's facts, read off Vishay's CRCW
+and VJ datasheets), so the template's board is GREEN under `--strict`
+after `design --route` and `ratings`. A file that is there is
 kept. A folder that holds `design.py`, `chip.json` or a KiCad project
 file is refused in 1 line, and so are an empty name and a path that
 cannot be written; every path is judged before the first write, so

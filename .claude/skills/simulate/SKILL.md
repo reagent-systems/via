@@ -581,7 +581,10 @@ as much as a 50 % RthetaJA variation comes of that choice alone. So a
 part the gate holds is held on the datasheet's board, and the facts name
 that board for each figure. The 2s2p figure is SPRA953D's best-case
 estimate, not a bound: a part held on it is held with no margin, and its
-`thermal` line says so. The 2 boards are `1s0p` (the low-k board of
+`thermal` line says so. The 2s2p board carries 2 buried planes, so its
+figure is taken once only on a board of 2 inner copper layers or more
+(the gate reads them from the `.kicad_pcb`); on a board of fewer, or with
+no board to read, it is taken 2 times, as one on no named board is. The 2 boards are `1s0p` (the low-k board of
 JESD 51-3) and `2s2p` (the high-k board of JESD 51-7), as SPRA953D names
 them (table 3-1, note 11, page 9). Every printed `thermal` line names
 the board. JESD51 itself was not read: JEDEC refused Via's client name.
@@ -612,6 +615,281 @@ SPRA953D calls theta_jb useful for a first-pass estimation only, and gives
 no bound on the junction it gives (section 4, page 10), so a junction from
 theta_jb holds no part. Prefer psi_jb or psi_jt.
 
+Which path a part takes (each named below):
+
+| The part | Its path | What holds it |
+|---|---|---|
+| Fewer than 2 nets that reach another part; a switch or jumper of KiCad's own libraries | exempt | nothing to hold |
+| Copper the board marks out of the BOM and the placement files, no 3D body, copper pads alone with no paste, no facts but a test point's, a mechanical part's or a connector's, no symbol of KiCad's but its mechanical, connector, jumper or net tie libraries | not asked | the EXPORT gate's BOM and placement file both leave it out |
+| A resistor (2 pins, a 4-pad shunt's `terminals`, a trimmer's `wiper`), capacitor, inductor, ferrite, fuse, link, switch, crystal | covered | its ratings line holds |
+| A connector (KiCad's connector symbols or footprints, or facts of kind connector), on any footprint | covered, or asked | its own facts under its `parts.csv` row's number, `contact` from the maker's document its library keeps, and ratings holding each stated contact current (`connector.current`); a source pin that alone feeds its net states no less than the net's stated loads |
+| A regulator, charger, load switch, driver, amplifier that drives a load, any transistor, rectifier; a part on KiCad's driver, transistor, regulator or power symbols; any part whose facts give `thermal` | (a) or (b) | a row of `sim/thermal.json`, or the tool's bound |
+| An IC that regulates, switches and feeds no power (a module, a memory, a sensor, a microphone, a display), a relay, an LED at a current its curve rates (an LED with `thermal` too, where (b) finds no bound), a clamp (a TVS, an ESD array) whose nets stay under its working voltage | (c) | its facts' `ambient` (a row that names the ambient or the free air), and ratings holding every line of it; a clamp's reverse current and `theta_ja` too |
+| Anything else | fails | its line names the step |
+
+Every fitted part is asked (the owner's decision of 2026-12-17: nothing
+is recognised). The gate takes out only what it shows carries no heat
+that matters, by what the part is on the board, never by what it is
+called:
+
+- Exempt by nature: a part whose pins stand on fewer than 2 nets that
+  reach another part (a mounting hole, a fiducial, a test point, a logo:
+  every current it passes enters and leaves at 1 potential); a switch or
+  a jumper whose footprint is of KiCad's own switch, jumper, net tie or
+  battery holder libraries, whose symbol is of KiCad's own switch or
+  jumper libraries, and whose facts, if any, call it a switch or a link.
+  A part on an IC's, a diode's or a transistor's package is never one, by
+  its symbol or its facts. No connector is exempt (M379): a regulator
+  drawn with a connector's symbol on a header's footprint, with no facts,
+  passed as one.
+- A passive, covered by `workcenter ratings`: a resistor, a capacitor,
+  an inductor, a ferrite, a fuse, a link or a switch by its facts, on 2
+  pins and no IC's,
+  diode's or transistor's package, is covered when ratings holds (hold
+  or accepted) its line from those facts: `resistor.power`,
+  `capacitor.voltage`, `inductor.heating` (the loads of a buck's rail, or
+  the current `ratings.json` states, against `amps_rms`),
+  `ferrite.current`, `fuse.current`, `link.current` (a 0 ohm part's
+  stated current against its `amps`) or `switch.current`. ratings holds no power or current
+  line of a capacitor (the packs derate a capacitor by its voltage) and
+  no line of a crystal (one on KiCad's Crystal footprints is covered by
+  its facts read alone): their ripple's and their drive's heat is held
+  by no line, and the gate's line says so. A line not judged leaves the
+  part asked, with ratings' own words: state what it lacks (a capacitor
+  between 2 nets that move together, as a bootstrap capacitor's, takes
+  the volts across it as `parts.<ref>.volts`). A line ratings fails
+  covers nothing: the part is over its rating, and SIM fails on it.
+- Every other part (an IC, a module, any diode, an LED, any transistor,
+  a relay, anything unknown) is held by (a), (b) or (c), or fails, plain
+  or `--strict`:
+  - (a) judged: a thermal figure in its facts and a row in
+    `sim/thermal.json` whose measure the gate judges at every run, held
+    to the floor below wherever one can be worked.
+  - (b) bounded by the gate itself, from held facts and `ratings.json`
+    alone, with no deck: its greatest heat times its facts' `theta_ja`
+    (2 times on no board its facts name, as a row's), from the greatest
+    ambient `ratings.json` (`ambient.max`) or `sim/corners.json` states,
+    under its limit. An IC's greatest heat is taken from its lowest pin
+    (its ground, or a negative supply's least volts): each supply pin's
+    greatest volts above that (its net's in `ratings.json`, else its own
+    `abs`) times its `amps`, plus each output, io, open drain, switched or
+    feedback pin's current (`ratings.json`'s on the pin, else its facts'
+    `amps`) times the part's whole span, and each regulated pin's current
+    times the most it drops from its supply on either side (a negative
+    regulator's |VI| - |VO|), from its net's span, which `ratings.json`
+    must state (a charger's cell stands under its set voltage); an input
+    or analog pin, what its net can bring into it: a datasheet types a
+    sink pin as an input as often as not, so a resistor on its net brings
+    its far net's volts over its least ohms, a connector's pin with a load
+    outside the amps `ratings.json` states for it, another IC's driving
+    pin its current; a pin tied to a rail takes its own input current, and
+    a part on its net nothing bounds leaves no bound. A digital part has
+    no bound: its supply current is static, and its switching power (Cpd
+    x V^2 x f) rests on a frequency no held fact states. A diode's or an
+    LED's: the current `ratings.json` states through it times its
+    `volts_forward` at a current no less, plus its rated reverse voltage
+    times its `amps_reverse`, per unit, the reverse current at a
+    temperature no lower than the junction the bound gives (write the
+    datasheet's hottest row: a Schottky's grows many times with its
+    junction); a clamp's, where ratings holds its `diode.standoff` line:
+    its standoff times its `amps_reverse`. A MOSFET's: its rated VDS (or
+    the most its 2 nets' spans put across it) times its stated current. A
+    bipolar, and any other kind, has no bound: a row holds it. A bound
+    over its limit names what it took from the facts' limits (a rail's
+    `abs`, a pin's facts current): state those in `ratings.json` first.
+
+- (c) held by its maker's operating ambient (the owner's brief of
+  2026-12-18), for a part whose heat its own rated operation sets, not a
+  drop the circuit chooses: its facts carry `ambient`, {"max", "row",
+  "page"}, the datasheet's operating ambient maximum with the row's name
+  as printed; the part passes when the greatest ambient `ratings.json`
+  states is at or under it and ratings holds every line of the part with
+  none failed or not judged: each supply pin inside its `operating`
+  range (`supply.range`), each output, io or open-drain pin that drives
+  a current with that current stated as `parts.<ref>.<pin>.amps` and
+  under its facts' `amps`, an LED's stated current under what its
+  `derating` curve keeps at the ambient, a relay's `relay.coil` (its
+  coil's greatest voltage at the temperature the maker rates it at, past
+  that on its `coil.derating` curve) and `relay.contact` lines. Where the
+  maker gives a derating curve, it governs: `derating`, {"of", "points":
+  [[celsius, share]], "figure", "page"}, read with `workcenter curve`.
+  The row must name the ambient or the free air (TA); a storage, a
+  junction, a case, a board's, a die's or a channel's row, and an
+  "operating temperature" that names none of them, is refused when the
+  facts are read. (c) is refused, whatever the facts say, for a part
+  whose heat the circuit sets: an IC of family `regulator.linear` or
+  `regulator.switching` or with a `switching` term, a symbol of KiCad's
+  driver, transistor, regulator or power libraries, a pin of role
+  regulated, switched or feedback; a driving pin that reaches, on its net
+  or past a link, a fuse, a ferrite, a switch, a shunt or a resistor in
+  series (up to a net another part holds up), another IC's supply pin, a
+  connector's pin with a load behind it, an LED with no resistor before
+  it, an inductor, a relay's coil or a transistor's channel; a pin of any
+  other role that alone holds such a net up (a module's power out written
+  as `supply`); any transistor or rectifier. 2 supply pins on a net no
+  part's facts hold up (a flash fed by its processor's VDD_SPI written
+  as a supply) are not judged: either may feed the other, so write the
+  pin that feeds the net by the role its datasheet gives it (regulated,
+  switched or output) in its part's facts (M382). Such a part needs its
+  junction: choose one whose maker prints a thermal figure, or change the
+  netlist (an LED's resistor between the pin and the LED, a supply from a
+  rail). A part with no facts, or a connector's pin whose facts give no
+  `outside`, on such a path is not known, and the part is not judged
+  until its facts say. A part whose facts give `thermal` is judged by
+  junction, never by (c), but an LED (b) finds no bound for whose maker's
+  forward-current curve stands in its facts.
+- (c) for a clamp (a TVS, an ESD array; facts of kind `diode.clamp`),
+  M381: below its working voltage (VRWM) a clamp conducts only its
+  reverse current, so its steady heat is at most that current times the
+  volts across it, for each of its diodes; surges, which its rating is
+  for, are no steady heat. Its facts give `ambient` (the operating
+  free-air row), `amps_reverse` (the greatest reverse current at a
+  voltage and a temperature: write the row that holds over the operating
+  range) and `theta_ja` ({"value", "row", "page"}); it is held when
+  ratings holds its `diode.standoff` lines, no diode's nets reach past
+  `amps_reverse`'s volts or its working voltage or stand forward, the
+  reverse current's temperature is no lower than the board's greatest
+  ambient, and that ambient plus 2 x `theta_ja` x the heat is at or
+  under its operating ambient. Over its working voltage, or forward, it
+  conducts and the circuit sets its heat: refused. TI's TPD2E2U06
+  (SLLSEG9C, page 4) prints no junction maximum; its section 6.5 holds
+  over the operating free-air range: IIO under 10 uA at VRWM 5.5 V, TA to
+  125 C, RthetaJA 308.3 C/W (DCK): on USB's D+ and D- at 3.6 V, 72 uW and
+  0.044 C of rise. Its only power rating, PPP 75 W for 8/20 us (page 3),
+  is a surge's.
+- A connector held by its contacts, on any footprint (a header, a USB
+  receptacle, a DDR5 or PCIe slot, a board-to-board joint), and only so
+  (M379): a part on a symbol of KiCad's connector libraries or a
+  footprint of its connector or terminal block libraries, or with facts
+  of kind connector, is held only by facts of kind connector that name
+  the part number of its `parts.csv` row in `mpn` or `mpns` (a `match`
+  pattern holds it only as the maker's ordering code: `ordering`
+  {"code", "page"} gives the code as the document prints it, a `_` for
+  each place the buyer picks, and the pattern keeps every letter of it,
+  M387: "*" and "TLV*" held a regulator drawn as a header), whose
+  `contact`, {"amps", "page"}, the maker's rated current per contact
+  (and `derating` where the maker prints one), comes from a maker's
+  document (M388): a PDF or a kept maker's page that a `datasheet` or
+  `page` row of `library/sources.csv` names with the file's SHA256 as
+  `workcenter fetch` keeps it, or a document of Via's references index;
+  no other file of `library/` is one, `sources.csv` itself and a junk
+  file included. Each pin on a net through which a
+  current flows stated as `parts.<ref>.<pin>.amps` and held by ratings
+  (`connector.current`). A connector with no facts, no `parts.csv` row,
+  facts that name another number, no `contact` or a document the
+  library does not keep is asked and fails. A maker who rates some pins
+  apart is written as `contact.groups`, each {"numbers", "amps",
+  "together"}: `together` for pins in parallel rated as 1 (GCT's "5.00A
+  collectively for VBUS pins"), each pin's stated current then held to
+  the group's rating where the group stands on 1 net, and not judged on
+  several. A source pin that alone holds its net up states no less than
+  every current `ratings.json` states drawn from that net, an IC's
+  supply pin there counted at its facts' `amps` and a linear regulator's
+  with the loads stated beyond its output (M386), and another
+  connector's pin there must state its own. Facts of a connector, a relay
+  or a passive never speak of a part on KiCad's IC, transistor or diode
+  symbols. The tool cannot know a part's identity beyond its `parts.csv`
+  row: facts copied from another part under the fitted part's number,
+  or a rectifier written as a clamp, is the designer's word against the
+  part fitted.
+- A current the netlist fixes (M380): a resistor, or resistors in series
+  (with links, fuses, ferrites, inductors and a MOSFET's channel, each
+  taken as 0 ohm) between 2 nets whose volts `ratings.json` states
+  passes at most the greatest volts across over the least resistance its
+  facts give (value x (1 - tolerance)). A net between 2 parts of the
+  chain holds no other pin that may take a steady current (a capacitor,
+  an IC's input, a MOSFET's gate leave it whole); a diode or a bipolar
+  transistor ends the chain, as the netlist fixes no junction's drop. A
+  current `ratings.json` states under that figure, for a part of the
+  chain or a pin of it, fails the part with the worked figure, whatever
+  else holds it: the bound, the floors and a row read the stated current.
+  State the greatest the netlist lets through.
+- Copper that is no fitted part: a footprint the board marks out of the
+  bill of materials and out of the position files, with no 3D body and
+  copper pads alone, none of them with paste (a solder joint between
+  tiles, a touch electrode, an edge pad), with no facts but a test
+  point's, a mechanical part's or a connector's and no symbol of KiCad's
+  but its mechanical, connector, jumper or net tie libraries, is not
+  asked once the EXPORT gate's own `bom.csv` and
+  `placement.csv`, written by its commands, both leave it out. A part
+  either names is asked; a board-only footprint the assembler places
+  still fails.
+
+A part with no facts, no figure, or a pin with no current fails, on 1
+line that names the part, what (a) and (b) each lack, and the step; no
+step asks for a key the facts' kind refuses (a connector's facts on an
+IC's package are rewritten as what the package holds). No wattage
+decides it: no document Via holds gives a dissipation under which a
+part's heat does not matter. A small analog part (an ESD array, a
+sensor, a transceiver, an LED at its stated current) needs no deck: its
+facts' `thermal`, each pin's `amps` (the `ratings --facts-skeleton`
+asks both) and the ambient and loads in `ratings.json` bound it. A
+digital part (a logic IC, a microcontroller, a flash, facts' `family`
+`digital`) has no such bound, as (b) says: it needs a deck that prints
+its power and a row in `sim/thermal.json`. A part
+judged by (a) is judged when the gate worked its junction at every run
+and held or failed it; one that is not (no `theta_ja` and no stated
+temperature to start from, corners the file skips or runs at no
+temperature) fails, plain or `--strict`. Only a run you leave out
+yourself (`--deck`, `--nominal`) stays a warning. Facts the gate cannot
+read fail it, as does a schematic it cannot read (no kicad-cli, 2 parts
+of 1 reference), a part 2 facts entries speak of as closely, and a part
+the schematic marks not fitted (DNP) that the board places, and a
+footprint the board places off the schematic (`board_only`, or left on
+the board), not DNP, with pads on 2 nets or more.
+
+A part the tool cannot hold because its datasheet gives no figure the rule
+needs (no `junction_max`, no `theta_ja`), or because its kind takes none (a
+resistor or a switch of more than 2 pads, a relay), fails until the owner
+accepts it. Only the owner writes the entry, in `sim/thermal.json`:
+`"accepted": {"R1": {"mpn": "WSKW0612L5000FEA", "reason": "<what its
+datasheet gives instead, with the page>", "by": "<the owner>"}}`. The gate
+holds the part to nothing and prints the entry on its own line beside the
+board's thermal lines; an entry under another part number, or for a part
+the rule does not leave asked, fails. Never write one to turn a board
+GREEN: write the figure where the datasheet gives it.
+A row's measure must be a power the deck
+computes: its `let` or `meas`, and those it reads, multiply a voltage or
+a current (by a current, or by a load you worked out) or read a device's
+power (`@q1[p]`); a constant, a current alone or a voltage alone fails as
+not judged. A regulator's, a charger's, a MOSFET's, a bipolar's, a rectifier's or an
+LED's row is held to the least heat it gives at its worst input, from its
+facts and `ratings.json`: a linear regulator's (its greatest input less
+its least output) times the load stated on its output (TI SLVA079,
+equation 11, page 11), or, for a controller whose output drives a pass
+transistor's base or gate, times the drive current stated on that pin
+(the pass transistor is asked on its own); a charger's (an IC
+with a `regulated` pin of 100 mA or more) its greatest input less the
+least volts `ratings.json` states on the cell's net, times the charge
+current stated on that pin (`"U3.10": {"amps": 0.5, ...}`, from the
+datasheet's equation that sets it): the fast charge starts with the
+cell at its least, above the precharge threshold, with the whole
+current, so run the deck with the cell there, not at its regulation
+voltage, and state the cell's span from that threshold; a switcher's,
+of any topology, the power its output gives its stated loads times (1 /
+the `efficiency` of its facts' `switching` term - 1), the efficiency
+the greatest the datasheet gives at the load (TI SLVA477C, section 2:
+its input power is its output power over its efficiency); a MOSFET's
+the square of the current `ratings.json` states through it
+(`parts.<ref>.amps`) times its greatest RDS(on) (`ohms_on`), risen by
+its `rds_on_celsius` share at the junction its row gives; a rectifier's
+that current times its greatest forward voltage at a current no greater
+(`volts_forward`). A measure under it at every run is not the part's
+heat, and fails; so run the deck at the greatest input, the greatest
+RDS(on) and the greatest forward voltage. With no load, no charge
+current, no cell span, no efficiency, no current, no `ohms_on`, no
+`rds_on_celsius` or no `volts_forward` stated the least heat cannot be
+worked, and the row fails as not judged unless (b) holds the part: each is a number only a document
+gives. A bipolar's row is held to its stated current times its
+`volts_saturation` at a current no greater, an LED's to its current
+times its `volts_forward`. Taking out a figure, a row, a facts file, a
+deck or the kind never turns such a board GREEN. Never change a part's
+kind, family, pins, reference, footprint or symbol to take it out of the
+rule. The gate has no way to accept a part it can neither judge nor
+bound: a part whose datasheet prints no thermal figure keeps the board
+RED until the part is changed for one whose datasheet does, or its maker
+gives the figure; say so to the owner.
+
 1. Give the part its thermal facts, in the facts file `workcenter
    ratings` reads (`library/facts/`, the `ratings` skill). Copy the
    figures from the datasheet's thermal table, in C/W, the absolute
@@ -622,8 +900,13 @@ theta_jb holds no part. Prefer psi_jb or psi_jt.
                "boards": {"theta_ja": "2s2p", "psi_jb": "2s2p", "page": 5}}
    ```
    The figures are `theta_ja`, `theta_jc`, `theta_jb`, `psi_jt` and
-   `psi_jb`. Take the column of the part's package. A row measured on a
-   maker's own board (an EVM row) is no JEDEC board: leave it out.
+   `psi_jb`. Take the column of the part's package. Where the table
+   gives a figure on a JEDEC board and another on the maker's evaluation
+   module (an EVM row), take the JEDEC one and leave the EVM row out.
+   Where the datasheet's only theta_ja is measured on the maker's own pad
+   or board (`mounted on FR4 with 1 inch2 of copper`, a 6 x 6 mm pad), it
+   is the figure to take: write it with no `boards`, and the gate takes it
+   2 times, as for any theta_ja on no named board.
    `thermal` stands on an `ic`, a diode or a MOSFET. A second reader
    compares every number with the datasheet and sets `second_reader`.
 2. Print the part's power from a deck, once per run: its input power
@@ -699,7 +982,7 @@ theta_jb holds no part. Prefer psi_jb or psi_jt.
    entry with a thermal figure, may be that part: it is not judged. A
    project with no deck is asked for its parts all the same. No power
    decides it: a part is asked for because its facts carry a thermal
-   figure. A board with no such part says so in 1
+   figure, and every part the rule above asks, figure or not. A board with no such part says so in 1
    line and passes. A row's `mpn` is how the gate finds the facts, so a
    part whose facts entry names it by its symbol alone cannot be judged:
    give it a number in `parts.csv` and an entry that names the number. A
@@ -721,6 +1004,12 @@ theta_jb holds no part. Prefer psi_jb or psi_jt.
    | Line | What to do |
    |---|---|
    | `thermal: U1 (MPN) at 85 C ambient: junction 124.97 C, over 110 C (...)` | The part runs too hot at that corner. Take power off it (a lower input voltage, a switching regulator, a lighter load), or choose a package with a lower figure. Never widen the corner. |
+   | `thermal: U2 (MPN) is asked (every fitted part but one the tool shows small) and is neither judged nor bounded: (a) its facts (...) carry no thermal figure; (b) ...: write `thermal` with theta_ja ...` | Write `thermal` from the datasheet's thermal table into the facts the line names; the gate then bounds the part from its facts and `ratings.json` (b), or names what the bound still lacks. A failure, plain or strict. |
+   | `thermal: U2 (MPN) is asked ... (b) its bound is over its limit: ...; (a) ...: print its power from a deck ...` | Print the part's power from a deck (step 2) and write the row the line gives (step 3). |
+   | `thermal: U3 (no part number) is asked ... (a) it has no facts; (b) it has no facts: write its facts ...` | Write the part's facts with `thermal` (the `ratings` skill, `--facts-skeleton`). |
+   | `thermal: R5 (MPN) is asked ... and is not covered: a resistor: ratings does not hold its resistor.power line: ...` | Make `workcenter ratings` hold the line: state what ratings' words say it lacks (a net's volts, a current) in `ratings.json`, or the rating in its facts. |
+   | `thermal: which parts of the board the rule asks is not known ...` | Correct the facts or the schematic the line names, or run where kicad-cli is; a failure until they are read. |
+   | `thermal: U1: the schematic marks it not fitted (DNP) and the board places it ...` | Update the board from the schematic (or regenerate it), or fit the part on the schematic. A failure. |
    | `thermal: U1 (MPN) not judged: no facts entry names ...` | Write the part's facts from its datasheet (the `ratings` skill). |
    | `... not judged: its facts give no thermal figure` | Add `thermal` from the datasheet's thermal table. |
    | `thermal: U1 (MPN) at 60 C ambient: junction 111.01 C, over 110 C (...): board 100 C at 60 C ambient (source) + ...` | The stated temperature puts the part too hot. Take power off it, or cool the board where the part stands. |
@@ -751,7 +1040,9 @@ theta_jb holds no part. Prefer psi_jb or psi_jt.
    | `thermal: U1: ldo.p_u1 is -0.17 W ...` | The deck's sum has a sign wrong: a part's dissipation is not under 0. |
    | `thermal.json: ...` | The file is wrong in the place the line names. |
 
-   A not judged line is a warning, and fails `--strict`. A part with a
+   A not judged line is a warning, and fails `--strict`; an asked part's
+   line, and a not judged line of an asked part, is a failure either way,
+   but for a run `--deck` or `--nominal` left out. A part with a
    run or a corner not judged is not held, even when the runs judged are
    under the limit.
 5. `--json` holds each part under `details.thermal.parts`: the figures
@@ -764,8 +1055,11 @@ theta_jb holds no part. Prefer psi_jb or psi_jt.
    that equation 5 judged names `theta_jc` as its figure, with
    `equation` `5`; what theta_ja or the stated case gave there stands
    under `beside`. `details.thermal.board` holds the board's line, the
-   parts whose facts carry a thermal figure (`asked`) and those the file
-   leaves out (`unplanned`).
+   parts whose facts carry a thermal figure (`asked`), those the file
+   leaves out (`unplanned`), each asked part neither bound nor covered
+   with what it lacks (`power`), each part the bound holds with its sum
+   (`bounded`), and those exempt (`exempt`) and covered by ratings
+   (`covered`) with why.
 
 ## Checks
 

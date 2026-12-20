@@ -32,7 +32,7 @@ import time
 from pathlib import Path
 
 import pytest
-from conftest import linux_only, posix_only, stand_in
+from conftest import engine, engine_absent, linux_only, posix_only, stand_in
 
 # The tests piece A ports to Windows: each kills a run by SIGKILL, reads /proc or asks for the user id.
 KILLS = posix_only("it kills a run by SIGKILL, which Windows' Python lacks (piece A ports it)")
@@ -828,6 +828,12 @@ def test_verify_takes_the_lock_for_the_whole_gate():
 # --- Via's own commands ------------------------------------------------------------------------------
 
 
+# A sim that runs to its end reads the schematic's parts with kicad-cli (its thermal check asks every fitted
+# part) after the stand-in ngspice's runs: a test that lets it end needs kicad-cli. The bench's stop
+# releases every holder before it kills, so a sim still waiting when its test ends runs on to it too.
+needs_kicad_cli = engine(pytest.mark.skipif(engine_absent("kicad-cli"), reason="kicad-cli is not installed"))
+
+
 def sim_project(bench: Bench) -> Path:
     project = bench.tmp / "board"
     shutil.copytree(BOARDS / "pass-rc-divider", project)
@@ -839,6 +845,7 @@ def workcenter(bench: Bench, tag: str, *argv: str, **extra: str) -> subprocess.P
     return bench.start([PY, str(CLI), *argv], tag, **env)
 
 
+@needs_kicad_cli
 def test_two_sim_runs_take_turns_and_the_second_names_the_first(bench):
     """`workcenter sim` takes the lock: a second run waits, names `workcenter sim <project>` as the
     holder, and starts its engine after the first one's ended."""
@@ -856,6 +863,7 @@ def test_two_sim_runs_take_turns_and_the_second_names_the_first(bench):
     assert all(line != "start A" for line in bench.log()[bench.log().index("start B") :])
 
 
+@needs_kicad_cli
 def test_a_short_command_returns_while_a_long_one_holds(bench):
     """`workcenter next` and `workcenter design` with no --route never take the lock: each ends while
     `workcenter sim` holds it and 5 more runs wait behind it (6 tickets: A, then B to F), and neither
@@ -890,6 +898,7 @@ def test_a_short_command_returns_while_a_long_one_holds(bench):
     assert bench.log() == ["start A"]
 
 
+@needs_kicad_cli
 def test_a_child_of_a_holder_runs_the_workcenter_at_once(bench):
     """`hold` in front of a shell that runs `workcenter sim`, as `make verify` runs the suite: the sim
     is the holder's grandchild and runs while the holder holds."""
@@ -901,6 +910,7 @@ def test_a_child_of_a_holder_runs_the_workcenter_at_once(bench):
     assert "waiting" not in bench.err("H")
 
 
+@needs_kicad_cli
 def test_measure_waits_behind_a_sim(bench):
     """`workcenter measure` runs the project's sim, every deck and corner, as `sim` does: it waits while
     `workcenter sim` holds the lock, names it, and starts its engine only after the holder's ended."""
@@ -926,6 +936,7 @@ def alive(pid: int) -> bool:
     return stat.rsplit(")", 1)[1].split()[0] != "Z"
 
 
+@needs_kicad_cli
 @linux_only("it reads /proc for the engines left (piece A ports it)")
 @needs_proc(
     "no list of the processes a run started, so SIGTERM is not passed on, and `workcenter sim` hands its"

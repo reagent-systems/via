@@ -1,0 +1,37 @@
+{
+  "kind": "diode.rectifier",
+  "mpn": "BAT54XV2T1G",
+  "diodes": [
+    {
+      "anode": "2",
+      "cathode": "1"
+    }
+  ],
+  "volts_reverse": 30,
+  "amps_forward": 0.2,
+  "volts_forward": {
+    "volts": 0.5,
+    "amps": 0.03,
+    "page": 2
+  },
+  "amps_reverse": {
+    "amps": 0.000231,
+    "volts": 30,
+    "celsius": 125,
+    "page": 3
+  },
+  "thermal": {
+    "junction_max": 125,
+    "theta_ja": 635,
+    "page": 1
+  },
+  "source": {
+    "document": "onsemi BAT54XV2 datasheet (onsemi/bat54xv2t1-d.pdf)",
+    "revision": "Rev. 13, December 2022",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/bat54xv2t1-d.pdf",
+    "sha256": "e542b61f761eaa6a016ea8dc8d6c926d1356bf8bebf5928e899460a111d25b78",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "note": "SOD-523: cathode 1, anode 2 (page 1), as Device:D_Schottky numbers them. Maximum ratings, page 1: VR 30 V, IF 200 mA DC, RthetaJA 635 C/W (note 1: FR-4, minimum pad; no JEDEC board named), TJ and Tstg -55 to 125 C. Electrical characteristics at TA 25 C, page 2: VF 0.50 V at most at IF 30 mA (0.40 V at 10 mA, 0.80 V at 100 mA); IR 2.0 uA at most at VR 25 V. IR 2.0 uA at most at VR 25 V is given at 25 C only (page 2); amps_reverse is the datasheet's hottest row instead, the TA = 125 C curve of its figure of IR against VR (page 3), 231 uA at 30 V, read with `workcenter curve --page 3 --frame 340.33,590.34,545.67,734.91 --x lin:0:30 --y log:0.01:1000 --paths 196 --at 29.9`; that figure is typical, the datasheet gives no maximum when hot."
+}

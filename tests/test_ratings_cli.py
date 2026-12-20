@@ -159,8 +159,16 @@ def test_json_output_is_the_record_and_no_other_line(tmp_path):
     assert record["details"]["failures"] == [FAULTS["fail-ratings-load"]]
 
 
+def bare_divider(tmp_path: Path) -> Path:
+    """pass-rc-divider without the ratings.json and the facts its thermal check reads (M373)."""
+    project = copy("pass-rc-divider", tmp_path / "bare")
+    (project / "ratings.json").unlink()
+    shutil.rmtree(project / "library")
+    return project
+
+
 def test_a_project_with_no_ratings_file_is_skipped_and_told_how_to_start(tmp_path):
-    code, text = say("ratings", BOARDS / "pass-rc-divider", "--out", tmp_path)
+    code, text = say("ratings", bare_divider(tmp_path), "--out", tmp_path)
     assert code == 2, text
     assert "SKIP   ratings    no ratings.json beside the schematic: `workcenter ratings " in text
     assert "--init` writes one" in text
@@ -169,7 +177,7 @@ def test_a_project_with_no_ratings_file_is_skipped_and_told_how_to_start(tmp_pat
 
 @pytest.mark.engine
 def test_init_writes_the_file_once_and_a_run_with_no_facts_judges_nothing(tmp_path):
-    project = copy("pass-rc-divider", tmp_path)
+    project = bare_divider(tmp_path)
     code, text = say("ratings", project, "--init")
     assert (
         code == 0 and f"wrote {project / 'ratings.json'}: pack nasa-eee-inst-002, no net stated yet" in text
@@ -413,9 +421,11 @@ WRONG = {
         put("ratings.json", "parts", "J2", to={"amps": 9, "source": "x"}),
         "ratings.json: parts: J2: amps: J2 is a connector: its load is stated for 1 pin, as J2.1",
     ),
-    "a load behind a switched pin": (
-        put("ratings.json", "parts", "U1.3", to={"amps": 9, "source": "x"}),
-        "ratings.json: parts: U1.3: amps: pin 3 of U1 is of role switched: "
+    # A switched pin's load is read (the SIM gate's thermal bound takes it, review 4 of M373); a
+    # feedback pin's is not.
+    "a load behind a feedback pin": (
+        put("ratings.json", "parts", "U1.5", to={"amps": 9, "source": "x"}),
+        "ratings.json: parts: U1.5: amps: pin 5 of U1 is of role feedback: "
         "the command reads no load behind one",
     ),
     "a voltage across an inductor": (
@@ -724,7 +734,11 @@ def filled(value: object, key: str = "") -> object:
     """Every `FILL` of a skeleton with a number of the right shape: the test's numbers, not the
     datasheet's."""
     if isinstance(value, dict):
-        return {k: filled(v, k) for k, v in value.items()}
+        # the JEDEC board a thermal figure was measured on is a board's name
+        return {
+            k: "2s2p" if key == "boards" and v == "FILL" and k != "page" else filled(v, k)
+            for k, v in value.items()
+        }
     if isinstance(value, list):
         if key == "swing":
             return ["3V3", "GND"]

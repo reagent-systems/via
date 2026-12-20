@@ -27,6 +27,7 @@ import kicadgen  # noqa: E402
 import wrlgen  # noqa: E402
 
 CLI = ROOT / "tools" / "workcenter"
+BOARDS = ROOT / "tests" / "boards"
 LIBS = kicadgen.SYMBOL_DIR / "Device.kicad_sym"
 JAR = Path("/opt/workcenters/ee/freerouting/freerouting.jar")
 # The time at the start of each line of FreeRouting's log.
@@ -108,6 +109,28 @@ def test_load_footprint_reads_pads_and_courtyard():
 
 
 # ----------------------------------------------------------------- design
+
+
+def rated(project: Path) -> None:
+    """The divider's facts and ratings.json beside a generated project: since M373 the SIM gate's thermal
+    check asks every part it cannot show small, so J1, R1 and R2 take pass-rc-divider's facts (the
+    Vishay CRCW0603 figures by symbol and footprint, the header's pins), and VIN its 5 V, the test's own."""
+    shutil.copytree(BOARDS / "pass-rc-divider" / "library", project / "library", dirs_exist_ok=True)
+    nets = {
+        "VIN": {"volts": [5, 5], "source": "the test's divider at 5 V"},
+        "GND": {"volts": [0, 0], "source": "J1 pin 3"},
+    }
+    # J1 is a Sullins PRPC003SAAN-RC, its facts' number: a connector is held by its own facts and its
+    # parts.csv row (M379), each contact at most 5 V over R1 at its least, 9.9 kohm
+    (project / "parts.csv").write_text(
+        "Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks\n"
+        "IN,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,1,Sullins,PRPC003SAAN-RC,,,,\n",
+        encoding="utf-8",
+    )
+    amps = {f"J1.{n}": {"amps": 0.000505, "source": "5 V over R1 at its least"} for n in "123"}
+    (project / "ratings.json").write_text(
+        json.dumps({"pack": "nasa-eee-inst-002", "nets": nets, "parts": amps}), encoding="utf-8"
+    )
 
 
 def divider() -> kicadgen.Design:
@@ -267,6 +290,7 @@ def test_route_round_trip_makes_drc_green(tmp_path):
     )
     assert (started - opened).total_seconds() < 10, log
     d.write(tmp_path)
+    rated(tmp_path)
     code, records = run_cli("gates", tmp_path, "--out", tmp_path / "build")
     assert code == 0, records
     assert {r["gate"]: r["status"] for r in records} == {
@@ -430,6 +454,7 @@ def test_write_fills_the_pour_and_stitches_a_walled_off_pad(tmp_path):
     assert len(gnd_vias) == 1
     pcb = (tmp_path / "gen_divider.kicad_pcb").read_text()
     assert "filled_polygon" in pcb
+    rated(tmp_path)
     code, records = run_cli("gates", tmp_path, "--out", tmp_path / "build")
     assert code == 0, records
     assert {r["gate"]: r["status"] for r in records} == {
@@ -604,6 +629,7 @@ def test_design_command_routes_a_poured_board_green(tmp_path):
     code, records = run_cli("design", design, "--route", "--passes", "10", "--rounds", "2")
     assert code == 0, records
     assert records["islands"] == []
+    rated(tmp_path)
     code, records = run_cli("gates", tmp_path, "--out", tmp_path / "build")
     assert code == 0, records
 
@@ -766,6 +792,21 @@ def test_stadium_outline_drops_the_end_lines_and_shared_points():
     d.corner_radius = 5.1
     with pytest.raises(ValueError):
         d.outline_polygon()
+
+
+@needs_libs
+def test_a_second_part_under_a_reference_the_design_holds_is_refused_on_1_line():
+    """2 blocks with their default refs both added U1 and C1, and the design was written with 2 parts
+    under each; only ratings caught it, by a pin on 2 nets (M384). The second `add` is refused."""
+    d = divider()
+    count = len(d.parts)
+    with pytest.raises(ValueError) as refused:
+        d.add("R1", "Device:R", "4k7", "Resistor_SMD:R_0603_1608Metric", (60.96, 50.8), {"1": "A", "2": "B"})
+    assert str(refused.value) == (
+        "R1: the design holds R1 already (10k, Device:R): 2 parts cannot share a reference; give a block's "
+        "parts their own with refs="
+    )
+    assert "\n" not in str(refused.value) and len(d.parts) == count
 
 
 @needs_libs
@@ -1107,6 +1148,7 @@ def test_four_layer_board_routes_green_around_its_plane(tmp_path):
     assert summary["segments"] > 0, summary
     assert all(s[4] != "In1.Cu" for s in d.segments)
     d.write(tmp_path)
+    rated(tmp_path)
     code, records = run_cli("gates", tmp_path, "--out", tmp_path / "build")
     assert code == 0, records
 
@@ -1123,6 +1165,7 @@ def test_island_stitching_drops_a_via_to_an_inner_plane_and_passes_the_gates(tmp
     d.write(tmp_path)
     assert d.islands == []
     assert len([v for v in d.vias if v[0] == "GND"]) == 1
+    rated(tmp_path)
     code, records = run_cli("gates", tmp_path, "--out", tmp_path / "build")
     assert code == 0, records
     assert {r["gate"]: r["status"] for r in records}["drc"] == "pass"

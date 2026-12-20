@@ -83,10 +83,24 @@ def flag(d, *nets: str) -> None:
     d.power_nets |= {net: POWER[net] for net in nets}
 
 
-def header(d, ref: str, value: str, nets: list[str], at: tuple[float, float], y: float) -> None:
+def header(
+    d, ref: str, value: str, nets: list[str], at: tuple[float, float], y: float, row: bool = True
+) -> None:
+    """A Sullins PRPC header of len(nets) positions (drawing 11635, tests/boards/library/facts/
+    sullins-prpc.json), its row in parts.csv: a connector is held by its own facts and its row (M379).
+    `row=False`: the fixture writes the header's row itself."""
     symbol, footprint = {2: ("Conn_01x02", HEADER_2), 3: ("Conn_01x03", HEADER_3)}[len(nets)]
     d.add(ref, f"Connector_Generic:{symbol}", value, footprint, sch_at=(38.1, y), pcb_at=at,
           nets={str(i): net for i, net in enumerate(nets, start=1)})  # fmt: skip
+    if row:
+        stock = blocks.Stock("Sullins", f"PRPC00{len(nets)}SAAN-RC", value, footprint)
+        d.headers = [*getattr(d, "headers", []), (stock, 1)]
+
+
+def contacts(amps: dict[str, float], why: str) -> dict:
+    """ratings.json's parts entries for the headers' contacts: each current, the greatest the board lets
+    through it, and why."""
+    return {pin: {"amps": a, "source": why} for pin, a in amps.items()}
 
 
 def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Design:  # noqa: PLR0912, PLR0915
@@ -99,6 +113,7 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
         "pcb_at": (112.0, 112.0) if placed else None,
     }
     own: dict = {"GND": {"volts": [0, 0], "source": "the reference"}}
+    pins: dict = {}  # the headers' contact currents (`contacts`)
     rows: list[blocks.Row] = []
     rail = {
         "volts": list(RAIL),
@@ -153,6 +168,13 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
             "+3V3": rail,
             "TEMP": {"volts": [0, RAIL[1]], "source": "the divider's tap: 0 V to its reference"},
         }
+        # the divider's current at the most: the rail's greatest over R1's least, 12k less 1 %, with TEMP
+        # at 0 V; the ADC's input on J1 pin 2 takes no steady current
+        most = RAIL[1] / (12e3 * 0.99)
+        pins = contacts(
+            {"J1.1": most, "J1.3": most}, "the divider's greatest current: 3.465 V over 12k less 1 %"
+        )
+        pins |= contacts({"J1.2": 0.0}, "the ADC's input on J1 takes no steady current, this fixture's own")
     elif name == "guard":
         header(d, "J1", "IN", ["VIN", "GND"], (104.0, 106.0), 76.2)
         header(d, "J2", "OUT", ["VSYS", "GND"], (104.0, 122.0), 101.6)
@@ -170,9 +192,16 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
             pcb_at=common["pcb_at"], refs={"pads": "TP1 TP2"} if fault else None,
         )  # fmt: skip
         own |= {"+3V3": rail} | dict.fromkeys(("SWDIO", "SWCLK", "NRST"), logic)
+        # the probe reads VCC on J1 pin 1 as its reference and gives or takes no supply (its facts' pin 1,
+        # ARM's Cortex-M Debug Connectors, page 2): the supply's contacts and the grounds carry no current
+        pins = contacts(
+            dict.fromkeys(("J1.1", "J1.3", "J1.5", "J1.9", "J2.1", "J2.2"), 0.0),
+            "the probe reads VCC as its reference and takes no supply (ARM, Cortex-M Debug Connectors, "
+            "page 2)",
+        )
     elif name == "sensor":
         header(d, "J1", "3V3 IN", ["+3V3", "GND"], (104.0, 106.0), 76.2)
-        header(d, "J2", "I2C", ["SDA", "SCL"], (104.0, 122.0), 101.6)
+        header(d, "J2", "I2C", ["SDA", "SCL"], (104.0, 122.0), 101.6, row=False)
         flag(d, "+3V3", "GND")
         block = blocks.sensor(
             d, ic="TMP117AIDRVR", address=0x50 if fault else 0x48, volts=RAIL, speed="fast",
@@ -193,8 +222,10 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
         raise ValueError(f"block_battery: {name!r} is none of {', '.join(NAMES)}")
     d.block = block
     d.files = {
-        "ratings.json": blocks.ratings_json("nasa-eee-inst-002", block.ratings, {"nets": own}),
-        "parts.csv": blocks.parts_csv(block.rows + rows),
+        "ratings.json": blocks.ratings_json(
+            "nasa-eee-inst-002", block.ratings, {"nets": own, **({"parts": pins} if pins else {})}
+        ),
+        "parts.csv": blocks.parts_csv(block.rows + rows + blocks.rows_of(getattr(d, "headers", []))),
         **block.files,
     }
     return d

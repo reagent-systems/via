@@ -1,0 +1,124 @@
+{
+  "kind": "connector",
+  "mpn": "12401610E4#2A",
+  "source": {
+    "document": "amphenol/usb-type-c-cut-sheet.pdf",
+    "url": "https://docs.rs-online.com/03a3/0900766b8153f7f3.pdf",
+    "sha256": "c433976ef7c1870ce041287276c938a40e81b35ad869e6a974efdb1e3c625aef",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "pins": [
+    {
+      "numbers": [
+        "A1",
+        "A12",
+        "B1",
+        "B12"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A2"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A3"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A4",
+        "A9",
+        "B4",
+        "B9"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A5"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A6",
+        "B6"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A7",
+        "B7"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A8"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A10"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A11"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "B2"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "B3"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "B5"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "B8"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "B10"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "B11"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "SH"
+      ],
+      "outside": "source"
+    }
+  ],
+  "note": "Amphenol's USB Type C cut sheet (the RS copy) gives materials and dimensions and no electrical rating; its family flyer (Amphenol ICC USB Type C Connector System, CMIOUSBTYPEC0917EA4) says 'Extended 5A current rating for USB Power delivery' for the series and no current per contact, and names 'Amphenol Product Specification: USB Type C Series Spec', which no public host was found to give on 2026-12-18. So no `contact`. Every pin's outside is the cable's far end: VBUS, CC and the data lines a source (a charger, a host), the grounds and the shield the return"
+}

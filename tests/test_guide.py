@@ -639,7 +639,10 @@ def test_the_hint_for_a_missing_kicad_cli_names_this_systems_installer(monkeypat
     """`next` names the installer only once no earlier step comes first, so the hint names it itself.
     Review finding F9."""
     monkeypatch.setattr(sys, "platform", platform)
-    line = "thermal: which parts of the board carry a thermal figure is not judged: kicad-cli is not on PATH"
+    line = (
+        "thermal: which parts of the board the rule asks is not known, so none is known to be judged: "
+        "kicad-cli is not on PATH"
+    )
     do, _ = guide.hint("sim", line)
     assert f"`{hostos.installer_command(ROOT)}`" in do
     assert "{" not in do
@@ -1002,7 +1005,9 @@ def test_next_walks_a_failing_project_to_its_corner_and_a_passing_one_to_done(tm
 
 def test_a_finished_board_is_told_what_proves_it_and_given_no_command(tmp_path):
     proj = tmp_path / "divider"
-    shutil.copytree(BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build"))
+    # the fixture without the ratings.json and the facts its thermal check reads (M373): no ratings yet
+    shutil.copytree(BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build", "library"))
+    (proj / "ratings.json").unlink()
     gates = ("erc", "drc", "sim", "export")
     report(proj, [record(gate, "pass", {"failures": [], "warnings": []}) for gate in gates])
     code, step = ask(proj)
@@ -1030,7 +1035,11 @@ def test_a_project_with_a_ratings_file_is_held_to_it_first_and_whole_before_it_i
     """A failure of the schematic comes before the board's gates: a part that changes takes its routes
     with it. What is left not judged comes after them, and the project is not done until it is judged."""
     proj = tmp_path / "divider"
-    shutil.copytree(BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build"))
+    # the fixture without the facts its thermal check reads (M373) and its parts file (M379): the records
+    # below read neither
+    shutil.copytree(
+        BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build", "library", "parts.csv")
+    )
     (proj / "ratings.json").write_text('{"pack": "nasa-eee-inst-002", "nets": {}}', encoding="utf-8")
     ratings = f"workcenter ratings {proj}"
     code, step = ask(proj)

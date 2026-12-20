@@ -136,10 +136,14 @@ IN_WHERE = (
 )
 
 
-def design() -> kicadgen.Design:
+def design(copper_layers: int = 4) -> kicadgen.Design:
+    """A bare design. The sums above stand on a board of 4 copper layers, whose 2 inner planes are those of
+    the 2s2p board, so each IC's 2s2p theta_ja is taken once, as the SIM gate takes it there; on 2 layers
+    the gate and the block take it 2 times (tools/thermal.py, `ja_margin`, M374)."""
     d = kicadgen.Design(
         name="t", namespace=uuid.UUID(int=7), outline=(100.0, 100.0, 135.0, 120.0), sheet="A4"
     )
+    d.copper_layers = copper_layers
     d.power_nets = {"+5V": "+5V", "+3V3": "+3V3", "GND": "GND"}
     return d
 
@@ -712,13 +716,31 @@ def test_each_fixture_is_what_its_design_file_writes_and_passes_ratings_strict(n
     assert f",{FIXTURES[name]}," in (BOARDS / name / "parts.csv").read_text(encoding="utf-8")
 
 
-# The junction the SIM gate gives U1 at its worst run, 30 C: 30 + RthetaJA x p_u1, with p_u1 the deck's
+@needs_libs
+def test_on_a_board_of_2_layers_the_2s2p_figure_is_taken_2_times_as_the_sim_gate_takes_it():
+    """Review 4 of M373: the block took theta_ja once where the SIM gate takes it 2 times, so it built what
+    the gate fails. On a design of 2 copper layers, fewer than the 2 inner planes of the 2s2p board, 0.1 A
+    passes the SOT-23-5 over at 30 + 2 x 231.1 x 0.20003 = 122.45 C and takes the WSON-6 at 30 + 2 x
+    100.2 x 0.20003 = 70.086 C; on 4 layers it takes the SOT-23-5 at 76.227 C."""
+    d = design(copper_layers=2)
+    blocks.ldo(d, vin=(4.75, 5.25), vout=3.3, amps=0.1, ambient=(0, 30), pack="nasa-eee-inst-002",
+               nets=("+5V", "+3V3", "GND"), stock=STOCK, facts=FACTS, sch_at=(76.2, 76.2),
+               pcb_at=(111.0, 108.0))  # fmt: skip
+    assert {p.ref: p.footprint.lib_id for p in d.parts}[
+        "U1"
+    ] == "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm"
+    _, block = ldo(0.1)
+    assert any(line.startswith("U1: TJ = 30 C + 231.1 C/W x 200 mW = 76.227 C") for line in block.sums)
+
+
+# The junction the SIM gate gives U1 at its worst run, 30 C: 30 + 2 x RthetaJA x p_u1, the fixtures' board
+# having 2 copper layers, fewer than the 2 inner planes of the 2s2p board (M374), with p_u1 the deck's
 # input power less its output power, 5.25 x (IOUT + 40e-6) - 3.2505 x IOUT, its output drawn at the least
-# its accuracy gives. At 0.1 A p_u1 = 0.52521 - 0.32505 = 0.20016 W and 30 + 231.1 x 0.20016 = 30 +
-# 46.256976 = 76.256976 C; at 0.2 A p_u1 = 1.05021 - 0.6501 = 0.40011 W and 30 + 100.2 x 0.40011 = 30 +
-# 40.091022 = 70.091022 C. The deck counts the ground current at the whole input, equation 6 at the drop
-# only: 5.25 x 40e-6 - 1.9995 x 40e-6 = 0.13002 mW more.
-JUNCTIONS = {"pass-block-ldo": 76.256976, "pass-block-ldo-2x": 70.091022}
+# its accuracy gives. At 0.05 A p_u1 = 0.26271 - 0.162525 = 0.100185 W and 30 + 2 x 231.1 x 0.100185 =
+# 30 + 46.305507 = 76.305507 C; at 0.1 A p_u1 = 0.52521 - 0.32505 = 0.20016 W and 30 + 2 x 100.2 x 0.20016
+# = 30 + 40.112064 = 70.112064 C. The deck counts the ground current at the whole input, equation 6 at the
+# drop only: 5.25 x 40e-6 - 1.9995 x 40e-6 = 0.13002 mW more.
+JUNCTIONS = {"pass-block-ldo": 76.305507, "pass-block-ldo-2x": 70.112064}
 
 
 def rated_copy(name: str, tmp_path: Path) -> Path:
@@ -745,16 +767,23 @@ NOT_JUDGED = (
     "not judged: C1 and C2 hold their makers' data, and no deck holds a capacitor or an inductor: a deck "
     "runs a board part on it only under the part's reference",
 )
-SHOWN = {"pass-block-ldo": ("TLV75533PDBV", "0.1 A"), "pass-block-ldo-2x": ("TLV75533PDRV", "0.2 A")}
+# simneeds names every current ratings.json states, the headers' contacts too (M379)
+SHOWN = {
+    "pass-block-ldo": ("TLV75533PDBV", "0.05 A, J2.2 0.05 A, J1.1 0.05004 A, J1.2 0.05004 A"),
+    "pass-block-ldo-2x": ("TLV75533PDRV", "0.1 A, J2.2 0.1 A, J1.1 0.10004 A, J1.2 0.10004 A"),
+}
+# The headers J1 and J2 are Sullins PRPC002SAAN-RC (tests/boards/library/facts/sullins-prpc.json): held by
+# their contacts, each pin's stated current under the drawing's 3 A (M379).
 
 
 @needs_kicad
 @pytest.mark.parametrize("name", FIXTURES)
-def test_each_fixture_is_routed_and_its_gates_are_green_with_the_2_not_judged_named(name, tmp_path):
-    """ERC, DRC (0 unconnected: the router finished, and its legend held), SIM and EXPORT pass once a
-    `ratings` run holds the fixture's ratings, with 2 warnings: no deck steps U1's load, and no deck runs
-    C1 and C2 on their makers' data. A strict run fails on those 2 lines and on nothing else. The SIM
-    gate holds U1's junction at 0 C and 30 C under the pack's 85 C."""
+def test_each_fixture_is_routed_and_green_with_the_2_not_judged_named(name, tmp_path):
+    """ERC and DRC (0 unconnected: the router finished, and its legend held) pass once a `ratings` run
+    holds the fixture's ratings; SIM passes with 2 warnings: no deck steps U1's load, and no deck runs C1
+    and C2 on their makers' data; EXPORT runs. A strict run fails on those 2 lines and on nothing else.
+    The SIM gate holds U1's junction at 0 C and 30 C under the pack's 85 C, and the headers by their
+    contacts."""
     proj = rated_copy(name, tmp_path)
     run = subprocess.run(
         [sys.executable, str(CLI), "--json", "gates", str(proj), "--out", str(tmp_path / "plain")],
@@ -766,6 +795,9 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_2_not_judged_na
     assert "RATINGS held: build/ratings/report.json says RATINGS HELD" in run.stderr.splitlines(), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
+    assert records["sim"]["details"]["failures"] == []
+    covered = records["sim"]["details"]["thermal"]["board"]["covered"]
+    assert all(covered[j].startswith("a connector held by its contacts") for j in ("J1", "J2")), covered
     assert records["drc"]["summary"] == (
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
         "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged"
@@ -784,7 +816,8 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_2_not_judged_na
     assert strict.returncode != 0
     printed = strict.stdout + strict.stderr
     assert "FAIL   sim        1 decks, 2 corner runs, 2 failures" in printed, printed
-    assert [ln.strip()[2:] for ln in printed.splitlines() if ln.strip().startswith("- ")] == said, printed
+    shown = [ln.strip()[2:] for ln in printed.splitlines() if ln.strip().startswith("- ")]
+    assert shown == said, printed
     assert [ln for ln in printed.splitlines() if ln.startswith("FAIL")] == [
         ln for ln in printed.splitlines() if ln.startswith("FAIL   sim")
     ], printed

@@ -1,0 +1,56 @@
+{
+  "kind": "diode.led",
+  "mpn": "VLMS1300-GS08",
+  "source": {
+    "document": "Vishay VLMS1300, VLMO1300, VLMY130., VLMG1300, VLMTG1300, VLMB13.. datasheet, document 82437 (vishay/vlmo1300.pdf)",
+    "revision": "Rev. 1.6, 30-Mar-2023",
+    "url": "https://www.vishay.com/docs/82437/vlmo1300.pdf",
+    "sha256": "c5cea115d4ed158d250fa6c14ba0575182cc70b57cddcf33507c6a2786c6bb5b",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "diodes": [
+    {
+      "anode": "2",
+      "cathode": "1"
+    }
+  ],
+  "amps_forward": 0.03,
+  "volts_reverse": 5,
+  "volts_forward": {
+    "volts": 2.4,
+    "amps": 0.02,
+    "page": 2
+  },
+  "amps_reverse": {
+    "amps": 1e-05,
+    "volts": 5,
+    "celsius": 25,
+    "page": 2
+  },
+  "ambient": {
+    "max": 85,
+    "row": "Operating temperature range, Tamb",
+    "page": 2
+  },
+  "derating": {
+    "of": "amps_forward",
+    "points": [
+      [
+        0.02,
+        1.0
+      ],
+      [
+        25.0,
+        1.0
+      ],
+      [
+        79.95,
+        0.2007
+      ]
+    ],
+    "figure": "Fig. 1 - Forward Current vs. Ambient Temperature, the super red curve",
+    "page": 5
+  },
+  "note": "The super red VLMS1300 (AlInGaP), absolute maximum ratings at Tamb = 25 C (page 2): reverse voltage 5 V, DC forward current 30 mA, power dissipation 75 mW at Tamb <= 25 C, operating temperature range Tamb -35 to +85 C. Its characteristics (page 2): VF 2.4 V at most at 20 mA, IR 10 uA at most at 5 V, at Tamb = 25 C only. The datasheet gives no junction temperature and no thermal resistance. Fig. 1 (page 5), read with `workcenter curve --page 5 --frame 118.11,545.46,254.18,668.77 --x lin:0:90 --y lin:0:35 --paths 33`: 30 mA flat to 25 C, falling straight to 6.02 mA at 79.95 C; the points are its share of 30 mA. Device:LED numbers its cathode 1 and its anode 2, as KiCad's LED_0603 footprint does."
+}

@@ -1,0 +1,10 @@
+{
+  "kind": "mechanical",
+  "symbol": "Ring:TouchStrip_3ch",
+  "source": {
+    "document": "no datasheet: the scroll strip is the tile's own copper, 6 stripes under the mask in 3 channels (Ring:TouchStrip_3ch_6x, drawn by each version's footprints/make_footprints.py), with no rating stated",
+    "read": "2026-12-17",
+    "second_reader": "no"
+  },
+  "note": "Each channel's stripes are electrodes that the radio's touch sensing controller charges through the channel's 10k; they pass no steady current"
+}

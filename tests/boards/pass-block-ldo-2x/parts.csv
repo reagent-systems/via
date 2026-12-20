@@ -1,3 +1,5 @@
 Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
 TLV75533P,Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm,1,Texas Instruments,TLV75533PDRVR,,,,
 10u 10V,Capacitor_SMD:C_0603_1608Metric,2,Samsung,CL10A106KP8NNN,,,,
+5V IN,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,1,Sullins,PRPC002SAAN-RC,,,,
+LOAD,Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical,1,Sullins,PRPC002SAAN-RC,,,,

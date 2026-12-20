@@ -10,7 +10,9 @@ small workflow file. The file calls Via's reusable workflow
 `.github/workflows/board-gates.yml`. Each project folder is 1 job. The
 job's check is the gates' verdict: GREEN is green; RED and SKIPPED are
 red. A GREEN with ERC, DRC or EXPORT at skip is red: no board was there to
-judge. The job's summary holds the gates table, the same table
+judge. A project folder with a `ratings.json` gets `workcenter ratings`
+first: the gates read its record, and the SIM gate's thermal check covers
+the board's passives by its lines. The job's summary holds the gates table, the same table
 `workcenter gates --report` writes into `docs/gates.md`, and says where the
 gates ran. Nothing is posted to the pull request.
 

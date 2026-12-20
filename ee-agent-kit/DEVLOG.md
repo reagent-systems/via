@@ -94,6 +94,149 @@ makes it OPEN, and only rows that all pass make it PASS.
 Evidence: 3 new tests in tests/test_verify.py failed before the change and pass after it; test_verify.py
 37 and test_simreuse.py 10 pass; M357.
 
+## 2026-12-18 — The release candidate's recheck: a crash, 3 holes, and blocks that could not pass
+
+A second check of the release candidate built an honest board from the USB-C and regulator blocks, and
+the SIM gate crashed on it with a Python error: the rule for a connector that alone feeds a rail read a
+field only connectors have from an IC's pins too. Now an IC on such a rail counts its own current, and
+a regulator the load behind it. No fixture had that shape, so the board is now a fixture, and a new
+test runs ratings, sim and gates on every fixture and every example and fails on any crash. 3 holes
+are closed: a connector's facts that matched any part number by a pattern, any file in the library
+taken as a maker's document, and facts that left out a pin of a part. The check also found that none
+of the blocks' 17 boards could pass the strict gates by their own steps. 2 of them now do, the NTC and
+the debug header boards; the other 15 still lack thermal figures, decks, or a way to say what stands
+behind a header's pin board by board, and the list of what each lacks is in STATUS.md.
+
+Evidence: tests/test_thermal_recheck.py (8 tests, 7 of them failing before the change),
+tests/test_no_traceback.py (failing on f1ac787 on pass-block-usbc-ldo); M386 to M390.
+
+## 2026-12-18 — The final check's holes in the thermal check, closed
+
+The last check before the 0.2.0 release found 3 holes and 3 small faults. A regulator drawn with a
+header's symbol and given no facts passed as a connector. A transistor switching a 1 ohm load from 5 V
+passed because the project said it carried 1 mA. And no board built from the USB-C block could pass at
+all: its ESD clamp's maker prints no greatest junction temperature, and no path took it. Now no
+connector is exempt: each is held only by its own facts, under the part number its parts list gives,
+from a maker's document the library or Via's references index keeps. Where resistors in series fix a
+current between 2 stated rails, the tool works the most that can flow and refuses a smaller stated
+one. A clamp below its working voltage is held by the air it may work in, because the only steady heat
+it makes is its leakage, under a twentieth of a degree on a USB line. The template, the USB-C and
+regulator blocks' fixtures and 2 more fixtures got real Sullins headers. A flash fed by its
+processor's rail is no longer told to choose a hotter part, a connector's rating names its right page,
+and a design that adds 2 parts under 1 reference is refused. The entry of M350 below named a private
+board; its words were changed to name none.
+
+Evidence: tests/test_thermal_power.py, tests/test_thermal_paths.py and tests/test_kicadgen.py (8 tests
+new, each failing on b8b3a6e); M379 to M385.
+
+## 2026-12-18 — The thermal check's new paths, attacked and closed
+
+A reviewer brought 4 parts over their limits through the new paths. A transistor-array driver sinking
+almost 2 A was held by its operating ambient because a ferrite, or a terminal block whose facts said
+nothing, stood between it and its load. A relay coil at nearly twice its rated voltage passed at 70 C
+against a limit its maker gives at 23 C. A hand-placed IC kept out of the bill of materials was skipped
+as copper. A pin header stating 5 A fed through a connector that stated 0.1 A. Now the ambient path
+follows a pin's current through parts in series, treats a part it cannot read as not known, and refuses
+KiCad's driver and power symbols; a relay coil is read on its maker's curve past the temperature it is
+rated at; copper with paste or a component's facts is a part; a connector stating a current is held by
+its contacts, and a lone source states no less than its net draws. The ambient row must name the
+ambient, and the template's facts speak of their own values alone.
+
+Evidence: tests/test_thermal_paths.py (31 tests new or changed, every one failing on c7894e8); M377.
+
+## 2026-12-18 — Honest ways through the thermal check for parts it gave none
+
+7 helpers tried to bring Via's own examples to a pass under the turned-round thermal check, and none
+could: radio modules, microphones, memories, relays and displays print an operating ambient and no
+junction figure; a slot or a board-to-board joint on a project's own footprint was no connector to the
+check; solder-joint pads and touch electrodes were asked as parts; a 4-pad shunt, a relay and a trimmer
+had no ratings line; a new project from the template was RED. Now a part whose own rated operation sets
+its heat is held by its maker's operating ambient when ratings holds every line of it, and never a part
+whose heat the circuit sets (a regulator, a power output, a transistor) nor one whose maker prints a
+junction figure. A connector on any footprint is held by its contacts' rated current. Copper the EXPORT
+gate's own bill of materials and placement file both leave out is not asked. ratings holds a shunt's force
+pads, a trimmer's ends and wiper, a relay's coil and contacts. The template ships its parts' facts, so a
+first board is GREEN under --strict after the README's steps. The charger and LDO blocks judge their part
+with the gate's own judge. Passives' facts from a series sheet are not done.
+
+Evidence: tests/test_thermal_paths.py (39 tests, every one failing on the commit before); M376.
+
+## 2026-12-17 — The thermal check turned round: every part is asked
+
+3 reviews of the rule that found hot parts by their libraries, pin roles and nets each found new hot
+parts it missed: 8, then 9, then 18. The owner decided to turn it round. Now nothing is recognised: the
+SIM gate asks every fitted part, and takes out only a part on fewer than 2 nets that reach another part, a
+connector, switch or jumper on KiCad's own footprint and symbol, a passive whose ratings line holds, and
+a part the gate bounds itself from its facts and ratings.json. Every other part needs a row a deck
+judges, or the gate fails. A small IC, an ESD array or an LED with its datasheet's figure in its facts
+needs no deck. Every escape the 3 reviews found is a test that fails, and the 3 OBD2 boards each fail on
+every diode, transistor and IC whose facts carry no thermal figure.
+
+The demo boards pass-rc-divider and pass-first-design now carry their resistors' and capacitor's facts
+and a ratings.json, so their passives are held and they stay GREEN; the board workflow and the desktop
+smoke run `workcenter ratings` first. Boards whose parts have no facts, the template's first board among
+them, are RED at SIM until their facts are written.
+
+Evidence: tests/test_thermal_power.py (56 tests, 49 of the first 55 failing before the change); M373.
+
+## 2026-12-16 — The power-part rule, attacked a third time
+
+A third reviewer drew the loads an honest designer draws: a heater as a power resistor, LEDs behind a
+boost, a regulator on a header's symbol. Each hid its driver from the rule, and a charger's floor taken at
+its regulation voltage passed a 143 C junction. Some steps could not be done at all: a boost's efficiency
+and a bipolar transistor's figure had no place in the facts. Now a resistor that passes a load's current
+and an LED carry a path, the facts take an LED, a bipolar transistor, a MOSFET's greatest RDS(on), a
+rectifier's forward voltage and any topology's efficiency, and the floors use them at the worst case. A
+schematic the gate cannot read, 2 facts entries for 1 part and a DNP the board does not share fail.
+
+Evidence: tests/test_thermal_power.py (12 new tests, all failing before the change),
+tests/test_thermal_asked.py and tests/test_thermal_asked_boards.py (4 tests changed to the new failures);
+M372.
+
+## 2026-12-16 — The power-part rule, attacked a second time
+
+A second reviewer found that a transistor with no facts and a gate resistor was never a power part: the
+rule read every pin name on the board but its own, so no gate was dropped. A motor or a heater drawn on the
+board hid its driver, a jumper hid a series diode, and one word in a project library's facts hid a
+charger. A row could name a current, or a deck run at the least input, and pass. Now the rule drops each
+part's own gate, counts a load on the board as a supply end, follows jumpers, and asks for a power output
+that feeds something in any library. A row's measure must be a power, and a regulator's or a charger's
+is held to its heat at the greatest input; where that cannot be worked the row fails as not judged.
+
+Evidence: tests/test_thermal_power.py (11 new tests, all failing before the change),
+tests/test_thermal_asked_boards.py (1 engine test, failing before); M371.
+
+## 2026-12-16 — The power-part rule's own ways out, closed
+
+Reviewers attacked yesterday's power-part rule and found 8 ways a designer could still reach GREEN.
+Taking the decks out made a hot board GREEN. Writing true facts took a motor driver, a load switch and a
+regulator out of the rule. A sense resistor hid a charger's cell, a new reference hid a charger, and 2
+kinds of KiCad library were never on the list. A figure the gate could not use counted as judged, and a
+row could name any measure. Now the symbol's library decides for regulators whatever the facts say, an
+output that reaches a header or a load counts, each net is followed through shunts and switches, and a
+part the gate did not judge at every run fails. A linear regulator's measure must give at least its drop
+times its stated load. A TVS, a relay's flyback diode and a fuel gauge are no longer named. On copies of
+the 3 runs all 3 boards are RED on SIM alone: main on 8 power parts, round4 on 8, speed on 9, its buck
+and charger over their limits. 8 fixtures with no deck and a power part now fail SIM where it skipped.
+
+Evidence: tests/test_thermal_power.py (11 new tests, 9 of them failed before the change); M370.
+
+## 2026-12-16 — A power part with no thermal figure fails the SIM gate
+
+3 timed design runs of 1 OBD2 product showed the thermal check judged only the parts a designer gave a
+thermal figure. 2 boards ended strict GREEN with their buck and their charger never judged; one of them
+put its own charger at about 105 C against an 85 C limit in its README. The owner decided that a power
+part with no figure fails the gate. The SIM gate now finds the power parts itself, from the schematic, the
+facts and ratings.json: regulators, chargers, power paths and load switches by their facts, rectifiers
+and MOSFETs in a supply's path, a part whose heat ratings.json states, and, with no facts, KiCad's power
+libraries, transistors and diodes in such a path, and ICs of a project's own library. Each one not judged
+fails SIM, plain or strict, on 1 line that says why it is a power part and what to write. Facts the gate
+cannot read fail it too. No wattage decides it, as no document Via holds gives one. On copies of the 3
+runs it names main's U2 and U3 and round4's U2 and U3, with their diodes and protection transistors. 5
+fixtures and 12 example folders changed verdict; none had its datasheet in its library, so none was given
+a figure, and their tests now expect the failure. Evidence: tests/test_thermal_power.py (8 tests, each
+failed before the change); M369.
+
 ## 2026-12-16 — Round 4's review: a curve cut short, a line the facts can close, and FILL counted
 
 Reviewers built the protect block at 0.9 A with figure 8 of the transistor's datasheet cut to 100 C and

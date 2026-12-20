@@ -62,15 +62,19 @@ def _span(u: str, name: str, value, unit: str) -> tuple[float, float]:
     return float(value[0]), float(value[1])
 
 
+def _pack(u: str, pack: str, facts: Path):
+    try:
+        path = ratings.find_pack(pack, Path(facts).parent.parent, PACKS)
+        return ratings.read_pack(path, own="" if path.parent == PACKS else pack)
+    except ratings.Refusal as exc:
+        raise blocks.Refused(f"charger {u}: {exc}") from None
+
+
 def _limit(u: str, chip: dict, chip_facts, pack: str, facts: Path) -> tuple[float, str]:
     """The junction's limit: the least of the datasheet's recommended TJ and the rating pack's derated
     limit on the facts' junction_max, the limit the SIM gate's thermal check holds the part to."""
     own = chip["junction"]["value"]
-    try:
-        path = ratings.find_pack(pack, Path(facts).parent.parent, PACKS)
-        found = ratings.read_pack(path, own="" if path.parent == PACKS else pack)
-    except ratings.Refusal as exc:
-        raise blocks.Refused(f"charger {u}: {exc}") from None
+    found = _pack(u, pack, facts)
     rated = chip_facts.data["thermal"].get("junction_max")
     rule = thermal.rule_for(found, thermal.kind_of(chip_facts))
     if rule is None or rated is None:
@@ -284,7 +288,10 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
     vbat = max(cell_low, vlow)
     why = "the cell's least" if vbat == cell_low else "VLOWV's least: under it the charge is 20 %"
     icc = chip["icc"]["value"]
-    theta = chip_facts.data["thermal"]["theta_ja"]
+    # theta_ja as the SIM gate takes it: 2 times on no board its facts name, or on the 2s2p board on a
+    # design of fewer than 2 inner copper layers (tools/thermal.py, `ja_margin`)
+    margin, margin_why = thermal.ja_margin(chip_facts.data["thermal"], blocks.inner_layers(d))
+    theta = margin * chip_facts.data["thermal"]["theta_ja"]
     limit, limit_where = _limit(u, chip, chip_facts, pack, facts)
     hot = amb_high
     watts = (vin_high - vbat) * i_high + vin_high * icc  # equation 8, and the supply's own current
@@ -292,11 +299,13 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
     heat_where = (
         f"{eq('8')}; {at(chip, 'vlowv')}; {at(chip, 'icc')}; {at(chip, 'theta_ja')}; {at(chip, 'junction')}; "
         f"TJ = TA + RthetaJA x P, TI SPRA953D, section 1.1, equation 1, page 2; {limit_where}"
+        + (f"; theta_ja {margin_why}" if margin != 1.0 else "")
     )
     sum_p = (
         f"P = ({_g(vin_high)} V - {_g(vbat)} V) x {ratings.si(i_high, 'A')} + {_g(vin_high)} V x "
         f"{ratings.si(icc, 'A')} = {watts:.4f} W at {_g(vbat)} V, {why}; "
-        f"TJ = {_g(hot)} C + {_g(theta)} C/W x {watts:.4f} W = {tj:.1f} C"
+        f"TJ = {_g(hot)} C + {f'{margin:g} x ' if margin != 1.0 else ''}"
+        f"{_g(theta / margin)} C/W x {watts:.4f} W = {tj:.1f} C"
     )
     if tj > limit:
         most_w = (limit - hot) / theta
@@ -305,6 +314,12 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
             f"charger {u}: {sum_p}, over {_g(limit)} C: at {_g(hot)} C the charge current reaches "
             f"{ratings.si(most_a, 'A')} at the most [{heat_where}]"
         )
+    # The SIM gate's own judgement of the same heat: a current it would fail is refused here.
+    gate = thermal.block_judge(
+        u, ic, chip_facts, _pack(u, pack, facts), watts, [amb_low, hot], blocks.inner_layers(d)
+    )
+    if gate:
+        raise blocks.Refused(f"charger {u}: the SIM gate would not hold it: {gate[0]} [{heat_where}]")
     sums.append(f"{u}: {sum_p}, under {_g(limit)} C [{heat_where}]")
 
     # The capacitors on IN and OUT: 1 uF to 10 uF, effective at the voltage each sees.
@@ -576,6 +591,34 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
         # `workcenter ratings` prints each as not judged, and its --strict fails on them
         "not_judged": unjudged,
     }
+    # The charge current on the IC's charging pin: the SIM gate's thermal check holds the deck's power of
+    # it to (the greatest input less the cell's regulation voltage) x this current (tools/thermal.py,
+    # `floors`).
+    charging = [
+        p
+        for p in chip_facts.data["pins"]
+        if p["role"] == "regulated" and isinstance(p.get("amps"), (int, float))
+        and p["amps"] >= thermal.SIGNAL_AMPS
+    ]  # fmt: skip
+    if charging:
+        entries["parts"] = {
+            f"{u}.{charging[0]['numbers'][0]}": {
+                "amps": round(i_high, 6),
+                "source": f"the charge current of the charger block {u} at the most: {kiset_where}",
+            }
+        }
+    sums.append(
+        thermal.block_step(
+            pair_refs,
+            fet.mpn,
+            fet_facts,
+            f"this block's deck prints the power of {u} alone",
+        )
+    )
+    guard_facts = blocks._facts(
+        found, blocks.Stock("", guard["mpn"], "", guard["footprint"]), guard["symbol"]
+    )
+    sums.append(thermal.block_step(p2, guard["mpn"], guard_facts, "this block writes no deck of it"))
     files = charger_deck(
         u, ic, refs["iset"], ohms, k_max, vin_high, vbat, icc, cell, hot, theta, limit, limit_where, chip,
         short, sums, pack, iset[1].data["tolerance"], iset[1].source, (amb_low, amb_high),
@@ -640,7 +683,8 @@ def charger_deck(  # noqa: PLR0913
         "ichg": {"max": cell.charge_amps, "source": f"the cell's greatest charge current [{cell.source}]"},
         "p_u1": {
             "max": round(most_w, 6),
-            "source": f"({_g(limit)} C - {_g(hot)} C) / {_g(theta)} C/W: the power that keeps {u}'s junction "
+            "source": f"({_g(limit)} C - {_g(hot)} C) / {_g(theta)} C/W (theta_ja as the SIM gate takes "
+            f"it): the power that keeps {u}'s junction "
             f"at {_g(limit)} C at the greatest ambient [{chip['junction']['where']}; "
             f"{chip['theta_ja']['where']}; {limit_where}]",
         },

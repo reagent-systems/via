@@ -1,0 +1,128 @@
+{
+  "kind": "ic",
+  "mpn": "TS5A3166DCKR",
+  "family": "linear",
+  "source": {
+    "document": "TI TS5A3166 datasheet (ti/ts5a3166.pdf)",
+    "revision": "SCDS186E, February 2005, revised February 2018",
+    "url": "https://www.ti.com/lit/ds/symlink/ts5a3166.pdf",
+    "sha256": "1f2ead12bd7ceb7135bd017cb7554008d71ae2dcfdddb6eb6e2189fbdbd7a2ad",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 252,
+    "page": [
+      3,
+      4
+    ]
+  },
+  "note": "DCK, the 5-pin SC-70: NO 1, COM 2, GND 3, IN 4, V+ 5 (pin functions, page 3), as the symbol numbers them. junction_max is Tj of the absolute maximum ratings, 150 C (6.1, page 3). The thermal table (6.4, page 4, the DCK column) names no JEDEC board, only SPRA953, so no `boards`. NO and COM are the switch's analog ports: their limit is -0.5 V to V+ + 0.5 V, and no more than 5.5 V (6.1 and its note 5, page 3); their recommended range 0 to V+ (6.3, page 4). V+'s current is the positive supply current, 0.5 uA at most over the full range at 5.5 V (page 5); the 2.8 V this board gives it stands between the datasheet's 3 V and 2.5 V tables, and no table gives more.",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "1",
+      "role": "analog",
+      "abs": [
+        -0.5,
+        [
+          {
+            "pin": "V+",
+            "plus": 0.5
+          },
+          5.5
+        ]
+      ],
+      "operating": [
+        0,
+        {
+          "pin": "V+",
+          "plus": 0
+        }
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "2",
+      "role": "analog",
+      "abs": [
+        -0.5,
+        [
+          {
+            "pin": "V+",
+            "plus": 0.5
+          },
+          5.5
+        ]
+      ],
+      "operating": [
+        0,
+        {
+          "pin": "V+",
+          "plus": 0
+        }
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "4",
+      "role": "input",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "V+",
+      "role": "supply",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        1.65,
+        5.5
+      ],
+      "amps": 5e-07,
+      "page": [
+        3,
+        4,
+        5
+      ]
+    }
+  ]
+}

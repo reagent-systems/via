@@ -59,6 +59,33 @@ What a block returns besides its sums, rows and files:
 
 What these blocks do not do:
 
+- Judge the heat of every part the SIM gate asks (the `simulate` skill,
+  A part's temperature) where its deck prints no power of it. The buck's
+  deck is a lossless stage, the charger's prints the power of its IC
+  alone, and the mcu, usbc, protect, switch and guard blocks write none of
+  their ICs, clamps or transistors. Each such block adds 1 line to its
+  sums for each such part it adds (`U1 (TLV62569DBVR): the SIM gate's
+  thermal check asks it (...)`): it names what the part's facts lack for
+  the gate's bound (`thermal`, a pin's `amps`, a diode's `amps_reverse`),
+  which then needs only the ambient and the loads in `ratings.json`; where
+  the bound is over the limit, print its power from a deck and name it in
+  `sim/thermal.json`. Until one holds it the SIM gate fails on the part,
+  plain or strict. The passives the blocks add are covered by `workcenter
+  ratings` holding their lines. The usbc block's clamps are held by their
+  operating ambient under their working voltage, and its receptacle by its
+  contacts (`usbc.md`). A header or any connector of your own is held only
+  by its facts under its `parts.csv` row's number, from the maker's
+  document your library keeps (M379): the fixtures' headers are Sullins
+  PRPC (`tests/boards/library/facts/sullins-prpc.json`), held by the
+  drawing's ordering code (M387). State each contact's current in
+  `ratings.json`: the ntc and swd boards do, and pass `gates --strict`.
+- Bring a block's board to `gates --strict` GREEN by its steps alone
+  (M390): only the ntc and swd blocks' boards do. The others need what
+  STATUS.md names for each (a thermal figure in a part's facts, a
+  load-step deck, a capacitor deck on a maker's file the library keeps,
+  a header's `outside` per board, the switch's ERC item); 2 blocks on 1
+  board write 1 `sim/corners.json` each, which you merge by hand.
+
 - The shunt's deck draws the amplifier as its gain. It was not run on the
   branch that added it: the machine had no ngspice.
 - `workcenter ratings` takes no facts of a 4-pad resistor. The shunt block
@@ -343,7 +370,10 @@ lets the block move to it when the junction runs hot.
    load), and C1 and C2 hold their makers' data while no deck holds a
    capacitor or an inductor. Copy `templates/project/sim/load_step.cir` with
    a model of U1 to judge the first (the library holds none of the TLV755P);
-   say both in the version's README until then.
+   say both in the version's README until then. The input and load headers
+   are connectors: give each its `parts.csv` row and its facts, and state the
+   current through each of their pins (the fixtures' J1 states the load and
+   U1's ground current, 40 uA, IN's `amps`).
 
 ## Adding an IC to a block
 

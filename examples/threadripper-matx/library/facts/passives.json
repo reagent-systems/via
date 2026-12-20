@@ -1,0 +1,88 @@
+{
+  "parts": [
+    {
+      "kind": "resistor",
+      "match": "CRCW0402*",
+      "tolerance": 0.01,
+      "watts": 0.063,
+      "volts": 50,
+      "source": {
+        "document": "Vishay D/CRCW e3 datasheet, document 20035 (vishay/dcrcwe3.pdf)",
+        "revision": "14-Apr-2026",
+        "url": "https://www.vishay.com/docs/20035/dcrcwe3.pdf",
+        "sha256": "9bd72eadfaafd288f5311a2a14e819fb770da41fe409fbb2d6834b96d8cc24ec",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "D10/CRCW0402 e3, 1 %, 100 ppm/K, 1 ohm to 10 Mohm in E24 and E96 (page 2, Temperature coefficient and resistance range). Rated dissipation P70 and operating voltage in the standard operation mode, page 2: 0.063 W and 50 V (the extended mode's 0.10 W and 75 V are not taken). Basalt's 0402 resistors are CRCW0402....FKED, named in v0.3/parts.csv"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R71C104KA88D",
+      "farads": 1e-07,
+      "volts": 16,
+      "tolerance": 0.1,
+      "dielectric": "X7R",
+      "source": {
+        "document": "Murata specification GRM155R71C104KA88 (murata/GRM155R71C104KA88-01A.pdf)",
+        "revision": "GRM155R71C104KA88-01A",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R71C104KA88-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "530d3a4bf8e67af48379d3d027c23f87d1433a5c59abc51d313dada0d9e4b031",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Page 1 of the specification: rated voltage DC 16 V, capacitance 0.1 uF, tolerance +/-10 %, X7R (EIA), operating temperature -55 to 125 C. No DC bias curve is entered (no `kept`)"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155R61C105KA12D",
+      "farads": 1e-06,
+      "volts": 16,
+      "tolerance": 0.1,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata specification GRM155R61C105KA12 (murata/GRM155R61C105KA12-01A.pdf)",
+        "revision": "GRM155R61C105KA12-01A",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R61C105KA12-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "43b1170f13389231f143a687c94ce02f3e37838da7de5e9b0a4f0eeb261377e0",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Page 1 of the specification: rated voltage DC 16 V, capacitance 1 uF, tolerance +/-10 %, X5R (EIA), operating temperature -55 to 85 C. No DC bias curve is entered (no `kept`)"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM188R61A475KE15D",
+      "farads": 4.7e-06,
+      "volts": 10,
+      "tolerance": 0.1,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata specification GRM188R61A475KE15 (murata/GRM188R61A475KE15-01.pdf)",
+        "revision": "GRM188R61A475KE15-01",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM188R61A475KE15-01.pdf",
+        "sha256": "d1a9d8f89ab0b2a6d05db906f32a6e74dcce18033e1cb45ae9b9d1a437e29b07",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Page 1 of the specification: rated voltage DC 10 V, capacitance 4.7 uF, tolerance +/-10 %, X5R (EIA), operating temperature -55 to 85 C. No DC bias curve is entered (no `kept`)"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM31CR61E226KE15L",
+      "farads": 2.2e-05,
+      "volts": 25,
+      "tolerance": 0.1,
+      "dielectric": "X5R",
+      "source": {
+        "document": "Murata specification GRM31CR61E226KE15 (murata/GRM31CR61E226KE15-01A.pdf)",
+        "revision": "GRM31CR61E226KE15-01A",
+        "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM31CR61E226KE15-01A-EN_PDF_CERAMICCAPACITORSMD",
+        "sha256": "8152a6a1c658f2bcb4a0d99b141c1deb0ea5a794f78b7cdb2b0b808336514d3c",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Page 1 of the specification: rated voltage DC 25 V, capacitance 22 uF, tolerance +/-10 %, X5R (EIA), operating temperature -55 to 85 C. No DC bias curve is entered (no `kept`)"
+    }
+  ]
+}

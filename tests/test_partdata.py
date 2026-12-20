@@ -679,6 +679,17 @@ def test_ngspice_takes_the_capacitor_at_its_bias_on_the_maker_s_combined_curve(t
 # ------------------------------------------------------------------ the gate on the fixture
 
 
+# The fixture's U1, a TLV62569 with no facts entry, is asked by the SIM gate's thermal check and neither
+# judged nor bounded (M369, M373); so are its other parts with no facts or no ratings line held (the
+# fixture's library holds none of their datasheets): every run of the gate fails on those lines. gate()
+# checks U1's line is there and sets every asked part's line aside, so each test below reads the
+# failures of the makers' data alone; the exit code is then theirs.
+POWER_U1 = (
+    "thermal: U1 (TLV62569DBVR) is asked (every fitted part but one the tool shows small) and is neither "
+    "judged nor bounded: (a) it has no facts"
+)
+
+
 def gate(*args: object) -> tuple[int, dict]:
     proc = subprocess.run(
         [sys.executable, str(CLI), "--json", "sim", *map(str, args)],
@@ -687,7 +698,12 @@ def gate(*args: object) -> tuple[int, dict]:
         check=False,
         env={**os.environ},
     )
-    return proc.returncode, json.loads(proc.stdout)[0]
+    result = json.loads(proc.stdout)[0]
+    failures = result["details"]["failures"]
+    asked = [f for f in failures if f.startswith("thermal: ") and " is asked (every fitted part" in f]
+    assert any(f.startswith(POWER_U1) for f in asked) and proc.returncode == 1, (proc.returncode, failures)
+    result["details"]["failures"] = [f for f in failures if f not in asked]
+    return (1 if result["details"]["failures"] else 0), result
 
 
 def fixture(tmp_path: Path) -> Path:

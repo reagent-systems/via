@@ -1,0 +1,134 @@
+{
+  "kind": "ic",
+  "mpn": "TLV9061IDBVR",
+  "family": "linear",
+  "source": {
+    "document": "TI TLV906x datasheet (ti/tlv9061.pdf)",
+    "revision": "SBOS839N, March 2017, revised July 2026",
+    "url": "https://www.ti.com/lit/ds/symlink/tlv9061.pdf",
+    "sha256": "7a5517d7f74bedddf4b8404fce93e21100d2833a6f4ae16a93f934eaf0c6477c",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 221.7,
+    "psi_jb": 49,
+    "psi_jt": 26.1,
+    "page": [
+      10,
+      11
+    ]
+  },
+  "note": "DBV, the 5-pin SOT-23: OUT 1, V- 2, IN+ 3, IN- 4, V+ 5 (figure 5-1 and the pin functions, page 5), as the symbol numbers them. V- stands on the board's ground and is written as the part's ground. junction_max is the junction temperature of the absolute maximum ratings, 150 C (6.1, page 10). The thermal table (6.4, page 11, the DBV column) names no JEDEC board, only TI's thermal metrics note, so no `boards`. V+'s current is the quiescent current per amplifier at VS = 5.5 V over -40 to 125 C, 800 uA at most (page 14). The inputs' limits are the common-mode row of 6.1 against V- = 0 (page 10), their recommended range VI (6.3, page 10). The absolute maximum ratings give the output no voltage limit (only a continuous short circuit, page 10): its `abs` is written as the 2 supply pins it swings between, (V-) to (V+), its recommended range VO (6.3, page 10); the datasheet gives its short-circuit current as a typical only (50 mA, page 14), so it holds no `amps`.",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "1",
+      "role": "output",
+      "abs": [
+        0,
+        {
+          "pin": "V+",
+          "plus": 0
+        }
+      ],
+      "swing": [
+        "V-",
+        "V+"
+      ],
+      "operating": [
+        0,
+        {
+          "pin": "V+",
+          "plus": 0
+        }
+      ],
+      "page": [
+        5,
+        10
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "V-",
+      "role": "ground",
+      "page": 5
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "+",
+      "role": "input",
+      "abs": [
+        -0.5,
+        {
+          "pin": "V+",
+          "plus": 0.5
+        }
+      ],
+      "operating": [
+        -0.1,
+        {
+          "pin": "V+",
+          "plus": 0.1
+        }
+      ],
+      "page": [
+        5,
+        10
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "-",
+      "role": "input",
+      "abs": [
+        -0.5,
+        {
+          "pin": "V+",
+          "plus": 0.5
+        }
+      ],
+      "operating": [
+        -0.1,
+        {
+          "pin": "V+",
+          "plus": 0.1
+        }
+      ],
+      "page": [
+        5,
+        10
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "V+",
+      "role": "supply",
+      "abs": [
+        0,
+        6
+      ],
+      "operating": [
+        1.8,
+        5.5
+      ],
+      "amps": 0.0008,
+      "page": [
+        5,
+        10,
+        14
+      ]
+    }
+  ]
+}

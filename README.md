@@ -36,9 +36,9 @@ PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab
 PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
 PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.09s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
-thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (4 parts; 3 with no facts entry, which `workcenter ratings` names)
-RATINGS not asked for: no ratings.json beside the schematic
-GREEN: divider  report /home/user/via/tests/boards/pass-first-design/build/gates.json
+thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (4 parts); 0 exempt by nature (fewer than 2 nets, or a switch or a jumper), 3 passives covered by ratings; 1 connector held by their contacts: J1
+RATINGS not held: no build/ratings/report.json yet (workcenter ratings tests/boards/pass-first-design)
+GREEN with 1 warning: divider  report /home/user/via/tests/boards/pass-first-design/build/gates.json
 
 $ workcenter gates tests/boards/fail-drc-clearance
 PASS   erc        0 errors, 0 warnings  [0.3s]
@@ -262,7 +262,7 @@ the quick start below.
 ```sh
 sudo ./install.sh     # Ubuntu 24.04: KiCad 10, ngspice, Java 21, FreeRouting
 workcenter doctor     # each engine's status; ok when nothing is absent
-workcenter gates tests/boards/pass-first-design     # GREEN
+workcenter gates tests/boards/pass-first-design     # GREEN, 1 warning: its ratings not run yet
 workcenter gates tests/boards/fail-drc-clearance    # red at DRC, on purpose
 workcenter next tests/boards/fail-drc-clearance     # the one next step: the fix
 workcenter sim tests/boards/fail-sim-corner         # red at its corners, on purpose
@@ -277,10 +277,11 @@ Output goes to `<project>/build/`: `erc.json`, `drc.json`, `sim/`,
 A first board starts in a folder of its own outside this checkout:
 
 ```sh
-workcenter new ~/divider                         # design.py from the template, .gitignore, .gitattributes, parts.csv, library/sources.csv
+workcenter new ~/divider                         # design.py from the template, .gitignore, .gitattributes, parts.csv, library/sources.csv, ratings.json, library/facts/passives.json
 workcenter next ~/divider                        # the one next step: here, the design
 workcenter design ~/divider/design.py --route    # the KiCad project, routed
-workcenter gates ~/divider --strict              # GREEN, and SIM has no deck to run yet
+workcenter ratings ~/divider                     # its parts held to their datasheets' ratings: RATINGS HELD
+workcenter gates ~/divider --strict              # GREEN: no deck yet, so SIM has nothing to run; next names what is left
 ```
 
 [`.claude/skills/board-design/SKILL.md`](.claude/skills/board-design/SKILL.md)
@@ -300,7 +301,7 @@ has every flag.
 |---|---|
 | `doctor` | Report each engine's status. |
 | `next` | Name the one next step for a project. |
-| `new` | Start a board project in a folder: the template's design file under the folder's name, `.gitignore`, `.gitattributes` (`* -text`), `parts.csv` and `library/sources.csv` with their headers. Refuses a folder that holds a design. `--empty` makes the folder alone; `--deck <template>` copies a template deck and its bounds into `sim/`. |
+| `new` | Start a board project in a folder: the template's design file under the folder's name, `.gitignore`, `.gitattributes` (`* -text`), `parts.csv` and `library/sources.csv` with their headers, the template's `ratings.json` and its parts' facts. Refuses a folder that holds a design. `--empty` makes the folder alone; `--deck <template>` copies a template deck and its bounds into `sim/`. |
 | `chip` | A chip project, from RTL to a GDSII layout: `chip init`, `chip gates`, 1 command for each of its 10 gates, and `chip render` for a picture of the layout. Tests hold all 10 gates. The acceptance design, an 8-bit processor of 760 cells on the sky130A process, is GREEN with `--strict` in under 4 minutes. |
 | `design` | Build a design file into a KiCad project; `--route` routes it (`--router auto` picks the router by the board and says why); `--check` compares; `--rules-only` writes the copied fab rule file again and nothing else. |
 | `erc`, `drc`, `sim`, `export` | One gate, alone. |

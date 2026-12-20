@@ -1,0 +1,10 @@
+{
+  "kind": "connector",
+  "symbol": "Connector_Generic:Conn_01x08",
+  "source": {
+    "document": "no datasheet: the ring's solder joint, 8 plated pads on the tile's edge (Ring:Joint_Edge_1x08_P1.3mm, drawn by each version's footprints/make_footprints.py), with no rating stated",
+    "read": "2026-12-17",
+    "second_reader": "no"
+  },
+  "note": "Every J1 and J2 of the ring is this joint; its pads carry the neighbour tile's nets, so what stands behind a pad is stated in each tile's ratings.json"
+}

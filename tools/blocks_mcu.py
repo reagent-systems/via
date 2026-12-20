@@ -30,6 +30,7 @@ from pathlib import Path
 
 import blocks
 import ratings
+import thermal
 from blocks import Block, Refused, Stock, _g
 
 CITES = {
@@ -510,6 +511,7 @@ def mcu(  # noqa: PLR0913, PLR0915
             },
         }
     }
+    sums.append(thermal.block_step(u, ic, chip_facts, "this block writes no deck"))
     return Block("mcu", sums, entries, rows)
 
 

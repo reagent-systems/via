@@ -34,6 +34,9 @@ CLI = ROOT / "tools" / "workcenter"
 BOARDS = ROOT / "tests" / "boards"
 PACKS = ROOT / "rules" / "ratings"
 FACTS = BOARDS / "library" / "facts"
+# judge() here stands on a board of 2 inner planes, the 2s2p board's, where a 2s2p theta_ja is taken once
+# (tools/thermal.py, `ja_margin`); a board of fewer takes it 2 times (tests/test_thermal.py).
+PLANES = 2
 sys.path.insert(0, str(ROOT / "tools"))
 import clock  # noqa: E402
 import ratings  # noqa: E402
@@ -183,7 +186,7 @@ def test_a_failure_and_the_assumption_name_the_board_of_the_figure(tmp_path):
     figure stands on the 2s2p board of JESD 51-7, page 5 of SBVS320D."""
     plan = plan_of(tmp_path, {"U1": U1})
     judged = thermal.judge(
-        plan, runs_at(("as written", 25.0, 0.1702), ("85 C", 85.0, 0.17296)), FACTS_LIST, ECSS
+        plan, runs_at(("as written", 25.0, 0.1702), ("85 C", 85.0, 0.17296)), FACTS_LIST, ECSS, inner=PLANES
     )
     assert judged["failures"] == [
         "thermal: U1 (TLV75533PDBVR) at 85 C ambient: junction 124.97 C, over 110 C (85 C): 85 C + 231.1 C/W "
@@ -217,7 +220,7 @@ def test_a_theta_ja_whose_board_the_facts_do_not_name_is_taken_2_times_and_fails
     ECSS's limit is the lower of 110 C and 125 - 40 = 85 C. At 60 C and 0.5 W: 60 + 2 x 40 x 0.5 = 100 C,
     over 85 C. At 0.4 W, 60 + 1.5 x 40 x 0.4 = 84 C would be held: 60 + 2 x 40 x 0.4 = 92 C fails."""
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s"}})
-    judged = thermal.judge(plan, runs_at(("as written", 60.0, 0.5)), facts_with(UNNAMED), ECSS)
+    judged = thermal.judge(plan, runs_at(("as written", 60.0, 0.5)), facts_with(UNNAMED), ECSS, inner=PLANES)
     assert judged["failures"] == [
         "thermal: Q1 (Q-1) at 60 C ambient: junction 100 C, over 85 C (as written): 60 C + 2 x 40 C/W x "
         "0.5 W of ldo.p_u1, theta_ja and junction_max of a datasheet made up for the tests, A, p 2, "
@@ -228,7 +231,7 @@ def test_a_theta_ja_whose_board_the_facts_do_not_name_is_taken_2_times_and_fails
     assert part["held"] is False and part["worst"]["junction"] == pytest.approx(100)
     assert part["boards"] == {"theta_ja": "unnamed"}
     assert part["margin"] == {"theta_ja": 2.0, "source": "SPRA953D, section 1.2, figure 1-1, page 3"}
-    judged = thermal.judge(plan, runs_at(("as written", 60.0, 0.4)), facts_with(UNNAMED), ECSS)
+    judged = thermal.judge(plan, runs_at(("as written", 60.0, 0.4)), facts_with(UNNAMED), ECSS, inner=PLANES)
     assert judged["parts"]["Q1"]["worst"]["junction"] == pytest.approx(92)
     assert judged["parts"]["Q1"]["held"] is False
 
@@ -237,7 +240,7 @@ def test_a_theta_ja_whose_board_the_facts_do_not_name_holds_a_part_under_the_lim
     """At 60 C and 0.3 W: 60 + 2 x 40 x 0.3 = 84 C, under 85 C: held, with the board unnamed, the margin
     of 2 and its source on the record, and an `assumes` that says so."""
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s"}})
-    judged = thermal.judge(plan, runs_at(("as written", 60.0, 0.3)), facts_with(UNNAMED), ECSS)
+    judged = thermal.judge(plan, runs_at(("as written", 60.0, 0.3)), facts_with(UNNAMED), ECSS, inner=PLANES)
     assert judged["failures"] == [] and judged["not_judged"] == []
     part = judged["parts"]["Q1"]
     assert part["held"] is True and part["worst"]["junction"] == pytest.approx(84)
@@ -260,7 +263,9 @@ def test_a_named_2s2p_theta_ja_is_judged_with_no_margin_as_before(tmp_path):
     """At 60 C and 0.3 W on the 2s2p board: 60 + 40 x 0.3 = 72 C, held, and said to be held with no margin."""
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s"}})
     term = {**UNNAMED, "boards": {"theta_ja": "2s2p", "page": 2}}
-    part = thermal.judge(plan, runs_at(("as written", 60.0, 0.3)), facts_with(term), ECSS)["parts"]["Q1"]
+    part = thermal.judge(plan, runs_at(("as written", 60.0, 0.3)), facts_with(term), ECSS, inner=PLANES)[
+        "parts"
+    ]["Q1"]
     assert part["worst"]["junction"] == pytest.approx(72) and "margin" not in part["worst"]
     assert part["held"] is True and part["no_margin"] is True and "margin" not in part
     assert part["boards"] == {"theta_ja": "2s2p"}
@@ -281,7 +286,7 @@ def test_a_figure_other_than_theta_ja_whose_board_the_facts_do_not_name_holds_no
         },
     )
     term = {"junction_max": 150, "theta_jb": 20, "page": 2}
-    judged = thermal.judge(plan, runs_at(("as written", 25.0, 0.5)), facts_with(term), ECSS)
+    judged = thermal.judge(plan, runs_at(("as written", 25.0, 0.5)), facts_with(term), ECSS, inner=PLANES)
     assert judged["failures"] == []
     assert (
         "thermal: Q1 (Q-1) not held: its facts (q.json) name no JEDEC board for theta_jb: write `boards` in "
@@ -359,7 +364,7 @@ def test_a_stated_board_temperature_gives_the_junction_with_the_sum_and_its_sour
     temperature is stated, so theta_ja gives 25 + 231.1 x 0.1702 = 64.333 C."""
     plan = plan_of(tmp_path, {"U1": {**U1, "from": BOARD_AT_60}})
     runs = runs_at(("as written", 25.0, 0.1702), ("60 C", 60.0, 0.17252))
-    judged = thermal.judge(plan, runs, FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs, FACTS_LIST, ECSS, inner=PLANES)
     assert judged["failures"] == [
         "thermal: U1 (TLV75533PDBVR) at 60 C ambient: junction 111.01 C, over 110 C (60 C): board 100 C at "
         "60 C ambient (a board temperature made up for the test) + 63.8 C/W x 0.17252 W of ldo.p_u1, psi_jb "
@@ -389,7 +394,7 @@ def test_a_stated_temperature_at_an_ambient_no_run_stands_at_is_named(tmp_path):
     stated = {**BOARD_AT_60, "celsius": {"70": 100}}
     plan = plan_of(tmp_path, {"U1": {**U1, "from": stated}})
     runs = runs_at(("as written", 25.0, 0.1702), ("60 C", 60.0, 0.17252))
-    judged = thermal.judge(plan, runs, FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs, FACTS_LIST, ECSS, inner=PLANES)
     assert judged["not_judged"] == [
         "thermal: U1 (TLV75533PDBVR): sim/thermal.json states its board temperature at 70 C ambient, where "
         "no run of ldo stands"
@@ -402,7 +407,7 @@ def test_a_stated_temperature_is_taken_only_within_0_01_c_of_the_run_s_ambient(t
     judges it, 60.5 + 231.1 x 0.17252 = 60.5 + 39.869 = 100.369 C, inside 110 C, and the stated board
     is named as used nowhere. A run at 60.005 C does: 100 + 63.8 x 0.17252 = 111.007 C, over 110 C."""
     plan = plan_of(tmp_path, {"U1": {**U1, "from": BOARD_AT_60}})
-    judged = thermal.judge(plan, runs_at(("60.5 C", 60.5, 0.17252)), FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs_at(("60.5 C", 60.5, 0.17252)), FACTS_LIST, ECSS, inner=PLANES)
     assert judged["failures"] == []
     assert judged["not_judged"] == [
         "thermal: U1 (TLV75533PDBVR): sim/thermal.json states its board temperature at 60 C ambient, where "
@@ -410,7 +415,7 @@ def test_a_stated_temperature_is_taken_only_within_0_01_c_of_the_run_s_ambient(t
     ]
     worst = judged["parts"]["U1"]["worst"]
     assert worst["figure"] == "theta_ja" and worst["junction"] == pytest.approx(100.369372)
-    judged = thermal.judge(plan, runs_at(("60 C", 60.005, 0.17252)), FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs_at(("60 C", 60.005, 0.17252)), FACTS_LIST, ECSS, inner=PLANES)
     worst = judged["parts"]["U1"]["worst"]
     assert worst["figure"] == "psi_jb" and worst["junction"] == pytest.approx(111.006776)
     assert judged["not_judged"] == [] and len(judged["failures"]) == 1
@@ -429,7 +434,7 @@ def test_a_stated_board_under_its_run_s_ambient_is_set_aside_and_theta_ja_judges
     cold = {"figure": "psi_jb", "celsius": {"85": 20}, "source": "a board under the air"}
     plan = plan_of(tmp_path, {"U1": {**U1, "from": cold}})
     judged = thermal.judge(
-        plan, runs_at(("as written", 25.0, 0.1702), ("85 C", 85.0, 0.17296)), FACTS_LIST, ECSS
+        plan, runs_at(("as written", 25.0, 0.1702), ("85 C", 85.0, 0.17296)), FACTS_LIST, ECSS, inner=PLANES
     )
     assert judged["failures"] == [
         "thermal: U1 (TLV75533PDBVR) at 85 C ambient: junction 124.97 C, over 110 C (85 C): 85 C + 231.1 C/W "
@@ -448,7 +453,7 @@ def test_a_part_with_a_stated_temperature_set_aside_is_never_held(tmp_path):
     inside 110 C, and the part is still not held."""
     cold = {"figure": "psi_jb", "celsius": {"60": 50}, "source": "s"}
     plan = plan_of(tmp_path, {"U1": {**U1, "from": cold}})
-    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), FACTS_LIST, ECSS, inner=PLANES)
     assert judged["failures"] == []
     assert judged["not_judged"] == [
         "thermal: U1 (TLV75533PDBVR) not judged from its stated board temperature: sim/thermal.json states "
@@ -465,7 +470,7 @@ def test_a_stated_board_at_its_run_s_ambient_is_set_aside_as_one_under_it(tmp_pa
     = 124.97 C, over 110 C. Taken, the board would give 85 + 63.8 x 0.17296 = 96.03 C and hold it."""
     even = {"figure": "psi_jb", "celsius": {"85": 85}, "source": "measured"}
     plan = plan_of(tmp_path, {"U1": {**U1, "from": even}})
-    judged = thermal.judge(plan, runs_at(("85 C", 85.0, 0.17296)), FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs_at(("85 C", 85.0, 0.17296)), FACTS_LIST, ECSS, inner=PLANES)
     assert len(judged["failures"]) == 1
     assert judged["failures"][0].startswith(
         "thermal: U1 (TLV75533PDBVR) at 85 C ambient: junction 124.97 C, over 110 C (85 C): 85 C + 231.1 C/W"
@@ -484,7 +489,7 @@ def test_a_stated_junction_under_the_one_theta_ja_gives_on_the_2s2p_board_holds_
     the part is not held."""
     above = {"figure": "psi_jb", "celsius": {"85": 85.001}, "source": "measured"}
     plan = plan_of(tmp_path, {"U1": {**U1, "from": above}})
-    judged = thermal.judge(plan, runs_at(("85 C", 85.0, 0.17296)), FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs_at(("85 C", 85.0, 0.17296)), FACTS_LIST, ECSS, inner=PLANES)
     assert judged["failures"] == []
     assert judged["not_judged"] == [
         "thermal: U1 (TLV75533PDBVR) not held at 85 C: its stated board 85.001 C gives a junction of "
@@ -539,7 +544,7 @@ def test_a_stated_temperature_no_2s2p_theta_ja_bounds_holds_no_part(tmp_path, te
     the statement is held to; with none the stated board is judged by nothing, and the part is not held.
     As written: 25.001 + 63.8 x 0.1702 = 35.86 C."""
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s", "from": EPSILON}})
-    judged = thermal.judge(plan, runs_at(*EPS_RUNS), facts_with(term), ECSS)
+    judged = thermal.judge(plan, runs_at(*EPS_RUNS), facts_with(term), ECSS, inner=PLANES)
     assert judged["failures"] == []
     assert judged["not_judged"] == [UNCHECKED.format(why=why)]
     part = judged["parts"]["Q1"]
@@ -551,7 +556,7 @@ def test_a_stated_temperature_names_the_junction_theta_ja_gives_there_and_its_bo
     0.17295 W, 85 + 231.1 x 0.17295 = 124.97 C on the 1s0p board, over the 110 C the board's 96.035 C is
     under. With no theta_ja in the facts there is none."""
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s", "from": EPSILON}})
-    part = thermal.judge(plan, runs_at(*EPS_RUNS), facts_with(ONE_S), ECSS)["parts"]["Q1"]
+    part = thermal.judge(plan, runs_at(*EPS_RUNS), facts_with(ONE_S), ECSS, inner=PLANES)["parts"]["Q1"]
     assert part["theta_ja_gives"] == {
         "run": "85 C",
         "ambient": 85.0,
@@ -559,14 +564,14 @@ def test_a_stated_temperature_names_the_junction_theta_ja_gives_there_and_its_bo
         "theta_ja": 231.1,
         "board": "1s0p",
     }
-    part = thermal.judge(plan, runs_at(*EPS_RUNS), facts_with(NO_JA), ECSS)["parts"]["Q1"]
+    part = thermal.judge(plan, runs_at(*EPS_RUNS), facts_with(NO_JA), ECSS, inner=PLANES)["parts"]["Q1"]
     assert "theta_ja_gives" not in part
 
 
 NO_MARGIN = (
-    "held on theta_ja on the high-k 2s2p board of JESD 51-7 with no margin: SPRA953D calls that board a best "
-    "case, not a bound, and gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards "
-    "(section 1.2, page 3)"
+    "held on theta_ja on the high-k 2s2p board of JESD 51-7 with no margin, the board having 2 inner copper "
+    "layers or more: SPRA953D calls that board a best case, not a bound, and gives as much as a 50 % "
+    "RthetaJA variation between the 1s and 2s2p boards (section 1.2, page 3)"
 )
 
 
@@ -577,13 +582,13 @@ def test_a_part_held_on_theta_ja_on_the_2s2p_board_is_said_to_be_held_with_no_ma
     alone'. The part is held, and its record and line say it stands on the best case with no margin. A
     theta_ja on the 1s0p board, SPRA953D's typical case, carries no such line."""
     plan = plan_of(tmp_path, {"U1": U1})
-    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.17252)), FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.17252)), FACTS_LIST, ECSS, inner=PLANES)
     part = judged["parts"]["U1"]
     assert part["held"] is True and part["no_margin"] is True
     assert part["worst"]["junction"] == pytest.approx(99.869372)
     assert f"; {NO_MARGIN}" in thermal.lines({"thermal": judged})[0]
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s"}})
-    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), facts_with(ONE_S), ECSS)
+    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), facts_with(ONE_S), ECSS, inner=PLANES)
     assert "no_margin" not in judged["parts"]["Q1"]
     assert NO_MARGIN not in thermal.lines({"thermal": judged})[0]
 
@@ -613,7 +618,7 @@ def test_a_case_stated_on_a_heat_sink_is_not_bound_by_the_2s2p_board(tmp_path):
     holds it not."""
     plan = plan_of(tmp_path, {"U1": {**U1, "from": {**SUNK, "heat_sink": HEAT_SINK}}})
     runs = runs_at(("as written", 25.0, 0.1702), ("85 C", 85.0, 0.17295))
-    judged = thermal.judge(plan, runs, FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs, FACTS_LIST, ECSS, inner=PLANES)
     assert judged["failures"] == [] and judged["not_judged"] == []
     part = judged["parts"]["U1"]
     assert part["held"] is True and part["worst"]["junction"] == pytest.approx(107.47728)
@@ -621,7 +626,7 @@ def test_a_case_stated_on_a_heat_sink_is_not_bound_by_the_2s2p_board(tmp_path):
     assert part["worst"]["sink_junction"] == pytest.approx(106.428505)
     assert part["stated"]["heat_sink"] == HEAT_SINK
     plan = plan_of(tmp_path, {"U1": {**U1, "from": SUNK}})
-    judged = thermal.judge(plan, runs, FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs, FACTS_LIST, ECSS, inner=PLANES)
     assert judged["parts"]["U1"]["held"] is None
     assert judged["not_judged"][0].startswith(
         "thermal: U1 (TLV75533PDBVR) not held as written (and 1 more run): its stated case 27 C gives a "
@@ -683,7 +688,7 @@ def test_a_case_on_a_heat_sink_is_judged_by_equation_5_from_the_ambient_too(tmp_
     sink = {**HEAT_SINK, "theta_sa": 30}
     case = {"figure": "theta_jc", "celsius": {"85": 85.001}, "source": "a case 0.001 C above the air"}
     plan = plan_of(tmp_path, {"U1": {**U1, "from": {**case, "heat_sink": sink}}})
-    judged = thermal.judge(plan, runs_at(("85 C", 85.0, 0.17295)), FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs_at(("85 C", 85.0, 0.17295)), FACTS_LIST, ECSS, inner=PLANES)
     assert judged["failures"] == [
         "thermal: U1 (TLV75533PDBVR) at 85 C ambient: junction 110.75 C, over 110 C (85 C): 85 C + (118.4 "
         "C/W + theta_cs 0.5 C/W + theta_sa 30 C/W of the heat sink, an aluminium heat sink on the case, made "
@@ -748,7 +753,7 @@ def test_a_heat_sink_is_judged_by_equation_5_at_a_run_with_no_stated_case(tmp_pa
     probe's own pack said 125 C; ECSS's MOSFET rule says 110 C). As written equation 4 gives 78 + 5 x
     0.5 = 80.5 C and equation 5 25 + 106 x 0.5 = 78 C."""
     plan = plan_of(tmp_path, {"Q1": {**Q1, "from": ON_CLIP}})
-    judged = thermal.judge(plan, runs_at(*PROBE_RUNS), facts_with(CLIPPED), ECSS)
+    judged = thermal.judge(plan, runs_at(*PROBE_RUNS), facts_with(CLIPPED), ECSS, inner=PLANES)
     assert judged["failures"] == [CLIP_FAILS]
     part = judged["parts"]["Q1"]
     assert part["held"] is False and part["worst"]["junction"] == pytest.approx(138)
@@ -782,7 +787,7 @@ def test_a_heat_sink_part_set_aside_at_a_run_fails_there_by_equation_5(tmp_path,
     the air there or no theta_ja, was printed as not judged; equation 5 at 85 C gives 138 C, over the
     limit, so it fails, and the reason it was set aside is still said."""
     plan = plan_of(tmp_path, {"Q1": {**Q1, "from": {**ON_CLIP, "celsius": case}}})
-    judged = thermal.judge(plan, runs_at(*PROBE_RUNS), facts_with(term), ECSS)
+    judged = thermal.judge(plan, runs_at(*PROBE_RUNS), facts_with(term), ECSS, inner=PLANES)
     assert judged["failures"] == [CLIP_FAILS]
     assert any(line.startswith(aside) for line in judged["not_judged"]), judged["not_judged"]
     assert judged["parts"]["Q1"]["held"] is False
@@ -812,7 +817,7 @@ def test_a_heat_sink_part_with_a_case_stated_at_every_run_is_judged_as_before(tm
     the equation of the worst junction with its section and page."""
     plan = plan_of(tmp_path, {"U1": {**U1, "from": {**SUNK, "heat_sink": HEAT_SINK}}})
     runs = runs_at(("as written", 25.0, 0.1702), ("85 C", 85.0, 0.17295))
-    judged = thermal.judge(plan, runs, FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs, FACTS_LIST, ECSS, inner=PLANES)
     assert judged["failures"] == [] and judged["not_judged"] == []
     part = judged["parts"]["U1"]
     assert part["held"] is True and [part["written"]["junction"], part["worst"]["junction"]] == pytest.approx(
@@ -834,7 +839,7 @@ def test_a_junction_from_theta_jb_holds_no_part(tmp_path):
     60 + 231.1 x 0.1 = 83.11 C of theta_ja; the part is still not held."""
     board = {"figure": "theta_jb", "celsius": {"60": 90}, "source": "measured"}
     plan = plan_of(tmp_path, {"U1": {**U1, "from": board}})
-    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), FACTS_LIST, ECSS)
+    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), FACTS_LIST, ECSS, inner=PLANES)
     assert judged["failures"] == []
     assert judged["not_judged"] == [
         "thermal: U1 (TLV75533PDBVR) not held at 60 C: its junction there comes from theta_jb, which "
@@ -850,11 +855,16 @@ def test_a_part_judged_from_a_stated_temperature_names_it_and_its_source(tmp_pat
     theta_ja, inside 110 C: held, and the record names the stated board and where it comes from."""
     board = {"figure": "psi_jb", "celsius": {"60": 90}, "source": "a thermocouple under U1"}
     plan = plan_of(tmp_path, {"U1": {**U1, "from": board}})
-    part = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), FACTS_LIST, ECSS)["parts"]["U1"]
+    part = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), FACTS_LIST, ECSS, inner=PLANES)["parts"]["U1"]
     assert part["held"] is True and part["worst"]["from"] == 90
     assert part["stated"] == {"figure": "psi_jb", "temperature": "board", "source": "a thermocouple under U1"}
     plan = plan_of(tmp_path, {"U1": U1})
-    assert "stated" not in thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), FACTS_LIST, ECSS)["parts"]["U1"]
+    assert (
+        "stated"
+        not in thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), FACTS_LIST, ECSS, inner=PLANES)["parts"][
+            "U1"
+        ]
+    )
 
 
 def test_theta_jb_claims_no_bound_spra953d_does_not_give():
@@ -875,7 +885,7 @@ def test_a_stated_case_temperature_says_its_junction_is_high(tmp_path):
     """theta_jc 118.4 C/W, a case at 90 C at 60 C ambient and 0.1 W: 90 + 11.84 = 101.84 C, inside 110 C."""
     case = {"figure": "theta_jc", "celsius": {"60": 90}, "source": "a thermocouple on the case"}
     plan = plan_of(tmp_path, {"U1": {**U1, "from": case}})
-    part = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), FACTS_LIST, ECSS)["parts"]["U1"]
+    part = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), FACTS_LIST, ECSS, inner=PLANES)["parts"]["U1"]
     assert part["worst"]["junction"] == pytest.approx(101.84)
     assert part["held"] is True
     assert part["assumes"] == (
@@ -893,7 +903,7 @@ def test_a_part_with_no_theta_ja_is_judged_only_where_its_temperature_is_stated(
     stated = {"figure": "psi_jb", "celsius": {"85": 90}, "source": "s"}
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s", "from": stated}})
     judged = thermal.judge(
-        plan, runs_at(("as written", 25.0, 0.5), ("85 C", 85.0, 0.5)), facts_with(term), ECSS
+        plan, runs_at(("as written", 25.0, 0.5), ("85 C", 85.0, 0.5)), facts_with(term), ECSS, inner=PLANES
     )
     assert judged["failures"] == []
     assert judged["not_judged"] == [
@@ -913,7 +923,7 @@ def test_a_stated_figure_the_facts_do_not_give_sets_the_statement_aside_and_thet
     set aside and theta_ja judges every run: at 60 C and 0.6 W, 60 + 100 x 0.6 = 120 C, over 110 C."""
     term = {**BASE, "boards": {"theta_ja": "2s2p", "page": 2}}
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s", "from": BOARD_AT_60}})
-    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.6)), facts_with(term), ECSS)
+    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.6)), facts_with(term), ECSS, inner=PLANES)
     assert len(judged["failures"]) == 1
     assert judged["failures"][0].startswith(
         "thermal: Q1 (Q-1) at 60 C ambient: junction 120 C, over 110 C (60 C): 60 C + 100 C/W x 0.6 W"
@@ -923,14 +933,14 @@ def test_a_stated_figure_the_facts_do_not_give_sets_the_statement_aside_and_thet
         "`from`, and its facts (q.json) give no psi_jb; theta_ja judges its runs"
     ]
     assert judged["parts"]["Q1"]["held"] is False
-    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), facts_with(term), ECSS)
+    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), facts_with(term), ECSS, inner=PLANES)
     assert judged["failures"] == [] and judged["parts"]["Q1"]["held"] is None
 
 
 def test_a_stated_figure_the_facts_do_not_give_and_no_theta_ja_leaves_the_part_not_judged(tmp_path):
     term = {"junction_max": 150, "theta_jc": 20, "page": 2, "boards": {"theta_jc": "2s2p", "page": 2}}
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s", "from": BOARD_AT_60}})
-    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), facts_with(term), ECSS)
+    judged = thermal.judge(plan, runs_at(("60 C", 60.0, 0.1)), facts_with(term), ECSS, inner=PLANES)
     assert judged["parts"] == {} and judged["failures"] == []
     assert judged["not_judged"] == [
         "thermal: Q1 (Q-1) not judged: sim/thermal.json names psi_jb in `from`, and its facts (q.json) give "
@@ -941,7 +951,7 @@ def test_a_stated_figure_the_facts_do_not_give_and_no_theta_ja_leaves_the_part_n
 def test_a_part_with_no_theta_ja_and_no_stated_temperature_says_what_to_state(tmp_path):
     term = {"junction_max": 150, "psi_jt": 5, "theta_jc": 20, "page": 2}
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s"}})
-    judged = thermal.judge(plan, runs_at(("as written", 25.0, 0.5)), facts_with(term), ECSS)
+    judged = thermal.judge(plan, runs_at(("as written", 25.0, 0.5)), facts_with(term), ECSS, inner=PLANES)
     assert judged["not_judged"] == [
         "thermal: Q1 (Q-1) not judged: its facts give theta_jc and psi_jt, and no theta_ja: theta_jc gives "
         "the junction from the case's temperature (ECSS-Q-ST-30-11C Rev.2, clause 3.2, page 12; SPRA953D, "
@@ -1048,10 +1058,14 @@ def test_the_shipped_readings_stand_on_a_machine_still_on_the_day_before(monkeyp
 
 def test_a_part_names_what_rests_on_1_reading(tmp_path):
     plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s"}})
-    part = thermal.judge(plan, runs_at(("as written", 25.0, 0.1)), facts_with(BASE), ECSS)["parts"]["Q1"]
+    part = thermal.judge(plan, runs_at(("as written", 25.0, 0.1)), facts_with(BASE), ECSS, inner=PLANES)[
+        "parts"
+    ]["Q1"]
     assert part["read_once"] == ["the facts q.json"]
     plan = plan_of(tmp_path, {"U1": U1})
-    part = thermal.judge(plan, runs_at(("as written", 25.0, 0.1)), FACTS_LIST, ECSS)["parts"]["U1"]
+    part = thermal.judge(plan, runs_at(("as written", 25.0, 0.1)), FACTS_LIST, ECSS, inner=PLANES)["parts"][
+        "U1"
+    ]
     assert part["read_once"] == []
 
 
@@ -1086,41 +1100,49 @@ def gate(*args: object) -> tuple[int, dict, str]:
     return proc.returncode, json.loads(proc.stdout)[0], proc.stdout
 
 
-def copy_of(tmp_path: Path, fixture: str) -> Path:
+def copy_of(tmp_path: Path, fixture: str, hot: float | None = None) -> Path:
+    """A fixture beside the facts library; `hot` sets the hot end of its corners (pass-sim-thermal runs to
+    25 C since M374, its 2s2p figure taken 2 times with no board: a test of a statement at 60 C puts it back
+    there, where the statement, not theta_ja, judges the run)."""
     shutil.copytree(BOARDS / "library", tmp_path / "boards" / "library")
     project = tmp_path / "boards" / "thermal"
     shutil.copytree(BOARDS / fixture, project, ignore=shutil.ignore_patterns("build"))
+    if hot is not None:
+        corners = json.loads((project / "sim" / "corners.json").read_text(encoding="utf-8"))
+        corners["temperature"]["values"] = [-20, hot]
+        (project / "sim" / "corners.json").write_text(json.dumps(corners), encoding="utf-8")
     return project
 
 
 @needs_ngspice
 def test_a_deck_block_narrower_than_the_file_is_flagged_and_its_part_not_held(tmp_path):
-    """fail-sim-thermal's file runs -20 C and 85 C. A deck block of -20 C and 60 C hides the 85 C corner,
-    where the junction is 124.97 C; at 60 C it is 60 + 231.1 x 0.17252 = 99.87 C, inside 110 C."""
+    """fail-sim-thermal's file runs -20 C and 85 C. A deck block of -20 C and 25 C hides the 85 C corner,
+    where the junction is 164.94 C (its 2s2p figure taken 2 times, no board read); at 25 C, R1 1 % low, it
+    is 25 + 2 x 231.1 x 0.17192 = 104.46 C, inside 110 C."""
     project = copy_of(tmp_path, "fail-sim-thermal")
     corners = json.loads((project / "sim" / "corners.json").read_text(encoding="utf-8"))
-    corners["decks"] = {"ldo": {"temperature": {"values": [-20, 60], "source": "the deck's own range"}}}
+    corners["decks"] = {"ldo": {"temperature": {"values": [-20, 25], "source": "the deck's own range"}}}
     (project / "sim" / "corners.json").write_text(json.dumps(corners), encoding="utf-8")
     code, record, _ = gate(project, "--out", tmp_path / "out")
     assert code == 0
     assert record["details"]["warnings"] == [
-        "corners.json: decks.ldo.temperature runs -20 C and 60 C, so 85 C of the file's -20 C and 85 C is "
+        "corners.json: decks.ldo.temperature runs -20 C and 25 C, so 85 C of the file's -20 C and 85 C is "
         "not run for ldo",
         "thermal: U1 (TLV75533PDBVR) not judged at the corners of sim/corners.json: decks.ldo.temperature "
-        "runs -20 C and 60 C, so 85 C of the file's -20 C and 85 C is not run",
+        "runs -20 C and 25 C, so 85 C of the file's -20 C and 85 C is not run",
     ]
     part = record["details"]["thermal"]["parts"]["U1"]
-    assert part["held"] is None and part["worst"]["junction"] == pytest.approx(99.87, abs=0.01)
+    assert part["held"] is None and part["worst"]["junction"] == pytest.approx(104.46, abs=0.01)
     code, record, _ = gate(project, "--out", tmp_path / "out", "--strict")
     assert code == 1
 
 
 @needs_ngspice
 def test_a_stated_board_temperature_fails_a_part_theta_ja_holds_in_the_gate(tmp_path):
-    """pass-sim-thermal at 60 C, R1 1 % low: 0.17252 W. theta_ja gives 60 + 231.1 x 0.17252 = 99.87 C;
-    a board at 100 C gives 100 + 63.8 x 0.17252 = 111.01 C, over 110 C. 3 runs stand at 60 C: R1 as
-    written, 1 % low and 1 % high."""
-    project = copy_of(tmp_path, "pass-sim-thermal")
+    """pass-sim-thermal at 60 C, R1 1 % low: 0.17252 W. theta_ja on the 2s2p board, the floor a stated
+    temperature is held to, gives 60 + 231.1 x 0.17252 = 99.87 C; a board at 100 C gives 100 + 63.8 x
+    0.17252 = 111.01 C, over 110 C. 3 runs stand at 60 C: R1 as written, 1 % low and 1 % high."""
+    project = copy_of(tmp_path, "pass-sim-thermal", hot=60)
     plan = json.loads((project / "sim" / "thermal.json").read_text(encoding="utf-8"))
     plan["parts"]["U1"]["from"] = BOARD_AT_60
     (project / "sim" / "thermal.json").write_text(json.dumps(plan), encoding="utf-8")
@@ -1136,11 +1158,12 @@ def test_a_stated_board_temperature_fails_a_part_theta_ja_holds_in_the_gate(tmp_
 
 @needs_ngspice
 def test_a_passing_line_names_the_stated_temperature_and_its_source(tmp_path):
-    """pass-sim-thermal with a board at 90 C at 60 C ambient: 90 + 63.8 x 0.17252 = 101.01 C at R1 1 %
-    low, inside 110 C and above the 99.87 C of theta_ja there. The line names the board and its source."""
-    project = copy_of(tmp_path, "pass-sim-thermal")
+    """pass-sim-thermal with a board at 95 C at 60 C ambient: 95 + 63.8 x 0.17252 = 106.01 C at R1 1 %
+    low, inside 110 C, above the 99.87 C of theta_ja on the 2s2p board there, and the worst run (theta_ja
+    taken 2 times with no board gives 104.46 C at 25 C). The line names the board and its source."""
+    project = copy_of(tmp_path, "pass-sim-thermal", hot=60)
     plan = json.loads((project / "sim" / "thermal.json").read_text(encoding="utf-8"))
-    plan["parts"]["U1"]["from"] = {**BOARD_AT_60, "celsius": {"60": 90}}
+    plan["parts"]["U1"]["from"] = {**BOARD_AT_60, "celsius": {"60": 95}}
     (project / "sim" / "thermal.json").write_text(json.dumps(plan), encoding="utf-8")
     proc = subprocess.run(
         [sys.executable, str(CLI), "sim", str(project), "--out", str(tmp_path / "out"), "--strict"],
@@ -1150,9 +1173,9 @@ def test_a_passing_line_names_the_stated_temperature_and_its_source(tmp_path):
     )
     assert proc.returncode == 0, proc.stdout
     line = next(x for x in proc.stdout.splitlines() if x.startswith("thermal U1:"))
-    assert "101.01 C at its worst of" in line
+    assert "106.01 C at its worst of" in line
     assert (
-        "(60 C, R1 -1 %), from board 90 C at 60 C ambient (a board temperature made up for the test);" in line
+        "(60 C, R1 -1 %), from board 95 C at 60 C ambient (a board temperature made up for the test);" in line
     )
 
 
@@ -1219,7 +1242,7 @@ def test_gates_and_its_report_carry_each_part_s_thermal_line_and_its_heat_sink(t
     equation 4 gives 70 + 118.4 x 0.17252 = 90.426 C, equation 5 60 + 123.9 x 0.17252 = 81.375 C. The
     line `sim` prints, with the heat sink, is what `gates` prints and what `--report` writes, where a
     reviewer decides a board is done; the verdict stays the last line."""
-    project = copy_of(tmp_path, "pass-sim-thermal")
+    project = copy_of(tmp_path, "pass-sim-thermal", hot=60)
     plan = json.loads((project / "sim" / "thermal.json").read_text(encoding="utf-8"))
     case = {"figure": "theta_jc", "celsius": {"-20": -10, "25": 35, "60": 70}, "source": "a thermocouple"}
     plan["parts"]["U1"]["from"] = {**case, "heat_sink": HEAT_SINK}

@@ -156,22 +156,26 @@ jobs:
           args=(gates --report "$report")
           if [ "$STRICT" = true ]; then args+=(--strict); fi
           args+=(-- "$PROJECT")
+          # A project with a ratings.json is done only with its ratings held: `ratings` writes the record
+          # the gates read (WORKCENTER.md); its own verdict is the gates' RATINGS line.
           case "$WHERE" in
             install)
+              if [ -f "$PROJECT/ratings.json" ]; then python3 .via/tools/workcenter ratings -- "$PROJECT" || true; fi
               python3 .via/tools/workcenter "${args[@]}"
               ;;
             image)
               # Each on its own line: inside docker's arguments a failing id is lost under bash -e (M269).
               uid=$(id -u)
               gid=$(id -g)
+              # shellcheck disable=SC2016  # $PROJECT and "$@" expand inside the container, not here
+              INSIDE='python3 .via/tools/image.py check --src .via; if [ -f "$PROJECT/ratings.json" ]; then python3 .via/tools/workcenter ratings -- "$PROJECT" || true; fi; python3 .via/tools/workcenter "$@"'
               # The board's decks run here (ngspice `shell`): no network, `.via` read-only over the
               # workspace's mount, and of the runner's temp folder only the report's folder.
-              docker run --rm --network none --user "$uid:$gid" -e CI -e GITHUB_ACTIONS \
+              docker run --rm --network none --user "$uid:$gid" -e CI -e GITHUB_ACTIONS -e PROJECT \
                 -v "$GITHUB_WORKSPACE":"$GITHUB_WORKSPACE" \
                 -v "$GITHUB_WORKSPACE/.via":"$GITHUB_WORKSPACE/.via":ro \
                 -v "$out":"$out" -w "$GITHUB_WORKSPACE" \
-                "$IMAGE" bash -e -c 'python3 .via/tools/image.py check --src .via; python3 .via/tools/workcenter "$@"' \
-                workcenter "${args[@]}"
+                "$IMAGE" bash -e -c "$INSIDE" workcenter "${args[@]}"
               ;;
             *)
               echo "no path was decided"

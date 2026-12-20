@@ -24,6 +24,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import ratings
+import thermal
 
 CITES = {
     "ti-slva477c": "equations 1, 2, 3, 4 and 11; sections 3, 6 and 7",
@@ -134,6 +135,14 @@ def __getattr__(name: str):
 
         return getattr(blocks_battery, name)
     raise AttributeError(f"module 'blocks' has no attribute {name!r}")
+
+
+def inner_layers(d) -> int | None:
+    """The inner copper layers of the design a block is added to (its `copper_layers` less 2), or None
+    when the design does not say: the SIM gate takes a theta_ja on the 2s2p board once only on a board of
+    2 or more (tools/thermal.py, `ja_margin`)."""
+    layers = getattr(d, "copper_layers", None)
+    return layers - 2 if isinstance(layers, int) else None
 
 
 def load_rules(path: Path) -> dict:
@@ -543,6 +552,11 @@ def buck(  # noqa: PLR0913, PLR0915
             }
         }
     }
+    sums.append(
+        thermal.block_step(
+            u, ic, chip_facts, "this block's deck is a lossless stage that prints no power of it"
+        )
+    )
     files = buck_deck(
         u, ic, vin_high, vout, amps, hertz, inductor, coil, f, outs, *out_cap, chip_facts, short, sums
     )

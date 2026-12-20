@@ -58,9 +58,10 @@ with open(log, "w") as fh:
 
 @pytest.fixture
 def engine_runs(tmp_path, monkeypatch):
-    """The stand-in ngspice as the engine of every command, and the file its runs are counted in."""
+    """The stand-in ngspice as the engine of every command, and the file its runs are counted in. The SIM
+    gate reads the schematic's parts with kicad-cli itself (its thermal check asks every fitted part), so
+    a test that runs the gate needs kicad-cli (needs_kicad_cli); its runs are not counted."""
     monkeypatch.setenv("NGSPICE", str(stand_in(tmp_path / "bin" / "ngspice", NGSPICE)))
-    monkeypatch.setenv("KICAD_CLI", str(tmp_path / "bin" / "no-kicad-cli"))
     monkeypatch.setenv("WORKCENTER_LOCK", "off")
     monkeypatch.setenv("WORKCENTER_TIMINGS", "off")
     runs = tmp_path / "runs.log"
@@ -93,6 +94,10 @@ def judged(record: dict) -> dict:
     }
 
 
+needs_kicad_cli = engine(pytest.mark.skipif(engine_absent("kicad-cli"), reason="kicad-cli is not installed"))
+
+
+@needs_kicad_cli
 def test_verify_takes_the_gates_runs_of_an_unchanged_deck_and_says_so(tmp_path, engine_runs):
     project = project_with_package(tmp_path)
     twin = project_with_package(tmp_path / "twin")
@@ -130,6 +135,7 @@ def test_verify_takes_the_gates_runs_of_an_unchanged_deck_and_says_so(tmp_path, 
     assert "sim_runs" not in fresh["details"] and judged(fresh) == judged(verify)
 
 
+@needs_kicad_cli
 def test_a_run_is_not_taken_when_what_it_read_differs(tmp_path, engine_runs):
     project = project_with_package(tmp_path)
     deck = project / "sim" / "rc_divider.cir"

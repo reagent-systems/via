@@ -21,6 +21,7 @@ from conftest import engine
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import guide  # noqa: E402
+import thermal  # noqa: E402
 
 CLI = ROOT / "tools" / "workcenter"
 BOARDS = ROOT / "tests" / "boards"
@@ -34,11 +35,26 @@ needs_engines = engine(
         reason="ngspice or kicad-cli is not installed",
     )
 )
+# U1 is asked (every fitted part but one the gate shows small, the owner's decision of 2026-12-17), and
+# its bound from its facts lacks the span of +3V3, which its regulated pin drives and ratings.json does not
+# state (M374: a regulated pin's net may stand under its set voltage): not judged by a row, it fails, plain
+# or strict.
 UNPLANNED = (
-    "thermal: U1 (TLV75533PDBVR) not judged: its facts (ti-tlv755p.json) carry junction_max 150 C and "
-    "theta_ja 231.1 C/W, theta_jc 118.4 C/W, theta_jb 64.4 C/W, psi_jt 28.4 C/W and psi_jb 63.8 C/W (p 4 "
-    "and 5), and sim/thermal.json names no row for it"
+    "thermal: U1 (TLV75533PDBVR) is asked (every fitted part but one the tool shows small) and is neither "
+    "judged nor bounded: (b) ratings.json states no volts on +3V3, the net its regulated pin OUT drives: "
 )
+POWER_SAID = (
+    "; 1 part asked and not bounded: U1, {} of them judged; 0 exempt by nature (fewer than 2 nets, or a "
+    "switch or a jumper), 2 passives covered by ratings; 2 connectors held by their contacts: J1, J2"
+)
+# pass-block-ldo's headers J1 and J2 are Sullins PRPC002SAAN-RC, held by their contacts (M379); a line of
+# J2's, were it asked again, is set aside here.
+HEADER = "thermal: J2 (Connector_Generic:Conn_01x02) is asked"
+
+
+def own(lines: list[str]) -> list[str]:
+    """The lines but the header's."""
+    return [line for line in lines if not line.startswith(HEADER)]
 
 
 def copy_of(tmp_path: Path, board: str = "pass-block-ldo") -> Path:
@@ -72,21 +88,44 @@ def test_a_part_with_thermal_facts_and_no_row_is_not_judged_and_the_same_board_w
     (project / "sim" / "thermal.json").unlink()
     code, bare = sim(project, tmp_path / "bare")
     assert code == 1
-    asked = [f for f in bare["details"]["failures"] if f.startswith("thermal: ")]
+    asked = [f for f in own(bare["details"]["failures"]) if f.startswith("thermal: ")]
     assert len(asked) == 1 and asked[0].startswith(UNPLANNED), bare["details"]["failures"]
     assert bare["details"]["thermal"]["board"]["unplanned"] == ["U1"]
     (project / "sim" / "thermal.json").write_text(plan, encoding="utf-8")
     code, record = sim(project, tmp_path / "planned")
-    assert not [f for f in record["details"]["failures"] if f.startswith("thermal")]
+    assert not [f for f in own(record["details"]["failures"]) if f.startswith("thermal")]
     still = "ldo: no measure moves with temperature: nothing in the deck or its models carries one"
     assert sorted(bare["details"]["failures"]) == sorted([*asked, still, *record["details"]["failures"]])
-    assert len(record["details"]["failures"]) == 2, record["details"]["failures"]
+    assert len(own(record["details"]["failures"])) == 2, record["details"]["failures"]
     heated = record["details"]["thermal"]
     assert heated["parts"]["U1"]["held"] is True
     assert heated["board"]["line"] == (
         "thermal: 1 part of the board carries a thermal figure in its facts: U1; sim/thermal.json names 1 "
-        "of them"
+        "of them" + POWER_SAID.format(1)
     )
+
+
+@needs_engines
+def test_the_same_board_with_the_regulator_s_figure_taken_out_fails_plain_and_strict(tmp_path):
+    """pass-block-ldo passes a plain `sim` with U1 judged. The same board with `thermal` taken out of U1's
+    facts (ti-tlv755p.json), its row kept: U1 is asked with no figure, and the board fails without
+    --strict on 1 line that names the step. Taking a figure out never turns a board GREEN."""
+    project = copy_of(tmp_path)
+    code, held = sim_loose(project, tmp_path / "held")
+    assert own(held["details"]["failures"]) == [] and held["details"]["thermal"]["parts"]["U1"]["held"], held
+    facts = tmp_path / "boards" / "library" / "facts" / "ti-tlv755p.json"
+    raw = json.loads(facts.read_text(encoding="utf-8"))
+    raw.pop("thermal")
+    facts.write_text(json.dumps(raw), encoding="utf-8")
+    code, bare = sim_loose(project, tmp_path / "bare")
+    assert code == 1 and bare["status"] == "fail"
+    assert [f for f in bare["details"]["failures"] if f.startswith("thermal: U1")] == [
+        "thermal: U1 (TLV75533PDBVR) is asked (every fitted part but one the tool shows small) and is "
+        "neither judged nor bounded: (a) its facts (ti-tlv755p.json) carry no thermal figure; (b) its facts "
+        "(ti-tlv755p.json) carry no theta_ja: write `thermal` with theta_ja into its facts (ti-tlv755p.json) "
+        "from the datasheet's thermal table (junction_max, theta_ja and the JEDEC board of each figure, with "
+        f"the pages); {thermal.ACCEPT_STEP}"
+    ]
 
 
 @needs_engines
@@ -106,7 +145,9 @@ def test_a_row_that_names_the_wson_part_for_the_board_s_sot_23_part_fails(tmp_pa
         "(the simulate skill, A part's temperature, step 3)"
     ) in record["details"]["failures"]
     assert record["details"]["thermal"]["parts"]["U1"]["held"] is False
-    assert record["details"]["thermal"]["board"]["line"].endswith("sim/thermal.json names 0 of them")
+    assert record["details"]["thermal"]["board"]["line"].endswith(
+        "sim/thermal.json names 0 of them" + POWER_SAID.format(0)
+    )
 
 
 @needs_engines
@@ -125,13 +166,13 @@ def test_with_the_parts_list_elsewhere_the_regulator_is_not_judged_and_no_part_i
     code, record = sim(project, tmp_path / "out")
     assert code == 1
     asked = [f for f in record["details"]["failures"] if f.startswith("thermal: U1")]
-    assert asked == [
-        "thermal: U1 not judged: the project has no parts.csv to give its part number and no facts entry "
-        "names it by its symbol, and it has the pins of INA180A1IDBVR (battery-blocks.json: part 1), "
-        "DMG2305UX-7 (battery-blocks.json: part 8), TLV75533PDBVR (ti-tlv755p.json), whose facts carry a "
-        "thermal figure: give its part number in parts.csv beside the schematic, the file the gate reads it "
-        "from"
-    ]
+    # With no number and no facts entry, U1 is asked and cannot be shown small: its 1 line asks for its
+    # facts, in place of the line that it may be 1 of 3 entries.
+    assert len(asked) == 1 and asked[0].startswith(
+        "thermal: U1 (no part number) is asked (every fitted part but one the tool shows small) and is "
+        "neither judged nor bounded: (a) it has no facts; (b) it has no facts: write its facts from its "
+        "datasheet"
+    ), asked
     assert "no part of the board carries" not in record["details"]["thermal"]["board"]["line"]
 
 
@@ -178,15 +219,24 @@ def stray(ref: str, mpn: str) -> str:
     )
 
 
-def stray_is_not_judged(tmp_path: Path, project: Path, ref: str) -> dict:
+def stray_is_not_judged(tmp_path: Path, project: Path, ref: str, asked: tuple[str, ...] = ()) -> dict:
     """The gate on a board whose only row is a stray, at 60 C: the stray line alone, a warning without
     --strict and a failure with it; no junction line, no part held or failed by the row; the record
     names the row under `strays`; the stray line is the first thermal line, so `next` reaches it before
-    the part the row leaves out, and answers it with its own step."""
+    the part the row leaves out, and answers it with its own step. `asked`: the parts the board's own
+    state leaves asked whatever the row (their lines are set aside)."""
     code, loose = sim_loose(project, tmp_path / "loose")
-    assert not [f for f in loose["details"]["failures"] if f.startswith("thermal")], loose["details"]
+    own = tuple(f"thermal: {r} (" for r in asked)
+    line = stray(ref, "TLV75533PDBVR")
+    assert not [
+        f
+        for f in loose["details"]["failures"]
+        if f.startswith("thermal") and not f.startswith(own) and f != line
+    ], loose["details"]
     assert loose["details"]["thermal"]["parts"] == {}
-    thermal = [w for w in loose["details"]["warnings"] if w.startswith("thermal: ")]
+    # With an asked part failing, the stray fails too and comes first (`strays_fail`); else it warns.
+    said = loose["details"]["failures"] if asked else loose["details"]["warnings"]
+    thermal = [w for w in said if w.startswith("thermal: ")]
     assert thermal[0] == stray(ref, "TLV75533PDBVR"), loose["details"]["warnings"]
     assert [w for w in thermal if w.startswith(f"thermal: {ref}")] == [stray(ref, "TLV75533PDBVR")]
     assert loose["details"]["thermal"]["board"]["strays"] == {
@@ -216,10 +266,15 @@ def test_a_row_for_a_reference_the_board_does_not_carry_is_named_and_not_judged(
     plan = json.loads(path.read_text(encoding="utf-8"))
     plan["parts"] = {"U2": plan["parts"]["U1"]}
     path.write_text(json.dumps(plan), encoding="utf-8")
-    loose = stray_is_not_judged(tmp_path, project, "U2")
-    assert [w[:52] for w in loose["details"]["warnings"] if w.startswith("thermal: U1")] == [
-        "thermal: U1 (TLV75533PDBVR) not judged: its facts (t"
-    ]
+    # U1 is asked and its bound lacks +3V3's span: left out, it fails, plain or strict, and the
+    # stray that leaves it out fails before it, so `next` answers the stray first (the owner's decision of
+    # 2026-12-16).
+    code, loose = sim_loose(project, tmp_path / "loose")
+    assert code == 1 and loose["details"]["thermal"]["parts"] == {}
+    said = [f for f in own(loose["details"]["failures"]) if f.startswith("thermal: ")]
+    assert said[0] == stray("U2", "TLV75533PDBVR") and said[1].startswith(UNPLANNED), said
+    assert not [f for f in loose["details"]["failures"] if " junction " in f], loose["details"]
+    assert not [w for w in loose["details"]["warnings"] if w.startswith("thermal: U2")]
 
 
 @needs_engines
@@ -233,29 +288,55 @@ def test_a_row_for_a_part_marked_not_fitted_is_not_judged_and_deleting_the_file_
     text = sch.read_text(encoding="utf-8")
     head = text.rindex("(dnp no)", 0, text.index('(property "Reference" "U1"'))
     sch.write_text(text[:head] + "(dnp yes)" + text[head + len("(dnp no)") :], encoding="utf-8")
-    stray_is_not_judged(tmp_path, project, "U1")
+    # Third review: the schematic alone marking U1 not fitted leaves the board placing it, and the gate
+    # fails on that; the board marked as the schematic is, the row is a stray.
+    code, record = sim_loose(project, tmp_path / "schematic-only")
+    assert code == 1 and record["details"]["failures"][0].startswith(
+        "thermal: U1: the schematic marks it not fitted (DNP) and the board places it"
+    ), record["details"]["failures"]
+    pcb = project / "node.kicad_pcb"
+    board = pcb.read_text(encoding="utf-8")
+    at = board.index('(property "Reference" "U1"')
+    attr = board.index("(attr smd)", at)
+    pcb.write_text(board[:attr] + "(attr smd dnp)" + board[attr + len("(attr smd)") :], encoding="utf-8")
+    # With U1 not fitted nothing drives +3V3, so ratings holds no capacitor.voltage line of C2: the
+    # thermal check asks C2 (M373), whatever the row.
+    stray_is_not_judged(tmp_path, project, "U1", asked=("C2", "J2"))
     (project / "sim" / "thermal.json").unlink()
     code, record = sim_loose(project, tmp_path / "deleted")
     said = [*record["details"]["failures"], *record["details"]["warnings"]]
-    assert not [line for line in said if "thermal" in line], said
+    assert not [line for line in own(said) if "thermal" in line and not line.startswith("thermal: C2 (")], (
+        said
+    )
 
 
 @needs_engines
-def test_pass_sim_bus_in_place_names_its_made_up_regulator_and_passes_strict(tmp_path):
+def test_pass_sim_bus_in_place_fails_on_its_made_up_regulator_alone(tmp_path):
     """tests/boards/pass-sim-bus, in place beside tests/boards/library. Its U1 is the fixture's own
     made-up regulator (sim/models/fixreg.lib) on KiCad's TLV75533PDBV symbol. With no parts list, U1 had
     no number and the pins of TLV75533PDBVR's entry, which carries a thermal figure, so the gate could not
     tell and failed --strict. Its parts.csv gives U1 the number FIXREG, which no facts entry names: a part
-    with no facts, asked for nothing, and the fixture is GREEN under `sim --strict` again."""
+    with no facts, and the fixture was GREEN under `sim --strict` again until M369."""
     code, record = sim(BOARDS / "pass-sim-bus", tmp_path / "out")
-    assert code == 0 and record["status"] == "pass", record
-    assert not record["details"].get("failures"), record["details"]
+    # Since the owner's decision of 2026-12-17 every part the gate cannot show small is asked: U1, with no
+    # facts entry for FIXREG (made up, with no datasheet), and R1, R2, C1 and C2, which have no facts in
+    # this fixture, and its headers J1 and J2, connectors with no facts (M379). The fixture fails SIM on
+    # those 7 lines, and on nothing else.
+    assert code == 1 and record["status"] == "fail", record
+    assert [f.split(" (every fitted part")[0] for f in record["details"]["failures"]] == [
+        "thermal: C1 (no part number) is asked", "thermal: C2 (no part number) is asked",
+        "thermal: J1 (Connector_Generic:Conn_01x02) is asked", "thermal: J2 (no part number) is asked",
+        "thermal: R1 (no part number) is asked",
+        "thermal: R2 (no part number) is asked", "thermal: U1 (FIXREG) is asked",
+    ], record["details"]  # fmt: skip
     board = record["details"]["thermal"]["board"]
     assert board["line"] == (
         "thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for "
-        "(7 parts; 6 with no facts entry, which `workcenter ratings` names)"
+        "(7 parts; 6 with no facts entry, which `workcenter ratings` names); 7 parts asked and not bounded: "
+        "C1, C2, J1, J2, R1, R2, U1, 0 of them judged; 0 exempt by nature (fewer than 2 nets, or a switch or "
+        "a jumper), 0 passives covered by ratings"
     ), board
-    assert board["unplanned"] == [] and board["asked"] == []
+    assert board["unplanned"] == ["C1", "C2", "J1", "J2", "R1", "R2", "U1"] and board["asked"] == []
 
 
 @needs_engines
@@ -263,13 +344,17 @@ def test_pass_legend_dense_in_place_is_what_it_was_before_the_rule(tmp_path):
     """tests/boards/pass-legend-dense, in place beside tests/boards/library: a legend fixture with no deck.
     Before item 7's rule `sim --strict` skipped it (no sim/*.cir). Its U1, a made-up 8-pin part on an
     SOIC-8, had no number and the pins of 3 entries with a thermal figure, and the rule failed it. Its
-    parts.csv gives U1 the number FIXTURE-IC-SOIC-8, which no facts entry names: it skips again, on the
-    same line and with the same exit, 2. The record gains the board's thermal line."""
+    parts.csv gives U1 the number FIXTURE-IC-SOIC-8, which no facts entry names, and it skipped again.
+    Third review: U1 is drawn with Connector_Generic:Conn_01x08 on KiCad's SOIC-8 package, and a part
+    on an IC's package whose symbol says nothing of it may be a regulator: the rule names it, and the
+    gate failed on that 1 line. In the reverse form (M373) nothing is named by its symbol: every part of
+    this fixture stands on no net that reaches another part, so no current passes it and none is asked;
+    the gate skips, as before item 7's rule."""
     code, record = sim(BOARDS / "pass-legend-dense", tmp_path / "out")
     assert code == 2 and record["status"] == "skip", record
     assert record["summary"] == "no sim/*.cir in project", record
-    assert not record["details"].get("failures"), record["details"]
-    assert record["details"]["thermal"]["board"]["unplanned"] == []
+    exempt = record["details"]["thermal"]["board"]["exempt"]
+    assert "U1" in exempt and exempt["U1"].startswith("its pins stand on no net that reaches another part")
 
 
 @needs_engines
@@ -281,6 +366,64 @@ def test_a_board_with_no_deck_still_asks_for_its_charger_s_junction(tmp_path):
     shutil.rmtree(project / "sim")
     code, record = sim(project, tmp_path / "out")
     assert code == 1 and record["status"] == "fail"
-    assert [f[:46] for f in record["details"]["failures"]] == [
-        "thermal: U1 (BQ21040DBVR) not judged: its fact"
+    # U1, Q1, Q2 and the protector U2 are asked (the owner's decision of 2026-12-17), none bounded: no
+    # deck gives U1's power, and Q1's, Q2's and U2's facts carry no thermal figure.
+    # The headers J1 to J3 have no facts of their own and no parts.csv row: no connector is exempt (M379).
+    assert [f.split(" (every fitted part")[0] for f in record["details"]["failures"]] == [
+        "thermal: J1 (Connector_Generic:Conn_01x03) is asked",
+        "thermal: J2 (Connector_Generic:Conn_01x02) is asked",
+        "thermal: J3 (Connector_Generic:Conn_01x02) is asked",
+        "thermal: Q1 (CSD17313Q2) is asked",
+        "thermal: Q2 (CSD17313Q2) is asked",
+        "thermal: U1 (BQ21040DBVR) is asked",
+        "thermal: U2 (BQ29700DSER) is asked",
     ]
+
+
+@needs_engines
+def test_a_row_whose_measure_is_no_power_or_whose_least_heat_cannot_be_worked_fails(tmp_path):
+    """Second review, finding 2 (b, c), on pass-block-ldo: its row pointed at `p_q = v(in) * 40u`, with
+    the load taken out of ratings.json, held U1 at 30 C; and a deck run at 4.0 V, the least of a 4.0 V to
+    5.5 V input, held it under its heat at 5.5 V; a row on a current alone held too. Now the first fails
+    as no floor can be worked, the second on the floor worked at the greatest input, the third as no
+    power; the fixture as written holds."""
+    project = copy_of(tmp_path)
+    deck = project / "sim" / "ldo.cir"
+    deck.write_text(
+        deck.read_text().replace("print iout vout p_u1", "let p_q = v(in) * 40u\nprint iout vout p_u1 p_q")
+    )
+    plan = json.loads((project / "sim" / "thermal.json").read_text())
+    plan["parts"]["U1"]["watts"] = "ldo.p_q"
+    (project / "sim" / "thermal.json").write_text(json.dumps(plan))
+    rated = json.loads((project / "ratings.json").read_text())
+    load = rated.pop("parts")
+    (project / "ratings.json").write_text(json.dumps(rated))
+    code, record = sim(project, tmp_path / "a")
+    assert code == 1
+    assert [f for f in record["details"]["failures"] if f.startswith("thermal: U1")] == [
+        "thermal: U1: not judged: ldo.p_q cannot be held to the least heat U1 gives at its worst input, as "
+        "its least heat needs its load, and ratings.json states none on +3V3",
+    ]
+    plan["parts"]["U1"]["watts"] = "ldo.iout"
+    (project / "sim" / "thermal.json").write_text(json.dumps(plan))
+    code, record = sim(project, tmp_path / "i")
+    assert code == 1 and [f for f in record["details"]["failures"] if f.startswith("thermal: U1")][0] == (
+        "thermal: U1: not judged: ldo.iout is no power the deck computes: no `let` or `meas` it is made of "
+        "multiplies a voltage or a current or reads a device's power; name the measure that gives its whole "
+        "dissipation, its input power less its output power"
+    )
+    # The honest measure at the least input: under its heat at the greatest input.
+    plan["parts"]["U1"]["watts"] = "ldo.p_u1"
+    (project / "sim" / "thermal.json").write_text(json.dumps(plan))
+    rated["parts"] = load
+    rated["nets"]["+5V"]["volts"] = [4.0, 5.5]
+    (project / "ratings.json").write_text(json.dumps(rated))
+    deck.write_text(deck.read_text().replace("VIN in 0 DC 5.25", "VIN in 0 DC 4.0"))
+    code, record = sim(project, tmp_path / "c")
+    low = [f for f in record["details"]["failures"] if f.startswith("thermal: U1")]
+    assert code == 1 and len(low) == 1 and low[0].startswith("thermal: U1: ldo.p_u1 gives at most 0.0376"), (
+        low
+    )
+    assert "(5.5 V on +5V, its greatest, less 3.2505 V, the least its facts give OUT) x 0.05 A" in low[0]
+    code, record = sim(copy_of(tmp_path / "fixture"), tmp_path / "f")
+    assert not [f for f in record["details"]["failures"] if f.startswith("thermal: U1")], record

@@ -12,6 +12,11 @@
       "name": "test hum",
       "hz": 150,
       "source": "sim/anc_hum.cir's stimulus VNOISE: the hum the loop cancels in time, not a part of the board"
+    },
+    {
+      "name": "heat test tone",
+      "hz": 1000,
+      "source": "sim/heat_on.cir's and heat_off.cir's stimuli VSQ, VAUDL and VAUDR: the 1 kHz square and tone that drive the parts to their widest swing for the thermal rows, not a part of the board"
     }
   ],
   "resonances": [

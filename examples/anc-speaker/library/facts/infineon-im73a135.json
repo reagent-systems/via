@@ -1,0 +1,94 @@
+{
+  "kind": "ic",
+  "mpn": "IM73A135V01",
+  "family": "linear",
+  "source": {
+    "document": "Infineon IM73A135V01 datasheet (infineon/IM73A135.pdf)",
+    "revision": "V 1.20, 2021-07-07",
+    "url": "https://www.infineon.com/dgdl/Infineon-IM73A135-DataSheet-v01_00-EN.pdf?fileId=8ac78c8c7f2a768a017fadec36b84500",
+    "sha256": "c45dffc1cd10abcca82df0fd62f502564e5c5b67e69324756e06286228e0993a",
+    "read": "2026-12-18",
+    "second_reader": "no"
+  },
+  "ambient": {
+    "max": 85,
+    "row": "Operating temperature, TA",
+    "page": 8
+  },
+  "note": "PG-LLGA-5-2: OUT+ 1, VDD 2, OUT- 3, GND 4 and 5, as KiCad's symbol numbers them. The datasheet gives no thermal figure: no junction temperature and no theta_ja; its absolute maximum ratings (table 5, page 8) give the supply's 3.0 V, the storage temperature TS -40 to 100 C and the operating temperature TA -40 to 85 C, which is `ambient`. VDD's range is the normal mode's 2.3 to 3.0 V (table 6, page 8), its current the normal mode's consumption, 230 uA at most (table 7, page 10). The table gives the supply no least, and 0 V, the ground, is written. The outputs stand at a DC level of 1.35 V (table 7, page 10) into a load of 25 kohm or more and 100 pF or less (table 6, page 8); the datasheet gives them no voltage limit, and their `abs` is written as GND to VDD, the rails of the mic's output amplifier (block diagram, page 2).",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "OUT+",
+      "role": "output",
+      "abs": [
+        0,
+        {
+          "pin": "V_{DD}",
+          "plus": 0
+        }
+      ],
+      "swing": [
+        "GND",
+        "V_{DD}"
+      ],
+      "page": [
+        2,
+        8
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "V_{DD}",
+      "role": "supply",
+      "abs": [
+        0,
+        3.0
+      ],
+      "operating": [
+        2.3,
+        3.0
+      ],
+      "amps": 0.00023,
+      "page": [
+        8,
+        10
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "OUT-",
+      "role": "output",
+      "abs": [
+        0,
+        {
+          "pin": "V_{DD}",
+          "plus": 0
+        }
+      ],
+      "swing": [
+        "GND",
+        "V_{DD}"
+      ],
+      "page": [
+        2,
+        8
+      ]
+    },
+    {
+      "numbers": [
+        "4",
+        "5"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 2
+    }
+  ]
+}

@@ -2,8 +2,9 @@
 3.3 V out on J2.
 
 `build(amps)` returns the design with the load `amps` on J2, at an ambient of 0 to 30 C. pass-block-ldo
-asks 0.1 A, and the block takes the first stocked IC, TLV75533PDBVR (SOT-23-5); pass-block-ldo-2x asks
-0.2 A, where that IC's junction would pass the pack's 85 C, and the block takes TLV75533PDRVR (WSON-6).
+asks 0.05 A, and the block takes the first stocked IC, TLV75533PDBVR (SOT-23-5); pass-block-ldo-2x asks
+0.1 A, where that IC's junction would pass the pack's 85 C, and the block takes TLV75533PDRVR (WSON-6).
+The board has 2 copper layers, so each IC's 2s2p theta_ja is taken 2 times, as the SIM gate takes it.
 tests/test_blocks_ldo.py works out both by hand.
 """
 
@@ -21,6 +22,16 @@ HERE = Path(__file__).resolve().parent
 HEADER_2 = "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
 C_0603 = "Capacitor_SMD:C_0603_1608Metric"
 C_0805 = "Capacitor_SMD:C_0805_2012Metric"
+
+# The 2 headers, Sullins PRPC (tests/boards/library/facts/sullins-prpc.json, drawing 11635): a connector
+# is held by its own facts and its parts.csv row (M379).
+HEADERS = [
+    (blocks.Stock("Sullins", "PRPC002SAAN-RC", "5V IN", HEADER_2), 1),
+    (blocks.Stock("Sullins", "PRPC002SAAN-RC", "LOAD", HEADER_2), 1),
+]
+# TLV75533P's greatest ground current, IN's `amps` in both of its facts (SBVS320D, IGND): J1 carries it
+# beside the load.
+GROUND = 40e-6
 
 # The parts the designer can buy, in the order the block should try them.
 STOCK = [
@@ -66,12 +77,21 @@ def build(amps: float) -> kicadgen.Design:
     own = {
         "nets": {"GND": {"volts": [0, 0], "source": "the reference: J1 pin 2"}},
         "parts": {
-            "J2.1": {"amps": amps, "source": f"the load on J2: {amps:g} A at the most, this fixture's own"}
+            "J2.1": {"amps": amps, "source": f"the load on J2: {amps:g} A at the most, this fixture's own"},
+            "J2.2": {"amps": amps, "source": f"the load's return on J2: {amps:g} A, this fixture's own"},
+            **{
+                f"J1.{pin}": {
+                    "amps": amps + GROUND,
+                    "source": f"the load, {amps:g} A, and U1's greatest ground current, 40 uA "
+                    "(ti-tlv755p.json, IN)",
+                }
+                for pin in ("1", "2")
+            },
         },
     }
     d.files = {
         "ratings.json": blocks.ratings_json("nasa-eee-inst-002", block.ratings, own),
-        "parts.csv": blocks.parts_csv(block.rows),
+        "parts.csv": blocks.parts_csv(block.rows + blocks.rows_of(HEADERS)),
         **block.files,
     }
     return d
