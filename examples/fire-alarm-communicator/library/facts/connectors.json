@@ -113,7 +113,7 @@
     },
     {
       "kind": "connector",
-      "mpn": "U.FL-R-SMT-1(10)",
+      "mpn": "RECE.20279.001E.01",
       "pins": [
         {
           "numbers": [
@@ -129,14 +129,18 @@
         }
       ],
       "source": {
-        "document": "quectel/Quectel_BG95_Series_Hardware_Design_V1.3-2.pdf",
-        "revision": "Version 1.3",
-        "url": "https://quectel.com/content/uploads/2024/02/Quectel_BG95_Series_Hardware_Design_V1.3-2.pdf",
-        "sha256": "7f479ff9409bd9fc40c958f91f16250c5f13978d92e690665636da1206ae973e",
+        "document": "taoglas/RECE.20279.001E.01.pdf",
+        "revision": "SPE-16-8-032 Revision I, 2026-03-31",
+        "url": "https://www.taoglas.com/datasheets/RECE.20279.001E.01.pdf",
+        "sha256": "1b2ec91c920f71e61f1001ab04aea08440611b6aec0e1a2e9b7e1204778ea281",
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Hirose U.FL-R-SMT-1, the receptacle Quectel recommends for the BG95's antenna (section 5.5.2, page 72, figure 37). Hirose's own catalog could not be fetched on this machine (hirose.com refused; the distributors' copies were unreachable), and no document in the library prints a rated current per contact, so `contact` is left out: the SIM gate asks for it and fails J4 until Hirose's document is in the library. Pin 1 the centre contact (the antenna, a load: the modem's transmitter drives up to 23 dBm into it, Table 34, page 71), pin 2 the shell (ground, nothing behind it)"
+      "note": "Taoglas TXR.1 RECE.20279.001E.01, an SMD U.FL compatible receptacle (page 1: compatible with Hirose U.FL and I-PEX MHF I), in place of Hirose's U.FL-R-SMT-1, whose catalogue hirose.com refuses to this machine. Specifications, page 4: rated current 1 A max., rated voltage 60 V AC, -40 to +90 C. Footprint, page 8: 2 ground pads 1.05 x 2.2 mm, 4.0 mm over both and 1.9 mm between, the centre pad 1.0 x 1.1 mm: the land of KiCad's U.FL_Hirose_U.FL-R-SMT-1_Vertical, kept. Pin 1 the centre contact (the antenna, a load: the modem's transmitter drives up to 23 dBm into it, BG95 Hardware Design Table 34, page 71), pin 2 the shell (ground, nothing behind it)",
+      "contact": {
+        "amps": 1.0,
+        "page": 4
+      }
     },
     {
       "kind": "connector",

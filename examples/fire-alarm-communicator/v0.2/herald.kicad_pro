@@ -134,6 +134,24 @@
       },
       {
         "bus_width": 12,
+        "clearance": 0.2,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "clamped",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 3,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.4,
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
         "clearance": 0.3,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
@@ -143,7 +161,7 @@
         "microvia_drill": 0.1,
         "name": "rf",
         "pcb_color": "rgba(0, 0, 0, 0.000)",
-        "priority": 3,
+        "priority": 4,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.35,
         "via_diameter": 0.5,
@@ -175,7 +193,7 @@
       },
       {
         "netclass": "power",
-        "pattern": "+3V8"
+        "pattern": "+3V6"
       },
       {
         "netclass": "power",
@@ -183,7 +201,7 @@
       },
       {
         "netclass": "rail",
-        "pattern": "+3V3"
+        "pattern": "+3V4"
       },
       {
         "netclass": "rail",
@@ -192,14 +210,6 @@
       {
         "netclass": "rail",
         "pattern": "/SIM_VCC"
-      },
-      {
-        "netclass": "line",
-        "pattern": "/TIP_EXT"
-      },
-      {
-        "netclass": "line",
-        "pattern": "/TIP"
       },
       {
         "netclass": "line",
@@ -220,6 +230,14 @@
       {
         "netclass": "line",
         "pattern": "/TRBL_NO"
+      },
+      {
+        "netclass": "clamped",
+        "pattern": "/TIP_EXT"
+      },
+      {
+        "netclass": "clamped",
+        "pattern": "/TIP"
       },
       {
         "netclass": "rf",

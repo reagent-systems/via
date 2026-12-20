@@ -1,0 +1,27 @@
+* U2 (TI TLV75901PDRVR) heat: its drop times the +3V4 rail's load, and its input times its ground
+* current (TI SLVA079, equation 11, page 11).
+* Its input at its greatest, +3V6 at 3.7187 V (sim/buck_heat.cir); its output at its least, 3.3191 V:
+* VFB 0.55 V less 1.5 % (SBVS352A, 6.5, page 4) x (1 + 52.3k x 0.99 / (10k x 1.01)).
+* The load, each from its maker's sheet, every part at its greatest at once:
+*   the ESP32-S3-MINI-1U, 355 mA (802.11b TX at 20.5 dBm, 100 % duty cycle, Table 6-4, page 28);
+*   K1's coil, 43.2 mA (3.537 V over 91 ohm less 10 %, Omron K106-E1-11, page 3);
+*   5 lights at 3.58 mA (3.537 V over 1k less 1 %, no forward drop counted): 17.9 mA;
+*   the 3 inputs' pull-ups shorted, 3 x 0.745 mA (3.537 V over 4.7k and 100 less 1 %): 2.2 mA;
+*   R13, R14, R44 (10k less 1 %) each held at 0 V: 1.07 mA; R29 (100k): 0.04 mA;
+*   U4's B side, ICCB 12 uA (SCES651K, 6.6, page 10) and its 4 internal 10k pull-ups (8.3.5, page 20)
+*     held low, 1.42 mA;
+*   0.421 A in all.
+* IGND 35 uA at most (6.5, page 4).
+.options tnom=25 temp=25
+VIN in 0 DC 3.7187
+VOUT out 0 DC 3.3191
+VPASS in pass DC 0
+IPASS pass out DC 0.421
+VGND in g DC 0
+IGND g 0 DC 35u
+.control
+op
+let p_u2 = (v(in) - v(out)) * i(vpass) + v(in) * i(vgnd)
+print p_u2
+.endc
+.end

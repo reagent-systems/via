@@ -674,6 +674,133 @@
         }
       ],
       "note": "PW (TSSOP-14) pins, table 5-3 and figure 5-6, page 6: VCCA 1, A1 to A4 2 to 5, GND 7, OE 8, B4 to B1 10 to 13, VCCB 14; pins 6 and 9 are NC. 6.1, page 8: VCCA -0.5 to 4.6 V, VCCB -0.5 to 6.5 V, A port inputs -0.5 to 4.6 V, B port -0.5 to 6.5 V, continuous output current +/-50 mA, TJ 150 C. 6.3, page 9: VCCA 1.65 to 3.6 V, VCCB 2.3 to 5.5 V (VCCA no more than VCCB); VIH of an A or B port I/O up to VCCI, of OE up to 5.5 V; TA -40 to 85 C. 6.6, page 10: ICCA 2.4 uA max, ICCB 12 uA max (-40 to 85 C). 6.5, page 10: PW RthetaJA 120.1 C/W calculated per JESD 51-7 (note 2: the 2s2p board), RthetaJC(top) 49.4, RthetaJB 61.8, psiJT 6.2, psiJB 61.2 C/W"
+    },
+    {
+      "kind": "ic",
+      "mpn": "TLV75901PDRVR",
+      "family": "regulator.linear",
+      "source": {
+        "document": "ti/tlv759p.pdf",
+        "revision": "SBVS352A, April 2018, revised December 2018",
+        "url": "https://www.ti.com/lit/ds/symlink/tlv759p.pdf",
+        "sha256": "856e8a9d6180a156e857239de3f11388ddfaaa79fb2977e83c48d78c2447a60d",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "thermal": {
+        "junction_max": 150,
+        "theta_ja": 80.3,
+        "theta_jc": 98.7,
+        "theta_jb": 44.8,
+        "psi_jt": 6.1,
+        "psi_jb": 45.0,
+        "page": [
+          3,
+          4
+        ]
+      },
+      "pins": [
+        {
+          "numbers": [
+            "6"
+          ],
+          "name": "IN",
+          "role": "supply",
+          "abs": [
+            -0.3,
+            6.5
+          ],
+          "operating": [
+            1.5,
+            6.0
+          ],
+          "amps": 3.5e-05,
+          "page": [
+            3,
+            4
+          ]
+        },
+        {
+          "numbers": [
+            "3",
+            "7"
+          ],
+          "name": "GND",
+          "role": "ground",
+          "page": 3
+        },
+        {
+          "numbers": [
+            "4"
+          ],
+          "name": "EN",
+          "role": "input",
+          "abs": [
+            -0.3,
+            6.5
+          ],
+          "operating": [
+            0,
+            6.0
+          ],
+          "page": [
+            3,
+            4
+          ]
+        },
+        {
+          "numbers": [
+            "5"
+          ],
+          "name": "DNC",
+          "role": "nc",
+          "page": 3
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "name": "FB",
+          "role": "feedback",
+          "abs": [
+            -0.3,
+            {
+              "pin": "IN",
+              "plus": 0.3
+            }
+          ],
+          "volts": [
+            0.54175,
+            0.55825
+          ],
+          "page": [
+            3,
+            4
+          ],
+          "amps": 1.0,
+          "from": "IN"
+        },
+        {
+          "numbers": [
+            "1"
+          ],
+          "name": "OUT",
+          "role": "regulated",
+          "abs": [
+            -0.3,
+            {
+              "pin": "IN",
+              "plus": 0.3
+            }
+          ],
+          "page": [
+            3,
+            4
+          ],
+          "set_by": "FB"
+        }
+      ],
+      "note": "TI TLV759P, the adjustable TLV75901P in the DRV (WSON-6) package. Pin functions, page 3: OUT 1, FB 2, GND 3 and the thermal pad (pin 7 of KiCad's footprint), EN 4, DNC 5 (do not connect), IN 6. 6.1, page 3: VIN and VEN -0.3 to 6.5 V, VOUT -0.3 to VIN + 0.3 V (or 6.0 V, the lesser, note 2), TJ -40 to 150 C. 6.3, page 4: VIN 1.5 to 6.0 V, VEN 0 to 6.0 V, IOUT 0 to 1 A, TJ -40 to 125 C. 6.5, page 4: VFB 0.55 V; output accuracy -1.5 % to 1.5 % over TJ -40 to 125 C, 'external resistor tolerances are not included' (note 1): entered as FB's 0.54175 to 0.55825 V, so ratings works the output from R53 and R54 with their own 1 %; IGND 35 uA max at no load, -40 to 125 C; IFB 0.1 uA max. The FB pin's absolute maximum is not printed: the output's -0.3 to VIN + 0.3 V is entered for it, the pin standing at a share of the output. 6.4, page 4: DRV RthetaJA 80.3, RthetaJC(top) 98.7, RthetaJB 44.8, psiJT 6.1, psiJB 45.0 C/W; the table's note names only SPRA953 and 8.x (page 19) says the RthetaJA 'is determined by the JEDEC standard PCB', naming neither the 1s nor the 2s2p board, so no `boards`: the gate takes theta_ja 2 times. VDO 225 mV max at 1 A for 3.3 V <= VOUT <= 5.5 V (page 5); ICL 1.22 A min (page 5)"
     }
   ]
 }

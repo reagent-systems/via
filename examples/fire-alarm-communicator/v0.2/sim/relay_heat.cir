@@ -1,10 +1,10 @@
-* Q6 (onsemi NTR4003NT1G) switches K1's coil: the coil's current at its greatest, 3.3495 V (+3V3 at
+* Q6 (onsemi NTR4003NT1G) switches K1's coil: the coil's current at its greatest, 3.537 V (+3V4 at
 * its top) over 91 ohm less 10 % (Omron K106-E1-11, page 3), through Q6's RDS(on) at its greatest,
 * 2.0 ohm at VGS 2.5 V and 25 C (NTR4003N/D, page 2), risen by the normalized RDS(on) at 125 C, 1.591
 * (page 3, read with workcenter curve), a junction far over any this part reaches: 3.18 ohm.
 .options tnom=25 temp=25
-V3V3 v33 0 DC 3.3495
-RCOIL v33 d 81.9
+V3V4 v34 0 DC 3.5368
+RCOIL v34 d 81.9
 VQ6 d dq DC 0
 RQ6 dq 0 3.18
 .control

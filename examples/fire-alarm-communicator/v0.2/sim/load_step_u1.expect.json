@@ -1,0 +1,14 @@
+{
+  "undershoot": {
+    "max": 0.271,
+    "source": "LMR33630 SNVSAN3F, Figure 9-23, Load Transient, page 29: the output dips 0.271 V for the 0 A to 3 A step in 2 us (its JPEG scope capture read by its pixels, models/lmr33630_fit.lib); this step, 0.65 A, is smaller"
+  },
+  "overshoot": {
+    "max": 0.268,
+    "source": "LMR33630 SNVSAN3F, Figure 9-23, page 29: the output rises 0.268 V when the 3 A load steps back to 0 A (the capture read by its pixels: 56 px from the trace's row at 3 A, 193.4, to its highest, 137.0, at 300 mV per 63 px)"
+  },
+  "v_low": {
+    "min": 3.225,
+    "source": "the greatest least supply of the parts on +3V6: U2 holds +3V4 at the ESP32's 3.0 V least (Table 6-2, page 27) from 3.225 V up, 3.0 V plus its dropout, 225 mV at the most at 1 A (SBVS352A 6.5, page 5); the BG95-M1's VBAT takes 2.6 V (Hardware Design V1.3, Table 36, page 74)"
+  }
+}

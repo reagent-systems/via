@@ -1,22 +1,19 @@
-* U1 (TI LMR33630ADDAR) heat: its input power less its output power at the +3V8 rail's greatest load.
+* U1 (TI LMR33630ADDAR) heat: its input power less its output power at the +3V6 rail's greatest load.
 * The load, each from its maker's sheet:
 *   the BG95-M1, 225.42 mA (the greatest average in LTE Cat M1 data transfer, Quectel BG95 Hardware
 *     Design V1.3, Table 38, page 75);
-*   U2's input, the +3V3 rail's load and U2's ground current: the ESP32-S3-MINI-1U's 355 mA (Table 6-4,
-*     page 28), K1's coil 40.9 mA (3.3495 V over 91 ohm less 10 %, Omron K106-E1-11, page 3), 5 lights
-*     at 3.4 mA (3.3495 V over 1k less 1 %, no forward drop counted), the inputs' pull-ups 3 x 0.72 mA,
-*     3 pull-ups of 10k 1.0 mA, U4's B side (ICCB 12 uA and 4 pull-ups of 10k, 1.4 mA), U2's ground current 40 uA:
-*     0.417 A;
-*   0.642 A in all.
-* The output at its greatest, 3.916 V: VFB 1.015 V (SNVSAN3F, 7.5, page 7) x (1 + 100k x 1.01 /
-* (35.7k x 0.99)). The efficiency at the least the datasheet draws near this load: figure 9-8 (VOUT
+*   U2's input, the +3V4 rail's load and U2's ground current: 0.421 A (sim/ldo_heat.cir) and 35 uA
+*     (SBVS352A, 6.5, page 4);
+*   0.6465 A in all.
+* The output at its greatest, 3.7187 V: VFB 1.015 V (SNVSAN3F, 7.5, page 7) x (1 + 100k x 1.01 /
+* (38.3k x 0.99)). The efficiency at the least the datasheet draws near this load: figure 9-8 (VOUT
 * 3.3 V, 400 kHz, DDA), the 36 V curve at 0.65 A, 81.2 % (page 27, read with workcenter curve); the
-* 5 V figure (9-7) gives more at every input, and this board's 3.8 V lies between the 2.
+* 5 V figure (9-7) gives more at every input, and this board's 3.6 V lies between the 2.
 .options tnom=25 temp=25
 VIN in 0 DC 28.1
-VOUT out 0 DC 3.916
-ILOAD out 0 DC 0.642
-BIN in 0 I = v(out) * 0.642 / (0.812 * v(in))
+VOUT out 0 DC 3.7187
+ILOAD out 0 DC 0.6465
+BIN in 0 I = v(out) * 0.6465 / (0.812 * v(in))
 .control
 op
 let p_out = -v(out) * i(vout)

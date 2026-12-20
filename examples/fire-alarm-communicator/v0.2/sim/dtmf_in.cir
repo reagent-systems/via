@@ -1,12 +1,12 @@
-* The DTMF receive path: TIP through C29 (100n) and R28 (22k) onto the bias R29/R30 (100k each) at
+* The DTMF receive path: TIP through C29 (100n) and R28 (22k) onto the bias R29/R30 (110k over 100k) at
 * the ESP32's ADC (GPIO7). The dialer's tones ride on TIP's DC; the path passes 697 to 1633 Hz with
-* the same gain, so a pair keeps its twist, and the bias sits at half of +3V3. D5 clamps a surge and
-* conducts no current between 0 and 3.3 V; it is not in the deck.
-VDD vdd 0 DC 3.3
+* the same gain, so a pair keeps its twist, and the bias sits at 100/210 of +3V4, 1.63 V. D5 clamps a surge and
+* conducts no current between 0 and +3V4; it is not in the deck.
+VDD vdd 0 DC 3.428
 VTIP tip 0 DC 12 AC 1
 C29 tip dac 100n
 R28 dac adc 22k tc1=100u
-R29 vdd adc 100k tc1=100u
+R29 vdd adc 110k tc1=100u
 R30 adc 0 100k tc1=100u
 .control
 op

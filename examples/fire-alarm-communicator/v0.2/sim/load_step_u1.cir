@@ -1,0 +1,32 @@
+* deck: load-step U1
+* Herald: +3V6 when its load steps from 1 mA to the load ratings.json and the facts state on U1's output
+* (the BG95-M1's 225.42 mA and U2's input, 0.421 A: 0.6465 A, sim/buck_heat.cir) at 1 ms, and back at
+* 2 ms, each step in 2 us, the datasheet's (SNVSAN3F, Figure 9-23, page 29). U1 is the fitted
+* LMR33630 (models/lmr33630_fit.lib, held to its datasheet in lmr33630_model.cir), from VIN at its
+* least, 4.0 V (ratings.json), set to +3V6's least, 3.506 V (VFB 0.985 V x (1 + 100k x 0.99 / (38.3k x
+* 1.01))); C1 and C2 (4.7u) at its input, C5 and C6 (22u), C9 (100u), C13 (4.7u) and the 100n of C10,
+* C14 and C7 (1u) on its output, as the board has them.
+.include "models/lmr33630_fit.lib"
+VIN in 0 DC 4.0
+C1 in 0 4.7u
+C2 in 0 4.7u
+XU1 in 0 out LMR33630_FIT PARAMS: VSET=3.506
+C5 out 0 22u
+C6 out 0 22u
+C9 out 0 100u
+C13 out 0 4.7u
+C7 out 0 1u
+C10 out 0 100n
+C14 out 0 100n
+ILOAD out 0 PWL(0 1m 1m 1m 1.002m 646.5m 2m 646.5m 2.002m 1m 3m 1m)
+.tran 1u 3m
+.control
+run
+meas tran v_light find v(out) at=0.999m
+meas tran v_low min v(out) from=1m to=2m
+meas tran v_high max v(out) from=2m to=3m
+let undershoot = v_light - v_low
+let overshoot = v_high - v_light
+print v_light v_low undershoot overshoot
+.endc
+.end

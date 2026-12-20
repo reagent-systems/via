@@ -1,0 +1,23 @@
+{
+  "v_out": {
+    "min": 3.2505,
+    "max": 3.3495,
+    "warn": "a check of the fitted model against its datasheet's row",
+    "source": "TLV759P SBVS352A, 6.5 Electrical Characteristics, page 4: output accuracy -1.5 % to 1.5 %, TJ -40 to 125 C, for a 3.3 V output"
+  },
+  "load_dip": {
+    "max": 0.214,
+    "warn": "a check of the fitted model against its datasheet's row",
+    "source": "TLV759P SBVS352A, Figure 22, 1-mA to 1-A Load Transient (3.3 V), page 9: 214 mV (read with workcenter curve)"
+  },
+  "v_drop": {
+    "max": 0.225,
+    "warn": "a check of the fitted model against its datasheet's row",
+    "source": "TLV759P SBVS352A, 6.5, page 5: dropout voltage 225 mV at the most at IOUT = 1 A for 3.3 V <= VOUT <= 5.5 V, at VOUT = 0.95 x VOUT(NOM)"
+  },
+  "load_rise": {
+    "max": 0.144,
+    "warn": "a check of the fitted model against its datasheet's row",
+    "source": "TLV759P SBVS352A, Figure 22, page 9: 144 mV over the light load's level when the 1 A load steps back to 1 mA (read with workcenter curve; the trace is AC-coupled to that level)"
+  }
+}

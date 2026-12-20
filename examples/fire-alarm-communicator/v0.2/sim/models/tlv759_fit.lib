@@ -1,0 +1,23 @@
+* TLV75901P, 1 A adjustable LDO: the project's model, fitted to the datasheet (TI SBVS352A, December
+* 2018). TI publishes no ngspice model of it, so U2 is held here by the datasheet's rows:
+*   Output:   VSET, the output the deck gives it (0.55 V x (1 + R53 / R54) on this board, SBVS352A
+*             8.1.1, equation 2), within its 1.5 % (6.5, page 4) as the deck sets it.
+*   Load:     Figure 22, 1-mA to 1-A Load Transient (3.3 V), page 9 (VIN 3.8 V, COUT 1 uF, 1 A/us):
+*             the output dips 214 mV at the step and rises 144 mV when the load steps back (read with
+*             `workcenter curve --page 9 --frame 335.4,347.9,527.9,479.8 --x lin:0:600 --y
+*             lin:-560:240 --paths 1668`: -213.8 mV at 151.5 us and +144.2 mV at 351.7 us, against
+*             a 0 to 6 mV line before each). Load regulation 0.03 V/A (6.5, page 4) is the output's
+*             steady drop; the step's dip above it (0.184 V/A) and the release's rise (0.144 V/A)
+*             fade with a 10 us time constant, the figure's recovery.
+*   Dropout:  225 mV at 1 A at the most for VOUT 3.3 V and above (6.5, page 5): VOUT follows VIN
+*             less the same 0.03 V/A once VIN falls under VSET.
+*   Supply:   IGND 35 uA at the most (6.5, page 4), drawn from IN to GND.
+* Pins: IN GND OUT. EN is tied to IN on the board (pin 4 on +3V6) and is not a pin here.
+.subckt TLV759_FIT IN GND OUT PARAMS: VSET=3.4265
+VSNS ref OUT DC 0
+BI i GND V = I(VSNS)
+RLP i il 10k
+CLP il GND 1n
+BREF ref GND V = min({VSET}, V(IN,GND)) - 0.03 * I(VSNS) - (V(i,il) > 0 ? 0.184 * V(i,il) : 0.144 * V(i,il))
+IQ IN GND DC 35u
+.ends TLV759_FIT

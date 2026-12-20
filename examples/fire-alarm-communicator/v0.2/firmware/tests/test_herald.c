@@ -24,9 +24,9 @@ static int failures;
 /* Each deck's reading as written and its least and greatest corner (`workcenter sim . --deck`). */
 static void test_zone_decks(void)
 {
-    const double shorted[] = {0.144886, 0.140247, 0.151197};
-    const double normal[] = {1.65499, 1.55479, 1.75664, 1.69677, 1.59686, 1.79811};
-    const double open[] = {3.2853, 3.18612, 3.3843};
+    const double shorted[] = {0.15011, 0.145056, 0.156947};
+    const double normal[] = {1.719667, 1.612226, 1.828821, 1.762107, 1.654932, 1.870974};
+    const double open[] = {3.4133, 3.303423, 3.522996};
     for (unsigned i = 0; i < 3; i++)
         CHECK(zone_classify((uint16_t)(shorted[i] * 1000)) == ZONE_ACTIVE);
     for (unsigned i = 0; i < 6; i++)

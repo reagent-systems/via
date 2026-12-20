@@ -1,0 +1,18 @@
+* LMR33630A, 3 A synchronous buck: the project's model, fitted to the datasheet (TI SNVSAN3F). TI's
+* model of it is a PSpice transient model ngspice does not take, so U1 is held here by its rows:
+*   Output:   VSET, the output the deck gives it (1.0 V x (1 + R1 / R2) on this board; VFB 0.985 to
+*             1.015 V, 7.5, page 7).
+*   Load:     Figure 9-23, Load Transient (page 29: VIN 12 V, VOUT 5 V, IOUT 0 A to 3 A, tr = tf =
+*             2 us, 300 mV/div): the output dips 0.27 V at the step. The figure is a scope capture
+*             kept as a JPEG (1024 x 736, stored upside down), not a vector curve `workcenter curve`
+*             reads: read by its pixels, the trace's median row before the step 184.5, at its lowest
+*             241.5, 63 px to a division (the graticule's major lines), so 57 px x 300 mV / 63 px =
+*             0.271 V. Figure 9-24 (1 A to 3 A) gives 13 px, 62 mV, for the 2 A step. The model gives
+*             the 0 to 3 A dip as a resistance: 0.271 V / 3 A = 0.09 ohm.
+*   Supply:   IQ 34 uA (7.5, page 7) is left out: under the deck's resolution.
+* Pins: IN GND OUT. The switching itself is not modelled: the deck holds the output's dip, which the
+* figure gives with the switching in it.
+.subckt LMR33630_FIT IN GND OUT PARAMS: VSET=3.611
+BREF ref GND V = min({VSET}, V(IN,GND))
+ROUT ref OUT 0.09
+.ends LMR33630_FIT

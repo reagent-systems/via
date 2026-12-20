@@ -82,47 +82,75 @@
       ],
       "source": "as USB_DP"
     },
-    "+3V3": {
-      "volts": [
-        3.2505,
-        3.3495
-      ],
-      "source": "U2, TLV75733P: output accuracy -1.5 % to 1.5 % for VOUT of 1 V or more (SBVS322C, 5.5, page 5); its input, +3V8, stands at 3.69 V or more (VFB 0.985 V x (1 + 100k x 0.99 / (35.7k x 1.01))), over the 3.3 V output"
-    },
-    "SIM_VCC": {
-      "volts": [
-        1.7,
-        1.9
-      ],
-      "source": "the BG95's USIM_VDD, 1.7 to 1.9 V (Quectel BG95 Hardware Design V1.3, Table 5, page 29)"
-    },
     "Z1_EXT": {
       "volts": [
         0,
-        3.3495
+        3.5368
       ],
-      "source": "the zone's field loop, pulled up from +3V3 through R32 and R31; a dry contact and resistors bring nothing more"
+      "source": "the zone's field loop, pulled up from +3V4 (3.537 V at its greatest: U2's FB 0.55825 V x (1 + 52.3k x 1.01 / (10k x 0.99)), SBVS352A 6.5, page 4) through R32 and R31; a dry contact and resistors bring nothing more"
     },
     "Z2_EXT": {
       "volts": [
         0,
-        3.3495
+        3.5368
       ],
       "source": "as Z1_EXT"
     },
     "Z3_EXT": {
       "volts": [
         0,
-        3.3495
+        3.5368
       ],
       "source": "as Z1_EXT"
     },
     "TAMPER_EXT": {
       "volts": [
         0,
-        3.3495
+        3.5368
       ],
-      "source": "the tamper loop, pulled up from +3V3 through R44 and R43; the cabinet's switch brings nothing more"
+      "source": "the tamper loop, pulled up from +3V4 (at most 3.537 V, as Z1_EXT) through R44 and R43; the cabinet's switch brings nothing more"
+    },
+    "TIP": {
+      "volts": [
+        0,
+        28.1
+      ],
+      "source": "the line feed holds TIP between 0 (the feed off, or a dialer's short) and VIN, at most the panel's 28.1 V (NFS-320 manual B.1, page 47) less nothing: a dialer is a load and brings no voltage of its own; the tones ride on the loop's DC, which the feed holds above them"
+    },
+    "MDM_PWRKEY": {
+      "volts": [
+        0,
+        2.09
+      ],
+      "source": "the BG95 holds PWRKEY at 1.5 V inside (Hardware Design V1.3, Table 5 note 2, page 28); its digital pins stand 2.09 V at most (Table 35, page 74), the greatest it can be"
+    },
+    "MDM_RESET": {
+      "volts": [
+        0,
+        2.09
+      ],
+      "source": "RESET_N is PWRKEY inside the module (Table 5 note 3, page 28): as MDM_PWRKEY"
+    },
+    "SIM_RST": {
+      "volts": [
+        0,
+        1.9
+      ],
+      "source": "the BG95's USIM_RST through R9 (22 ohm): it swings between 0 and USIM_VDD, 1.9 V at most (Hardware Design V1.3, Table 5, page 29)"
+    },
+    "PWRKEY_D": {
+      "volts": [
+        0,
+        2.09
+      ],
+      "source": "Q1's drain, behind R55 from MDM_PWRKEY (at most 2.09 V); Q1 pulls it to GND"
+    },
+    "RESET_D": {
+      "volts": [
+        0,
+        2.09
+      ],
+      "source": "Q2's drain, behind R56 from MDM_RESET (at most 2.09 V); Q2 pulls it to GND"
     }
   },
   "parts": {
@@ -139,15 +167,15 @@
       "source": "the loop current through Q3's collector, as R18"
     },
     "R31": {
-      "amps": 0.00072,
-      "source": "a shorted zone: +3V3 (3.3495 V) through R32 (4.7k less 1 %) and R31 (100 less 1 %): 0.72 mA"
+      "amps": 0.000745,
+      "source": "a shorted zone: +3V4 at its greatest, 3.537 V, through R32 (4.7k less 1 %) and R31 (100 less 1 %): 0.745 mA"
     },
     "R35": {
-      "amps": 0.00072,
+      "amps": 0.000745,
       "source": "as R31"
     },
     "R39": {
-      "amps": 0.00072,
+      "amps": 0.000745,
       "source": "as R31"
     },
     "C3": {
@@ -175,47 +203,47 @@
       "source": "R19 (22k less 1 %) from FEED_B, at most VIN 28.1 V: 1.29 mA"
     },
     "Q6": {
-      "amps": 0.0409,
-      "source": "K1's coil: 3.3495 V (+3V3 at its top, TLV75733P +1.5 %) over 91 ohm less 10 % (Omron K106-E1-11, page 3)"
+      "amps": 0.0432,
+      "source": "K1's coil: 3.537 V (+3V4 at its greatest) over 91 ohm less 10 % (Omron K106-E1-11, page 3): 43.2 mA"
     },
     "D2": {
-      "amps": 0.2232,
-      "source": "sim/rectifier_heat.cir: U1's input power at the +3V8 rail's greatest load from the panel's least 17 V, the feed and the dividers"
+      "amps": 0.2149,
+      "source": "sim/rectifier_heat.cir: U1's input power at the +3V6 rail's greatest load from the panel's least 17 V, the feed and the dividers"
     },
     "D3": {
-      "amps": 0.6991,
+      "amps": 0.6687,
       "source": "sim/rectifier_heat.cir: the same load from USB's least 4.75 V"
     },
     "D6": {
-      "amps": 0.0409,
+      "amps": 0.0432,
       "source": "K1's coil current, which D6 carries at the coil's turn-off; taken as steady"
     },
     "D7": {
-      "amps": 0.00338,
-      "source": "+3V3 at its top, 3.3495 V, over R47 (1k less 1 %), no forward drop counted"
+      "amps": 0.00358,
+      "source": "+3V4 at its greatest, 3.537 V, over R47 (1k less 1 %), no forward drop counted: 3.58 mA"
     },
     "D8": {
-      "amps": 0.00338,
+      "amps": 0.00358,
       "source": "as D7, through R48 from GPIO35"
     },
     "D9": {
-      "amps": 0.00338,
+      "amps": 0.00358,
       "source": "as D7, through R49 from GPIO36"
     },
     "D10": {
-      "amps": 0.00338,
+      "amps": 0.00358,
       "source": "as D7, through R50 from GPIO37"
     },
     "D11": {
-      "amps": 0.00338,
+      "amps": 0.00358,
       "source": "as D7, through R51 from GPIO38"
     },
     "U2.1": {
-      "amps": 0.417,
-      "source": "the +3V3 rail's load, summed in sim/buck_heat.cir's header"
+      "amps": 0.421,
+      "source": "the +3V4 rail's load, summed in sim/ldo_heat.cir's header"
     },
     "J1.1": {
-      "amps": 0.2232,
+      "amps": 0.2149,
       "source": "the board's input current from the panel, as D2"
     },
     "J2.1": {
@@ -227,7 +255,7 @@
       "source": "the loop current returning through R22"
     },
     "J6.A4": {
-      "amps": 0.6991,
+      "amps": 0.6687,
       "source": "the board's input current from USB, as D3"
     },
     "R9": {
@@ -247,7 +275,7 @@
       "source": "a class C UICC's supply current during its session, 10 mA (ETSI TS 102 221, Table 6.4, page 35)"
     },
     "F1": {
-      "amps": 0.2232,
+      "amps": 0.2149,
       "source": "the board's input current from the panel, as D2"
     },
     "F2": {
@@ -259,28 +287,28 @@
       "source": "D5 clamps DTMF_ADC to the rails only past them: C29 blocks the line's DC, R29 and R30 hold the node at mid-rail, so no steady current flows in it"
     },
     "J1.2": {
-      "amps": 0.2232,
+      "amps": 0.2149,
       "source": "the input current's return, as J1.1"
     },
     "J1.3": {
-      "amps": 0.2232,
+      "amps": 0.2149,
       "source": "the input current's return, taken whole on either 0 V terminal"
     },
     "J3.1": {
-      "amps": 0.00072,
+      "amps": 0.000745,
       "source": "a shorted zone, as R31"
     },
     "J3.2": {
-      "amps": 0.00072,
+      "amps": 0.000745,
       "source": "as J3.1"
     },
     "J3.3": {
-      "amps": 0.00072,
+      "amps": 0.000745,
       "source": "as J3.1"
     },
     "J3.4": {
-      "amps": 0.00216,
-      "source": "the 3 zones' returns, each shorted"
+      "amps": 0.002235,
+      "source": "the 3 zones' returns, each shorted: 3 x 0.745 mA"
     },
     "J5.2": {
       "amps": 0.0002,
@@ -299,7 +327,7 @@
       "source": "as R11"
     },
     "J6.A1": {
-      "amps": 0.6991,
+      "amps": 0.6687,
       "source": "the USB input's return, as J6.A4"
     },
     "J6.A5": {
@@ -315,20 +343,176 @@
       "source": "as K1.11"
     },
     "J7.2": {
-      "amps": 0.4,
-      "source": "as K1.11"
+      "amps": 0.8,
+      "source": "both commons, K1's pins 11 and 21 in parallel, each taken at the panel's 400 mA (as K1.11): 0.8 A through the 1 terminal"
     },
     "J7.3": {
       "amps": 0.4,
       "source": "as K1.11"
     },
     "J8.1": {
-      "amps": 0.00338,
-      "source": "the closed tamper switch: +3V3 at 3.3495 V through R43 (1k less 1 %), the ESP32 pin driven high; R44 adds 0.34 mA, counted in the rounding"
+      "amps": 0.00393,
+      "source": "the closed tamper switch: +3V4 at 3.537 V through R43 (1k less 1 %), the ESP32 pin driven high, 3.57 mA, and R44 (10k less 1 %) beside it, 0.36 mA"
     },
     "J8.2": {
-      "amps": 0.00338,
+      "amps": 0.00393,
       "source": "as J8.1, returning"
+    },
+    "Q1": {
+      "amps": 0.0212,
+      "source": "R55 (100 ohm less 1 %) from MDM_PWRKEY, at most 2.09 V, through Q1's channel to GND: 21.1 mA, the most the netlist lets through"
+    },
+    "Q2": {
+      "amps": 0.0212,
+      "source": "R56 (100 ohm less 1 %) from MDM_RESET, as Q1"
+    },
+    "R55": {
+      "amps": 0.0212,
+      "source": "as Q1"
+    },
+    "R56": {
+      "amps": 0.0212,
+      "source": "as Q2"
+    },
+    "J4.1": {
+      "amps": 0.064,
+      "source": "the modem's transmitter at its greatest, 23 dBm (BG95 Hardware Design V1.3, Table 34, page 71) into the antenna's 50 ohm: 0.2 W, sqrt(0.2 / 50) = 63.3 mA r.m.s."
+    },
+    "J4.2": {
+      "amps": 0.064,
+      "source": "the antenna current's return on the shell, as J4.1"
+    },
+    "J5.SH": {
+      "amps": 0.0,
+      "source": "the shell: nothing behind it (Same Sky NSIM-2-C, page 3), the card's return is C5 (J5.5)"
+    },
+    "J6.A6": {
+      "amps": 0.00024,
+      "source": "USB 2.0's host pulls D+ and D- down with 15k (14.25k at least, table 7-7) and drives them to 3.6 V at most: 0.25 mA; the drivers' edges into the cable are no steady current"
+    },
+    "J6.B6": {
+      "amps": 0.00024,
+      "source": "USB 2.0's host pulls D+ and D- down with 15k (14.25k at least, table 7-7) and drives them to 3.6 V at most: 0.25 mA; the drivers' edges into the cable are no steady current"
+    },
+    "J6.A7": {
+      "amps": 0.00024,
+      "source": "USB 2.0's host pulls D+ and D- down with 15k (14.25k at least, table 7-7) and drives them to 3.6 V at most: 0.25 mA; the drivers' edges into the cable are no steady current"
+    },
+    "J6.B7": {
+      "amps": 0.00024,
+      "source": "USB 2.0's host pulls D+ and D- down with 15k (14.25k at least, table 7-7) and drives them to 3.6 V at most: 0.25 mA; the drivers' edges into the cable are no steady current"
+    },
+    "J6.A9": {
+      "amps": 0.6687,
+      "source": "the board's input current from USB, as J6.A4: the 4 VBUS pins are rated together (GCT USB4085, page 1), each taken at the whole"
+    },
+    "J6.B4": {
+      "amps": 0.6687,
+      "source": "the board's input current from USB, as J6.A4: the 4 VBUS pins are rated together (GCT USB4085, page 1), each taken at the whole"
+    },
+    "J6.B9": {
+      "amps": 0.6687,
+      "source": "the board's input current from USB, as J6.A4: the 4 VBUS pins are rated together (GCT USB4085, page 1), each taken at the whole"
+    },
+    "J6.A12": {
+      "amps": 0.6687,
+      "source": "the USB input's return, as J6.A1: the 4 GND pins are rated together (GCT USB4085, page 1), each taken at the whole"
+    },
+    "J6.B1": {
+      "amps": 0.6687,
+      "source": "the USB input's return, as J6.A1: the 4 GND pins are rated together (GCT USB4085, page 1), each taken at the whole"
+    },
+    "J6.B12": {
+      "amps": 0.6687,
+      "source": "the USB input's return, as J6.A1: the 4 GND pins are rated together (GCT USB4085, page 1), each taken at the whole"
+    },
+    "U5.4": {
+      "amps": 0.000357,
+      "source": "IO0 driven low against R14 (10k less 1 %) from +3V4 at its greatest, 3.537 V: 0.357 mA"
+    },
+    "U5.5": {
+      "amps": 0.000358,
+      "source": "the pin driven high against ZONE1 at 0 V, or low against it at +3V4's greatest, 3.537 V, through R33 (10k) less 1 %: 0.357 mA"
+    },
+    "U5.6": {
+      "amps": 0.000358,
+      "source": "the pin driven high against ZONE2 at 0 V, or low against it at +3V4's greatest, 3.537 V, through R37 (10k) less 1 %: 0.357 mA"
+    },
+    "U5.8": {
+      "amps": 0.000358,
+      "source": "the pin driven high against ZONE3 at 0 V, or low against it at +3V4's greatest, 3.537 V, through R41 (10k) less 1 %: 0.357 mA"
+    },
+    "U5.7": {
+      "amps": 0.000358,
+      "source": "IO3 driven high against R17 (10k less 1 %) to GND, from +3V4 at 3.537 V: 0.357 mA"
+    },
+    "U5.9": {
+      "amps": 0.000358,
+      "source": "LOOP_ADC driven high against RING at 0 V through R23 (10k less 1 %): 0.357 mA; driven low, RING stands at most 1.5 V (the loop's 31.8 mA through R22, 47 ohm)"
+    },
+    "U5.10": {
+      "amps": 0.000358,
+      "source": "VSENSE driven high into R4 (10k less 1 %) to GND: 0.357 mA; driven low, R3 (100k less 1 %) from VIN at 28.1 V brings 0.284 mA"
+    },
+    "U5.11": {
+      "amps": 4e-05,
+      "source": "DTMF_ADC driven high into R30 (100k less 1 %), 0.036 mA, or low against R29 (110k less 1 %) from +3V4, 0.032 mA; C29 blocks the line's DC"
+    },
+    "U5.12": {
+      "amps": 7e-05,
+      "source": "PWRKEY_CTL high into R5 (4.7k) and R6 (47k) to GND, each less 1 %: 0.069 mA"
+    },
+    "U5.13": {
+      "amps": 7e-05,
+      "source": "RESET_CTL, as PWRKEY_CTL: R7 and R8"
+    },
+    "U5.18": {
+      "amps": 0.00358,
+      "source": "TONE: the PWM edge into R25 (1k less 1 %) and C26, at most +3V4's 3.537 V across R25: 3.57 mA"
+    },
+    "U5.19": {
+      "amps": 4e-05,
+      "source": "LINE_EN high into R20 (4.7k) and R21 (100k) to GND, each less 1 %: 0.034 mA"
+    },
+    "U5.20": {
+      "amps": 4e-05,
+      "source": "RELAY_DRV high into R45 (100) and R46 (100k) to GND, each less 1 %: 0.036 mA"
+    },
+    "U5.21": {
+      "amps": 0.00358,
+      "source": "TAMPER driven high with the cabinet switch closed: 3.537 V over R43 (1k less 1 %), 3.57 mA"
+    },
+    "U5.31": {
+      "amps": 0.00358,
+      "source": "its light: +3V4's 3.537 V over its 1k (less 1 %), no forward drop counted: 3.58 mA"
+    },
+    "U5.32": {
+      "amps": 0.00358,
+      "source": "its light: +3V4's 3.537 V over its 1k (less 1 %), no forward drop counted: 3.58 mA"
+    },
+    "U5.33": {
+      "amps": 0.00358,
+      "source": "its light: +3V4's 3.537 V over its 1k (less 1 %), no forward drop counted: 3.58 mA"
+    },
+    "U5.34": {
+      "amps": 0.00358,
+      "source": "its light: +3V4's 3.537 V over its 1k (less 1 %), no forward drop counted: 3.58 mA"
+    },
+    "U5.35": {
+      "amps": 0.00358,
+      "source": "BTN_TEST driven high with SW1 closed: 3.537 V over R57 (1k less 1 %): 3.57 mA"
+    },
+    "J6.SH": {
+      "amps": 0.0,
+      "source": "the shell: nothing behind it (GCT USB4085, page 1); the host's return is the 4 GND pins"
+    },
+    "U5.23": {
+      "amps": 0.00025,
+      "source": "the ESP32's USB driver into the host's 15k pull-down (14.25k at least, USB 2.0 table 7-7) at the line's 3.6 V greatest: 0.25 mA steady; the edges into the cable are no steady current"
+    },
+    "U5.24": {
+      "amps": 0.00025,
+      "source": "the ESP32's USB driver into the host's 15k pull-down (14.25k at least, USB 2.0 table 7-7) at the line's 3.6 V greatest: 0.25 mA steady; the edges into the cable are no steady current"
     }
   },
   "accepted": []

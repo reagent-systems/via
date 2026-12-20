@@ -1,0 +1,19 @@
+* Herald: the fitted LMR33630 model (models/lmr33630_fit.lib) against its datasheet's rows (TI
+* SNVSAN3F), each a `warn` bound: the output at no load and the 0 A to 3 A load transient of Figure
+* 9-23 (VIN 12 V, VOUT 5 V, 2 us edges, page 29), with the 3 x 22 uF the 5 V design of the datasheet's
+* table 9-1 (page 21) puts on the output.
+.include "models/lmr33630_fit.lib"
+VIN in 0 DC 12
+CIN in 0 10u
+XU1 in 0 out LMR33630_FIT PARAMS: VSET=5
+COUT out 0 66u
+ILOAD out 0 PWL(0 0 1m 0 1.002m 3 2m 3 2.002m 0 3m 0)
+.tran 1u 3m
+.control
+run
+meas tran v_out find v(out) at=0.999m
+meas tran v_low min v(out) from=1m to=2m
+let load_dip = v_out - v_low
+print v_out load_dip
+.endc
+.end

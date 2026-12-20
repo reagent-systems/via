@@ -18,7 +18,7 @@ The hard parts this board takes on, and where each lives:
 - 2 paths: a Quectel BG95-M1 LTE-M modem (U3) with its nano SIM (J5) and antenna (J4), and the
   ESP32-S3's own Wi-Fi (U5, antenna on its u.FL). The BG95's I/O is 1.8 V; U4 translates the UART.
 - Power from the panel's 24 V auxiliary output: J1, a PTC (F1), a TVS (D1) and a series Schottky
-  (D2), then a 3 A buck (U1) to 3.8 V for the modem and a 1 A LDO (U2) to 3.3 V. USB (J6) can feed
+  (D2), then a 3 A buck (U1) to 3.6 V for the modem and a 1 A LDO (U2) to 3.43 V. USB (J6) can feed
   the buck through D3 for set-up on the bench.
 - The panel's 0 V must not reach the cabinet: a panel reports an earth fault. The 4 mounting holes
   are bare (no copper), and nothing on the board ties GND to them.
@@ -150,31 +150,34 @@ def build() -> kicadgen.Design:
     d.power_nets = {
         "GND": "GND",
         "VIN": "+24V",
-        "+3V8": "+3V8",
-        "+3V3": "+3V3",
+        "+3V6": "VCC",
+        "+3V4": "VDD",
         "+1V8": "+1V8",
         "VBUS": "VBUS",
     }
     # No power-output pin drives these: GND and VIN come in on J1 (VIN through D2), VBUS on J6, and the
-    # buck's inductor makes +3V8. +3V3 is U2's output and +1V8 the modem's VDD_EXT, both power outputs.
-    d.flagged_nets = ["GND", "VIN", "VBUS", "+3V8"]
+    # buck's inductor makes +3V6. +3V4 is U2's output and +1V8 the modem's VDD_EXT, both power outputs.
+    d.flagged_nets = ["GND", "VIN", "VBUS", "+3V6"]
     d.net_classes = {
         "power": {
             "width": 0.5,
             "clearance": 0.15,
             "via": 0.6,
             "via_drill": 0.3,
-            "nets": ["VFACP", "VIN_F", "VIN", "VBUS", "+3V8", "SW_BUCK"],
+            "nets": ["VFACP", "VIN_F", "VIN", "VBUS", "+3V6", "SW_BUCK"],
         },
-        "rail": {"width": 0.3, "clearance": 0.15, "via": 0.5, "via_drill": 0.3, "nets": ["+3V3", "+1V8", "SIM_VCC"]},
+        "rail": {"width": 0.3, "clearance": 0.15, "via": 0.5, "via_drill": 0.3, "nets": ["+3V4", "+1V8", "SIM_VCC"]},
         # The phone line and the relay's contacts leave the board: 0.3 mm apart for 30 V and a surge.
         "line": {
             "width": 0.4,
             "clearance": 0.3,
             "via": 0.6,
             "via_drill": 0.3,
-            "nets": ["TIP_EXT", "TIP", "RING", "FEED_E", "TRBL_C", "TRBL_NC", "TRBL_NO"],
+            "nets": ["RING", "FEED_E", "TRBL_C", "TRBL_NC", "TRBL_NO"],
         },
+        # TIP, before and after F2, is clamped by D4 (TVS3300, at most 40 V at 35 A, SLVSDO2C 7.6): 0.2 mm,
+        # the gap TI's own DRV package keeps between D4's TIP pads and its ground pad.
+        "clamped": {"width": 0.4, "clearance": 0.2, "via": 0.6, "via_drill": 0.3, "nets": ["TIP_EXT", "TIP"]},
         # 50 ohm microstrip over In1.Cu (0.21 mm of 7628 prepreg, er 4.5): 0.35 mm.
         "rf": {"width": 0.35, "clearance": 0.3, "via": 0.5, "via_drill": 0.3, "nets": ["ANT_MAIN"]},
     }
@@ -226,14 +229,16 @@ def build() -> kicadgen.Design:
         poly(at(outer), layer, False, 0.32)
         poly(at(tongue), layer, True, 0.05)
 
-    # ---- power in: J1, F1, D1, D2, then the buck (U1) to +3V8 and the LDO (U2) to +3V3 ----------
+    # ---- power in: J1, F1, D1, D2, then the buck (U1) to +3V6 and the LDO (U2) to +3V4 ----------
     # 3 ways: +24 V and 2 of the panel's 0 V, so a common for the inputs or a shield lands beside the supply.
     add("J1", "Connector_Generic:Conn_01x03", "24V IN", term(3), (J_PWR, TERM_Y), {"1": "VFACP", "2": "GND", "3": "GND"})
     add("F1", "Device:Polyfuse", "0.75A 33V", PTC, (J_PWR, 150.0), {"1": "VFACP", "2": "VIN_F"}, 90)
-    # Across the input after F1: it clamps a surge, and a supply wired backwards drives it forward
-    # until F1 trips. D2 keeps the reversed voltage off everything else.
-    add("D1", "Diode:SMAJ30A", "SMAJ30A", SMA, (J_PWR + 4.2, 150.0), {"1": "VIN_F", "2": "GND"}, 270)
+    # D2 first: it keeps a supply wired backwards off everything, D1 included. D1 (TI TVS3300, 33 V
+    # working, a flat clamp near 38 V at 35 A, SLVSDO2C) then clamps a surge on VIN; it never stands
+    # forward, so its 500 mA DC forward limit (7.1, page 5) is never asked of it.
     add("D2", "Diode:SS36", "SS36", SMA, (J_PWR, 143.4), {"1": "VIN", "2": "VIN_F"}, 270)
+    add("D1", "Power_Protection:TVS3300DRV", "TVS3300", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm",
+        (J_PWR + 4.2, 150.0), {"4": "VIN", "5": "VIN", "6": "VIN", "1": "GND", "2": "GND", "3": "GND", "7": "GND"}, 270)
     # 2 ceramic 4.7u 50V at the buck's input (C1, C2): no electrolytic, whose maker's sheet this
     # machine could not fetch; D1 clamps what the panel's cable brings.
     add("C1", "Device:C", "4.7u 50V", C1210, (104.6, 144.6), {"1": "VIN", "2": "GND"}, 270)
@@ -244,42 +249,49 @@ def build() -> kicadgen.Design:
         U1, {"1": "GND", "2": "VIN", "3": "VIN", "5": "FB", "6": "VCC_BUCK", "7": "BOOT", "8": "SW_BUCK", "9": "GND"})  # fmt: skip
     c("C3", "100n", "BOOT", (121.4, 135.8), 90, b="SW_BUCK")
     c("C4", "1u", "VCC_BUCK", (121.4, 138.2), 90)
-    # 3.8 V out: FB is 1.0 V (LMR33630 datasheet 7.5), so R1/R2 = 2.8.
-    r("R1", "100k", "+3V8", "FB", (118.0, 141.2))
-    r("R2", "35.7k", "FB", "GND", (118.0, 142.4))
-    add("L1", "Device:L", "10u", "Inductor_SMD:L_Coilcraft_XAL6060-XXX", (126.0, 136.6), {"1": "SW_BUCK", "2": "+3V8"})
-    c("C5", "22u", "+3V8", (131.2, 134.8), 90, fp=C0805)
-    c("C6", "22u", "+3V8", (131.2, 138.6), 90, fp=C0805)
+    # 3.6 V out: FB is 1.0 V (LMR33630 datasheet 7.5), so R1/R2 = 2.61 (100k over 38.3k). The BG95-M1
+    # runs from 2.6 to 4.8 V (Hardware Design V1.3, Table 36); 3.6 V rather than 3.8 V keeps U2's drop,
+    # and so its heat, low.
+    r("R1", "100k", "+3V6", "FB", (118.0, 141.2))
+    r("R2", "38.3k", "FB", "GND", (118.0, 142.4))
+    add("L1", "Device:L", "10u", "Inductor_SMD:L_Coilcraft_XAL6060-XXX", (126.0, 136.6), {"1": "SW_BUCK", "2": "+3V6"})
+    c("C5", "22u", "+3V6", (131.2, 134.8), 90, fp=C0805)
+    c("C6", "22u", "+3V6", (131.2, 138.6), 90, fp=C0805)
     # VIN read by the ESP32: 28 V reads 2.55 V.
     r("R3", "100k", "VIN", "VSENSE", (114.0, 141.2))
     r("R4", "10k", "VSENSE", "GND", (114.0, 142.4))
     U2 = (153.0, 137.6)
-    # The WSON (DRV) package: 100.2 C/W on JEDEC's 2s2p board against the SOT-23's 231.1 (SBVS322C,
-    # 5.4, page 5), so the 0.6 V drop at the +3V3 rail's load stays under its junction limit.
-    add("U2", "Regulator_Linear:TLV75733PDRV", "TLV75733P", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm", U2,
-        {"6": "+3V8", "3": "GND", "7": "GND", "4": "+3V8", "1": "+3V3"})
-    c("C7", "1u", "+3V8", (U2[0] - 3.0, U2[1]), 90)
-    c("C8", "10u", "+3V3", (U2[0] + 3.2, U2[1]), 90, fp=C0603)
+    # TI TLV75901P (adjustable, 1 A, WSON) set to 3.43 V: VOUT = 0.55 V x (1 + R53 / R54) (SBVS352A,
+    # 8.1.1, equation 2). Its +/-1.5 % and the 2 resistors' 1 % keep the rail between 3.32 and 3.54 V,
+    # so the ESP32's USB pins (VDD + 0.3 V) take USB's 3.6 V and its VDD stays under 3.6 V. KiCad's
+    # TLV75801PDRV symbol: the TLV758P and TLV759P share the DRV pinout (OUT 1, FB 2, GND 3, EN 4,
+    # DNC 5, IN 6).
+    add("U2", "Regulator_Linear:TLV75801PDRV", "TLV75901P", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm", U2,
+        {"6": "+3V6", "3": "GND", "7": "GND", "4": "+3V6", "1": "+3V4", "2": "FB_LDO"})
+    c("C7", "1u", "+3V6", (U2[0] - 3.0, U2[1]), 90)
+    c("C8", "10u", "+3V4", (U2[0] + 3.2, U2[1]), 90, fp=C0603)
+    r("R53", "52.3k", "+3V4", "FB_LDO", (U2[0] - 2.4, U2[1] - 2.0))
+    r("R54", "10k", "FB_LDO", "GND", (U2[0] - 2.4, U2[1] + 2.0))
 
     # ---- the modem: BG95-M1 (U3), its supply, its switches, the UART translator (U4) ------------
     gnd = ["3", "31", "48", "50", "54", "55", "58", "59", "61", "62", *map(str, range(67, 75)),
            *map(str, range(79, 83)), "89", "90", "91", "100", "101", "102", "47"]  # fmt: skip
     add("U3", "RF_GSM:BG95-M1", "BG95-M1", "RF_GSM:Quectel_BG95", MDM,
-        {**{p: "GND" for p in gnd}, "32": "+3V8", "33": "+3V8", "52": "+3V8", "53": "+3V8", "29": "+1V8",
+        {**{p: "GND" for p in gnd}, "32": "+3V6", "33": "+3V6", "52": "+3V6", "53": "+3V6", "29": "+1V8",
          "15": "MDM_PWRKEY", "17": "MDM_RESET", "34": "MDM_RXD", "35": "MDM_TXD", "39": "MDM_RI",
          "20": "MDM_STATUS", "43": "SIM_VCC", "44": "SIM_RST_M", "45": "SIM_IO_M", "46": "SIM_CLK_M",
          "60": "ANT_MAIN"})  # fmt: skip
     mx, my = MDM
     # VBAT_RF (pins 52, 53 on the top row): the bulk and the RF decoupling Quectel's design shows. The
     # bulk is a 100u 10V X5R ceramic (Murata GRM32ER61A107ME20) on a 1210 land.
-    add("C9", "Device:C", "100u 10V", C1210, (mx + 8.6, 102.2), {"1": "+3V8", "2": "GND"}, 180)
-    c("C10", "100n", "+3V8", (mx + 1.7, 103.7), 90)
-    c("C11", "33p", "+3V8", (mx + 2.8, 103.7), 90)
-    c("C12", "10p", "+3V8", (mx + 3.9, 103.7), 90)
+    add("C9", "Device:C", "100u 10V", C1210, (mx + 8.6, 102.2), {"1": "+3V6", "2": "GND"}, 180)
+    c("C10", "100n", "+3V6", (mx + 1.7, 103.7), 90)
+    c("C11", "33p", "+3V6", (mx + 2.8, 103.7), 90)
+    c("C12", "10p", "+3V6", (mx + 3.9, 103.7), 90)
     # VBAT_BB (pins 32, 33, the right column's bottom): under the module's corner, out of the UART's way.
     # Each ground pad keeps room for its via outside the band kept clear under the back's subtitles.
-    c("C13", "4.7u", "+3V8", (mx + 12.6, 127.4), 0, fp=C0603)
-    c("C14", "100n", "+3V8", (mx + 15.4, 129.8), 0)
+    c("C13", "4.7u", "+3V6", (mx + 12.6, 127.4), 0, fp=C0603)
+    c("C14", "100n", "+3V6", (mx + 15.4, 129.8), 0)
     # J4 straight above pad 60, its centre pin toward the pad: a 2.9 mm feed, 50 ohm (the rf class).
     pad60 = (mx - 5.25, my - 11.0)
     add("J4", "Connector:Conn_Coaxial", "LTE", "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical",
@@ -287,20 +299,26 @@ def build() -> kicadgen.Design:
     d.track("ANT_MAIN", [pad60, (pad60[0], 102.4 + 1.525)], "F.Cu")
     # PWRKEY and RESET_N: an open drain each (onsemi NTR4003N, specified at VGS 2.5 V), off in reset
     # (R6, R8 hold each gate low).
-    add("Q1", "Transistor_FET:BSS138", "NTR4003N", SOT23, (mx - 13.2, my + 4.6), {"1": "PWRKEY_B", "2": "GND", "3": "MDM_PWRKEY"}, 90)
+    # R55 and R56 (100 ohm, 0603) between each drain and the module: Quectel prints PWRKEY's 1.5 V (note 2,
+    # page 28) and the pins' 2.09 V greatest (Table 35) but no pull-up current, so each resistor sets
+    # the most either transistor can pass, 21 mA, and still holds the pin under its 0.45 V VILmax for
+    # any pull-up under 4.4 mA.
+    add("Q1", "Transistor_FET:BSS138", "NTR4003N", SOT23, (mx - 13.2, my + 4.6), {"1": "PWRKEY_B", "2": "GND", "3": "PWRKEY_D"}, 90)
+    r("R55", "100", "PWRKEY_D", "MDM_PWRKEY", (mx - 16.0, my + 4.6), 90, fp=R0603)
     r("R5", "4.7k", "PWRKEY_CTL", "PWRKEY_B", (mx - 13.2, my + 0.9), 90)
     r("R6", "47k", "PWRKEY_B", "GND", (mx - 14.4, my + 0.9), 90)
-    add("Q2", "Transistor_FET:BSS138", "NTR4003N", SOT23, (mx - 13.2, my + 9.4), {"1": "RESET_B", "2": "GND", "3": "MDM_RESET"}, 90)
+    add("Q2", "Transistor_FET:BSS138", "NTR4003N", SOT23, (mx - 13.2, my + 9.4), {"1": "RESET_B", "2": "GND", "3": "RESET_D"}, 90)
+    r("R56", "100", "RESET_D", "MDM_RESET", (mx - 16.0, my + 9.4), 90, fp=R0603)
     r("R7", "4.7k", "RESET_CTL", "RESET_B", (mx - 13.2, my + 13.1), 90)
     r("R8", "47k", "RESET_B", "GND", (mx - 14.4, my + 13.1), 90)
     U4 = (136.8, 126.0)
-    # A side 1.8 V (the modem's VDD_EXT), B side 3.3 V. OE on VCCA: the outputs float while the modem
+    # A side 1.8 V (the modem's VDD_EXT), B side +3V4. OE on VCCA: the outputs float while the modem
     # is off.
     add("U4", "Logic_LevelTranslator:TXS0104EPW", "TXS0104E", "Package_SO:TSSOP-14_4.4x5mm_P0.65mm", U4,
         {"1": "+1V8", "8": "+1V8", "2": "MDM_TXD", "3": "MDM_RXD", "4": "MDM_STATUS", "5": "MDM_RI",
-         "13": "ESP_RXD", "12": "ESP_TXD", "11": "STATUS_3V3", "10": "RI_3V3", "14": "+3V3", "7": "GND"})  # fmt: skip
+         "13": "ESP_RXD", "12": "ESP_TXD", "11": "STATUS_3V3", "10": "RI_3V3", "14": "+3V4", "7": "GND"})  # fmt: skip
     c("C15", "100n", "+1V8", (U4[0] - 3.0, 122.4), 0)
-    c("C16", "100n", "+3V3", (U4[0] + 3.0, 122.4), 0)
+    c("C16", "100n", "+3V4", (U4[0] + 3.0, 122.4), 0)
 
     # ---- the nano SIM (J5) on the modem's USIM pins ---------------------------------------------
     add("J5", "Connector:SIM_Card_Shielded", "nano SIM", "Connector_Card:nanoSIM_Hinged_CUI_NSIM-2-C", SIM,
@@ -320,7 +338,7 @@ def build() -> kicadgen.Design:
     # ---- the ESP32-S3 (U5): Wi-Fi, the CPU, USB --------------------------------------------------
     ex, ey = ESP
     esp = {
-        "3": "+3V3", "45": "EN", "4": "IO0", "7": "IO3",
+        "3": "+3V4", "45": "EN", "4": "IO0", "7": "IO3",
         "5": "ZONE1_ADC", "6": "ZONE2_ADC", "8": "ZONE3_ADC", "9": "LOOP_ADC", "10": "VSENSE", "11": "DTMF_ADC",
         "12": "PWRKEY_CTL", "13": "RESET_CTL", "14": "ESP_TXD", "15": "ESP_RXD",
         "16": "STATUS_3V3", "17": "RI_3V3", "18": "TONE", "19": "LINE_EN", "20": "RELAY_DRV", "21": "TAMPER",
@@ -330,11 +348,11 @@ def build() -> kicadgen.Design:
     for p in ["1", "2", "42", "43", *map(str, range(46, 66))]:
         esp[p] = "GND"
     add("U5", "RF_Module:ESP32-S3-MINI-1U", "ESP32-S3-MINI-1U", "RF_Module:ESP32-S2-MINI-1U", ESP, esp)
-    c("C21", "10u", "+3V3", (ex - 5.0, ey - 9.6), 0, fp=C0603)
-    c("C22", "100n", "+3V3", (ex - 7.6, ey - 9.6), 0)
-    r("R13", "10k", "EN", "+3V3", (ex + 9.0, ey - 6.2), 90)
+    c("C21", "10u", "+3V4", (ex - 5.0, ey - 9.6), 0, fp=C0603)
+    c("C22", "100n", "+3V4", (ex - 7.6, ey - 9.6), 0)
+    r("R13", "10k", "EN", "+3V4", (ex + 9.0, ey - 6.2), 90)
     c("C23", "1u", "EN", (ex + 10.2, ey - 6.2), 90)
-    r("R14", "10k", "IO0", "+3V3", (ex - 9.0, ey - 3.6), 90)
+    r("R14", "10k", "IO0", "+3V4", (ex - 9.0, ey - 3.6), 90)
     # GPIO3 is a strapping pin with no internal pull and must not float (datasheet v1.7, 4.4).
     r("R17", "10k", "IO3", "GND", (ex - 10.2, ey - 3.6), 90)
 
@@ -367,7 +385,10 @@ def build() -> kicadgen.Design:
     # RING returns through R22: 24 mA off hook reads 1.1 V.
     r("R22", "47", "RING", "GND", (J_LINE + 3.5, 151.0), 90, fp=R0805)
     # Flat, above the strip kept for the terminals' names, between R22 and R19.
-    add("D4", "Diode:SMAJ30CA", "SMAJ30CA", SMA, (130.6, 149.8), {"1": "TIP", "2": "GND"}, 0)
+    # TI TVS3300: TIP stands from 0 to the feed's 28.1 V, under its 33 V working voltage; a surge
+    # either way is clamped (forward by its body diode, 50 A 8/20 us, SLVSDO2C 7.1, page 5).
+    add("D4", "Power_Protection:TVS3300DRV", "TVS3300", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm",
+        (130.6, 149.8), {"4": "TIP", "5": "TIP", "6": "TIP", "1": "GND", "2": "GND", "3": "GND", "7": "GND"}, 0)
     r("R23", "10k", "RING", "LOOP_ADC", (125.4, 146.8), 0)
     c("C24", "10n", "LOOP_ADC", (124.5, 143.4), 0)  # above the serial box's keep-out: its via goes beside it
     # The line's AC load: 620 ohm through 2.2 uF across TIP and RING.
@@ -396,12 +417,13 @@ def build() -> kicadgen.Design:
     c("C27", "68n", "TONE_2", (134.6, 135.2), 0)
     c("C28", "1u 50V", "TONE_2", (137.2, 133.4), 90, b="TONE_AC", fp=C0805)
     r("R27", "470", "TONE_AC", "TIP", (139.4, 133.4), 90, fp=R0603)
-    # DTMF in: TIP through C29 and R28 onto a mid-rail bias (R29, R30), clamped by D5.
+    # DTMF in: TIP through C29 and R28 onto a mid-scale bias (R29, R30), clamped by D5.
     c("C29", "100n 50V", "TIP", (141.4, 133.4), 90, b="DTMF_AC", fp=C0603)
     r("R28", "22k", "DTMF_AC", "DTMF_ADC", (143.0, 133.4), 90)
-    r("R29", "100k", "+3V3", "DTMF_ADC", (144.2, 133.4), 90)
+    # R29 110k over R30 100k: the bias at 1.63 V, the middle of the ADC's 0 to 3.1 V, from +3V4's 3.43 V.
+    r("R29", "110k", "+3V4", "DTMF_ADC", (144.2, 133.4), 90)
     r("R30", "100k", "DTMF_ADC", "GND", (145.4, 133.4), 90)
-    add("D5", "Diode:BAV99", "BAV99", SOT23, (148.6, 133.4), {"1": "GND", "2": "+3V3", "3": "DTMF_ADC"}, 0)
+    add("D5", "Diode:BAV99", "BAV99", SOT23, (148.6, 133.4), {"1": "GND", "2": "+3V4", "3": "DTMF_ADC"}, 0)
 
     # ---- the supervised inputs (J3): pull-up, series R, filter; U8 clamps the field wiring -------
     add("J3", "Connector_Generic:Conn_01x04", "INPUTS", term(4), (J_IN, TERM_Y),
@@ -412,27 +434,27 @@ def build() -> kicadgen.Design:
         n = k + 1
         x = J_IN + 3.5 * k
         r(f"R{31 + 4 * k}", "100", f"Z{n}_EXT", f"ZONE{n}", (x, 147.6), 90, fp=R0603)
-        r(f"R{32 + 4 * k}", "4.7k", "+3V3", f"ZONE{n}", (x - 0.6, 144.0), 90)
+        r(f"R{32 + 4 * k}", "4.7k", "+3V4", f"ZONE{n}", (x - 0.6, 144.0), 90)
         r(f"R{33 + 4 * k}", "10k", f"ZONE{n}", f"ZONE{n}_ADC", (x + 0.6, 144.0), 90)
         c(f"C{30 + k}", "10n", f"ZONE{n}_ADC", (x + 0.6, 141.6), 90)
     # The cabinet's tamper switch (closed while the door is shut) on J8, a screw terminal in the row
     # beside the inputs: the switch arrives on bare wire, and U8 clamps its line too.
     add("J8", "Connector_Generic:Conn_01x02", "TAMPER", term(2), (J_TAMPER, TERM_Y), {"1": "TAMPER_EXT", "2": "GND"})
     r("R43", "1k", "TAMPER_EXT", "TAMPER", (141.0, 152.4), 90)
-    r("R44", "10k", "TAMPER", "+3V3", (142.2, 152.4), 90)
+    r("R44", "10k", "TAMPER", "+3V4", (142.2, 152.4), 90)
 
     # ---- the trouble relay (K1), held on while healthy -------------------------------------------
     add("J7", "Connector_Generic:Conn_01x03", "TROUBLE", term(3), (J_OUT, TERM_Y),
         {"1": "TRBL_NC", "2": "TRBL_C", "3": "TRBL_NO"})  # fmt: skip
     K1 = (169.0, 143.0)
     add("K1", "Relay:Omron_G6K-2", "G6K-2F-Y 3V", "Relay_SMD:Relay_DPDT_Omron_G6K-2F-Y", K1,
-        {"A1": "+3V3", "A2": "RELAY_COIL", "11": "TRBL_C", "21": "TRBL_C", "12": "TRBL_NC", "22": "TRBL_NC",
+        {"A1": "+3V4", "A2": "RELAY_COIL", "11": "TRBL_C", "21": "TRBL_C", "12": "TRBL_NC", "22": "TRBL_NC",
          "14": "TRBL_NO", "24": "TRBL_NO"}, 90)  # fmt: skip
     # The driver beside the coil: Q6's drain next to A2.
     add("Q6", "Transistor_FET:BSS138", "NTR4003N", SOT23, (161.7, 140.6), {"1": "RELAY_G", "2": "GND", "3": "RELAY_COIL"}, 0)
     r("R45", "100", "RELAY_DRV", "RELAY_G", (158.3, 139.4), 90)
     r("R46", "100k", "RELAY_G", "GND", (158.3, 141.8), 90)
-    add("D6", "Diode:1N4148W", "1N4148W", SOD123, (164.6, 135.8), {"1": "+3V3", "2": "RELAY_COIL"}, 180)
+    add("D6", "Diode:1N4148W", "1N4148W", SOD123, (164.6, 135.8), {"1": "+3V4", "2": "RELAY_COIL"}, 180)
     # By hand: K1's C and NO contacts (pads 11 and 14) straight down to J7's pins 2 and 3. The router
     # found no way for NO past the strip under the terminals' names, and took C round the label; each
     # piece was probed clear (`workcenter inspect probe`) on the routed board: the front to a via
@@ -453,10 +475,12 @@ def build() -> kicadgen.Design:
         y = LED_Y[k]
         a = f"{ref}_A"
         add(ref, "Device:LED", colour, LED0603, (LEDS_X, y), {"1": "GND", "2": a}, 180)
-        r(f"R{47 + k}", "1k", net or "+3V3", a, (LEDS_X - 3.0, y), 0)
+        r(f"R{47 + k}", "1k", net or "+3V4", a, (LEDS_X - 3.0, y), 0)
         # The name on the far side of the light, where no track runs (the keep-out below).
         label(name, LEDS_X + 2.2, y, 1.0, "left", thick=0.15)
-    add("SW1", "Switch:SW_Push", "TEST", BUTTON, (179.4, 139.8), {"1": "BTN_TEST", "2": "GND"})
+    # R57 (1k) between GPIO39 and the button: the pin never meets the switch's short to GND straight.
+    add("SW1", "Switch:SW_Push", "TEST", BUTTON, (179.4, 139.8), {"1": "BTN_SW", "2": "GND"})
+    r("R57", "1k", "BTN_TEST", "BTN_SW", (175.2, 144.4), 0)
     add("SW2", "Switch:SW_Push", "RESET", BUTTON, (179.4, 148.4), {"1": "EN", "2": "GND"})
     label("TEST", 179.4, 135.6, 1.0, thick=0.15)
     label("RESET", 179.4, 144.2, 1.0, thick=0.15)
@@ -567,8 +591,11 @@ def build() -> kicadgen.Design:
         "STATUS_3V3": "U4's B side, driven from the BG95's STATUS through the translator",
         "RI_3V3": "U4's B side, driven from the BG95's RI through the translator",
         "ESP_RXD": "U4's B side, driven from the BG95's TXD",
-        "TAMPER_EXT": "R44 (10k) to +3V3 through R43",
+        "TAMPER_EXT": "R44 (10k) to +3V4 through R43",
         "BTN_TEST": "GPIO39's internal pull-up, set in firmware",
+        "BTN_SW": "GPIO39's internal pull-up, set in firmware, through R57",
+        "PWRKEY_D": "the BG95 holds PWRKEY up inside (Hardware Design V1.3, Table 5 note 2) through R55; Q1 only pulls it low",
+        "RESET_D": "RESET_N is PWRKEY inside the module, held up through R56; Q2 only pulls it low",
         "BOOT": "U1 charges C3 from its VCC through its own bootstrap switch each cycle",
         "MDM_RESET": "the BG95 pulls RESET_N up inside (Hardware Design V1.1, 3.7); Q2 only pulls it low",
         "MDM_RXD": "U4's A side holds it at VDD_EXT through its internal 10k while the modem is on",
@@ -595,11 +622,11 @@ def build() -> kicadgen.Design:
 # is a label at each pin. Power nets are drawn with their symbols.
 BLOCKS = [
     ("power", (10, 24), ["J1", "U1", "U2", "F1", "D2", "D1", "C1", "C2", "C4", "C3", "L1", "R1", "R2", "C5", "C6",
-                        "R3", "R4", "C7", "C8"]),
+                        "R3", "R4", "C7", "C8", "R53", "R54"]),
     ("ESP32, USB, status", (130, 24), ["U5", "J6", "U7", "R13", "C23", "SW2", "R14", "R17", "C21", "C22", "R15",
                                        "R16", "D3", "SW1", "R47", "D7", "R48", "D8", "R49", "D9", "R50", "D10",
-                                       "R51", "D11"]),
-    ("modem", (10, 84), ["U3", "J4", "U4", "J5", "Q1", "R5", "R6", "Q2", "R7", "R8", "C9", "C10", "C11", "C12",
+                                       "R51", "D11", "R57"]),
+    ("modem", (10, 84), ["U3", "J4", "U4", "J5", "Q1", "R55", "R5", "R6", "Q2", "R56", "R7", "R8", "C9", "C10", "C11", "C12",
                         "C13", "C14", "C15", "C16", "R9", "R10", "R11", "R12", "C17", "U6", "C18", "C19", "C20"]),
     ("phone line", (150, 96), ["J2", "Q3", "Q5", "D5", "F2", "D4", "R22", "R23", "C24", "R24", "C25", "R18", "Q4",
                                "R42", "R52", "R19", "R20", "R21", "R27", "C28", "R26", "C27", "R25", "C26", "C29", "R28",

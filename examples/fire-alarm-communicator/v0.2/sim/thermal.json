@@ -60,6 +60,11 @@
       "mpn": "APT1608SYCK",
       "watts": "led_heat.p_yellow",
       "source": "the light's greatest current times its greatest forward voltage"
+    },
+    "U2": {
+      "mpn": "TLV75901PDRVR",
+      "watts": "ldo_heat.p_u2",
+      "source": "the drop from +3V6 at its greatest to +3V4 at its least times the +3V4 rail's greatest load, and the input times the ground current"
     }
   }
 }

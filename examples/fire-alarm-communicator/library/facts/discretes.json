@@ -77,11 +77,25 @@
       ],
       "volts_reverse": 60,
       "amps_forward": 3.0,
-      "volts_forward": {
-        "volts": 0.75,
-        "amps": 3.0,
-        "page": 2
-      },
+      "volts_forward": [
+        {
+          "volts": 0.384,
+          "amps": 0.2,
+          "page": 3,
+          "typical": true
+        },
+        {
+          "volts": 0.425,
+          "amps": 0.6,
+          "page": 3,
+          "typical": true
+        },
+        {
+          "volts": 0.75,
+          "amps": 3.0,
+          "page": 2
+        }
+      ],
       "amps_reverse": {
         "amps": 0.01,
         "volts": 60,
@@ -101,7 +115,7 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Vishay SS32 to SS36, the SS36 column. Page 1: VRRM and VDC 60 V, IF(AV) 3.0 A, TJ -55 to +150 C. Page 2: VF 0.75 V max at 3.0 A; IR 0.5 mA at 25 C and 10 mA at 100 C at the rated DC blocking voltage; RthetaJA 55 C/W typical with the PCB's 14 mm x 14 mm copper pads (note 1, no JEDEC board). Pin 1 is the cathode on KiCad's SS36 symbol and D_SMA land. Chosen over the SS34 (40 V): 28.1 V stands across D3 when the panel and USB both feed the board, and NASA's derating allows 70 % of VRRM"
+      "note": "Vishay SS32 to SS36, the SS36 column. Page 1: VRRM and VDC 60 V, IF(AV) 3.0 A, TJ -55 to +150 C. Page 2: VF 0.75 V max at 3.0 A; IR 0.5 mA at 25 C and 10 mA at 100 C at the rated DC blocking voltage; RthetaJA 55 C/W typical with the PCB's 14 mm x 14 mm copper pads (note 1, no JEDEC board). Pin 1 is the cathode on KiCad's SS36 symbol and D_SMA land. Chosen over the SS34 (40 V): 28.1 V stands across D3 when the panel and USB both feed the board, and NASA's derating allows 70 % of VRRM Fig. 3, Typical Instantaneous Forward Characteristics (page 3), the dashed SS35 and SS36 curve at TJ 25 C, read with `workcenter curve --page 3 --frame 97.8,557.4,245.5,657.4 --x lin:0:1.6 --y log:0.01:10 --paths 104` (0.384 V at 0.2 A) and `--paths 107` (0.425 V at 0.6 A): typical rows beside the table's greatest."
     },
     {
       "kind": "diode.rectifier",
@@ -192,11 +206,19 @@
       ],
       "amps_forward": 0.025,
       "volts_reverse": 5,
-      "volts_forward": {
-        "volts": 2.5,
-        "amps": 0.02,
-        "page": 2
-      },
+      "volts_forward": [
+        {
+          "volts": 1.928,
+          "amps": 0.0035,
+          "page": 3,
+          "typical": true
+        },
+        {
+          "volts": 2.5,
+          "amps": 0.02,
+          "page": 2
+        }
+      ],
       "amps_reverse": {
         "amps": 1e-05,
         "volts": 5,
@@ -216,7 +238,7 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Page 2: VF 2.5 V max at 20 mA, IR 10 uA max at VR 5 V (at 25 C); absolute maximum ratings at TA = 25 C: DC forward current 25 mA, reverse voltage 5 V, Tj 110 C, RthJA 510 C/W (note 2, the maker's own board); operating temperature -40 to +85 C names no ambient. KiCad's LED symbol: 1 K, 2 A"
+      "note": "Page 2: VF 2.5 V max at 20 mA, IR 10 uA max at VR 5 V (at 25 C); absolute maximum ratings at TA = 25 C: DC forward current 25 mA, reverse voltage 5 V, Tj 110 C, RthJA 510 C/W (note 2, the maker's own board); operating temperature -40 to +85 C names no ambient. KiCad's LED symbol: 1 K, 2 A Forward Current vs. Forward Voltage (page 3, Ta 25 C), read with `workcenter curve --page 3 --frame 54.4,406.7,150.5,496.0 --x lin:1.7:2.7 --y lin:0:50 --paths 43 --at-y 3.5`: 1.928 V at 3.5 mA, a typical row."
     },
     {
       "kind": "diode.led",
@@ -229,11 +251,19 @@
       ],
       "amps_forward": 0.03,
       "volts_reverse": 5,
-      "volts_forward": {
-        "volts": 2.5,
-        "amps": 0.02,
-        "page": 2
-      },
+      "volts_forward": [
+        {
+          "volts": 1.803,
+          "amps": 0.0035,
+          "page": 3,
+          "typical": true
+        },
+        {
+          "volts": 2.5,
+          "amps": 0.02,
+          "page": 2
+        }
+      ],
       "amps_reverse": {
         "amps": 1e-05,
         "volts": 5,
@@ -253,7 +283,7 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Page 2: VF 2.5 V max at 20 mA, IR 10 uA max at VR 5 V; DC forward current 30 mA, reverse voltage 5 V, Tj 115 C, RthJA 480 C/W (note 2). KiCad's LED symbol: 1 K, 2 A"
+      "note": "Page 2: VF 2.5 V max at 20 mA, IR 10 uA max at VR 5 V; DC forward current 30 mA, reverse voltage 5 V, Tj 115 C, RthJA 480 C/W (note 2). KiCad's LED symbol: 1 K, 2 A Forward Current vs. Forward Voltage (page 3, Ta 25 C), read with `workcenter curve --page 3 --frame 54.6,406.7,150.7,496.0 --x lin:1.5:2.5 --y lin:0:50 --paths 590 --at-y 3.5`: 1.803 V at 3.5 mA, a typical row."
     },
     {
       "kind": "diode.led",
@@ -266,11 +296,19 @@
       ],
       "amps_forward": 0.03,
       "volts_reverse": 5,
-      "volts_forward": {
-        "volts": 2.5,
-        "amps": 0.02,
-        "page": 2
-      },
+      "volts_forward": [
+        {
+          "volts": 1.881,
+          "amps": 0.0035,
+          "page": 3,
+          "typical": true
+        },
+        {
+          "volts": 2.5,
+          "amps": 0.02,
+          "page": 2
+        }
+      ],
       "amps_reverse": {
         "amps": 1e-05,
         "volts": 5,
@@ -290,7 +328,7 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Page 2: VF 2.5 V max at 20 mA, IR 10 uA max at VR 5 V; DC forward current 30 mA, reverse voltage 5 V, Tj 115 C, RthJA 780 C/W (note 2). KiCad's LED symbol: 1 K, 2 A"
+      "note": "Page 2: VF 2.5 V max at 20 mA, IR 10 uA max at VR 5 V; DC forward current 30 mA, reverse voltage 5 V, Tj 115 C, RthJA 780 C/W (note 2). KiCad's LED symbol: 1 K, 2 A Forward Current vs. Forward Voltage (page 3, Ta 25 C), read with `workcenter curve --page 3 --frame 55.2,404.4,151.2,493.7 --x lin:1.5:2.5 --y lin:0:50 --paths 68 --at-y 3.5`: 1.881 V at 3.5 mA, a typical row."
     },
     {
       "kind": "transistor.mosfet",
@@ -411,11 +449,19 @@
       ],
       "volts_collector_emitter": 80,
       "amps_collector": 1.5,
-      "volts_saturation": {
-        "volts": 0.5,
-        "amps": 0.5,
-        "page": 2
-      },
+      "volts_saturation": [
+        {
+          "volts": 0.004,
+          "amps": 0.03,
+          "page": 3,
+          "typical": true
+        },
+        {
+          "volts": 0.5,
+          "amps": 0.5,
+          "page": 2
+        }
+      ],
       "thermal": {
         "junction_max": 150,
         "theta_ja": 83.3,
@@ -429,7 +475,7 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "PNP. Page 1: VCEO -80 V, VCBO -100 V, VEBO -5.0 V, IC 1.5 A, TJ -65 to 150 C; RthetaJA 83.3 C/W (note 1: a glass epoxy board 1.575 x 1.575 x 0.059 in. with a collector pad of 0.93 sq. in.; no JEDEC board). Page 2: VCE(sat) -0.5 V max at IC -500 mA, IB -50 mA. Pins 1 B, 2 and 4 C, 3 E (SOT-223), as KiCad's BCP53 symbol"
+      "note": "PNP. Page 1: VCEO -80 V, VCBO -100 V, VEBO -5.0 V, IC 1.5 A, TJ -65 to 150 C; RthetaJA 83.3 C/W (note 1: a glass epoxy board 1.575 x 1.575 x 0.059 in. with a collector pad of 0.93 sq. in.; no JEDEC board). Page 2: VCE(sat) -0.5 V max at IC -500 mA, IB -50 mA. Pins 1 B, 2 and 4 C, 3 E (SOT-223), as KiCad's BCP53 symbol Figure 1, Collector Emitter Saturation Voltage vs. Collector Current (page 3, IC/IB = 10), the +25 C curve, read with `workcenter curve --page 3 --frame 93.6,563,290.4,716.2 --x log:0.001:10 --y lin:0:2 --paths 296 --at 0.03`: 0.004 V at 30 mA, as fine as the plot resolves (its 2 V scale at 77 pt per volt), a typical row."
     },
     {
       "kind": "transistor.bjt",
@@ -443,11 +489,19 @@
       ],
       "volts_collector_emitter": 40,
       "amps_collector": 0.2,
-      "volts_saturation": {
-        "volts": 0.25,
-        "amps": 0.01,
-        "page": 2
-      },
+      "volts_saturation": [
+        {
+          "volts": 0.047,
+          "amps": 0.001,
+          "page": 6,
+          "typical": true
+        },
+        {
+          "volts": 0.25,
+          "amps": 0.01,
+          "page": 2
+        }
+      ],
       "thermal": {
         "junction_max": 150,
         "theta_ja": 556,
@@ -461,7 +515,7 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "PNP. Page 1: VCEO -40 V, IC -200 mA; RthetaJA 556 C/W on the FR-5 board of note 1, TJ -65 to +150 C. Page 2: VCE(sat) -0.25 V max at IC -10 mA, IB -1.0 mA; -0.4 V at -50 mA. Pins 1 B, 2 E, 3 C (SOT-23), as KiCad's MMBT3906 symbol"
+      "note": "PNP. Page 1: VCEO -40 V, IC -200 mA; RthetaJA 556 C/W on the FR-5 board of note 1, TJ -65 to +150 C. Page 2: VCE(sat) -0.25 V max at IC -10 mA, IB -1.0 mA; -0.4 V at -50 mA. Pins 1 B, 2 E, 3 C (SOT-23), as KiCad's MMBT3906 symbol Page 6, Collector Emitter Saturation Voltage vs. Collector Current (IC/IB = 10), the 25 C curve, read with `workcenter curve --page 6 --frame 107.4,606.1,304.3,734.7 --x log:0.001:1 --y lin:0.05:0.5 --paths 147 --at 0.001`: 0.047 V at 1 mA, a typical row."
     }
   ]
 }

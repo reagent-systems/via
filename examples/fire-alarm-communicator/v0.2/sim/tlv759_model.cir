@@ -1,0 +1,24 @@
+* Herald: the fitted TLV759P model (models/tlv759_fit.lib) against its datasheet's rows (TI SBVS352A,
+* December 2018), each a `warn` bound: the output at 1 mA, the 1-mA to 1-A load transient of Figure 22
+* (VIN 3.8 V, VOUT 3.3 V, COUT 1 uF, 1 A/us, page 9) the release back to 1 mA, and the dropout at 1 A (6.5, page 5: VIN less
+* VOUT where VOUT has fallen to 0.95 x 3.3 V, 3.135 V, here from VIN = 3.349 V).
+.include "models/tlv759_fit.lib"
+VIN in 0 PWL(0 3.8 3m 3.8 3.001m 3.349 4m 3.349)
+CIN in 0 1u
+XU2 in 0 out TLV759_FIT PARAMS: VSET=3.3
+COUT out 0 1u
+ILOAD out 0 PWL(0 1m 1m 1m 1.001m 1 2m 1 2.001m 1m 3m 1m 3.001m 1 4m 1)
+.tran 1u 4m
+.control
+run
+meas tran v_out find v(out) at=0.999m
+meas tran v_low min v(out) from=1m to=2m
+meas tran v_high max v(out) from=2m to=3m
+meas tran v_in_drop find v(in) at=3.9m
+meas tran v_out_drop find v(out) at=3.9m
+let load_dip = v_out - v_low
+let load_rise = v_high - v_out
+let v_drop = v_in_drop - v_out_drop
+print v_out load_dip load_rise v_drop
+.endc
+.end

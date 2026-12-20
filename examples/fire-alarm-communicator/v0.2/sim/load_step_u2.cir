@@ -1,0 +1,27 @@
+* deck: load-step U2
+* Herald: +3V4 when its load steps from 1 mA to the load ratings.json states on U2's output (U2.1,
+* 0.421 A, sim/ldo_heat.cir) at 1 ms, and back at 2 ms, each step in 1 us, the datasheet's 1 A/us
+* (SBVS352A, Figure 22, page 9). U2 is the fitted TLV759P (models/tlv759_fit.lib, held to its
+* datasheet in tlv759_model.cir), from +3V6 at its least, 3.506 V (ratings: VFB 0.985 V x (1 +
+* 100k x 0.99 / (38.3k x 1.01))), set to +3V4's least, 3.319 V (sim/ldo_heat.cir); C7 (1u) at its
+* input, C8 (10u), C21 (10u) and the 100n of C16, C22 on its output, as the board has them.
+.include "models/tlv759_fit.lib"
+VIN in 0 DC 3.506
+C7 in 0 1u
+XU2 in 0 out TLV759_FIT PARAMS: VSET=3.3191
+C8 out 0 10u
+C21 out 0 10u
+C16 out 0 100n
+C22 out 0 100n
+ILOAD out 0 PWL(0 1m 1m 1m 1.001m 421m 2m 421m 2.001m 1m 3m 1m)
+.tran 1u 3m
+.control
+run
+meas tran v_light find v(out) at=0.999m
+meas tran v_low min v(out) from=1m to=2m
+meas tran v_high max v(out) from=2m to=3m
+let undershoot = v_light - v_low
+let overshoot = v_high - v_light
+print v_light v_low undershoot overshoot
+.endc
+.end

@@ -1,9 +1,9 @@
 /* The supervised inputs: from the ADC's reading of a loop to what the panel's contact says.
  *
- * Each loop (J3) runs from R32 (4.7k to +3V3) through R31 (100) to the panel's contact, which has a
+ * Each loop (J3) runs from R32 (4.7k to +3V4) through R31 (100) to the panel's contact, which has a
  * 4.7k end-of-line resistor across it. A closed contact shorts the loop, a whole loop with an open
- * contact reads about half of +3V3, and a cut wire reads +3V3. sim/zone_*.cir hold each reading
- * 200 mV or more from these thresholds at every corner (+3V3 within 3 %, resistors 1 %, the
+ * contact reads about half of +3V4, and a cut wire reads +3V4. sim/zone_*.cir hold each reading
+ * 200 mV or more from these thresholds at every corner (+3V4 within 3.2 %, resistors 1 %, the
  * end-of-line resistor 5 %, 0 to 100 ohm of wire, 1 uA of leakage, 0 to 50 C).
  */
 #ifndef HERALD_ZONE_H
@@ -11,10 +11,10 @@
 
 #include <stdint.h>
 
-#define ZONE_SHORT_MAX_MV 600u   /* below: the contact is closed (deck: 0.15 V at most) */
-#define ZONE_NORMAL_MIN_MV 1100u /* the end-of-line band (decks: 1.55 to 1.80 V) */
+#define ZONE_SHORT_MAX_MV 600u   /* below: the contact is closed (deck: 0.16 V at most) */
+#define ZONE_NORMAL_MIN_MV 1100u /* the end-of-line band (decks: 1.61 to 1.87 V) */
 #define ZONE_NORMAL_MAX_MV 2300u
-#define ZONE_OPEN_MIN_MV 2700u /* above: the wire is cut (deck: 3.18 V at least) */
+#define ZONE_OPEN_MIN_MV 2700u /* above: the wire is cut (deck: 3.30 V at least; the ADC reads it at its 3.1 V full scale) */
 
 typedef enum {
     ZONE_FAULT = 0,  /* between bands: a loop that is neither whole nor shorted nor open */
