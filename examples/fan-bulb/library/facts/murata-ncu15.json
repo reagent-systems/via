@@ -1,0 +1,21 @@
+{
+  "parts": [
+    {
+      "kind": "thermistor",
+      "mpn": "NCU15WF104F60RC",
+      "tolerance": 0.01,
+      "volts": 5.0,
+      "amps": 0.000031,
+      "ohms_hot": {"ohms": 2409, "celsius": 125, "page": 18},
+      "source": {
+        "document": "Murata NTC thermistor NCU15 series specification (murata/SPEC_NCU15.pdf)",
+        "revision": "JEWB01BR-3800O",
+        "url": "https://pim.murata.com/asset/pim4/ntcForTemperatureSensor/SPEC_NCU15_PDF_NTCFORTEMPERATURESENSOR",
+        "sha256": "b86b0c3830f0a8dd04121926b1574eb2e3eafe0ee39aea30adeeb77b58bfd14f",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Spec, 2.2 F series, page 3: NCU15WF104F60RC 100k +-1 % at 25 C, B25/50 4250 K +-1 %, maximum operating current 0.031 mA (note 3: the current that heats the part 0.1 C), maximum voltage 5.00 V, operating temperature -55 to +125 C. The spec prints no resistance table. ohms_hot comes from Murata's catalog Cat. No. R44E-19, 'Temperature Characteristics (Center Value)', column NCxxxWF104 (4250 K), row 125 C: 2.522 kohm (PDF page 18; the catalog's page 11 lists NCU15WF104F60RC in the same B-constant column of the chip types). The catalog is kept nowhere on murata.com today (its old URL answers 404); the copy read is https://alessandra-flammini.unibs.it/EG_FED/EG_AA2324/SED/Datasheet%20componenti/Thermistor%20sensor%20r44e.pdf, SHA256 fcca4763dc84a6ad8379afb5eedccbcae40937a3102caf9250a72ff448bcdcd0. The least at 125 C is that centre value with R25 1 % low and B 1 % high: 2.522 k x 0.99 x exp(-0.01 x 4250 x (1/298.15 - 1/398.15)) = 2.522 k x 0.99 x 0.9648 = 2.409 kohm. 125 C, the top of its operating range, stands above the board's 85 C ambient: the disc's NTC sits among the LEDs, hotter than the air. Its page here is the catalog's PDF page of the table, 18; the spec's ratings are on page 3."
+    }
+  ]
+}

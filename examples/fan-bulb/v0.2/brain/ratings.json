@@ -31,7 +31,7 @@
         0,
         2.72
       ],
-      "source": "the disc's R1 (120k, 0.1 %) from +3V3 over RT1 (100k, B 4250 K, each +-1 %, Murata NCP15WF104F03RC) to GND: at most 3.6 V x 367.5k / (367.5k + 119.88k) = 2.72 V with the disc at 0 C, the coldest the README names, R25 1 % high and B 1 % low (sim/ntc_divider.cir)"
+      "source": "the disc's R1 (120k, 0.1 %) from +3V3 over RT1 (100k, B 4250 K, each +-1 %, Murata NCU15WF104F60RC) to GND: at most 3.6 V x 367.5k / (367.5k + 119.88k) = 2.72 V with the disc at 0 C, the coldest the README names, R25 1 % high and B 1 % low (sim/ntc_divider.cir)"
     },
     "PDM_DATA": {
       "volts": [

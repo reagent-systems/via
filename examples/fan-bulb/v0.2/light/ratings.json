@@ -67,6 +67,13 @@
         3.0
       ],
       "source": "the driver's R13 + R14 (2 Meg, 1 %) over R15 (15k, 1 %) from VBUS: at most 395 V x 15.15k / (1.98 Meg + 15.15k) = 3.00 V when a surge stands on the varistor RV1's 395 V clamp (brain/ratings.json)"
+    },
+    "NTC": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "R1 (120k) from +3V3 over RT1 to GND: between GND and +3V3's 3.6 V at every temperature of RT1"
     }
   },
   "parts": {
@@ -133,6 +140,10 @@
     "D16": {
       "amps": 0.108,
       "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "RT1": {
+      "amps": 3.003e-05,
+      "source": "the most R1 lets through: +3V3's 3.6 V over R1's least, 120k x (1 - 0.001) = 119.88k, with RT1 shorted: 30.03 uA (Yageo RT0805BRD07120KL, 0.1 %)"
     }
   }
 }

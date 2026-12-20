@@ -15,7 +15,7 @@ slot's +y side, where its 2 pads are joined; both cathodes on its -y side.
 (J1-J6) carry the LED strings from the driver and 8 signals between the driver and the brain. RT1,
 a 100k NTC, tells the brain the disc's temperature: R1 (120k) from +3V3 over RT1 to GND, the whole
 divider beside the brain slot's +x pads, R1 standing across the GND trace as its only bridge
-(v0.2: 120k keeps RT1 under its 31 uA maximum operating current, Murata NCP15 spec, page 2). Every
+(v0.2: 120k keeps RT1 under its 31 uA maximum operating current, Murata NCU15 spec JEWB01BR-3800O, page 3). Every
 trace on the disc is drawn here: the LED links on their circles, the 8 signals in 2 nests of 4 round
 the corners the brain's slot shares with the driver's low-voltage slot, the driver's GND outermost,
 and the NTC round the brain slot's -y end to the brain's back pads.

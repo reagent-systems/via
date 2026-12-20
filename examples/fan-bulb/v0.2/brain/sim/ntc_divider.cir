@@ -1,7 +1,7 @@
 * Lark: the LED disc's temperature at the C6's ADC. On the disc: RT1, a 100k NTC (Murata
-* NCP15WF104F03RC: B25/50 4250 K, +-1 %; R25 +-1 %), from NTC to GND, under the disc's R1 (120k,
+* NCU15WF104F60RC: B25/50 4250 K, +-1 %; R25 +-1 %), from NTC to GND, under the disc's R1 (120k,
 * 0.1 %) from +3V3: 120k keeps RT1 under its 31 uA maximum operating current at its hottest (Murata
-* NCP15 spec, page 2; v0.1's 10k put 0.28 mA through it). On the brain: C16 (100 n) at the pin. The
+* NCU15 spec JEWB01BR-3800O, page 3; v0.1's 10k put 0.28 mA through it). On the brain: C16 (100 n) at the pin. The
 * disc's temperature is VT, swept in the deck: the circuit's own temperature moves nothing here.
 * The firmware starts folding the LED current back at 85 C and holds the disc under 105 C (README,
 * Firmware).

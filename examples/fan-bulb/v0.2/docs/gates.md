@@ -6,12 +6,14 @@ version's folder, on 2026-12-20, with KiCad 10.0.8, ngspice 42, FreeRouting 1.9.
 are in its `build/gates.json`.
 
 - ear and brain: GREEN with `--strict`, no warning; `workcenter next` names nothing left.
-- light: RED in SIM. The 16 LEDs (Bridgelux DS207: no theta_ja, no curve against the ambient) and
-  RT1 (Murata NCP15: no rated power) are held by nothing the rule takes, and R1's power line waits on
-  RT1's facts. `workcenter ratings light`: 2 not judged (README, Datasheets, models and simulation).
+- light: RED in SIM, on the 16 LEDs alone (Bridgelux DS207: no theta_ja, no curve against the
+  ambient). RT1, now Murata's NCU15WF104F60RC, is covered by its thermistor lines, and R1 by its
+  power line. `workcenter ratings light`: 20 hold, 0 not judged (README, Datasheets, models and
+  simulation).
 - driver: RED in SIM. 32 parts are not held or not covered: the HV9961s and the LNK3205, whose
   junction the pack holds to 85 C at the board's 85 C ambient; US1J, RV1 and F1, with no figure the
-  rule takes; and the facts and nets `workcenter ratings driver` still leaves not judged (33 lines).
+  rule takes (RV1's maker, TDK, refuses the fetch, and a varistor is no kind the rule has); and the
+  facts and nets `workcenter ratings driver` still leaves not judged (33 lines).
   `hv9961_model` keeps ngspice's "source stepping failed", whose operating point meets every
   datasheet row it is held to.
 
@@ -37,10 +39,10 @@ RED on 2026-12-20: `workcenter gates` with KiCad 10.0.8, ngspice 42.
 |---|---|---|
 | ERC | pass | 0 errors, 0 warnings |
 | DRC | pass | 0 errors, 0 warnings (0 unconnected, 0 parity), legend (fab lark_light): 0 fail, 0 not judged |
-| SIM | fail | 2 decks, 10 corner runs, 18 failures |
+| SIM | fail | 2 decks, 10 corner runs, 16 failures |
 | EXPORT | not run | an earlier gate was red |
 
-RATINGS not held: 2 not judged (workcenter ratings light)
+RATINGS held: build/ratings/report.json says RATINGS HELD
 
 RED on 2026-12-20: `workcenter gates` with KiCad 10.0.8, ngspice 42.
 <!-- /workcenter gates lark_light -->
@@ -105,7 +107,7 @@ Every bound is in its board's `sim/<deck>.expect.json`, with the source of its n
 | `sim/led_string.cir` | Lark: a string of 8 LEDs at full current, the voltage the driver's buck must stay over | 2 | 10 | pass |
 
 - thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
-- thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (24 parts; 1 with no facts entry, which `workcenter ratings` names); 18 parts asked and not bounded: D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, D13, D14, D15, D16, R1, RT1, 0 of them judged; 0 exempt by nature (fewer than 2 nets, or a switch or a jumper), 0 passives covered by ratings; 6 copper and no fitted part, not asked: J1, J2, J3, J4, J5, J6
+- thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (24 parts); 16 parts asked and not bounded: D1, D2, D3, D4, D5, D6, D7, D8, D9, D10, D11, D12, D13, D14, D15, D16, 0 of them judged; 0 exempt by nature (fewer than 2 nets, or a switch or a jumper), 2 passives covered by ratings; 6 copper and no fitted part, not asked: J1, J2, J3, J4, J5, J6
 <!-- /workcenter decks lark_light -->
 
 ### brain
@@ -116,7 +118,7 @@ Every bound is in its board's `sim/<deck>.expect.json`, with the source of its n
 | `sim/buffers.cir` | Lark: U4's and U5's heat (SN74LVC3G34, TI SCES366L) | 2 | 10 | pass |
 | `sim/en_delay.cir` | Lark: the 2 chips' enables at power-up | 3 | 40 | pass |
 | `sim/mic_supply.cir` | Lark: the ear's supply, MIC_VDD, filtered on the brain | 2 | 20 | pass |
-| `sim/ntc_divider.cir` | Lark: the LED disc's temperature at the C6's ADC. On the disc: RT1, a 100k NTC (Murata NCP15WF104F03RC: B25/50 4250 K, +-1 %; R25 +-1 %), from NTC to GND, under the disc's R1 (120k, 0.1 %) from +3V3: 120k keeps RT1 under its 31 uA maximum operating current at its hottest (Murata NCP15 spec, page 2; v0.1's 10k put 0.28 mA through it) | 6 | 40 | pass |
+| `sim/ntc_divider.cir` | Lark: the LED disc's temperature at the C6's ADC. On the disc: RT1, a 100k NTC (Murata NCU15WF104F60RC: B25/50 4250 K, +-1 %; R25 +-1 %), from NTC to GND, under the disc's R1 (120k, 0.1 %) from +3V3: 120k keeps RT1 under its 31 uA maximum operating current at its hottest (Murata NCU15 spec JEWB01BR-3800O, page 3; v0.1's 10k put 0.28 mA through it) | 6 | 40 | pass |
 | `sim/rail_3v3.cir` | Lark: +3V3's impedance where the brain draws it (PROCESSES.md P30) | 1 | 60 | pass |
 
 - thermal U1: held by its operating ambient: the board's greatest ambient 85 C (the greatest ambient ratings.json states) is at or under 105 C (TA, Operating ambient temperature, 105 °C version, espressif/esp32-c6-mini-1_mini-1u_datasheet_en.pdf, Version 1.5, p 26); ratings holds every line of it: pin 5 (IO2) on C6_DIM_W 37 uA of 28 mA, pin 6 (IO3) on C6_DIM_C 37 uA of 28 mA, pin 9 (IO4) on C6_LED_EN 37 uA of 28 mA, pin 10 (IO5) on C6_HALL_A 0 A of 28 mA, pin 12 (IO0) on NTC 1.36 mA of 28 mA, pin 13 (IO1) on VBUS_SENSE 250 uA of 28 mA, pin 15 (IO6) on C6_HALL_B 0 A of 28 mA, pin 16 (IO7) on S3_EN 360 uA of 28 mA, pin 22 (IO8) on C6_IO8 360 uA of 28 mA; read once: the facts espressif-esp32-c6-mini-1.json

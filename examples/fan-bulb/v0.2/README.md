@@ -82,7 +82,7 @@ them; the pack stays NASA EEE-INST-002.
 | Knowles prints no operating ambient and no thermal figure for the SPH0641LU4H-1 (rev. B: "Temperature Range -40 to +100 C" among the absolute maximum ratings only) | not asked in this round | the ear's microphones are Infineon IM67D130A, whose functional range prints "Ambient operating temperature, TA, -40 to +105 C" (rev 1.00, table 6, page 10) |
 | A signal that arrives from another board is stated as a fixed span (0 to 3.6 V), while the pin it reaches is limited to its own VDD + 0.3 V: the check holds the 2 at their extremes, which never meet | not asked | a buffer on the receiving board's own rail makes each such signal again: the ear's U1 (the PDM clock), the brain's U5 (HALL_A, HALL_B, PDM_DATA) |
 | The C6 module and the S3 print no thermal figure, so they are held only by their operating ambient, which the rule refuses for a pin that feeds a load on another board (DIM_W, DIM_C, LED_EN, the NTC divider) or a pin that switches (the S3's VDD_SPI feeding the flash) | not asked | the brain's U4 drives DIM_W, DIM_C and LED_EN from the C6; the NTC divider stands whole on the disc; +3V3 drives the S3's VDD_SPI and the flash directly, as Espressif's guidelines allow |
-| v0.1 ran the disc's NTC at 0.19 to 0.28 mA, 6 to 9 times the NCP15WF104F03RC's 0.031 mA maximum operating current (Murata NCP15 spec, page 2) | not asked | R1, 120k, on the disc: at most 29 uA at 125 C |
+| v0.1 ran the disc's NTC at 0.19 to 0.28 mA, 6 to 9 times the NCP15WF104F03RC's 0.031 mA maximum operating current (Murata NCP15 spec, page 2) | not asked | R1, 120k, on the disc: at most 30.0 uA; RT1 is now Murata's NCU15WF104F60RC (NCP15 not for new designs), held by its thermistor lines |
 | v0.1 put up to 5.0 V on the C6's IO1 when a surge stands on the varistor's 395 V clamp, over its 3.3 V limit at the least VDD | not asked | R15 is 15k: 3.00 V at the clamp; the firmware's constant follows |
 | The flash stood on VDD_SPI, 14 ohm under +3V3: 2.65 V at +3V3's least and the flash's 25 mA, under its 2.7 V | not asked | the flash stands on +3V3 |
 | The legend was judged against no fab: Lark's rule file named none | not asked | `rules/lark.kicad_dru` names PCBWay's legend limits (0.8 mm high, 0.15 mm stroke) |
@@ -130,8 +130,8 @@ RT0402BRD07100KL and RC0402FR-0715KL, each with its datasheet in `../library/` a
 |---|---|---|---|
 | ear | 22 hold, 0 not judged | GREEN; `workcenter next ear`: nothing left | |
 | brain | 146 hold, 0 not judged | GREEN; `workcenter next brain`: nothing left | |
-| light | 16 hold, 2 not judged (RT1, R1) | RED: SIM, 18 parts not held or not covered | the 16 LEDs and RT1, and R1's power line, which waits on RT1's facts (Datasheets, models and simulation; Open items) |
-| driver | 45 hold, 33 not judged | RED: SIM, 32 parts not held or not covered, and `hv9961_model`'s "source stepping failed" | the HV9961s and the LNK3205 under the pack's 85 C junction at the 85 C ambient; US1J, RV1 and F1 with no figure the rule takes; the facts and nets still to state (Open items) |
+| light | 20 hold, 0 not judged | RED: SIM, the 16 LEDs not held | the 16 LEDs only: no LED maker read prints a current curve against the ambient that a sealed disc can claim, nor a theta_ja; RT1 (now Murata's NCU15WF104F60RC) and R1 are covered (Datasheets, models and simulation; Open items) |
+| driver | 45 hold, 33 not judged | RED: SIM, 32 parts not held or not covered, and `hv9961_model`'s "source stepping failed" | decisive: the HV9961s and the LNK3205, whose junction the pack holds to 85 C at the board's 85 C ambient (no regulating IC can pass there); and RV1, whose maker (TDK) refuses the fetch and whose kind, a varistor, no path of the rule takes. Behind them: US1J and F1 with no figure the rule takes, and the facts and nets still to state (Open items) |
 
 No verification package yet (P28). The firmware's 6 host tests pass (`make -C firmware test`).
 The pictures are v0.1's: `workcenter render ear --strict` stops on 5 parts drawn without a 3D body
@@ -337,9 +337,11 @@ not asked. How each board's other parts are held in v0.2:
   point (pages 6, 7), no theta_ja and no curve of the current against the ambient, so neither a junction
   nor an ambient holds them; and a junction would not: the pack holds a diode's junction to 85 C at
   the most (NASA EEE-INST-002, section S1, table 4 and its note 1: 125 C - 40 C), which an LED at the
-  board's 85 C ambient meets only with no heat at all. RT1 (Murata NCP15WF104F03RC) gives a greatest
-  voltage, 5 V, and a greatest operating current, 0.031 mA, but no rated power, which a resistor's facts
-  must hold; it has no facts, and `workcenter ratings light` leaves it and R1's line not judged.
+  board's 85 C ambient meets only with no heat at all. RT1 (Murata NCU15WF104F60RC) is covered by
+  its thermistor lines: 30.0 uA at the most (3.6 V over R1's least, 119.88k) against Murata's
+  0.031 mA maximum operating current (NCU15 spec JEWB01BR-3800O, page 3), and its least resistance at
+  125 C, 2.409k, from the centre value of Murata's catalog R44E-19 (page 18) with R25 and B 1 % off.
+  R1 is covered by its power line. `workcenter ratings light`: 20 hold, 0 not judged.
 - Driver: not held. The pack holds a linear, mixed-signal or regulating IC's junction to 85 C at the
   most (NASA EEE-INST-002, section M4, table 4: 0.7 x 150 C, 85 C and 150 C - 40 C, the least), the
   same as the board's 85 C ambient: the HV9961s (thetaJA 101 C/W, DS20005588B page 4) and the LNK3205
@@ -428,7 +430,7 @@ U2, the ESP32-S3R8 (Espressif datasheet v2.2, Tables 2-1 and 2-11):
 | **light** | | | | |
 | D1 to D8 | 2700 K, 9 V | 2835 | front | Bridgelux BXEN-27G-13H-9C |
 | D9 to D16 | 5000 K, 9 V | 2835 | front | Bridgelux BXEN-50G-13H-9C |
-| RT1 | 100k, B 4250 K | 0402 | front | Murata NCP15WF104F03RC |
+| RT1 | 100k, B 4250 K | 0402 | front | Murata NCU15WF104F60RC |
 | R1 | 120k, 0.1 % | 0805 | front | the NTC's divider, across the GND trace; Yageo RT0805BRD07120KL |
 | J1 to J6 | slot pads | | front | solder joints to the tongues |
 | **brain** | | | | |
@@ -511,6 +513,9 @@ leaves the microphones' ground rings open) and Tracewright alone on the brain.
   that so, and each is judged by its junction from its maker's thermal figure. My call.
 - **The NTC's divider on the disc, 120k** (v0.2). Murata rates the NCP15WF104F03RC to 0.031 mA;
   v0.1's 10k ran it at up to 0.28 mA. My call.
+- **RT1 an NCU15WF104F60RC** (v0.2). Distributors list the NCP15WF104F03RC as not for new designs;
+  Murata's NCU15WF104F60RC is the same 0402, 100k +-1 %, B25/50 4250 K +-1 % and 0.031 mA (NCU15
+  spec, page 3), in production. The disc's footprint and the brain's ntc_divider deck stay.
 
 - **A magnetic slider, not a DIP switch** (v0.1). The owner asked for a DIP switch on the side. In a
   non-isolated bulb a switch's contacts are at mains potential, and a switch through the housing
@@ -540,12 +545,17 @@ leaves the microphones' ground rings open) and Tracewright alone on the brain.
 Candidates for v0.3, from v0.2's work:
 
 - The driver and the light do not pass the thermal rule (Verification summary): an owner's decision
-  on the rating pack for a mains lamp, or on the ambient from a measured bulb, settles both; else the
-  LED controllers and the 3.3 V supply leave ICs for parts the pack can hold at 85 C, and the LEDs
-  for parts whose maker prints a current curve against the ambient.
-- The light's NTC: Via's facts of a resistor take a rated power and a working voltage; Murata prints
-  for the NCP15 a greatest voltage and a greatest operating current, Vishay for the NTCS0402E3 a
-  greatest power and no voltage. No 0402 NTC read so far gives both.
+  on the rating pack for a mains lamp, or on the ambient from a measured bulb, settles both. Under
+  NASA EEE-INST-002 the junction of any linear, mixed-signal or regulating IC is held to 85 C at the
+  most (section M4, table 4), so at an 85 C ambient no LED controller and no 3.3 V regulator can
+  pass: the only way through without that decision is a supply and 2 LED drivers built of no IC.
+  The LEDs need a maker's curve of the current against the ambient whose condition the disc can
+  show (Cree's J Series 2835 9 V curves are for a system Rj-a of 60 or 40 C/W), or a path for an LED
+  held by its solder point's temperature (Bridgelux rates DS207's to 105 C) from a measured disc.
+- The varistor: TDK refuses Via's fetch of the SIOV CU sheet (2 hosts, HTTP 403), so RV1's 395 V
+  clamp, which the mains' spans in the driver's, the light's and the brain's `ratings.json` cite,
+  is read from no kept document. A varistor from a maker whose sheet can be fetched, and a kind for
+  a varistor in Via's facts (none exists: only a diode clamp with a theta_ja), are both needed.
 - The microphones' gain: -36 dBFS against the -26 dBFS ESP-SR's guide names; 10 dB of digital gain
   in the PDM path, and a test of the wake word at the distances the owner speaks from.
 - The driver's facts for `workcenter ratings` (33 lines not judged: AC_LF behind F1, which has no

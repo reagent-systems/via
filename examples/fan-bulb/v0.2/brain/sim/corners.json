@@ -19,7 +19,7 @@
       "C17": 0.2,
       "CMOD": 0.2
     },
-    "source": "Resistors 1 % (the disc's R1, RD1 in the deck, 0.1 %), ceramics 10 %; the NTC's R25 and B +-1 % (Murata NCP15WF104F03RC); the rail's ceramics +-20 % with their bias; L4 +-20 %"
+    "source": "Resistors 1 % (the disc's R1, RD1 in the deck, 0.1 %), ceramics 10 %; the NTC's R25 and B +-1 % (Murata NCU15WF104F60RC); the rail's ceramics +-20 % with their bias; L4 +-20 %"
   },
   "monte_carlo": {
     "runs": 8,

@@ -4,5 +4,5 @@
   "v_85": {"min": 0.215, "max": 0.255, "source": "the firmware's foldback threshold, 0.2345 V for 85 C: the NTC's +-1 % in R25 and B and R1's 0.1 % move it under 2 C"},
   "v_105": {"min": 0.115, "max": 0.145, "source": "the firmware's limit, 0.1295 V for 105 C, under the LEDs' 105 C solder point (Bridgelux DS207, p.4) and the module's 105 C (ESP32-C6-MINI-1-H4)"},
   "sens_mv": {"min": 7, "source": "7 mV per C or more near 85 C: 9 counts of the C6's 12-bit ADC (0.8 mV), a reading to about 0.1 C"},
-  "ua_rt1": {"max": 31, "source": "RT1's maximum operating current, 0.031 mA (Murata NCP15 spec, page 2, NCP15WF104F03RC), at 125 C, the top of its operating range"}
+  "ua_rt1": {"max": 31, "source": "RT1's maximum operating current, 0.031 mA (Murata NCU15 spec JEWB01BR-3800O, page 3, NCU15WF104F60RC), at 125 C, the top of its operating range"}
 }
