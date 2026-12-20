@@ -1,0 +1,49 @@
+{
+  "parts": [
+    {
+      "kind": "switch",
+      "mpn": "TL3342F160QG",
+      "amps": 0.05,
+      "volts": 12,
+      "source": {
+        "document": "E-Switch TL3342 Series data sheet (eswitch/TL3342.pdf)",
+        "revision": "as served on 2026-12-20",
+        "url": "https://configured-product-images.s3.amazonaws.com/Datasheets/TL3342.pdf",
+        "sha256": "417970875850c881b84247e4ccab4d3004be718894711c651565e97bddd15a44",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Page 1, specifications: contact rating 50 mA at 12 VDC; operating temperature -20 to 70 C. TL3342 F160 Q G: 160 gf, silver, gull wing (the ordering example, page 1)."
+    },
+    {
+      "kind": "switch",
+      "mpn": "TL3305AF160QG",
+      "amps": 0.05,
+      "volts": 12,
+      "source": {
+        "document": "E-Switch TL3305 Series Tact Switch data sheet (eswitch/TL3305.pdf)",
+        "revision": "7.26.2024",
+        "url": "https://configured-product-images.s3.amazonaws.com/Datasheets/TL3305.pdf",
+        "sha256": "38e312cc7ede85a15e214b85a384a46ed97227ad6c5658064fc03f4deb37004e",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Page 1, specifications: electrical rating 50 mA at 12 VDC; operating temperature -40 to 105 C. The part number configurator, page 1: TL 3305 A (3.8 mm actuator) F160 (160 gf) Q (silver) G (gull wing)."
+    },
+    {
+      "kind": "switch",
+      "mpn": "B3F-3150",
+      "amps": 0.05,
+      "volts": 24,
+      "source": {
+        "document": "Omron B3F Tactile Switch (THT), Cat. No. A070-E1-08 (omron/en-b3f.pdf)",
+        "revision": "A070-E1-08",
+        "url": "https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf",
+        "sha256": "be9cf69e5f43fb7689448a2097c19858e5643c0e2e49cd77d018881543e27a1f",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "Page 3, ratings and characteristics: 1 to 50 mA, 3 to 24 VDC, resistive load; ambient operating temperature -25 to +70 C. B3F-3150: side-operated, projected plunger, 100 gf (the ordering table, page 2)."
+    }
+  ]
+}

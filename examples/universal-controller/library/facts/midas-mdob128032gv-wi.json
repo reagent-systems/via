@@ -1,0 +1,20 @@
+{
+  "kind": "ic",
+  "mpn": "MDOB128032GV-WI",
+  "family": "digital",
+  "source": {
+    "document": "Midas Displays MDOB128032GV-WI 128 x 32 OLED Module Specification (midas/MDOB128032GV-WI.pdf)",
+    "revision": "Version 1, 08/07/2026",
+    "url": "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8948/3086_MDOB128032GV-WI.pdf",
+    "sha256": "13d2d062dba0aabe0317d76f82fa4e626dfbc270ca057d4d2d494cb4cb6cc432",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Pages are the file's (n of 22). Interface pin function, page 3, and the contour drawing, page 4: GND 1, VIN 2, SCL 3, SDA 4, in a 2.54 mm row 2 mm from the module's end and 2.19 mm from its side; module 35.8 x 12.0 mm. Absolute maximum ratings, page 6: VIN 0 to 5.5 V; 'Operating Temperature, TOP' -40 to +80 C, a row that names neither the ambient nor the free air, so the entry carries no ambient; no thermal figure is printed. DC characteristics, page 7: VIN 2.8 to 5.2 V; VIH 0.8 VIN to VIN, VIL 0 to 0.2 VIN: each signal pin takes 0 V to VIN as its range, and as its abs, the stricter reading; IIN 26 mA at most with 50 % of the pixels on (VIN 3 V), the only current printed.",
+  "pins": [
+    {"numbers": ["1"], "name": "GND", "role": "ground", "page": [3, 4]},
+    {"numbers": ["2"], "name": "VCC", "role": "supply", "abs": [0, 5.5], "operating": [2.8, 5.2], "amps": 0.026, "page": [3, 6, 7]},
+    {"numbers": ["3"], "name": "SCL", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 7]},
+    {"numbers": ["4"], "name": "SDA", "role": "open_drain", "abs": [0, {"pin": "VCC", "plus": 0}], "swing": ["GND"], "page": [3, 7]}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "kind": "ic",
+  "mpn": "SN74LV1T125DBVR",
+  "family": "digital",
+  "source": {
+    "document": "TI SCLS745D, SN74LV1T125 Single Power Supply Single Buffer Gate with 3-State Output CMOS Logic Level Shifter (ti/sn74lv1t125.pdf)",
+    "revision": "SCLS745D, December 2013, revised March 2024",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74lv1t125.pdf",
+    "sha256": "17c3db37ec5c91981d7b0f6746ccb7529cbee0f8e3470e7668e98a9caa093126",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {"junction_max": 150, "theta_ja": 278, "page": [5, 6]},
+  "note": "Pages are the PDF's, which are the printed ones. 6.1, page 5: VCC -0.5 to 7.0 V, VI -0.5 to 7.0 V, VO -0.5 V to VCC + 0.5 V, IO +-25 mA, TJ 150 C. 6.3, page 5: VCC 1.6 to 5.5 V, VI 0 to 5.5 V, VO 0 to VCC; IOH -8 mA and IOL 8 mA at VCC 5.0 V; TA -40 to 125 C. 6.4, page 6: DBV RthetaJA 278 C/W, on no board the table names. 6.5, page 6: ICC 10 uA at most. Pins: page 4 (DBV: OE 1, A 2, GND 3, Y 4, VCC 5), as KiCad's 74LVC1G125 symbol, whose pinout and function are the same; its pins 1, 2 and 4 carry no name, so the entry names them by their numbers (OE, A, Y).",
+  "pins": [
+    {"numbers": ["1"], "name": "1", "role": "input", "abs": [-0.5, 7.0], "operating": [0, 5.5], "page": [4, 5]},
+    {"numbers": ["2"], "name": "2", "role": "input", "abs": [-0.5, 7.0], "operating": [0, 5.5], "page": [4, 5]},
+    {"numbers": ["3"], "name": "GND", "role": "ground", "page": 4},
+    {"numbers": ["4"], "name": "4", "role": "output", "abs": [-0.5, {"pin": "VCC", "plus": 0.5}], "swing": ["GND", "VCC"], "amps": 0.008, "page": [4, 5]},
+    {"numbers": ["5"], "name": "VCC", "role": "supply", "abs": [-0.5, 7.0], "operating": [1.6, 5.5], "amps": 1e-05, "page": [4, 5, 6]}
+  ]
+}

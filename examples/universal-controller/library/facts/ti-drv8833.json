@@ -1,0 +1,33 @@
+{
+  "kind": "ic",
+  "mpn": "DRV8833PWPR",
+  "family": "linear",
+  "source": {
+    "document": "TI SLVSAR1E, DRV8833 Dual H-Bridge Motor Driver (ti/drv8833.pdf)",
+    "revision": "SLVSAR1E, January 2011, revised July 2015",
+    "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+    "sha256": "3e400e333f08f1b93ec99a2d52a6af2a864e88462cc892282208548d9e9f0de4",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {"junction_max": 150, "theta_ja": 40.5, "psi_jb": 11.5, "psi_jt": 0.6, "page": 5},
+  "note": "Pages are the PDF's, which are the printed ones. 6.1, page 5: VM -0.3 to 11.8 V, digital inputs -0.5 to 7 V, xISEN -0.3 to 0.5 V, operating junction -40 to 150 C; the outputs' voltage is not printed: they swing between GND and VM, and take VM's limits. 6.3, page 5: VM 2.7 to 10.8 V, digital inputs -0.3 to 5.75 V, 1.5 A per bridge (the RTY package's figure, the only one printed). 6.4, page 5: PWP (HTSSOP) RthetaJA 40.5, psi_jb 11.5, psi_jt 0.6 C/W, on no board the table names. 6.5, page 6: IVM 3 mA at most at VM 5 V; nFAULT VOL 0.5 V at 5 mA; RDS(on) at TJ 85 C and VM 2.7 V, HS 350 and LS 300 mOhm at most; VTRIP 240 mV at most. VINT and VCP: the data sheet prints neither voltage. Section 9.2 (page 15) asks a 0.01 uF capacitor rated 16 V between VM and VCP and a 2.2 uF one rated 6.3 V on VINT: their spans are taken from those ratings, VINT 0 to 6.3 V, and VCP 0 to 26.8 V (VM's greatest recommended, 10.8 V, and the 16 V across its capacitor). Pins: page 3 (PWP; the pad is GND, 17 on the symbol).",
+  "pins": [
+    {"numbers": ["1"], "name": "~{SLEEP}", "role": "input", "abs": [-0.5, 7], "operating": [-0.3, 5.75], "page": [3, 5]},
+    {"numbers": ["2"], "name": "AOUT1", "role": "output", "abs": [-0.3, 11.8], "swing": ["GND", "VM"], "amps": 1.5, "page": [3, 5]},
+    {"numbers": ["3"], "name": "AISEN", "role": "analog", "abs": [-0.3, 0.5], "page": [3, 5]},
+    {"numbers": ["4"], "name": "AOUT2", "role": "output", "abs": [-0.3, 11.8], "swing": ["GND", "VM"], "amps": 1.5, "page": [3, 5]},
+    {"numbers": ["5"], "name": "BOUT2", "role": "output", "abs": [-0.3, 11.8], "swing": ["GND", "VM"], "amps": 1.5, "page": [3, 5]},
+    {"numbers": ["6"], "name": "BISEN", "role": "analog", "abs": [-0.3, 0.5], "page": [3, 5]},
+    {"numbers": ["7"], "name": "BOUT1", "role": "output", "abs": [-0.3, 11.8], "swing": ["GND", "VM"], "amps": 1.5, "page": [3, 5]},
+    {"numbers": ["8"], "name": "~{FAULT}", "role": "open_drain", "abs": [-0.5, 7], "swing": ["GND"], "amps": 0.005, "page": [3, 5, 6]},
+    {"numbers": ["9"], "name": "BIN1", "role": "input", "abs": [-0.5, 7], "operating": [-0.3, 5.75], "page": [3, 5]},
+    {"numbers": ["10"], "name": "BIN2", "role": "input", "abs": [-0.5, 7], "operating": [-0.3, 5.75], "page": [3, 5]},
+    {"numbers": ["11"], "name": "VCP", "role": "regulated", "volts": [0, 26.8], "from": "VM", "page": [3, 15]},
+    {"numbers": ["12"], "name": "VM", "role": "supply", "abs": [-0.3, 11.8], "operating": [2.7, 10.8], "amps": 0.003, "page": [3, 5, 6]},
+    {"numbers": ["13", "17"], "name": "GND", "role": "ground", "page": 3},
+    {"numbers": ["14"], "name": "VINT", "role": "regulated", "volts": [0, 6.3], "from": "VM", "page": [3, 15]},
+    {"numbers": ["15"], "name": "AIN2", "role": "input", "abs": [-0.5, 7], "operating": [-0.3, 5.75], "page": [3, 5]},
+    {"numbers": ["16"], "name": "AIN1", "role": "input", "abs": [-0.5, 7], "operating": [-0.3, 5.75], "page": [3, 5]}
+  ]
+}

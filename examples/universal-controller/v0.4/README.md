@@ -1,0 +1,278 @@
+# Rosetta v0.4: a wireless universal controller with a screen, light rings, turbo and a fast-charged cell
+
+> The current version of the [universal-controller series](../README.md), started as a copy of [`../v0.3/`](../v0.3/). The earlier versions are the sibling folders, [`../v0.1/`](../v0.1/) to [`../v0.3/`](../v0.3/).
+
+One controller for a PS4, a PS5, an Xbox, a Switch, or anything over Bluetooth. A 5-position
+knob where an Xbox 360 pad has its guide button picks the console. The controller drops off the
+bus while the knob turns and comes back as the chosen console's own controller.
+
+v0.2 laid the board out as an Xbox 360 controller's main board. v0.3 makes the software run more of
+the controller and makes the controller wireless:
+
+- **A screen.** DS1, a 0.91 in 128 x 32 OLED, sits under the dip between the horns. It shows the
+  console the knob chose, the cell's charge, and each button's turbo setting.
+- **A light ring round each stick.** 8 RGB LEDs circle each Hall stick, and the firmware draws
+  patterns round them: the mode's colour, the stick's direction, the charge.
+- **Turbo from 2 back buttons.** SW19 and SW20 set any button to repeat in 1 of 4 fixed patterns:
+  rapid, staggered, burst or pulsed.
+- **A cell, charged over USB-C.** A BQ25895 charges a 1S Li-ion cell at up to 1.5 A, taking up to
+  1.46 A from USB. A BQ27441 fuel gauge counts the charge, and a TPS63000 buck-boost makes 3.46 V
+  from the cell down to its end.
+- **USB-C data with a flat cell.** The charger's power path runs the controller from the cable
+  alone, cell flat or missing, and J1's data lines go to the RP2040. Plugged in, it is a wired
+  controller.
+
+This folder is a whole KiCad 10 project made with Via: `design.py` is the board, and the
+`.kicad_*` files beside it are what `workcenter design` writes from it.
+
+## What it must do
+
+Rosetta is a game controller played and charged indoors, in rooms from 0 to 40 C: that is the
+ambient every part is held to (`ratings.json`, `sim/corners.json`; the designer's decision of
+2026-12-20). The cell is a 1S Li-ion of 3000 mAh or more with its own protection board, which opens
+at 3.0 V or above, and a 10k NTC (B 3435) on a 3-wire lead.
+
+## What changed in v0.4
+
+v0.4 holds every fitted part to its maker's ratings and to its heat (`workcenter ratings`, the SIM
+gate's thermal rule). The product does what v0.3 did; these parts changed to get there:
+
+| What | v0.3 | v0.4 | Why |
+|---|---|---|---|
+| The buttons' pull-ups | RN1-RN4, 4 packs of 4 | R56-R71, 16 single 0603s | A pack of 4 resistors in 1 body has no ratings line that holds its power. |
+| The IMU, U5 | ST LSM6DSL | Bosch BMI160, SDO through R52 to GND (0x68) | ST prints its range as "Top" and no thermal figure; Bosch prints the operating ambient, TA -40 to 85 C (BST-BMI160-DS000, page 7). |
+| The screen, DS1 | East Rising ER-OLEDM0.91-1 | Midas MDOB128032GV-WI | East Rising refused its data sheet (HTTP 403); Midas's module has the same 4 pins in the same row (its drawing, page 4) and fits KiCad's ER footprint. |
+| The level shifter, U14 | 74AHCT1G125 | SN74LV1T125 | The AHCT's VCC is 4.5 to 5.5 V; VSYS runs from 2.9 to 4.42 V. The LV1T125 works from 1.6 V with lowered input thresholds (SCLS745D). |
+| The buck-boost, U12 | TPS63001 (fixed 3.3 V), 1.5 uH | TPS63000 with R72 (1M) and R73 (169k), 2.2 uH | TI prints no accuracy of the TPS63001's output; the TPS63000's feedback is 495 to 505 mV (SLVS520C, page 5). +3V3 is 3.37 to 3.55 V, so a USB line's 3.6 V stays within IOVDD + 0.3 V of the RP2040. Coilcraft's LPS4018 has no 1.5 uH part; 2.2 uH is TI's typical application's. |
+| The motor driver, U6 | DRV8833PW (TSSOP) | DRV8833PWP (PowerPAD) | 2 stalled motors heat it by 0.32 W; the PW's RthetaJA is 103.1 C/W, the PWP's 40.5 (SLVSAR1E, page 5). |
+| The charger, U11 | 2.96 A in (R12 120 ohm), 2.5 A of charge | 1.46 A in (R12 270 ohm), 1.536 A of charge | The BQ25895's RthetaJA, 31.8 C/W on no named board (taken 2 times), allows 0.71 W at 40 C; 1.46 A in at 93 % is 0.56 W (`sim/heat.cir`). |
+| C6, on REGN | 4.7 uF 10 V 0603 | 4.7 uF 25 V 0805 | REGN reaches 6.4 V (SLUSC88C, page 10): 0.64 of 10 V, over the pack's 0.60. |
+| The gauge's sense resistor, R14 | in the cell's return | in the cell's positive lead, SRP on the cell's side | The BQ27441 counts through a high-side resistor (SLUSBH1C, pin functions). |
+| The cell connector, J9 | JST PH (2 A) | JST XH, S3B-XH-SM4-TB (3 A) | On the cell alone the system takes up to 2.6 A. |
+| The small buttons and BOOTSEL | C&K PTS810 | E-Switch TL3305AF160QG | C&K's data sheet could not be had (HTTP 403); E-Switch serves its own. |
+| The bumpers, SW10 and SW11 | C&K PTS645 | Omron B3F-3150, side-operated | As above; the plunger's face stands at the horn's edge as before. The trigger sensors moved 4 mm outward to make room. |
+
+What v0.4 could not finish is under "What is open".
+
+<!-- pictures:begin -->
+| Turning, the front up | Turning, the back up |
+|---|---|
+| <img src="docs/board-spin.gif" width="400" alt="Rosetta v0.3 turning with its front up: 2 thumbsticks in their LED rings, the OLED under the dip, the D-pad, A/B/X/Y and the knob"> | <img src="docs/board-spin-bottom.gif" width="400" alt="Rosetta v0.3 turning with its back up: the RP2040, the ESP32, the charger, the gauge, the turbo buttons by the grips"> |
+
+| Front | Back |
+|---|---|
+| <img src="docs/board-3d-top.png" width="400" alt="Rosetta v0.3 from the front in 3D"> | <img src="docs/board-3d-bottom.png" width="400" alt="Rosetta v0.3 from the back in 3D: the electronics, the turbo buttons by the grips, the battery connector"> |
+| <img src="docs/board-top.png" width="400" alt="Rosetta v0.3's front, flat: its copper, pads and silkscreen"> | <img src="docs/board-bottom.png" width="400" alt="Rosetta v0.3's back, flat: its copper, pads and silkscreen"> |
+
+<img src="docs/board-3d-iso.png" width="616" alt="Rosetta v0.3 from above at an angle">
+
+### The 6 copper layers, from the front down
+
+| | |
+|---|---|
+| <img src="docs/layers/rosetta-F-Cu.png" width="400" alt="Rosetta v0.3, F.Cu, the front: the sticks' rings, the buttons, the knob's ring, the USB ports' pins"><br>F.Cu | <img src="docs/layers/rosetta-In1-Cu.png" width="400" alt="Rosetta v0.3, In1.Cu, a whole GND plane: only the holes and the vias that pass through it"><br>In1.Cu |
+| <img src="docs/layers/rosetta-In2-Cu.png" width="400" alt="Rosetta v0.3, In2.Cu, signal: the RP2040's buses fanning out, the RP2040's 1.1 V core supply"><br>In2.Cu | <img src="docs/layers/rosetta-In3-Cu.png" width="400" alt="Rosetta v0.3, In3.Cu, signal: the long runs from grip to grip, and the right ring's link under its stick"><br>In3.Cu |
+| <img src="docs/layers/rosetta-In4-Cu.png" width="400" alt="Rosetta v0.3, In4.Cu, signal: runs from the horns down to the tab, across In3's"><br>In4.Cu | <img src="docs/layers/rosetta-B-Cu.png" width="400" alt="Rosetta v0.3, B.Cu, the back: the RP2040, the ESP32, the charger, the gauge, the buck-boost and their power tracks"><br>B.Cu |
+
+### The other layers
+
+| | |
+|---|---|
+| <img src="docs/layers/rosetta-F-Silkscreen.png" width="400" alt="Rosetta v0.3, F.Silkscreen: the buttons' names, the modes round the knob"><br>F.Silkscreen | <img src="docs/layers/rosetta-B-Silkscreen.png" width="400" alt="Rosetta v0.3, B.Silkscreen: the back's part outlines"><br>B.Silkscreen |
+| <img src="docs/layers/rosetta-F-Mask.png" width="400" alt="Rosetta v0.3, F.Mask: the openings over the front's pads"><br>F.Mask | <img src="docs/layers/rosetta-B-Mask.png" width="400" alt="Rosetta v0.3, B.Mask: the openings over the back's pads"><br>B.Mask |
+| <img src="docs/layers/rosetta-F-Paste.png" width="400" alt="Rosetta v0.3, F.Paste: the stencil for the front's SMD pads"><br>F.Paste | <img src="docs/layers/rosetta-B-Paste.png" width="400" alt="Rosetta v0.3, B.Paste: the stencil for the back's SMD pads"><br>B.Paste |
+| <img src="docs/layers/rosetta-F-Courtyard.png" width="400" alt="Rosetta v0.3, F.Courtyard: the room each front part keeps"><br>F.Courtyard | <img src="docs/layers/rosetta-B-Courtyard.png" width="400" alt="Rosetta v0.3, B.Courtyard: the room each back part keeps"><br>B.Courtyard |
+| <img src="docs/layers/rosetta-F-Fab.png" width="400" alt="Rosetta v0.3, F.Fab: the front parts' bodies as their makers draw them"><br>F.Fab | <img src="docs/layers/rosetta-B-Fab.png" width="400" alt="Rosetta v0.3, B.Fab: the back parts' bodies"><br>B.Fab |
+| <img src="docs/layers/rosetta-Edge-Cuts.png" width="400" alt="Rosetta v0.3, Edge.Cuts: the outline, its horns, dip, grips and tab"><br>Edge.Cuts | |
+
+| Every layer on 1 sheet | The schematic, wired, in blocks |
+|---|---|
+| <img src="docs/layers.png" width="400" alt="Every layer of Rosetta v0.3 on 1 sheet"> | <img src="docs/schematic.png" width="400" alt="Rosetta v0.3's schematic"> |
+
+From `workcenter pictures v0.3` (from `examples/universal-controller/`), which draws what
+`pictures.json` names: the stills, every layer into `docs/layers/`, and the 2 turning GIFs.
+`workcenter pictures v0.3 --frames 4` checked each GIF's framing first. It needs KiCad's 3D
+bodies in `KICAD10_3DMODEL_DIR` (Via's `site/media/README.md` says how to fetch them)
+and the 7 bodies in `models/`.
+<!-- pictures:end -->
+
+## What is hard about it, and where each part lives
+
+| The problem | The answer on this board |
+|---|---|
+| Thumbsticks on the board, with no drift | SL and SR take ALPS RKJXV122400R sticks, the stick of PlayStation and Xbox pads, or a Hall-effect drop-in in the same holes. KiCad has no footprint for it: `footprints/make_footprints.py` writes one from the catalog's mounting-hole drawing, and the drawing's "prohibited wiring area" under each stick is a keep-out on the front. |
+| A ring of light round a stick whose body is a rectangle | Each ring is 8 WS2812B-2020s on a 15 mm circle, the first at 22.5 degrees, so each LED sits between the stick's 4 directions, where the stick's 20 x 23 mm body leaves room. The right stick moved 3 mm down from v0.2's place so its ring clears Home and Capture. The 16 LEDs follow the knob's 5 in 1 chain on LED_DATA, so 1 PIO program drives all 21. |
+| A screen in a board with no spare face | DS1's module lies under the dip with its 4 pins in a column at its right end. Its I2C shares I2C0 with the IMU, the charger and the gauge: 0x3C, 0x68, 0x6A and 0x55. The BMI160's SDO goes to GND through R52 for 0x68. |
+| Turbo that a console sees | The firmware's `turbo.c` repeats a held button at 5, 8, 10 or 20 presses a second. Every console polls its controller at least every 8 ms; the fastest press is 25 ms down and 25 ms up, so each one is seen. The timing is fixed and regular, so the same hold gives the same presses every time. |
+| Charging from USB-C at only 5 V, cool enough | U11 (BQ25895) takes up to 1.45 A (the firmware's IINLIM), capped at 1.46 A by R12 (270 ohms on ILIM, KILIM's greatest over R12's least), and its input current optimizer finds what the source can give without its voltage sagging. 1.46 A at 93 % is 0.56 W of heat, under the 0.71 W its RthetaJA allows at 40 C. Its high-voltage modes (HVDCP and MaxCharge) stay off: VBUS also feeds the auth donor on J2, which takes 5 V only. D+ and D- are not wired to the charger, and the firmware clears both enables at boot. |
+| A cell that may be flat | U11's power path holds VSYS at 3.5 V or more from VBUS whatever the cell does, so the RP2040 starts on the cable alone and enumerates on J1 as a wired controller while the cell charges. |
+| 3.3 V from a cell that ends below 3.3 V | U12 (TPS63000, set to 3.46 V by R72 and R73) bucks or boosts as the cell needs, from 4.42 V down to the cell's end. v0.2's linear regulator dropped out near the end of the cell. |
+| Knowing the charge | U17 (BQ27441-G1) counts the current through R14 (10 milliohms, in the cell's positive lead, between the cell and the charger's BAT) and reports the charge in percent over I2C. J9 brings the cell's thermistor to U11's TS pin, so the charger stops outside 0-60 C. |
+| A PS4, a PS5 and an Xbox talk only to a licensed controller | J2 is a USB host port for a licensed donor. The RP2040 runs a second USB port in software (PIO-USB, GPIO16 and GPIO17) and relays the console's challenge to the donor. U13 switches the donor's 5 V. |
+| Bluetooth Classic and BLE | U3, an ESP32-WROOM-32E on the RP2040's UART, on the back. Its antenna hangs past the dip between the shoulder horns. |
+| Triggers, rumble, gyro, 16 buttons, 2 paddles | DRV5055 Hall sensors under the triggers, a DRV8833 (PowerPAD) for 2 motors, a BMI160, 2 74HC165s with a 10k pull-up on each input. |
+
+## The board
+
+- Outline: the 360's main-board silhouette, 148 x 82 mm, as v0.2's: 2 shoulder horns, a dip
+  between them, the shoulders, the grips and a tab at the bottom that both USB-C ports open
+  through.
+- 6 layers, 1.6 mm: F.Cu signal, In1.Cu a whole GND plane, In2.Cu to In4.Cu signal, B.Cu signal.
+- 4 M2.5 holes for the shell (H1-H4).
+- The front: the sticks and their rings, the screen, the D-pad, A/B/X/Y, the knob and its ring,
+  View, Menu, Home, Capture, the bumpers, the trigger sensors, the USB ports, the rumble
+  connectors. The back: the RP2040, its flash, the ESP32, the ADC, the IMU, the shift registers,
+  the motor driver, the charger, the gauge, the buck-boost, the battery connector, the 2 paddles
+  and the 2 turbo buttons.
+
+### Power
+
+J1's VBUS feeds U11 (BQ25895), a switch-mode charger with a power path: L1 (1 uH) is its
+inductor, VSYS its output. VSYS feeds the rumble driver, the 21 LEDs (through U14's level shift),
+and U12 (TPS63000, with L2, 2.2 uH, and its divider R72 and R73), which makes +3V3 for everything
+else. U11 charges the cell on J9 from its BAT pins through R14; R13 and R15 bias the cell's 10k
+NTC on TS as TI's BQ2589x EVM does for a 103AT. U17 measures the cell's current across R14 and its
+voltage on the cell's side (CELL). R54 and R55 halve VSYS for the ADC.
+
+### The RP2040's pins
+
+| GPIO | Net | To |
+|---|---|---|
+| 0, 1 | ESP_RXD, ESP_TXD | U3 UART0 |
+| 2, 3 | ESP_EN, ESP_IO0 | U3 reset and boot strap (R20, R21) |
+| 4, 5 | I2C0 | U5, U11, U17, DS1 (R26, R27, 2.2k: 100 kHz, Standard-mode, up to 400 pF, sim/i2c_rise.cir) |
+| 6, 7 | TURBO_A, TURBO_B | SW19, SW20 on the back |
+| 8-11 | ADC_MISO, ADC_CS, ADC_SCK, ADC_MOSI | U4 (SPI1); R22 holds CS high in reset |
+| 12, 13, 14 | SR_PL, SR_CLK, SR_Q | U7, U8 (R47, R48) |
+| 15 | LED_DATA | U14, then the knob's ring and both stick rings (R49) |
+| 16, 17 | PIO_D+, PIO_D- | J2 (R7-R10) |
+| 18, 19 | HOST_EN, FAULT_N | U13 enable (R11); U13's and U6's faults (R24) |
+| 20-23 | RUMBLE_L_A/B, RUMBLE_R_A/B | U6 inputs, PWM slices 2 and 3 |
+| 24 | MOT_SLEEP | U6 nSLEEP (R23) |
+| 25 | IMU_INT | U5 INT1 |
+| 26 | CHG_INT | U11 INT, open-drain |
+| 27, 28 | PADDLE_L, PADDLE_R | SW15, SW16 |
+| 29 | CHG_STAT | U11 STAT, open-drain |
+
+The ADC's channels: 0-3 the sticks' X and Y, 4 and 5 the triggers, 6 the knob, 7 VSYS halved.
+
+### What plugs in
+
+| Ref | Part | Pins |
+|---|---|---|
+| SL, SR | ALPS RKJXV122400R or a Hall drop-in | A1 +3V3, A2 X, A3 GND; B1 +3V3, B2 Y, B3 GND; a the click, d GND |
+| J1 | USB-C (GCT USB4085) to the console or a charger | a device: CC1/CC2 5.1k to GND |
+| J2 | USB-C to the auth donor | a source: CC1/CC2 56k to VBUS_HOST |
+| J7, J8 | JST SH 2-way, the rumble motors | 1 MOT+, 2 MOT- |
+| J9 | JST XH 3-way (S3B-XH-SM4-TB), on the back, a 1S Li-ion cell with a 10k (103AT) thermistor | 1 the cell's +, 2 the thermistor, 3 the cell's - |
+| J10 | JST SH 3-way, on the back, Raspberry Pi's debug connector | SWCLK, GND, SWDIO |
+
+The cell: 1S Li-ion, 3000 mAh or more (the firmware charges at 1.536 A), with its own protection
+board, which opens at 3.0 V or above, and a 10k NTC, B 3435 (a 103AT), on a 3-wire XH lead.
+
+## The firmware
+
+`firmware/` holds the parts of the firmware that decide things, each with host tests
+(`make -C firmware test`):
+
+| File | What it decides |
+|---|---|
+| `src/mode.c` | The knob: an ADC reading to a console, and when to drop off the bus and come back. v0.1's, unchanged. |
+| `src/turbo.c` | Turbo: whether a held button reads pressed at a given millisecond, in each pattern. The back buttons step a button's pattern (TURBO_A held) and its rate (TURBO_B held). |
+| `src/charger.c` | The BQ25895's setup at boot: the watchdog off (else it goes back to its defaults, HVDCP on, 40 s after the last write), HVDCP and MaxCharge off, the input current optimizer on, 1.45 A asked for at the input and 1.536 A of charge. Its comments name each field's place in TI's register map. |
+
+The turbo patterns:
+
+| Pattern | While the button is held |
+|---|---|
+| RAPID | pressed for half a period, released for half, from the moment of the press |
+| STAGGER | RAPID, half a period late: on 2 buttons, 1 RAPID and 1 STAGGER take turns |
+| BURST | a group of presses (3 unless set), then released until the button is let go |
+| PULSE | a group of presses, a gap (250 ms unless set), and again |
+
+Letting go of a button reads released at once in every pattern. The patterns are fixed and
+regular by design; this board makes no attempt to hide turbo from a game or a console.
+
+## What proves it
+
+```sh
+workcenter design design.py --route --router auto    # from this folder
+workcenter gates .
+make -C firmware test
+python3 footprints/make_footprints.py       # the stick's footprint, from its drawing
+python3 models/make_models.py               # the bodies KiCad's 3D library lacks
+```
+
+<!-- gates:begin -->
+`workcenter gates .` prints GREEN with 5 warnings, all silkscreen at the board's edge: the
+outlines of the 2 USB-C receptacles and the ESP32 module, which hang over it on purpose. 6 decks,
+370 corner runs: the knob's, unchanged from v0.1. The route is 12 passes; a 2-pass route took 6
+minutes and left 30 links open.
+
+Hand-drawn links in `design.py`, each probed clear on the unrouted board with `workcenter inspect
+probe` before it went in:
+
+- v0.2's 5: J1's CC1 and CC2 and J2's CC2, the RP2040's 1.1 V core supply on In2, the knob's pin 5.
+- Necks out of the 0.5 mm pins of U11, U12 and U17, where the power class's 0.4 mm does not fit:
+  BAT's 2 pins to a bar and 2 vias, PMID to C4, VSYS's 2 pins joined, U12's VIN, VINA and EN to
+  C50 and a via, U12's 3 ground pins in to its pad, the gauge's sense pin to a via.
+- The RP2040's IOVDD pins 48 and 49 joined at their pads.
+- The right stick's ring, D20 to D21, under the stick on In3.
+<!-- gates:end -->
+
+## Parts and why
+
+| Ref | Part | Why |
+|---|---|---|
+| U11 | TI BQ25895 | A 5 A switch-mode charger with a power path, an input current optimizer and an I2C ADC. Its power path runs the controller from USB with a flat cell. Held to 1.46 A in by R12 for its heat. |
+| U17 | TI BQ27441-G1 | A fuel gauge that needs only a high-side sense resistor and the cell's capacity to report a percentage. |
+| U12 | TI TPS63000 | A 1.8 A buck-boost, set by R72 and R73: its feedback's 495 to 505 mV is printed, the fixed TPS63001's accuracy is not. |
+| L1 | Coilcraft XAL4020-102 | 1 uH, 4 x 4 mm, saturating at 8.7 A, over the charger's 5.5 A peak. |
+| L2 | Coilcraft LPS4018-222 | 2.2 uH, TI's typical application's value, 3.9 x 3.9 mm; 2.7 A saturation, 1.5 A rms, over its 0.9 A peak. |
+| U5 | Bosch BMI160 | A 6-axis IMU whose maker prints its operating ambient; KiCad has its symbol and footprint. |
+| U6 | TI DRV8833PWP | The DRV8833 in its PowerPAD package, for its RthetaJA. |
+| U14 | TI SN74LV1T125 | A buffer that works from VSYS's whole span and takes the RP2040's 3.3 V as a high. |
+| DS1 | Midas MDOB128032GV-WI | A 0.91 in 128 x 32 SSD1306 OLED module on I2C, on KiCad's ER-OLEDM0.91 footprint (the same pins and row). |
+| D7-D22 | WS2812B-2020 | 2 x 2 mm addressable RGB LEDs, the knob ring's part. |
+| J9 | JST S3B-XH-SM4-TB | A 3-way XH header lying down, 3 A a contact: the cell's +, its thermistor and its -. |
+| SW2-SW9, SW15, SW16, SW19, SW20 | E-Switch TL3342F160QG | v0.2's tactile switch; 19 and 20 on the back where the middle fingers rest. |
+| SW12-SW14, SW17, SW18 | E-Switch TL3305AF160QG | A 4.5 mm tactile switch whose maker serves its data sheet. |
+| SW10, SW11 | Omron B3F-3150 | A side-operated tactile switch for the bumpers. |
+
+The rest is v0.2's (its README's "Parts and why").
+
+## What is open
+
+- **The fuel gauge's capacity.** The BQ27441 must be told the cell's design capacity once (TI's
+  SLUUAC9, "Configuring the Design Capacity"). The firmware does not write it yet.
+- **The thermistor's divider** is TI's EVM values for a 103AT (R13 5.23k, R15 30.1k). A cell with
+  another thermistor needs them worked out again against the BQ25895's TS thresholds.
+- **What keeps v0.4 from GREEN** (each line is the gates' own; none is waived):
+  - **The sticks, SL and SR.** An ALPS RKJXV122400R is 2 potentiometers and a push switch in 1
+    body, 9 pins: `workcenter ratings` has no kind for such a part (a resistor takes 2 pins, a
+    trimmer 3, a switch 2), so it has no facts, and the SIM gate's thermal rule asks it and fails.
+    The nets it stands on are not judged, and with them the ADC's (U4) and the shift registers'
+    (U7, U8) path by their operating ambient. ALPS's catalog also refused Via's client (HTTP 403).
+    A tool kind for a part of several elements, or the owner's acceptance in `sim/thermal.json`,
+    settles it.
+  - **The knob, SW1.** An NKK NR01 is a 5-position rotary switch, 7 pins; ratings refuses switch
+    facts on more than 2 pins (`switches.json: SW1 is a switch and has 7 pins, not 2`), so its
+    ladder's nets (TAP1-TAP5, MODE_SENSE) are not judged. Its maker's sheet is kept (nkk/).
+  - **The 21 LEDs, D2-D22.** Worldsemi's WS2812B-2020 sheet prints no thermal resistance and no
+    operating ambient (its only row is "Operation junction temperature, Topt -25 to +85 C"), so
+    the thermal rule can hold them by no path; and its VDD works from 3.7 V, while VSYS falls to
+    2.9 V on the cell alone: 21 `supply.range` failures. The fix is a light ring on a 5 V rail
+    with LEDs whose maker prints a thermal figure or an operating ambient; the addressable LEDs
+    looked at (Inolux IN-PI15TAT5R5G5B: "Operating temperature TOPT") print neither.
+  - **The gauge, U17.** TI's BQ27441-G1 sheet prints RthetaJA (64.1 C/W) and no junction
+    temperature, and its VDD is an LDO's output, which keeps it from the operating-ambient path.
+  - **The screen, DS1.** Midas prints "Operating Temperature, TOP -40 to +80 C", a row that
+    names neither the ambient nor the free air, and no thermal figure.
+  - **L1's peak** is not worked out by ratings while VSYS is stated (a tool fault: the stated
+    current in `ratings.json` does not reach that line).
+- **The buck-boost's feedforward capacitor.** TI recommends one across R72 (2.2 us / R1, 2.2 pF,
+  SLVS520C, section 8.2.2.1); v0.4 fits none.
+- **The screen's drawing, the rings' patterns and the back buttons' menu** are not written; the
+  firmware has the decisions (`turbo.c`), not the drivers.
+- Everything v0.2 lists as open: the stick's switch pins, the triggers' magnets and pivots, the
+  auth relay against a real console.

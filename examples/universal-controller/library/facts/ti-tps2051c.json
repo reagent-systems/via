@@ -1,0 +1,28 @@
+{
+  "kind": "ic",
+  "mpn": "TPS2051CDBVR",
+  "family": "linear",
+  "source": {
+    "document": "TI SLVSAU6I, TPS20xxC and TPS20xxC-2 Current Limited, Power-Distribution Switches (ti/tps2051c.pdf)",
+    "revision": "SLVSAU6I, June 2011, revised May 2026",
+    "url": "https://www.ti.com/lit/ds/symlink/tps2051c.pdf",
+    "sha256": "5356b7365ecd43123c3f4d5a8e7adcdc8c12cfd0eadcda28bd91060578ee84bf",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 125,
+    "theta_ja": 224.9,
+    "psi_jb": 50.3,
+    "psi_jt": 6.6,
+    "page": [5, 6]
+  },
+  "note": "Absolute maximum, section 6.1, page 5: IN, OUT, EN, FLT -0.3 to 6 V; the maximum junction temperature is 'internally limited', so junction_max is the recommended operating junction maximum, 125 C (section 6.3, page 5). Recommended, page 5: VIN 4.5 to 5.5 V; IOUT 0.5 A continuous for the TPS2051C; IFLT 0 to 5 mA. Thermal, section 6.4, page 6: DBV, the 0.5 A part's column: RthetaJA 224.9, psi_jb 50.3, psi_jt 6.6 C/W; the table names no JEDEC board (it cites SPRA953 only), so no `boards`. Supply current switch enabled 90 uA at most (section 6.7, page 8). RDS(on) 154 mOhm at most, DBV, 0.5 A rated, -40 to 125 C (page 8). The output pin is the switch's far end: its current is what the load draws through RDS(on), stated in ratings.json.",
+  "pins": [
+    {"numbers": ["1"], "name": "OUT", "role": "output", "abs": [-0.3, 6], "swing": ["GND", "IN"], "amps": 0.5, "page": 5},
+    {"numbers": ["2"], "name": "GND", "role": "ground", "page": 4},
+    {"numbers": ["3"], "name": "~{FLT}", "role": "open_drain", "abs": [-0.3, 6], "swing": ["GND"], "amps": 0.005, "page": 5},
+    {"numbers": ["4"], "name": "EN", "role": "input", "abs": [-0.3, 6], "operating": [0, 5.5], "page": 5},
+    {"numbers": ["5"], "name": "IN", "role": "supply", "abs": [-0.3, 6], "operating": [4.5, 5.5], "amps": 9e-05, "page": [5, 8]}
+  ]
+}

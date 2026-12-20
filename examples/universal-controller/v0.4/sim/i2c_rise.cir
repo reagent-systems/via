@@ -1,0 +1,39 @@
+* deck: i2c-rise I2C0_SDA I2C0_SCL
+* The rise time of 1 I2C line. The last device lets the line go at 1 us; its pull-up then charges the
+* bus capacitance. 1 line stands for the bus: SDA and SCL have the same pull-up (R26, R27, 2.2k) and
+* the same 5 devices (U1, U5, U11, U17, DS1). The firmware runs I2C0 at 100 kHz, Standard-mode.
+* UM10204 Rev. 7.0 (NXP, 1 October 2021):
+*   Table 11, page 44: tr is measured from 0.3 VDD to 0.7 VDD; Standard-mode 1000 ns at most.
+*   Section 7.1, page 50: this circuit gives tr = 0.8473 x Rp x Cb.
+*   Table 10, page 43: a device sinks 3 mA at VOL 0.4 V at the least (VDD over 2 V).
+* VDD: +3V3 at its greatest, 3.56 V (ratings.json), where the pull-up asks the most current.
+VDD vdd 0 DC 3.56
+R26 vdd sda 2.2k
+* CBUS: Cb at Standard-mode's greatest, 400 pF (Table 11, page 44): the 5 devices' pins, 10 pF each
+* at most (Table 10, page 43), and the tracks across the board, which no count here bounds.
+CBUS sda 0 400p
+* SOD is the device that pulls the line low, at its limit: 0.4 V at 3 mA is 0.4 / 0.003 = 133.3 ohm.
+SOD sda 0 ctl 0 SWOD
+.model SWOD SW(Ron=133.3 Roff=1G Vt=0.5 Vh=0.1)
+* Low until 1 us, released until 20 us, then low again.
+VCTL ctl 0 PWL(0 1 1u 1 1.001u 0 20u 0 20.001u 1)
+.tran 1n 24u
+.control
+run
+let vtop = vecmax(v(vdd))
+let v30 = 0.3 * vtop
+let v70 = 0.7 * vtop
+meas tran t30 when v(sda)=$&v30 rise=1
+meas tran t70 when v(sda)=$&v70 rise=1
+let tr = t70 - t30
+meas tran ilow find i(vdd) at=23u
+let isink = abs(ilow)
+* The least current a device sinks (Table 10, page 43): 3 mA for VDD over 2 V, 2 mA at 2 V or below.
+let iol = 0.003
+if vtop le 2
+  let iol = 0.002
+end
+let isink_share = isink / iol
+print tr isink isink_share
+.endc
+.end

@@ -1,0 +1,397 @@
+{
+  "kind": "ic",
+  "mpn": "BQ25895RTWR",
+  "family": "regulator.switching",
+  "source": {
+    "document": "TI SLUSC88C, BQ25895 I2C Controlled Single Cell 5-A Fast Charger with MaxCharge Technology (ti/bq25895.pdf)",
+    "revision": "SLUSC88C, March 2015, revised October 2022",
+    "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
+    "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 31.8,
+    "psi_jb": 8.7,
+    "psi_jt": 0.3,
+    "page": [
+      6,
+      7
+    ]
+  },
+  "switching": {
+    "topology": "buck",
+    "hertz": [
+      1320000.0,
+      1680000.0
+    ],
+    "efficiency": 0.93,
+    "page": [
+      1,
+      9
+    ]
+  },
+  "note": "Pages are the PDF's, which are the printed ones. 7.1, page 6: VBUS -2 to 22 V; PMID -0.3 to 22 V; STAT, DSEL, BTST -0.3 to 20 V; SW -2 to 16 V; BAT, SYS -0.3 to 6 V; SDA, SCL, INT, OTG, REGN, TS, CE, QON, D+, D- -0.3 to 7 V; BTST to SW -0.3 to 7 V; ILIM -0.3 to 5 V; INT, STAT and DSEL sink 6 mA; junction -40 to 150 C. 7.3, page 6: VIN 3.9 to 14 V; IIN 3.25 A; ISYS 5 A; VBAT 4.608 V; fast charge 5 A; TA -40 to 85 C. 7.4, page 7: RTW RthetaJA 31.8, psi_jb 8.7, psi_jt 0.3 C/W; the table names no board (it cites SPRA953). 7.5: VSYS(MIN) 3.50 to 3.65 V and VSYS(MAX) 4.42 V at most (page 7); RON(BATFET) 19 mOhm at most (page 8); KILIM 320 to 390 A x ohm (page 9); FSW 1.32 to 1.68 MHz (page 9); VREGN 4.7 V at least at VBUS 5 V, 6.4 V at most, and its current limit 50 mA at least (page 10). Efficiency: page 1, features: 93 % charge efficiency at 2 A and 91 % at 3 A, the greatest the data sheet prints at the load. BAT is the charge output: the charge voltage regulation, 4.208 V (the default) +-0.5 % (page 8), 4.187 to 4.229 V. SYS is the power path's output, VSYS(MIN) to VSYS(MAX) with VBUS in; on the cell alone it follows BAT through the BATFET (section 8.2.3), which ratings.json states. Pins: pages 4 and 5. BTST is the high-side driver's bootstrap supply, charged through the device from REGN (its own capacitor to SW, section 9.2), written as a supply.",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "VBUS",
+      "role": "supply",
+      "abs": [
+        -2,
+        22
+      ],
+      "operating": [
+        3.9,
+        14
+      ],
+      "amps": 3.25,
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "D+",
+      "role": "io",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "swing": [
+        "PGND",
+        "REGN"
+      ],
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "D-",
+      "role": "io",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "swing": [
+        "PGND",
+        "REGN"
+      ],
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "STAT",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        20
+      ],
+      "swing": [
+        "PGND"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "SCL",
+      "role": "input",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "SDA",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "swing": [
+        "PGND"
+      ],
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "~{INT}",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "swing": [
+        "PGND"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "OTG",
+      "role": "input",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "name": "~{CE}",
+      "role": "input",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "10"
+      ],
+      "name": "ILIM",
+      "role": "analog",
+      "abs": [
+        -0.3,
+        5
+      ],
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "11"
+      ],
+      "name": "TS",
+      "role": "analog",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "12"
+      ],
+      "name": "~{QON}",
+      "role": "input",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "13",
+        "14"
+      ],
+      "name": "BAT",
+      "role": "regulated",
+      "volts": [
+        4.187,
+        4.229
+      ],
+      "abs": [
+        -0.3,
+        6
+      ],
+      "amps": 5,
+      "from": "VBUS",
+      "page": [
+        4,
+        6,
+        8
+      ]
+    },
+    {
+      "numbers": [
+        "15",
+        "16"
+      ],
+      "name": "SYS",
+      "role": "regulated",
+      "volts": [
+        3.5,
+        4.42
+      ],
+      "abs": [
+        -0.3,
+        6
+      ],
+      "amps": 5,
+      "from": "VBUS",
+      "page": [
+        4,
+        6,
+        7
+      ]
+    },
+    {
+      "numbers": [
+        "17",
+        "18",
+        "25"
+      ],
+      "name": "PGND",
+      "role": "ground",
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "19",
+        "20"
+      ],
+      "name": "SW",
+      "role": "switched",
+      "abs": [
+        -2,
+        16
+      ],
+      "swing": [
+        "PGND",
+        "PMID"
+      ],
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "21"
+      ],
+      "name": "BTST",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        20
+      ],
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "22"
+      ],
+      "name": "REGN",
+      "role": "regulated",
+      "volts": [
+        4.7,
+        6.4
+      ],
+      "abs": [
+        -0.3,
+        7
+      ],
+      "amps": 0.05,
+      "from": "VBUS",
+      "page": [
+        4,
+        6,
+        10
+      ]
+    },
+    {
+      "numbers": [
+        "23"
+      ],
+      "name": "PMID",
+      "role": "output",
+      "abs": [
+        -0.3,
+        22
+      ],
+      "swing": [
+        "PGND",
+        "VBUS"
+      ],
+      "amps": 3.25,
+      "page": [
+        4,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "24"
+      ],
+      "name": "DSEL",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        20
+      ],
+      "swing": [
+        "PGND"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        6
+      ]
+    }
+  ]
+}

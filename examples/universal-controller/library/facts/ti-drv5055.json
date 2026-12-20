@@ -1,0 +1,20 @@
+{
+  "kind": "ic",
+  "mpn": "DRV5055A1QDBZR",
+  "family": "linear",
+  "source": {
+    "document": "TI SBAS640C, DRV5055 Ratiometric Linear Hall Effect Sensor (ti/drv5055.pdf)",
+    "revision": "SBAS640C, January 2018, revised June 2026",
+    "url": "https://www.ti.com/lit/ds/symlink/drv5055.pdf",
+    "sha256": "015e2d6c8bfceaa9dea13ba856be0494023f34fb053a44779536540dce93a260",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {"junction_max": 170, "theta_ja": 170, "psi_jb": 48, "psi_jt": 1.7, "page": 4},
+  "note": "Pages are the PDF's, which are the printed ones. 5.1, page 4: VCC -0.3 to 7 V, OUT -0.3 V to VCC + 0.3 V, operating junction -40 to 170 C. 5.3, page 4: VCC 3 to 3.63 V (the 3.3 V range of the 2; the board's +3V3), IO -1 to 1 mA, TA -40 to 125 C. 5.4, page 4: SOT-23 (DBZ) RthetaJA 170, psi_jb 48, psi_jt 1.7 C/W, on no board the table names. 5.5, page 5: ICC 4 mA at most at VCC 3.3 V. Pins: page 3 (DBZ: VCC 1, OUT 2, GND 3).",
+  "pins": [
+    {"numbers": ["1"], "name": "VCC", "role": "supply", "abs": [-0.3, 7], "operating": [3, 3.63], "amps": 0.004, "page": [3, 4, 5]},
+    {"numbers": ["2"], "name": "OUT", "role": "output", "abs": [-0.3, {"pin": "VCC", "plus": 0.3}], "swing": ["GND", "VCC"], "amps": 0.001, "page": [3, 4]},
+    {"numbers": ["3"], "name": "GND", "role": "ground", "page": 3}
+  ]
+}

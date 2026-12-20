@@ -1,0 +1,154 @@
+{
+  "parts": [
+    {
+      "kind": "connector",
+      "mpn": "USB4085-GF-A",
+      "source": {
+        "document": "GCT USB4085, USB 2.0 Type C Receptacle, Dip Type, PCB Top Mount (a drawing, gct/usb4085.pdf)",
+        "revision": "B, 28/02/23",
+        "url": "https://gct.co/files/drawings/usb4085.pdf",
+        "sha256": "39afb82c5104579e8c2db4f4e758825c48cab1c4b06d4c61c62056470ff09e9e",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "contact": {
+        "amps": 0.25,
+        "page": 1,
+        "groups": [
+          {
+            "numbers": [
+              "A4",
+              "A9",
+              "B4",
+              "B9"
+            ],
+            "amps": 5.0,
+            "together": true
+          },
+          {
+            "numbers": [
+              "A1",
+              "A12",
+              "B1",
+              "B12"
+            ],
+            "amps": 6.25,
+            "together": true
+          },
+          {
+            "numbers": [
+              "A5"
+            ],
+            "amps": 1.25,
+            "together": false
+          },
+          {
+            "numbers": [
+              "B5"
+            ],
+            "amps": 1.25,
+            "together": false
+          }
+        ]
+      },
+      "note": "Sheet 1, electrical: current rating 5.00 A collectively for the VBUS pins, 6.25 A collectively for the GND pins, 1.25 A for A5 and B5, 0.25 A a pin for all other pins; voltage rating 48 V DC; operating temperature -40 to 85 C. Ordering grid, sheet 1: USB4085 XX A, GF the gold flash plating, A tape and reel. The shell (SH) is no contact of the table: it is held at 0.25 A as an other pin. J1 takes VBUS in from the console or a charger; J2 gives VBUS_HOST out to the auth donor: the same part on either side, so the entry names no pin's outside, and ratings.json states each."
+    },
+    {
+      "kind": "connector",
+      "mpn": "SM03B-SRSS-TB",
+      "source": {
+        "document": "JST's SH connector page (jst/sh-series-page.html)",
+        "revision": "the page as fetched on 2026-12-18; it prints no revision",
+        "url": "https://www.jst-mfg.com/product/detail_e.php?series=231",
+        "sha256": "21cdf305334198874f251cd92548d0284f4a7cdadbf1065e43b1ebcc9b7b859e",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "contact": {
+        "amps": 1.0,
+        "page": 1
+      },
+      "note": "The SH series page: current rating 1 A AC/DC (AWG #28), voltage rating 50 V AC/DC, temperature range -25 to +85 C. J10 is Raspberry Pi's debug connector: SWCLK 1, GND 2, SWDIO 3; the debug host drives SWCLK and SWDIO at 3.3 V +-10 % (Raspberry Pi Debug Connector Specification, page 2), which ratings.json states; MP the mounting pads.",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "MP"
+          ],
+          "outside": "nothing"
+        }
+      ]
+    },
+    {
+      "kind": "connector",
+      "mpn": "S3B-XH-SM4-TB",
+      "source": {
+        "document": "JST's XH connector page (jst/xh-series-page.html)",
+        "revision": "the page as fetched on 2026-12-20; it prints no revision",
+        "url": "https://www.jst-mfg.com/product/detail_e.php?series=277",
+        "sha256": "3e9b19120b97d92695fa88eda5f717a18fa3e48f09feb3cc87d62845bb03ac4a",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "contact": {
+        "amps": 3.0,
+        "page": 1
+      },
+      "note": "The XH series page: current rating 3 A AC/DC (AWG #22), voltage rating 250 V AC/DC, temperature range -25 to +85 C; the page lists S3B-XH-SM4-TB (the side-entry SMT header). The catalog PDF (jst/eXH.pdf) is kept beside it. J9 carries the cell: pin 1 its positive, pin 2 its thermistor, pin 3 its negative; MP the mounting pads.",
+      "pins": [
+        {
+          "numbers": [
+            "1"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "2"
+          ],
+          "outside": "load"
+        },
+        {
+          "numbers": [
+            "3"
+          ],
+          "outside": "source"
+        },
+        {
+          "numbers": [
+            "MP"
+          ],
+          "outside": "nothing"
+        }
+      ]
+    },
+    {
+      "kind": "mechanical",
+      "symbol": "Mechanical:MountingHole_Pad",
+      "footprint": "MountingHole:MountingHole_2.5mm_Pad",
+      "source": {
+        "document": "no datasheet: an M2.5 plated mounting hole on KiCad's footprint",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "its pad stands on GND alone"
+    }
+  ]
+}

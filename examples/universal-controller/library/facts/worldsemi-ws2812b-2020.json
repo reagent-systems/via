@@ -1,0 +1,20 @@
+{
+  "kind": "ic",
+  "mpn": "WS2812B-2020",
+  "family": "digital",
+  "source": {
+    "document": "Worldsemi WS2812B-2020 Intelligent control LED integrated light source (worldsemi/WS2812B-2020.pdf)",
+    "revision": "V1.3 (the file's name; the pages print none)",
+    "url": "https://cdn-shop.adafruit.com/product-files/4684/4684_WS2812B-2020_V1.3_EN.pdf",
+    "sha256": "4af8693e601ffee4a361e4a6f5f6815efba0b580541a1321bbf83ed7fb090e3f",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Page numbers are the file's own (n/9), the PDF's. Pin function, page 2: DO 1, GND 2, DI 3, VDD 4. Absolute maximum ratings, page 3: power supply VDD +3.7 to +5.3 V, which is a working range: written as VDD's operating range, with 5.3 V its greatest abs and 0 V (off) its least; logical input voltage VDD - 0.3 V to VDD + 0.7 V; 'Operation junction temperature, Topt -25 to +85 C', a junction's range and no ambient; the data sheet prints no thermal resistance, so the part has neither a judged junction nor an operating ambient. Electrical characteristics, page 3 (TA 25 C, VDD 5 V): VIH 2.7 V to VDD + 0.7 V, VIL -0.3 to 0.7 V. LED characteristics, page 3: quiescent current under 0.6 mA, each colour's working current 12 mA (the test condition): VDD's current at most is taken as 3 x 12 mA + 0.6 mA.",
+  "pins": [
+    {"numbers": ["1"], "name": "DOUT", "role": "output", "abs": [-0.3, {"pin": "VDD", "plus": 0.7}], "swing": ["VSS", "VDD"], "page": [2, 3]},
+    {"numbers": ["2"], "name": "VSS", "role": "ground", "page": 2},
+    {"numbers": ["3"], "name": "DIN", "role": "input", "abs": [-0.3, {"pin": "VDD", "plus": 0.7}], "operating": [-0.3, {"pin": "VDD", "plus": 0.7}], "page": [2, 3]},
+    {"numbers": ["4"], "name": "VDD", "role": "supply", "abs": [0, 5.3], "operating": [3.7, 5.3], "amps": 0.0366, "page": [2, 3]}
+  ]
+}

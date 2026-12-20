@@ -1,0 +1,33 @@
+{
+  "kind": "ic",
+  "mpn": "MCP3208-CI/SL",
+  "family": "digital",
+  "source": {
+    "document": "Microchip MCP3204/3208 2.7V 4-Channel/8-Channel 12-Bit A/D Converters with SPI Serial Interface, DS21298E (microchip/21298e.pdf)",
+    "revision": "DS21298E, 2008",
+    "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/21298e.pdf",
+    "sha256": "89bc1e17c35e2bb1c7b8fbf0b775b3729ce9fe4d27f7e9c052a774757afc0c20",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "ambient": {"max": 85, "row": "Electrical Characteristics: TA = -40°C to +85°C", "page": 2},
+  "note": "Pages are the PDF's, which are the printed DS21298E-page numbers. Absolute maximum ratings, page 2: VDD 7.0 V; all inputs and outputs -0.6 V to VDD + 0.6 V w.r.t. VSS; ambient with power applied -65 to +125 C. Electrical characteristics, pages 2 and 3, over TA -40 to +85 C (the I of MCP3208-CI/SL, industrial, page 37): operating voltage VDD 2.7 to 5.5 V; operating current IDD 400 uA at most (VDD = VREF = 5 V); reference input current 150 uA at most; VREF 0.25 V to VDD (page 2), written as 0.25 to 5.5 V, VDD's greatest (page 2, 'Reference Input ... Current Drain'); VIH 0.7 VDD, VIL 0.3 VDD. CH0-CH7 range VSS to VREF (page 2). The temperature characteristics (page 3) print a thermal resistance of the 16-lead SOIC, 86.1 C/W, and no junction temperature: no junction can be held to a limit, so the part is held by its ambient, and its facts carry no thermal term. VREF is the converter's reference input, a supply by its symbol.",
+  "pins": [
+    {"numbers": ["1"], "name": "CH0", "role": "input", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0, {"pin": "Vref", "plus": 0}], "page": [2, 15]},
+    {"numbers": ["2"], "name": "CH1", "role": "input", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0, {"pin": "Vref", "plus": 0}], "page": [2, 15]},
+    {"numbers": ["3"], "name": "CH2", "role": "input", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0, {"pin": "Vref", "plus": 0}], "page": [2, 15]},
+    {"numbers": ["4"], "name": "CH3", "role": "input", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0, {"pin": "Vref", "plus": 0}], "page": [2, 15]},
+    {"numbers": ["5"], "name": "CH4", "role": "input", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0, {"pin": "Vref", "plus": 0}], "page": [2, 15]},
+    {"numbers": ["6"], "name": "CH5", "role": "input", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0, {"pin": "Vref", "plus": 0}], "page": [2, 15]},
+    {"numbers": ["7"], "name": "CH6", "role": "input", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0, {"pin": "Vref", "plus": 0}], "page": [2, 15]},
+    {"numbers": ["8"], "name": "CH7", "role": "input", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0, {"pin": "Vref", "plus": 0}], "page": [2, 15]},
+    {"numbers": ["9"], "name": "DGND", "role": "ground", "page": 15},
+    {"numbers": ["10"], "name": "~{CS}/SHDN", "role": "input", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0, {"pin": "Vdd", "plus": 0}], "page": [2, 15]},
+    {"numbers": ["11"], "name": "Din", "role": "input", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0, {"pin": "Vdd", "plus": 0}], "page": [2, 15]},
+    {"numbers": ["12"], "name": "Dout", "role": "output", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "swing": ["DGND", "Vdd"], "page": [2, 15]},
+    {"numbers": ["13"], "name": "CLK", "role": "input", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0, {"pin": "Vdd", "plus": 0}], "page": [2, 15]},
+    {"numbers": ["14"], "name": "AGND", "role": "ground", "page": 15},
+    {"numbers": ["15"], "name": "Vref", "role": "supply", "abs": [-0.6, {"pin": "Vdd", "plus": 0.6}], "operating": [0.25, 5.5], "amps": 0.00015, "page": [2, 15]},
+    {"numbers": ["16"], "name": "Vdd", "role": "supply", "abs": [-0.6, 7.0], "operating": [2.7, 5.5], "amps": 0.0004, "page": [2, 15]}
+  ]
+}

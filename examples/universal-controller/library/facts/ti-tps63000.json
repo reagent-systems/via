@@ -1,0 +1,199 @@
+{
+  "kind": "ic",
+  "mpn": "TPS63000DRCR",
+  "family": "regulator.switching",
+  "source": {
+    "document": "TI SLVS520C, TPS6300x High-Efficient Single Inductor Buck-Boost Converter With 1.8-A Switches (ti/tps63001.pdf)",
+    "revision": "SLVS520C, March 2006, revised October 2015",
+    "url": "https://www.ti.com/lit/ds/symlink/tps63001.pdf",
+    "sha256": "9cac9b7c360f493fcd5a765c25718ce6df4fc26134e7d7ca39ced0dcfc760b95",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 46.8,
+    "psi_jb": 21.5,
+    "psi_jt": 1.4,
+    "page": 4
+  },
+  "switching": {
+    "topology": "buck-boost",
+    "hertz": [
+      1250000.0,
+      1500000.0
+    ],
+    "efficiency": 0.96,
+    "page": [
+      1,
+      5
+    ]
+  },
+  "note": "Pages are the PDF's, which are the printed ones. The data sheet serves the TPS63000, TPS63001 and TPS63002 (the library keeps it as tps63001.pdf). 6.1, page 4: VIN, VINA, L1, L2, VOUT, PS/SYNC, EN, FB -0.3 to 7 V; junction -40 to 150 C. 6.3, page 4: VIN and VINA 1.8 to 5.5 V; TA -40 to 85 C. 6.4, page 4: DRC RthetaJA 46.8, psi_jb 21.5, psi_jt 1.4 C/W, on no board the table names. 6.5, page 5: VOUT 1.2 to 5.5 V; VFB 495 to 505 mV (PS/SYNC = VIN); oscillator 1250 kHz (min) and 1500 kHz; switch current limit 1600 to 2000 mA; VINA quiescent 50 uA at most. Efficiency: page 1, up to 96 %, the greatest the data sheet prints; 1200 mA output at 3.3 V in step-down (page 1). L1 and L2 are the inductor's 2 ends, switched between the input, the output and ground. Pins: page 3.",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "VOUT",
+      "role": "regulated",
+      "set_by": "FB",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "page": [
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "L2",
+      "role": "switched",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "swing": [
+        "PGND",
+        "VOUT"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "3",
+        "11"
+      ],
+      "name": "PGND",
+      "role": "ground",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "L1",
+      "role": "switched",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "swing": [
+        "PGND",
+        "VIN"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "VIN",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "operating": [
+        1.8,
+        5.5
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "EN",
+      "role": "input",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "PS/SYNC",
+      "role": "input",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "VINA",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "operating": [
+        1.8,
+        5.5
+      ],
+      "amps": 5e-05,
+      "page": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "10"
+      ],
+      "name": "FB",
+      "role": "feedback",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "volts": [
+        0.495,
+        0.505
+      ],
+      "page": [
+        3,
+        4,
+        5
+      ],
+      "amps": 1.2,
+      "from": "VIN"
+    }
+  ]
+}

@@ -341,6 +341,22 @@
           "outside": "nothing"
         }
       ]
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "C0805C475K3PACTU",
+      "volts": 25,
+      "tolerance": 0.1,
+      "dielectric": "X5R",
+      "source": {
+        "document": "KEMET X5R Dielectric, 4 - 100 VDC (Commercial Grade), C1006_X5R (kemet/KEM_C1006_X5R_SMD.pdf)",
+        "revision": "C1006_X5R (2026-09-07)",
+        "url": "https://content.kemet.com/datasheets/KEM_C1006_X5R_SMD.pdf",
+        "sha256": "9847c2d168995a12120b7d3c0c9b94a0f85d4ca669bc47618949ca87ec103b76",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "4.7 uF, K = 10 %, 3 = 25 V, P = X5R, 0805 (ordering information, page 1); Table 1A, page 5, lists 4.7 uF in 0805 at 4, 6.3, 10, 16 and 25 V. Pages are the PDF's."
     }
   ]
 }

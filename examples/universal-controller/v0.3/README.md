@@ -1,5 +1,7 @@
 # Rosetta v0.3: a wireless universal controller with a screen, light rings, turbo and a fast-charged cell
 
+Archived: [v0.4](../v0.4/README.md) is current. It holds every part to its maker's ratings and heat: 16 single pull-ups for the 4 resistor packs, the IMU, the display, the 5 small switches, the bumpers, the level shifter, the buck-boost, the cell connector and the fuel gauge's sense resistor changed, and the charger's input and charge current lowered.
+
 One controller for a PS4, a PS5, an Xbox, a Switch, or anything over Bluetooth. A 5-position
 knob where an Xbox 360 pad has its guide button picks the console. The controller drops off the
 bus while the knob turns and comes back as the chosen console's own controller.

@@ -1,0 +1,389 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 40,
+    "source": "the designer's decision of 2026-12-20 in README.md, What it must do: Rosetta is a game controller played and charged indoors, in rooms from 0 to 40 C"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: J1's ground pins A1, A12, B1, B12 and the shell"
+    },
+    "VBUS": {
+      "volts": [
+        4.75,
+        5.5
+      ],
+      "source": "USB 2.0, USB 2.0 ECN VBUS Max Limit, change (c) to section 7.3.2, table 7-7, page 4: a port supplies 4.75 V to 5.50 V (Via's references index, usb-20); a USB-C charger's vSafe5V is the same span"
+    },
+    "CC1": {
+      "volts": [
+        0,
+        2.04
+      ],
+      "source": "USB Type-C R2.5, section 4.11.1, table 4-28, page 245: the max voltage on the pin, 2.04 V for Rd +-10 %; R1 is 5.1k 1 % (Via's references index, usb-typec-r2.5)"
+    },
+    "CC2": {
+      "volts": [
+        0,
+        2.04
+      ],
+      "source": "USB Type-C R2.5, section 4.11.1, table 4-28, page 245: the max voltage on the pin, 2.04 V for Rd +-10 %; R2 is 5.1k 1 % (Via's references index, usb-typec-r2.5)"
+    },
+    "USB_D+": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "USB 2.0, table 7-7, page 179: a full-speed driver's output high is 2.8 V to 3.6 V (Via's references index, usb-20)"
+    },
+    "USB_D-": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "USB 2.0, table 7-7, page 179: a full-speed driver's output high is 2.8 V to 3.6 V (Via's references index, usb-20)"
+    },
+    "HOST_D+": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "USB 2.0, table 7-7, page 179: the donor's full-speed driver, output high 2.8 V to 3.6 V (Via's references index, usb-20)"
+    },
+    "HOST_D-": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "USB 2.0, table 7-7, page 179: the donor's full-speed driver, output high 2.8 V to 3.6 V (Via's references index, usb-20)"
+    },
+    "CELL": {
+      "volts": [
+        3.0,
+        4.42
+      ],
+      "source": "the cell on J9 (README.md, What plugs in: a 1S Li-ion cell whose own protection opens at 3.0 V or above, the designer's decision of 2026-12-20); at the most, the charger's VSYS(MAX) 4.42 V with the cell at 4.35 V (TI SLUSC88C, section 7.5, page 7), the most it holds BAT and the cell to"
+    },
+    "VSYS": {
+      "volts": [
+        2.9,
+        4.42
+      ],
+      "source": "the BQ25895's system rail (TI SLUSC88C): with VBUS in, VSYS(MIN) 3.50 V to VSYS(MAX) 4.42 V (section 7.5, page 7); on the cell alone, the cell through R14 (10 mOhm) and the BATFET (19 mOhm at most, page 8): 3.0 V less 29 mOhm x 3.25 A, 2.9 V"
+    },
+    "SWCLK": {
+      "volts": [
+        0,
+        3.63
+      ],
+      "source": "Raspberry Pi Debug Connector Specification, Voltages (page 2): the debug host drives its interface at 3.3 V +-10 %"
+    },
+    "SWDIO": {
+      "volts": [
+        0,
+        3.63
+      ],
+      "source": "Raspberry Pi Debug Connector Specification, Voltages (page 2): the debug host drives its interface at 3.3 V +-10 %"
+    },
+    "XIN": {
+      "volts": [
+        0,
+        3.56
+      ],
+      "source": "the RP2040's crystal oscillator: XOUT, an output between GND and IOVDD, drives XIN through R16 and Y1 (RP2040 datasheet, pin description, page 14): 0 V to the +3V3 rail's greatest, 3.56 V (U12's output by its divider at its corners, the ratings report's note)"
+    },
+    "BTST": {
+      "volts": [
+        0,
+        11.0
+      ],
+      "source": "the BQ25895's bootstrap: SW at the most PMID, VBUS's 5.5 V, plus the bootstrap capacitor's charge from REGN, which the LDO holds under VBUS, 5.5 V: 11.0 V"
+    },
+    "+3V3": {
+      "volts": [
+        3.36,
+        3.56
+      ],
+      "source": "U12's output by its divider (design.py): VFB 0.495 to 0.505 V (TI SLVS520C, section 6.5, page 5) x (1 + R72 / R73), 1M and 169k at 1 %: 0.495 x (1 + 0.99M / 170.69k) = 3.366 V to 0.505 x (1 + 1.01M / 167.31k) = 3.553 V"
+    },
+    "VBUS_HOST": {
+      "volts": [
+        0,
+        5.5
+      ],
+      "source": "U13 passes VBUS to the donor's port while HOST_EN holds it on, and its output discharges to 0 V off (SLVSAU6I, 6.7, page 8): 0 V to VBUS's 5.5 V"
+    },
+    "HCC1": {
+      "volts": [
+        0,
+        5.5
+      ],
+      "source": "R5 (56k) pulls the CC pin up to VBUS_HOST and the donor's Rd pulls it down: 0 V to VBUS_HOST's 5.5 V"
+    },
+    "HCC2": {
+      "volts": [
+        0,
+        5.5
+      ],
+      "source": "R6 (56k) pulls the CC pin up to VBUS_HOST and the donor's Rd pulls it down: 0 V to VBUS_HOST's 5.5 V"
+    },
+    "+1V1": {
+      "volts": [
+        1.05,
+        1.16
+      ],
+      "source": "the RP2040's core regulator (VREG_VOUT) holds DVDD in its recommended range, 1.05 to 1.16 V (RP2040 datasheet, table 655, page 599), which its facts give as the output's span"
+    }
+  },
+  "parts": {
+    "R3": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): a driver's output high is 3.6 V at most, and the least termination it drives is a pull-up RPU of 1.425 kohm: 3.6 V / 1.425 kohm, 2.53 mA, the most a line carries in its steady states"
+    },
+    "R4": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): a driver's output high is 3.6 V at most, and the least termination it drives is a pull-up RPU of 1.425 kohm: 3.6 V / 1.425 kohm, 2.53 mA, the most a line carries in its steady states"
+    },
+    "R7": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): a driver's output high is 3.6 V at most, and the least termination it drives is a pull-up RPU of 1.425 kohm: 3.6 V / 1.425 kohm, 2.53 mA, the most a line carries in its steady states"
+    },
+    "R8": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): a driver's output high is 3.6 V at most, and the least termination it drives is a pull-up RPU of 1.425 kohm: 3.6 V / 1.425 kohm, 2.53 mA, the most a line carries in its steady states"
+    },
+    "C5": {
+      "volts": 5.5,
+      "source": "the BQ25895's bootstrap capacitor, BTST to SW: charged from REGN, which its LDO holds under VBUS, 5.5 V at most (USB 2.0 ECN VBUS Max Limit)"
+    },
+    "J1.A4": {
+      "amps": 1.96,
+      "source": "the most VBUS carries: the BQ25895's input, which R12 (270 ohm 1 %) caps at KILIM's greatest, 390 A x ohm, over 267.3 ohm, 1.46 A (SLUSC88C, page 9), and the donor's 0.5 A through U13 (USB 2.0, a high-power device's 5 unit loads): 1.96 A, stated per pin as the group's whole"
+    },
+    "J1.A9": {
+      "amps": 1.96,
+      "source": "the most VBUS carries: the BQ25895's input, which R12 (270 ohm 1 %) caps at KILIM's greatest, 390 A x ohm, over 267.3 ohm, 1.46 A (SLUSC88C, page 9), and the donor's 0.5 A through U13 (USB 2.0, a high-power device's 5 unit loads): 1.96 A, stated per pin as the group's whole"
+    },
+    "J1.B4": {
+      "amps": 1.96,
+      "source": "the most VBUS carries: the BQ25895's input, which R12 (270 ohm 1 %) caps at KILIM's greatest, 390 A x ohm, over 267.3 ohm, 1.46 A (SLUSC88C, page 9), and the donor's 0.5 A through U13 (USB 2.0, a high-power device's 5 unit loads): 1.96 A, stated per pin as the group's whole"
+    },
+    "J1.B9": {
+      "amps": 1.96,
+      "source": "the most VBUS carries: the BQ25895's input, which R12 (270 ohm 1 %) caps at KILIM's greatest, 390 A x ohm, over 267.3 ohm, 1.46 A (SLUSC88C, page 9), and the donor's 0.5 A through U13 (USB 2.0, a high-power device's 5 unit loads): 1.96 A, stated per pin as the group's whole"
+    },
+    "J2.A4": {
+      "amps": 0.5,
+      "source": "the auth donor, a USB device: 500 mA at the most, a high-power device's 5 unit loads (USB 2.0, section 7.2.1, Via's references index, usb-20)"
+    },
+    "J2.A9": {
+      "amps": 0.5,
+      "source": "the auth donor, a USB device: 500 mA at the most, a high-power device's 5 unit loads (USB 2.0, section 7.2.1, Via's references index, usb-20)"
+    },
+    "J2.B4": {
+      "amps": 0.5,
+      "source": "the auth donor, a USB device: 500 mA at the most, a high-power device's 5 unit loads (USB 2.0, section 7.2.1, Via's references index, usb-20)"
+    },
+    "J2.B9": {
+      "amps": 0.5,
+      "source": "the auth donor, a USB device: 500 mA at the most, a high-power device's 5 unit loads (USB 2.0, section 7.2.1, Via's references index, usb-20)"
+    },
+    "J2.A5": {
+      "amps": 0.0001,
+      "source": "the donor's Rd on its CC pin against R5 or R6 (56k 1 % to VBUS_HOST): 5.5 V over 55.4 kohm, 99 uA at the most"
+    },
+    "J2.B5": {
+      "amps": 0.0001,
+      "source": "the donor's Rd on its CC pin against R5 or R6 (56k 1 % to VBUS_HOST): 5.5 V over 55.4 kohm, 99 uA at the most"
+    },
+    "R14": {
+      "amps": 2.6,
+      "source": "the cell's current: charging, at most the charge current the firmware sets, 1.536 A (firmware/src/charger.c, ICHG 24); on the cell alone, the system's loads: +3V3's 0.60 A at 3.56 V through U12 (96 %) from 2.9 V, 0.77 A, the 21 LEDs at 36.6 mA, 0.77 A, the 2 motors at their chop current, 2 x 0.24 V / 0.495 ohm, 0.97 A, and U6 and U14, 3 mA: 2.51 A, stated as 2.6 A"
+    },
+    "L1": {
+      "amps": 5.5,
+      "source": "the BQ25895's switch output: ISYS 5 A at the most (SLUSC88C, 7.3, page 6) and half its ripple, (5.5 V - 3.5 V) x 3.5 V / (5.5 V x 1 uH x 1.32 MHz) / 2, 0.48 A"
+    },
+    "J1.A1": {
+      "amps": 1.96,
+      "source": "J1's VBUS current, back through its ground pins: R12's cap on the charger's input, 1.46 A, and the donor's 0.5 A through U13: 1.96 A, stated per pin as the group's whole"
+    },
+    "J2.A1": {
+      "amps": 0.5,
+      "source": "the donor's 0.5 A back through J2's ground pins, stated per pin as the group's whole"
+    },
+    "J1.A12": {
+      "amps": 1.96,
+      "source": "J1's VBUS current, back through its ground pins: R12's cap on the charger's input, 1.46 A, and the donor's 0.5 A through U13: 1.96 A, stated per pin as the group's whole"
+    },
+    "J2.A12": {
+      "amps": 0.5,
+      "source": "the donor's 0.5 A back through J2's ground pins, stated per pin as the group's whole"
+    },
+    "J1.B1": {
+      "amps": 1.96,
+      "source": "J1's VBUS current, back through its ground pins: R12's cap on the charger's input, 1.46 A, and the donor's 0.5 A through U13: 1.96 A, stated per pin as the group's whole"
+    },
+    "J2.B1": {
+      "amps": 0.5,
+      "source": "the donor's 0.5 A back through J2's ground pins, stated per pin as the group's whole"
+    },
+    "J1.B12": {
+      "amps": 1.96,
+      "source": "J1's VBUS current, back through its ground pins: R12's cap on the charger's input, 1.46 A, and the donor's 0.5 A through U13: 1.96 A, stated per pin as the group's whole"
+    },
+    "J2.B12": {
+      "amps": 0.5,
+      "source": "the donor's 0.5 A back through J2's ground pins, stated per pin as the group's whole"
+    },
+    "J7.1": {
+      "amps": 0.485,
+      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.5 ohm - 1 % (R50, R51): 0.485 A"
+    },
+    "J7.2": {
+      "amps": 0.485,
+      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.5 ohm - 1 % (R50, R51): 0.485 A"
+    },
+    "J8.1": {
+      "amps": 0.485,
+      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.5 ohm - 1 % (R50, R51): 0.485 A"
+    },
+    "J8.2": {
+      "amps": 0.485,
+      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.5 ohm - 1 % (R50, R51): 0.485 A"
+    },
+    "J9.1": {
+      "amps": 2.6,
+      "source": "the cell's current, R14's (ratings.json)"
+    },
+    "J9.3": {
+      "amps": 2.6,
+      "source": "the cell's current back to its negative, R14's (ratings.json)"
+    },
+    "J9.2": {
+      "amps": 0.0002,
+      "source": "the thermistor's current: REGN's 6.4 V at most (SLUSC88C, page 10) through R13 (5.23k - 1 %) into the thermistor at 0 ohm: 1.24 mA at the very most; at the cell's 0 C, 27.28k (a 103AT, B 3435), with R15: 0.2 mA, stated at the divider's working most"
+    },
+    "J10.1": {
+      "amps": 0.0001,
+      "source": "a debug host's line at 3.63 V into the RP2040's SWD pin and its pull-up or pull-down, 50 kohm or more (RP2040 datasheet, table 646, page 593): 73 uA"
+    },
+    "J10.3": {
+      "amps": 0.0001,
+      "source": "a debug host's line at 3.63 V into the RP2040's SWD pin and its pull-up or pull-down, 50 kohm or more (RP2040 datasheet, table 646, page 593): 73 uA"
+    },
+    "J10.2": {
+      "amps": 0.0002,
+      "source": "the return of J10's 2 lines, 2 x 73 uA"
+    },
+    "L2": {
+      "amps": 0.9,
+      "source": "U12's inductor at its peak: in boost from the cell's 2.9 V to 3.56 V, +3V3's 0.600 A x 3.56 V / 2.9 V / 0.96 = 0.77 A on average, and half the ripple, 2.9 V x (1 - 2.9 / 3.56) / (1.25 MHz x 2.2 uH x 0.8) / 2 = 0.12 A: 0.89 A (SLVS520C: the oscillator's least, page 5)"
+    },
+    "U3.25": {
+      "amps": 0.00036,
+      "source": "IO0 driven low against R21 (10k - 1 % to +3V3, 3.56 V): 0.36 mA"
+    },
+    "U5.1": {
+      "amps": 0.00036,
+      "source": "SDO driven high against R52 (10k - 1 % to GND) at +3V3's 3.56 V: 0.36 mA"
+    },
+    "J7.MP": {
+      "amps": 0,
+      "source": "the mounting pads: soldered to GND for strength; the cable's wires carry every current, and no contact stands on them"
+    },
+    "J8.MP": {
+      "amps": 0,
+      "source": "the mounting pads: soldered to GND for strength; the cable's wires carry every current, and no contact stands on them"
+    },
+    "J9.MP": {
+      "amps": 0,
+      "source": "the mounting pads: soldered to GND for strength; the cable's wires carry every current, and no contact stands on them"
+    },
+    "J10.MP": {
+      "amps": 0,
+      "source": "the mounting pads: soldered to GND for strength; the cable's wires carry every current, and no contact stands on them"
+    },
+    "J1.A6": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): 3.6 V at most into the least termination, a pull-up of 1.425 kohm: 2.53 mA"
+    },
+    "J1.B6": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): 3.6 V at most into the least termination, a pull-up of 1.425 kohm: 2.53 mA"
+    },
+    "J1.A7": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): 3.6 V at most into the least termination, a pull-up of 1.425 kohm: 2.53 mA"
+    },
+    "J1.B7": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): 3.6 V at most into the least termination, a pull-up of 1.425 kohm: 2.53 mA"
+    },
+    "J2.A6": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): 3.6 V at most into the least termination, a pull-up of 1.425 kohm: 2.53 mA"
+    },
+    "J2.B6": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): 3.6 V at most into the least termination, a pull-up of 1.425 kohm: 2.53 mA"
+    },
+    "J2.A7": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): 3.6 V at most into the least termination, a pull-up of 1.425 kohm: 2.53 mA"
+    },
+    "J2.B7": {
+      "amps": 0.0026,
+      "source": "USB 2.0, table 7-7, pages 179 and 180 (Via's references index, usb-20): 3.6 V at most into the least termination, a pull-up of 1.425 kohm: 2.53 mA"
+    },
+    "J1.A5": {
+      "amps": 0.0004,
+      "source": "the source's Rp current into R1 or R2 (5.1k): the greatest a USB Type-C source advertises, 330 uA +-8 % for 3.0 A (USB Type-C R2.5, section 4.11.1, table 4-27, page 245, Via's references index, usb-typec-r2.5), 0.36 mA, stated as 0.4 mA"
+    },
+    "J1.B5": {
+      "amps": 0.0004,
+      "source": "the source's Rp current into R1 or R2 (5.1k): the greatest a USB Type-C source advertises, 330 uA +-8 % for 3.0 A (USB Type-C R2.5, section 4.11.1, table 4-27, page 245, Via's references index, usb-typec-r2.5), 0.36 mA, stated as 0.4 mA"
+    },
+    "U1.6": {
+      "amps": 0.0017,
+      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+    },
+    "U1.7": {
+      "amps": 0.0017,
+      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+    },
+    "U5.14": {
+      "amps": 0.0017,
+      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+    },
+    "U11.6": {
+      "amps": 0.0017,
+      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+    },
+    "U17.1": {
+      "amps": 0.0017,
+      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+    },
+    "DS1.4": {
+      "amps": 0.0017,
+      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+    },
+    "U1.45": {
+      "amps": 0.1,
+      "source": "the RP2040's core regulator at the most it gives, 100 mA (RP2040 datasheet, section 2.10, page 154): the core's current at most, which the datasheet bounds by nothing less"
+    },
+    "J1.SH": {
+      "amps": 0,
+      "source": "the shell joins GND at the receptacle; the cable's return is carried by its 4 ground contacts, rated 6.25 A together (GCT's USB4085 drawing, sheet 1), and no current is meant through the shell"
+    },
+    "J2.SH": {
+      "amps": 0,
+      "source": "the shell joins GND at the receptacle; the cable's return is carried by its 4 ground contacts, rated 6.25 A together (GCT's USB4085 drawing, sheet 1), and no current is meant through the shell"
+    }
+  },
+  "accepted": []
+}

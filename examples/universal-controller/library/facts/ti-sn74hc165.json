@@ -1,0 +1,33 @@
+{
+  "kind": "ic",
+  "mpn": "SN74HC165DR",
+  "family": "digital",
+  "source": {
+    "document": "TI SCLS116H, SNx4HC165 8-Bit Parallel-Load Shift Registers (ti/sn74hc165.pdf)",
+    "revision": "SCLS116H, December 1982, revised December 2015",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74hc165.pdf",
+    "sha256": "95af75773e2db79b497b682c0b30dd7a0b34b1af4917b21a9532fc84355c2229",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "ambient": {"max": 125, "row": "TA, Operating free-air temperature, SN74HC165", "page": 4},
+  "note": "Pages are the PDF's. 6.1 Absolute maximum ratings, page 4: VCC -0.5 to 7 V; the input and output voltage ratings may be exceeded only while the clamp currents are held (note 2), and no voltage is printed for them: each input and output takes the recommended range, 0 V to VCC (6.3, page 4), as its abs, the stricter reading; continuous output current +-25 mA. 6.3, page 4: VCC 2 to 6 V; TA -40 to 125 C for the SN74HC165. 6.7, page 6: ICC 160 uA at most (TA to 125 C). 6.4, page 4, prints RthetaJA 73 C/W for the D package, and the data sheet prints no junction temperature: no junction can be held to a limit, so the part is held by its ambient, and its facts carry no thermal term. Pins: page 3 (the symbol's PL, CP, D0-D7, DS, CE, Q7 are SH/LD, CLK, A-H, SER, CLK INH, QH).",
+  "pins": [
+    {"numbers": ["1"], "name": "~{PL}", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["2"], "name": "CP", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["3"], "name": "D4", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["4"], "name": "D5", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["5"], "name": "D6", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["6"], "name": "D7", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["7"], "name": "~{Q7}", "role": "output", "abs": [0, {"pin": "VCC", "plus": 0}], "swing": ["GND", "VCC"], "amps": 0.025, "page": [3, 4]},
+    {"numbers": ["8"], "name": "GND", "role": "ground", "page": 3},
+    {"numbers": ["9"], "name": "Q7", "role": "output", "abs": [0, {"pin": "VCC", "plus": 0}], "swing": ["GND", "VCC"], "amps": 0.025, "page": [3, 4]},
+    {"numbers": ["10"], "name": "DS", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["11"], "name": "D0", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["12"], "name": "D1", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["13"], "name": "D2", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["14"], "name": "D3", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["15"], "name": "~{CE}", "role": "input", "abs": [0, {"pin": "VCC", "plus": 0}], "operating": [0, {"pin": "VCC", "plus": 0}], "page": [3, 4]},
+    {"numbers": ["16"], "name": "VCC", "role": "supply", "abs": [-0.5, 7], "operating": [2, 6], "amps": 0.00016, "page": [3, 4, 6]}
+  ]
+}

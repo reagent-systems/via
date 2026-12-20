@@ -1,0 +1,27 @@
+{
+  "kind": "ic",
+  "mpn": "BQ27441DRZR-G1A",
+  "family": "linear",
+  "source": {
+    "document": "TI SLUSBH1C, bq27441-G1 System-Side Impedance Track Fuel Gauge (ti/bq27441-g1.pdf)",
+    "revision": "SLUSBH1C, November 2013, revised December 2014",
+    "url": "https://www.ti.com/lit/ds/symlink/bq27441-g1.pdf",
+    "sha256": "8779b67adfe7683f4a142d582424f5a85f66645cdd912121836e172578f301e6",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Pages are the PDF's, which are the printed ones. 8.1, page 5: BAT -0.3 to 6 V; SRP and SRN -0.3 V to VBAT + 0.3 V, and 2 V at most between them; VDD (the LDO's output) -0.3 to 2 V; SDA and SCL (open drain) -0.3 to 6 V; BIN (push-pull) -0.3 V to VDD + 0.3 V; TA -40 to 85 C. The table prints no junction temperature, so the RthetaJA of 8.4 (page 5, DRZ 64.1 C/W) holds no junction to a limit, and the entry carries no thermal term. 8.3, page 5: pull-up voltage of SDA, SCL and GPOUT 1.62 to 3.6 V. 8.5, page 6: NORMAL mode current 93 uA typical; no maximum is printed, so BAT's current is not given. 8.7, page 7: BAT 2.45 to 4.5 V; VDD 1.8 V typical, with no tolerance: VDD's span is taken from 1.8 V to its absolute maximum, 2 V. GPOUT: the pull-up voltage row is its only limit (an open drain by default, page 4), taken as its abs. Pins: page 4.",
+  "pins": [
+    {"numbers": ["1"], "name": "SDA", "role": "open_drain", "abs": [-0.3, 6], "swing": ["V_{SS}"], "page": [4, 5]},
+    {"numbers": ["2"], "name": "SCL", "role": "input", "abs": [-0.3, 6], "page": [4, 5]},
+    {"numbers": ["3"], "name": "V_{SS}", "role": "ground", "page": 4},
+    {"numbers": ["4", "9", "11"], "name": "NC", "role": "nc", "page": 4},
+    {"numbers": ["5"], "name": "V_{DD}", "role": "regulated", "volts": [1.8, 2.0], "abs": [-0.3, 2], "from": "BAT", "page": [4, 5, 7]},
+    {"numbers": ["6"], "name": "BAT", "role": "supply", "abs": [-0.3, 6], "operating": [2.45, 4.5], "page": [4, 5, 7]},
+    {"numbers": ["7"], "name": "SRN", "role": "analog", "abs": [-0.3, {"pin": "BAT", "plus": 0.3}], "page": [4, 5]},
+    {"numbers": ["8"], "name": "SRP", "role": "analog", "abs": [-0.3, {"pin": "BAT", "plus": 0.3}], "page": [4, 5]},
+    {"numbers": ["10"], "name": "BIN", "role": "input", "abs": [-0.3, {"pin": "V_{DD}", "plus": 0.3}], "page": [4, 5]},
+    {"numbers": ["12"], "name": "GPOUT", "role": "open_drain", "abs": [-0.3, 3.6], "swing": ["V_{SS}"], "page": [4, 5]},
+    {"numbers": ["13"], "name": "PAD", "role": "ground", "page": 4}
+  ]
+}

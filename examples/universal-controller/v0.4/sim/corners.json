@@ -1,0 +1,10 @@
+{
+  "tolerance": {
+    "R": 0.01,
+    "source": "the BOM: 1 % thick-film 0603 resistors for R40-R46"
+  },
+  "monte_carlo": {
+    "runs": 32,
+    "seed": 7
+  }
+}

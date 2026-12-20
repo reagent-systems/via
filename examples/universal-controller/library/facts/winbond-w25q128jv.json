@@ -1,0 +1,25 @@
+{
+  "kind": "ic",
+  "mpn": "W25Q128JVSIQ",
+  "family": "digital",
+  "source": {
+    "document": "Winbond W25Q128JV 3V 128M-bit serial flash memory (winbond/W25Q128JV_RevM.pdf)",
+    "revision": "Revision M, December 24, 2024",
+    "url": "https://www.winbond.com/resource-files/W25Q128JV%20RevM%2012242024%20Plus.pdf",
+    "sha256": "b51bb4303e17a17750c9cbcafc9a776dea842a8971d7cdd5edc70ff738efb1fe",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "ambient": {"max": 85, "row": "Ambient Temperature, Operating, TA, Industrial", "page": 61},
+  "note": "Pages are the PDF's (the printed page is 1 less). 9.1 Absolute maximum ratings, page 61: VCC -0.6 to 4.6 V; any pin -0.6 V to VCC + 0.4 V. 9.2 Operating ranges, page 61: VCC 2.7 to 3.6 V (104 MHz), the industrial part (the I of W25Q128JVSIQ) -40 to +85 C ambient. DC characteristics, page 64: VIL -0.5 V at the least, VIH VCC + 0.4 V at the most; the most supply current, ICC4 to ICC7 (write, program, erase), 25 mA. No thermal figure is printed. Pins: SOIC 208-mil, section 3.1 (page 6).",
+  "pins": [
+    {"numbers": ["1"], "name": "~{CS}", "role": "input", "abs": [-0.6, {"pin": "VCC", "plus": 0.4}], "operating": [-0.5, {"pin": "VCC", "plus": 0.4}], "page": [6, 61, 64]},
+    {"numbers": ["2"], "name": "DO/IO_{1}", "role": "io", "abs": [-0.6, {"pin": "VCC", "plus": 0.4}], "operating": [-0.5, {"pin": "VCC", "plus": 0.4}], "swing": ["GND", "VCC"], "page": [6, 61, 64]},
+    {"numbers": ["3"], "name": "~{WP}/IO_{2}", "role": "io", "abs": [-0.6, {"pin": "VCC", "plus": 0.4}], "operating": [-0.5, {"pin": "VCC", "plus": 0.4}], "swing": ["GND", "VCC"], "page": [6, 61, 64]},
+    {"numbers": ["4"], "name": "GND", "role": "ground", "page": 6},
+    {"numbers": ["5"], "name": "DI/IO_{0}", "role": "io", "abs": [-0.6, {"pin": "VCC", "plus": 0.4}], "operating": [-0.5, {"pin": "VCC", "plus": 0.4}], "swing": ["GND", "VCC"], "page": [6, 61, 64]},
+    {"numbers": ["6"], "name": "CLK", "role": "input", "abs": [-0.6, {"pin": "VCC", "plus": 0.4}], "operating": [-0.5, {"pin": "VCC", "plus": 0.4}], "page": [6, 61, 64]},
+    {"numbers": ["7"], "name": "~{HOLD}/~{RESET}/IO_{3}", "role": "io", "abs": [-0.6, {"pin": "VCC", "plus": 0.4}], "operating": [-0.5, {"pin": "VCC", "plus": 0.4}], "swing": ["GND", "VCC"], "page": [6, 61, 64]},
+    {"numbers": ["8"], "name": "VCC", "role": "supply", "abs": [-0.6, 4.6], "operating": [2.7, 3.6], "amps": 0.025, "page": [6, 61, 64]}
+  ]
+}
