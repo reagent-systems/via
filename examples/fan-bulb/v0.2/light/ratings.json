@@ -1,0 +1,138 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 85,
+    "source": "the light disc in use: 0 C to 85 C (sim/corners.json; README, Spec: ambient)"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the driver's ground through the brain's tongue (J4) and the driver's low-voltage tongue (J1)"
+    },
+    "LED_A": {
+      "volts": [
+        0,
+        395
+      ],
+      "source": "the driver's bus through R9: under 320 V in use (driver/sim/bus_valley.expect.json, vbus_max), up to the varistor RV1's 395 V clamp in a surge (driver/design.py, RV1)"
+    },
+    "+3V3": {
+      "volts": [
+        3.0,
+        3.6
+      ],
+      "source": "the driver's LinkSwitch rail, passed between the driver's and the brain's tongues: held to the ESP32s' 3.0 to 3.6 V VDD rows (brain/ratings.json)"
+    },
+    "DIM_W": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the brain's U4, a buffer on +3V3: no higher than +3V3's 3.6 V"
+    },
+    "DIM_C": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the brain's U4, a buffer on +3V3: no higher than +3V3's 3.6 V"
+    },
+    "LED_EN": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the brain's U4, a buffer on +3V3: no higher than +3V3's 3.6 V"
+    },
+    "HALL_A": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the brain's R6, 10k to +3V3, and the driver's DRV5033 open drain: no higher than +3V3's 3.6 V"
+    },
+    "HALL_B": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the brain's R7, 10k to +3V3, and the driver's DRV5033 open drain: no higher than +3V3's 3.6 V"
+    },
+    "VBUS_SENSE": {
+      "volts": [
+        0,
+        3.0
+      ],
+      "source": "the driver's R13 + R14 (2 Meg, 1 %) over R15 (15k, 1 %) from VBUS: at most 395 V x 15.15k / (1.98 Meg + 15.15k) = 3.00 V when a surge stands on the varistor RV1's 395 V clamp (brain/ratings.json)"
+    }
+  },
+  "parts": {
+    "D1": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D2": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D3": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D4": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D5": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D6": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D7": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D8": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D9": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D10": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D11": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D12": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D13": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D14": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D15": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    },
+    "D16": {
+      "amps": 0.108,
+      "source": "100 mA per string at most, held by driver/sim/led_channel.expect.json i_led max 0.108 A (0.185 x 1.48 V / 2.74 ohm, Microchip DS20005588B Eq. 3-3, VCST +-4 %): each LED carries its string's current"
+    }
+  }
+}

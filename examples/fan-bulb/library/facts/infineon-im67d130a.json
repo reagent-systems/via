@@ -1,0 +1,22 @@
+{
+  "kind": "ic",
+  "mpn": "IM67D130A",
+  "family": "digital",
+  "source": {
+    "document": "infineon/infineon-im67d130a-datasheet-en.pdf",
+    "revision": "Rev 1.00",
+    "url": "https://www.infineon.com/assets/row/public/documents/30/49/infineon-im67d130a-datasheet-en.pdf",
+    "sha256": "a5861d07fb26ae3652892349b53ae393eaf6105b19978eacdcc2b4671518ac70",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "ambient": {"max": 105, "row": "Ambient operating temperature, TA", "page": 10},
+  "note": "Pins by table 2, page 6 (1 DATA, 2 VDD, 3 CLOCK, 4 LR, 5 GND); the lands are those of KiCad's Infineon_PG-LLGA-5-1 (figure 8, page 16: the same pads and port ring as the IM69D130's). The datasheet gives no thermal figure: no junction temperature and no theta_ja, so no `thermal` is entered; its functional range (table 6, page 10) gives the ambient operating temperature TA -40 to +105 C, which is `ambient`. The absolute maximum ratings (table 5, page 9) give 1 row for every pin, 'Voltage on any Pin', Vmax 4 V, with no least printed: the least of each `abs` is written as 0 V, the ground, which is no rating of the maker's but holds every pin to the ground. VDD's range is the functional range's 1.62 to 3.60 V (page 10); its current is the high performance mode's IDD_HPM, 1300 uA at the most, given at VDD 1.8 V (table 7, page 11): the datasheet states no row at 3.3 V. CLOCK and LR take VIL from -0.3 V and VIH to VDD + 0.3 V (table 6, page 10), which is `operating`. DATA's VOL and VOH are given at Iout 2 mA (table 7, page 11), which is `amps`; it lets go (high Z) for the other microphone's half clock (tHZ, table 7, page 11).",
+  "pins": [
+    {"numbers": ["1"], "name": "DATA", "role": "io", "abs": [0, 4.0], "swing": ["GND", "VDD"], "amps": 0.002, "page": [9, 11]},
+    {"numbers": ["2"], "name": "VDD", "role": "supply", "abs": [0, 4.0], "operating": [1.62, 3.6], "amps": 0.0013, "page": [9, 10, 11]},
+    {"numbers": ["3"], "name": "CLOCK", "role": "input", "abs": [0, 4.0], "operating": [-0.3, {"pin": "VDD", "plus": 0.3}], "page": [9, 10]},
+    {"numbers": ["4"], "name": "LR", "role": "input", "abs": [0, 4.0], "operating": [-0.3, {"pin": "VDD", "plus": 0.3}], "page": [9, 10]},
+    {"numbers": ["5"], "name": "GND", "role": "ground", "page": 6}
+  ]
+}

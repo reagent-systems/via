@@ -1,0 +1,9 @@
+Number,Name,Type,Side
+8,VCC,power_in,top
+1,1A,input,left
+3,2A,input,left
+6,3A,input,left
+7,1Y,output,right
+5,2Y,output,right
+2,3Y,output,right
+4,GND,power_in,bottom

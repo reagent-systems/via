@@ -1,0 +1,49 @@
+{
+  "sources": [
+    {
+      "name": "U3, the driver's LinkSwitch-TN2, on +3V3",
+      "hz": [
+        62000,
+        70000
+      ],
+      "source": "LinkSwitch-TN2 datasheet rev. Q, fOSC 62 / 66 / 70 kHz"
+    },
+    {
+      "name": "U1's LEDC, DIM_W and DIM_C",
+      "hz": [
+        19980,
+        20020
+      ],
+      "source": "the firmware's 20 kHz LEDC from the C6's 80 MHz clock (README, Firmware); sim/buffers.cir drives it at 20 kHz"
+    },
+    {
+      "name": "U2's PDM clock to the ear",
+      "hz": 3072000,
+      "source": "48 kHz x 64, the IM67D130A's high performance mode, 2.9 to 3.3 MHz (Infineon rev 1.00, table 6, page 10; README, Ear): the S3's I2S0 in PDM receive mode"
+    },
+    {
+      "name": "ESP-SR's audio frames",
+      "hz": [
+        31.2,
+        31.3
+      ],
+      "source": "the AFE takes 32 ms frames (ESP-SR docs, Audio Front-end): U2's load steps with each"
+    },
+    {
+      "name": "PDM_DATA's bits through U5",
+      "hz": 1536000,
+      "source": "at most every bit the other's at the 3.072 MHz clock: half of it; sim/buffers.cir drives it"
+    }
+  ],
+  "resonances": [
+    {
+      "name": "+3V3: L4 with the driver's and the brain's capacitors",
+      "hz": "rail_3v3.f_peak",
+      "q": 1.0,
+      "source": "sim/rail_3v3.cir measures where; Q = sqrt(L/C)/R = sqrt(150 uH / 95 uF) / (1.1 + 0.2 ohm) = 0.97, taken as 1.0"
+    }
+  ],
+  "harmonics": 10,
+  "guard": 0.1,
+  "overlaps": []
+}

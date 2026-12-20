@@ -1,0 +1,27 @@
+{
+  "sources": [
+    {
+      "name": "the driver's LinkSwitch-TN2 ripple on MIC_VDD",
+      "hz": [
+        62000,
+        70000
+      ],
+      "source": "LinkSwitch-TN2 datasheet rev. Q, fOSC 62 / 66 / 70 kHz; it reaches the ear through the brain's R13 and C18 (brain/sim/mic_supply.cir)"
+    },
+    {
+      "name": "the PDM clock",
+      "hz": 3072000,
+      "source": "the S3's PDM receiver at 48 kHz x 64, the IM67D130A's high performance mode, 2.9 to 3.3 MHz (rev 1.00, table 6, page 10); README, Ear; sim/clock_buffer.cir drives it"
+    }
+  ],
+  "resonances": [
+    {
+      "name": "MIC_VDD at the ear: the brain's R10 and C18 with the ear's 3 x 100 n",
+      "hz": "mic_vdd_z.f_peak",
+      "source": "sim/mic_vdd_z.cir: no peak from 10 kHz to 40 MHz with no inductance any file gives; the highest impedance is at the sweep's bottom, 10 kHz, whose band (9 to 11 kHz) holds no source's harmonic"
+    }
+  ],
+  "harmonics": 10,
+  "guard": 0.1,
+  "overlaps": []
+}

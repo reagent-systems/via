@@ -1,0 +1,6 @@
+Number,Name,Type,Side
+2,VDD,power_in,top
+4,LR,input,left
+3,CLOCK,input,left
+1,DATA,tri_state,right
+5,GND,power_in,bottom

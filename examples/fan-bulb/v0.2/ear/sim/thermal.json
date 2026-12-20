@@ -1,0 +1,10 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "parts": {
+    "U1": {
+      "mpn": "SN74LVC1G34DBVR",
+      "watts": "clock_buffer.p_u1",
+      "source": "clock_buffer.cir: the supply's power at VCC 3.6 V, ICC 10 uA (SCES519O page 6) and Cpd 16 pF (page 7) with a 50 pF load switched at 3.072 MHz"
+    }
+  }
+}

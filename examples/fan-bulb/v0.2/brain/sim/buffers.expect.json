@@ -1,0 +1,4 @@
+{
+  "p_u4": {"min": 1e-6, "max": 2e-3, "source": "U4's heat: ICC x VCC = 36 uW, Cpd's 19 pF x 3.6^2 x 20 kHz on 2 gates = 10 uW, and the outputs' switches carrying the dividers' 0.16 mA and LED_EN's 72 uA; under 2 mW, which at 2 x 227 C/W (SCES366L, section 6.4, on no named board) rises its junction under 1 C"},
+  "p_u5": {"min": 1e-4, "max": 5e-3, "source": "U5's heat: (19 pF + 50 pF) x 3.6^2 x 1.536 MHz = 1.4 mW and ICC x VCC = 36 uW; under 5 mW, 2.3 C of rise at 2 x 227 C/W"}
+}

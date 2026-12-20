@@ -1,0 +1,31 @@
+* Lark: MIC_VDD's impedance at the ear (PROCESSES.md P30), where U1 switches at 3.072 MHz and the
+* LinkSwitch's 66 kHz arrives. The brain's R10 (47 ohm) from +3V3, an AC ground, and its C18 (2.2 uF,
+* 1.5 uF at bias, as brain/sim/mic_supply.cir takes it); the ear's C2, C3 and C4 (100 n each). A 1 A
+* AC current at the ear reads the impedance in ohms. The deck holds no inductance: neither the joint's
+* copper nor the capacitors' mounting is given one by any file the project keeps, so it finds no peak;
+* a loop finds where the impedance is highest, the sweep's bottom, 10 kHz, when nothing peaks.
+RB10 0 mvdd 47
+CB18 mvdd cb18e 1.5u
+RCB18 cb18e 0 10m
+C2 mvdd 0 100n
+C3 mvdd 0 100n
+C4 mvdd 0 100n
+ITEST 0 mvdd DC 0 AC 1
+.control
+ac dec 200 10k 40Meg
+let zv = vm(mvdd)
+let fv = real(frequency)
+let z_peak = vecmax(zv)
+let f_peak = fv[0]
+let k = 0
+while k < length(zv)
+  if zv[k] >= z_peak
+    let f_peak = fv[k]
+  end
+  let k = k + 1
+end
+meas ac z_66k find vm(mvdd) at=66k
+meas ac z_3m find vm(mvdd) at=3.072Meg
+print z_peak f_peak z_66k z_3m
+.endc
+.end

@@ -1,0 +1,23 @@
+{
+  "kind": "ic",
+  "mpn": "SN74LVC1G34DBVR",
+  "family": "digital",
+  "source": {
+    "document": "ti/sn74lvc1g34.pdf",
+    "revision": "SCES519O, revised October 2025",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74lvc1g34.pdf",
+    "sha256": "a7e247373690c17f5a7d484918794ed1675d31a1a7e7350b64dfe78c43f28421",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {"junction_max": 150, "theta_ja": 357.1, "psi_jb": 262.2, "psi_jt": 195.6, "page": [4, 5]},
+  "ambient": {"max": 125, "row": "TA, Operating free-air temperature, all other packages", "page": 5},
+  "note": "DBV (SOT-23-5): 1 N.C., 2 A, 3 GND, 4 Y, 5 VCC (section 4, page 3); KiCad's 74LVC1G34 leaves pins 2 and 4 unnamed. Absolute maximum ratings, section 5.1, page 4: VCC and VI -0.5 to 6.5 V, VO in the high or low state -0.5 V to VCC + 0.5 V, TJ 150 C. Recommended operating conditions, section 5.3, page 5: VCC 1.65 to 5.5 V, VI 0 to 5.5 V, VO 0 to VCC, IOH -24 mA and IOL 24 mA at VCC 3 V, TA -40 to 125 C for every package but DSBGA. Thermal information, section 5.4, page 5, the DBV column: RthetaJA 357.1, psi_JB 262.2, psi_JT 195.6 C/W; the table names no JEDEC board (its note cites TI's thermal metrics note only), so no `boards`. ICC 10 uA at the most (section 5.5, page 6); Cpd 16 pF typical at 3.3 V, f 10 MHz (section 5.9, page 7), which the clock_buffer deck takes.",
+  "pins": [
+    {"numbers": ["1"], "name": "NC", "role": "nc", "page": 3},
+    {"numbers": ["2"], "name": "2", "role": "input", "abs": [-0.5, 6.5], "operating": [0, 5.5], "page": [4, 5]},
+    {"numbers": ["3"], "name": "GND", "role": "ground", "page": 3},
+    {"numbers": ["4"], "name": "4", "role": "output", "abs": [-0.5, {"pin": "VCC", "plus": 0.5}], "swing": ["GND", "VCC"], "operating": [0, {"pin": "VCC", "plus": 0}], "amps": 0.024, "page": [4, 5]},
+    {"numbers": ["5"], "name": "VCC", "role": "supply", "abs": [-0.5, 6.5], "operating": [1.65, 5.5], "amps": 1e-05, "page": [4, 5, 6]}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "parts": {
+    "U4": {
+      "mpn": "SN74LVC3G34DCUR",
+      "watts": "buffers.p_u4",
+      "source": "buffers.cir: U4's supply power at VCC 3.6 V less what its loads burn: ICC 10 uA (SCES366L page 5), Cpd 19 pF a gate (page 5), the LEDC's 20 kHz into the driver's LD dividers and LED_EN high"
+    },
+    "U5": {
+      "mpn": "SN74LVC3G34DCUR",
+      "watts": "buffers.p_u5",
+      "source": "buffers.cir: U5's supply power at VCC 3.6 V: ICC 10 uA, Cpd 19 pF and PDM_DATA's fastest bits into 50 pF"
+    }
+  }
+}

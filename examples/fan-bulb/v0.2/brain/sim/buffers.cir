@@ -1,0 +1,64 @@
+* Lark: U4's and U5's heat (SN74LVC3G34, TI SCES366L). Each buffer's power is its supply's: the
+* static ICC and the charge each edge takes from VCC into its own Cpd and its load. A gate's DC load
+* (U4's 1Y and 2Y into the driver's LD dividers, its 3Y into the 2 HV9961s' PWMD) takes its current
+* through the output's switch, and what the load itself burns is subtracted.
+* - VCC at 3.6 V, +3V3's greatest (ratings.json).
+* - ICC 10 uA at the most for each package (section 6.5, page 5), a current from VCC to GND.
+* - Cpd 19 pF a gate, typical at 3.3 V, f 10 MHz (section 6.7, page 5): TI prints no maximum.
+* - The output's switches: VOH 2.3 V at IOH -24 mA and VOL 0.55 V at IOL 24 mA at VCC 3 V (SN74LVC1G
+*   family rows, section 6.5, page 5): 29 ohm up and 23 ohm down.
+* - U4's 1Y and 2Y: the LEDC's 20 kHz at 50 % into the driver's R5 (12.1k) over R6 (10k) with C7
+*   (1 uF); its 3Y: LED_EN held high into the 2 HV9961s' PWMD, taken as 2 x 100k to GND.
+* - U5's 3Y: PDM_DATA's bits at their fastest, a 1.536 MHz square (every bit the other's at the
+*   3.072 MHz clock), into 50 pF, the heaviest load TI times the part at, for U2's GPIO5 (Espressif
+*   prints no input capacitance) and its track; its 1Y and 2Y stand still (the slider's place).
+VCC4 vcc4 0 DC 3.6
+VCC5 vcc5 0 DC 3.6
+ICC4 vcc4 0 DC 10u
+ICC5 vcc5 0 DC 10u
+VPWM pwm 0 PULSE(0 3.6 0 20n 20n 24.98u 50u)
+VPDM pdm 0 PULSE(0 3.6 0 2n 2n 323.5n 651n)
+* U4, gate 1: DIM_W
+S41U vcc4 y41 pwm 0 swu
+S41D y41 0 pwm 0 swd
+RD5 y41 ld1 12.1k
+RD6 ld1 0 10k
+CD7 ld1 0 1u
+S41PU vcc4 pd41 pwm 0 swu
+S41PD pd41 0 pwm 0 swd
+CPD41 pd41 0 19p
+* U4, gate 2: DIM_C
+S42U vcc4 y42 pwm 0 swu
+S42D y42 0 pwm 0 swd
+RD7 y42 ld2 12.1k
+RD8 ld2 0 10k
+CD8 ld2 0 1u
+S42PU vcc4 pd42 pwm 0 swu
+S42PD pd42 0 pwm 0 swd
+CPD42 pd42 0 19p
+* U4, gate 3: LED_EN high
+RON43 vcc4 y43 29
+RPWMD y43 0 50k
+* U5, gate 3: PDM_DATA into U2's GPIO5
+S53U vcc5 y53 pdm 0 swu
+S53D y53 0 pdm 0 swd
+CL53 y53 0 50p
+S53PU vcc5 pd53 pdm 0 swu
+S53PD pd53 0 pdm 0 swd
+CPD53 pd53 0 19p
+.model swu sw(vt=1.8 vh=0 ron=29 roff=1e9)
+.model swd sw(vt=1.8 vh=0 ron=1e9 roff=23)
+.control
+tran 1n 1.2m
+meas tran vs4 avg v(vcc4) from=1m to=1.2m
+meas tran is4 avg i(VCC4) from=1m to=1.2m
+meas tran vs5 avg v(vcc5) from=1m to=1.2m
+meas tran is5 avg i(VCC5) from=1m to=1.2m
+meas tran pl1 avg par('v(y41)*i(RD5)') from=1m to=1.2m
+meas tran pl2 avg par('v(y42)*i(RD7)') from=1m to=1.2m
+meas tran pl3 avg par('v(y43)*v(y43)/50k') from=1m to=1.2m
+let p_u4 = -vs4 * is4 - pl1 - pl2 - pl3
+let p_u5 = -vs5 * is5
+print p_u4 p_u5
+.endc
+.end

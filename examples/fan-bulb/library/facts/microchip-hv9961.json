@@ -1,0 +1,144 @@
+{
+  "kind": "ic",
+  "mpn": "HV9961LG-G",
+  "family": "regulator.switching",
+  "source": {
+    "document": "microchip/HV9961-DS20005588B.pdf",
+    "revision": "DS20005588B",
+    "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/HV9961-LED-Driver-with-Average-Current-Mode-Constant-Current-Control-Data-Sheet-20005588B.pdf",
+    "sha256": "64bb727199a7546d91d7bcae59d8f0903be01925f18c7bece259812a29c9304e",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 101,
+    "page": 4
+  },
+  "note": "Pages are the datasheet's own (DS20005588B-page n). Absolute maximum ratings, page 3: VIN to GND -0.5 to +470 V, VDD to GND +12 V (no least printed: 0 V, the ground, is written), CS, LD, PWMD, Gate, RT to GND -0.3 V to VDD + 0.3 V. Electrical characteristics, page 3: VINDC 8 to 450 V; VDD 7.25 to 7.75 V regulated from VIN; IINSD 1 mA max with PWMD at GND, a shutdown current: the running current, VIN's share of the gate's charge, is not printed as a maximum (Equation 3-6 works it out), so VIN holds no `amps`; PWMD's pull-down 50 to 150 kohm; gate sourcing and sinking 0.165 A min (page 4), no maximum, so no `amps`. Temperature specifications, page 4: TA -40 to +125 C (not entered: the facts of a regulator take no `ambient`), TJ -40 to +150 C; 8-lead SOIC thetaJA 101 C/W typical, on no board the datasheet names. An LED controller whose internal linear regulator takes VIN x IIN, and whose GATE drives a MOSFET: family regulator.switching.",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "VIN",
+      "role": "supply",
+      "abs": [
+        -0.5,
+        470
+      ],
+      "operating": [
+        8,
+        450
+      ],
+      "page": 3
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "CS",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "page": 3
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 4
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "GATE",
+      "role": "output",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "PWMD",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "page": 3
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "VDD",
+      "role": "regulated",
+      "abs": [
+        0,
+        12
+      ],
+      "volts": [
+        7.25,
+        7.75
+      ],
+      "from": "VIN",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "LD",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "page": 3
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "RT",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD",
+          "plus": 0.3
+        }
+      ],
+      "page": 3
+    }
+  ]
+}

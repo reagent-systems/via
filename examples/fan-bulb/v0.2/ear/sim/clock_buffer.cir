@@ -1,0 +1,34 @@
+* Lark: U1's heat. U1, an SN74LVC1G34 on MIC_VDD, makes the S3's 3.072 MHz PDM clock again for the
+* 2 microphones' CLOCK pins. Its power is its supply's (the static ICC and the charge each edge
+* takes from VCC into its own Cpd and into the load); a capacitive load stores nothing on average,
+* so the supply's power is the part's heat.
+* - VCC at 3.6 V, the greatest +3V3 the ear states (ratings.json), with no drop across R2: the most.
+* - ICC 10 uA at the most (TI SCES519O, section 5.5, page 6), a current from VCC to GND.
+* - Cpd 16 pF, typical at 3.3 V, f 10 MHz (section 5.9, page 7): TI prints no maximum; switched
+*   like the output, from VCC through the same switch.
+* - The load: 50 pF, the heaviest load TI times the part at (CL 30 or 50 pF, sections 5.7 and 5.8,
+*   page 7), for the 2 microphones' CLOCK inputs (Infineon prints no input capacitance for the
+*   IM67D130A) and about 10 mm of track.
+* - The output's switches: VOH 2.3 V at IOH -24 mA and VOL 0.55 V at IOL 24 mA at VCC 3 V (section
+*   5.5, page 6): 29 ohm up and 23 ohm down.
+* - The input: 3.072 MHz, 50 % (the S3's PDM clock for 48 kHz x 64; README, Ear).
+VCC vcc 0 DC 3.6
+ICC vcc 0 DC 10u
+VIN a 0 PULSE(0 3.6 0 2n 2n 160.8n 325.5n)
+SUP vcc y a 0 swu
+SDN y 0 a 0 swd
+CL y 0 50p
+SUPD vcc pd a 0 swu
+SDND pd 0 a 0 swd
+CPD pd 0 16p
+.model swu sw(vt=1.8 vh=0 ron=29 roff=1e9)
+.model swd sw(vt=1.8 vh=0 ron=1e9 roff=23)
+.control
+tran 0.2n 20u
+meas tran vs avg v(vcc) from=10u to=20u
+meas tran is avg i(VCC) from=10u to=20u
+let p_u1 = -vs * is
+let ma_supply = -is * 1000
+print p_u1 ma_supply
+.endc
+.end

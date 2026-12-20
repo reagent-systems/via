@@ -352,6 +352,22 @@
         "second_reader": "no"
       },
       "note": "Page 1: 07HVP-222K-51, 2200 uH +/-10 %, DCR 5.20 ohm max, rated DC current IN max 0.26 A, Isat typ 0.32 A (a typical figure: the sheet gives no minimum); for high voltages up to 400 V DC"
+    },
+    {
+      "kind": "resistor",
+      "match": "RT0805BRD07*",
+      "tolerance": 0.001,
+      "watts": 0.125,
+      "volts": 150,
+      "source": {
+        "document": "Yageo RT series high precision chip resistors, product specification (yageo/PYU-RT_1-TO-0-01_ROHS_L.pdf)",
+        "revision": "V.17, February 12, 2026",
+        "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RT_1-TO-0-01_ROHS_L",
+        "sha256": "00a9148c2958122200e8a93292e389392a795adcfe40562d6ca4f690d1e5d7d1",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "note": "RT0805: 1/8 W and 150 V working voltage, page 5; the B of the part number is 0.1 % and the D 25 ppm/C, page 2"
     }
   ]
 }

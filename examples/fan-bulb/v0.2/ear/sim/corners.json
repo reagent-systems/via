@@ -1,0 +1,25 @@
+{
+  "temperature": {
+    "values": [
+      0,
+      85
+    ],
+    "source": "the ear under the dome's tip: 0 C to 85 C"
+  },
+  "tolerance": {
+    "R": 0.01,
+    "C": 0.2,
+    "parts": {},
+    "source": "R1 1 %; the 100 n X7R (C2 to C4) and the brain's R10 and C18, as the decks take them, +-20 % with their bias"
+  },
+  "monte_carlo": {
+    "runs": 8,
+    "seed": 5
+  },
+  "decks": {
+    "mic_vdd_z": {
+      "temperature": false,
+      "why": "MIC_VDD's impedance is set by R10 and the capacitors' values; no part of the deck carries a temperature model, and their change with temperature (X5R and X7R, within +-15 %) is inside the tolerance corners' 20 %"
+    }
+  }
+}

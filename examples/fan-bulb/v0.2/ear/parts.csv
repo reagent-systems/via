@@ -1,0 +1,5 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+IM67D130A,Lark:Infineon_PG-LLGA-5-4_Port0.66,2,Infineon,IM67D130A,,,,
+100n,Capacitor_SMD:C_0402_1005Metric,3,Murata,GRM155R71C104KA88D,,,,
+100k,Resistor_SMD:R_0402_1005Metric,1,Yageo,RC0402FR-07100KL,,,,
+SN74LVC1G34DBVR,Package_TO_SOT_SMD:SOT-23-5,1,Texas Instruments,SN74LVC1G34DBVR,,,,

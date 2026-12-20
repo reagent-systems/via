@@ -1,0 +1,22 @@
+{
+  "kind": "ic",
+  "mpn": "LNK3205D",
+  "family": "regulator.switching",
+  "source": {
+    "document": "power-integrations/linkswitch-tn2_family_datasheet.pdf",
+    "revision": "Rev. Q 06/23",
+    "url": "https://www.power.com/sites/default/files/documents/linkswitch-tn2_family_datasheet.pdf",
+    "sha256": "2100eedc4ff3ec67c666fc7f4c0fb69410ecc64509d08efa18520170ebbe29c5",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {"junction_max": 150, "theta_ja": 100, "theta_jc": 30, "page": 10},
+  "switching": {"topology": "buck", "hertz": [62000, 70000], "page": 11},
+  "note": "Pages are the datasheet's own. Absolute maximum ratings, page 10, all voltages referenced to SOURCE: DRAIN -0.3 to 725 V (LNK320x); FEEDBACK -0.3 V to 7 V; BYPASS '0.3 V to 7 V', the least printed with its sign lost and read as -0.3 V; operating junction -40 to 150 C. Thermal resistance, page 10, the D package: thetaJA 100 C/W soldered to 0.36 sq. in. of 2 oz copper (note 2), the maker's own pad and no JEDEC board, so no `boards`; thetaJC 30 C/W. Page 11: fOSC 62 to 70 kHz at TJ 25 C; VFB 1.97 to 2.03 V at TJ 25 C only (the datasheet prints no row over temperature); IS2, the DRAIN supply current switching, 220 uA at the most for the LNK3205. The SOURCE pins are the part's reference: in Lark's high-side buck they float on LNK_SW. BP/M's voltage, VBP, is printed nowhere as a row with limits on these pages: written as regulated with no span would refuse, so BP/M is an output to its capacitor alone.",
+  "pins": [
+    {"numbers": ["1"], "name": "BP/M", "role": "output", "abs": [-0.3, 7], "swing": ["S", "D"], "page": 10},
+    {"numbers": ["2"], "name": "FB", "role": "feedback", "abs": [-0.3, 7], "volts": [1.97, 2.03], "page": [10, 11]},
+    {"numbers": ["4"], "name": "D", "role": "supply", "abs": [-0.3, 725], "amps": 0.00022, "page": [10, 11]},
+    {"numbers": ["5", "6", "7", "8"], "name": "S", "role": "ground", "page": 10}
+  ]
+}

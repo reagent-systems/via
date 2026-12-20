@@ -1,0 +1,72 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the bridge's negative terminal, BR1 pin 4"
+    },
+    "AC_L": {
+      "volts": [
+        -1.0,
+        396
+      ],
+      "source": "the line's eyelet, from GND's view: RV1's clamp, 395 V between AC_LF and AC_N in a surge (driver/sim/vbus_sense.cir and README: the varistor's 395 V; TDK's CU3225K150G2 sheet refused the fetch), and the bridge's 1.0 V forward drop at the most (onsemi MB10S rev. 3, page 2, VF at 0.5 A) below GND"
+    },
+    "AC_N": {
+      "volts": [
+        -1.0,
+        396
+      ],
+      "source": "the line's shell, from GND's view: RV1's clamp, 395 V between AC_LF and AC_N in a surge (driver/sim/vbus_sense.cir and README: the varistor's 395 V; TDK's CU3225K150G2 sheet refused the fetch), and the bridge's 1.0 V forward drop at the most (onsemi MB10S rev. 3, page 2, VF at 0.5 A) below GND"
+    },
+    "+3V3": {
+      "volts": [
+        3.0,
+        3.6
+      ],
+      "source": "U3's rail as the brain states it (brain/ratings.json): the ESP32s' 3.0 to 3.6 V VDD rows; U3's FB at 1.97 to 2.03 V (LinkSwitch-TN2 rev. Q, page 11, at TJ 25 C) over R10 1.54k and R11 2.49k sets 3.23 to 3.40 V"
+    },
+    "DIM_W": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the brain's U4, a buffer on +3V3 (brain/design.py)"
+    },
+    "DIM_C": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the brain's U4, a buffer on +3V3 (brain/design.py)"
+    },
+    "LED_EN": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the brain's U4, a buffer on +3V3 (brain/design.py)"
+    },
+    "HALL_A": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the brain's R6, 10k to +3V3, into its U5's input; U5 and U6 here sink it (brain/design.py)"
+    },
+    "HALL_B": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the brain's R7, 10k to +3V3, into its U5's input; U5 and U6 here sink it (brain/design.py)"
+    }
+  },
+  "ambient": {
+    "max": 85,
+    "source": "the driver in the bulb's neck: 0 C to 85 C (README, Ambient; sim/corners.json)"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "z_peak": {"max": 10, "source": "MIC_VDD's impedance under 10 ohm from 10 kHz up: R10 and C18 with the ear's 300 nF hold it, and no source meets a resonance (sim/frequency-plan.json)"},
+  "z_66k": {"max": 2, "source": "at the LinkSwitch's 66 kHz the ear's capacitors and C18 hold MIC_VDD under 2 ohm"},
+  "z_3m": {"max": 0.1, "source": "at U1's 3.072 MHz the ear's 300 nF hold MIC_VDD under 0.1 ohm, before any inductance"}
+}

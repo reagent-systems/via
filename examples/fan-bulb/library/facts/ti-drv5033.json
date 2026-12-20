@@ -1,0 +1,76 @@
+{
+  "kind": "ic",
+  "mpn": "DRV5033AJQDBZ",
+  "family": "digital",
+  "source": {
+    "document": "ti/drv5033.pdf",
+    "revision": "SLIS152G",
+    "url": "https://www.ti.com/lit/ds/symlink/drv5033.pdf",
+    "sha256": "397f1a51908fee1642a3d52e95977d3d05d35fd75fac769554eece78b4d4aabc",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 333.2,
+    "page": [
+      5
+    ]
+  },
+  "ambient": {
+    "max": 125,
+    "row": "TA, Operating ambient temperature",
+    "page": 5
+  },
+  "note": "SLIS152G. Pins, DBZ (page 4): 1 VCC, 2 OUT, 3 GND. Absolute maximum ratings, section 6.1, page 5: VCC -22 to 40 V, OUT -0.5 to 40 V, TJ -40 to 150 C. Recommended operating conditions, section 6.3, page 5: VCC 2.5 to 38 V, OUT 0 to 38 V, ISINK 0 to 30 mA, TA -40 to 125 C. Thermal information, section 6.4, page 5: RthetaJA 333.2 C/W (DBZ), no JEDEC board named. ICC 3.6 mA max at TA 125 C (section 6.5, page 6). A Hall switch with an open-drain output: family digital.",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "VCC",
+      "role": "supply",
+      "abs": [
+        -22,
+        40
+      ],
+      "operating": [
+        2.5,
+        38
+      ],
+      "amps": 0.0036,
+      "page": [
+        5,
+        6
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "OUT",
+      "role": "open_drain",
+      "abs": [
+        -0.5,
+        40
+      ],
+      "operating": [
+        0,
+        38
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.03,
+      "page": 5
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 4
+    }
+  ]
+}

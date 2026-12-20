@@ -1,0 +1,32 @@
+{
+  "kind": "diode.rectifier",
+  "mpn": "US1J-13-F",
+  "source": {
+    "document": "diodes/ds16008.pdf",
+    "revision": "DS16008 Rev. 11 - 2",
+    "url": "https://www.diodes.com/assets/Datasheets/ds16008.pdf",
+    "sha256": "d50b2773c0300d97a77f5125419098c8130ecaf967202a44be2b182de8a15c1f",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "diodes": [
+    {
+      "anode": "2",
+      "cathode": "1"
+    }
+  ],
+  "volts_reverse": 600,
+  "amps_forward": 1.0,
+  "volts_forward": {
+    "volts": 1.7,
+    "amps": 1.0,
+    "page": 2
+  },
+  "amps_reverse": {
+    "amps": 5e-06,
+    "volts": 600,
+    "celsius": 25,
+    "page": 2
+  },
+  "note": "DS16008 Rev. 11 - 2, page 2: US1J VRRM and VRWM 600 V, IO 1.0 A at TT 75 C, VFM 1.7 V max at IF 1.0 A, IRM 5.0 uA at TA 25 C (the row at 125 C not entered), TJ -65 to +150 C, R thetaJT 30 C/W, a junction-to-terminal figure: the datasheet prints no thetaJA, so no `thermal`. KiCad's Device:D: 1 K, 2 A."
+}

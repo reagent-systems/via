@@ -1,0 +1,205 @@
+{
+  "kind": "ic",
+  "mpn": "SN74LVC3G34DCUR",
+  "family": "digital",
+  "source": {
+    "document": "ti/sn74lvc3g34.pdf",
+    "revision": "SCES366L, revised October 2015",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74lvc3g34.pdf",
+    "sha256": "d541afbccf6270522f5ba33b86ca31da0ec6bbf497c0d1f8ba265e9ac2e1faec",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 227,
+    "page": [
+      3,
+      4
+    ]
+  },
+  "ambient": {
+    "max": 125,
+    "row": "TA, Operating free-air temperature, DCT, DCU Package",
+    "page": 4
+  },
+  "note": "DCU (VSSOP-8): 1 1A, 2 3Y, 3 2A, 4 GND, 5 2Y, 6 3A, 7 1Y, 8 VCC (section 5, page 3). Absolute maximum ratings, section 6.1, page 3: VCC and VI -0.5 to 6.5 V, VO in the high or low state -0.5 V to VCC + 0.5 V, TJ 150 C. Recommended operating conditions, section 6.3, page 4: VCC 1.65 to 5.5 V, VI 0 to 5.5 V, VO 0 to VCC, IOH -24 mA and IOL 24 mA at VCC 3 V, TA -40 to 125 C (DCT, DCU). Thermal information, section 6.4, page 4: RthetaJA 227 C/W (DCU); the table names no JEDEC board (its note cites SPRA953 only), so no `boards`. ICC 10 uA at the most (section 6.5, page 5); Cpd 19 pF typical at 3.3 V, f 10 MHz (section 6.7, page 5), which the buffers deck takes.",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "1A",
+      "role": "input",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "2A",
+      "role": "input",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "3A",
+      "role": "input",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "1Y",
+      "role": "output",
+      "abs": [
+        -0.5,
+        {
+          "pin": "VCC",
+          "plus": 0.5
+        }
+      ],
+      "swing": [
+        "GND",
+        "VCC"
+      ],
+      "operating": [
+        0,
+        {
+          "pin": "VCC",
+          "plus": 0
+        }
+      ],
+      "amps": 0.024,
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "2Y",
+      "role": "output",
+      "abs": [
+        -0.5,
+        {
+          "pin": "VCC",
+          "plus": 0.5
+        }
+      ],
+      "swing": [
+        "GND",
+        "VCC"
+      ],
+      "operating": [
+        0,
+        {
+          "pin": "VCC",
+          "plus": 0
+        }
+      ],
+      "amps": 0.024,
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "3Y",
+      "role": "output",
+      "abs": [
+        -0.5,
+        {
+          "pin": "VCC",
+          "plus": 0.5
+        }
+      ],
+      "swing": [
+        "GND",
+        "VCC"
+      ],
+      "operating": [
+        0,
+        {
+          "pin": "VCC",
+          "plus": 0
+        }
+      ],
+      "amps": 0.024,
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "VCC",
+      "role": "supply",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        1.65,
+        5.5
+      ],
+      "amps": 1e-05,
+      "page": [
+        3,
+        4,
+        5
+      ]
+    }
+  ]
+}

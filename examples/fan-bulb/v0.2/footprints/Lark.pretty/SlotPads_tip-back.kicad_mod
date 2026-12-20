@@ -1,0 +1,55 @@
+(footprint "SlotPads_tip-back"
+	(version 20241229)
+	(generator "make_footprints")
+	(layer "F.Cu")
+	(descr "Lark joint tip-back: 2 pads beside the slot of the brain's tongue; place at the disc's centre")
+	(tags "joint tongue slot bulb")
+	(property "Reference" "J**"
+		(at 0 -2.55 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "93cde8c6-1b74-59c3-9719-95dd5155e6f9")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "SlotPads_tip-back"
+		(at 0 2.55 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "30b85446-418b-5be5-970b-a8fc64b9388b")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.1)
+			)
+		)
+	)
+	(attr smd exclude_from_pos_files exclude_from_bom)
+	(fp_rect
+		(start -2.6 -1.7)
+		(end -0.8 1.7)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "b504f05f-0abd-5c0d-a737-4ecea71c385b")
+	)
+	(pad "1" smd rect
+		(at -1.7 -1)
+		(size 1.5 1.1)
+		(layers "F.Cu" "F.Mask")
+		(uuid "a462e458-e05b-503a-a2d6-6c4309c0ebf6")
+	)
+	(pad "2" smd rect
+		(at -1.7 1)
+		(size 1.5 1.1)
+		(layers "F.Cu" "F.Mask")
+		(uuid "b5047e8e-bc34-5bef-b08f-1cb71c5b57c9")
+	)
+)

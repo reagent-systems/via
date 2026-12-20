@@ -1,0 +1,38 @@
+{
+  "kind": "diode.rectifier",
+  "mpn": "ES1J-13-F",
+  "source": {
+    "document": "diodes/ES1J.pdf",
+    "revision": "DS39406 Rev. 2 - 2",
+    "url": "https://www.diodes.com/assets/Datasheets/ES1J.pdf",
+    "sha256": "303f79547d72ed611dba35759236a2919dfd15076907443bc0bce7268b1d2f4a",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "diodes": [
+    {
+      "anode": "2",
+      "cathode": "1"
+    }
+  ],
+  "volts_reverse": 600,
+  "amps_forward": 1.0,
+  "volts_forward": {
+    "volts": 1.3,
+    "amps": 1.0,
+    "page": 2
+  },
+  "amps_reverse": {
+    "amps": 5e-06,
+    "volts": 600,
+    "celsius": 25,
+    "page": 2
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 90,
+    "theta_jc": 25,
+    "page": 2
+  },
+  "note": "DS39406 Rev. 2 - 2, pages marked ADVANCED INFORMATION, page 2: IO 1.0 A at TT 110 C; RthetaJA 90, RthetaJC 25, RthetaJT 30 C/W, typical, on the board its note 5 names (no JEDEC board, so no `boards`); TJ -55 to +150 C; VFM 1.30 V max at IF 1.0 A; IRM 5.0 uA at TA 25 C; V(BR)R 600 V min. KiCad's Device:D: 1 K, 2 A."
+}

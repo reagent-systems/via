@@ -1,0 +1,43 @@
+{
+  "kind": "diode.rectifier",
+  "mpn": "MB10S",
+  "source": {
+    "document": "onsemi/mb10s-d.pdf",
+    "revision": "Rev. 3",
+    "url": "https://www.onsemi.com/download/data-sheet/pdf/mb10s-d.pdf",
+    "sha256": "14bc3f8d7c75a9718ded5ced9d32c18a31a7fe3d6a64d469f1bc7fe73773b3c1",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "diodes": [
+    {
+      "anode": "1",
+      "cathode": "3"
+    },
+    {
+      "anode": "2",
+      "cathode": "3"
+    },
+    {
+      "anode": "4",
+      "cathode": "1"
+    },
+    {
+      "anode": "4",
+      "cathode": "2"
+    }
+  ],
+  "volts_reverse": 1000,
+  "amps_forward": 0.5,
+  "volts_forward": {
+    "volts": 1.0,
+    "amps": 0.5,
+    "page": 2
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 85,
+    "page": 2
+  },
+  "note": "MB10S/D Rev. 3, page 2: VRRM 1000 V, IF(AV) 0.5 A at TA 50 C on glass-epoxy PCB, TJ -55 to +150 C, RthetaJA 85 C/W per leg on the board its note 1 names (no JEDEC board, so no `boards`), VF 1.0 V max per diode at IF 0.5 A. Its reverse current row is not entered: its unit does not survive the text. The project's symbol: 1 and 2 the AC pins, 3 +, 4 -."
+}

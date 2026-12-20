@@ -1,0 +1,52 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 85,
+    "source": "the ear under the dome's tip: 0 C to 85 C (sim/corners.json)"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the brain's ground through J2 pin 1"
+    },
+    "PDM_CLK": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the brain's ESP32-S3 GPIO4 on its 3.3 V I/O supply, the +3V3 rail, 3.0 to 3.6 V (README.md, pin plan; brain/ratings.json)"
+    },
+    "MIC_VDD": {
+      "volts": [
+        2.84,
+        3.6
+      ],
+      "source": "the brain's +3V3, 3.0 to 3.6 V (brain/ratings.json), through its R13, 47 ohm at 1 %: at most 47.47 ohm x 3.36 mA = 0.16 V less, the 2 IM67D130A's 1300 uA each (rev 1.00, table 7, page 11) and U1's 0.75 mA (sim/clock_buffer.cir) with its 10 uA ICC; at most +3V3's 3.6 V with no load"
+    }
+  },
+  "parts": {
+    "J2.2": {
+      "amps": 0,
+      "source": "PDM_DATA's far end is the brain's PDM_DATA buffer's input (brain/design.py), which takes no steady current: the microphones drive the net"
+    },
+    "R1": {
+      "volts": 3.6,
+      "source": "R1 holds PDM_DATA to GND; only the 2 microphones drive the net, each between its GND and its VDD (swing, IM67D130A rev 1.00, table 7, page 11), and MIC_VDD stands at 3.6 V at the most"
+    },
+    "MK1.1": {
+      "amps": 3.64e-05,
+      "source": "DATA into R1, 100k at 1 % to GND: at most MIC_VDD's 3.6 V over 99 kohm = 36.4 uA, while that microphone drives the line high (the other has let go); the brain's buffer input takes none"
+    },
+    "MK2.1": {
+      "amps": 3.64e-05,
+      "source": "DATA into R1, 100k at 1 % to GND: at most MIC_VDD's 3.6 V over 99 kohm = 36.4 uA, while that microphone drives the line high (the other has let go); the brain's buffer input takes none"
+    },
+    "U1.4": {
+      "amps": 0,
+      "source": "MIC_CLK reaches only the 2 microphones' CLOCK inputs, which take no steady current; the charge each edge moves is the clock_buffer deck's (sim/clock_buffer.cir)"
+    }
+  }
+}

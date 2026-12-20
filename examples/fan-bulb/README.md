@@ -21,7 +21,8 @@ The latest version, [v0.1](v0.1/), hanging base-up as it does in a fan:
 
 | Version | Bulb | What changed | Firmware | Commit |
 |---|---|---|---|---|
-| [v0.1](v0.1/) (current) | A19, 60 x 108 mm, E26. 4 boards in 2 directions: the driver standing in the neck (4 layers), the light disc lying across it (aluminum), the brain standing in the dome at 90 degrees to the driver (4 layers), the ear lying at the dome's tip (2 layers), joined by soldered tongues through slots | the first bulb: 120 V mains to 2 LED strings and a 3.3 V rail; an ESP32-C6 for Zigbee or Thread and the light, an ESP32-S3 for offline voice, 2 PDM microphones; a 3-place mode slider | the light's rules: the mode from the slider, the warm and cool mix inside a 90 % power budget, low-line and thermal foldback, with host tests | in work |
+| [v0.1](v0.1/) | A19, 60 x 108 mm, E26. 4 boards in 2 directions: the driver standing in the neck (4 layers), the light disc lying across it (aluminum), the brain standing in the dome at 90 degrees to the driver (4 layers), the ear lying at the dome's tip (2 layers), joined by soldered tongues through slots | the first bulb: 120 V mains to 2 LED strings and a 3.3 V rail; an ESP32-C6 for Zigbee or Thread and the light, an ESP32-S3 for offline voice, 2 PDM microphones; a 3-place mode slider | the light's rules: the mode from the slider, the warm and cool mix inside a 90 % power budget, low-line and thermal foldback, with host tests | `5fdfa79` |
+| [v0.2](v0.2/) (current) | as v0.1 | as v0.1 | as v0.1 | in work |
 
 An A15 housing (47.6 x 87 mm) was tried first. The driver's parts each fit inside it, but not
 beside each other: v0.1 is an A19 ([`v0.1/README.md`](v0.1/README.md), Decisions).
