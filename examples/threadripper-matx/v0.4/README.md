@@ -16,7 +16,7 @@ libraries lack, each written by a script from its maker's drawing.
 |---|---|
 | Schematic | 1 A0 sheet drawn with wires, the processor as banks; the 576 bus nets as labels at both ends; ERC 0 errors, 0 warnings; no parity warning |
 | Board | 244 x 244 mm (9.6 x 9.6 in), microATX; 10 layers, 1.6 mm; black mask, white legend, immersion silver; 179 parts, 676 nets, 5137 vias, 5915 track segments |
-| Gates | RED under `--strict`, see [`docs/gates.md`](docs/gates.md): ERC 0/0, DRC 0 errors and 0 unconnected with every legend rule, EXPORT as v0.3; SIM fails on the parts in "Open items" (the socket, the power stages and their chokes and load steps, the fan controller, the connectors with no maker's rating kept or no load stated, the CMOS cell) |
+| Gates | RED under `--strict`, see [`docs/gates.md`](docs/gates.md): ERC 0/0, DRC 0 errors and 0 unconnected with every legend rule, EXPORT as v0.3; SIM 6 decks, 170 corner runs, 65 failures, ratings 26 not judged (second pass); SIM fails on the parts in "Open items" (the socket, the power stages and their chokes and load steps, the fan controller, the connectors with no maker's rating kept or no load stated, the CMOS cell) |
 | Processor | the sTR5 socket's 4844 lands on a 0.94 x 0.81 mm interstitial array; its ground, VDDCR_CPU and VDDCR_SOC lands each with a via; 576 memory lands joined to their slots; the memory bands' other lands ground |
 | Memory | 4 DDR5 RDIMM slots, 1 per channel, each with its 12 V and 3.3 V; the 4 channels' 576 traces drawn by `buses.py`, 144 a layer on F.Cu, In2, In3 and In6, 864 vias |
 | Expansion | 3 PCI Express x16 slots and 2 M.2 sockets with their supplies; the lanes come later |

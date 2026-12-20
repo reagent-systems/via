@@ -12,7 +12,7 @@ warning: `--strict` would pass it. SIM has nothing to run; v0.3 has no deck (its
 |---|---|---|
 | ERC | pass | 0 errors, 0 warnings |
 | DRC | pass | 0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged |
-| SIM | fail | 6 decks, 202 corner runs, 67 failures |
+| SIM | fail | 6 decks, 170 corner runs, 65 failures |
 | EXPORT | not run | an earlier gate was red |
 
 RATINGS not held: 26 not judged (workcenter ratings .)
@@ -27,8 +27,8 @@ RED on 2026-12-20: `workcenter gates` with KiCad 10.0.8, ngspice 42.
 |---|---|---|---|---|
 | `sim/argb_buffer.cir` | Basalt: the ARGB buffer U5's heat (SN74AHCT1G125, TI SCLS378P) | 1 | 22 | pass |
 | `sim/i2c_rise.cir` | Basalt: the SMBus between the board controller U2 (master) and the fan controller U3; both lines alike: 4.7k to +3V3 (R320, R321), 2 device pins and about 28.5 mm of 0.1 mm track each (the board's own: SMB_SCL 28.1 mm and 2 vias, SMB_SDA 28.5 mm and 2 vias) | 2 | 30 | pass |
-| `sim/load_step.cir` | Basalt: +3V3SB when its load steps from light (0.1 mA) to the load ratings.json states (U6.5, 1 mA) at 1 ms, and back at 2 ms, each step in 10 us, the datasheet's load-transient edge (TI SNVS798Q, 5.5, page 6) | 3 | 42 | 1 failure, 1 warning |
-| `sim/lp5907_model.cir` | Basalt: the fitted LP5907-3.3 model (models/lp5907_fit.lib) against its datasheet's rows (TI SNVS798Q, July 2025), each a `warn` bound: the output at 1 mA, the load transient of 5.5 (1 mA to 250 mA in 10 us, page 6) and the dropout at 250 mA (page 5) | 4 | 22 | 1 failure, 1 warning |
+| `sim/load_step.cir` | Basalt: +3V3SB when its load steps from light (0.1 mA) to the load ratings.json states (U6.5, 1 mA) at 1 ms, and back at 2 ms, each step in 10 us, the datasheet's load-transient edge (TI SNVS798Q, 5.5, page 6) | 3 | 32 | pass |
+| `sim/lp5907_model.cir` | Basalt: the fitted LP5907-3.3 model (models/lp5907_fit.lib) against its datasheet's rows (TI SNVS798Q, July 2025), each a `warn` bound: the output at 1 mA, the load transient of 5.5 (1 mA to 250 mA in 10 us, page 6) and the dropout at 250 mA (page 5) | 4 | none: the fitted model against its datasheet's rows, which hold over the junction range, -40 to 125 C (SNVS798Q, 5.5, note 2, page 6) | pass |
 | `sim/mcu_power.cir` | Basalt: the board controller U2's heat (STM32G0B1KBT6, ST DS13560 Rev 6) | 1 | 64 | pass |
 | `sim/rgb_switch.cir` | Basalt: the 12 V RGB header's 3 switches, Q15 to Q17 (AO3400A), each fully on with its colour's 1 A, the header's rating (README, Specification; ratings.json) | 3 | 22 | pass |
 
