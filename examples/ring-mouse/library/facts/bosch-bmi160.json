@@ -1,0 +1,30 @@
+{
+  "kind": "ic",
+  "mpn": "BMI160",
+  "family": "digital",
+  "ambient": {"max": 85, "row": "Operating Temperature, TA", "page": 7},
+  "source": {
+    "document": "Bosch Sensortec BMI160 data sheet (bosch/bst-bmi160-ds000.pdf)",
+    "revision": "BST-BMI160-DS000-09, revision 1.0, November 2020",
+    "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi160-ds000.pdf",
+    "sha256": "0c3dca28517322bdcfcef9be8b1dd2b872ff9df9464d0088c17ccc4a67472f3b",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "LGA-14 2.5 x 3.0 mm: pins as table 30 (page 101) and KiCad's Sensor_Motion:BMI160 number them. Table 1 (page 7), operating conditions: VDD 1.71 to 3.6 V, VDDIO 1.2 to 3.6 V, operating temperature TA -40 to +85 C; the supply current with gyro and accel in full operation is 990 uA at most at TA = 25 C, the only maximum it gives, written as VDD's amps; VDDIO's current is not given. VOL at most 0.2 VDDIO at IOL = 3 mA and VOH at least 0.8 VDDIO at IOH = 3 mA (VDDIO = 1.62 V), the only output currents the datasheet prints, written as the outputs' amps. Table 5 (page 11), absolute maximum ratings: VDD and VDDIO -0.3 to 4.25 V, any logic pin -0.3 V to VDDIO + 0.3 V. The datasheet prints no thermal resistance and no junction temperature. In I2C (table 25, page 89): SDO is the address select, to GND for 0x68; CSB to VDDIO; SCx the clock, an input; SDx the data, an open drain. ASDx, ASCx, OCSB and OSDO, unused, are high impedance, and INT2 unused is left open (table 30, page 101).",
+  "pins": [
+    {"numbers": ["1"], "name": "SDO", "role": "input", "abs": [-0.3, {"pin": "VDDIO", "plus": 0.3}], "page": [11, 89, 101]},
+    {"numbers": ["2"], "name": "ASDx", "role": "io", "abs": [-0.3, {"pin": "VDDIO", "plus": 0.3}], "swing": ["GND", "VDDIO"], "page": [11, 101]},
+    {"numbers": ["3"], "name": "ASCx", "role": "io", "abs": [-0.3, {"pin": "VDDIO", "plus": 0.3}], "swing": ["GND", "VDDIO"], "page": [11, 101]},
+    {"numbers": ["4"], "name": "INT1", "role": "output", "abs": [-0.3, {"pin": "VDDIO", "plus": 0.3}], "swing": ["GND", "VDDIO"], "amps": 0.003, "page": [7, 11, 101]},
+    {"numbers": ["5"], "name": "VDDIO", "role": "supply", "abs": [-0.3, 4.25], "operating": [1.2, 3.6], "page": [7, 11, 101]},
+    {"numbers": ["6", "7"], "name": "GND", "role": "ground", "page": 101},
+    {"numbers": ["8"], "name": "VDD", "role": "supply", "abs": [-0.3, 4.25], "operating": [1.71, 3.6], "amps": 0.00099, "page": [7, 11, 101]},
+    {"numbers": ["9"], "name": "INT2", "role": "output", "abs": [-0.3, {"pin": "VDDIO", "plus": 0.3}], "swing": ["GND", "VDDIO"], "amps": 0.003, "page": [7, 11, 101]},
+    {"numbers": ["10"], "name": "OCSB", "role": "input", "abs": [-0.3, {"pin": "VDDIO", "plus": 0.3}], "page": [11, 101]},
+    {"numbers": ["11"], "name": "OSDO", "role": "output", "abs": [-0.3, {"pin": "VDDIO", "plus": 0.3}], "swing": ["GND", "VDDIO"], "page": [11, 101]},
+    {"numbers": ["12"], "name": "CSB", "role": "input", "abs": [-0.3, {"pin": "VDDIO", "plus": 0.3}], "page": [11, 89, 101]},
+    {"numbers": ["13"], "name": "SCx", "role": "input", "abs": [-0.3, {"pin": "VDDIO", "plus": 0.3}], "page": [11, 89, 101]},
+    {"numbers": ["14"], "name": "SDx", "role": "open_drain", "abs": [-0.3, {"pin": "VDDIO", "plus": 0.3}], "swing": ["GND"], "amps": 0.003, "page": [7, 11, 89, 101]}
+  ]
+}

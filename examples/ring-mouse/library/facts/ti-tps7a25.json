@@ -1,0 +1,28 @@
+{
+  "kind": "ic",
+  "mpn": "TPS7A2533DRVR",
+  "family": "regulator.linear",
+  "source": {
+    "document": "TI TPS7A25 datasheet (ti/tps7a25.pdf)",
+    "revision": "SBVS372C, December 2018, revised December 2022",
+    "url": "https://www.ti.com/lit/ds/symlink/tps7a25.pdf",
+    "sha256": "2a155d346aee934461ad3f6660ce4b4e2d66ee09932524f86d131252aeaa1aca",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {"junction_max": 125, "theta_ja": 73.3, "psi_jb": 38.4, "psi_jt": 3.7, "page": 5},
+  "needs": [
+    {"capacitor": {"from": "IN", "to": "GND", "farads_min": 1e-06}, "page": 5},
+    {"capacitor": {"from": "OUT", "to": "GND", "farads_min": 1e-06}, "page": 5}
+  ],
+  "note": "DRV, the fixed-voltage 6-pin WSON 2 x 2 mm: OUT 1, NC 2, PG 3, EN 4, GND 5, IN 6, the exposed pad (KiCad's pad 7) to ground or floating (table 5-1, page 3). junction_max is the recommended operating junction's 125 C (6.3, page 5); the absolute maximum allows 150 C (6.1, page 4). The thermal table (6.4, page 5) names no JEDEC board, only TI's thermal metrics report, so no `boards`. OUT's span is 3.3 V with the fixed versions' accuracy, -1 to 1 %, plus line regulation, -0.1 to 0.1 %, plus load regulation from 1 to 300 mA, -0.5 to 0.5 % (6.5, page 6): 3.3 V +/- 1.6 % = 3.247 to 3.353 V. OUT's absolute maximum for the fixed version is 5.5 V, not tied to IN (6.1, page 4). IN's current is the ground current with no load, 4.5 uA at most (page 6); its 15 uA at 1 mA is typical and the datasheet gives no maximum under load, which is left out. OUT's greatest current is the 300 mA of the recommended operating conditions (page 5). The input and output capacitors: 1 uF at least each, values the datasheet assumes derate to 50 % of nominal (6.3, note 2, page 5).",
+  "pins": [
+    {"numbers": ["1"], "name": "OUT", "role": "regulated", "volts": [3.247, 3.353], "abs": [-0.3, 5.5], "amps": 0.3, "page": [3, 4, 5, 6]},
+    {"numbers": ["2"], "name": "NC", "role": "nc", "page": 3},
+    {"numbers": ["3"], "name": "PG", "role": "open_drain", "abs": [-0.3, 20], "swing": ["GND"], "operating": [0, 18], "page": [3, 4, 5]},
+    {"numbers": ["4"], "name": "EN", "role": "input", "abs": [-0.3, 20], "operating": [0, 18], "page": [3, 4, 5]},
+    {"numbers": ["5"], "name": "GND", "role": "ground", "page": 3},
+    {"numbers": ["6"], "name": "IN", "role": "supply", "abs": [-0.3, 20], "operating": [2.4, 18], "amps": 4.5e-06, "page": [3, 4, 5, 6]},
+    {"numbers": ["7"], "name": "EP", "role": "ground", "page": 3}
+  ]
+}

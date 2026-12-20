@@ -1,0 +1,22 @@
+{
+  "kind": "ic",
+  "mpn": "TPS3840DL35DBVR",
+  "family": "linear",
+  "source": {
+    "document": "TI TPS3840 datasheet (ti/tps3840.pdf)",
+    "revision": "SNVSB03E, December 2018, revised May 2026",
+    "url": "https://www.ti.com/lit/ds/symlink/tps3840.pdf",
+    "sha256": "052f98de1256ff235b09499ae54008e1113a9f0bd55fe826165c6c0e628020c0",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "thermal": {"junction_max": 125, "theta_ja": 187.5, "psi_jb": 92.5, "psi_jt": 35.4, "page": 5},
+  "note": "DBV, SOT-23-5, the DL (open-drain, active-low) version: RESET 1, VDD 2, GND 3, MR 4, CT 5 (table 5-1, page 4). DL35 is VIT- 3.5 V (the nomenclature, figure 4-1, page 3, and the table of thresholds, page 30; TPS3840DL35DBVR is active in the orderable addendum, page 34). junction_max is the recommended operating junction's 125 C (6.3, page 5); the absolute maximum allows 150 C (6.1, page 5). The thermal table (6.4, page 5) names no JEDEC board. 6.5 (page 6): VIT- within -1.5 to 1.5 %, hysteresis 175 to 225 mV for VIT- 3.1 to 4.9 V, IDD 700 nA at most over -40 to 125 C. RESET's recommended current is at most 5 mA (6.3, page 5), its open-drain leakage 90 nA at most (page 7). MR has a 100 kohm pull-up inside and CT a 500 kohm resistor; both may float (table 5-1). CT's absolute maximum is 5.5 V.",
+  "pins": [
+    {"numbers": ["1"], "name": "~{RESET}", "role": "open_drain", "abs": [-0.3, 12], "swing": ["GND"], "operating": [0, 10], "amps": 0.005, "page": [4, 5]},
+    {"numbers": ["2"], "name": "VDD", "role": "supply", "abs": [-0.3, 12], "operating": [1.5, 10], "amps": 7e-07, "page": [4, 5, 6]},
+    {"numbers": ["3"], "name": "GND", "role": "ground", "page": 4},
+    {"numbers": ["4"], "name": "~{MR}", "role": "input", "abs": [-0.3, 12], "page": [4, 5]},
+    {"numbers": ["5"], "name": "CT", "role": "analog", "abs": [-0.3, 5.5], "page": [4, 5]}
+  ]
+}

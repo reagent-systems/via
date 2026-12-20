@@ -1,0 +1,9 @@
+Number,Name,Type,Side
+1,LED,passive,left
+2,+3V3,passive,left
+3,IMU_INT,passive,left
+4,VBAT_SENSE,passive,left
+5,CHG_STAT,passive,left
+6,I2C_SDA,passive,left
+7,I2C_SCL,passive,left
+8,GND,passive,left

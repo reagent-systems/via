@@ -1,0 +1,9 @@
+Number,Name,Type,Side
+1,GND,passive,left
+2,+3V3,passive,left
+3,GND,passive,left
+4,VBAT_SENSE,passive,left
+5,CHG_STAT,passive,left
+6,GND,passive,left
+7,GND,passive,left
+8,GND,passive,left

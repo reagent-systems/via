@@ -1,0 +1,39 @@
+{
+  "parts": [
+    {
+      "kind": "connector",
+      "symbol": "Ring:Joint_MOTION_GAUGE",
+      "source": {
+        "document": "no datasheet: the ring's solder joint, 8 plated pads on the tile's edge (Ring:Joint_Edge_1x08_P1.3mm, drawn by v0.6's footprints/make_footprints.py), with no rating stated",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "pins": [
+        {"numbers": ["1", "3", "6", "7", "8"], "outside": "source"},
+        {"numbers": ["2"], "outside": "source"},
+        {"numbers": ["4"], "outside": "source"},
+        {"numbers": ["5"], "outside": "load"}
+      ],
+      "note": "The motion tile's J1, its joint to the gauge tile (v0.6's ring.py, JOINT_NETS). Behind each pad, on the gauge tile and the tiles its net reaches past it: GND (1, 3, 6, 7, 8), the cell's negative tab on the cell tile, a source; +3V3 (2), the rail tile's regulator, a source; VBAT_SENSE (4), the gauge tile's divider, a source; CHG_STAT (5), the charge tile's MCP73831 STAT, an open drain that sinks the radio's pull-up, a load"
+    },
+    {
+      "kind": "connector",
+      "symbol": "Ring:Joint_MOTION_RADIO",
+      "source": {
+        "document": "no datasheet: the ring's solder joint, 8 plated pads on the tile's edge (Ring:Joint_Edge_1x08_P1.3mm, drawn by v0.6's footprints/make_footprints.py), with no rating stated",
+        "read": "2026-12-20",
+        "second_reader": "no"
+      },
+      "pins": [
+        {"numbers": ["1"], "outside": "source"},
+        {"numbers": ["2"], "outside": "load"},
+        {"numbers": ["3"], "outside": "nothing"},
+        {"numbers": ["4"], "outside": "load"},
+        {"numbers": ["5"], "outside": "source"},
+        {"numbers": ["6", "7"], "outside": "load"},
+        {"numbers": ["8"], "outside": "source"}
+      ],
+      "note": "The motion tile's J2, its joint to the radio tile (v0.6's ring.py, JOINT_NETS). Behind each pad, on the radio tile and the tiles its net reaches past it: LED (1), the module's PA1, an output, a source; +3V3 (2), the module's supply pins, a load; IMU_INT (3), the module's PA0, an input, nothing; VBAT_SENSE (4), the module's PC3, an ADC input whose leakage the gauge tile states, a load; CHG_STAT (5), PC1's internal pull-up, a source; I2C_SDA and I2C_SCL (6, 7), PB9 and PB8, open drains that sink the motion tile's pull-ups, loads; GND (8), the ring's ground round to the cell's negative tab, a source"
+    }
+  ]
+}

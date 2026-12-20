@@ -1,0 +1,6 @@
+Number,Name,Type,Side
+2,VDD,power_in,left
+4,~{MR},input,left
+5,CT,passive,left
+1,~{RESET},open_collector,right
+3,GND,power_in,bottom

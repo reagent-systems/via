@@ -1,0 +1,8 @@
+Number,Name,Type,Side
+6,IN,power_in,left
+4,EN,input,left
+1,OUT,power_out,right
+3,PG,open_collector,right
+2,NC,passive,right
+5,GND,power_in,bottom
+7,EP,passive,bottom
