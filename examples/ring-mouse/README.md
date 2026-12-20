@@ -11,9 +11,9 @@ its own folder, each tile in it a whole KiCad project built from its `design.py`
 its pictures under `docs/` and its firmware. The versions came from a loop: each pass judged the
 last version against a checklist and made the next ([`LOOP.md`](LOOP.md)).
 
-The latest version, [v0.5](v0.5/), turning:
+The latest version, [v0.6](v0.6/), turning:
 
-<img src="v0.5/docs/assembly-spin.gif" width="616" alt="Signet v0.5: eight black tiles with gold pads in an octagonal ring, solder in every joint, the radio module on top, the foil cell at the bottom">
+<img src="v0.6/docs/assembly-spin.gif" width="616" alt="Signet v0.6: eight black tiles with gold pads in an octagonal ring, solder in every joint, the radio module on top, the foil cell at the bottom">
 
 | The thumb's side | Along the finger |
 |---|---|
@@ -27,7 +27,8 @@ The latest version, [v0.5](v0.5/), turning:
 | [v0.2](v0.2/) | as v0.1; every tile 4 layers | the first pass of the loop: ground only inside, so every face is black; solder in every joint and a foil cell in the pictures; L and R on the clicks, the name on the motion tile | the air mouse: the gyro turned back from the motion tile's angle into cursor counts, with the strip as a clutch, 7 host tests | `254e0bb` |
 | [v0.3](v0.3/) | as v0.2; the joint pads 0.8 mm along the edge | the second pass: the light moves from under the thumb to the motion tile, by the name; a TVS diode guards the charging pads; 0.5 mm of mask between the joint pads; smaller solder beads in the pictures | as v0.2 | `07a3ccb` |
 | [v0.4](v0.4/) | 6 tiles whose neighbours share each inner corner: radio 15.6 mm, touch and motion 12.18 mm, clicks and power 9.79 mm, cell 10.82 mm | the third pass: the ring closes at the radio's 2 joints, which stood 1.3 mm open; the assembly at its measured heights | the air mouse at the motion tile's new angle, -75.90 degrees | `6b56b1f` |
-| [v0.5](v0.5/) (current) | 8 tiles: radio 13.2 mm, touch and motion 10.02 mm, clicks, charge, cell, rail and gauge 6.83 mm; corners of 66.9 degrees beside the radio and 37.7 elsewhere | the owner's ask, a smoother ring: 8 sections; the power tile split in 3 (charge, rail, gauge); the radio's small parts as 0201s, or on the tiles beside it; the cell tile back in the pictures | the air mouse at the motion tile's new angle, -66.85 degrees | in work |
+| [v0.5](v0.5/) | 8 tiles: radio 13.2 mm, touch and motion 10.02 mm, clicks, charge, cell, rail and gauge 6.83 mm; corners of 66.9 degrees beside the radio and 37.7 elsewhere | the owner's ask, a smoother ring: 8 sections; the power tile split in 3 (charge, rail, gauge); the radio's small parts as 0201s, or on the tiles beside it; the cell tile back in the pictures | the air mouse at the motion tile's new angle, -66.85 degrees | `5fdfa79` |
+| [v0.6](v0.6/) (current) | as v0.5 | as v0.5 | as v0.5 | in work |
 
 Before v0.1, 2 flat boards were tried: the face of a signet ring, then a ring-shaped PCB with a
 finger hole and a crown. Neither wrapped the finger, and the owner asked for the circuit on the

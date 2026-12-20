@@ -1,0 +1,10 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "parts": {
+    "U1": {
+      "mpn": "STM32WB5MMGH6",
+      "watts": "module_power.p_u1",
+      "source": "the deck's +3V3 at its greatest times the module's greatest total supply current, its absolute maximum (DS11929 table 21, page 84): the most power it can take in"
+    }
+  }
+}

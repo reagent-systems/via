@@ -1,0 +1,6 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+MCP73831,Package_TO_SOT_SMD:SOT-23-5,1,Microchip,MCP73831T-2ACI/OT,,,,
+TPD1E05U06,Diode_SMD:D_SOD-523,1,Texas Instruments,TPD1E05U06DYAR,,,,
+BAT54XV2,Diode_SMD:D_SOD-523,1,onsemi,BAT54XV2T1G,,,,
+4.7u,Capacitor_SMD:C_0402_1005Metric,2,Yageo,CC0402MRX5R6BB475,,,,
+33k,Resistor_SMD:R_0402_1005Metric,1,Yageo,RC0402FR-0733KL,,,,

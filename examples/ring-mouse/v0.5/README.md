@@ -1,6 +1,6 @@
 # Signet — prototype v0.5
 
-> The current version of the [Signet prototype series](../README.md), started as a copy of [`../v0.4/`](../v0.4/). The earlier versions are the sibling folders, [`../v0.1/`](../v0.1/) to [`../v0.4/`](../v0.4/).
+> Archived: v0.5 of the [Signet prototype series](../README.md), as of commit `5fdfa79`. The design and KiCad files are the ones that commit holds. The next version, [`../v0.6/`](../v0.6/), is in work.
 
 A mouse you wear as a ring. Eight small boards sit on the faces of an octagonal ring round the index
 finger, each soldered to the next along its edge. Turn the ring's crown toward the thumb: the ring

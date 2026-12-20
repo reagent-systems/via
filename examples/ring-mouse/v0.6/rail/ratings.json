@@ -1,0 +1,33 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 45,
+    "source": "the ring's greatest ambient in use, 45 C: the designer's decision in v0.5/README.md (Ambient), a mouse worn indoors at a desk and charged there"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the cell's negative tab, through J1"
+    },
+    "VBAT": {
+      "volts": [
+        2.668,
+        4.232
+      ],
+      "source": "the cell on the charge tile's MCP73831-2: at most VREG 4.232 V (DS20001984H, page 3); at least the precondition threshold's least, 64 % of VREG's least 4.168 V = 2.668 V (page 4), where the fast charge starts (the simulate skill, A part's temperature)"
+    }
+  },
+  "parts": {
+    "J2.2": {
+      "amps": 0.13,
+      "source": "the ring's load on +3V3 beyond this tile: the radio module's greatest, the STM32WB55's total current into all VDD lines, 130 mA (DS11929 rev 18, table 20, page 84), the only maximum its datasheets give (its run and radio currents are typical, table 30, page 92)"
+    },
+    "J2.3": {
+      "amps": 2.2e-06,
+      "source": "the gauge tile's R2 and R3 (1M each) across the cell: 4.232 V / 2 Mohm at 1 % = 2.14 uA; the gauge deck bounds the drain under 2.2 uA (gauge/sim/vbat_sense.expect.json)"
+    }
+  }
+}

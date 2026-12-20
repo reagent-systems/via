@@ -1,0 +1,19 @@
+* Charge tile, D2 (BAT54XV2T1G) while the post charges the cell: D2 carries U1's whole supply, the
+* charge current and U1's own supply current, 36.5 mA at most (ratings.json, D2: IREG = 1000 V / RPROG,
+* DS20001984H section 5.1.2 page 15, with R1 at 33k less 1 % and 13.8 % over; ISS 1.5 mA, page 3).
+* D2 is drawn as what it does: its greatest forward voltage at a current no less, 0.80 V at 100 mA
+* (BAT54XV2 Rev. 13, page 2), across it. While D2 conducts it stands under no reverse voltage, so its
+* reverse current adds nothing here. The deck runs at the ring's greatest ambient, 45 C (README, Ambient).
+* p_d2 is the volts across D2 times the current through it: what its junction dissipates.
+.options tnom=25 temp=45
+VCHG vchg 0 DC 5.5
+VD2 vchg a DC 0
+BD2 a vin V=0.8
+IU1 vin 0 DC 36.5m
+.control
+op
+let id2 = i(vd2)
+let p_d2 = (v(a) - v(vin)) * i(vd2)
+print id2 p_d2
+.endc
+.end

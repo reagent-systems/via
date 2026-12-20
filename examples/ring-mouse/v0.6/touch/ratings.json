@@ -1,0 +1,73 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "ambient": {
+    "max": 45,
+    "source": "the ring's greatest ambient in use, 45 C: the designer's decision in v0.5/README.md (Ambient), a mouse worn indoors at a desk and charged there"
+  },
+  "nets": {
+    "GND": {
+      "volts": [
+        0,
+        0
+      ],
+      "source": "the reference: the ring's ground, through J1 and J2"
+    },
+    "TSC_A": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the radio's PB13 (TSC_G1_IO2) through J1: an I/O of the module on +3V3, which stands at 3.6 V at most (STM32WB5MMG datasheet DS13252 rev 8, table 3, page 19)"
+    },
+    "TSC_B": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the radio's PB14 (TSC_G1_IO3) through J1: an I/O of the module on +3V3, which stands at 3.6 V at most (STM32WB5MMG datasheet DS13252 rev 8, table 3, page 19)"
+    },
+    "TSC_C": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the radio's PB15 (TSC_G1_IO4) through J1: an I/O of the module on +3V3, which stands at 3.6 V at most (STM32WB5MMG datasheet DS13252 rev 8, table 3, page 19)"
+    },
+    "BTN_L": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the radio's wake-up pin, held up by its pull-up on +3V3 and pulled to ground by the clicks tile's switch; it crosses this tile from J1 to J2: 3.6 V at most (STM32WB5MMG datasheet DS13252 rev 8, table 3, page 19)"
+    },
+    "BTN_R": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the radio's wake-up pin, held up by its pull-up on +3V3 and pulled to ground by the clicks tile's switch; it crosses this tile from J1 to J2: 3.6 V at most (STM32WB5MMG datasheet DS13252 rev 8, table 3, page 19)"
+    },
+    "TOUCH_A": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the strip's channel A: electrodes charged by the radio's PB13 through its 10k and nothing else, so it stands within TSC_A's span: 3.6 V at most (STM32WB5MMG datasheet DS13252 rev 8, table 3, page 19)"
+    },
+    "TOUCH_B": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the strip's channel B: electrodes charged by the radio's PB14 through its 10k and nothing else, so it stands within TSC_B's span: 3.6 V at most (STM32WB5MMG datasheet DS13252 rev 8, table 3, page 19)"
+    },
+    "TOUCH_C": {
+      "volts": [
+        0,
+        3.6
+      ],
+      "source": "the strip's channel C: electrodes charged by the radio's PB15 through its 10k and nothing else, so it stands within TSC_C's span: 3.6 V at most (STM32WB5MMG datasheet DS13252 rev 8, table 3, page 19)"
+    }
+  },
+  "parts": {}
+}

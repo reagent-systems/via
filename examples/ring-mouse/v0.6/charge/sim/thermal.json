@@ -1,0 +1,10 @@
+{
+  "pack": "nasa-eee-inst-002",
+  "parts": {
+    "D2": {
+      "mpn": "BAT54XV2T1G",
+      "watts": "d2_forward.p_d2",
+      "source": "the deck's volts across D2, its greatest forward voltage at 100 mA (page 2), times the current ratings.json states through it"
+    }
+  }
+}
