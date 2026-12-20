@@ -277,15 +277,27 @@ The rest is v0.2's (its README's "Parts and why").
   - **The 21 LEDs, D2-D22.** Worldsemi's WS2812B-2020 sheet prints no thermal resistance and no
     operating ambient (its only row is "Operation junction temperature, Topt -25 to +85 C"), so
     the thermal rule can hold them by no path; and its VDD works from 3.7 V, while VSYS falls to
-    2.9 V on the cell alone: 21 `supply.range` failures. The fix is a light ring on a 5 V rail
-    with LEDs whose maker prints a thermal figure or an operating ambient; the addressable LEDs
-    looked at (Inolux IN-PI15TAT5R5G5B: "Operating temperature TOPT") print neither.
+    2.9 V on the cell alone: 21 `supply.range` failures, a fault of v0.3's design that v0.4 keeps.
+    The fix is a light ring on a 5 V rail with LEDs whose maker prints a thermal figure or an
+    operating ambient: at their 36.6 mA each, the 21 LEDs take 3.84 W at 5 V, about 0.5 W of a
+    boost's heat, which wants a boost of 43 C/W or less at 40 C (a QFN such as TI's TPS61088, not a
+    SOT-563); and U14 moves to that rail. The addressable LEDs looked at (Inolux
+    IN-PI15TAT5R5G5B: "Operating temperature TOPT"; Opsco SK6805-EC20: VDD 3.7 to 5.5 V) print
+    neither figure. A candidate for v0.5.
   - **The gauge, U17.** TI's BQ27441-G1 sheet prints RthetaJA (64.1 C/W) and no junction
     temperature, and its VDD is an LDO's output, which keeps it from the operating-ambient path.
   - **The screen, DS1.** Midas prints "Operating Temperature, TOP -40 to +80 C", a row that
     names neither the ambient nor the free air, and no thermal figure.
   - **L1's peak** is not worked out by ratings while VSYS is stated (a tool fault: the stated
     current in `ratings.json` does not reach that line).
+  - **U11's least heat.** The SIM gate works the charger's least heat as every load it finds past
+    its outputs, 24.55 W, times (1 / 0.93 - 1): 1.85 W. That count takes the cell's own discharge
+    current on J9 (2.6 A, stated for the connector's contact) as the charger's output, and does not
+    see R12's cap on the input, 1.46 A, under which the charger cannot take more than 8 W. A tool
+    fault; `sim/heat.cir` gives 0.56 W, 75.7 C.
+  - **U12's load step.** The gate asks a load-step deck of the TPS63000, which runs its maker's
+    model: TI's TPS63000_TRANS (SLIM104A, kept in `library/ti/`) says `PARAMS:` twice on its line
+    `X_U3_U23`, and ngspice stops on it; the workcenter's model translation does not hold that fix.
 - **The buck-boost's feedforward capacitor.** TI recommends one across R72 (2.2 us / R1, 2.2 pF,
   SLVS520C, section 8.2.2.1); v0.4 fits none.
 - **The screen's drawing, the rings' patterns and the back buttons' menu** are not written; the
