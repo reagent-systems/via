@@ -152,12 +152,14 @@ workcenter gates . --strict            # ERC, DRC, RATINGS, SIM, EXPORT
 make -C firmware test                  # the inputs, the hook, DTMF and Contact ID on the host
 ```
 
-- **The gates (v0.2).** `workcenter gates . --strict` is RED, on the lines "What is open" lists
-  first: ERC 0 errors and 0 warnings; DRC 0 errors, 0 warnings, 0 unconnected and every legend
-  rule held; RATINGS holds every line but the 4 that VDD_EXT's missing tolerance and the ESP32's
-  USB pins fail, and K1's coil at 50 C; SIM fails on the parts the heat rule cannot hold (U3, U5,
-  J4, Q1, Q2, D1, D4, K1) and leaves the floors of D2, D3, Q3, Q4 and U1 not judged. The 13
-  decks' own bounds hold at every corner. `build/gates.json` holds the whole run.
+- **The gates (v0.2).** `workcenter gates . --strict` is RED. ERC 0 errors and 0 warnings; DRC 0
+  errors, 0 warnings, 0 unconnected, and every legend rule held (0 fail, 0 not judged). RATINGS:
+  309 lines hold; 4 fail (U4's VCCA and the modem's MAIN_RXD on VDD_EXT's unprinted tolerance, the
+  ESP32's USB pins at USB's 3.6 V) and 2 are not judged (K1's coil at 50 C; L1, once +3V3 is
+  stated). SIM: 14 decks, 813 corner runs, every deck's own bound held, 27 failures, all of the
+  heat rule: the parts "What is open" lists, the connectors' last unstated pin currents, and the
+  least-heat floors of U1, D2, D3, Q3, Q4 and the lights that the makers' printed figures cannot
+  work. `build/gates.json` holds the whole run.
 - **The heat, simulated.** `sim/buck_heat.cir` (U1, 0.58 W, 75 C at 50 C ambient),
   `sim/txs_heat.cir` (U4), `sim/feed_heat.cir` (Q3 0.53 W into a shorted line, 143 C under its
   150 C; Q4), `sim/relay_heat.cir` (Q6), `sim/rectifier_heat.cir` (D2; D3 0.52 W on USB, 108 C
