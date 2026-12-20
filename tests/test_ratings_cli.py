@@ -334,11 +334,11 @@ WRONG = {
     ),
     "a role is a list": (
         put(TLV, "pins", 0, "role", to=["input"]),
-        "ti-tlv62569.json: pin 1: role: one of supply, ground, input, ",
+        "ti-tlv62569.json: pin EN: role: one of supply, ground, input, ",
     ),
     "a pin's name is a list": (
         put(TLV, "pins", 0, "name", to=["EN"]),
-        "ti-tlv62569.json: pin 1: name: text is asked, and there is none",
+        "ti-tlv62569.json: entry 1 of pins: name: text is asked, and there is none",
     ),
     "set_by is a list": (
         put(TLV, "pins", 2, to=SET_BY_A_LIST),

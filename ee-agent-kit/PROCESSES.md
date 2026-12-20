@@ -1476,7 +1476,7 @@ written for the project, or a 3D body comes from a vendor.
    never in the library. The row records what the file itself prints: the
    revision string as printed, its date, its SHA256, the day it was checked;
    a model's row also its `.SUBCKT` and the fixes ngspice needs (`ps`,
-   `res-model`, `tolerance`).
+   `res-model`, `tolerance`, `params`).
 3. A model older than its datasheet: read the datasheet's revision history
    for every change after the model's date (curves, a new manufacturing
    flow, a changed limit) and write down what it touches.

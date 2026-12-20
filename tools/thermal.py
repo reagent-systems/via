@@ -683,6 +683,8 @@ PASSIVE_LINES = {
     "fuse": ("fuse.current",),
     "link": ("link.current",),
     "switch": ("switch.current",),
+    # a thermistor at the least resistance its maker's table gives at the board's ambient (ratings)
+    "thermistor": ("thermistor.current", "thermistor.power"),
     "crystal": (),
 }
 JUDGED = ("hold", "accepted")  # the statuses of a ratings line that holds: a `fail` holds nothing
@@ -708,6 +710,9 @@ class Held:
     inner: int | None = None  # the board's inner copper layers (None: no board read), for `ja_margin`
     # the SHA256 of each file the project's library keeps beside its facts (a maker's document)
     documents: frozenset[str] = frozenset()
+    # each net where `workcenter ratings` holds it (its report's `held`: a regulator's output by its
+    # facts): the floors read a regulator's input from it, never a span the bound must have stated
+    spans: dict = field(default_factory=dict)
 
 
 def _library(part: ratings.Part) -> str:
@@ -1232,7 +1237,15 @@ def _most_watts(
         if ref not in held.amps:
             return None, f"ratings.json states no current through it (parts.{ref}.amps)", []
         amps = held.amps[ref]
-        forward = data.get("volts_forward")
+        # the bound reads the greatest forward voltage at the least current no less than the stated one: a
+        # typical row is no bound
+        greatest = [r for r in voltage_rows(data.get("volts_forward")) if not r.get("typical")]
+        over = [r for r in greatest if r["amps"] >= amps * (1 - FLOOR_SLACK)]
+        forward = (
+            min(over, key=lambda r: (r["amps"], -r["volts"]))
+            if over
+            else (max(greatest, key=lambda r: r["amps"]) if greatest else None)
+        )
         if not isinstance(forward, dict):
             return (
                 None,
@@ -1495,6 +1508,25 @@ def _sourced(net: ratings.Netlist, entries: dict, name: str, ref: str) -> str:
     return ""
 
 
+def _held_up(net: ratings.Netlist, entries: dict, name: str, ref: str, seen: frozenset = frozenset()) -> str:
+    """Another part that holds a net up (`_sourced`), or a resistor from a net another part holds up, not
+    the ground (a pull-up, an RC filter's resistor from a rail), as `R1 pin 2 from +3V3`; "" for none.
+    Read only for a pin that drives nothing by its role: whether that pin may be what feeds its net."""
+    direct = _sourced(net, entries, name, ref)
+    if direct:
+        return direct
+    for node in _other_nodes(net, name, ref):
+        part = net.parts[node.ref]
+        if not _series(part, entries.get(node.ref, ("", None))[1]):
+            continue
+        far = next((n for p, n in part.pins.items() if p != node.pin), None)
+        if far is None or far in seen or far == name or simneeds.GROUND_RE.fullmatch(far.rsplit("/", 1)[-1]):
+            continue
+        if _held_up(net, entries, far, ref, seen | {name}):
+            return f"{node.ref} pin {node.pin} from {far}"
+    return ""
+
+
 def _series(part: ratings.Part, entry: ratings.Facts | None) -> bool:
     """A resistor of 2 pins (by its facts, or by KiCad's Device:R with none): a current passes it, set by
     it."""
@@ -1586,9 +1618,14 @@ def _power_fed(
         kind, at = entry.kind, f"{node.ref} pin {node.pin}"
         if kind == "ic" and _role_of(entry, node.pin) == "supply":
             return f"the supply pin of {at}", ""
-        if kind == "connector" and node.pin in [
-            n for p in entry.data.get("pins", []) if p["outside"] == "load" for n in p["numbers"]
-        ]:
+        # a load reached only through a resistor takes what the resistor lets through, as an LED does: the
+        # pin is then held by the current ratings.json states through it (`ambient_held`)
+        if (
+            kind == "connector"
+            and not limited
+            and node.pin
+            in [n for p in entry.data.get("pins", []) if p["outside"] == "load" for n in p["numbers"]]
+        ):
             return f"a load behind {at}", ""
         if kind == "diode.led" and not limited:
             return f"the led {node.ref}", ""
@@ -1639,8 +1676,9 @@ def ambient_held(
                     continue
                 if not drives:
                     # a pin of any other role feeds its net when no other part holds the net up: a
-                    # module's power out written as `supply` or `analog` is read by what it feeds
-                    if _sourced(net, entries, name, ref):
+                    # module's power out written as `supply` or `analog` is read by what it feeds. A
+                    # resistor from a held rail (a pull-up, a filter's resistor) holds the net up too.
+                    if _held_up(net, entries, name, ref):
                         continue
                 fed, unknown = _power_fed(net, entries, name, ref, resistors=drives)
                 said = f"its pin {p['name']} on {name}" + (
@@ -2284,6 +2322,10 @@ def _beyond(
                 continue
             part = net.parts[node.ref]
             entry = entries.get(node.ref, ("", None))[1]
+            if entry is not None and entry.kind == "diode.rectifier":
+                anodes = {p for d in entry.data["diodes"] for p in ratings._ends(d["anode"])}
+                if node.pin not in anodes:
+                    continue  # a rectifier's cathode on the rail feeds it: no load of the rail leaves there
             if _passes(part, entry) and not _gate(node, entry):
                 if node.ref not in via:
                     via.append(node.ref)
@@ -2309,8 +2351,10 @@ SWITCHING_LIBRARIES = (
 
 def _floor_kind(part: ratings.Part, entry: ratings.Facts) -> str:
     """How a power IC's least heat is worked: "linear" (a linear regulator by its facts or KiCad's
-    Regulator_Linear library), "switching" (a switching regulator by its facts or library), "charger" (a
-    regulated pin of 100 mA or more), or "" (none of them)."""
+    Regulator_Linear library, or a digital IC's own core regulator of 100 mA or more), "switching" (a
+    switching regulator by its facts or library), "charger" (an analog IC's regulated pin of 100 mA or
+    more), or "" (none of them). A charger's facts are of family linear; a processor's regulated pin
+    (an RP2040's VREG_VOUT) feeds its own core from the volts its facts give, and charges no cell."""
     family = entry.data.get("family")
     if family == "regulator.switching" or _library(part) in SWITCHING_LIBRARIES:
         return "switching"
@@ -2319,19 +2363,31 @@ def _floor_kind(part: ratings.Part, entry: ratings.Facts) -> str:
     big = [
         p for p in entry.data["pins"] if p["role"] == "regulated" and isinstance(p.get("amps"), (int, float))
     ]
-    return "charger" if any(p["amps"] >= SIGNAL_AMPS for p in big) else ""
+    if not any(p["amps"] >= SIGNAL_AMPS for p in big):
+        return ""
+    return "linear" if family == "digital" else "charger"
 
 
 def _load_on(
     net: ratings.Netlist, entries: dict, ref: str, rail: str, amps: dict[str, float]
 ) -> list[tuple[str, float]]:
     """The loads ratings.json and the facts state beyond a rail (`_beyond`): (the net each stands on,
-    its current), from a pin ratings.json gives `amps` or an IC's supply pin whose facts do."""
+    its current), from a pin ratings.json gives `amps` or an IC's supply pin whose facts do. A
+    connector's pin with a source behind it feeds the net: what ratings.json states through it (a cell's
+    discharge, for its contact's check) is no load."""
     found, _ = _beyond(net, entries, rail, ref)
     out, seen = [], set()
     for node in found:
         where = net.parts[node.ref].pins.get(node.pin, rail)
         key = f"{node.ref}.{node.pin}"
+        other = entries.get(node.ref, ("", None))[1]
+        if (
+            other is not None
+            and other.kind == "connector"
+            and node.pin
+            in [n for p in other.data.get("pins", []) if p["outside"] == "source" for n in p["numbers"]]
+        ):
+            continue
         if key in amps:
             out.append((where, amps[key]))
             continue
@@ -2350,6 +2406,7 @@ def floors(
     volts: dict[str, tuple[float, float]],
     amps: dict[str, float],
     power: dict[str, str] | None = None,
+    spans: dict[str, tuple[float, float]] | None = None,
 ) -> tuple[dict[str, tuple[float, str]], dict[str, str]]:
     """The least heat each power IC gives at its worst input, where its facts and ratings.json state
     enough, and why it cannot be worked where they do not: ({ref: (watts, how)}, {ref: why}). `power`
@@ -2375,6 +2432,9 @@ def floors(
     voltage at a current no greater (`volts_forward`). The SIM gate fails a row whose deck measure gives
     less at every run, and a row whose floor cannot be worked: that measure is not shown to be the part's
     heat."""
+    # a regulator's input where ratings.json does not state it: where ratings holds it (an upstream
+    # regulator's output by its facts), so a rail between 2 regulators is never stated as a second source
+    fed = {**(spans or {}), **volts}
     out: dict[str, tuple] = {}
     unworked: dict[str, str] = {}
     for ref, (_, entry) in entries.items():
@@ -2444,7 +2504,7 @@ def floors(
             rail = part.pins.get(pin["numbers"][0])
             if rail is None:
                 continue
-            if feed not in volts:
+            if feed not in fed:
                 why = f"ratings.json states no volts on {feed}, its input"
                 continue
             own = [amps[f"{ref}.{n}"] for n in pin["numbers"] if f"{ref}.{n}" in amps]
@@ -2507,20 +2567,20 @@ def floors(
                 most = volts[rail][1]
             # A positive regulator drops its greatest input less its least output; a negative one (its input
             # under its output) its greatest output less its least input: |VI| - |VO| on the input's side.
-            above, below = volts[feed][1] - least, most - volts[feed][0]
+            above, below = fed[feed][1] - least, most - fed[feed][0]
             drop = max(above, below)
             if drop <= 0:
                 why = (
-                    f"its least heat needs a drop from {feed} ({volts[feed][0]:g} V to {volts[feed][1]:g} V "
+                    f"its least heat needs a drop from {feed} ({fed[feed][0]:g} V to {fed[feed][1]:g} V "
                     "in "
                     f"ratings.json) to {rail} ({least:g} V to {most:g} V), and the 2 spans give none: state "
                     "both as the board holds them"
                 )
                 continue
             said_drop = (
-                f"({volts[feed][1]:g} V on {feed}, its greatest, less {least:g} V, {whose})"
+                f"({fed[feed][1]:g} V on {feed}, its greatest, less {least:g} V, {whose})"
                 if above >= below
-                else f"({most:g} V on {rail}, its greatest, less {volts[feed][0]:g} V on {feed}, its least)"
+                else f"({most:g} V on {rail}, its greatest, less {fed[feed][0]:g} V on {feed}, its least)"
             )
             out[ref] = (
                 drop * load,
@@ -2570,25 +2630,40 @@ def _channel_floor(
         if entry.kind == "transistor.bjt"
         else ("volts_forward", "forward voltage", "forward curve")
     )
-    term = entry.data.get(key)
-    if term is None:
+    rows = voltage_rows(entry.data.get(key))
+    if not rows:
         return None, (
             f"its least heat needs its {what}, a number only its datasheet gives, and its facts "
             f"({entry.where}) state no `{key}`: write it, "
             '{"volts": <the MAX>, "amps": <the current it is given at>, "page": <page>}'
         )
-    if term["amps"] > current * (1 + FLOOR_SLACK):
+    # the row at the greatest current no greater than the stated one: a voltage that rises with the
+    # current, so its value there is under what the stated current gives; a typical value off the maker's
+    # curve serves, as a deck at the greatest stands above it
+    under = [r for r in rows if r["amps"] <= current * (1 + FLOOR_SLACK)]
+    if not under:
+        least_at = min(r["amps"] for r in rows)
         return None, (
             f"its least heat needs its {what} at {current:g} A, the current ratings.json states "
-            f"through it, and its facts give it at {term['amps']:g} A, more: write `{key}` at a "
-            f"current no greater, from the datasheet's {curve}"
+            f"through it, and its facts give it at {least_at:g} A, more: write `{key}` at a "
+            f"current no greater, from the datasheet's {curve} (a row of a list, with `typical` true where "
+            "it is the curve's typical value)"
         )
+    term = max(under, key=lambda r: (r["amps"], r["volts"]))
     least = current * term["volts"]
+    word = "typical" if term.get("typical") else "greatest"
     how = (
-        f"{current:g} A, the current ratings.json states through it, x {term['volts']:g} V, its greatest "
+        f"{current:g} A, the current ratings.json states through it, x {term['volts']:g} V, its {word} "
         f"{what} at {term['amps']:g} A ({entry.where}, {ratings._p(term['page'])})"
     )
     return (least, how), ""
+
+
+def voltage_rows(term: dict | list | None) -> list[dict]:
+    """A forward or saturation voltage's rows: 1 row, or the list the facts give (ratings, `_facts`)."""
+    if term is None:
+        return []
+    return list(term) if isinstance(term, list) else [term]
 
 
 def _share_at(points: list[list[float]], celsius: float) -> float:

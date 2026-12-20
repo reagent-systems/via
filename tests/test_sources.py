@@ -129,6 +129,25 @@ def test_translate_model_folds_res_models_and_drops_tolerances():
     assert cli.translate_model(MODEL, set()) == MODEL
 
 
+def test_translate_model_folds_a_doubled_params_keyword():
+    """A designer's report: TI's TPS63000_TRANS.lib (SLIM104) writes `PARAMS: PARAMS:` on its subcircuit
+    calls (`X_U3_U23 ... drivefet3 PARAMS: PARAMS:  TH=0.5`), which PSpice reads and ngspice takes as a
+    subcircuit named `params:`. The `params` fix folds the 2 keywords into 1 and touches nothing else."""
+    cli = load_cli()
+    text = (
+        "X_U3_U23 BOOSTDRV FAULT PGND L2 VOUT drivefet3 PARAMS: PARAMS:  TH=0.5\n"
+        "X_U3_U22 BUCKDRV FAULT PGND L1 N1 drivefet3 params: PARAMS:\n"
+        "X_U5 A B delay PARAMS: T=140e3\n"
+    )
+    out = cli.translate_model(text, {"params"})
+    assert out.splitlines() == [
+        "X_U3_U23 BOOSTDRV FAULT PGND L2 VOUT drivefet3 PARAMS:  TH=0.5",
+        "X_U3_U22 BUCKDRV FAULT PGND L1 N1 drivefet3 params:",
+        "X_U5 A B delay PARAMS: T=140e3",
+    ]
+    assert "params" in cli.MODEL_FIXES
+
+
 def test_a_model_is_asked_for_by_the_whole_reference_prefix():
     cli = load_cli()
     refs = ("U1", "Q2", "D3", "DS1", "SW1", "R4", "J1", "TP1")

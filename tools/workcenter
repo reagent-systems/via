@@ -447,7 +447,15 @@ def deck_needs(project: Project, out: Path, decks: list[Path]) -> tuple[list[str
     import simneeds
 
     texts, unread = simneeds.schematic_texts(project.sch) if project.sch else ([], [])
-    if not unread and not simneeds.worth_reading(texts):
+    # a regulator drawn with a project's own symbol is known by its facts' family (simneeds.regulators_of)
+    rt = ratings()
+    folder = rt.find_facts(project.dir)
+    try:
+        facts = rt.read_facts(folder) if folder else []
+    except (rt.Refusal, OSError):
+        facts = []  # `workcenter ratings` names a facts file it cannot read
+    regulating = any(f.kind == "ic" and f.data["family"] in rt.CIRCUIT_HEAT_FAMILIES for f in facts)
+    if not unread and not regulating and not simneeds.worth_reading(texts):
         return [], []
     if not shutil.which(KICAD_CLI):
         return [], [
@@ -463,7 +471,15 @@ def deck_needs(project: Project, out: Path, decks: list[Path]) -> tuple[list[str
         return [], [f"not judged: the decks the schematic asks for: no netlist ({err.strip()[-200:]})"]
     loads = simneeds.stated_loads(project.dir / "ratings.json")
     texts = {d.stem: d.read_text(encoding="utf-8", errors="replace") for d in decks}
-    found = simneeds.needs(net, loads, texts)
+    regulators = set()
+    if regulating:
+        listed = project.dir / "parts.csv"
+        try:
+            rows = rt.parts_rows([listed], sys.modules[__name__]) if listed.is_file() else []
+            regulators = simneeds.regulators_of(net, rt.part_numbers(net, rows), facts)
+        except (ValueError, OSError) as exc:
+            return [], [f"not judged: the decks the schematic asks for: parts.csv: {exc}"]
+    found = simneeds.needs(net, loads, texts, regulators)
     return [n.line for n in found if n.failed], [n.line for n in found if not n.failed]
 
 
@@ -1671,7 +1687,8 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     board["exempt"], board["covered"] = rule["exempt"], rule["covered"]
     # The least heat a regulator, a charger, a MOSFET or a rectifier gives by its facts and ratings.json:
     # a row's measure under it at every run is not the part's heat (sim_gate fails it).
-    board["floors"], board["unworked"] = th.floors(net, entries, *loads, power)
+    # the nets' volts as the bound reads them: ratings.json's, and each other net where ratings holds it
+    board["floors"], board["unworked"] = th.floors(net, entries, *loads, power, held.spans)
     # A stray row comes before the parts left out: a row under the wrong reference leaves its part out,
     # and moving the row clears both lines, so `next` names the stray's step first.
     strays = [] if board.get("strays_fail") else [s["line"] for s in board["strays"].values()]
@@ -1818,6 +1835,7 @@ def thermal_held(project: Project, net, mpns: dict[str, str], facts: list, loads
     th, rt = thermal(), ratings()
     path = project.dir / "ratings.json"
     ambient, pack, findings, why = None, None, None, ""
+    spans: dict = {}
     if not path.is_file():
         why = f"the project has no ratings.json: `workcenter ratings {project.dir} --init` writes one"
     else:
@@ -1826,7 +1844,11 @@ def thermal_held(project: Project, net, mpns: dict[str, str], facts: list, loads
             packs = SRC_DIR / "rules" / "ratings"
             found = rt.find_pack(stated.pack, project.dir, packs)
             pack = rt.read_pack(found, "" if found.resolve().parent == packs.resolve() else stated.pack)
-            findings = rt.judge(net, mpns, facts, stated, pack).findings
+            report = rt.judge(net, mpns, facts, stated, pack)
+            findings = report.findings
+            # each net where ratings holds it (a regulator's output by its facts): the floors read a
+            # regulator's input from it, which ratings.json cannot state without a second source
+            spans = {k.lstrip("/"): v for k, v in report.held.items()}
             if stated.ambient is not None:
                 ambient = (stated.ambient, "the greatest ambient ratings.json states")
         except (ValueError, OSError, KeyError) as exc:
@@ -1840,7 +1862,15 @@ def thermal_held(project: Project, net, mpns: dict[str, str], facts: list, loads
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return th.Held(
-        loads[0], loads[1], ambient, pack, findings, why, board_inner(project), library_documents(project)
+        loads[0],
+        loads[1],
+        ambient,
+        pack,
+        findings,
+        why,
+        board_inner(project),
+        library_documents(project),
+        spans,
     )
 
 
@@ -4080,7 +4110,8 @@ YEAR_RE = re.compile(r"(?<!\d)(19[89]\d|20\d\d)(?!\d)")
 # The Ngspice column: a compatibility mode for ngspice's ngbehavior, and the fixes translate_model
 # applies to a copy in the output directory (the library's file stays as the vendor wrote it).
 NGSPICE_MODES = ("ps", "psa", "lt", "lta", "ltps", "ltpsa", "ki", "a")
-MODEL_FIXES = ("res-model", "tolerance")
+MODEL_FIXES = ("res-model", "tolerance", "params")
+PARAMS_TWICE_RE = re.compile(r"\bPARAMS:(\s+PARAMS:)+", re.I)  # PSpice reads `PARAMS: PARAMS:` as 1
 TOLERANCE_RE = re.compile(r"\b(?:LOT|DEV)(?:/\d+)?(?:/(?:UNIFORM|GAUSS|WCASE))?\s*=\s*[\d.]+%?", re.I)
 RES_MODEL_RE = re.compile(r"^\s*\.model\s+(\S+)\s+RES\b\s*\(?([^)\n]*)\)?", re.I | re.M)
 HEADER_RE = re.compile(r"\b(version|revision|rev\b|date|created|copyright|released)", re.IGNORECASE)
@@ -4171,10 +4202,14 @@ def translate_model(text: str, fixes: set[str]) -> str:
     """PSpice syntax that ngspice reads differently, rewritten. 'tolerance' drops LOT and DEV specs,
     which ngspice ignores with a warning each. 'res-model' folds a RES model into the resistors that
     name it: PSpice makes such a resistor its value times the model's R, ngspice takes the value
-    alone (a 99.5 Ohm resistor becomes 1 Ohm); the model's TC1 and TC2 move to the instance."""
+    alone (a 99.5 Ohm resistor becomes 1 Ohm); the model's TC1 and TC2 move to the instance. 'params'
+    folds a doubled `PARAMS: PARAMS:` (TI's SLIM104 TPS63000_TRANS.lib), which PSpice reads as 1 and
+    ngspice as a subcircuit named `params:`, into its first keyword."""
     if not fixes:
         return text
     text = re.sub(r"\n[ \t]*\+", " ", text)
+    if "params" in fixes:
+        text = PARAMS_TWICE_RE.sub(lambda m: m.group(0).split()[0], text)
     if "tolerance" in fixes:
         text = TOLERANCE_RE.sub("", text)
     if "res-model" in fixes:

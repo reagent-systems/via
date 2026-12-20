@@ -320,6 +320,7 @@ class Model:
     drives: dict[str, Drive] = field(default_factory=dict)
     quiet: frozenset[str] | None = None
     ohms_pins: tuple[str, str] | None = None  # the 2 pins `ohms` stands between: None, the part's 2 pins
+    pulls: list[tuple[str, str, Span]] = field(default_factory=list)  # (pin, pin, ohms): a resistor inside
 
 
 @dataclass
@@ -350,6 +351,7 @@ def net_spans(
     without: str | tuple[str, str] = "",
     forced: dict[str, Span] | None = None,
     fed: dict[str, list[tuple[str, Span]]] | None = None,
+    follows: dict[str, str] | None = None,
 ) -> Spans:
     """The spans of every net, from the nets the project declares and what each part's model says.
 
@@ -367,8 +369,11 @@ def net_spans(
     forced: nets taken at a span whatever their sources give: a rail at its least, to judge a pin
     whose limit follows that rail.
     fed: net -> (the regulator, the span it holds the net at) for an output no pin's model gives: one
-    a divider sets (divider_output)."""
+    a divider sets (divider_output).
+    follows: net -> the net it follows (Project.follows): it stands from 0 V to that net, as behind a
+    switch from it, and takes the net's forced span with it."""
     forced = forced or {}
+    follows = {n: r for n, r in (follows or {}).items() if n not in forced}
     declared = {**declared, **forced}
     for name in declared:
         if name not in net.nets:
@@ -405,7 +410,7 @@ def net_spans(
     held_by: dict[str, list[Span]] = {}  # node -> the spans its own sources give
     for name, span in declared.items():
         held_by.setdefault(find(name), []).append(span)
-    stated = set(held_by)  # nodes the project declares: nothing takes their span away
+    stated = set(held_by) | {find(n) for n in follows}  # nodes the project states: never unknown
     pinned = {find(name) for name in forced}  # nodes taken at a span: their parts' drives are left out
     onboard: set[str] = set()  # nodes a part of the board holds: a regulator, a pin that drives
     for name, regulators in (fed or {}).items():
@@ -416,6 +421,9 @@ def net_spans(
     swings: list[tuple[str, str, str, Drive]] = []  # node, ref, pin, a drive that follows other pins
     unknown: dict[str, str] = {}  # node -> why it has no span
     edges: list[tuple[str, str, bool, str]] = []  # node, node, one_way, the part that joins them
+    for name, rail in follows.items():  # the rail lifts its follower, as a switch from it would
+        if find(rail) != find(name):
+            edges.append((find(rail), find(name), True, f"ratings.json, which says {name} follows {rail}"))
     resistors: list[tuple[str, str, float, float, str]] = []
     for ref, part in net.parts.items():
         model = models.get(ref)
@@ -424,6 +432,10 @@ def net_spans(
             a, b = (find(n) for n in ends)
             if a != b:
                 resistors.append((a, b, *model.ohms, ref))
+        for pin, to, ohms in model.pulls if model is not None else ():  # a resistor inside the part
+            a, b = (find(n) for n in nets_of(ref, (pin, to)))
+            if a != b:
+                resistors.append((a, b, *ohms, f"{ref}'s pull on pin {pin}"))
         for a_pin, b_pin, one_way in model.passes if model is not None else ():
             a, b = (find(n) for n in nets_of(ref, (a_pin, b_pin)))
             if a != b:
@@ -557,6 +569,9 @@ def net_spans(
 
     held: dict[str, Span] = {}
     sources = {node: list(spans) for node, spans in held_by.items()}
+    for name in follows:  # a follower is held where its rail puts it: its source is the project's word
+        if find(name) in span:
+            sources.setdefault(find(name), []).append(span[find(name)])
     for node, ref, _, drive in swings:
         low, high = reach(ref, drive)
         if node in span and low is not None and high is not None:
@@ -994,6 +1009,14 @@ class Project:
     # (part, key) -> what the facts lack that the maker publishes: a not-judged line with `fill` is the
     # facts' to close, never the owner's to accept
     fill: dict[tuple[str, str], str] = field(default_factory=dict)
+    # a net -> the net it follows: a signal that swings from 0 V to the rail its source stands on (a line
+    # from another board's driver on a shared rail, a switch's output), at the same moment as that rail
+    follows: dict[str, str] = field(default_factory=dict)
+
+    def states(self, name: str) -> bool:
+        """Whether ratings.json states a net, by its volts or by the rail it follows: its source is off
+        the board, or the project's word."""
+        return name in self.nets or name in self.follows
 
 
 def read_project(path: Path, net: Netlist) -> Project:
@@ -1001,17 +1024,41 @@ def read_project(path: Path, net: Netlist) -> Project:
     name = path.name
     data = _keys(name, _json(path), ("pack", "nets"), ("ambient", "parts", "accepted", "not_judged"))
     nets: dict[str, Span] = {}
+    follows: dict[str, str] = {}
     stated: dict[str, str] = {}  # a net of the schematic -> the key that states it
+
+    def schematic_net(key: str) -> str | None:
+        return next((n for n in (key, key.lstrip("/"), f"/{key}") if n in net.nets), None)
+
     for key, raw in _object(f"{name}: nets", data["nets"], "net").items():
-        entry = _keys(f"{name}: nets: {key}", raw, ("volts", "source"))
+        entry = _keys(f"{name}: nets: {key}", raw, ("source",), ("volts", "follows"))
         _text(f"{name}: nets: {key}: source", entry["source"])
-        found = next((n for n in (key, key.lstrip("/"), f"/{key}") if n in net.nets), None)
+        if ("volts" in entry) == ("follows" in entry):
+            raise Refusal(
+                f"{name}: nets: {key}: `volts` or `follows`: 1 of the 2 (the span it stands at, or the rail "
+                "it swings to with its source)"
+            )
+        found = schematic_net(key)
         if found is None:
             raise Refusal(f"{name}: nets: {key}: no net of the schematic has this name")
         if found in stated:  # with and without its sheet's slash: the second span would replace the first
             raise Refusal(f"{name}: nets: {key}: this net stands 2 times, as {stated[found]} and as {key}")
         stated[found] = key
-        nets[found] = _span(f"{name}: nets: {key}: volts", entry["volts"])
+        if "volts" in entry:
+            nets[found] = _span(f"{name}: nets: {key}: volts", entry["volts"])
+            continue
+        rail = schematic_net(_text(f"{name}: nets: {key}: follows", entry["follows"]))
+        if rail is None:
+            raise Refusal(f"{name}: nets: {key}: follows: `{entry['follows']}` is no net of the schematic")
+        if rail == found:
+            raise Refusal(f"{name}: nets: {key}: follows: a net follows another net, not itself")
+        follows[found] = rail
+    for found, rail in follows.items():
+        if rail in follows:
+            raise Refusal(
+                f"{name}: nets: {stated[found]}: follows: {stated[rail]} follows a net itself: name the rail "
+                f"{stated[rail]} follows"
+            )
     ambient = None
     if "ambient" in data:
         entry = _keys(f"{name}: ambient", data["ambient"], ("max", "source"))
@@ -1091,7 +1138,7 @@ def read_project(path: Path, net: Netlist) -> Project:
         if "fill" in entry:
             fill[(refs[0], key)] = _text(f"{where}: fill", entry["fill"])
     pack = _text(f"{name}: pack", data["pack"])
-    return Project(pack, ambient, nets, amps, accepted, volts, watts, unjudged, fill)
+    return Project(pack, ambient, nets, amps, accepted, volts, watts, unjudged, fill, follows)
 
 
 # ---------------------------------------------------------------- the facts of a part
@@ -1121,7 +1168,13 @@ PASSIVE = {  # kind -> the keys an entry must hold, and those it may
     "fuse.cartridge": (("amps",), ("volts",)),  # NASA EEE-INST-002, section F3, table 4
     "fuse.cermet": (("amps",), ("volts",)),  # metal film on ceramic: ECSS-Q-ST-30-11C, table 6-17
     "link": ((), ("amps",)),  # a 0 ohm part: its rated current, held to the current the project states
-    "switch": ((), ("amps", "volts")),
+    # `pairs`: a switch of more than 2 pins (a rotary switch), the pin pairs its contacts join, as a
+    # relay's contacts name theirs; every other pin of its symbol stands in `nc`
+    "switch": ((), ("amps", "volts", "pairs")),
+    # a thermistor: its resistance falls as it warms, so it is held at the least its maker's resistance
+    # table gives at the board's greatest ambient, `ohms_hot` {"ohms", "celsius", "page"}, by the ratings
+    # its maker prints: `volts`, and `watts` or `amps` (a greatest operating current)
+    "thermistor": (("ohms_hot",), ("tolerance", "volts", "amps", "watts")),
     "testpoint": ((), ()),
     "mechanical": ((), ()),
     # a crystal passes no steady current; tools/blocks_mcu.py reads its figures, nothing here judges them
@@ -1196,7 +1249,9 @@ NOT_AMBIENT_RE = re.compile(
 )
 # The row must name the ambient or the free air (TA, T_A, Tamb): an "operating temperature" alone may be
 # the case's or the junction's, and the part is then not shown to be rated by the air it works in.
-AMBIENT_ROW_RE = re.compile(r"ambient|free[- ]?air|\bT_?(?:a|amb)\b|\bT_?opr?_?a\b", re.I)
+# An "environmental condition" row (Vantron's VOSM6490: "Environmental Condition ... Temperature Operating")
+# is the air round the part, its ambient.
+AMBIENT_ROW_RE = re.compile(r"ambient|free[- ]?air|environment|\bT_?(?:a|amb)\b|\bT_?opr?_?a\b", re.I)
 # The families of an IC whose heat the circuit sets (the drop it chooses): never held by an ambient.
 CIRCUIT_HEAT_FAMILIES = ("regulator.linear", "regulator.switching")
 # The figures of a datasheet's thermal table, in C/W, as TI SPRA953D names them: the junction to the
@@ -1241,11 +1296,13 @@ ROLES = {
     "ground": ((), ()),
     # `farads`: the pin's greatest capacitance; `sink`: the current an open drain sinks at its low voltage,
     # {"amps", "volts"}. The I2C block (tools/blocks_i2c.py) reads both.
-    "input": (("abs",), ("operating", "farads")),
-    "analog": (("abs",), ("operating",)),
+    # `pull`: a resistor inside the part from the pin to another of its pins, {"ohms": [least, greatest],
+    # "to": a pin name, "page"} (an input's internal pull-down that a maker's divider is drawn with)
+    "input": (("abs",), ("operating", "farads", "pull")),
+    "analog": (("abs",), ("operating", "pull")),
     "output": (("abs", "swing"), ("amps", "operating")),
-    "io": (("abs", "swing"), ("amps", "operating", "farads", "sink")),
-    "open_drain": (("abs", "swing"), ("amps", "operating", "farads", "sink")),
+    "io": (("abs", "swing"), ("amps", "operating", "farads", "sink", "pull")),
+    "open_drain": (("abs", "swing"), ("amps", "operating", "farads", "sink", "pull")),
     # a reference's output may stand in no table of limits: `abs` is then left out, and a note says so
     "regulated": ((), ("abs", "volts", "set_by", "amps", "from")),
     "feedback": (("abs", "volts"), ("amps", "from")),
@@ -1282,17 +1339,25 @@ class Facts:
         `values` it speaks of), 0 not at all. A symbol's entry speaks only of a part with no part
         number: a part that has one is another part until an entry names its number."""
         data = self.data
+        valued = self.of_value(value)
         if mpn and (data.get("mpn") == mpn or mpn in data.get("mpns", ())):
-            return 3
+            return 3 if valued else 0
         if mpn and "match" in data and fnmatch.fnmatchcase(mpn, data["match"]):
             return 2
         by_symbol = data.get("symbol") == symbol and fnmatch.fnmatchcase(
             footprint, data.get("footprint", "*")
         )
-        if by_symbol and "values" in data and value is not None:
-            # a series' entry speaks of the values its maker makes in it, as the entry lists them
-            by_symbol = part_value(value) in [part_value(v) for v in data["values"]]
-        return 1 if by_symbol and not mpn else 0
+        return 1 if by_symbol and valued and not mpn else 0
+
+    def of_value(self, value: str | None) -> bool:
+        """Whether the entry speaks of a part of this schematic Value: every Value when it lists none, or
+        the part's Value is not known. A series' entry speaks of the values its maker makes in it, as
+        numbers; a connector's of the Values it lists, as text."""
+        if "values" not in self.data or value is None:
+            return True
+        if self.kind == "connector":
+            return value.strip() in [v.strip() for v in self.data["values"]]
+        return part_value(value) in [part_value(v) for v in self.data["values"]]
 
     @property
     def name(self) -> str:
@@ -1345,18 +1410,32 @@ def _pin_facts(where: str, pins: object) -> None:
     supplies = [name for name, role in role_of.items() if role == "supply"]
     held: dict[str, str] = {}  # a pin number -> the name of the pin that holds it
     for i, raw in enumerate(pins, start=1):
-        here = f"{where}: pin {i}"
+        # a pin is named by its name, never by its place in the list: "pin 38" reads as the pin numbered
+        # 38. A name that is no text, or that 2 entries share, is named by the entry's place, said so.
+        own = raw.get("name") if isinstance(raw, dict) else None
+        unique = isinstance(own, str) and own.strip() and names.count(own) == 1
+        here = f"{where}: pin {own.strip()}" if unique else f"{where}: entry {i} of pins"
         role = raw.get("role") if isinstance(raw, dict) else None
         if not isinstance(role, str) or role not in ROLES:
             raise Refusal(f"{here}: role: one of {', '.join(ROLES)} is asked")
         required, optional = ROLES[role]
+        if "abs" in required and "abs" not in raw:
+            # A maker who prints no absolute limit for a pin prints its working range: the pin is then
+            # held to that range, which lies inside any absolute limit (`judge`). Never the range as `abs`.
+            if "operating" not in raw:
+                raise Refusal(
+                    f"{here}: `abs` is missing: its absolute limits, or `operating` where its maker "
+                    "prints none"
+                )
+            required = tuple(k for k in required if k != "abs")
+            optional = (*optional, "operating")
         pin = _keys(here, raw, ("numbers", "name", "role") + required, ("page",) + optional)
         _text(f"{here}: name", pin["name"])
         # 1 name names 1 entry, and 1 number stands in 1: a limit, a swing and a rail's load find a pin
         # by its name, and the second entry of a name or of a number would be judged on the first one's
-        first = names.index(pin["name"]) + 1
+        first = next(j for j, p in enumerate(pins, start=1) if p in named and p["name"] == pin["name"])
         if first != i:
-            raise Refusal(f"{here}: name: `{pin['name']}` is the name of pin {first} too")
+            raise Refusal(f"{here}: name: `{pin['name']}` is the name of entry {first} of pins too")
         here = f"{where}: pin {pin['name'].strip()}"
         for number in _names(f"{here}: numbers", pin["numbers"]):
             if number in held:
@@ -1390,12 +1469,19 @@ def _pin_facts(where: str, pins: object) -> None:
                 continue
             if not isinstance(pin[key], list) or len(pin[key]) != 2:
                 raise Refusal(f"{here}: {key}: a span of 2 limits is asked, [least, greatest]")
-            for end in pin[key]:
+            if pin[key][1] is None:
+                raise Refusal(f"{here}: {key}: the greatest limit is asked; only the least may be null")
+            if pin[key][0] is None and key != "abs":
+                raise Refusal(f"{here}: {key}: a span of 2 limits is asked, [least, greatest]")
+            # `abs` [null, greatest]: the maker prints no least ("Voltage on any pin, Vmax 4 V"); the pin is
+            # then held at its part's ground on that end (`judge`)
+            for end in pin[key] if pin[key][0] is not None else pin[key][1:]:
                 _limit(f"{here}: {key}", end)
                 for one in end if isinstance(end, list) else [end]:
                     if isinstance(one, dict) and one["pin"] not in names:
                         raise Refusal(f"{here}: {key}: `{one['pin']}` is no pin name of this part")
-            _ordered(f"{here}: {key}", *pin[key])
+            if pin[key][0] is not None:
+                _ordered(f"{here}: {key}", *pin[key])
         for key in ("operating", "volts") if role == "supply" else ("volts",):
             if key in pin:
                 _span(f"{here}: {key}", pin[key])
@@ -1406,6 +1492,14 @@ def _pin_facts(where: str, pins: object) -> None:
             _number(f"{here}: amps", pin["amps"], 0)
         if "farads" in pin:
             _number(f"{here}: farads", pin["farads"], above=0)
+        if "pull" in pin:
+            pull = _keys(f"{here}: pull", pin["pull"], ("ohms", "to", "page"))
+            least, greatest = _span(f"{here}: pull: ohms", pull["ohms"])
+            if least <= 0:
+                raise Refusal(f"{here}: pull: ohms: a resistance above 0 is asked")
+            if _text(f"{here}: pull: to", pull["to"]) not in names or pull["to"] == pin["name"]:
+                raise Refusal(f"{here}: pull: to: `{pull['to']}` is no pin name of this part")
+            _page(f"{here}: pull", pull["page"])
         if "sink" in pin:
             sink = _keys(f"{here}: sink", pin["sink"], ("amps", "volts"))
             _number(f"{here}: sink: amps", sink["amps"], above=0)
@@ -1514,10 +1608,16 @@ def _facts(where: str, raw: object) -> Facts:
     if "footprint" in data and "symbol" not in data:
         raise Refusal(f"{where}: `footprint` narrows a `symbol`, and the entry names none")
     if "values" in data:
-        if "symbol" not in data:
-            raise Refusal(f"{where}: `values` narrows a `symbol`, and the entry names none")
+        # A connector's entry may name the schematic Values it speaks of, on its symbol's entry or its
+        # part number's: what stands behind a joint's or a terminal's pins is the board's, and 2 parts of
+        # 1 number or 1 symbol may stand on a source and on a load. A passive's values are numbers.
+        if "symbol" not in data and not (kind == "connector" and ("mpn" in data or "mpns" in data)):
+            raise Refusal(
+                f"{where}: `values` narrows a `symbol`, or a connector's part number, and the entry names "
+                "neither"
+            )
         for value in _names(f"{where}: values", data["values"]):
-            if part_value(value) is None:
+            if kind != "connector" and part_value(value) is None:
                 raise Refusal(
                     f"{where}: values: `{value}` is no value of a resistor, a capacitor or an inductor"
                 )
@@ -1526,6 +1626,28 @@ def _facts(where: str, raw: object) -> Facts:
             _text(f"{where}: {key}", data[key])
     if "mpns" in data:
         _names(f"{where}: mpns", data["mpns"])
+    if kind == "thermistor":
+        hot = _keys(f"{where}: ohms_hot", data["ohms_hot"], ("ohms", "celsius", "page"))
+        _number(f"{where}: ohms_hot: ohms", hot["ohms"], above=0)
+        _number(f"{where}: ohms_hot: celsius", hot["celsius"])
+        _page(f"{where}: ohms_hot", hot["page"])
+        if "watts" not in data and "amps" not in data:
+            raise Refusal(
+                f"{where}: `watts` or `amps`: the rating its maker prints, its power or its current"
+            )
+    if "pairs" in data:  # a switch's contacts: each 2 pins its contact joins
+        pairs = data["pairs"]
+        if (
+            not isinstance(pairs, list)
+            or not pairs
+            or any(
+                not isinstance(pair, list) or len(pair) != 2 or len(set(map(str, pair))) != 2
+                for pair in pairs
+            )
+        ):
+            raise Refusal(f"{where}: pairs: a list of pin pairs is asked, [[pin, pin], ...]")
+        for pair in pairs:
+            _names(f"{where}: pairs", pair)
     if "nc" in data:  # pins of the symbol the datasheet leaves unconnected (`_covered`)
         nc = _keys(f"{where}: nc", data["nc"], ("numbers", "page"))
         _names(f"{where}: nc: numbers", nc["numbers"])
@@ -1635,11 +1757,24 @@ def _facts(where: str, raw: object) -> Facts:
         ("volts_saturation", ("volts", "amps", "page")),
         ("amps_reverse", ("amps", "volts", "celsius", "page")),
     ):
-        if key in data:
-            term = _keys(f"{where}: {key}", data[key], asks)
+        if key not in data:
+            continue
+        # A forward or saturation voltage may be the datasheet's rows at several currents: the SIM gate's
+        # floor reads the row at a current no greater than the stated one, which may be a typical value
+        # off the maker's curve (`typical`), and its bound the greatest value at a current no less.
+        rows = key in ("volts_forward", "volts_saturation") and isinstance(data[key], list)
+        if rows and not data[key]:
+            raise Refusal(f"{where}: {key}: 1 row or a list of rows is asked")
+        terms = [(f"{where}: {key} {i}", one) for i, one in enumerate(data[key], 1)] if rows else []
+        for here, raw in terms or [(f"{where}: {key}", data[key])]:
+            term = _keys(
+                here, raw, asks, ("typical",) if rows or key in ("volts_forward", "volts_saturation") else ()
+            )
             for name in asks[:-1]:
-                _number(f"{where}: {key}: {name}", term[name], above=None if name == "celsius" else 0)
-            _page(f"{where}: {key}", term["page"])
+                _number(f"{here}: {name}", term[name], above=None if name == "celsius" else 0)
+            _page(here, term["page"])
+            if not isinstance(term.get("typical", False), bool):
+                raise Refusal(f"{here}: typical: true or false is asked")
     if "theta_ja" in data:
         term = _keys(f"{where}: theta_ja", data["theta_ja"], ("value", "row", "page"))
         _number(f"{where}: theta_ja: value", term["value"], above=0)
@@ -1779,10 +1914,13 @@ def _facts(where: str, raw: object) -> Facts:
         if not isinstance(data.get("pins", []), list):
             raise Refusal(f"{where}: pins: a list of pins is asked")
         for i, pin in enumerate(data.get("pins", []), start=1):
-            _keys(f"{where}: pin {i}", pin, ("numbers", "outside"))
-            _names(f"{where}: pin {i}: numbers", pin["numbers"])
+            numbers = pin.get("numbers") if isinstance(pin, dict) else None
+            said = isinstance(numbers, list) and numbers and all(isinstance(n, str) for n in numbers)
+            here = f"{where}: pin {', '.join(numbers)}" if said else f"{where}: entry {i} of pins"
+            _keys(here, pin, ("numbers", "outside"))
+            _names(f"{here}: numbers", pin["numbers"])
             if pin["outside"] not in OUTSIDE:
-                raise Refusal(f"{where}: pin {i}: outside: one of {', '.join(OUTSIDE)} is asked")
+                raise Refusal(f"{here}: outside: one of {', '.join(OUTSIDE)} is asked")
     if kind == "ic":
         if data["family"] not in FAMILIES:
             raise Refusal(f"{where}: family: one of {', '.join(FAMILIES)} is asked")
@@ -1839,6 +1977,9 @@ def facts_of(facts: list[Facts], part: Part, mpn: str) -> Facts | None:
     close = [f.speaks_of(mpn, part.symbol, part.footprint, getattr(part, "value", None)) for f in facts]
     best = max(close, default=0)
     found = [f for f, level in zip(facts, close, strict=True) if best and level == best]
+    narrowed = [f for f in found if "values" in f.data]
+    if len(found) > 1 and len(narrowed) == 1:  # the entry that names the part's Value names it closer
+        found = narrowed
     if len(found) > 1:
         name = mpn or part.symbol
         raise Refusal(f"{found[0].where} and {found[1].where} both speak of {part.ref} ({name})")
@@ -2047,6 +2188,12 @@ def model_of(facts: Facts, part: Part) -> Model:
         # An inductor is a wire to a steady voltage. One behind a switched pin is another matter: it
         # carries the average of the swing, and judge() takes its link away.
         return Model(links=[_two_pins(facts, part)])
+    if kind == "thermistor":  # it conducts, by a resistance its temperature sets
+        first, second = _two_pins(facts, part)
+        return Model(passes=[(first, second, False)])
+    if kind == "switch" and "pairs" in data:
+        _covered(facts, part, [n for pair in data["pairs"] for n in pair])
+        return Model(passes=[(a, b, False) for a, b in data["pairs"]])
     if kind == "switch":
         return Model(passes=[(*_two_pins(facts, part), False)])
     if kind in PASSIVE:  # a capacitor, a test point, a mounting hole
@@ -2077,6 +2224,12 @@ def model_of(facts: Facts, part: Part) -> Model:
     _covered(facts, part, [n for pin in data["pins"] for n in pin["numbers"]])
     drives: dict[str, Drive] = {}
     quiet: set[str] = set()
+    pulls = [
+        (number, pin_number(facts, part, pin["pull"]["to"]), tuple(pin["pull"]["ohms"]))
+        for pin in data["pins"]
+        if "pull" in pin
+        for number in pin["numbers"]
+    ]
     for pin in data["pins"]:
         role = pin["role"]
         if role == "regulated" and "volts" in pin:
@@ -2088,7 +2241,7 @@ def model_of(facts: Facts, part: Part) -> Model:
             quiet.update(pin["numbers"])
             continue
         drives.update(dict.fromkeys(pin["numbers"], drive))
-    return Model(drives=drives, quiet=frozenset(quiet))
+    return Model(drives=drives, quiet=frozenset(quiet), pulls=pulls)
 
 
 def divider_output(
@@ -2192,6 +2345,10 @@ class Report:
     findings: list[Finding]
     unread: int  # the facts and the pack that were used and that no second reader has read
     notes: list[str]  # what the report says once
+    # each net its sources hold, at the span they hold it (`net_spans`: a regulator's output by its
+    # facts, a net ratings.json states): the SIM gate's least heat reads a regulator's input ratings.json
+    # does not state from it, so a rail between 2 regulators is never stated as a second source
+    held: dict[str, Span] = field(default_factory=dict)
 
 
 def si(value: float, unit: str) -> str:
@@ -2319,7 +2476,7 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
         # a pin its facts call a source keeps its source: the current stated is what its contact carries
         if pin and ref in of and of[ref].kind == "connector" and pin not in sources:
             models[ref].quiet = (models[ref].quiet or frozenset()) | {pin}
-    spans = net_spans(net, models, project.nets, fed=fed)
+    spans = net_spans(net, models, project.nets, fed=fed, follows=project.follows)
     alone: dict[tuple, Spans] = {}
     loads: dict[tuple[str, str], tuple[float, list[str]]] = {}  # (regulator, net) -> its load, or why not
     taken: dict[frozenset[str], float] = {}  # 2 nets -> the farads the needs judged so far took there
@@ -2357,7 +2514,15 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
             return spans
         if (ref, number, forced) not in alone:
             alone[(ref, number, forced)] = follow(
-                net_spans(net, models, project.nets, without=(ref, number), forced=dict(forced), fed=fed)
+                net_spans(
+                    net,
+                    models,
+                    project.nets,
+                    without=(ref, number),
+                    forced=dict(forced),
+                    fed=fed,
+                    follows=project.follows,
+                )
             )
         return alone[(ref, number, forced)]
 
@@ -2472,7 +2637,7 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
     def carries(name: str, but: str, resistors: bool = True) -> bool:
         """Whether a steady current can leave a net by another way than through the part `but`; with
         resistors False, by another way than through a resistor too."""
-        if name in project.nets:
+        if project.states(name):
             return True
         for node in net.nets[name]:
             if node.ref == but:
@@ -2549,7 +2714,7 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
         def taken(name: str) -> float | None:
             """What the pins on 1 net take, or None when one of them could feed the net or takes a
             current nothing states: only capacitors, gates, inputs and supply pins may stand there."""
-            if name in project.nets:
+            if project.states(name):
                 return None
             total, counted = 0.0, set()
             for node in net.nets[name]:
@@ -2661,6 +2826,34 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                 ratio(ref, what, label + said, volts, data["volts"], "V")
             else:
                 out.append(Finding("not judged", ref, what, f"{label}: its facts hold no voltage rating"))
+        if kind == "thermistor":
+            a, b = (part.pins[p] for p in _two_pins(found, part))
+            label = f"{name_of(ref)} between {a} and {b}{wired(a, b, ref)}"
+            hot = data["ohms_hot"]
+            volts = project.volts.get(ref, gap(spans, a, b))
+            if "volts" in data:
+                ratio(ref, "thermistor.voltage", label, volts, data["volts"], "V")
+            hot_said = f"its least resistance {si(hot['ohms'], 'ohm')} at {hot['celsius']:g} C"
+            if project.ambient is not None and project.ambient > hot["celsius"]:
+                text = (
+                    f"{label}: its facts give {hot_said} ({_p(hot['page'])}), under the board's greatest "
+                    f"ambient {project.ambient:g} C: write the row of its resistance table at that ambient"
+                )
+                out.append(Finding("not judged", ref, "thermistor.current", text))
+                continue
+            if isinstance(volts, str):
+                amps, how = volts, ""
+            elif ref in project.amps:
+                amps, how = project.amps[ref], f"with the {si(project.amps[ref], 'A')} the project states"
+            else:
+                amps = volts / hot["ohms"]
+                how = f"{si(volts, 'V')} across it, over {hot_said}: {si(amps, 'A')}"
+            if "amps" in data:
+                ratio(ref, "thermistor.current", f"{label}, {how}", amps, data["amps"], "A")
+            if "watts" in data:
+                watts = amps if isinstance(amps, str) else amps**2 * hot["ohms"]
+                ratio(ref, "thermistor.power", f"{label}, {how}", watts, data["watts"], "W")
+            continue
         if kind == "resistor":
             if ohms is None:
                 out.append(Finding("not judged", ref, "resistor.power", f"{label}: its Value is no number"))
@@ -3011,7 +3204,7 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
     used = {id(f): f for f in of.values()}
     unread = sum(not f.read_twice for f in used.values()) + (pack.document["second_reader"] == "no")
     out.sort(key=lambda f: STATUSES.index(f.status))
-    return Report(pack.name, out, unread, notes)
+    return Report(pack.name, out, unread, notes, dict(spans.held))
 
 
 def _judge_ic(  # noqa: PLR0913
@@ -3046,7 +3239,12 @@ def _judge_ic(  # noqa: PLR0913
         gets its `not judged` line, and never hides one that is certainly passed."""
         name = part.pins[number]
         label = f"{ref} pin {number} ({pin['name']}) on {name}"
-        raw = from_ground(pin[key][which])
+        # `abs` [null, greatest]: the maker prints no least. The pin is held at its part's ground there,
+        # which is at or above any least limit a maker prints; under it, that end is not judged.
+        unprinted = pin[key][which] is None
+        lowest = next((p for p in data["pins"] if p["role"] == "ground"), None)
+        ground = f"its ground pin {lowest['name']}" if lowest is not None else "the board's 0 V"
+        raw = from_ground(0.0 if unprinted else pin[key][which])
         worst: tuple[float, str, str] | None = None
         missed = False
 
@@ -3095,6 +3293,8 @@ def _judge_ic(  # noqa: PLR0913
                 how = f" (pin {one['pin']} at {at:.3g} V, {one['plus']:+g} V)"
             else:
                 limit = one
+            if unprinted:
+                how = f" ({ground}: the maker prints no least)"
             sp = seen_by(ref, number, forced)
             if name not in sp.stress:
                 why = sp.why.get(name, "nothing drives it")
@@ -3118,7 +3318,18 @@ def _judge_ic(  # noqa: PLR0913
                 worst = (over, shown(volts, limit, over), f"{limit:.3g} V{how}")
         if worst is None:
             return None if missed else ()
-        return (worst[0] <= EPS, worst[1], worst[2])
+        if unprinted and worst[0] > EPS:
+            miss(
+                f"{label}: {worst[1]} V can stand on it, under {ground}, and its maker prints no least limit"
+            )
+            return None
+        limit_text = worst[2]
+        if key == "operating" and "abs" not in pin:
+            said = "its working range: its maker prints no absolute limit"
+            limit_text = (
+                limit_text[:-1] + f"; {said})" if limit_text.endswith(")") else f"{limit_text} ({said})"
+            )
+        return (worst[0] <= EPS, worst[1], limit_text)
 
     for pin in data["pins"]:
         for number in pin["numbers"]:
@@ -3126,9 +3337,11 @@ def _judge_ic(  # noqa: PLR0913
             nodes = net.nets[name]
             if len(nodes) == 1 and (nodes[0].open or name.startswith("unconnected-(")):
                 continue  # a pin left open
-            high = bound(pin, number, 1) if "abs" in pin else None
-            low = bound(pin, number, 0) if "abs" in pin else None
-            if "abs" not in pin and pin["role"] not in ("ground", "nc"):
+            # a pin whose maker prints no absolute limit is held to its working range (`_pin_facts`)
+            limits = "abs" if "abs" in pin else "operating" if "abs" in ROLES[pin["role"]][0] else None
+            high = bound(pin, number, 1, limits) if limits else None
+            low = bound(pin, number, 0, limits) if limits else None
+            if limits is None and pin["role"] not in ("ground", "nc"):
                 notes.append(
                     f"{ref} pin {number} ({pin['name']}): its facts hold no limits, "
                     f"and no voltage on {name} is held to one"
@@ -3146,7 +3359,13 @@ def _judge_ic(  # noqa: PLR0913
                         text = f"{label}: {end[1]} V can stand on it, its limit is {end[2]}"
                         judged(f"{ref}.{number}", "pin.voltage", end[0], text, source)
             broke = any(end and not end[0] for end in (high, low))  # past a limit: 1 line says it
-            if pin["role"] != "supply" and "operating" in pin and low is not None and not broke:
+            if (
+                pin["role"] != "supply"
+                and limits == "abs"
+                and "operating" in pin
+                and low is not None
+                and not broke
+            ):
                 # a signal pin's working range, against what the other parts put on its net
                 most, least = bound(pin, number, 1, "operating"), bound(pin, number, 0, "operating")
                 if most and least:
@@ -3241,13 +3460,15 @@ def _judge_rail(  # noqa: PLR0913
     found = of[ref]
     label = f"{name}: {ref} pin {pin['numbers'][0]} ({pin['name']})"
     seen: set[tuple[str, str]] = set()  # the supply pins counted: one of 2 numbers is counted 1 time
-    stops = frozenset(project.nets)
+    stops = frozenset(project.nets) | frozenset(project.follows)
     blind = frozenset(r for r, f in of.items() if f.kind == "resistor")
 
     def others(start: str) -> list[str]:
         """The nets above 0 V or under it that the project states and a rail meets."""
         nets, met = _rail(net, models, start, stops, blind)
-        return sorted(n for n in nets | met if n in project.nets and project.nets[n] != (0.0, 0.0))
+        return sorted(
+            n for n in nets | met if n in project.follows or project.nets.get(n, (0.0, 0.0)) != (0.0, 0.0)
+        )
 
     def load(start: str, came: frozenset[str]) -> tuple[float, list[str]]:
         total, unknown = 0.0, []
@@ -3416,6 +3637,8 @@ def _judge_buck(net, ref, of, spans, project, notes, judged, out, rails, loads) 
             total, shared = total / beside, f", 1 of {beside} inductors side by side," if beside > 1 else ""
             henries = value_of(of[coil], net.parts[coil])
             why = ""
+            if coil in project.amps:
+                continue  # the project states its current: judged against both ratings in `judge`
             if unknown and total > 0:
                 # what is known of the load is a least value: past a rating, it fails whatever is left
                 least = f"{label}: its loads take at least {si(total, 'A')}"
@@ -3424,7 +3647,7 @@ def _judge_buck(net, ref, of, spans, project, notes, judged, out, rails, loads) 
                     text = f"{least}, its rated current is {si(data['amps_rms'], 'A')}"
                     judged(coil, "inductor.heating", False, text, source)
                     over = True
-                if total > data["amps_saturation"] + EPS and coil not in project.amps:
+                if total > data["amps_saturation"] + EPS:
                     text = (
                         f"{least} before any ripple, and it saturates at {si(data['amps_saturation'], 'A')}"
                     )
@@ -3448,8 +3671,6 @@ def _judge_buck(net, ref, of, spans, project, notes, judged, out, rails, loads) 
                 rated = si(data["amps_rms"], "A")
                 text = f"{label}: its loads take {si(total, 'A')}, its rated current is {rated}"
                 judged(coil, "inductor.heating", total <= data["amps_rms"] + EPS, text, source)
-            if coil in project.amps:
-                continue  # the project states its current, and that is what is judged
             least, hertz = henries * (1 - data["tolerance"]), term["hertz"][0]
             vin, share = spans.held[supply][1], _efficiency(ref, term, notes)
 
@@ -3783,8 +4004,9 @@ CURRENT_KINDS = (
     "ferrite",
     "switch",
     "link",
+    "thermistor",
 )
-VOLTAGE_KINDS = ("capacitor", "resistor")
+VOLTAGE_KINDS = ("capacitor", "resistor", "thermistor")
 # A regulated pin's current is a charger's charge current: the SIM gate's thermal check reads it
 # (tools/thermal.py, `floors`).
 LOAD_ROLES = ("output", "io", "open_drain", "regulated", "switched")

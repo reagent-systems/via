@@ -44,6 +44,9 @@ SKIP_DIRS = {"build", "__pycache__", "node_modules"}
 KICAD_SUFFIXES = (".kicad_pro", ".kicad_sch", ".kicad_pcb", ".kicad_dru")
 IMAGE_SUFFIXES = (".png", ".gif", ".jpg", ".svg")
 
+# A deck's marker line, `* deck: <kind> <names>`, as tools/simneeds.py reads it: no part of its description.
+DECK_MARK_RE = re.compile(r"^\*\s*deck:", re.I)
+
 
 # ------------------------------------------------------------------ shared
 
@@ -702,6 +705,10 @@ def gates_report(
             for ln in deck.read_text(encoding="utf-8", errors="replace").splitlines():
                 if not ln.startswith("*") or not ln.lstrip("* ").strip():
                     break
+                if DECK_MARK_RE.match(
+                    ln.strip()
+                ):  # `* deck: load-step U1` answers the SIM gate, says nothing
+                    continue
                 head.append(ln.lstrip("* ").strip())
             what = first_sentence(" ".join(head)) if head else ""
             expect = deck.with_suffix(".expect.json")

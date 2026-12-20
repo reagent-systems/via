@@ -1338,6 +1338,24 @@ def test_an_inductor_s_peak_current_is_not_worked_out_without_its_load_its_value
     ]
 
 
+def test_an_inductor_whose_current_the_project_states_is_judged_by_it_when_its_load_is_not_known(tmp_path):
+    """A designer's report: with the load on VOUT not known, a stated current through L1 still left "its
+    peak current is not worked out", though the stated current is what the rule then judges (the
+    `unknown` branch returned before `coil in project.amps`). The stated current is judged, both ways."""
+    coil = entry("inductor", "L-1", tolerance=0.2, amps_saturation=2.0, amps_rms=1.5)
+    net, mpns = buck_board()
+    facts = library(tmp_path, SWITCHER, coil, chip_resistor(), load("LOAD-A", None))
+    report = ratings.judge(net, mpns, facts, project(V12, amps={"L1": 1.2}), NASA)
+    assert [f.line for f in report.findings if f.part == "L1"] == [
+        "hold L1 2.2u: the project states 1.2 A, and it saturates at 2 A [DS-1, rev A: the part's own "
+        "rating]",
+        "hold L1 2.2u: the project states 1.2 A, its rated current is 1.5 A [DS-1, rev A: the part's own "
+        "rating]",
+    ]
+    report = ratings.judge(net, mpns, facts, project(V12, amps={"L1": 2.5}), NASA)
+    assert [f.status for f in report.findings if f.part == "L1"] == ["fail", "fail"]
+
+
 @pytest.mark.parametrize(
     ("volts", "peak"),
     [
@@ -2006,3 +2024,14 @@ def test_a_skipped_run_leaves_no_record_and_a_judged_one_leaves_its_own(tmp_path
     assert capsys.readouterr().out.splitlines()[-1].startswith("NOTHING JUDGED")
     command(tmp_path, json=True)
     assert capsys.readouterr().out == ""
+
+
+def test_the_report_gives_the_span_a_regulator_holds_its_output_at_for_the_thermal_check(tmp_path):
+    """A designer's report: the SIM gate's least heat of a regulator fed by another regulator asked for
+    the volts of its input in ratings.json, and ratings then took the stated net as a second source of
+    the upstream regulator's rail. The report gives each net where its sources hold it (`held`): the
+    regulator's output by its facts, a stated net as stated; the thermal check reads them from it."""
+    net, mpns = circuit(U1=("LDO", "LDO-1", LDO), U2=("A", "LOAD-A", TWO_PINS))
+    report = ratings.judge(net, mpns, library(tmp_path, regulator(), load("LOAD-A", 0.15)), project(V5), NASA)
+    out = regulator()["pins"][2]["volts"]
+    assert report.held["V33"] == tuple(out) and report.held["V5"] == V5["V5"], report.held

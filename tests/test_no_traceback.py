@@ -51,8 +51,8 @@ def projects() -> list[Path]:
 def test_the_boards_run_are_the_fixtures_and_each_example_s_version_in_work():
     names = {p.relative_to(ROOT).as_posix() for p in projects()}
     assert "tests/boards/pass-block-ldo" in names
-    assert "examples/ring-mouse/v0.5/motion" in names
-    assert not any(n.startswith("examples/ring-mouse/v0.4") for n in names)
+    assert "examples/ring-mouse/v0.6/motion" in names
+    assert not any(n.startswith("examples/ring-mouse/v0.5") for n in names)
 
 
 RUNS = (("ratings",), ("sim", "--nominal", "--strict"), ("gates",))

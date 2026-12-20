@@ -474,7 +474,8 @@ differ from the library's (a refusal is recorded, never retried). It writes
 The SIM gate runs a deck that includes a listed vendor model from
 `build/sim/run/<deck>/`: the includes made absolute, the model translated
 into a copy where its row's `Ngspice` column lists fixes (`res-model` folds a
-PSpice RES model into its resistors, `tolerance` drops LOT and DEV), and a
+PSpice RES model into its resistors, `tolerance` drops LOT and DEV, `params` folds a doubled
+`PARAMS: PARAMS:` into 1), and a
 `.spiceinit` setting the row's mode (`ps`, `lt`). The library's file stays as
 the vendor published it. An expect bound with `"warn"` holds a model to its
 own datasheet rather than the design to its spec: outside it, the deck is

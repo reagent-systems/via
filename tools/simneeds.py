@@ -8,8 +8,10 @@ circuit that has no deck:
 
     i2c-rise    a net named SDA or SCL (a word of the net's name, or of a pin's name on it, with digits
                 after it or not: I2C1_SDA, PB1/SDA, SCL2) that a resistor holds to a rail
-    load-step   a part of KiCad's Regulator_Linear or Regulator_Switching library, on a board whose
-                ratings.json states a load: a part or a pin under `parts` with `amps` above 0
+    load-step   a part of KiCad's Regulator_Linear or Regulator_Switching library, or a part whose facts
+                are of a regulator's family (`regulators_of`: a regulator drawn with a project's own
+                symbol), on a board whose ratings.json states a load: a part or a pin under `parts`
+                with `amps` above 0
 
 A deck answers a need by a comment line: `* deck: i2c-rise SDA SCL` names the lines it stands for,
 `* deck: load-step U1` the regulator. The line is checked against the schematic: an I2C deck runs each
@@ -17,7 +19,8 @@ pull-up of the lines it names by its reference (`R1 vdd sda 4.7k`) at the schema
 pull-up of the same value stands for it; a load-step deck runs the regulator it names (`XU1 ...`). A
 deck that does not is a failure. templates/project/sim/ holds a deck of each kind with its bounds and
 their sources. What is not recognized: a line with no pull-up on this board, a bus by any other name, a
-regulator drawn with a symbol of another library, and a load stated anywhere but ratings.json. A
+regulator drawn with a symbol of another library and given no regulator's facts, and a load stated
+anywhere but ratings.json. A
 resistor of more than 2 pins (an array, a network) on an I2C line is not read: it is named as not
 judged.
 
@@ -247,9 +250,28 @@ def stated_loads(ratings: Path) -> list[str]:
     return out
 
 
-def needs(netlist, loads: list[str], decks: dict[str, str]) -> list[Need]:
+def regulators_of(netlist, mpns: dict[str, str], facts: list) -> set[str]:
+    """The parts whose facts entry, as `ratings.facts_of` chooses it, is of a regulator's family
+    (regulator.linear, regulator.switching): a regulator whatever symbol draws it. An entry that 2 facts
+    speak of equally is left to `workcenter ratings`, which names it."""
+    import ratings
+
+    out = set()
+    for ref, part in netlist.parts.items():
+        try:
+            found = ratings.facts_of(facts, part, mpns.get(ref, ""))
+        except ratings.Refusal:
+            continue
+        if found is not None and found.kind == "ic" and found.data["family"] in ratings.CIRCUIT_HEAT_FAMILIES:
+            out.add(ref)
+    return out
+
+
+def needs(netlist, loads: list[str], decks: dict[str, str], regulators: set[str] | None = None) -> list[Need]:
     """The circuits of `netlist` (ratings.Netlist) that no deck of `decks` ({name: text}) answers.
-    `loads` are the loads ratings.json states (`stated_loads`)."""
+    `loads` are the loads ratings.json states (`stated_loads`); `regulators` the parts whose facts make
+    them regulators (`regulators_of`), asked as a part of KiCad's regulator libraries is."""
+    regulators = regulators or set()
     done = answered(decks)
     out: list[Need] = []
     pulled: dict[str, list] = {}  # an I2C net -> its 2-pin pull-ups (ratings.Part)
@@ -308,7 +330,8 @@ def needs(netlist, loads: list[str], decks: dict[str, str]) -> list[Need]:
         )
     if loads:
         for ref, part in sorted(netlist.parts.items()):
-            if part.symbol.split(":", 1)[0] not in REGULATOR_LIBS or ref in done["load-step"]:
+            drawn = part.symbol.split(":", 1)[0] in REGULATOR_LIBS
+            if not (drawn or ref in regulators) or ref in done["load-step"]:
                 continue
             out.append(
                 Need(

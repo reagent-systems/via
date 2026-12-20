@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import importlib.machinery
 import json
+import re
 import shutil
 import sys
 import types
@@ -1692,3 +1693,117 @@ def test_a_footprint_the_board_places_off_the_schematic_with_pads_on_2_nets_fail
                                "schematic's netlist does not carry it")  # fmt: skip
     assert cli.board_inner(found) == 0
     assert guide.hint("sim", lines[1])[0].startswith("Put the footprint on the schematic")
+
+
+def test_a_digital_ic_s_core_regulator_is_worked_as_a_linear_regulator_not_as_a_charger():
+    """A designer's report: an RP2040's VREG_VOUT (role regulated, amps 0.1, figures made up here) was
+    taken as a charger's BAT pin: the line asked for a "charge current" and the span of "the cell" on
+    +1V1. A digital IC's regulated pin is its own core regulator: its least heat is the drop from its
+    supply to the volts its facts give, at the current ratings.json states on that pin."""
+    b, facts = charger_board(
+        {"name": "VREG_VOUT", "role": "regulated", "volts": [1.05, 1.15], "amps": 0.1, "from": "VBUS"}
+    )
+    core = ratings.Facts(facts.where, facts.kind, {**facts.data, "family": "digital"})
+    entries = entries_of(b, {"U3": core})
+    floor, unworked = thermal.floors(b.net, entries, {"VCHG": (3.0, 3.6)}, {})
+    assert floor == {} and "charge" not in unworked["U3"] and "cell" not in unworked["U3"], unworked
+    floor, unworked = thermal.floors(b.net, entries, {"VCHG": (3.0, 3.6)}, {"U3.10": 0.05})
+    assert floor["U3"][0] == pytest.approx((3.6 - 1.05) * 0.05) and unworked == {}, (floor, unworked)
+
+
+def test_a_forward_voltage_at_2_currents_serves_the_floor_and_the_bound_each_from_its_own_row():
+    """A designer's report: a rectifier's 1 forward voltage (its greatest at 3 A, its rated current) left
+    the least-heat floor at 0.2232 A not judged, and a figure at a lower current would have left (b)'s
+    bound unworked. `volts_forward` takes a list of the datasheet's rows: the floor reads the row at the
+    greatest current no greater than the stated one, which may be a typical value read off the forward
+    curve (a worst-case deck stands above it), and the bound the row at the least current no less, of
+    the greatest values alone. Every figure here is made up."""
+    rows = [
+        {"volts": 0.5, "amps": 3, "page": 2},
+        {"volts": 0.36, "amps": 0.2, "page": 3, "typical": True},
+    ]
+    rect = ratings._facts("d.json", {
+        "kind": "diode.rectifier", "mpn": "SS34", "diodes": [{"anode": "2", "cathode": "1"}],
+        "volts_reverse": 40, "volts_forward": rows,
+        "source": {"document": "made up", "read": "2026-12-16", "second_reader": "no"},
+    })  # fmt: skip
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("VIN", "", "passive"), "2": ("GND", "", "passive")})
+    b.add("D1", "Diode:SS34", {"1": ("+5V", "K", "passive"), "2": ("VIN", "A", "passive")})
+    floor, unworked = thermal.floors(b.net, entries_of(b, {"D1": rect}), {}, {"D1": 0.2232})
+    assert unworked == {} and floor["D1"][0] == pytest.approx(0.2232 * 0.36), (floor, unworked)
+    assert "its typical forward voltage at 0.2 A" in floor["D1"][1], floor["D1"][1]
+    floor, unworked = thermal.floors(b.net, entries_of(b, {"D1": rect}), {}, {"D1": 0.1})
+    assert floor == {} and "write `volts_forward` at a current no greater" in unworked["D1"]
+    for bad, said in (
+        ([], "volts_forward: 1 row or a list of rows is asked"),
+        (
+            [{"volts": 0.36, "amps": 0.2, "page": 3, "typical": "yes"}],
+            "volts_forward 1: typical: true or false",
+        ),
+    ):
+        with pytest.raises(ratings.Refusal, match=re.escape(said)):
+            ratings._facts("d.json", {**rect.data, "volts_forward": bad})
+
+
+def test_a_switcher_s_floor_counts_no_current_a_source_pin_beyond_its_output_gives():
+    """A designer's report: a charger's floor counted J9.1's 2.6 A, the cell's discharge into the system
+    stated for the connector's contact check, as a load its output gives: 24.55 W where the charger can
+    draw about 8 W. A connector's pin whose facts say a source stands behind it feeds the net; what
+    ratings.json states through it is no load of the regulator."""
+    board = buck_board()
+    board.add(
+        "J9", "Connector_Generic:Conn_01x02", {"1": ("+3V3", "", "passive"), "2": ("GND", "", "passive")}
+    )
+    cell = ratings.Facts("cell.json", "connector", {
+        "mpn": "CELL-1",
+        "pins": [{"numbers": ["1"], "outside": "source"}, {"numbers": ["2"], "outside": "nothing"}],
+    })  # fmt: skip
+    term = {**BUCK.data["switching"], "efficiency": 0.9}
+    entries = entries_of(board, {"U1": BUCK, "U2": LOGIC, "J9": cell})
+    entries["U1"] = ("TLV62569DBVR", ratings.Facts(BUCK.where, BUCK.kind, {**BUCK.data, "switching": term}))
+    floor, unworked = thermal.floors(board.net, entries, {"+3V3": (3.2, 3.4)}, {"U2.16": 0.5, "J9.1": 2.6})
+    assert floor["U1"][0] == pytest.approx(3.2 * 0.5 * (1 / 0.9 - 1)) and unworked == {}, (floor, unworked)
+
+
+def test_a_rectifier_whose_cathode_stands_on_the_rail_passes_no_load_of_the_rail_back():
+    """A designer's report: a regulator's loads counted a current stated through a rectifier D3 whose
+    cathode stands on its output, and another rail's loads past it: an OR-ing diode feeds the rail, and
+    no current of the rail leaves through it. A rectifier passes a load from its anode to its cathode
+    only; its stated current, and what stands past it, count on the rail at its anode."""
+    board = buck_board()
+    board.add("D3", "Diode:X", {"1": ("+3V3", "K", "passive"), "2": ("VBAT", "A", "passive")})
+    board.add(
+        "J3", "Connector_Generic:Conn_01x02", {"1": ("VBAT", "", "passive"), "2": ("GND", "", "passive")}
+    )
+    rect = ratings._facts("d.json", {
+        "kind": "diode.rectifier", "mpn": "D-1", "diodes": [{"anode": "2", "cathode": "1"}],
+        "volts_reverse": 40,
+        "source": {"document": "made up", "read": "2026-12-20", "second_reader": "no"},
+    })  # fmt: skip
+    entries = entries_of(board, {"U1": BUCK, "U2": LOGIC, "D3": rect})
+    loads = thermal._load_on(board.net, entries, "U1", "+3V3", {"U2.16": 0.5, "D3": 0.7, "J3.1": 0.7})
+    assert loads == [("+3V3", 0.5)], loads
+    turned = ratings._facts("d.json", {**rect.data, "diodes": [{"anode": "1", "cathode": "2"}]})
+    entries["D3"] = ("D-1", turned)
+    loads = thermal._load_on(board.net, entries, "U1", "+3V3", {"U2.16": 0.5, "J3.1": 0.7})
+    assert sorted(loads) == [("+3V3", 0.5), ("VBAT", 0.7)], loads
+
+
+def test_a_regulator_s_floor_reads_an_input_ratings_holds_by_the_upstream_regulator_s_facts():
+    """A designer's report: a linear regulator fed by a buck asked for its input's volts in ratings.json,
+    and ratings took the stated net as a second source of the buck's rail (its inductor not judged). The
+    floor reads an input ratings.json does not state where ratings holds it (`spans`, its report's
+    `held`: the buck's output by its facts); a span ratings.json states wins."""
+    b = Board()
+    b.add("U1", "Regulator_Linear:TLV75533PDBV", {
+        "1": ("+5V", "IN", "power_in"), "2": ("GND", "GND", "power_in"), "5": ("+3V3", "OUT", "power_out"),
+    })  # fmt: skip
+    b.add("J2", "Connector_Generic:Conn_01x02", {"1": ("+3V3", "", "passive"), "2": ("GND", "", "passive")})
+    entries = entries_of(b, {"U1": LDO})
+    floor, unworked = thermal.floors(b.net, entries, {}, {"J2.1": 0.1})
+    assert floor == {} and "states no volts on +5V" in unworked["U1"], unworked
+    floor, unworked = thermal.floors(b.net, entries, {}, {"J2.1": 0.1}, None, {"+5V": (4.75, 5.25)})
+    assert unworked == {} and floor["U1"][0] == pytest.approx((5.25 - 3.2505) * 0.1), (floor, unworked)
+    floor, _ = thermal.floors(b.net, entries, {"+5V": (4.5, 5.5)}, {"J2.1": 0.1}, None, {"+5V": (4.75, 5.25)})
+    assert floor["U1"][0] == pytest.approx((5.5 - 3.2505) * 0.1)

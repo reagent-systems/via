@@ -78,7 +78,7 @@ netlist and asks for 2 kinds of deck:
 | Kind | The schematic holds | Template |
 |---|---|---|
 | `i2c-rise` | A net named SDA or SCL (a word of the net's name or of a pin's name on it: `I2C1_SDA`, `PB1/SDA`, `SCL2`) with a 2-pin resistor to a rail. A resistor is a `Device:R` symbol (`R_Small`, `R_US`, ...) or a reference `R<n>`. A rail is a net with a power pin on it that is no ground pin, or a name like `+3V3`, `VCC`, `VDD_IO`, `3V3`. A net named GND, VSS, VEE, 0V or COM, or one whose power pins are all ground pins, is ground: a resistor to it pulls down. | `templates/project/sim/i2c_rise.cir` |
-| `load-step` | A part of KiCad's `Regulator_Linear` or `Regulator_Switching` library, on a board whose `ratings.json` states a load: a part or pin under `parts` with `amps` above 0. | `templates/project/sim/load_step.cir` |
+| `load-step` | A part of KiCad's `Regulator_Linear` or `Regulator_Switching` library, or a part whose facts are of family `regulator.linear` or `regulator.switching` (a regulator drawn with a project's own symbol), on a board whose `ratings.json` states a load: a part or pin under `parts` with `amps` above 0. | `templates/project/sim/load_step.cir` |
 
 The gate reads the root sheet and every sheet it names, in a subfolder or
 not.
@@ -445,7 +445,8 @@ the figure with the number.
 1. Include it by its library path from the deck, as the vendor ships it:
    `.include "../../library/ti/TLV75533P_TRANS.lib"`. The gate runs the deck
    from `build/sim/run/<deck>/` with the model translated where its row's
-   `Ngspice` column says (`ps`, `res-model`, `tolerance`); never edit the
+   `Ngspice` column says (`ps`, `res-model`, `tolerance`, `params`: a
+   doubled `PARAMS: PARAMS:` folded into 1); never edit the
    vendor's file.
 2. Check the model before trusting it: drive it at its datasheet's own
    test conditions and print each electrical-table value, and bound each
@@ -624,7 +625,7 @@ Which path a part takes (each named below):
 | A resistor (2 pins, a 4-pad shunt's `terminals`, a trimmer's `wiper`), capacitor, inductor, ferrite, fuse, link, switch, crystal | covered | its ratings line holds |
 | A connector (KiCad's connector symbols or footprints, or facts of kind connector), on any footprint | covered, or asked | its own facts under its `parts.csv` row's number, `contact` from the maker's document its library keeps, and ratings holding each stated contact current (`connector.current`); a source pin that alone feeds its net states no less than the net's stated loads |
 | A regulator, charger, load switch, driver, amplifier that drives a load, any transistor, rectifier; a part on KiCad's driver, transistor, regulator or power symbols; any part whose facts give `thermal` | (a) or (b) | a row of `sim/thermal.json`, or the tool's bound |
-| An IC that regulates, switches and feeds no power (a module, a memory, a sensor, a microphone, a display), a relay, an LED at a current its curve rates (an LED with `thermal` too, where (b) finds no bound), a clamp (a TVS, an ESD array) whose nets stay under its working voltage | (c) | its facts' `ambient` (a row that names the ambient or the free air), and ratings holding every line of it; a clamp's reverse current and `theta_ja` too |
+| An IC that regulates, switches and feeds no power (a module, a memory, a sensor, a microphone, a display), a relay, an LED at a current its curve rates (an LED with `thermal` too, where (b) finds no bound), a clamp (a TVS, an ESD array) whose nets stay under its working voltage | (c) | its facts' `ambient` (a row that names the ambient, the free air or the environment), and ratings holding every line of it; a clamp's reverse current and `theta_ja` too |
 | Anything else | fails | its line names the step |
 
 Every fitted part is asked (the owner's decision of 2026-12-17: nothing
@@ -713,7 +714,8 @@ called:
   that on its `coil.derating` curve) and `relay.contact` lines. Where the
   maker gives a derating curve, it governs: `derating`, {"of", "points":
   [[celsius, share]], "figure", "page"}, read with `workcenter curve`.
-  The row must name the ambient or the free air (TA); a storage, a
+  The row must name the ambient, the free air (TA) or the environment
+  ("Environmental Condition, Temperature, Operating"); a storage, a
   junction, a case, a board's, a die's or a channel's row, and an
   "operating temperature" that names none of them, is refused when the
   facts are read. (c) is refused, whatever the facts say, for a part
@@ -723,10 +725,17 @@ called:
   regulated, switched or feedback; a driving pin that reaches, on its net
   or past a link, a fuse, a ferrite, a switch, a shunt or a resistor in
   series (up to a net another part holds up), another IC's supply pin, a
-  connector's pin with a load behind it, an LED with no resistor before
-  it, an inductor, a relay's coil or a transistor's channel; a pin of any
-  other role that alone holds such a net up (a module's power out written
-  as `supply`); any transistor or rectifier. 2 supply pins on a net no
+  connector's pin with a load behind it and no resistor before it, an LED
+  with no resistor before it, an inductor, a relay's coil or a
+  transistor's channel; a pin of any other role that alone holds such a
+  net up (a module's power out written as `supply`); any transistor or
+  rectifier. A load behind a resistor takes what the resistor lets
+  through, as an LED does: the pin is held by the current `ratings.json`
+  states through it (an ADC input that reads a field loop through its
+  series resistors). A resistor from a net another part holds up (a
+  pull-up, an RC filter's resistor from a rail) holds a net up too: an
+  input on a pulled-up line, and 2 supply pins on a filtered rail, are
+  read by their roles. 2 supply pins on a net no
   part's facts hold up (a flash fed by its processor's VDD_SPI written
   as a supply) are not judged: either may feed the other, so write the
   pin that feeds the net by the role its datasheet gives it (regulated,
@@ -858,7 +867,9 @@ facts and `ratings.json`: a linear regulator's (its greatest input less
 its least output) times the load stated on its output (TI SLVA079,
 equation 11, page 11), or, for a controller whose output drives a pass
 transistor's base or gate, times the drive current stated on that pin
-(the pass transistor is asked on its own); a charger's (an IC
+(the pass transistor is asked on its own), and a digital IC's own core
+regulator (a `regulated` pin of 100 mA or more, an RP2040's VREG_VOUT)
+as a linear regulator's; a charger's (an analog IC
 with a `regulated` pin of 100 mA or more) its greatest input less the
 least volts `ratings.json` states on the cell's net, times the charge
 current stated on that pin (`"U3.10": {"amps": 0.5, ...}`, from the
@@ -869,12 +880,20 @@ voltage, and state the cell's span from that threshold; a switcher's,
 of any topology, the power its output gives its stated loads times (1 /
 the `efficiency` of its facts' `switching` term - 1), the efficiency
 the greatest the datasheet gives at the load (TI SLVA477C, section 2:
-its input power is its output power over its efficiency); a MOSFET's
+its input power is its output power over its efficiency), a current a
+connector's source pin feeds in (a cell's discharge) and a load past a
+rectifier's cathode counted as no load of its output; a regulator's
+input `ratings.json` does not state stands where ratings holds it (the
+upstream regulator's output by its facts), so a rail between 2
+regulators is never stated as a second source; a MOSFET's
 the square of the current `ratings.json` states through it
 (`parts.<ref>.amps`) times its greatest RDS(on) (`ohms_on`), risen by
 its `rds_on_celsius` share at the junction its row gives; a rectifier's
-that current times its greatest forward voltage at a current no greater
-(`volts_forward`). A measure under it at every run is not the part's
+that current times its forward voltage at the greatest current no
+greater (`volts_forward`, a row of a list where the datasheet prints
+several; a typical row read off the forward curve serves, since a deck
+at the greatest stands above it, while (b)'s bound reads only the
+greatest values at a current no less). A measure under it at every run is not the part's
 heat, and fails; so run the deck at the greatest input, the greatest
 RDS(on) and the greatest forward voltage. With no load, no charge
 current, no cell span, no efficiency, no current, no `ohms_on`, no

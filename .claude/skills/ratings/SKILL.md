@@ -89,7 +89,11 @@ parts, each entry read from its datasheet.
      `page`. An entry of another kind holds none: write the page of its
      numbers in its `note`.
    - The absolute maximum ratings go in `abs`. The recommended operating
-     conditions go in `operating`. Never one in place of the other.
+     conditions go in `operating`. Never one in place of the other. A pin
+     whose maker prints no absolute limit and prints its working range
+     leaves `abs` out and gives `operating`: the pin is then held to its
+     working range, and its line says so. A maker who prints only a
+     greatest ("Voltage on any pin, Vmax 4 V") is written `[null, 4]`.
    - A number the datasheet does not state is left out. The command then
      says what it could not judge. Never fill a key from memory or from
      another part's datasheet.
@@ -155,7 +159,8 @@ Correct the file at that place and run again.
   "ambient": {"max": 60, "source": "the enclosure's limit, requirement R4"},
   "nets": {
     "GND": {"volts": [0, 0], "source": "the reference: J1 pin 2"},
-    "+5V": {"volts": [4.75, 5.25], "source": "USB 2.0, table 7-7"}
+    "+5V": {"volts": [4.75, 5.25], "source": "USB 2.0, table 7-7"},
+    "PDM_CLK": {"follows": "+3V3", "source": "driven by the brain's buffer on the shared +3V3"}
   },
   "parts": {
     "J2.1": {"amps": 1.1, "source": "the load's datasheet, page 3"},
@@ -170,6 +175,15 @@ Correct the file at that place and run again.
   a pack of your own from the project's folder. A run that a pack of
   your own judged says so in its first line:
   `pack house.json (the project's own)`.
+- `nets`: each net with its source off the board, at `volts`, or as
+  `follows` a net: a signal that swings from 0 V to the rail its source
+  stands on (a line from another board's driver on a shared rail, a
+  switch's output to a rail). A follower is judged with its rail at the
+  same moment: a pin whose limit follows that rail (VDD + 0.3 V) sees the
+  signal and its own limit at 1 corner, never the rail's greatest on the
+  signal and its least on the pin. A net follows a net that is itself no
+  follower. Never state a regulator's output: its facts give its span,
+  and a stated span there is a second source.
 - `ambient`: the highest air temperature. A limit that falls with
   temperature is judged there; without it, as under the temperature where
   it starts to fall, and the report says so.
@@ -205,7 +219,11 @@ and `values`, the values the series makes that the entry speaks of, to
 narrow it: `"values": ["10k"]`; a part of another value then has no
 facts). A symbol's entry speaks only of a part with no part
 number. The closest wins: the part number, before a pattern, before
-the symbol. Each entry has a `source`: `document`, `revision`, `url`,
+the symbol. A connector's `values` are its schematic Values as text, on
+its symbol's entry or its part number's (`mpn`, `mpns`): 2 joints of 1
+symbol, or 2 terminals of 1 part number, one on a source and one on a
+load, each get the entry their Value names, and an entry that names the
+part's Value wins over one of the same part that names none. Each entry has a `source`: `document`, `revision`, `url`,
 `sha256`, `read` (the date) and `second_reader` (`no`, or the date). A
 date is written `2026-11-17`, a URL whole and a SHA256 as its 64 hex
 digits. Another word in their place is refused: any word but `no` would
@@ -224,7 +242,7 @@ diodes was held while that pin stood over its working voltage.
 | `resistor` | `tolerance` (0.01 for 1 %), `watts`, `volts` | `ohms`; `terminals`: a 4-pad (Kelvin) shunt's `{"force": [2 pins], "sense": [2 pins], "page"}`, its power taken between the force pads; `wiper`: a 3-pin trimmer's `{"pin", "ends": [2 pins], "amps": the wiper's rated current, "page"}`, its power taken across the ends and its wiper's stated current (`parts.<ref>.<wiper>.amps`) held to `amps` (`resistor.wiper`) |
 | `capacitor.ceramic`, `.tantalum`, `.film`, `.electrolytic` | | `volts`, `tolerance`, `farads`, `dielectric`, `kept`: pairs `[volts, share of the value kept]` from the DC bias curve; `kept_celsius`: pairs `[celsius, share against 25 C]`, which the SIM gate alone reads |
 | `inductor` | `tolerance`, `amps_saturation` | `henries`, `amps_rms`, `kept`: pairs `[amps, share of the value kept]`, which the SIM gate alone reads; `ohms_dc`: the DC resistance at the most, which a buck block's dropout sum reads |
-| `diode.rectifier` (rectifier, switching, Schottky) | `diodes`: `[{"anode": "2", "cathode": "1"}]`, `volts_reverse` | `amps_forward`: held to the current the project states for the part; `volts_forward`: `{"volts": the MAX, "amps": the IF it is given at, "page"}`, which the SIM gate's thermal check holds a rectifier's row to and bounds its heat by; `amps_reverse`, as a clamp's; `thermal` |
+| `diode.rectifier` (rectifier, switching, Schottky) | `diodes`: `[{"anode": "2", "cathode": "1"}]`, `volts_reverse` | `amps_forward`: held to the current the project states for the part; `volts_forward`: `{"volts": the MAX, "amps": the IF it is given at, "page"}`, or a list of such rows at several currents, a row read off the maker's forward curve marked `"typical": true`: the SIM gate's least heat reads the row at the greatest current no greater than the stated one (a typical row serves), its bound the greatest value at the least current no less; `amps_reverse`, as a clamp's; `thermal` |
 | `diode.clamp` (zener, TVS) | `diodes`, `volts_standoff` | `amps_reverse`: `{"amps": the MAX leakage, "volts": the VR it is given at, "celsius", "page"}`, which the SIM gate's bound reads; `thermal`; for a clamp whose maker prints no junction maximum, `ambient` (the operating free-air row) and `theta_ja`: `{"value", "row", "page"}`, which hold it by its ambient while its nets stay under its working voltage (the simulate skill, (c) for a clamp) |
 | `diode.led` | `diodes`, `amps_forward`: held to the current the project states | `volts_reverse`, held against the part's own rating; `volts_forward`; `amps_reverse`; `thermal`; `ambient` and `derating` (of `amps_forward`), as an IC's |
 | `transistor.mosfet` | `transistors`: `[{"gate": "1", "drain": "3", "source": "2"}]`, `volts_drain_source`, `volts_gate_source` | `amps_drain`: a number, or pairs `[celsius, amps]` when the datasheet states it at 2 temperatures; held to the current the project states. `watts`; `ohms_on`: `{"ohms": the RDS(on) MAX, "celsius": 25, "gate_volts", "page"}`, which the SIM gate's thermal check holds a MOSFET's row to |
@@ -232,10 +250,11 @@ diodes was held while that pin stood over its working voltage.
 | `connector` | | `pins`: `[{"numbers": ["1"], "outside": "source"}]`, with `source`, `load` or `nothing`; `contact`: `{"amps": the maker's rated current per contact, "page"}`, each pin's current `parts.<ref>.<pin>.amps` states held to it (`connector.current`), with `groups`: `[{"numbers", "amps", "together"}]` for pins the maker rates apart (`together`: pins in parallel rated as 1, as "5.00A collectively for VBUS pins"); `derating` (of `contact`). `ordering`: `{"code", "page"}`, the maker's ordering code as its document prints it (`_R_C___S__N-RC`), beside a `match` that keeps its every letter. Write the entry under the part number of its `parts.csv` row (`mpn`, `mpns`, or a `match` with its `ordering`), from a maker's document: a PDF or a kept page a `datasheet` or `page` row of `library/sources.csv` names with its SHA256, or a document of Via's references index (`source.sha256`): the SIM gate holds a connector by nothing else |
 | `relay` | `coil`: `{"pins": [2 pins], "volts_max": the greatest coil voltage, "celsius": the temperature the maker rates it at, "page"}`, with `derating`: `{"points": [[celsius, share of volts_max]], "figure", "page"}`, the maker's curve of the greatest coil voltage against the ambient, read with `workcenter curve`; `contacts`: `{"pairs": [[common, contact]], "amps", "volts", "page"}` | `ambient`, `derating` (of `contacts`). ratings holds `relay.coil` (the volts across the coil, against `volts_max` at an ambient up to `celsius`, past it on the coil's curve, and not judged with none) and `relay.contact` (the volts across each open contact, and the current `parts.<ref>.<common>.amps` states through it). A pack that names no line of either, or of `connector.current`, holds it at 1.00 of the part's own rating, and the line says so |
 | `fuse.cartridge`, `fuse.cermet` (metal film on ceramic), `fuse` (any other style) | `amps`: the rated current, held to the current the project states for the part | `volts` |
-| `ferrite`, `switch` | | `amps`: held to the current the project states. `volts` |
+| `ferrite`, `switch` | | `amps`: held to the current the project states. `volts`. A switch of more than 2 pins (a rotary switch) names the pin pairs its contacts join, `"pairs": [["1", "2"], ["1", "3"]]`, and its other pins in `nc` |
+| `thermistor` | `ohms_hot`: `{"ohms": the least resistance its maker's table gives at the board's greatest ambient, "celsius": that row's temperature, "page"}`; `watts` or `amps` (its greatest operating current) | `volts`, `tolerance`. ratings holds `thermistor.voltage`, and its current (the voltage across it over `ohms_hot`) against `amps`, its power against `watts` (`thermistor.current`, `thermistor.power`); an ambient over the row's temperature is not judged |
 | `link` (a 0 ohm part) | | `amps`: its rated current, held to the current the project states |
 | `testpoint`, `mechanical` | | |
-| `ic` | `family`: `digital`, `linear`, `regulator.linear` or `regulator.switching`; `pins` | `needs`, `switching`, `thermal`; `ambient`: `{"max", "row", "page"}`, the datasheet's operating ambient maximum and the row's name as printed (refused for a regulator's family, for a storage, junction, case, board, die or channel temperature, and for a row that names neither the ambient nor the free air, TA); `derating`: `{"of": a pin's name with `amps`, "points": [[celsius, share]], "figure", "page"}`, the maker's curve read with `workcenter curve`. The SIM gate's path (c) reads both (the `simulate` skill) |
+| `ic` | `family`: `digital`, `linear`, `regulator.linear` or `regulator.switching`; `pins` | `needs`, `switching`, `thermal`; `ambient`: `{"max", "row", "page"}`, the datasheet's operating ambient maximum and the row's name as printed (refused for a regulator's family, for a storage, junction, case, board, die or channel temperature, and for a row that names none of the ambient, the free air (TA) or the environment: an "Environmental Condition, Temperature, Operating" row is the air round the part); `derating`: `{"of": a pin's name with `amps`, "points": [[celsius, share]], "figure", "page"}`, the maker's curve read with `workcenter curve`. The SIM gate's path (c) reads both (the `simulate` skill) |
 
 The SIM gate asks every fitted part but one it shows small (the
 `simulate` skill, A part's temperature). A connector, a switch or a
@@ -272,9 +291,9 @@ name share an entry, as `"numbers": ["2", "5"]`.
 |---|---|---|---|
 | `supply` | takes the part's current | `abs` | `operating`, `amps` |
 | `ground` | the part's reference | | |
-| `input`, `analog` | drives nothing | `abs` | `operating` |
-| `output`, `io` | swings between 2 of the part's pins | `abs`, `swing`: `["GND", "VCC"]` | `amps`, `operating` |
-| `open_drain` | pulls to 1 pin, or lets go: an open drain to ground, a current output from a supply pin | `abs`, `swing`: `["GND"]` | `amps`, `operating` |
+| `input`, `analog` | drives nothing | `abs` | `operating`, `pull` |
+| `output`, `io` | swings between 2 of the part's pins | `abs`, `swing`: `["GND", "VCC"]` | `amps`, `operating`; an io `pull` |
+| `open_drain` | pulls to 1 pin, or lets go: an open drain to ground, a current output from a supply pin | `abs`, `swing`: `["GND"]` | `amps`, `operating`, `pull` |
 | `regulated` | a regulator's output, a reference's | `volts`, or `set_by` (its feedback pin) | `abs`, `amps`, `from` |
 | `feedback` | the tap of the divider that sets the output | `abs`, `volts` | `amps`, `from` |
 | `switched` | a converter's switch node | `abs`, `swing` | |
@@ -283,7 +302,11 @@ name share an entry, as `"numbers": ["2", "5"]`.
 - `abs` is `[least, greatest]`. Each is a number, or
   `{"pin": "VCC", "plus": 0.5}` for a limit that follows another pin, or a
   list of both when 2 limits apply. The 2 ends written the other way
-  round are refused. A `regulated` pin that stands in no
+  round are refused. The least may be `null` where the maker prints only
+  a greatest: the pin is held at its part's ground on that end, and a net
+  that can stand under the ground is not judged there. A pin whose maker
+  prints no absolute limit leaves `abs` out and gives `operating`: it is
+  held to that range (`abs` is never the working range). A `regulated` pin that stands in no
   table of limits, as a reference's output may, has no `abs`: a note of
   the report says that nothing holds the pin to a limit.
 - `operating` of a supply pin is its working range, 2 numbers:
@@ -291,6 +314,10 @@ name share an entry, as `"numbers": ["2", "5"]`.
   conditions give its voltage, in the forms `abs` takes:
   `[0, {"pin": "VCC", "plus": 0}]` for "0 to VCC". A pin that holds its
   limits and stands outside this range fails on it.
+- `pull`: a resistor inside the part from the pin to another of its pins,
+  `{"ohms": [least, greatest], "to": "GND", "page"}`, as the datasheet
+  prints it (an input's internal pull-down that the maker's divider is
+  drawn with): it is solved with the board's resistors.
 - `swing` names pins of this part by their `name`. Where it names 2, they
   are 2 pins: 1 pin written 2 times is refused.
 - `volts` of a `regulated` pin is the output's span, `[3.234, 3.366]`. Of

@@ -819,3 +819,23 @@ def test_a_scene_refuses_a_second_body_under_a_name_it_wrote(tmp_path):
     assert proc.returncode == 1, proc.stderr[-2000:]
     assert "scene: part.wrl already holds the meshes of 'box 1.0 x 1.0 x 1.0 mm'" in proc.stderr
     assert (tmp_path / "build" / "scene" / "bodies" / "part.wrl").read_text().count("box 1.0 x 1.0 x 1.0 mm")
+
+
+def test_a_deck_s_marker_line_is_no_part_of_what_it_simulates(tmp_path, monkeypatch):
+    """A designer's report: the load-step template opens with `* deck: load-step U1`, and the deck table
+    took that line as the start of the deck's description. The marker answers the SIM gate's question
+    (tools/simneeds.py); the description is the comment round it."""
+    for key, value in PINNED.items():
+        monkeypatch.setenv(key, value)
+    project_dir = tmp_path / "rc"
+    shutil.copytree(BOARDS / "pass-rc-divider", project_dir)
+    deck = project_dir / "sim" / "rc_divider.cir"
+    deck.write_text("* deck: load-step U1\n" + deck.read_text(encoding="utf-8"), encoding="utf-8")
+    project = types.SimpleNamespace(name="rc_divider", dir=project_dir)
+    report = tmp_path / "gates.md"
+    sim = result("sim", "pass", "1 decks", {"decks": {"rc_divider": {}}, "failures": [], "warnings": []})
+    doctools.gates_report(report, project, [result("erc", "pass", "0"), result("drc", "pass", "0"), sim],
+                          fake_cli())  # fmt: skip
+    text = report.read_text(encoding="utf-8")
+    assert "| `sim/rc_divider.cir` | RC divider fixture: 5 V through 10k into 10k to ground |" in text, text
+    assert "deck: load-step" not in text

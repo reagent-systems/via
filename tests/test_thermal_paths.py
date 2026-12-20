@@ -1160,3 +1160,156 @@ def test_a_symbol_entry_that_lists_its_values_speaks_of_those_values_alone(tmp_p
 
 if __name__ == "__main__":  # pragma: no cover
     print(json.dumps(sorted(n for n in dir() if n.startswith("test_"))))
+
+
+# ---------------------------------------------------------------- (c) through resistors (designers' reports)
+
+SENSOR = fact(
+    "SENSOR-1",
+    "ic",
+    family="digital",
+    ambient=AMBIENT,
+    pins=[
+        pin("1", "VDD", "supply", operating=[1.7, 3.6]),
+        pin("2", "GND", "ground"),
+        pin("3", "SCL", "input"),
+    ],
+)
+LOAD_BEHIND = fact("JOINT-1", "connector", pins=[{"numbers": ["1", "2"], "outside": "load"}])
+CHIP_R = fact("R-1", "resistor", tolerance=0.01, watts=0.1, volts=50)  # made up for the tests
+
+
+def sensor_board() -> Board:
+    """A sensor U1 on +3V3 from J1; its SCL pulled up by R1 to +3V3 and led off the board on J2."""
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("+3V3", "", "passive"), "2": ("GND", "", "passive")},
+          footprint="Connector_PinHeader_2.54mm:X")  # fmt: skip
+    b.add("U1", "Sensor:X", {"1": ("+3V3", "VDD", "power_in"), "2": ("GND", "GND", "power_in"),
+                             "3": ("SCL", "SCL", "input")})  # fmt: skip
+    b.add("R1", "Device:R", {"1": ("+3V3", "", "passive"), "2": ("SCL", "", "passive")}, "4.7k")
+    b.add("J2", "Connector_Generic:Conn_01x02", {"1": ("SCL", "", "passive"), "2": ("GND", "", "passive")},
+          footprint="Connector_PinHeader_2.54mm:X")  # fmt: skip
+    return b
+
+
+SENSOR_FINDINGS = [finding("hold", "U1.1", "supply.range"), finding("hold", "U1.1", "pin.voltage"),
+                   finding("hold", "U1.3", "pin.voltage")]  # fmt: skip
+
+
+def test_an_input_on_a_line_a_pull_up_holds_up_feeds_nothing_behind_a_connector():
+    """A designer's report: a BMI160's SCx (role input) on I2C_SCL, pulled up by R1 to +3V3 and led to
+    the other board on J2, was refused (c) as feeding "a load behind J2" because "no other part holds
+    I2C_SCL up": the pull-up from a rail that a source holds up does. Without the pull-up the line has
+    nothing else on it, and the input is still read by what it feeds."""
+    facts = {"J1": FEED, "U1": SENSOR, "R1": CHIP_R, "J2": LOAD_BEHIND}
+    out = rule(sensor_board(), facts, held(findings=SENSOR_FINDINGS))
+    assert "U1" in out["ambient"], out["asked"].get("U1")
+    b = sensor_board()
+    b.net.nets["SCL"] = [n for n in b.net.nets["SCL"] if n.ref != "R1"]
+    b.net.nets["+3V3"] = [n for n in b.net.nets["+3V3"] if n.ref != "R1"]
+    del b.net.parts["R1"]
+    out = rule(b, {k: v for k, v in facts.items() if k != "R1"}, held(findings=SENSOR_FINDINGS))
+    assert out["asked"]["U1"].startswith("(c) its pin SCL on SCL (role input, and no other part holds SCL "
+                                         "up) "
+                                         "feeds a load behind J2 pin 1"), out["asked"]["U1"]  # fmt: skip
+
+
+def mic_board(feed: str = "+3V3") -> Board:
+    """2 microphones MK1, MK2 on MIC_VDD, fed through a 47 ohm R2 from `feed`; +3V3 from J1."""
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("+3V3", "", "passive"), "2": ("GND", "", "passive")},
+          footprint="Connector_PinHeader_2.54mm:X")  # fmt: skip
+    b.add("R2", "Device:R", {"1": (feed, "", "passive"), "2": ("MIC_VDD", "", "passive")}, "47")
+    for ref in ("MK1", "MK2"):
+        b.add(ref, "Sensor_Audio:X", {"1": ("MIC_VDD", "VDD", "power_in"), "2": ("GND", "GND", "power_in")})
+    return b
+
+
+MIC = fact("MIC-1", "ic", family="digital", ambient=AMBIENT,
+           pins=[pin("1", "VDD", "supply", operating=[1.6, 3.6]), pin("2", "GND", "ground")])  # fmt: skip
+
+
+def test_supply_pins_on_a_rail_fed_through_a_resistor_from_a_held_rail_are_held_by_c():
+    """A designer's report: 2 microphones on MIC_VDD, an RC filter's 47 ohm from +3V3, were each refused
+    (c) as 2 supply pins "and no part's facts hold MIC_VDD up". The resistor from +3V3, which J1 holds up,
+    does. A resistor from a net nothing holds up holds nothing: the 2 supply pins stay not judged."""
+    facts = {"J1": FEED, "R2": CHIP_R, "MK1": MIC, "MK2": MIC}
+    mine = [
+        finding("hold", f"{r}.1", rule_) for r in ("MK1", "MK2") for rule_ in ("supply.range", "pin.voltage")
+    ]
+    out = rule(mic_board(), facts, held(findings=mine))
+    assert {"MK1", "MK2"} <= set(out["ambient"]), out["asked"]
+    out = rule(mic_board(feed="FLOAT"), facts, held(findings=mine))
+    assert "and no part's facts hold MIC_VDD up" in out["asked"]["MK1"], out["asked"]
+
+
+ESP = fact("ESP-1", "ic", family="digital", ambient=AMBIENT, pins=[
+    pin("1", "VDD", "supply", operating=[3.0, 3.6]), pin("2", "GND", "ground"),
+    pin("3", "IO1", "io", amps=0.02),
+])  # fmt: skip
+
+
+def adc_board(series: bool = True) -> Board:
+    """An ESP U5 whose IO1 reads ZONE1_ADC, which reaches a field loop on J3 through R33 10k and R31 100."""
+    b = Board()
+    b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("+3V3", "", "passive"), "2": ("GND", "", "passive")},
+          footprint="Connector_PinHeader_2.54mm:X")  # fmt: skip
+    b.add("U5", "RF_Module:X", {"1": ("+3V3", "VDD", "power_in"), "2": ("GND", "GND", "power_in"),
+                                "3": ("ZONE1_ADC" if series else "ZONE1", "IO1", "bidirectional")},
+          )  # fmt: skip
+    if series:
+        b.add("R33", "Device:R", {"1": ("ZONE1_ADC", "", "passive"), "2": ("ZONE1", "", "passive")}, "10k")
+        b.add("R31", "Device:R", {"1": ("ZONE1", "", "passive"), "2": ("LOOP", "", "passive")}, "100")
+    b.add("J3", "Connector_Generic:Conn_01x02", {"1": ("LOOP" if series else "ZONE1", "", "passive"),
+                                                 "2": ("GND", "", "passive")},
+          footprint="Connector_PinHeader_2.54mm:X")  # fmt: skip
+    return b
+
+
+def test_a_pin_that_reaches_a_load_only_through_resistors_is_held_by_its_stated_current():
+    """A designer's report: an ESP32's IO1 reads a field loop through R33 10k and R31 100, and (c) was
+    refused as "feeds a load behind J3 pin 1". The resistors set what the pin can give, as the resistor
+    before an LED does: the pin is then held by the current ratings.json states through it against its
+    rated current. A pin wired straight to the load is still refused."""
+    facts = {"J1": FEED, "U5": ESP, "R33": CHIP_R, "R31": CHIP_R, "J3": LOAD_BEHIND}
+    mine = [finding("hold", "U5.1", "supply.range"), finding("hold", "U5.1", "pin.voltage"),
+            finding("hold", "U5.3", "pin.voltage")]  # fmt: skip
+    out = rule(adc_board(), facts, held(findings=mine))
+    assert "drives R33 pin 1, and ratings.json states no current for it" in out["asked"]["U5"], out["asked"]
+    out = rule(adc_board(), facts, held(findings=mine, amps={"U5.3": 0.0004}))
+    assert "U5" in out["ambient"], out["asked"]
+    out = rule(adc_board(series=False), {"J1": FEED, "U5": ESP, "J3": LOAD_BEHIND},
+               held(findings=mine, amps={"U5.3": 0.0004}))  # fmt: skip
+    assert out["asked"]["U5"].startswith("(c) its pin IO1 on ZONE1 feeds a load behind J3 pin 1"), out[
+        "asked"
+    ]
+
+
+def test_an_environmental_operating_temperature_is_the_ambient(tmp_path):
+    """A designer's report: Vantron's VOSM6490 prints "Environmental Condition ... Temperature Operating:
+    -20 C ~ +60 C", and the row was refused as naming no ambient. The environment's temperature is the
+    air the part works in; a row that names the case, the junction or the board is still refused."""
+    row = "Environmental Condition, Temperature, Operating"
+    assert read_one(tmp_path, module_raw(ambient={**AMBIENT, "row": row})).data["ambient"]["row"] == row
+    with pytest.raises(ratings.Refusal, match="not the operating ambient"):
+        read_one(
+            tmp_path, module_raw(ambient={**AMBIENT, "row": "Environmental condition, case temperature"})
+        )
+
+
+def test_a_thermistor_is_covered_by_the_current_or_the_power_line_ratings_holds():
+    """A designer's report: the light disc's NTC could not be covered, its facts having no kind that
+    takes what its maker prints. Its thermistor lines from ratings cover it as a resistor's power line
+    does; a line ratings fails or leaves unjudged does not."""
+    ntc = fact("NTC-1", "thermistor", ohms_hot={"ohms": 5000, "celsius": 85, "page": 2}, volts=5, amps=0.001)
+    part = ratings.Part("RT1", "100k", "Resistor_SMD:R_0402_1005Metric", "Device:Thermistor_NTC", True,
+                        pins={"1": "V33", "2": "SENSE"})  # fmt: skip
+    assert thermal.passive_kind(part, ntc) == "thermistor"
+    ok, said = thermal.covered(
+        "RT1", "thermistor", ntc, held(findings=[finding("hold", "RT1", "thermistor.current")])
+    )
+    assert ok and said.startswith("ratings holds its thermistor.current line"), said
+    ok, said = thermal.covered(
+        "RT1", "thermistor", ntc, held(findings=[finding("not judged", "RT1", "thermistor.current")])
+    )
+    assert not ok, said

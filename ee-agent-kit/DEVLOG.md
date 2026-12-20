@@ -39,6 +39,25 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-20 — The example boards redone under the new thermal rule, and the tool faults they found
+
+7 designers redid Via's example boards so every fitted part shows its heat, and reported 35 faults in
+the tools, each with the command that showed it. Grouped by cause there were 6. The facts could not
+hold what makers print: a limit with no least, a pin with only a working range, a thermistor, a rotary
+switch, a forward voltage at 2 currents, an internal pull-down. A connector could not say, board by
+board, what stands behind its pins. Ratings judged a signal and the rail it follows at 2 corners at
+once. The thermal paths missed a pull-up holding a line, counted a cell's discharge as a charger's
+load, and asked for a regulated rail in a place where stating it broke another check. A regulator on
+a project's own symbol was never asked for its load-step deck. And 5 small faults, among them a
+traceback and a missing model fix. Each is fixed with a test that failed first, and the skills say
+how to write each new fact. 7 reports were not tool faults or are the owner's to decide: a socket whose
+maker publishes nothing, the engine lock on the legend command, the default router of `check`,
+hosts that refuse downloads, and the site's example pages.
+
+Evidence: tests/test_ratings.py, test_ratings_edges.py, test_thermal_paths.py, test_thermal_power.py,
+test_simneeds.py, test_sources.py, test_doctools.py, test_kicadgen.py (25 new tests, each failing
+before its change); M391 to M396.
+
 ## 2026-12-18 — CI's 4 failures on the release: a new KiCad, a number that measured the wrong thing, a test hook's race
 
 The full gate on the release's pull request ran in the image, which now has KiCad 10.0.9, and 4 tests

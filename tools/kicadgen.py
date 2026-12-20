@@ -278,7 +278,8 @@ def _find_symbol(lib_node: Node, name: str) -> Node:
     for c in children(lib_node, "symbol"):
         if atoms(c) and atoms(c)[0] == name:
             return c
-    raise KeyError(f"symbol {name!r} not in library")
+    path = next((str(p) for p, node in _LIB_CACHE.items() if node is lib_node), "its library")
+    raise KeyError(f"no symbol {name} in {path}")
 
 
 def _flatten(lib_node: Node, name: str) -> Node:
@@ -6095,13 +6096,27 @@ def _symbol_add_cli(args: list[str]) -> int:
     return 0
 
 
+def _not_loaded(exc: Exception, what: str) -> str:
+    """Why a symbol or a footprint did not load, on 1 line: a file that is not there, or a symbol its
+    library lacks (`_find_symbol`)."""
+    if isinstance(exc, FileNotFoundError):
+        return f"no such {what} file: {exc.filename}"
+    if isinstance(exc, KeyError):
+        return str(exc.args[0]) if exc.args else str(exc)
+    return str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+
+
 def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[0] == "symbol-add":
         return _symbol_add_cli(argv[1:])
     if len(argv) >= 2 and argv[0] == "pins":
         dirs, ids = _libs_and_ids(argv[1:])  # --lib NAME=FILE: a project symbol library
         for lib_id in ids:
-            sym = load_symbol(lib_id, dirs)
+            try:
+                sym = load_symbol(lib_id, dirs)
+            except (OSError, KeyError, ValueError) as exc:
+                print(f"pins: {lib_id}: {_not_loaded(exc, 'library')}", file=sys.stderr)
+                return 1
             print(f"== {sym.lib_id}  ({len(sym.pins)} pins)")
             for p in sorted(sym.pins, key=lambda p: (len(p.number), p.number)):
                 print(
@@ -6111,7 +6126,11 @@ def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[0] == "footprint":
         dirs, ids = _libs_and_ids(argv[1:])  # --lib NAME=DIR: a project footprint library
         for lib_id in ids:
-            fp = load_footprint(lib_id, dirs)
+            try:
+                fp = load_footprint(lib_id, dirs)
+            except (OSError, KeyError, ValueError) as exc:
+                print(f"footprint: {lib_id}: {_not_loaded(exc, 'footprint')}", file=sys.stderr)
+                return 1
             print(f"== {fp.lib_id}  courtyard={fp.courtyard}")
             for pad in fp.pads:
                 print(

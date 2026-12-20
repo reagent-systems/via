@@ -321,3 +321,32 @@ def test_a_copy_never_takes_a_name_in_use(tmp_path):
     (tmp_path / "i2c_rise.cir").write_text("")
     (tmp_path / "i2c_rise_2.expect.json").write_text("")
     assert simneeds.free_name(tmp_path, "i2c_rise") == "i2c_rise_3"
+
+
+def test_a_regulator_drawn_with_a_project_symbol_asks_for_a_load_step_deck_by_its_facts():
+    """A designer's report: a TPS7A2533 drawn with the project's own symbol (KiCad has none) and given
+    its regulator facts escaped the load-step question, which read KiCad's Regulator libraries alone.
+    A part whose facts make it a regulator (`regulators`, by `family`) is asked as one drawn from them."""
+    net = ratings.read_netlist(SAMPLE.read_text(encoding="utf-8"))
+    net.parts["U1"].symbol = "Ring:TPS7A2533_DRV"
+    assert simneeds.needs(net, ["J2.1 1.1 A"], {}) == []
+    (need,) = simneeds.needs(net, ["J2.1 1.1 A"], {}, regulators={"U1"})
+    assert need.kind == "load-step" and need.line.startswith(
+        "not judged: U1 (Ring:TPS7A2533_DRV) feeds the loads ratings.json states (J2.1 1.1 A) and no deck "
+        "says `* deck: load-step U1`"
+    )
+    step = {"step": "* deck: load-step U1\nXU1 in 0 out M\n"}
+    assert simneeds.needs(net, ["J2.1 1.1 A"], step, regulators={"U1"}) == []
+
+
+def test_the_regulators_by_their_facts_are_the_parts_of_a_regulator_family(tmp_path):
+    """`regulators_of`: the parts whose facts entry (as ratings chooses it) is of family regulator.linear
+    or regulator.switching; a digital IC and a part with no facts are none."""
+    net = ratings.read_netlist(SAMPLE.read_text(encoding="utf-8"))
+    read = {"document": "made up for the test", "read": "2026-12-20", "second_reader": "no"}
+    ldo = {"kind": "ic", "mpn": "LDO-X", "family": "regulator.linear", "source": read, "pins": [
+        {"numbers": [n], "name": f"P{n}", "role": "nc"} for n in net.parts["U1"].pins
+    ]}  # fmt: skip
+    facts = [ratings._facts("ldo.json", ldo)]
+    assert simneeds.regulators_of(net, {"U1": "LDO-X"}, facts) == {"U1"}
+    assert simneeds.regulators_of(net, {}, facts) == set()

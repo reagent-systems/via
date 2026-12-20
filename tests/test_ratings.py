@@ -3224,7 +3224,7 @@ REGULATOR_NEEDS = regulator(needs=[OUT_CAP])  # 500 nF from OUT to GND
             ceramic("C-1", 16, kept=[[0, 1.0]]),
             "x.json: kept: 2 or more pairs [volts, fraction of the value kept]",
         ),
-        (changed(MCU_FACTS, "pins", 0, "role", to="power"), "x.json: pin 1: role: one of supply, ground,"),
+        (changed(MCU_FACTS, "pins", 0, "role", to="power"), "x.json: pin VDD: role: one of supply, ground,"),
         (
             changed(MCU_FACTS, "pins", 0, "page", drop=True),
             "x.json: pin VDD: `page` is missing: the datasheet's page the numbers stand on",
@@ -3234,6 +3234,12 @@ REGULATOR_NEEDS = regulator(needs=[OUT_CAP])  # 500 nF from OUT to GND
             "x.json: pin VDD: page: a page number is asked, or a list of them",
         ),
         (changed(MCU_FACTS, "pins", 0, "abs", to=[4.0]), "x.json: pin VDD: abs: a span of 2 limits is asked"),
+        # a pin is named by its name, never by its place in the list, which reads as another pin's number
+        (
+            changed(MCU_FACTS, "pins", 2, "abs", drop=True),
+            "x.json: pin PA0: `abs` is missing: its absolute limits, or `operating` where its maker prints "
+            "none",
+        ),
         (
             changed(MCU_FACTS, "pins", 2, "abs", to=[-0.3, {"pin": "VCC", "plus": 0.3}]),
             "x.json: pin PA0: abs: `VCC` is no pin name of this part",
@@ -3291,10 +3297,13 @@ REGULATOR_NEEDS = regulator(needs=[OUT_CAP])  # 500 nF from OUT to GND
         ),
         # a value of the wrong type is refused as a wrong word is, with its place
         (changed(RESISTOR, "kind", to=["resistor"]), "x.json: kind: one of resistor, capacitor.ceramic,"),
-        (changed(MCU_FACTS, "pins", 0, "role", to=["supply"]), "x.json: pin 1: role: one of supply, ground,"),
+        (
+            changed(MCU_FACTS, "pins", 0, "role", to=["supply"]),
+            "x.json: pin VDD: role: one of supply, ground,",
+        ),
         (
             changed(MCU_FACTS, "pins", 0, "name", to=["VDD"]),
-            "x.json: pin 1: name: text is asked, and there is none",
+            "x.json: entry 1 of pins: name: text is asked, and there is none",
         ),
         (
             changed(ADJUSTABLE, "pins", 2, "set_by", to=["FB"]),
@@ -3316,7 +3325,7 @@ REGULATOR_NEEDS = regulator(needs=[OUT_CAP])  # 500 nF from OUT to GND
         ),
         (
             changed(MCU_FACTS, "pins", 2, "name", to="VDD"),
-            "x.json: pin 3: name: `VDD` is the name of pin 1 too",
+            "x.json: entry 3 of pins: name: `VDD` is the name of entry 1 of pins too",
         ),
         # a span of limits stands least first, as a span of numbers does
         (
@@ -3882,3 +3891,214 @@ def test_a_transistor_s_on_resistance_curves_are_facts_with_their_figure_and_pag
     ):
         with pytest.raises(ratings.Refusal, match=said):
             library(tmp_path, {**fet, key: bad})
+
+
+# ---------------------------------------------------------------- facts chosen by a part's value
+
+
+def joint(value: str, ref: str = "J1") -> ratings.Part:
+    return ratings.Part(ref, value, "Connector:Joint", "Connector_Generic:Conn_01x02", True)
+
+
+def test_a_connector_s_facts_are_chosen_by_its_value_as_a_passive_s_are():
+    """Designers' reports: 2 board-to-board joints share KiCad's symbol and footprint and stand on other
+    nets, and 3 terminals of 1 part number stand where one is a source and 2 are loads; `values` was
+    taken only for a resistor, a capacitor or an inductor, so each could not say what stands behind its
+    pads. A connector's `values` are its schematic Values as text, on a `symbol` or a part number's
+    entry, and the entry they narrow is chosen over one of the same part that names no value."""
+    by_symbol = entry("connector", "X", values=["RADIO"], pins=[{"numbers": ["1", "2"], "outside": "load"}])
+    del by_symbol["mpn"]
+    by_symbol["symbol"] = "Connector_Generic:Conn_01x02"
+    found = ratings._facts("x.json", by_symbol)
+    assert found.speaks_of("", "Connector_Generic:Conn_01x02", "Connector:Joint", "RADIO") == 1
+    assert found.speaks_of("", "Connector_Generic:Conn_01x02", "Connector:Joint", "CELL") == 0
+    source = entry(
+        "connector", "31059102", values=["24V_IN"], pins=[{"numbers": ["1", "2"], "outside": "source"}]
+    )
+    load = entry("connector", "31059102", pins=[{"numbers": ["1", "2"], "outside": "load"}])
+    facts = [ratings._facts("a.json", source), ratings._facts("b.json", load)]
+    assert ratings.facts_of(facts, joint("24V_IN"), "31059102").where == "a.json"
+    assert ratings.facts_of(facts, joint("DIALER", "J2"), "31059102").where == "b.json"
+    # a passive's values stay numbers, and a part number's entry of another kind takes none
+    with pytest.raises(ratings.Refusal, match="values: `RADIO` is no value of a resistor"):
+        ratings._facts("x.json", {**RESISTOR_BY_SYMBOL, "values": ["RADIO"]})
+    with pytest.raises(ratings.Refusal, match="`values` narrows a `symbol`, or a connector's part number"):
+        ratings._facts("x.json", {**RESISTOR, "values": ["10k"]})
+
+
+RESISTOR_BY_SYMBOL = {k: v for k, v in RESISTOR.items() if k != "mpn"} | {"symbol": "Device:R"}
+
+
+# ---------------------------------------------------------------- limits a maker does not print
+
+
+MCU_PINS = {"1": ("V33", "VDD", "power_in"), "2": ("GND", "VSS", "power_in"), "3": ("SIG", "PA0", "input")}
+
+
+def test_a_least_limit_the_maker_does_not_print_is_held_at_the_part_s_ground(tmp_path):
+    """A designer's report: Infineon's IM67D130A prints "Voltage on any Pin Vmax 4 V" and no least, and
+    the facts asked for 2 numbers. `abs` takes null for the least: a pin that stands at or above its
+    part's ground is under any least limit a maker prints, and one that can stand below it is not
+    judged on that end. The greatest is judged as written."""
+    chip = changed(changed(MCU_FACTS, "pins", 0, "abs", to=[None, 4.0]), "pins", 2, "abs", to=[None, 3.6])
+    net, mpns = circuit(U1=("MCU", "MCU-1", MCU_PINS))
+    report = ratings.judge(net, mpns, library(tmp_path, chip), project({**RAILS, "SIG": (0.0, 3.3)}), NASA)
+    lines = [f.line for f in report.findings if f.rule == "pin.voltage"]
+    assert lines == [
+        "hold U1 pin 1 (VDD) on V33: 0 to 3.3 V can stand on it, its limits are 0 V (its ground pin VSS: "
+        "the maker prints no least) and 4 V [DS-1, rev A, p 4]",
+        "hold U1 pin 3 (PA0) on SIG: 0 to 3.3 V can stand on it, its limits are 0 V (its ground pin VSS: "
+        "the maker prints no least) and 3.6 V [DS-1, rev A, p 4]",
+    ], lines
+    report = ratings.judge(net, mpns, library(tmp_path, chip), project({**RAILS, "SIG": (-0.5, 3.9)}), NASA)
+    lines = [f.line for f in report.findings if "PA0" in f.line]
+    assert lines == [
+        "fail U1 pin 3 (PA0) on SIG: 3.9 V can stand on it, its limit is 3.6 V [DS-1, rev A, p 4]",
+        "not judged U1 pin 3 (PA0) on SIG: -0.5 V can stand on it, under its ground pin VSS, and its maker "
+        "prints no least limit",
+    ], lines
+    with pytest.raises(ratings.Refusal, match="pin PA0: abs: the greatest limit is asked"):
+        ratings._facts("x.json", changed(MCU_FACTS, "pins", 2, "abs", to=[-0.3, None]))
+
+
+def test_a_pin_whose_maker_prints_no_absolute_limit_is_held_to_its_working_range(tmp_path):
+    """A designer's report: the RP2350A's datasheet gives absolute limits for some pins and only working
+    ranges for others (ADC_AVDD, VREG_VIN), and the facts refused a pin with no `abs` while the skill
+    forbids writing the working range there. A pin may leave `abs` out and give `operating`: it is then
+    held to its working range, which lies inside any absolute limit, and its line says so."""
+    works = [0.0, {"pin": "VDD", "plus": 0.0}]
+    chip = changed(changed(MCU_FACTS, "pins", 2, "abs", drop=True), "pins", 2, "operating", to=works)
+    net, mpns = circuit(U1=("MCU", "MCU-1", MCU_PINS))
+    report = ratings.judge(net, mpns, library(tmp_path, chip), project({**RAILS, "SIG": (0.0, 3.3)}), NASA)
+    assert [f.line for f in report.findings if f.part == "U1.3"] == [
+        "fail U1 pin 3 (PA0) on SIG: 3.3 V can stand on it, its limit is 3 V (pin VDD at 3 V, +0 V; its "
+        "working range: its maker prints no absolute limit) [DS-1, rev A, p 4]",
+        "hold U1 pin 3 (PA0) on SIG: 0 V can stand on it, its limit is 0 V (its working range: its maker "
+        "prints no absolute limit) [DS-1, rev A, p 4]",
+    ]
+    report = ratings.judge(net, mpns, library(tmp_path, chip), project({**RAILS, "SIG": (0.0, 2.9)}), NASA)
+    assert [f.status for f in report.findings if f.part == "U1.3"] == ["hold"]
+    with pytest.raises(
+        ratings.Refusal, match="pin PA0: `abs` is missing: its absolute limits, or `operating`"
+    ):
+        ratings._facts("x.json", changed(MCU_FACTS, "pins", 2, "abs", drop=True))
+
+
+# ---------------------------------------------------------------- a net that follows a rail
+
+
+def test_a_net_that_follows_a_rail_is_judged_at_the_rail_s_own_corner(tmp_path):
+    """Designers' reports: a signal from another board, or a switch's output from +2V8, swings to the
+    rail its source stands on; stated as fixed volts, the rail's greatest stood on the signal while the
+    rail's least stood on the pin whose limit follows it, 2 corners of 1 net at once. A net stated as
+    `follows` a rail stands from 0 V to that rail, at the same moment: PA0's limit, VDD + 0.3 V, is held
+    with the rail where it is tightest, and the signal there too."""
+    net, mpns = circuit(U1=("MCU", "MCU-1", MCU_PINS))
+    rails = {"V33": (2.9, 3.3), **GND}
+    fixed = ratings.judge(
+        net, mpns, library(tmp_path, MCU_FACTS), project({**rails, "SIG": (0.0, 3.3)}), NASA
+    )
+    assert [f.status for f in fixed.findings if f.part == "U1.3"] == ["fail", "hold"]
+    follows = project(rails)
+    follows.follows["SIG"] = "V33"
+    report = ratings.judge(net, mpns, library(tmp_path, MCU_FACTS), follows, NASA)
+    assert [f.line for f in report.findings if f.part == "U1.3"] == [
+        "hold U1 pin 3 (PA0) on SIG: 0 to 2.9 V can stand on it, its limits are -0.3 V and 3.2 V (pin VDD at "
+        "2.9 V, +0.3 V) [DS-1, rev A, p 4]"
+    ], [f.line for f in report.findings]
+
+
+def test_ratings_json_states_a_net_by_volts_or_by_the_rail_it_follows(tmp_path):
+    net, _ = circuit(U1=("MCU", "MCU-1", MCU_PINS))
+    path = tmp_path / "ratings.json"
+    base = {"pack": "nasa-eee-inst-002", "nets": {"V33": {"volts": [3.0, 3.3], "source": "s"}}}
+    path.write_text(json.dumps({**base, "nets": {**base["nets"], "SIG": {"follows": "V33", "source": "s"}}}))
+    assert ratings.read_project(path, net).follows == {"SIG": "V33"}
+    for sig, said in (
+        ({"follows": "V33", "volts": [0, 3.3], "source": "s"}, "nets: SIG: `volts` or `follows`: 1 of the 2"),
+        ({"source": "s"}, "nets: SIG: `volts` or `follows`: 1 of the 2"),
+        ({"follows": "NOPE", "source": "s"}, "nets: SIG: follows: `NOPE` is no net of the schematic"),
+        ({"follows": "SIG", "source": "s"}, "nets: SIG: follows: a net follows another net, not itself"),
+    ):
+        path.write_text(json.dumps({**base, "nets": {**base["nets"], "SIG": sig}}))
+        with pytest.raises(ratings.Refusal, match=re.escape(said)):
+            ratings.read_project(path, net)
+
+
+# ---------------------------------------------------------------- a pin's internal pull
+
+
+def test_an_input_s_internal_pull_down_is_solved_with_the_resistor_its_maker_asks_for(tmp_path):
+    """A designer's report: TI's HD3SS3220 takes V(BUS) through an 880 to 910 kohm resistor into VBUS_DET,
+    whose internal pull-down holds the pin near 0.5 V, and ratings put the whole 5.5 V on a pin of 4 V:
+    the pull-down was not read. A pin's `pull` {"ohms": [least, greatest], "to": a pin, "page"} is a
+    resistor inside the part, solved with the board's: 5.5 V x 100k / (901k + 100k) at the worst corner
+    (figures made up here: a 90k to 100k pull-down)."""
+    det = pin("DET", ["3"], "input", abs=[-0.3, 4.0], pull={"ohms": [90e3, 100e3], "to": "VSS", "page": 7})
+    chip = {**MCU_FACTS, "pins": [*MCU_FACTS["pins"][:2], det]}
+    pins = {"1": ("V33", "VDD", "power_in"), "2": ("GND", "VSS", "power_in"), "3": ("DET", "DET", "input")}
+    net, mpns = circuit(U1=("MCU", "MCU-1", pins), R1=("910k", "R-0402", {"1": "VBUS", "2": "DET"}))
+    nets = {**RAILS, "VBUS": (4.5, 5.5)}
+    report = ratings.judge(net, mpns, library(tmp_path, chip, chip_resistor()), project(nets), NASA)
+    (line,) = [f.line for f in report.findings if f.part == "U1.3"]
+    assert line.startswith("hold U1 pin 3 (DET) on DET: 0 to 0.55 V can stand on it"), line
+    bare = {**MCU_FACTS, "pins": [*MCU_FACTS["pins"][:2], {k: v for k, v in det.items() if k != "pull"}]}
+    report = ratings.judge(net, mpns, library(tmp_path, bare, chip_resistor()), project(nets), NASA)
+    assert [f.status for f in report.findings if f.part == "U1.3"] == ["fail", "hold"]
+    with pytest.raises(ratings.Refusal, match="pin DET: pull: to: `VCC` is no pin name of this part"):
+        ratings._facts(
+            "x.json", {**chip, "pins": [*chip["pins"][:2], {**det, "pull": {**det["pull"], "to": "VCC"}}]}
+        )
+
+
+def test_a_switch_of_more_than_2_pins_names_the_pairs_its_contacts_join(tmp_path):
+    """A designer's report: NKK's NR01 rotary switch, a common and 5 positions, was refused as "a switch
+    and has 7 pins, not 2". A switch's facts may name the pin pairs its contacts join (`pairs`), as a
+    relay's do, and every pin of the symbol in a pair or in `nc`; its current is held as a 2-pin
+    switch's is. Figures made up."""
+    pairs = [["1", str(n)] for n in range(2, 7)]
+    rotary = entry("switch", "ROT-1", amps=0.1, volts=28, pairs=pairs, nc={"numbers": ["7"], "page": 2})
+    net, mpns = circuit(SW1=("KNOB", "ROT-1", {
+        "1": "TAP", "2": "T1", "3": "T2", "4": "T3", "5": "T4", "6": "T5", "7": "GND",
+    }))  # fmt: skip
+    report = ratings.judge(net, mpns, library(tmp_path, rotary), project(GND, amps={"SW1": 0.002}), NASA)
+    assert [(f.status, f.rule) for f in report.findings if f.part == "SW1"] == [("hold", "switch.current")]
+    with pytest.raises(ratings.Refusal, match="pairs: a list of pin pairs is asked"):
+        ratings._facts("x.json", entry("switch", "ROT-1", pairs=[["1"]]))
+    two = entry("switch", "ROT-1", amps=0.1)
+    with pytest.raises(ratings.Refusal, match="SW1 is a switch and has 7 pins, not 2"):
+        ratings.judge(net, mpns, library(tmp_path, two), project(GND, amps={"SW1": 0.002}), NASA)
+
+
+# ---------------------------------------------------------------- a thermistor
+
+
+def test_a_thermistor_is_held_at_its_least_resistance_by_the_ratings_its_maker_prints(tmp_path):
+    """A designer's report: Murata's NCP15 prints a greatest voltage and a greatest operating current and
+    no power, Vishay's NTCS0402E3 a power and no voltage, and a resistor's facts asked for both. A
+    thermistor's resistance falls as it warms, so it is held at the least resistance its maker's table
+    gives at the board's greatest ambient (`ohms_hot`): its voltage against `volts`, its current, the
+    voltage over that resistance, against `amps`, its power against `watts`, each where printed. An
+    ambient over the table's row is not judged. Figures made up."""
+    hot = {"ohms": 5000, "celsius": 85, "page": 2}
+    ntc = entry("thermistor", "NTC-1", ohms_hot=hot, volts=5, amps=0.001)
+    net, mpns = circuit(
+        RT1=("100k", "NTC-1", {"1": "V33", "2": "SENSE"}), R1=("100k", "R-0402", {"1": "SENSE", "2": "GND"})
+    )
+    report = ratings.judge(
+        net, mpns, library(tmp_path, ntc, chip_resistor()), project(RAILS, ambient=85), NASA
+    )
+    lines = [f.line for f in report.findings if f.part == "RT1"]
+    assert [f.rule for f in report.findings if f.part == "RT1"] == [
+        "thermistor.voltage",
+        "thermistor.current",
+    ], lines
+    assert "3.3 V across it, over its least resistance 5 kohm at 85 C: 660 uA" in lines[1], lines
+    report = ratings.judge(
+        net, mpns, library(tmp_path, ntc, chip_resistor()), project(RAILS, ambient=100), NASA
+    )
+    under = "at 85 C (p 2), under the board's greatest ambient 100 C"
+    assert any(f.status == "not judged" and under in f.line
+               for f in report.findings if f.part == "RT1"), [f.line for f in report.findings]  # fmt: skip
+    with pytest.raises(ratings.Refusal, match="`watts` or `amps`: the rating its maker prints"):
+        ratings._facts("x.json", entry("thermistor", "NTC-1", ohms_hot=hot, volts=5))

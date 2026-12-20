@@ -2002,3 +2002,20 @@ def test_a_symbol_from_a_pin_table_plots_and_passes_erc_in_a_design(tmp_path):
     d.write(out)
     code, records = run_cli("erc", out, "--out", out / "build", "--strict")
     assert code == 0, records
+
+
+def test_pins_and_footprint_name_a_missing_symbol_or_library_on_1_line(tmp_path, capsys):
+    """A designer's report: `kicadgen.py pins Power_Supervisor:TPS3840DL` ended in a traceback in
+    _find_symbol. A symbol a library lacks, a library that is not there and a footprint that is not
+    there each give 1 line on stderr and exit 1."""
+    lib = tmp_path / "Mine.kicad_sym"
+    lib.write_text('(kicad_symbol_lib (version 20231120) (generator "test"))\n')
+    cases = [
+        (["pins", "--lib", f"Mine={lib}", "Mine:TPS3840DL"], "Mine:TPS3840DL: no symbol TPS3840DL in"),
+        (["pins", "--lib", f"Mine={tmp_path / 'none.kicad_sym'}", "Mine:X"], "Mine:X: no such library file"),
+        (["footprint", "--lib", f"Pads={tmp_path}", "Pads:Nothing"], "Pads:Nothing: no such footprint file"),
+    ]
+    for args, said in cases:
+        assert kicadgen.main(args) == 1, args
+        err = capsys.readouterr().err
+        assert said in err and "Traceback" not in err and len(err.strip().splitlines()) == 1, err
