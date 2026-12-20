@@ -279,10 +279,10 @@ The rest is v0.2's (its README's "Parts and why").
     the thermal rule can hold them by no path; and its VDD works from 3.7 V, while VSYS falls to
     2.9 V on the cell alone: 21 `supply.range` failures, a fault of v0.3's design that v0.4 keeps.
     The fix is a light ring on a 5 V rail with LEDs whose maker prints a thermal figure or an
-    operating ambient: at their 36.6 mA each, the 21 LEDs take 3.84 W at 5 V, about 0.5 W of a
-    boost's heat, which wants a boost of 43 C/W or less at 40 C (a QFN such as TI's TPS61088, not a
-    SOT-563); and U14 moves to that rail. No addressable LED with such a figure was found and
-    fetched for v0.4. A candidate for v0.5.
+    operating ambient: at their 36.6 mA each, the 21 LEDs take 3.84 W at 5 V, and the boost's
+    loss at its maker's efficiency must sit under its RthetaJA's budget at 40 C (taken 2 times,
+    as every figure here); U14 moves to that rail. No addressable LED with such a figure was found
+    and fetched for v0.4. A candidate for v0.5.
   - **The gauge, U17.** TI's BQ27441-G1 sheet prints RthetaJA (64.1 C/W) and no junction
     temperature, and its VDD is an LDO's output, which keeps it from the operating-ambient path.
   - **The screen, DS1.** Midas prints "Operating Temperature, TOP -40 to +80 C", a row that
