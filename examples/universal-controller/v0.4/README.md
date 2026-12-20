@@ -55,6 +55,11 @@ gate's thermal rule). The product does what v0.3 did; these parts changed to get
 What v0.4 could not finish is under "What is open".
 
 <!-- pictures:begin -->
+The pictures below are v0.3's, copied with the folder: on the machine that made v0.4, `workcenter
+pictures v0.4` stopped on its strict render, "159 parts drawn without a 3D body", for want of
+KiCad's 3D library (`KICAD10_3DMODEL_DIR`). v0.4 moved and changed the parts "What changed in v0.4"
+names; draw them again where the library is.
+
 | Turning, the front up | Turning, the back up |
 |---|---|
 | <img src="docs/board-spin.gif" width="400" alt="Rosetta v0.3 turning with its front up: 2 thumbsticks in their LED rings, the OLED under the dip, the D-pad, A/B/X/Y and the knob"> | <img src="docs/board-spin-bottom.gif" width="400" alt="Rosetta v0.3 turning with its back up: the RP2040, the ESP32, the charger, the gauge, the turbo buttons by the grips"> |
@@ -197,20 +202,31 @@ regular by design; this board makes no attempt to hide turbo from a game or a co
 
 ```sh
 workcenter design design.py --route --router auto    # from this folder
-workcenter gates .
+python3 footprints/make_footprints.py       # the stick's footprint, and KiCad's 2 with their edge silk out
+workcenter ratings .
+workcenter gates . --strict
 make -C firmware test
-python3 footprints/make_footprints.py       # the stick's footprint, from its drawing
 python3 models/make_models.py               # the bodies KiCad's 3D library lacks
 ```
 
 <!-- gates:begin -->
-`workcenter gates .` prints GREEN with 5 warnings, all silkscreen at the board's edge: the
-outlines of the 2 USB-C receptacles and the ESP32 module, which hang over it on purpose. 6 decks,
-370 corner runs: the knob's, unchanged from v0.1. The route is 12 passes; a 2-pass route took 6
-minutes and left 30 links open.
+`workcenter gates . --strict` prints **RED** (2026-12-20):
 
-Hand-drawn links in `design.py`, each probed clear on the unrouted board with `workcenter inspect
-probe` before it went in:
+| Gate | Verdict |
+|---|---|
+| ERC | PASS, 0 errors, 0 warnings |
+| DRC | PASS, 0 errors, 0 warnings, 0 unconnected, 0 parity; legend 0 fail, 0 not judged |
+| SIM | FAIL: 8 decks, 406 corner runs, 40 failures (the thermal rule's lines of "What is open") |
+| RATINGS | not held: 21 fail (the LEDs' VDD on VSYS), 21 not judged (the sticks, the knob, L1's peak) |
+
+What the SIM gate holds: U1 91.3 C (limit 95 C), U6 65.8 C, U11 75.7 C, U12 48.3 C, U13 57.5 C
+and U14 40.0 C by `sim/heat.cir` at 40 C; U15 and U16 bounded at 46.1 C by their facts; U2, U3
+and U5 by their makers' operating ambient; 107 passives by their ratings lines; every connector by
+its contact rating; the switches and holes exempt. Each RthetaJA is taken 2 times: no maker names
+its JEDEC board. U11's row fails on the tool's least heat (What is open).
+
+Routed by Tracewright (`--router auto`), 0 unconnected. Hand-drawn links in `design.py`, each
+probed clear on the unrouted board with `workcenter inspect probe` before it went in:
 
 - v0.2's 5: J1's CC1 and CC2 and J2's CC2, the RP2040's 1.1 V core supply on In2, the knob's pin 5.
 - Necks out of the 0.5 mm pins of U11, U12 and U17, where the power class's 0.4 mm does not fit:
