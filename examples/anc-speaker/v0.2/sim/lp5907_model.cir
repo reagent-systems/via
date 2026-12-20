@@ -1,0 +1,21 @@
+* Hush: the fitted LP5907 model (models/lp5907_fit.lib) against its datasheet's rows (TI SNVS798Q,
+* July 2025), each a `warn` bound: the output at 1 mA, the load transient of 5.5 (1 mA to 250 mA in
+* 10 us, page 6) and the dropout at 250 mA (page 5). CIN and COUT are 1 uF, the table's conditions.
+.include "models/lp5907_fit.lib"
+VIN in 0 DC 3.8 PWL(0 3.8 3m 3.8 3.001m 3.05 4m 3.05)
+CIN in 0 1u
+XU1 in 0 out LP5907_FIT
+COUT out 0 1u
+ILOAD out 0 PWL(0 1m 1m 1m 1.01m 250m 2m 250m 2.01m 1m 3m 1m 3.001m 250m 4m 250m)
+.tran 1u 4m
+.control
+run
+meas tran v_out find v(out) at=0.999m
+meas tran v_low min v(out) from=1m to=2m
+meas tran v_high max v(out) from=2m to=3m
+meas tran v_drop find v(out) at=3.9m
+let load_dip = v_out - v_low
+let load_rise = v_high - v_out
+print v_out load_dip load_rise v_drop
+.endc
+.end

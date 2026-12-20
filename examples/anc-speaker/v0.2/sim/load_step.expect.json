@@ -1,0 +1,5 @@
+{
+  "undershoot": {"max": 0.04, "source": "LP5907 SNVS798Q, 5.5 Transient Characteristics, page 6: load transient, -40 mV for IOUT = 1 mA to 250 mA in 10 us; this step, 1 mA to 9.2 mA, is smaller"},
+  "overshoot": {"max": 0.04, "source": "LP5907 SNVS798Q, 5.5 Transient Characteristics, page 6: load transient, 40 mV for IOUT = 250 mA to 1 mA in 10 us"},
+  "v_low": {"min": 2.33, "source": "the greatest least supply of the parts on +2V8: the IM73A135's VDD, 2.3 V (Infineon IM73A135 V 1.20, table 6, page 8), behind R5's drop of its 0.23 mA through 100 ohm (23 mV); the TLV9061 takes 1.8 V (SBOS839N, page 14), the TS5A3166 1.65 V (SCDS186E, page 5)"}
+}

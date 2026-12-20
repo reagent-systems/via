@@ -1,0 +1,23 @@
+{
+  "v_out": {
+    "min": 2.744,
+    "max": 2.856,
+    "warn": "a check of the fitted model against its datasheet's row",
+    "source": "LP5907 SNVS798Q, 5.5 Electrical Characteristics, page 5: output voltage tolerance -2 % to +2 % for VIN = VOUT(NOM) + 1 V to 5.5 V, IOUT = 1 mA to 250 mA"
+  },
+  "load_dip": {
+    "max": 0.04,
+    "warn": "a check of the fitted model against its datasheet's row",
+    "source": "LP5907 SNVS798Q, 5.5 Transient Characteristics, page 6: load transient, IOUT = 1 mA to 250 mA in 10 us, -40 mV"
+  },
+  "load_rise": {
+    "max": 0.04,
+    "warn": "a check of the fitted model against its datasheet's row",
+    "source": "LP5907 SNVS798Q, 5.5 Transient Characteristics, page 6: load transient, IOUT = 250 mA to 1 mA in 10 us, 40 mV"
+  },
+  "v_drop": {
+    "min": 2.7,
+    "warn": "a check of the fitted model against its datasheet's row",
+    "source": "LP5907 SNVS798Q, 5.5, page 5: dropout voltage 250 mV at the most at IOUT = 250 mA (SOT-23), dropout being where VOUT falls 100 mV under nominal: at VIN = 2.8 + 0.25 V and 250 mA, VOUT stays at 2.7 V or above"
+  }
+}

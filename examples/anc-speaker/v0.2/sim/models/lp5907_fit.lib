@@ -1,0 +1,17 @@
+* LP5907-2.8, 250 mA low-noise LDO: the project's model, fitted to the datasheet (TI SNVS798Q,
+* July 2025). TI's LP5907 model is a PSpice transient model ngspice does not take, so U1 is held here by
+* the datasheet's rows, each at its worst:
+*   Output:   2.8 V (the -2.8 option; tolerance +-2 %, 5.5 Electrical Characteristics, page 5).
+*   Load:     a step of IOUT from 1 mA to 250 mA in 10 us moves VOUT by 40 mV at the most (Load
+*             transient, Transient Characteristics, page 6). The model gives that dip as a resistance:
+*             40 mV / 249 mA = 0.16 ohm, behind the output capacitor the deck hangs on it, so every
+*             step it is given moves VOUT by the datasheet's worst share of 40 mV and no less.
+*   Dropout:  250 mV at 250 mA at the most (SOT-23, page 5): VOUT follows VIN less the same 0.16 ohm
+*             drop once VIN falls under 2.8 V, which keeps inside it.
+*   Supply:   IQ 425 uA at the most at 250 mA (page 5), drawn from IN to GND.
+* Pins: IN GND OUT. EN is tied to IN on the board (pin 3 on LDO_IN) and is not a pin here.
+.subckt LP5907_FIT IN GND OUT
+BREF ref GND V = min(2.8, V(IN,GND))
+ROUT ref OUT 0.16
+IQ IN GND DC 425u
+.ends LP5907_FIT

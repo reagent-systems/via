@@ -1,0 +1,27 @@
+* deck: load-step U1
+* Hush: +2V8 when its load steps from light to the load ratings.json states (U1.5, 9.2 mA) at 1 ms,
+* and back at 2 ms, each step in 10 us, the datasheet's load-transient edge (TI SNVS798Q, 5.5, page 6).
+* U1 is the fitted LP5907 (models/lp5907_fit.lib, held to its datasheet in lp5907_model.cir), from
+* LDO_IN at its least, 4.29 V (ratings.json); C3 (1u) at its input, C4 (1u), C5 (10u) and the op-amps'
+* and the switch's 100n (C14, C18, C19) on its output, as the board has them.
+.include "models/lp5907_fit.lib"
+VIN in 0 DC 4.29
+C3 in 0 1u
+XU1 in 0 out LP5907_FIT
+C4 out 0 1u
+C5 out 0 10u
+C14 out 0 100n
+C18 out 0 100n
+C19 out 0 100n
+ILOAD out 0 PWL(0 1m 1m 1m 1.01m 9.2m 2m 9.2m 2.01m 1m 3m 1m)
+.tran 1u 3m
+.control
+run
+meas tran v_light find v(out) at=0.999m
+meas tran v_low min v(out) from=1m to=2m
+meas tran v_high max v(out) from=2m to=3m
+let undershoot = v_light - v_low
+let overshoot = v_high - v_light
+print v_light v_low undershoot overshoot
+.endc
+.end

@@ -14,17 +14,18 @@ the datasheets and models every version reads, with `library/sources.csv`
 naming each file's revision and hash. Via, this repository,
 supplies the tools and the gates.
 
-<img src="v0.1/docs/assembly-spin.gif" width="616" alt="Hush v0.1 on its speaker driver, turning: the black ring with three windows over the cone, the mic on the hub">
+<img src="v0.2/docs/assembly-spin.gif" width="616" alt="Hush on its speaker driver, turning: the black ring with three windows over the cone, the mic on the hub">
 
 | From above | From below |
 |---|---|
-| <img src="v0.1/docs/board-spin.gif" width="300" alt="the board turning, from above"> | <img src="v0.1/docs/board-spin-back.gif" width="300" alt="the board turning, from below: the noise and its inverse drawn round the ring in white, gold rims"> |
+| <img src="v0.2/docs/board-spin.gif" width="300" alt="the board turning, from above"> | <img src="v0.2/docs/board-spin-back.gif" width="300" alt="the board turning, from below: the noise and its inverse drawn round the ring in white, gold rims"> |
 
 ## Versions
 
 | Version | Board | What it does | State |
 |---|---|---|---|
-| [v0.1](v0.1/README.md) | 62 mm ring, 4 layers, 62 parts | Feedback cancelling from 50 to 500 Hz on the cone's axis, music through the loop, a depth trimmer and an on/off switch | Routed; gates RED under the legend and thermal checks Via added since (its README, Open items); not built |
+| [v0.2](v0.2/README.md) (current) | 62 mm ring with a flat for the jack, 4 layers, 62 parts | v0.1 with every part's heat held: the amplifier in its U-DFN with a drive the board bounds, makers' parts for the C0G capacitors, the trimmer, the switch and the connectors, level lettering | in work |
+| [v0.1](v0.1/README.md) | 62 mm ring, 4 layers, 62 parts | Feedback cancelling from 50 to 500 Hz on the cone's axis, music through the loop, a depth trimmer and an on/off switch | Archived at `5fdfa79`: routed; gates RED under the legend and thermal checks Via added since (its README, Open items); not built |
 
 The board was polished in a Ralph loop: [`LOOP.md`](LOOP.md) holds its prompt, its checklist and
 the log of each iteration.

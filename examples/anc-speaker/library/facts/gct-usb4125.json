@@ -1,0 +1,60 @@
+{
+  "kind": "connector",
+  "mpn": "USB4125-GF-A",
+  "source": {
+    "document": "GCT USB4125 drawing, Type C receptacle, horizontal, SMT, for power charging only (gct/usb4125.pdf)",
+    "revision": "drawing dated 28th September 2020",
+    "url": "https://gct.co/files/drawings/usb4125.pdf",
+    "sha256": "ea33e0b40545e545bf698cbac3bb1c0f5a3fc7ca6b5b7fda83a63134d4affaa7",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Page 1, Specifications, Electrical: current rating 3.00 A collectively for the VBUS pins (A9, B9), 4.25 A collectively for the GND pins (A12, B12), 1.25 A for the A5/B5 pin (CC1, CC2); voltage rating 48 V DC; operating -30 to +85 C. The ordering grid gives USB4125-GF-A: gold flash, tape and reel, the 1.00 mm stake. USB's VBUS comes from the source; CC1 and CC2 carry the source's Rp into the board's Rd (R1, R2); A12, B12 and the shell are the ground: the drawing's pin table gives the shell the signal GND, so it stands in the GND pins' 4.25 A",
+  "pins": [
+    {
+      "numbers": [
+        "A9",
+        "B9"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A5",
+        "B5"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "A12",
+        "B12",
+        "SH"
+      ],
+      "outside": "nothing"
+    }
+  ],
+  "contact": {
+    "amps": 1.25,
+    "page": 1,
+    "groups": [
+      {
+        "numbers": [
+          "A9",
+          "B9"
+        ],
+        "amps": 3.0,
+        "together": true
+      },
+      {
+        "numbers": [
+          "A12",
+          "B12",
+          "SH"
+        ],
+        "amps": 4.25,
+        "together": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "connector",
+  "mpn": "SJ1-3523N",
+  "source": {
+    "document": "Same Sky SJ1-352XN audio jack (samesky/sj1-352xn.pdf)",
+    "revision": "date 09/12/2024",
+    "url": "https://www.sameskydevices.com/product/resource/sj1-352xn.pdf",
+    "sha256": "3c5202dfd1acb16a3f5a89aa2bfc9689c62aca615a0ac8346f49caa2755ea2d9",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Specifications, page 1: rated input voltage 12 Vdc, rated input current 1 A, operating -25 to 85 C; SJ1-3523N is the model with no switch (part number key, page 1). Page 2: pin 1 sleeve, 2 tip, 3 ring; KiCad's footprint names them S, T and R. The line input: the tip and the ring carry the source's left and right channels; the sleeve is the ground",
+  "pins": [
+    {
+      "numbers": [
+        "T",
+        "R"
+      ],
+      "outside": "source"
+    },
+    {
+      "numbers": [
+        "S"
+      ],
+      "outside": "nothing"
+    }
+  ],
+  "contact": {
+    "amps": 1.0,
+    "page": 1
+  }
+}

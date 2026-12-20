@@ -1,0 +1,15 @@
+{
+  "kind": "switch",
+  "mpn": "CHS-01TA",
+  "amps": 0.1,
+  "volts": 6,
+  "source": {
+    "document": "Nidec Components CHS slide switches (half pitch), catalog (nidec/chs.pdf)",
+    "revision": "no revision printed; the PDF is dated 2026-03-05",
+    "url": "https://www.nidec-components.com/e/catalog/switch/chs.pdf",
+    "sha256": "a2ef3f06485b85b21e3a96ba599b6c2de56d8f5bc726cd02b07ec6937bd5ae38",
+    "read": "2026-12-20",
+    "second_reader": "no"
+  },
+  "note": "Electrical characteristics, page 3: contact rating, switching, DC 6 V 100 mA (DC 24 V 25 mA); non-switching DC 50 V 100 mA; operating -40 to 85 C (standard specifications, page 3). The switching rating, the lower, is written. CHS-01TA: 1 bit, taping, J-hook, washable (list of part numbers, page 2)"
+}

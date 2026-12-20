@@ -1,6 +1,6 @@
 # Hush — board prototype v0.1
 
-> The first version of the [Hush prototype series](../README.md).
+> Archived: v0.1 of the [Hush prototype series](../README.md), as of commit `5fdfa79`. The design and KiCad files are the ones that commit holds. The next version, [`../v0.2/`](../v0.2/), holds every part's heat and its legend under the checks v0.1 was RED under.
 
 Hush is a speaker that listens to the room and plays the inverse wave. A ring of circuit board sits
 on the face of a 40 mm speaker driver. Through the ring's three windows you see the cone; at the

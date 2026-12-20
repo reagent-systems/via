@@ -2,41 +2,6 @@
  "parts": [
   {
    "kind": "connector",
-   "symbol": "Connector:USB_C_Receptacle_PowerOnly_6P",
-   "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal",
-   "source": {
-    "document": "no datasheet held: a power-only USB-C receptacle on KiCad's GCT USB4125 footprint",
-    "read": "2026-12-18",
-    "second_reader": "no"
-   },
-   "note": "USB's VBUS on A9 and B9 comes from the source; CC1 and CC2 carry the source's Rp into the board's Rd (R1, R2); A12, B12 and the shell are the ground. The entry holds no rating of its contacts",
-   "pins": [
-    {
-     "numbers": [
-      "A9",
-      "B9"
-     ],
-     "outside": "source"
-    },
-    {
-     "numbers": [
-      "A5",
-      "B5"
-     ],
-     "outside": "source"
-    },
-    {
-     "numbers": [
-      "A12",
-      "B12",
-      "SH"
-     ],
-     "outside": "nothing"
-    }
-   ]
-  },
-  {
-   "kind": "connector",
    "symbol": "Connector_Audio:AudioJack4",
    "footprint": "Connector_Audio:Jack_3.5mm_PJ320D_Horizontal",
    "source": {
@@ -69,6 +34,26 @@
    "source": {
     "document": "no datasheet held: 2 solder pads for the speaker's wires, KiCad's SolderWire footprint",
     "read": "2026-12-18",
+    "second_reader": "no"
+   },
+   "note": "The CE40-4 driver's 2 wires (dayton/CE40-4.pdf): the speaker is the load on both pads. The entry holds no rating of its contacts",
+   "pins": [
+    {
+     "numbers": [
+      "1",
+      "2"
+     ],
+     "outside": "load"
+    }
+   ]
+  },
+  {
+   "kind": "connector",
+   "symbol": "Connector_Generic:Conn_01x02",
+   "footprint": "Hush:SolderWire-0.25sqmm_1x02_P4.2mm_D0.65mm_OD1.7mm_NoBody",
+   "source": {
+    "document": "no datasheet held: 2 solder pads for the speaker's wires, KiCad's SolderWire footprint with no 3D body (v0.2's footprints/hush.pretty)",
+    "read": "2026-12-20",
     "second_reader": "no"
    },
    "note": "The CE40-4 driver's 2 wires (dayton/CE40-4.pdf): the speaker is the load on both pads. The entry holds no rating of its contacts",
