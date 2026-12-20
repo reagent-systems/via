@@ -38,5 +38,5 @@ def build():
     add("C5", "Device:C", "100n", C0402, {"1": "VBAT_SENSE", "2": "GND"}, 0.95, -0.55, 180)
     d.defined_nets = {"CHG_STAT": "PC1's internal pull-up on the radio tile; it crosses this tile from J1 to J2"}
     d.check_pulls = True
-    ring.finish(d, [("GAUGE", *at(NAME, 0, 3.0), "B.SilkS", 0.6)])
+    ring.finish(d, [("GAGE", *at(NAME, 0, 3.0), "B.SilkS", 0.8)])
     return d

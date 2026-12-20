@@ -40,5 +40,5 @@ def build():
         "BTN_R": "PC5's internal pull-up on the radio tile, through the touch tile",
     }
     d.check_pulls = True
-    ring.finish(d, [("CLICKS", *at(NAME, 0, 0), "B.SilkS", 0.8)])
+    ring.finish(d, [("KEYS", *at(NAME, 0, 0), "B.SilkS", 0.8)])
     return d

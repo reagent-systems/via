@@ -39,5 +39,5 @@ def build():
     add("C4", "Device:C", "1u", C0402, {"1": "+3V3", "2": "GND"}, 1.0, 0.05)  # its output
     d.defined_nets = {"CHG_STAT": "PC1's internal pull-up on the radio tile; it crosses this tile from J1 to J2"}
     d.check_pulls = True
-    ring.finish(d, [("RAIL", *at(NAME, 0, 3.0), "B.SilkS", 0.6)])
+    ring.finish(d, [("RAIL", *at(NAME, 0, 3.0), "B.SilkS", 0.8)])
     return d
