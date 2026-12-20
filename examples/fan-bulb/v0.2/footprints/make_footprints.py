@@ -23,9 +23,10 @@ page 16) with the port drilled 0.66 mm, not 0.8 mm: Infineon's ring of copper st
 asks only that the board's port be larger than the microphone's own, 0.325 mm (figure 7, page 15),
 and recommends 0.8 mm.
 
-And the brain's radio module (v0.2): ESP32-C6-MINI-1_NoSilk, KiCad's ESP32-C6-MINI-1 with its
-outline taken off the silkscreen: the module's antenna stands past the mast's edge, where the fab
-prints nothing, and its outline stays on F.Fab and its courtyard on F.CrtYd.
+And 2 of KiCad's footprints with their outline taken off the silkscreen (v0.2), for parts that
+stand past their board's edge, where the fab prints nothing; each outline stays on F.Fab and its
+courtyard on F.CrtYd: ESP32-C6-MINI-1_NoSilk, the brain's radio module, whose antenna stands past
+the mast, and L_Radial_D9.5mm_P5.00mm_Fastron_07HVP_NoSilk, the driver's chokes in the neck's cone.
 """
 
 from __future__ import annotations
@@ -189,9 +190,9 @@ def infineon_llga_port(drill: float = 0.66) -> tuple[str, str]:
     return name, text
 
 
-def esp32_c6_mini_no_silk() -> tuple[str, str]:
-    """KiCad's ESP32-C6-MINI-1 with every line and polygon of F.SilkS left out."""
-    src = Path(kicadgen.FOOTPRINT_DIR) / "RF_Module.pretty" / "ESP32-C6-MINI-1.kicad_mod"
+def no_silk(lib: str, base: str) -> tuple[str, str]:
+    """KiCad's footprint `base` of `lib` with every line, circle and polygon of F.SilkS left out."""
+    src = Path(kicadgen.FOOTPRINT_DIR) / f"{lib}.pretty" / f"{base}.kicad_mod"
     lines = src.read_text(encoding="utf-8").split("\n")
     out, block, kept = [], [], 0
     for line in lines:
@@ -211,15 +212,16 @@ def esp32_c6_mini_no_silk() -> tuple[str, str]:
         out.append(line)
     if not kept:
         raise SystemExit(f"{src}: no line of F.SilkS found to leave out")
-    name = "ESP32-C6-MINI-1_NoSilk"
-    text = "\n".join(out).replace('(footprint "ESP32-C6-MINI-1"', f'(footprint "{name}"', 1)
+    name = f"{base}_NoSilk"
+    text = "\n".join(out).replace(f'(footprint "{base}"', f'(footprint "{name}"', 1)
     return name, text
 
 
 def main() -> None:
     lib = HERE / "Lark.pretty"
     lib.mkdir(exist_ok=True)
-    made = [lying_cap(8.0, 11.5, 3.5), smd_varistor(), infineon_llga_port(), esp32_c6_mini_no_silk()]
+    made = [lying_cap(8.0, 11.5, 3.5), smd_varistor(), infineon_llga_port(), no_silk("RF_Module", "ESP32-C6-MINI-1"),
+            no_silk("Inductor_THT", "L_Radial_D9.5mm_P5.00mm_Fastron_07HVP")]
     for j in bulb.JOINTS:
         made += [tongue(j), slot(j)]
     for name, body in made:

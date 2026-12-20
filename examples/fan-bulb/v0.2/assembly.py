@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lark v0.1 assembly: the 4 boards in the A19 housing, as the bulb hangs in a fan's light kit.
+"""Lark v0.2 assembly: the 4 boards in the A19 housing, as the bulb hangs in a fan's light kit.
 
 The light disc is the scene's board; the driver, the brain and the ear are bodies from their own
 routed boards, each turned into its plane (bulb.py: the frames). The housing is drawn round them:

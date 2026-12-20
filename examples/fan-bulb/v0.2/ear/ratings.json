@@ -24,7 +24,7 @@
         2.84,
         3.6
       ],
-      "source": "the brain's +3V3, 3.0 to 3.6 V (brain/ratings.json), through its R13, 47 ohm at 1 %: at most 47.47 ohm x 3.36 mA = 0.16 V less, the 2 IM67D130A's 1300 uA each (rev 1.00, table 7, page 11) and U1's 0.75 mA (sim/clock_buffer.cir) with its 10 uA ICC; at most +3V3's 3.6 V with no load"
+      "source": "the brain's +3V3, 3.0 to 3.6 V (brain/ratings.json), through its R10, 47 ohm at 1 %: at most 47.47 ohm x 3.36 mA = 0.16 V less, the 2 IM67D130A's 1300 uA each (rev 1.00, table 7, page 11) and U1's 0.75 mA (sim/clock_buffer.cir) with its 10 uA ICC; at most +3V3's 3.6 V with no load"
     }
   },
   "parts": {

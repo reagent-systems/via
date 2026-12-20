@@ -5425,7 +5425,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Inductor_THT:L_Radial_D9.5mm_P5.00mm_Fastron_07HVP"
+		(property "Footprint" "Lark:L_Radial_D9.5mm_P5.00mm_Fastron_07HVP_NoSilk"
 			(at 109.22 96.52 0)
 			(effects
 				(font
@@ -6340,7 +6340,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Inductor_THT:L_Radial_D9.5mm_P5.00mm_Fastron_07HVP"
+		(property "Footprint" "Lark:L_Radial_D9.5mm_P5.00mm_Fastron_07HVP_NoSilk"
 			(at 109.22 152.4 0)
 			(effects
 				(font

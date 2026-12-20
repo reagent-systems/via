@@ -26,7 +26,7 @@ Via supplies the tools and the gates.
 | Ear (`ear/`) | a 15.0 mm disc; 2 layers, 0.8 mm FR-4. 2 PDM microphones on its underside, their ports through the board |
 | Joints | each standing board's tongue passes a slot in a lying board; a row of pads on the tongue's 2 faces meets a pad beside the slot, and a solder fillet joins each pair across the corner, as LED bulbs join a driver to its LED board. 26 joints; the light disc's copper carries the driver's 8 signals to the brain |
 | Schematics | each board drawn with wires; ERC 0 errors and 0 warnings on all 4 |
-| Gates | ERC and DRC pass on all 4 boards; SIM fails on each under the thermal rule that asks every fitted part (Datasheets, models and simulation, below), so EXPORT is not reached. [`docs/gates.md`](docs/gates.md) holds the 2026-11-17 run, all 4 GREEN under the rule of then |
+| Gates | under the thermal rule that asks every fitted part for its heat, the ear and the brain are GREEN with `--strict`; the light and the driver pass ERC and DRC with the legend and fail SIM on parts no figure holds at the 85 C ambient (Verification summary). [`docs/gates.md`](docs/gates.md) holds the 2026-12-20 run |
 | Simulation | 16 decks: the driver's 7 (the bus at full power, an LED channel switching, the dimming filter, the bus sense, the bus's impedance, and the 2 fitted models against their datasheets), the light's 2, the brain's 5 (with the buffers' power and the ear's supply), the ear's 2 (the clock buffer's power, MIC_VDD's impedance); each at its corners of temperature and tolerance |
 | Datasheets and models | 51 part numbers with their datasheets (35 files) in [`../library/`](../library/) (`library/sources.csv`), the facts `workcenter ratings` reads in `library/facts/`; Infineon's MOSFET model and Diodes' US1J model used as published; 3 models fitted here: the HV9961 (Microchip publishes none for SPICE), the MB10S bridge and the Bridgelux LED |
 | Firmware | the light's rules: the mode from the slider, the warm and cool mix inside the power budget, low-line and thermal foldback (`firmware/src/light.c`), 6 host tests (`make -C firmware test`). The radio and voice firmware is not written; nothing has run on a board |
@@ -124,7 +124,19 @@ RT0402BRD07100KL and RC0402FR-0715KL, each with its datasheet in `../library/` a
 
 ### Verification summary
 
-GATES_SUMMARY
+`workcenter gates <board> --strict` on 2026-12-20 ([`docs/gates.md`](docs/gates.md)):
+
+| Board | Ratings | Strict gates | What holds it back |
+|---|---|---|---|
+| ear | 22 hold, 0 not judged | GREEN; `workcenter next ear`: nothing left | |
+| brain | 146 hold, 0 not judged | GREEN; `workcenter next brain`: nothing left | |
+| light | 16 hold, 2 not judged (RT1, R1) | RED: SIM, 18 parts not held or not covered | the 16 LEDs and RT1, and R1's power line, which waits on RT1's facts (Datasheets, models and simulation; Open items) |
+| driver | 45 hold, 33 not judged | RED: SIM, 32 parts not held or not covered, and `hv9961_model`'s "source stepping failed" | the HV9961s and the LNK3205 under the pack's 85 C junction at the 85 C ambient; US1J, RV1 and F1 with no figure the rule takes; the facts and nets still to state (Open items) |
+
+No verification package yet (P28). The firmware's 6 host tests pass (`make -C firmware test`).
+The pictures are v0.1's: `workcenter render ear --strict` stops on 5 parts drawn without a 3D body
+(C2, C3, C4, R1, U1), whose bodies KiCad's 3D library holds and this machine does not have; they are
+to be drawn again where it is installed (Open items).
 
 ## What changed in v0.1: the first bulb
 
@@ -333,7 +345,7 @@ not asked. How each board's other parts are held in v0.2:
   same as the board's 85 C ambient: the HV9961s (thetaJA 101 C/W, DS20005588B page 4) and the LNK3205
   (thetaJA 100 C/W on its own copper, page 10) have no heat to spare at all. US1J (Diodes DS16008)
   gives R thetaJT only, no theta_ja; the varistor's datasheet (TDK) refused the fetch; F1 has no part
-  number. `ratings.json` states the mains, the rail and the brain's signals; 35 lines are not judged
+  number. `ratings.json` states the mains, the rail and the brain's signals; 33 lines are not judged
   yet (Open items).
 
 ## Pin plan
@@ -477,7 +489,10 @@ workcenter pictures .                        # the renders, turning GIFs and the
 ```
 
 The light disc's tracks are all drawn in `light/design.py`: `workcenter design light/design.py`,
-without `--route`, writes the whole board. The other 3 route with FreeRouting.
+without `--route`, writes the whole board. The driver routes with FreeRouting, seeded with v0.1's
+board (`--route --seed ../v0.1/driver/lark_driver.kicad_pcb`); the ear and the brain with
+`--route --router auto`, which takes Tracewright after FreeRouting on the ear (FreeRouting alone
+leaves the microphones' ground rings open) and Tracewright alone on the brain.
 
 ## Decisions
 
@@ -533,8 +548,13 @@ Candidates for v0.3, from v0.2's work:
   greatest power and no voltage. No 0402 NTC read so far gives both.
 - The microphones' gain: -36 dBFS against the -26 dBFS ESP-SR's guide names; 10 dB of digital gain
   in the PDM path, and a test of the wake word at the distances the owner speaks from.
-- The driver's facts for `workcenter ratings` (its `ratings.json` states no net yet), its varistor
-  from a maker whose datasheet can be fetched (TDK refused), and a part number for F1.
+- The driver's facts for `workcenter ratings` (33 lines not judged: AC_LF behind F1, which has no
+  part number, and what follows from it), its varistor from a maker whose datasheet can be fetched
+  (TDK refused), a part number for F1 whose maker prints its power and its voltage (TT's FMW gives no
+  voltage), and US1J for a diode whose maker prints a theta_ja (Diodes' ES1J, RthetaJA 90 C/W, has no
+  SPICE model the library could fetch).
+- The pictures, drawn again with `workcenter pictures .` where KiCad's 3D library is installed: the
+  ear's microphones and buffer and the brain's 2 buffers are new in v0.2.
 
 Candidates from v0.1's work, still open:
 

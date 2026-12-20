@@ -579,7 +579,7 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "v0.2, on the ear: MIC_VDD comes from the brain's R13 and C18 off +3V3, PDM_CLK from the brain's ESP32-S3 GPIO4 (sources)",
+      "note": "v0.2, on the ear: MIC_VDD comes from the brain's R10 and C18 off +3V3, PDM_CLK from the brain's ESP32-S3 GPIO4 (sources)",
       "pins": [
         {
           "numbers": [

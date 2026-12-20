@@ -1,6 +1,6 @@
 # Lark — board prototype v0.1: a ceiling-fan bulb you talk to
 
-> Archived: v0.1 of the [Lark prototype series](../README.md), as of commit `5fdfa79`. The design and KiCad files are the ones that commit holds. The next version, [`../v0.2/`](../v0.2/), is in work.
+> Archived: v0.1 of the [Lark prototype series](../README.md), as of commit `5fdfa79`. The design and KiCad files are the ones that commit holds. The next version, [`../v0.2/`](../v0.2/), asks every part for its heat under Via's thermal rule of 2026-12-18: other microphones, buffers between the boards, the NTC's and the bus sense's dividers inside their parts' ratings.
 
 Lark is an A19 light bulb for a ceiling fan's light kit. It screws into the fan's E26 socket, hangs
 base-up, and takes 120 V mains like any bulb. Its light is 16 LEDs in 2 strings, warm (2700 K) and

@@ -251,7 +251,7 @@ JOINTS = [
     ),
     # v0.2 names it "mast-back": the disc's whole NTC divider stands on the disc (its R1, 120k).
     Joint("mast-back", "brain", "light", "-x", (-0.8, 0.8), ("NTC", "NTC")),
-    # The brain's top tongue through the ear: the microphones' supply, filtered on the brain (its R13
+    # The brain's top tongue through the ear: the microphones' supply, filtered on the brain (its R10
     # and C18), and their PDM pair. v0.2 names these joints "tip": their nets are not v0.1's.
     Joint("tip-front", "brain", "ear", "+x", (-1.0, 1.0), ("MIC_VDD", "PDM_CLK")),
     Joint("tip-back", "brain", "ear", "-x", (-1.0, 1.0), ("GND", "PDM_DATA")),
@@ -360,12 +360,14 @@ HEIGHT = {
     "CP_Radial_D8.0mm_L11.5mm_P3.50mm_Lying": 8.0,  # Nichicon ULD: phi 8 laid on its side
     "L_Bourns_SDR0604": 4.8,  # Bourns SDR0604: 5.8 mm phi, 4.8 mm max
     "L_Radial_D9.5mm_P5.00mm_Fastron_07HVP": 12.0,  # Fastron 07HVP: phi 9.5; its height not read (README)
+    "L_Radial_D9.5mm_P5.00mm_Fastron_07HVP_NoSilk": 12.0,
     "C_1206_3216Metric": 1.8,
 }
 # Round bodies standing on the board: the footprint-frame centre and radius. fit() checks points
 # round the circle, each at its own height, where a box's corner would stand lower in the cone.
 ROUND = {
     "L_Radial_D9.5mm_P5.00mm_Fastron_07HVP": (2.5, 0.0, 4.75),
+    "L_Radial_D9.5mm_P5.00mm_Fastron_07HVP_NoSilk": (2.5, 0.0, 4.75),
 }
 # Footprint-frame boxes (x0, y0, x1, y1) of bodies their courtyard does not describe.
 BODY = {

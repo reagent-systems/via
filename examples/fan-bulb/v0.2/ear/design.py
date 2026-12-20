@@ -13,7 +13,7 @@ through the board, 10.4 mm apart. They share 1 clock and 1 data line: MK1 answer
 table 6, page 10, leaves 1.9 to 2.1 MHz to no mode, so ESP-SR's 16 kHz is taken by decimating
 48 kHz by 3 in the firmware). Both are rated for an ambient of -40 to +105 C from 1.62 to 3.6 V
 (table 6, page 10), -36 dBFS and 67 dB(A) SNR. Their supply, MIC_VDD, comes filtered from the
-brain (its R13 and C18 take the LinkSwitch's 66 kHz ripple off +3V3: brain/sim/mic_supply.cir);
+brain (its R10 and C18 take the LinkSwitch's 66 kHz ripple off +3V3: brain/sim/mic_supply.cir);
 the dome's tip is the coolest place in a bulb that hangs base-up.
 
 The brain's top tongue passes the ear's slot and solders to J1 and J2 on the underside.

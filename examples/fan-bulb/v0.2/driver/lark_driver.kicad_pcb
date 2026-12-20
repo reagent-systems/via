@@ -4766,7 +4766,7 @@
 			)
 		)
 	)
-	(footprint "Inductor_THT:L_Radial_D9.5mm_P5.00mm_Fastron_07HVP"
+	(footprint "Lark:L_Radial_D9.5mm_P5.00mm_Fastron_07HVP_NoSilk"
 		(layer "F.Cu")
 		(uuid "aef2b280-a1b2-565c-94d8-6a135b1ffed6")
 		(at 89.8 108.4 90)
@@ -4862,17 +4862,6 @@
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
 			(center 2.5 0)
-			(end 7.37 0)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "abc055fc-6ade-56c2-984c-f8e9385bca40")
-		)
-		(fp_circle
-			(center 2.5 0)
 			(end 7.5 0)
 			(stroke
 				(width 0.05)
@@ -4880,7 +4869,7 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "5d50d099-a2d9-5d16-b9e6-3813e0fd43f5")
+			(uuid "abc055fc-6ade-56c2-984c-f8e9385bca40")
 		)
 		(fp_circle
 			(center 2.5 0)
@@ -4891,12 +4880,12 @@
 			)
 			(fill no)
 			(layer "F.Fab")
-			(uuid "7d9cf743-8528-580f-a398-10617cae2120")
+			(uuid "5d50d099-a2d9-5d16-b9e6-3813e0fd43f5")
 		)
 		(fp_text user "${REFERENCE}"
 			(at 2.5 0 90)
 			(layer "F.Fab")
-			(uuid "df4debf0-9085-5e79-912f-f62192eb5066")
+			(uuid "98149378-b72a-54ce-ae09-be0d1bdbbb0b")
 			(effects
 				(font
 					(size 1 1)
@@ -5577,7 +5566,7 @@
 			)
 		)
 	)
-	(footprint "Inductor_THT:L_Radial_D9.5mm_P5.00mm_Fastron_07HVP"
+	(footprint "Lark:L_Radial_D9.5mm_P5.00mm_Fastron_07HVP_NoSilk"
 		(layer "F.Cu")
 		(uuid "c83914d9-2ead-5624-a0f3-16a70a177789")
 		(at 110.2 108.4 90)
@@ -5673,17 +5662,6 @@
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_circle
 			(center 2.5 0)
-			(end 7.37 0)
-			(stroke
-				(width 0.12)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "4e7a527d-efd3-5471-8243-aee684008d45")
-		)
-		(fp_circle
-			(center 2.5 0)
 			(end 7.5 0)
 			(stroke
 				(width 0.05)
@@ -5691,7 +5669,7 @@
 			)
 			(fill no)
 			(layer "F.CrtYd")
-			(uuid "cc838f52-dc3e-59d8-bf15-8a3e0f294f2e")
+			(uuid "4e7a527d-efd3-5471-8243-aee684008d45")
 		)
 		(fp_circle
 			(center 2.5 0)
@@ -5702,12 +5680,12 @@
 			)
 			(fill no)
 			(layer "F.Fab")
-			(uuid "c39cf855-a743-515a-9904-7134ed2e02ed")
+			(uuid "cc838f52-dc3e-59d8-bf15-8a3e0f294f2e")
 		)
 		(fp_text user "${REFERENCE}"
 			(at 2.5 0 90)
 			(layer "F.Fab")
-			(uuid "f824588f-8b52-544f-8073-fbb2f4c66bf6")
+			(uuid "b431189b-aad9-5a6c-a879-eae90dcffcf1")
 			(effects
 				(font
 					(size 1 1)

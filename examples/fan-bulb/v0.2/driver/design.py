@@ -1,4 +1,4 @@
-"""Lark v0.1, the driver: the mains in, 2 LED currents and the 3.3 V rail, standing in the neck.
+"""Lark v0.2, the driver: the mains in, 2 LED currents and the 3.3 V rail, standing in the neck.
 
 The board stands in the bulb's XZ plane from the E26 base up to 1 mm under the light disc
 (bulb.py: driver_corners); its 2 tongues pass the disc and solder to its pads. It is 20.0 mm wide
@@ -49,7 +49,7 @@ C0805 = "Capacitor_SMD:C_0805_2012Metric"
 C1206 = "Capacitor_SMD:C_1206_3216Metric"
 C1812 = "Capacitor_SMD:C_1812_4532Metric"
 CAP_LYING = "Lark:CP_Radial_D8.0mm_L11.5mm_P3.50mm_Lying"
-CHOKE = "Inductor_THT:L_Radial_D9.5mm_P5.00mm_Fastron_07HVP"
+CHOKE = "Lark:L_Radial_D9.5mm_P5.00mm_Fastron_07HVP_NoSilk"  # KiCad's, its outline off the silkscreen (footprints/make_footprints.py)
 SDR0604 = "Inductor_SMD:L_Bourns_SDR0604"
 B = "B.Cu"
 F = "F.Cu"
