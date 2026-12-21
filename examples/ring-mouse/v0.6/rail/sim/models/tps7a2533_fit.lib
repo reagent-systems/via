@@ -1,0 +1,30 @@
+* TPS7A2533, 300 mA LDO: Signet's model of U2, fitted to its datasheet (TI SBVS372C, December 2022,
+* library/ti/tps7a25.pdf). TI's model is a PSpice transient model of the adjustable TPS7A2501 (SBVM941)
+* whose current limit stands on PSpice's own ZX part, which the file does not define and ngspice does
+* not have, so U2 is held here by the datasheet's figures:
+*   Output:   the global parameter vset, 3.3 V written; its spread, output accuracy +-1 % and line
+*             regulation +-0.1 % (6.5 Electrical Characteristics, page 6), is a corner of the deck.
+*   Load:     load regulation +-0.5 % of 3.3 V over 1 mA to 300 mA (page 6): 16.5 mV / 299 mA, 0.0552 ohm.
+*   Step:     Figure 7-28 (Load Transient, page 11; IOUT 1 mA to 0.3 A at 0.5 A/us, VIN 4.3 V,
+*             CIN = COUT = 1 uF, TJ 25 C, typical) dips 332 mV from its level before the step and is
+*             back to 1/e of the dip 13 us after it; Figure 7-29 (page 11, 0.3 A to 1 mA) rises 264 mV.
+*             Both read from the PDF's vectors with `workcenter curve --page 11`. The model takes the
+*             larger as both: a resistance on the change of the load current, the change measured
+*             against the current's own 13 us average, so a step of any size moves VOUT by its share
+*             of 332 mV, down when the load rises and up when it falls. The output capacitor feeds
+*             part of a step, so with Figure 7-28's 1 uF the resistance that gives the figure's
+*             332 mV is 1.27 ohm, not 332 mV / 299 mA (tps7a25_model.cir: 331 mV).
+*   Dropout:  180 mV at 150 mA at the most (VDO, page 6): VOUT stays under VIN less 1.2 ohm times
+*             the load current.
+*   Supply:   IGND 4.5 uA at the most with no load (page 6), drawn from IN to GND.
+* The figures are typical at 25 C: the datasheet guarantees no load transient. Pins: IN GND OUT;
+* EN stands on U3's RESET on the board, high whenever the cell is over U3's threshold, and is not a
+* pin here.
+.subckt TPS7A2533_FIT IN GND OUT
+VSENSE drv OUT DC 0
+BI iload GND V = i(VSENSE)
+RAVG iload iavg 13k
+CAVG iavg GND 1n
+BREF drv GND V = min(vset - 0.0552*i(VSENSE) - 1.27*(V(iload,GND) - V(iavg,GND)), V(IN,GND) - 1.2*i(VSENSE))
+IGND IN GND DC 4.5u
+.ends TPS7A2533_FIT

@@ -1,0 +1,23 @@
+* Signet's rail: the fitted TPS7A2533 model (models/tps7a2533_fit.lib) against the figures it was
+* fitted to, each a `warn` bound: Figure 7-28 and 7-29 of TI SBVS372C (page 11), IOUT 1 mA to 0.3 A and
+* back at 0.5 A/us, VIN 4.3 V, CIN = COUT = 1 uF, as the figures' conditions give them; and the dropout
+* at 150 mA (6.5, page 6).
+.param vset=3.3
+.include "models/tps7a2533_fit.lib"
+VIN in 0 DC 4.3 PWL(0 4.3 3m 4.3 3.001m 3.48 4m 3.48)
+CIN in 0 1u
+XU1 in 0 out TPS7A2533_FIT
+COUT out 0 1u
+ILOAD out 0 PWL(0 1m 1m 1m 1.000598m 300m 2m 300m 2.000598m 1m 3m 1m 3.001m 150m 4m 150m)
+.tran 0.1u 4m
+.control
+run
+meas tran v_out find v(out) at=0.999m
+meas tran v_low min v(out) from=1m to=2m
+meas tran v_high max v(out) from=2m to=3m
+meas tran v_drop find v(out) at=3.9m
+let load_dip = v_out - v_low
+let load_rise = v_high - v_out
+print v_out load_dip load_rise v_drop
+.endc
+.end

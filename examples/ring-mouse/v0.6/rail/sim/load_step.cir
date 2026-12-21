@@ -1,0 +1,27 @@
+* deck: load-step U2
+* Signet's rail: +3V3 when the ring's load steps from light (1 mA) to the load ratings.json states
+* (U2.1, 132.5 mA: the radio module's 130 mA greatest, the BMI160 and the 2 I2C pull-ups) at 1 ms, and
+* back at 2 ms, each edge at the datasheet's figures' slew, 0.5 A/us (TI SBVS372C, Figures 7-28 and
+* 7-29, page 11). U2 is the fitted TPS7A2533 (models/tps7a2533_fit.lib, held to its datasheet in
+* tps7a25_model.cir), from the cell at the least U3 lets U2 run at, U3's falling threshold 3.5 V less
+* 1.5 %, 3.4475 V (TPS3840 SNVSB03E 6.5, page 6; ratings.json, +3V3); C3 (1u) at its input and C4 (1u)
+* on its output, as the tile has them. The parts on +3V3 elsewhere on the ring add capacitance that
+* only softens the step; the deck leaves it out.
+.param vset=3.3
+.include "models/tps7a2533_fit.lib"
+VIN in 0 DC 3.4475
+C3 in 0 1u
+XU2 in 0 out TPS7A2533_FIT
+C4 out 0 1u
+ILOAD out 0 PWL(0 1m 1m 1m 1.000263m 132.5m 2m 132.5m 2.000263m 1m 3m 1m)
+.tran 0.1u 3m
+.control
+run
+meas tran v_light find v(out) at=0.999m
+meas tran v_low min v(out) from=1m to=2m
+meas tran v_high max v(out) from=2m to=3m
+let undershoot = v_light - v_low
+let overshoot = v_high - v_light
+print v_light v_low v_high undershoot overshoot
+.endc
+.end

@@ -1,0 +1,25 @@
+{
+  "v_out": {
+    "min": 3.267,
+    "max": 3.333,
+    "warn": "a check of the fitted model against its datasheet's row",
+    "source": "TPS7A25 SBVS372C, 6.5 Electrical Characteristics, page 6: output voltage accuracy -1 % to +1 % for the fixed versions over TJ -40 to 125 C"
+  },
+  "load_dip": {
+    "min": 0.32,
+    "max": 0.345,
+    "warn": "a check of the fitted model against its datasheet's figure",
+    "source": "TPS7A25 SBVS372C, Figure 7-28 Load Transient, page 11: IOUT 0.001 A to 0.3 A at 0.5 A/us, VIN 4.3 V, CIN = COUT = 1 uF, TJ 25 C (typical): the dip read from the PDF's vectors (workcenter curve --page 11, frame 335.48,333.72,521.64,462.21, path 306) is 332 mV under the level before the step (-1.5 mV)"
+  },
+  "load_rise": {
+    "min": 0.264,
+    "max": 0.345,
+    "warn": "a check of the fitted model against its datasheet's figure",
+    "source": "TPS7A25 SBVS372C, Figure 7-29 Load Transient, page 11: IOUT 0.3 A to 0.001 A at 0.5 A/us, the same conditions (typical): the rise read from the PDF's vectors (workcenter curve --page 11, frame 93.11,142.31,269.22,264.37, path 331) is 264 mV over the level before the step (-4.9 mV); the model takes Figure 7-28's 332 mV both ways"
+  },
+  "v_drop": {
+    "min": 3.12,
+    "warn": "a check of the fitted model against its datasheet's row",
+    "source": "TPS7A25 SBVS372C, 6.5, page 6: dropout voltage 180 mV at the most at IOUT = 150 mA: at VIN = 3.3 + 0.18 V and 150 mA, VOUT stays at VIN less 180 mV, 3.3 V, or above; the model's own floor, 3.48 V less 1.2 ohm x 150 mA = 3.30 V, and its 1 % low setting, 3.267 V less its 0.0552 ohm drop, are both over 3.12 V (VOUT 3.3 V less 3 % as the datasheet measures dropout, note 2)"
+  }
+}

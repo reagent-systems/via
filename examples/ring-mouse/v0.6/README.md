@@ -20,7 +20,7 @@ each tile's `design.py` is its board, and the `.kicad_*` files beside each are w
 | Ambient | 0 to 45 C in use (since v0.5, the designer's decision): the ring is a computer mouse worn on the hand indoors, at a desk, and charged there on its post; 45 C is a hot room with the hand's own warmth under the ring. A ring left in a hot car or in the sun is stored, not in use. The `ratings.json` of every tile with a fitted part to rate (all but the cell and clicks tiles) states 45 C as its greatest ambient, and the SIM gate holds each part's junction or operating ambient there |
 | +3V3 | off, or 3.247 to 3.353 V (since v0.6): the rail's TPS3840 holds its TPS7A2533 off while the cell is under 3.4475 V, so the regulator never runs in dropout |
 | Schematics | each tile drawn with wires; ERC 0 errors and 0 warnings on all 8; no parity warning |
-| Gates | `--strict` GREEN on all 8 tiles (`docs/gates.md`, 2026-12-20): ERC and DRC clean with every legend rule held; SIM holding every fitted part's heat: judged from a deck, the radio module at 77.6 C and D2 at 82.1 C; bounded from held facts, the charger at 69.9 C, the regulator at 64.1 C and the supervisor at 45.0 C; held by its maker's operating ambient, the IMU and the light; held as a clamp, D1; EXPORT passing. `workcenter ratings` holds the 6 tiles with a `ratings.json`, 0 not judged; `workcenter next` says nothing is left on each |
+| Gates | `--strict` GREEN on all 8 tiles (`docs/gates.md`, 2026-12-21): ERC and DRC clean with every legend rule held; SIM holding every fitted part's heat: judged from a deck, the radio module at 77.6 C and D2 at 82.1 C; bounded from held facts, the charger at 69.9 C, the regulator at 64.1 C and the supervisor at 45.0 C; held by its maker's operating ambient, the IMU and the light; held as a clamp, D1; the regulator's load step held by a deck (since 2026-12-21); EXPORT passing. `workcenter ratings` holds the 6 tiles with a `ratings.json`, 0 not judged. The cell and clicks tiles have no `ratings.json`, so `ratings` does not run there: the cell carries only copper (its 4 pads), and the clicks tile's 2 C&K KMR2 switches have no datasheet in `../library/` to rate them from (Open items); the gate takes them as exempt by nature. `workcenter next` says nothing is left on each |
 | Simulation | 4 decks: the cell's gauge (`gauge/sim/vbat_sense.cir`), D2's forward heat (`charge/sim/d2_forward.cir`), the radio module's greatest power (`radio/sim/module_power.cir`), the I2C bus's rise (`motion/sim/i2c_rise.cir`, since v0.6); each at the corners of its tile's `sim/corners.json` |
 | Firmware | the scroll strip's decoder (`firmware/src/strip.c`, 8 host tests) and the air mouse (`firmware/src/air.c`, 7 host tests, since v0.2): `make -C firmware test`; not yet run on a ring |
 
@@ -368,9 +368,22 @@ voltage, 0.80 V at 100 mA: the power its junction is judged at, 82.1 C against t
 in 159 ns, under Fast-mode's 300 ns (UM10204 table 11, page 44), and asks 0.69 mA of the device that
 holds it low, under the 3 mA every device sinks (table 10, page 43).
 
+`rail/sim/load_step.cir` (since 2026-12-21): +3V3 when the ring's load steps from 1 mA to the
+132.5 mA `rail/ratings.json` states and back, at 0.5 A/us, with the cell at 3.4475 V, the least U3
+lets U2 run at: +3V3 dips to 3.154 V and rises to 3.436 V as written, inside the radio's VDD, 1.71 to
+3.6 V (DS13252 table 3, page 19), at U2's output spread of +-1.1 % too. TI's own model of the part
+does not run in ngspice (it stands on PSpice's ZX part, which its file does not define), so U2 is a
+model fitted to its datasheet, `rail/sim/models/tps7a2533_fit.lib`: its guaranteed rows (accuracy,
+load regulation, dropout, SBVS372C page 6) and its load transient, which the datasheet gives only as
+a typical figure at 25 C (Figures 7-28 and 7-29, page 11: 332 mV down for 1 mA to 300 mA, 264 mV up
+for the step back, read from the PDF's vectors with `workcenter curve`). `rail/sim/tps7a25_model.cir`
+holds the model to those figures and rows. The dip is the typical figure's share, not a guaranteed
+one: the datasheet guarantees no load transient.
+
 The charge and radio decks run at 0 and 45 C (`sim/corners.json`), the I2C deck at both ends of its
-pull-up's 1 %. The rail's regulator and supervisor, the charger and the clamp are held by their facts
-alone, with no deck (the SIM gate's report in `docs/gates.md`, and each tile's `build/gates.json`).
+pull-up's 1 %, the load-step deck at both ends of its capacitors' 10 % and U2's spread. The rail's
+supervisor, the charger and the clamp are held by their facts alone, with no deck (the SIM gate's
+report in `docs/gates.md`, and each tile's `build/gates.json`).
 
 ## Firmware
 
@@ -545,12 +558,14 @@ Candidates for v0.7, from v0.6's work:
   bounds its real draw; a measured worst case would let a smaller regulator hold.
 - No deck holds the touch strip's charge transfer: the TSC's pulse times are in ST's reference
   manual, which was not read in this session.
-- No deck holds U2's output under a load step. The SIM gate asks for one only for a regulator on
-  KiCad's own symbols, and the TPS7A2533 is drawn on the ring's (KiCad has none). TI's transient model
-  (SBVM941, the adjustable TPS7A2501) would need its own deck against the datasheet first (Via's
-  PROCESSES.md P27, step 4).
-- C&K's KMR2 datasheet: C&K's site refused `workcenter fetch` (HTTP 403) and the distributors' copies
-  closed the connection, so `../library/` keeps none; its row in `sources.csv` says so.
+- U2's load step is held by a model fitted to the TPS7A25 datasheet's typical load-transient figure
+  (Simulation): the datasheet guarantees no load transient, and TI's own model does not run in
+  ngspice. A bench step on a built rail is the real figure.
+- C&K's KMR2 datasheet: C&K's site refused `workcenter fetch` (HTTP 403) on 2026-12-20, and the
+  distributors' copies (Mouser, Farnell) closed the connection; on 2026-12-21 C&K's other host
+  (c-k.com) answered 404 and Mouser closed the connection again. `../library/` keeps none, its row in
+  `sources.csv` says so, and without it no honest `clicks/ratings.json` can be written: the switches'
+  contact rating is in that datasheet alone. The cell tile has no fitted part to rate.
 - The TPS7A2533's ground current under load is typical only (15 uA at 1 mA, SBVS372C page 6): its
   ratings hold it at the 4.5 uA it gives a maximum for, with no load.
 - `workcenter sources` names no spice row for any U or D of the ring yet (P27, step 1).

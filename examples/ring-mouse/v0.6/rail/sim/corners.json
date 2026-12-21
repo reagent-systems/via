@@ -1,0 +1,16 @@
+{
+  "tolerance": {
+    "C": 0.1,
+    "parts": { "vset": 0.011 },
+    "source": "the BOM: 10 % X5R 0402 capacitors (C3, C4, Yageo CC0402KRX5R7BB105); U2's output, its accuracy +-1 % and line regulation +-0.1 % (TI SBVS372C 6.5, page 6)"
+  },
+  "decks": {
+    "tps7a25_model": {
+      "skip": "the fitted model against its datasheet's figures, which are typical at TJ 25 C (SBVS372C, Typical Characteristics, page 11)"
+    },
+    "load_step": {
+      "temperature": false,
+      "why": "the fitted TPS7A2533 is its datasheet's figures at every temperature: the guaranteed rows over TJ -40 to 125 C (SBVS372C 6.5, page 6) and the load transient's typical figure at 25 C, the only one the datasheet gives (page 11)"
+    }
+  }
+}

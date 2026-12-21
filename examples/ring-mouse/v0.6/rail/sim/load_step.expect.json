@@ -1,0 +1,10 @@
+{
+  "v_low": {
+    "min": 1.71,
+    "source": "the least supply of the radio, STM32WB5MMG DS13252 Rev 8, table 3 (STM32WB55VGY operating conditions), page 19: VDD 1.71 to 3.6 V; the BMI160 on the same rail asks the same least, VDD 1.71 V (BST-BMI160-DS000-09, table 1, page 7)"
+  },
+  "v_high": {
+    "max": 3.6,
+    "source": "the greatest supply of the radio, STM32WB5MMG DS13252 Rev 8, table 3, page 19: VDD at most 3.6 V; the BMI160's VDD and VDDIO at most 3.6 V (BST-BMI160-DS000-09, table 1, page 7)"
+  }
+}
