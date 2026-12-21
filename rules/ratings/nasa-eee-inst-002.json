@@ -166,7 +166,8 @@
       "share": 0.80,
       "celsius": 125,
       "below_rating": 40,
-      "where": "section S1, table 4 of transistors, the type All and its note 2, page 13 of 13"
+      "where": "section S1, table 4 of transistors, the type All and its note 2, page 13 of 13",
+      "second_reader": "no"
     }
   ]
 }
