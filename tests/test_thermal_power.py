@@ -1790,6 +1790,29 @@ def test_a_rectifier_whose_cathode_stands_on_the_rail_passes_no_load_of_the_rail
     assert sorted(loads) == [("+3V3", 0.5), ("VBAT", 0.7)], loads
 
 
+def test_an_adjustable_regulator_s_floor_takes_its_output_from_the_span_ratings_json_states_on_it():
+    """A designer's report (an example's TLV759P): an adjustable LDO's output pin is written with `set_by`
+    its feedback pin, as the ratings skill asks, and no `volts`, so its floor could not be worked and the
+    SIM gate left it not judged. The output stands where the divider sets it, which ratings.json states on
+    the rail: the floor takes that span's least, and asks for it when it is not stated."""
+    b = Board()
+    b.add("U1", "Regulator_Linear:TLV75901PDRV", {
+        "6": ("+5V", "IN", "power_in"), "3": ("GND", "GND", "power_in"), "1": ("+3V3", "OUT", "power_out"),
+        "2": ("FB", "FB", "input"),
+    })  # fmt: skip
+    b.add("J2", "Connector_Generic:Conn_01x02", {"1": ("+3V3", "", "passive"), "2": ("GND", "", "passive")})
+    adjustable = ic_facts("TLV75901", "regulator.linear", [
+        pin("6", "IN", "supply"), pin("3", "GND", "ground"), pin("1", "OUT", "regulated", set_by="FB"),
+        pin("2", "FB", "feedback", volts=[0.54175, 0.55825]),
+    ])  # fmt: skip
+    entries = entries_of(b, {"U1": adjustable})
+    floor, unworked = thermal.floors(b.net, entries, {"+5V": (4.75, 5.25)}, {"U1.1": 0.2})
+    assert floor == {} and "set by the divider on its pin FB" in unworked["U1"], unworked
+    floor, unworked = thermal.floors(b.net, entries, {"+5V": (4.75, 5.25), "+3V3": (3.2, 3.4)}, {"U1.1": 0.2})
+    assert unworked == {} and floor["U1"][0] == pytest.approx((5.25 - 3.2) * 0.2), (floor, unworked)
+    assert "the least ratings.json states on +3V3, where the divider on its pin FB sets it" in floor["U1"][1]
+
+
 def test_a_regulator_s_floor_reads_an_input_ratings_holds_by_the_upstream_regulator_s_facts():
     """A designer's report: a linear regulator fed by a buck asked for its input's volts in ratings.json,
     and ratings took the stated net as a second source of the buck's rail (its inductor not judged). The

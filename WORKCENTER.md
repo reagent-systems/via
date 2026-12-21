@@ -584,7 +584,9 @@ the sink's Rtheta(CS) and Rtheta(SA); at every run the greater of equation
 4 from the case and equation 5 from the ambient judges (section 2.2,
 page 7). The figures, the JEDEC board each was measured on (`1s0p` or
 `2s2p`) and the greatest junction temperature come from the part's facts
-(`thermal`), and the derated limit from the pack's `junction.temperature`
+(`thermal`; its own `source`, held as the entry's, when the maker prints
+them in another document than the pins', and every line cites that one),
+and the derated limit from the pack's `junction.temperature`
 rules. A part past its limit fails on 1 line with the part, the ambient,
 the junction, the sum, the board of the figure, the limit and the worst
 run. Every printed junction names the JEDEC board of its figure, and a
@@ -690,7 +692,9 @@ measure the deck does not compute as a power (a constant, a current
 alone or a voltage alone) fails. A regulator's, a charger's, a MOSFET's,
 a bipolar's, a rectifier's or an LED's row is held to the least
 heat it gives at its worst input: a linear regulator's (greatest input
-less least output) times its stated load (a pass transistor's
+less least output; an adjustable one's least output, set by the divider
+on its feedback pin, is the least `ratings.json` states on its output's
+net) times its stated load (a pass transistor's
 controller: its stated drive current), a charger's its greatest input
 less the least volts `ratings.json` states on the cell, times the charge
 current it states on its regulated pin, a switcher's of any topology its

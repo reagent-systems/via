@@ -83,7 +83,7 @@ def _limit(u: str, chip: dict, chip_facts, pack: str, facts: Path) -> tuple[floa
     pages = ratings._p(chip_facts.data["thermal"]["page"])
     return min(own, most), (
         f"the limit is the least of {_g(own)} C and {pack}'s {how} ({rule.where}), on a junction rated "
-        f"{rated:g} C (junction_max of {chip_facts.source}, {pages})"
+        f"{rated:g} C (junction_max of {chip_facts.thermal_source}, {pages})"
     )
 
 

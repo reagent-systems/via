@@ -212,6 +212,32 @@ TAKEN_2 = (
 )
 
 
+def test_thermal_figures_from_another_document_are_cited_from_it(tmp_path):
+    """A reviewer's finding (an example's nRF9151): Nordic prints the module's pins in its Product
+    Specification and its thermal figures only in its Hardware Design Guidelines (table 6, page 38). The
+    facts cited the specification for both, and the gate's line led to a file that prints no thermal
+    figure. `thermal` may name its own `source`, held as the entry's is, and the gate cites it."""
+    own = {"document": "hdg.pdf", "revision": "B, table 6", "read": "2026-12-17", "second_reader": "no"}
+    plan = plan_of(tmp_path, {"Q1": {"mpn": "Q-1", "watts": "ldo.p_u1", "source": "s"}})
+    judged = thermal.judge(
+        plan, runs_at(("as written", 60.0, 0.5)), facts_with({**UNNAMED, "source": own}), ECSS, inner=PLANES
+    )
+    assert judged["failures"] == [
+        "thermal: Q1 (Q-1) at 60 C ambient: junction 100 C, over 85 C (as written): 60 C + 2 x 40 C/W x "
+        f"0.5 W of ldo.p_u1, theta_ja and junction_max of hdg.pdf, B, table 6, p 2, {TAKEN_2}; {LIMIT_85}"
+    ]
+    assert ratings._facts("q.json", {**MOSFET, "thermal": {**UNNAMED, "source": own}}).thermal_source == (
+        "hdg.pdf, B, table 6"
+    )
+    assert (
+        ratings._facts("q.json", {**MOSFET, "thermal": UNNAMED}).thermal_source
+        == ratings._facts("q.json", MOSFET).source
+    )
+    short = refusal({**UNNAMED, "source": {"document": "hdg.pdf"}})
+    assert short.endswith("thermal: source: `read` is missing")
+    assert "sha256: 64 hex digits" in refusal({**UNNAMED, "source": {**own, "sha256": "x"}})
+
+
 def test_a_theta_ja_whose_board_the_facts_do_not_name_is_taken_2_times_and_fails_over_the_limit(tmp_path):
     """SPRA953D, section 1.2, page 3: 'as much as a 50% RthetaJA variation can be expected as a function
     of 1s vs 2s2p test card construction alone'. Figure 1-1 counts the shift from the 1s figure: SOIC 8 Cu,

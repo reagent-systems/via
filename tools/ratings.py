@@ -1371,6 +1371,13 @@ class Facts:
         return ", ".join(v for v in (source["document"], source.get("revision", "")) if v)
 
     @property
+    def thermal_source(self) -> str:
+        """The document the thermal figures and their pages are read from: the thermal block's own
+        source when it names one, else the entry's."""
+        own = self.data.get("thermal", {}).get("source")
+        return ", ".join(filter(None, (own["document"], own.get("revision")))) if own else self.source
+
+    @property
     def read_twice(self) -> bool:
         return self.data["source"]["second_reader"] != "no"
 
@@ -1782,9 +1789,18 @@ def _facts(where: str, raw: object) -> Facts:
         _page(f"{where}: theta_ja", term["page"])
     if "thermal" in data:
         # the greatest junction temperature and the figures, all on the pages `page` names
-        term = _keys(f"{where}: thermal", data["thermal"], ("junction_max", "page"), (*FIGURES, "boards"))
+        term = _keys(
+            f"{where}: thermal", data["thermal"], ("junction_max", "page"), (*FIGURES, "boards", "source")
+        )
         _number(f"{where}: thermal: junction_max", term["junction_max"], above=0)
         _page(f"{where}: thermal", term["page"])
+        if "source" in term:
+            # a maker that prints its thermal figures in another document than the entry's (Nordic's
+            # Hardware Design Guidelines beside its Product Specification): the pages are that document's
+            own = _keys(f"{where}: thermal: source", term["source"], *SOURCE_KEYS)
+            for key, value in own.items():
+                _text(f"{where}: thermal: source: {key}", value)
+            _source(f"{where}: thermal: source", own)
         if not any(key in term for key in FIGURES):
             raise Refusal(f"{where}: thermal: 1 figure at least is asked, of {', '.join(FIGURES)}")
         for key in FIGURES:

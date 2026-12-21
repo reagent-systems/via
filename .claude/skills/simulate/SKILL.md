@@ -593,7 +593,11 @@ the board. JESD51 itself was not read: JEDEC refused Via's client name.
 Many datasheets name no board: TI's thermal tables often cite SPRA953
 only "for more information about thermal metrics", which names no board
 for them. Write no `boards` then, and never delete a figure the datasheet
-gives. The gate takes a theta_ja whose board the facts do not name 2
+gives. A maker that prints its thermal figures in another document than
+its pins (Nordic's Hardware Design Guidelines beside its Product
+Specification) gets `"source"` inside `thermal`, written as the entry's
+own, with that document's file and SHA256 and its `library/sources.csv`
+row: `page` is then that document's page, and every line cites it. The gate takes a theta_ja whose board the facts do not name 2
 times: TJ = TA + 2 x RthetaJA x power. That figure may be the 2s2p best
 case, and figure 1-1 of SPRA953D (section 1.2, page 3) counts its 50 %
 shift from the 1s figure: SOIC 8 Cu, 216 C/W on 1s against 108 C/W on
@@ -864,7 +868,9 @@ power (`@q1[p]`); a constant, a current alone or a voltage alone fails as
 not judged. A regulator's, a charger's, a MOSFET's, a bipolar's, a rectifier's or an
 LED's row is held to the least heat it gives at its worst input, from its
 facts and `ratings.json`: a linear regulator's (its greatest input less
-its least output) times the load stated on its output (TI SLVA079,
+its least output; an adjustable one's output pin is written with
+`set_by` its feedback pin and its least is the least `ratings.json` states
+on that output's net) times the load stated on its output (TI SLVA079,
 equation 11, page 11), or, for a controller whose output drives a pass
 transistor's base or gate, times the drive current stated on that pin
 (the pass transistor is asked on its own), and a digital IC's own core

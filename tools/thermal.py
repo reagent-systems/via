@@ -2415,7 +2415,9 @@ def floors(
     A linear regulator: (its greatest input less its least output) times the load ratings.json states on
     its output (the regulated pin's own `amps`, else the pins beyond it that ratings.json gives `amps` and
     the supply pins whose facts do) (TI SLVA079, equation 11, page 11: a linear regulator's dissipation
-    is its drop times its load current, and more by its own current). A charger: the same drop at the
+    is its drop times its load current, and more by its own current); an adjustable one, whose output the
+    divider on its feedback pin sets (`set_by`), from the least ratings.json states on that output's net.
+    A charger: the same drop at the
     current ratings.json states on its regulated pin, the charge current: as it moves from a constant
     current to a constant voltage the cell stands at the least voltage its facts give the pin and the
     current is still the whole (the loads beyond the cell are not its charge current). A switching
@@ -2492,9 +2494,12 @@ def floors(
             regulated = [
                 p for p in regulated if isinstance(p.get("amps"), (int, float)) and p["amps"] >= SIGNAL_AMPS
             ]
-        why = "its facts give no regulated pin with its volts"
+        why = "its facts give no regulated pin with its volts or the feedback pin that sets them"
         for pin in regulated:
-            if not isinstance(pin.get("volts"), list):
+            # an adjustable regulator's output stands where the divider on its feedback pin sets it, which
+            # ratings.json states on the rail (ratings holds the pin to the divider's net)
+            set_by = None if isinstance(pin.get("volts"), list) else pin.get("set_by")
+            if not isinstance(pin.get("volts"), list) and not set_by:
                 continue
             source = next((p for p in supply if p["name"] == pin.get("from")), supply[0] if supply else None)
             if source is None:
@@ -2549,8 +2554,21 @@ def floors(
             if load <= 0:
                 why = f"its least heat needs its load, and ratings.json states none on {rail}"
                 continue
-            least, whose = pin["volts"][0], f"the least its facts give {pin['name']}"
-            most = pin["volts"][1]
+            if set_by:
+                if rail not in volts:
+                    why = (
+                        f"its output {pin['name']} is set by the divider on its pin {set_by}, and "
+                        f"ratings.json states no volts on {rail}: state the span the divider holds it to"
+                    )
+                    continue
+                least, whose = (
+                    volts[rail][0],
+                    f"the least ratings.json states on {rail}, where the divider on its pin {set_by} sets it",
+                )
+                most = volts[rail][1]
+            else:
+                least, whose = pin["volts"][0], f"the least its facts give {pin['name']}"
+                most = pin["volts"][1]
             if kind == "charger":
                 if rail not in volts:
                     why = (
@@ -3491,7 +3509,8 @@ def judge(
                 f"{most:g} C ({worst['run']}"
                 + (f", and {more} more run{'s' if more > 1 else ''}" if more else "")
                 + f"): {start} + {through} x {worst['watts']:.5g} W of {measure_said}, {figure} and "
-                f"junction_max of {entry.source}, {ratings._p(term['page'])}, {_board(figure, term, inner)}; "
+                f"junction_max of {entry.thermal_source}, {ratings._p(term['page'])}, "
+                f"{_board(figure, term, inner)}; "
                 f"limit {said}"
             )
     return {"failures": failures, "not_judged": not_judged, "parts": parts}

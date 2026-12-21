@@ -252,7 +252,7 @@ def _check_ic(chip, f, vin, vout, amps, ambient, pack, note, eq, inner=None):  #
     junction = ambient_max + theta * watts
     tj_where = (
         f"{note['short']}, equation 10, page {note['equations']['10']['page']}; {pd_where}; "
-        f"theta_ja and junction_max of {f.source}, {ratings._p(term['page'])}"
+        f"theta_ja and junction_max of {f.thermal_source}, {ratings._p(term['page'])}"
     )
     times = f"{margin:g} x " if margin != 1.0 else ""
     tj = (
