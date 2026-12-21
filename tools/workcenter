@@ -446,7 +446,9 @@ def deck_needs(project: Project, out: Path, decks: list[Path]) -> tuple[list[str
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import simneeds
 
-    texts, unread = simneeds.schematic_texts(project.sch) if project.sch else ([], [])
+    if not project.sch:
+        return [], []  # a project of decks alone asks no deck of a schematic
+    texts, unread = simneeds.schematic_texts(project.sch)
     # a regulator drawn with a project's own symbol is known by its facts' family (simneeds.regulators_of)
     rt = ratings()
     folder = rt.find_facts(project.dir)

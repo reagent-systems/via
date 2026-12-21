@@ -2387,3 +2387,9 @@ What happened: a stated inductor current still left "its peak current is not wor
 Cost: 1 not-judged line on the controller, a load-step deck that could not include TI's TPS63000 model, a red test on the work branch.
 Root cause: the `unknown` branch returned before the stated current was read; `main` caught nothing; the description read every comment line; `MODEL_FIXES` held 2 fixes; `version new` does not touch Via's tests. Each is fixed with a test that failed first; `params` joins `res-model` and `tolerance`.
 Process: P14
+
+## M397 — 2026-12-21 — The load-step question read a schematic a project does not have
+What happened: M395's change asked a project's facts for a regulator before it asked whether the project has a schematic; on a project of decks alone whose facts hold a regulator (tests/boards/fail-sim-thermal and the thermal fixtures copied from it) the SIM gate ran kicad-cli's netlist on the missing file and printed "not judged: the decks the schematic asks for: no netlist (Schematic file does not exist ...)", which fails --strict. 7 tests of the health gate went red (test_thermal.py x2, test_corners.py, test_thermal_asked_boards.py, test_thermal_boards.py x3); the commit was made on the test files it touched and not the gate's.
+Cost: a red health gate on the work branch, found by the branch's reviewer.
+Root cause: the early return for "nothing to read" counted the facts' regulators as something to read, and a project with no schematic fell through to the netlist. Now `deck_needs` returns first when the project has no schematic; the 7 tests pass again.
+Process: P14
