@@ -205,12 +205,11 @@ def m2_standoff() -> None:
     write("m2_standoff.wrl", [post, screw], "M.2 standoff and screw")
 
 
-def csd95490() -> None:
-    """TI CSD95490Q5MC: 5 x 6 x 1.0 mm QFN with its clip on top."""
-    body, clip = plastic(DRAM), metal(STEEL)
-    box(body, 0.0, 0.0, 0.0, 5.0, 6.0, 0.85)
-    box(clip, 0.0, 0.0, 0.85, 3.6, 4.6, 0.15)
-    write("csd95490q5mc.wrl", [body, clip], "TI CSD95490Q5MC")
+def pqfn39() -> None:
+    """onsemi NCP303160: a 5 x 6 mm PQFN39, 0.75 mm high (case 483BF, A nominal)."""
+    body = plastic(DRAM)
+    box(body, 0.0, 0.0, 0.0, 5.0, 6.0, 0.75)
+    write("pqfn39_5x6.wrl", [body], "onsemi NCP303160, PQFN39 5 x 6")
 
 
 def heatsink(name: str) -> None:
@@ -308,7 +307,7 @@ if __name__ == "__main__":
     pcie_x16(True)
     m2_socket()
     m2_standoff()
-    csd95490()
+    pqfn39()
     minifit(8)
     minifit(24)
     sata_ra()

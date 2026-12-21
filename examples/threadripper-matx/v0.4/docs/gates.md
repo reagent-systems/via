@@ -1,9 +1,10 @@
-# Gates report — Basalt v0.3
+# Gates report — Basalt v0.4
 
-`workcenter gates . --report docs/gates.md`, run from this folder on 2026-11-11 with KiCad 10.0.8
-and ngspice 42; FreeRouting did not run: the design draws every net, the ports' own with its grid router. The raw results are in
-`build/gates.json`, `build/erc.json` and `build/drc.json` after a run. The board is GREEN with no
-warning: `--strict` would pass it. SIM has nothing to run; v0.3 has no deck (its README, "Simulation").
+`workcenter gates . --strict --report docs/gates.md`, run from this folder on 2026-12-21 (v0.4's third
+pass) with KiCad 10.0.8 and ngspice 42, on the board `workcenter design design.py` writes: the design
+draws every net, the ports' own with its grid router, so no router ran. The raw results are in
+`build/gates.json`, `build/erc.json` and `build/drc.json` after a run. The board is RED: ERC and DRC
+pass, SIM fails on the parts README.md's "Open items" names, and EXPORT is not run after a red gate.
 
 ## basalt
 
@@ -12,12 +13,12 @@ warning: `--strict` would pass it. SIM has nothing to run; v0.3 has no deck (its
 |---|---|---|
 | ERC | pass | 0 errors, 0 warnings |
 | DRC | pass | 0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged |
-| SIM | fail | 6 decks, 170 corner runs, 65 failures |
+| SIM | fail | 6 decks, 170 corner runs, 63 failures |
 | EXPORT | not run | an earlier gate was red |
 
-RATINGS not held: 26 not judged (workcenter ratings .)
+RATINGS not held: 18 not judged (workcenter ratings .)
 
-RED on 2026-12-20: `workcenter gates` with KiCad 10.0.8, ngspice 42.
+RED on 2026-12-21: `workcenter gates` with KiCad 10.0.8, ngspice 42.
 <!-- /workcenter gates basalt -->
 
 ## Simulation
@@ -39,7 +40,7 @@ RED on 2026-12-20: `workcenter gates` with KiCad 10.0.8, ngspice 42.
 - thermal D3: held by its operating ambient: the board's greatest ambient 50 C (the greatest ambient ratings.json states) is at or under 85 C (Operating temperature range, Tamb, Vishay VLMS1300, VLMO1300, VLMY130., VLMG1300, VLMTG1300, VLMB13.. datasheet, document 82437 (vishay/vlmo1300.pdf), Rev. 1.6, 30-Mar-2023, p 2); ratings holds every line of it: 3.6 mA of 19.1 mA (0.636 of it at 50 C by its derating curve (Fig. 1 - Forward Current vs. Ambient Temperature, the super red curve, p 5)); read once: the facts vishay-vlms1300.json
 - thermal D4: held by its operating ambient: the board's greatest ambient 50 C (the greatest ambient ratings.json states) is at or under 85 C (Operating temperature range, Tamb, Vishay VLMS1300, VLMO1300, VLMY130., VLMG1300, VLMTG1300, VLMB13.. datasheet, document 82437 (vishay/vlmo1300.pdf), Rev. 1.6, 30-Mar-2023, p 2); ratings holds every line of it: 3.6 mA of 19.1 mA (0.636 of it at 50 C by its derating curve (Fig. 1 - Forward Current vs. Ambient Temperature, the super red curve, p 5)); read once: the facts vishay-vlms1300.json
 - thermal U4: held by its operating ambient: the board's greatest ambient 50 C (the greatest ambient ratings.json states) is at or under 85 C (Ambient Temperature, Operating TA, Industrial, Winbond W25Q128JV datasheet (winbond/w25q128jv.pdf), Revision F, March 27, 2018, p 61); ratings holds every line of it: pin 3 (~{WP}/IO_{2}) on SPI_WP 75 uA of 100 uA, pin 7 (~{HOLD}/~{RESET}/IO_{3}) on SPI_HOLD 75 uA of 100 uA; read once: the facts winbond-w25q128jv.json
-- thermal: 7 parts of the board carry a thermal figure in their facts: D5, Q15, Q16, Q17, U2, U5, U6; sim/thermal.json names 5 of them; 2 more with no part number may: J8, J9; 56 parts asked and not bounded: J1, J2, J3, J4, J5, J6, J7, J8, J9, J10, J11, J12, J21, J22, J23, J24, J25, J33, J34, J35, L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15, Q16, Q17, R350, U1, U2, U3, U5, 5 of them judged; 2 bounded by their facts: D5, U6; 5 held by their operating ambient: D1, D2, D3, D4, U4; 26 exempt by nature (fewer than 2 nets, or a switch or a jumper), 82 passives covered by ratings; 4 copper and no fitted part, not asked: TP1, TP2, TP3, TP4; 4 connectors held by their contacts: J19, J20, J31, J32
+- thermal: 21 parts of the board carry a thermal figure in their facts: D5, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15, Q16, Q17, U2, U5, U6; sim/thermal.json names 5 of them; 2 more with no part number may: J8, J9; 54 parts asked and not bounded: J1, J2, J3, J4, J5, J6, J7, J8, J9, J10, J11, J12, J21, J22, J23, J24, J25, J34, J35, L1, L2, L3, L4, L5, L6, L7, L8, L9, L10, L11, L12, L13, L14, Q1, Q2, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, Q11, Q12, Q13, Q14, Q15, Q16, Q17, U1, U2, U3, U5, 5 of them judged; 2 bounded by their facts: D5, U6; 5 held by their operating ambient: D1, D2, D3, D4, U4; 26 exempt by nature (fewer than 2 nets, or a switch or a jumper), 83 passives covered by ratings; 4 copper and no fitted part, not asked: TP1, TP2, TP3, TP4; 5 connectors held by their contacts: J19, J20, J31, J32, J33
 - thermal U2: junction 35.43 C as written (27 C), 58.43 C at its worst of 65 runs (50 C); limit 95 C; theta_ja 59 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2); read once: the facts st-stm32g0b1kb.json
 - thermal U5: junction 32.193 C as written (27 C), 55.193 C at its worst of 23 runs (50 C); limit 95 C; theta_ja 278 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2); read once: the facts ti-sn74ahct1g125.json
 - thermal Q15: junction 47.55 C as written (27 C), 70.55 C at its worst of 23 runs (50 C); limit 110 C; theta_ja 125 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2); read once: the facts aos-ao3400a.json

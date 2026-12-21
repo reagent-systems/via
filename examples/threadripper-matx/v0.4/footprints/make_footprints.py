@@ -9,7 +9,7 @@
 | PCIe_x16_THT | Molex 87715-9306, drawing SD-87715-901 rev G, sheet 2: 164 holes 0.70 at 1.00 mm in 4 staggered lines; pegs 2.35 (the pad size, 1.00, is an estimate) |
 | M2_KeyM_SMT | Foxconn 317-0000-2909 (2E0BC2*-S64BM): 67 pads 0.30 x 1.55 at 0.5 mm, pegs, 2 metal tabs (their y is scaled from the drawing) |
 | M2_Standoff | the 2280 standoff 78.25 mm from the connector's pegs, a 4.20 hole in a 6.50 ring |
-| CSD95490Q5MC | TI SLPS669A section 9.2: the recommended land pattern (pads 6 and 7 are combs under solder mask; drawn as their copper) |
+| NCP303160_PQFN39 | onsemi NCP303160/D Rev. 7, case 483BF (98AON13685G, issue B), the land pattern recommendation (page 23): 39 pins 0.25 wide at 0.45 mm, the ground (40), VIN and lower ground pads and the switch node's strip, each with its pins as fingers (footprints/ncp303160_land.csv) |
 | MountingHole_ATX | ATX 2.2: a 0.156 in (3.96 mm) hole, here in an 8 mm ground ring |
 | Heatsink_* | the board's own heatsinks: screw holes only; the body is in models/ |
 | SATA_7P_RA_SMT | Adam Tech SATA-A-PL-SMT-K, drawing rev D (2016-08-23): 7 pads 0.90 x 2.00 at 1.27 mm, 2 hold-downs in 1.50 holes 12.74 mm apart and 2.36 ahead of the pads, a 17.47 x 11.50 body flush with the board edge |
@@ -165,19 +165,24 @@ def m2_standoff() -> Footprint:
     return fp
 
 
-def csd95490() -> Footprint:
-    fp = Footprint("CSD95490Q5MC", "TI CSD95490Q5MC smart power stage, 5 x 6 mm, SLPS669A land pattern", smd=True)
-    with (HERE / "csd95490q5mc_land.csv").open(encoding="utf-8") as fh:
+def ncp303160() -> Footprint:
+    """onsemi NCP303160, PQFN39 5 x 6 mm (case 483BF): the maker's land pattern, pad by pad. A pad that
+    is 1 piece of copper with its fingers (the VIN pad with pins 25 to 29, the lower ground pad with 7 to
+    9 and 20 to 24, the switch node's strip with 10 to 19) is drawn as its rectangles, each finger
+    numbered as its pin."""
+    fp = Footprint("NCP303160_PQFN39", "onsemi NCP303160 smart power stage, PQFN39 5 x 6 mm, 0.45 mm pitch, "
+                   "case 483BF land pattern", smd=True)
+    with (HERE / "ncp303160_land.csv").open(encoding="utf-8") as fh:
         for row in csv.DictReader(fh):
             x, y, w, h = (float(row[k]) for k in ("x", "y", "w", "h"))
             fp.smd_pad(row["pad"], x, y, w, h, row["shape"], rratio=0.2)
     fp.rect(-2.5, -3.0, 2.5, 3.0, "F.Fab", 0.1)
-    fp.line(-2.75, -3.2, -1.5, -3.2, "F.SilkS", 0.15)
+    fp.line(-2.75, -3.45, -2.2, -3.45, "F.SilkS", 0.15)
     fp.circle(-3.1, -3.2, 0.15, "F.SilkS", 0.3, fill=True)
     fp.courtyard(-3.0, -3.45, 3.0, 3.45)
     fp.ref_at = (0.0, -4.2)
     fp.value_at = (0.0, 4.2)
-    fp.model(f"{MODELS}/csd95490q5mc.wrl")
+    fp.model(f"{MODELS}/pqfn39_5x6.wrl")
     return fp
 
 
@@ -289,7 +294,7 @@ def write(assigned: dict[str, str] | None = None) -> list[Path]:
     """Every footprint into basalt.pretty. `assigned` is pinmap.assign()'s land -> signal."""
     from heatsinks import HEATSINKS  # noqa: PLC0415  the heatsinks' holes, shared with the models
 
-    fps = [str5_socket(assigned or {}), ddr5_dimm(), pcie_x16(), m2_key_m(), m2_standoff(), csd95490(), mounting_hole()]
+    fps = [str5_socket(assigned or {}), ddr5_dimm(), pcie_x16(), m2_key_m(), m2_standoff(), ncp303160(), mounting_hole()]
     fps += [heatsink(name, spec["holes"], spec["descr"]) for name, spec in HEATSINKS.items()]
     return [fp.write(LIB) for fp in fps + [sata_ra()]] + [rj45_at_edge(), header_key3()]
 

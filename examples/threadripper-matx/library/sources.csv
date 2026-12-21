@@ -47,3 +47,8 @@ BAT54CFILM,datasheet,https://www.st.com/resource/en/datasheet/bat54.pdf,st/bat54
 BAT54CFILM,spice,,,,,,,,,2026-12-20,"no model used: no deck needs the diode's curve; its heat is bounded from its facts (the SIM gate, path b)"
 LP5907MFX-3.3/NOPB,datasheet,https://www.ti.com/lit/ds/symlink/lp5907.pdf,ti/lp5907.pdf,,SNVS798Q,2025-07,,,f5deda2f0cd6f251622fa0fbb57fd0ddff831b797f96b9a0a53ed35059e1c4ba,2026-12-20,
 LP5907MFX-3.3/NOPB,spice,,,,,,,,,2026-12-20,"no maker's model ngspice takes (TI's is a PSpice transient model): load_step.cir runs the model fitted to the datasheet here, v0.4/sim/models/lp5907_fit.lib, checked against the datasheet's rows by lp5907_model.cir"
+HyCell CR2032,datasheet,https://docs.rs-online.com/a9ac/A700000016253742.pdf,ansmann/hycell-cr2032.pdf,,16.01.2020,2020-01,,,9f836d691e63e3ff11b13fadb768247dfd3d4700c27a895e4edea045e1144634,2026-12-21,
+NCP303160MNTWG,datasheet,https://www.onsemi.com/pdf/datasheet/ncp303160-d.pdf,onsemi/ncp303160-d.pdf,,Rev. 7,2024-08,,,d1d6e0e696356819263bf2d573a322c001fdf39b28ec82919ff9a3d69206dd8e,2026-12-21,table 3 page 5: theta J-ambient 16 C/W on a 2S2P board; figures 8 to 12 are raster images
+NCP303160MNTWG,spice,,,,,,,,,2026-12-21,"no model used: the phases have no controller yet, and the load they carry is the processor's, which AMD keeps under NDA; no deck"
+SATA-A-PL-SMT-K,datasheet,https://static.datasheets.com/doc/10907640-adam-equipment-sata-b-pl-smt-k-bl-ds.pdf,adamtech/sata-series.pdf,,,,,,ecc2a0c438fc475c1d7ca551d050611de50ea81e0b17a11bdec1db8cad3452f6,2026-12-21,
+1724470208,datasheet,https://docs.rs-online.com/0c53/A700000014857044.pdf,molex/1724470208.pdf,,,,,,6208b96986149e3e7a0ddeb2ba0fd5125bbbb22aad2dec5e524697f590e2e949,2026-12-21,

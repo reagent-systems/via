@@ -1,0 +1,328 @@
+{
+  "kind": "ic",
+  "mpn": "NCP303160MNTWG",
+  "family": "regulator.switching",
+  "source": {
+    "document": "onsemi NCP303160 integrated driver and MOSFET with integrated current monitor, data sheet (onsemi/ncp303160-d.pdf)",
+    "revision": "NCP303160/D Rev. 7, August 2024",
+    "url": "https://www.onsemi.com/pdf/datasheet/ncp303160-d.pdf",
+    "sha256": "d1d6e0e696356819263bf2d573a322c001fdf39b28ec82919ff9a3d69206dd8e",
+    "read": "2026-12-21",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 16,
+    "page": [
+      4,
+      5
+    ],
+    "boards": {
+      "theta_ja": "2s2p",
+      "page": 5
+    }
+  },
+  "note": "Pages are the PDF's. Page 1: NCP303160MNTWG, PQFN39 5 x 6 mm (case 483BF), average currents up to 60 A, switching up to 1 MHz. Table 1, page 3: 1 and 31 NC; 2 AGND; 3 VCC; 4 PVCC; 5 and 40 PGND, the PVCC decoupling capacitor's return; 6 and 41 GL, the low-side gate monitor; 7 to 9 and 20 to 24 PGND; 10 to 19 SW; 25 to 30 VIN; 32 PHASE, the BOOT capacitor's return; 33 BOOT; 34 PWM; 35 DISB#; 36 TMON/FLT; 37 ZCD_EN; 38 IMON; 39 REFIN. Figure 2 (page 2) draws PHASE on the high-side MOSFET's source, the switch node inside the package; figure 1 joins only the bootstrap capacitor to it. Table 2, absolute maximum ratings, page 4 (referenced to AGND, power pins to PGND): VCC and PVCC -0.3 to 6 V; DISB#, PWM, ZCD_EN, GL, IMON, REFIN and TMON/FLT -0.3 to VCC + 0.3 V; VIN -0.3 to 30 V; PHASE -0.3 to 30 V DC; SW -0.3 to 28 V DC; BOOT -0.3 to 32 V; BOOT to PHASE -0.3 to 7 V DC (a limit across 2 pins, which ratings.json states for the bootstrap capacitors as their volts); TJ 150 C at the most. Table 3, thermal information, page 5: theta J-lead 0.8 C/W (at the PGND pad, pins 20 to 24), theta J-case top 13.1 C/W, theta J-ambient 16 C/W, each mounted on a 2S2P test board with 0 LFM at TA 25 C (note 1); operating ambient -40 to +125 C; the theta J-ambient and its board are entered. Table 4, recommended operating conditions, page 5: VCC and PVCC 4.5 to 5.5 V; VIN 4.5 to 20 V; continuous output current 55 A at 1 MHz and 60 A at 300 kHz (VIN 19 V, VOUT 1.0 V, TA 25 C); junction -40 to 125 C. Table 5 gives the supply current only as typical figures (8 mA not switching), and figure 13 (page 10) the driver's current against the switching frequency, so no supply pin carries `amps`. Figures 8 to 12 (page 10: power loss against output current, frequency, input and driver voltage; efficiency against load) are raster images: no `switching` efficiency is read off them by eye, and the phases' controller, which sets the frequency, comes later",
+  "pins": [
+    {
+      "numbers": [
+        "1",
+        "31"
+      ],
+      "name": "NC",
+      "role": "nc",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "AGND",
+      "role": "ground",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "VCC",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        6
+      ],
+      "operating": [
+        4.5,
+        5.5
+      ],
+      "page": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "PVCC",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        6
+      ],
+      "operating": [
+        4.5,
+        5.5
+      ],
+      "page": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "5",
+        "7",
+        "8",
+        "9",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "40"
+      ],
+      "name": "PGND",
+      "role": "ground",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "6",
+        "41"
+      ],
+      "name": "GL",
+      "role": "output",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VCC",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "PGND",
+        "PVCC"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19"
+      ],
+      "name": "SW",
+      "role": "switched",
+      "abs": [
+        -0.3,
+        28
+      ],
+      "swing": [
+        "PGND",
+        "VIN"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30"
+      ],
+      "name": "VIN",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        30
+      ],
+      "operating": [
+        4.5,
+        20
+      ],
+      "page": [
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "32"
+      ],
+      "name": "PHASE",
+      "role": "switched",
+      "abs": [
+        -0.3,
+        30
+      ],
+      "swing": [
+        "PGND",
+        "VIN"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "33"
+      ],
+      "name": "BOOT",
+      "role": "input",
+      "abs": [
+        -0.3,
+        32
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "34"
+      ],
+      "name": "PWM",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VCC",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "35"
+      ],
+      "name": "DISB#",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VCC",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "36"
+      ],
+      "name": "TMON/FLT",
+      "role": "output",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VCC",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "AGND",
+        "VCC"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "37"
+      ],
+      "name": "ZCD_EN",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VCC",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "38"
+      ],
+      "name": "IMON",
+      "role": "output",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VCC",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "AGND",
+        "VCC"
+      ],
+      "page": [
+        3,
+        4
+      ]
+    },
+    {
+      "numbers": [
+        "39"
+      ],
+      "name": "REFIN",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VCC",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        3,
+        4
+      ]
+    }
+  ]
+}

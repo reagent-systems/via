@@ -1,0 +1,42 @@
+Number,Name,Type,Side,Function
+1,NC,no_connect,left,No connect
+2,AGND,power_in,bottom,Analog ground for the analog portions of the IC and the substrate
+3,VCC,power_in,top,"Supply for all analog control functions, 4.5 to 5.5 V"
+4,PVCC,power_in,top,"Supply for the low-side gate driver and the boot diode, 4.5 to 5.5 V"
+5,PGND,power_in,bottom,Reserved for the PVCC decoupling capacitor's return
+6,GL,output,right,Low-side gate monitor
+7,PGND,power_in,bottom,Power ground of the power stage's high-current path
+8,PGND,power_in,bottom,Power ground of the power stage's high-current path
+9,PGND,power_in,bottom,Power ground of the power stage's high-current path
+10,SW,power_out,right,Switch node between the high- and low-side MOSFETs; to the output inductor
+11,SW,passive,right,"Switch node (stacked with pin 10, the power output)"
+12,SW,passive,right,"Switch node (stacked with pin 10, the power output)"
+13,SW,passive,right,"Switch node (stacked with pin 10, the power output)"
+14,SW,passive,right,"Switch node (stacked with pin 10, the power output)"
+15,SW,passive,right,"Switch node (stacked with pin 10, the power output)"
+16,SW,passive,right,"Switch node (stacked with pin 10, the power output)"
+17,SW,passive,right,"Switch node (stacked with pin 10, the power output)"
+18,SW,passive,right,"Switch node (stacked with pin 10, the power output)"
+19,SW,passive,right,"Switch node (stacked with pin 10, the power output)"
+20,PGND,power_in,bottom,Power ground of the power stage's high-current path
+21,PGND,power_in,bottom,Power ground of the power stage's high-current path
+22,PGND,power_in,bottom,Power ground of the power stage's high-current path
+23,PGND,power_in,bottom,Power ground of the power stage's high-current path
+24,PGND,power_in,bottom,Power ground of the power stage's high-current path
+25,VIN,power_in,top,"Input voltage to the power stage, 4.5 to 20 V"
+26,VIN,power_in,top,"Input voltage to the power stage, 4.5 to 20 V"
+27,VIN,power_in,top,"Input voltage to the power stage, 4.5 to 20 V"
+28,VIN,power_in,top,"Input voltage to the power stage, 4.5 to 20 V"
+29,VIN,power_in,top,"Input voltage to the power stage, 4.5 to 20 V"
+30,VIN,power_in,top,"Input voltage to the power stage, 4.5 to 20 V"
+31,NC,no_connect,left,No connect
+32,PHASE,passive,right,"Return of the BOOT capacitor (the switch node inside the package, figure 2)"
+33,BOOT,passive,right,High-side driver supply: a capacitor from BOOT to PHASE
+34,PWM,input,left,PWM input of the gate driver
+35,DISB#,input,left,Low disables most blocks of the IC; high enables them
+36,TMON/FLT,output,left,"Temperature (0.6 V at 0 C, 8 mV/C) and fault reporting"
+37,ZCD_EN,input,left,Zero current detection enable
+38,IMON,output,left,"Current monitor output, referenced to REFIN, 5 uA/A"
+39,REFIN,input,left,"Reference voltage for IMON, from outside"
+40,PGND,power_in,bottom,Reserved for the PVCC decoupling capacitor's return (the upper ground pad)
+41,GL,output,right,Low-side gate monitor (the small pad)

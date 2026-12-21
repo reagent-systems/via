@@ -2,7 +2,7 @@
 
 No microATX TRX50 board exists; the smallest is ATX. Basalt fits the platform on 244 x 244 mm:
 4 DDR5 RDIMM slots, 2 each side of the socket, 1 per channel; 3 PCI Express 5.0 x16 slots that take
-the processor's 48 Gen5 lanes; 2 M.2 sockets on Gen4 lanes; 14 phases of 75 A smart power stages
+the processor's 48 Gen5 lanes; 2 M.2 sockets on Gen4 lanes; 14 phases of 60 A smart power stages (onsemi NCP303160)
 (12 for the cores, 2 for the SoC) for 350 W; 2 gigabit ports and 8 USB 3 ports on the rear edge.
 
     workcenter design design.py      # from this folder; every supply is drawn, nothing is routed
@@ -93,7 +93,7 @@ C0603 = "Capacitor_SMD:C_0603_1608Metric"
 C1206 = "Capacitor_SMD:C_1206_3216Metric"
 POLY = "Capacitor_SMD:CP_Elec_6.3x5.8"
 CHOKE = "Inductor_SMD:L_Coilcraft_XAL1010-XXX"
-EPS = "Connector_Molex:Molex_Mini-Fit_Jr_5566-08A_2x04_P4.20mm_Vertical"
+EPS = "Connector_Molex:Molex_Mini-Fit_Jr_5566-08A_2x04_P4.20mm_Vertical"  # Molex 1724470208
 ATX = "Connector_Molex:Molex_Mini-Fit_Jr_5566-24A_2x12_P4.20mm_Vertical"
 USB3 = "Connector_USB:USB3_A_Molex_48406-0001_Horizontal_Stacked"
 RJ45 = "Basalt:RJ45_JK0654219NL_Edge"  # KiCad's, its legend cut at the board edge (make_footprints.py)

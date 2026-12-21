@@ -7,13 +7,13 @@ tracks it would have drawn cross the paths the memory and PCI Express buses take
     In5 (power)  VDDCR_CPU under the socket and the left memory (design.py); +12V everywhere else:
                  the ATX connector, every slot's 12 V pins, the memory slots' 12 V vias
     In6 (signal) +5V, 1 track from the ATX connector along the top edge and down the phase column:
-                 the power stages' driver supply, 14 x 25 mA
+                 the power stages' VCC and PVCC
     In7 (signal) +12V_CPU from the 2 EPS connectors along the top edge and down the phase column,
                  under each stage's input; +3V3 everywhere else: the ATX connector, every slot's and
                  M.2 socket's 3.3 V
 
 A through-hole pin joins a pour on its own. A surface pin of a supply gets a via of its own beside it
-(the memory slots', the M.2 sockets'), or in it (each power stage's input, 3 vias in the pad).
+(the memory slots', the M.2 sockets'), or in it (each power stage's input, 4 vias in its VIN pad).
 Positions are in mech.py's frame.
 """
 
@@ -29,9 +29,9 @@ END = 63.33  # pin 1's distance from the slot's centre along it
 PITCH = 0.85
 OUTER = 3.4  # a pin's own via, outside its row: where the memory buses put theirs (v0.2)
 
-# The +5V track on In6: a run along the top edge, between the top phases' sense vias and the memory
-# slots' end pegs, and a spine down the phase column, between the stages' ground and sense vias.
-RUN_V = 13.0  # 0.5 mm from the top sense vias and from the left heatsink's front hole
+# The +5V track on In6: a run along the top edge, between the top phases and the memory slots' end
+# pegs, and a spine down the phase column, between the stages' ground pads and their chokes.
+RUN_V = 13.0  # 0.5 mm from the left heatsink's front hole
 SPINE_U = 40.0
 ATX_GAP_U = 236.25  # between the ATX connector's 2 columns of pins
 ATX_5V = {"4": (239.0, 57.6), "6": (239.0, 66.0), "21": (233.5, 78.6), "23": (233.5, 87.0)}
@@ -86,31 +86,29 @@ def build(d) -> None:
     d.zone("+12V_CPU", layers=("In7.Cu",), polygon=[at(u, v) for u, v in CPU12], connect="solid")
     d.zones[-1]["priority"] = 1
 
-    # ---- each power stage's input: 3 vias in its pad, 2 in its capacitor's -----------------------------
+    # ---- each power stage's input: 4 vias in its VIN pad, 2 in its capacitor's -------------------------
     for n, (u, v), side, _ in vrm.phases():
-        rot = 180 if side == "left" else 90
         here = at(u, v)
-        for dy in (-0.95, 0.0, 0.95):
-            vx, vy = vrm.PADS["7"]
-            d.via("+12V_CPU", *vrm.place((vx, vy + dy), here, rot), 0.4, 0.2)
-        cap = (u - 1.0, v - 5.2) if side == "left" else (u + 0.5, v - 5.7)
+        for local in vrm.VIN_VIAS:
+            d.via("+12V_CPU", *vrm.place(local, here, vrm.ROT[side]), 0.4, 0.2)
+        cap = (u - 1.0, v - 5.2) if side == "left" else (u + 0.5, v - 6.0)
         # The capacitor's pad 1, turned with it: 0 in the column, 180 in the row.
         pad1 = (cap[0] - 1.475, cap[1]) if side == "left" else (cap[0] + 1.475, cap[1])
         for k in (-0.45, 0.45):
             d.via("+12V_CPU", *at(pad1[0], pad1[1] + k), 0.4, 0.2)
 
     # ---- +5V on In6 -----------------------------------------------------------------------------------
-    trunk = [(SPINE_U, vrm.LEFT[-1][1] + 2.7), (SPINE_U, RUN_V), (ATX_GAP_U, RUN_V), (ATX_GAP_U, ATX_5V["21"][1])]
+    trunk = [(SPINE_U, vrm.LEFT[-1][1] + 4.3), (SPINE_U, RUN_V), (ATX_GAP_U, RUN_V), (ATX_GAP_U, ATX_5V["21"][1])]
     d.track("+5V", [at(*p) for p in trunk] + [at(*ATX_5V["21"])], "In6.Cu", 0.6)
     for pin in ("4", "6"):
         d.track("+5V", [at(*ATX_5V[pin]), at(ATX_GAP_U, ATX_5V[pin][1])], "In6.Cu", 0.6)
     d.track("+5V", [at(*ATX_5V["21"]), at(*ATX_5V["23"])], "In6.Cu", 0.6)
     for u, v in vrm.LEFT:
-        tap = (u + 3.3, v + 2.7)  # on the stage's +5V track from pin 4 to its capacitor
+        tap = (u - 2.45, v + 4.3)  # the end of the +5V track from VCC and PVCC past the VCC capacitor
         d.via("+5V", *at(*tap), 0.6, 0.3)
         d.track("+5V", [at(*tap), at(SPINE_U, tap[1])], "In6.Cu", 0.6)
     for u, v in vrm.TOP:
-        tap = (u - 3.4, v + 3.08)  # on the +5V track to its capacitor, clear of pin 1
+        tap = (u - 4.3, v + 0.3)  # below the VCC capacitor's +5V pad
         d.via("+5V", *at(*tap), 0.6, 0.3)
         d.track("+5V", [at(*tap), at(tap[0], RUN_V)], "In6.Cu", 0.6)
 

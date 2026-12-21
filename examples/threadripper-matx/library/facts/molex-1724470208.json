@@ -1,0 +1,32 @@
+{
+  "kind": "connector",
+  "mpn": "1724470208",
+  "contact": {
+    "amps": 9.0,
+    "page": 2
+  },
+  "source": {
+    "document": "Molex part data sheet 1724470208, Mini-Fit Jr. header, dual row, vertical, without snap-in plastic peg PCB lock, 8 circuits, glow-wire capable (molex/1724470208.pdf)",
+    "revision": "Status Active, as distributed by RS",
+    "url": "https://docs.rs-online.com/0c53/A700000014857044.pdf",
+    "sha256": "6208b96986149e3e7a0ddeb2ba0fd5125bbbb22aad2dec5e524697f590e2e949",
+    "read": "2026-12-21",
+    "second_reader": "no"
+  },
+  "note": "Page 1: part number 1724470208, Mini-Fit Jr. header, dual row, vertical, without snap-in plastic peg PCB lock, 8 circuits, series 172447, status Active. Page 2, Electrical: current, maximum per contact, 9.0 A; voltage 600 V. Page 3: pitch of the termination interface 4.20 mm; operating temperature -40 to +105 C. It is drawn on KiCad's Molex_Mini-Fit_Jr_5566-08A_2x04_P4.20mm_Vertical, the Mini-Fit Jr. 8-circuit vertical header without pegs, on the same 4.20 mm grid; Molex's drawing (1724470208_sd.pdf) is not kept, so the 2 rows' spacing is KiCad's, not read off Molex's drawing. The EPS 8-pin's far end is the power supply (Intel 336521 rev 2.1a, section 5.2.2.5, Table 5-9, +12 V power 8 pin connector pin-out): ground on 1 to 4 and +12 V on 5 to 8, each the supply's: `source`",
+  "pins": [
+    {
+      "numbers": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "outside": "source"
+    }
+  ]
+}

@@ -165,8 +165,8 @@ def write(extra: list[str] | None = None) -> Path:
     """Every project symbol into basalt.kicad_sym; `extra` adds symbols written elsewhere (the
     processor's, from its pin map)."""
     body = [dimm(), pcie(), m2()]
-    body.append(from_table("CSD95490Q5MC", "csd95490q5mc.csv", "U", "Basalt:CSD95490Q5MC",
-                           "75 A smart power stage, TI SLPS669A"))
+    body.append(from_table("NCP303160", "ncp303160.csv", "U", "Basalt:NCP303160_PQFN39",
+                           "60 A smart power stage with current monitor, onsemi NCP303160/D"))
     body.append(from_table("uPD720202", "upd720202.csv", "U",
                            "Package_DFN_QFN:QFN-48-1EP_7x7mm_P0.5mm_EP5.7x5.7mm",
                            "USB 3.0 host controller, PCIe Gen2 x1, 2 ports, Renesas R19DS0047"))

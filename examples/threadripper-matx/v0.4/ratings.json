@@ -88,6 +88,13 @@
         3.465
       ],
       "source": "the higher of +3V3 less D5's drop and the cell less its drop; no higher than +3V3's greatest, 3.465 V (Intel 336521 rev 2.1a, Table 4-2, page 36, +3.3VDC 5 %) or the cell's open-circuit voltage, whichever is higher"
+    },
+    "VBAT_CELL": {
+      "volts": [
+        2.0,
+        3.4
+      ],
+      "source": "the CMOS cell, an ANSMANN HyCell CR2032 (lithium manganese dioxide, library/ansmann/hycell-cr2032.pdf, page 1): open circuit voltage 3.0 to 3.4 V new, 2.9 to 3.4 V after a year; its capacity is rated to an end voltage of 2.0 V"
     }
   },
   "parts": {
@@ -228,60 +235,60 @@
       "source": "the most the netlist lets through: VBAT's 3.465 V over R351's least 19.8k, the jumper on"
     },
     "C100": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C101": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C102": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C103": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C104": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C105": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C106": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C107": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C108": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C109": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C110": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C111": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C112": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "C113": {
-      "volts": 5.55,
-      "source": "BOOT to BOOTR: VDD + 0.3 V at the most, VDD the +5V at 5.25 V (SLPS669A, section 6.1, page 4; Intel 336521 rev 2.1a, Table 4-2): the bootstrap capacitor is charged from VDD inside the stage"
+      "volts": 5.25,
+      "source": "BOOT to PHASE: the bootstrap capacitor is charged from PVCC through the stage's own boot diode (onsemi NCP303160/D, figure 2, page 2), so it stands at no more than PVCC, the +5V at 5.25 V (Intel 336521 rev 2.1a, Table 4-2, page 36); BOOT to PHASE is rated -0.3 to 7 V DC (table 2, page 4)"
     },
     "U4.3": {
       "amps": 7.5e-05,
@@ -358,6 +365,22 @@
     "J19.2": {
       "amps": 0.025,
       "source": "the strip's first LED's data input is a CMOS input that takes no steady current; the most that passes is what U5's output is rated to carry, IO 25 mA (TI SCLS378P, section 5.1, page 4), through R300"
+    },
+    "J33.1": {
+      "amps": 0.5,
+      "source": "port A's device: 500 mA, a front USB 2.0 port, high-power: a root port of a system that takes its power from the mains supplies at least 5 unit loads of 100 mA, and a device draws at most 5 (USB 2.0, section 7.2.1, page 171; Via's references index, usb-20). The header carries 2 ports, each with 1 +5V pin (pin 1 port A, pin 2 port B; ports.py)"
+    },
+    "J33.2": {
+      "amps": 0.5,
+      "source": "port B's device: 500 mA, a front USB 2.0 port, high-power: a root port of a system that takes its power from the mains supplies at least 5 unit loads of 100 mA, and a device draws at most 5 (USB 2.0, section 7.2.1, page 171; Via's references index, usb-20). The header carries 2 ports, each with 1 +5V pin (pin 1 port A, pin 2 port B; ports.py)"
+    },
+    "J33.7": {
+      "amps": 1.0,
+      "source": "both ports' 500 mA return, all taken through 1 of the header's 2 ground pins at once (USB 2.0, section 7.2.1, page 171; Via's references index, usb-20)"
+    },
+    "J33.8": {
+      "amps": 1.0,
+      "source": "both ports' 500 mA return, all taken through 1 of the header's 2 ground pins at once (USB 2.0, section 7.2.1, page 171; Via's references index, usb-20)"
     }
   }
 }

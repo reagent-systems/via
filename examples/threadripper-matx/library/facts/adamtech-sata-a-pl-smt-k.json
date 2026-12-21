@@ -1,0 +1,32 @@
+{
+  "kind": "connector",
+  "mpn": "SATA-A-PL-SMT-K",
+  "contact": {
+    "amps": 1.5,
+    "page": 1
+  },
+  "source": {
+    "document": "Adam Tech SATA & eSATA connectors, SATA series catalog pages (adamtech/sata-series.pdf)",
+    "revision": "as distributed by datasheets.com",
+    "url": "https://static.datasheets.com/doc/10907640-adam-equipment-sata-b-pl-smt-k-bl-ds.pdf",
+    "sha256": "ecc2a0c438fc475c1d7ca551d050611de50ea81e0b17a11bdec1db8cad3452f6",
+    "read": "2026-12-21",
+    "second_reader": "no"
+  },
+  "note": "Page 1, Electrical: operating voltage 30 V AC, current rating 1.5 A max.; operating temperature -55 to +85 C; the ordering information: SATA, body style A, PL left polarization, SMT surface mount. Page 3 draws SATA-A-PL-SMT-K, the part fitted (footprints/make_footprints.py, SATA_7P_RA_SMT, from its drawing rev D). The 3 grounds (S1, S4, S7) and the hold-downs (MP) are on the board's ground; the 2 pairs (S2, S3, S5, S6) wait for the processor's lanes. Nothing outside draws a steady current through any contact: the drive's own power comes by its power cable, not this connector",
+  "pins": [
+    {
+      "numbers": [
+        "S1",
+        "S2",
+        "S3",
+        "S4",
+        "S5",
+        "S6",
+        "S7",
+        "MP"
+      ],
+      "outside": "nothing"
+    }
+  ]
+}
