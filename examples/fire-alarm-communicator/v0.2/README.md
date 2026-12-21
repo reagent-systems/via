@@ -12,7 +12,7 @@ and the `.kicad_*` files beside it are what `workcenter design` writes from it. 
 Via's example projects, laid out the way a board repository lays out a version.
 
 <!-- pictures:begin -->
-<img src="docs/board-spin.gif" width="616" alt="Herald v0.1 turning: a red board with the BG95 modem, the nano SIM, the ESP32-S3 module, the relay, the status lights, the USB-C port and the black screw terminals along its front edge">
+<img src="docs/board-spin.gif" width="616" alt="Herald v0.2 turning: a red board with the nRF9151 modem's land, the nano SIM, the ESP32-S3 module, the status lights, the USB-C port and the screw terminals' lands along its front edge; most parts are drawn as bare pads">
 
 | Front | Back |
 |---|---|
@@ -24,9 +24,10 @@ Via's example projects, laid out the way a board repository lays out a version.
 
 From `workcenter render . --strict --views schematic,3d,layers,spin --width 1600 --spin-zoom 1.1`,
 with KiCad's 3D bodies in `KICAD10_3DMODEL_DIR` (Via's `site/media/README.md` says how to
-fetch them) and the bodies in `models/`. These pictures are v0.1's, older than this board: they show
-the BG95 modem and the TXS0104E that v0.2 no longer fits. The machine that redid v0.2 has no KiCad 3D
-library, so they were not drawn again (What is open).
+fetch them) and the bodies in `models/`. These are v0.2's, drawn on 2026-12-21 by
+`workcenter render . --views schematic,layers,3d --width 1600` and `--views spin --spin-zoom 1.1` on a
+machine with no KiCad 3D library: 126 parts are drawn as their bare pads, and only the ESP32-S3
+module, which has its body in `models/`, stands on the board (What is open).
 <!-- pictures:end -->
 
 ## What changed in v0.2
@@ -70,7 +71,7 @@ here:
 | K1's coil limit at 50 C was taken as unprinted | Omron's page 4 draws it: Ambient Temperature vs. Maximum Coil Voltage, 150 % up to 70 C (read with `workcenter curve`) |
 | SW1 hung on GPIO39 straight: a pin that meets a switch's short has its heat set by the circuit | R57 (1k) between GPIO39 and SW1 |
 | Legend: 6 texts under 0.8 mm, TIP and RING overlapping, the back's notes over vias | 0.8 mm texts, TIP and RING at 0.8 mm, keep-outs under every line of the back's notes |
-| The BG95-M1 (U3): Quectel's Hardware Design V1.3 prints no junction limit, no thermal resistance and an "operating temperature" naming no ambient (Table 37, page 74); its VDD_EXT has no tolerance, so U4's VCCA and the modem's MAIN_RXD failed ratings | U3 is a Nordic nRF9151-LACA-R7: its Hardware Design Guidelines print its greatest heat (1050 mW), RThetaJA (25.5 C/W) and greatest Tj (85 C) (table 6, page 37), its Product Specification v1.1 every pin's limits (tables 61 to 63, pages 525 and 526). VDD from +3V6 (3.0 to 5.5 V), VDD_GPIO from +3V4 (1.7 to 3.6 V): U4, C15/C16 of the 1.8 V side and the modem's +1V8 are gone; ratings holds every pin. Its heat is judged and is over (What is open) |
+| The BG95-M1 (U3): Quectel's Hardware Design V1.3 prints no junction limit, no thermal resistance and an "operating temperature" naming no ambient (Table 37, page 74); its VDD_EXT has no tolerance, so U4's VCCA and the modem's MAIN_RXD failed ratings | U3 is a Nordic nRF9151-LACA-R7: its Hardware Design Guidelines print its greatest heat (1050 mW), RThetaJA (25.5 C/W) and greatest Tj (85 C) (table 6, page 38), its Product Specification v1.1 every pin's limits (tables 61 to 63, pages 525 and 526). VDD from +3V6 (3.0 to 5.5 V), VDD_GPIO from +3V4 (1.7 to 3.6 V): U4, C15/C16 of the 1.8 V side and the modem's +1V8 are gone; ratings holds every pin. Its heat is judged and is over (What is open) |
 | Q3 at 139 C into a shorted line, over NASA's 110 C for a bipolar | R58 (620 ohm, 2 W) across Q3 takes VEC / 620 of the loop: Q3's heat is at most (31.8 mA)^2 x 620 / 4 = 0.157 W, 76.4 C at its worst corner (sim/feed_heat.cir, every line load from open to shorted). Q7 (MMBT3906) switches the whole feed, R58 included, from Q5, so the firmware still drops the line. The board did not grow: R58 and Q7 stand where U4 and the BG95's capacitors were |
 | D3 on USB alone: 0.88 A once the modem's 1.3 W is counted, 0.66 W in the SS36, 123 C | D3 is a Vishay VS-30BQ060-M3 (SMC): 0.58 V at 3 A on 46 C/W, 97.1 C (sim/rectifier_heat.cir) |
 | U1's and U2's least heat and U6's clamp could not be worked with +3V6, +3V4 and SIM_VCC unstated | +3V6 and +3V4 are stated in `ratings.json` by their dividers, SIM_VCC, SIM_CLK and SIM_IO by the nRF9151's table 61; L1's peak current (1.58 A) is stated beside them, worked as ratings worked it before, since ratings stops working it once +3V6 is stated. U1 and U6 are held; U2 is not, by a fault of the tool (What is open) |
@@ -191,9 +192,10 @@ make -C firmware test                  # the inputs, the hook, DTMF and Contact 
 
 - **The gates (v0.2).** `workcenter gates . --strict` is RED (2026-12-21). ERC 0 errors and 0
   warnings; DRC 0 errors, 0 warnings, 0 unconnected, and every legend rule held (0 fail, 0 not
-  judged). RATINGS held: 319 lines hold, 0 not judged, 0 fail. SIM: 20 decks, 1183 corner runs, 2
-  failures: U3's heat (103.8 C over the 68 C the pack allows it: What is open, the owner's decision)
-  and U2's row, which the tool cannot hold to a floor (What is open, a fault of the tool). Every
+  judged). RATINGS held: 319 lines hold, 0 not judged, 0 fail. SIM: 20 decks, 1183 corner runs, 1
+  failure: U3's heat (103.8 C over the 68 C the pack allows it: What is open, the owner's decision).
+  U2's row is judged (77.7 C of its 85 C) since the SIM gate works an adjustable regulator's least
+  heat from the span `ratings.json` states on its output (the fault the first pass named). Every
   deck's own bound holds, and every other part is judged, bounded or held. The route is
   Tracewright's (`--router auto`), 0 unconnected. `build/gates.json` holds the whole run.
 - **The heat, simulated.** `sim/buck_heat.cir` (U1, 0.623 W, 76.7 C at 50 C ambient),
@@ -285,7 +287,7 @@ make -C firmware test                  # the inputs, the hook, DTMF and Contact 
   against 68 C, the least of 95 C and 0.8 x 85 C, Via's NASA pack for
   a digital part (section M4, table 4, the column Digital). The figures: Nordic's "Maximum heat power
   dissipation 1050 mW", "RThetaJA (Module-to-Ambient) 25.5 C/W" and "Maximum Allowed Tj (Worst case of
-  module components) 85 C" (Hardware Design Guidelines, table 6, page 37), measured "on a 74x54x1.2 mm
+  module components) 85 C" (Hardware Design Guidelines, table 6, page 38), measured "on a 74x54x1.2 mm
   6-layer PCB with high copper coverage", Nordic's own board, no JEDEC one, so the gate takes 25.5 C/W
   2 times. To pass at 50 C the module may give 0.353 W, a third of what Nordic prints. Taking the
   figure once would still give 76.9 C; holding the junction to Nordic's own 85 C with the figure taken
@@ -298,17 +300,12 @@ make -C firmware test                  # the inputs, the hook, DTMF and Contact 
   board (the figure taken once, against the maker's 85 C, gives 76.9 C), or an accepted entry, which
   the owner's rule of swapping such parts does not foresee for a part whose maker does print the
   figures and is over them.
-- **U2: a fault of the tool.** U2's row (`sim/ldo_heat.cir`, 0.173 W, 77.7 C on 80.3 C/W taken 2 times,
-  under its 85 C) cannot be held to its least heat: the floor reads only a regulated pin's `volts`
-  (tools/thermal.py, `floors`), and an adjustable regulator's output is written, as the ratings skill
-  asks, with `set_by` its feedback pin and its current on FB. The bound (b) takes FB's `amps`, which
-  the facts' schema calls what the regulator gives (1 A), as the FB pin's own current times the
-  part's whole span (3.72 W), and ratings refuses a current stated on a feedback pin
-  (`ratings.json: parts: U2.2: amps: pin 2 of U2 is of role feedback: the command reads no load
-  behind one`). With 0.1 uA there (IFB, SBVS352A 6.5, page 4) the bound holds U2 at 77.1 C. A
-  fixed 3.4 V regulator would leave the fault behind; TI's TPS73734 (DCQ, SOT-223) was read and is
-  not one: its accuracy over line, load and temperature is +/-3 % on its legacy silicon and needs
-  VIN at VOUT + 0.5 V (SBVS067W, 5.6, page 6), which +3V6 is not.
+- **U2, judged since the tool's fix.** U2's row (`sim/ldo_heat.cir`, 0.173 W, 77.7 C on 80.3 C/W
+  taken 2 times, under its 85 C) could not be held to its least heat in the first pass: the floor
+  read only a regulated pin's `volts`, and an adjustable regulator's output is written, as the
+  ratings skill asks, with `set_by` its feedback pin. The SIM gate now takes such an output at the
+  least `ratings.json` states on its net (+3V4, 3.319 V from the divider), so U2's floor is
+  (3.7187 V - 3.319 V) x 0.432 A and its row holds.
 - **Q5 is bounded at 107.6 C** of its 110 C: 28.1 V across it (FEED_ON's span) times R19's and R60's
   2.93 mA, on 350 C/W taken 2 times. Its channel carries that current at a few millivolts; BSS138's
   facts give no RDS(on) curve against temperature, so a deck's row could not be held to its floor.
@@ -351,9 +348,10 @@ make -C firmware test                  # the inputs, the hook, DTMF and Contact 
   `lay_out_schematic()`: each support part beside the pin it serves. It is not arranged by hand:
   a few wires in the modem and phone-line blocks run long.
 - **Not ordered.** No board has been made and no part has been priced.
-- **The pictures.** v0.2's METZ CONNECT RT063 terminals are drawn with KiCad's own bodies, and the
-  nRF9151 has no body in `models/`; the machines that redid v0.2 have no KiCad 3D library, so the
-  pictures in `docs/` are still v0.1's, with its BG95 and TXS0104E.
+- **The pictures.** `docs/` holds v0.2's own renders, but 126 of its parts are drawn as bare pads:
+  v0.2's METZ CONNECT RT063 terminals and its passives take KiCad's own bodies, which this machine
+  does not have, and the nRF9151 has no body in `models/`. Draw them again with KiCad's 3D library in
+  `KICAD10_3DMODEL_DIR` and a body for the nRF9151.
 - **3 mm of height.** The last review found the board could be 61 mm tall, not 64: the LDO
   beside the buck, the inputs, the power entry, the phone line's parts and the relay each up
   into the gaps of the lower band. It moves about 25 parts and was left for v0.2.

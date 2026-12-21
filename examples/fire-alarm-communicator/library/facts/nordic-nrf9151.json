@@ -13,10 +13,15 @@
   "thermal": {
     "junction_max": 85,
     "theta_ja": 25.5,
-    "page": [
-      37,
-      38
-    ]
+    "page": 38,
+    "source": {
+      "document": "nordic/nwp_056.pdf",
+      "revision": "nRF9151 Hardware Design Guidelines, White Paper 4512_129, table 6",
+      "url": "https://docs.nordicsemi.com/api/khub/maps/1TuQQNK40JNdvRFzNCNBuw/attachments/iEJlc2R5~gp98kC1BmfQAQ-1TuQQNK40JNdvRFzNCNBuw/content",
+      "sha256": "c7df040bdfeeca93bd38006ffea623aa50959e36832d458dbb5b4100102862fe",
+      "read": "2026-12-21",
+      "second_reader": "no"
+    }
   },
   "pins": [
     {
