@@ -114,6 +114,6 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 | base | U5 | Raspberry Pi RP2350A | [raspberrypi/rp2350-datasheet.pdf](datasheets/raspberrypi/rp2350-datasheet.pdf) | f6dffdf503a8 |
 | base | U6 | Winbond W25Q128JVPIQ | [winbond/W25Q128JV_RevM.pdf](datasheets/winbond/W25Q128JV_RevM.pdf) | Revision M |
 | base | U7,U8 | Texas Instruments SN74LVC1G07DCKR | [ti/sn74lvc1g07.pdf](datasheets/ti/sn74lvc1g07.pdf) | SCES296AG |
-| base | U9 | Texas Instruments TPD2E2U06DCKR | [ti/tpd2e2u06.pdf](datasheets/ti/tpd2e2u06.pdf) | SLLSEG9C |
+| base | U9 | Texas Instruments TPD2E2U06DCKR | none kept: the file (SHA256 a133b86ea3d3c3d34667339b92d3b5e98d541d10e9775d63e7cdfa153794f4ed) is Via's references index entry ti-sllseg9c, held outside every repository (rules/references/README.md); U9, the USB 2 pair clamp: pins page 3, 6.3 to 6.5 page 4 |  |
 | base | Y1 | Abracon ABM8-272-T3 | [abracon/ABM8-272-T3.pdf](datasheets/abracon/ABM8-272-T3.pdf) | Revision #: B |
 | base | Heatsink for the module, 40 x 40 mm, with thermal tape |  | none: no part number chosen yet (the parts list's note says why) |  |
