@@ -103,20 +103,35 @@ FREEROUTING2_JAVA=/opt/workcenters/ee/java25/bin/java              # default
 
 Tracewright 0.1.1, MIT, github.com/Huckcity/tracewright at commit 46d59d8: a Rust program that reads a
 `.kicad_pcb` with the `.kicad_pro` beside it and writes a routed `.kicad_pcb`. It is the engine of
-`workcenter design --route --router tracewright` and the board router of `--router auto`
-(`tools/routers.py`, `BOARD_ROUTERS`; `kicadgen.route_board`). No installer installs it yet, and Via
-never fetches it: build it from the pinned commit (`cargo build --release --locked --bin tracewright`)
-and put the program at `$WORKCENTER_ROOT/tracewright/bin/tracewright`, or point `TRACEWRIGHT` at it.
-`workcenter doctor` reports it in the advisory `tracewright` row with the version `tracewright
---version` prints. What it reads and what it does not, and what Via does about each, is in the
-autoroute skill ("Steps, which router").
+`workcenter design --route --router tracewright` and the board router of `--router auto`, the
+default of every command that routes (`tools/routers.py`, `BOARD_ROUTERS`; `kicadgen.route_board`).
+
+Every installer builds it from that commit with `cargo build --release --locked`, fetches the commit by
+its id and checks the id it checked out; Cargo.lock pins each of its crates by version and SHA256, and
+cargo checks each download against it. Its project publishes binaries for its tags only (v0.1.1 is 8
+commits before 46d59d8), built with an unpinned Rust and with no checksum published, and they could not
+be fetched from the machine that pinned this, so none is used.
+
+| System | Rust | Where |
+|---|---|---|
+| Ubuntu 24.04 (`install.sh`, WSL, the image) | Ubuntu's `rustc-1.85` and `cargo-1.85` (1.85.1), in the apt step's download | `/opt/workcenters/ee/tracewright/bin/tracewright` |
+| macOS (`install-macos.sh`) | Rust 1.85.1's `rustc`, `cargo` and `rust-std` archives from static.rust-lang.org, SHA256 pinned in `toolchain/desktop.json`, under the root's `rust-1.85.1` | `~/Library/Application Support/via/tracewright/bin/tracewright` |
+| Windows (`install.ps1`) | the same 3 for the GNU target and `rust-mingw`, whose own linker needs no Visual Studio; Git must be on PATH | `%LOCALAPPDATA%\Via\tracewright\bin\tracewright.exe` |
+
+`--no-tracewright` (install.sh, install-macos.sh) or `-NoTracewright` (install.ps1) leaves it out, and
+the installer records that in `tracewright/skipped`. `workcenter doctor` reports it in the
+`tracewright` row with the version `tracewright --version` prints; absent it degrades Via and names the
+command that installs it (`sudo ./install.sh --tracewright` on Linux), advisory only where the
+installer recorded that it was told to leave it out. A build of 46d59d8 with Rust 1.85.1 took 52 s on
+4 cores of a Linux machine (2026-12-21). What it reads and what it does not, and what Via does about
+each, is in the autoroute skill ("Steps, which router").
 
 ```sh
 TRACEWRIGHT=/opt/workcenters/ee/tracewright/bin/tracewright   # default
 ```
 
 Fixtures: `tests/test_boardrouter.py` holds the rules around it with a stand-in
-(`tests/routers/boardstandin.py`); its 2 engine tests skip by name where the program is absent.
+(`tests/routers/boardstandin.py`); its 3 engine tests skip by name where the program is absent, which on CI is a red install, not a skip (`REQUIRE_TRACEWRIGHT=1`).
 
 ## kicadgen
 

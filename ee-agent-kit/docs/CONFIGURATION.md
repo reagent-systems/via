@@ -19,6 +19,11 @@ unset variable never causes a failure.
 | `REQUIRE_FREEROUTING` | `0`/`1` | `0` | `1` makes a failed JAR download fatal, and a java for Via older than Java 21, or none, fatal too (`step_java`). CI sets `1`. |
 | `INSTALL_FREEROUTING2` | `0`/`1` | `0` | `1` also installs FreeRouting 2.5.0 and its Java 25 (as `--freerouting2`). |
 | `REQUIRE_FREEROUTING2` | `0`/`1` | `0` | `1` makes a failed second-router step fatal. |
+| `INSTALL_TRACEWRIGHT` | `0`/`1` | `1` | `0` (as `--no-tracewright`) leaves out Tracewright, the board router of `--router auto`, and Ubuntu's `rustc-1.85` and `cargo-1.85`; the step writes `$WORKCENTER_ROOT/tracewright/skipped`, and doctor's `tracewright` row is then advisory. `board-gates.yml` sets `0`: the 4 gates route nothing. |
+| `REQUIRE_TRACEWRIGHT` | `0`/`1` | `0` | `1` makes a failed Tracewright step fatal (no Rust, a fetch, a commit id that differs, a build, a version). CI and the image build set `1`; else it warns and `--router auto` routes with FreeRouting alone. |
+| `TRACEWRIGHT_TIMEOUT` | seconds | empty (no bound) | Seconds the fetch of Tracewright's source and crates and its `cargo build` may take together. CI's full job, the nightly run and the image build set `300`. |
+| `TRACEWRIGHT_REPO` | URL | `https://github.com/Huckcity/tracewright` | Where the pinned commit is fetched; the commit id is checked whatever the address. |
+| `TRACEWRIGHT_RUST_BIN` | path | `/usr/lib/rust-1.85/bin` | Where Ubuntu's `cargo-1.85` and `rustc-1.85` put cargo and rustc; a test points it into its own folder. |
 | `SKIP_APT` | `0`/`1` | `0` | `1` skips the apt step entirely. |
 | `REQUIRE_OPENEMS` | `0`/`1` | `0` | `1` makes a failed openEMS step fatal, a wrong checksum among them; else it warns and `workcenter fields` skips. |
 | `OPENEMS_POOL` | URL | `https://deb.debian.org/debian/pool/main/o/openems` | Where Debian 12's 4 openEMS packages are fetched; each is checked against the SHA256 pinned in the script. |
@@ -78,7 +83,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `FREEROUTING_JAR` | path | `$WORKCENTER_ROOT/freerouting/freerouting.jar` | The autoroute engine. |
 | `FREEROUTING2_JAR` | path | `$WORKCENTER_ROOT/freerouting2/freerouting.jar` | The jar of `--router freerouting2`: FreeRouting 2.6.0, or the 2.5.0 jar `install.sh` pins (a jar whose file name holds `2.5.` is run with `-da`). |
 | `FREEROUTING2_JAVA` | command | `$WORKCENTER_ROOT/java25/bin/java` | The Java that runs it; Java 25 or newer, else the router is absent. |
-| `TRACEWRIGHT` | path | `$WORKCENTER_ROOT/tracewright/bin/tracewright` (`tracewright.exe` on Windows) | The program of `--router tracewright` and of `--router auto`'s board router. Absent, `--router tracewright` is skipped as an absent engine and `auto` routes with FreeRouting alone. Via never fetches it. |
+| `TRACEWRIGHT` | path | `$WORKCENTER_ROOT/tracewright/bin/tracewright` (`tracewright.exe` on Windows) | The program of `--router tracewright` and of `--router auto`'s board router (every command's default). Every installer builds it there. Absent, `--router tracewright` is skipped as an absent engine and `auto` routes with FreeRouting alone and names the command that installs it. Via never fetches it at run time. |
 | `KICAD_CLI` | command | `kicad-cli` on PATH; on macOS and Windows then the install's program (`ee-agent-kit/docs/ENGINES.md`) | The KiCad engine. On macOS and Windows it also names the install whose Python (`kicad-python`, `pcbnew` rows; `tools/kicadchild.py`) and library folders Via reads. |
 | `NGSPICE` | command | `ngspice` on PATH; on macOS then Homebrew's (`/opt/homebrew/bin`, `/usr/local/bin`); on Windows `ngspice_con`, then `ngspice`, on PATH and in `C:\Spice64\bin` | The simulation engine. |
 | `LOCALAPPDATA`, `ProgramFiles` | folder | Windows' own | Windows only: `LOCALAPPDATA` holds the default root and the default lock folder (`%LOCALAPPDATA%\Via`, `%LOCALAPPDATA%\Via\lock`) and KiCad's per-user install (`Programs\KiCad\10.0`); `ProgramFiles` holds KiCad's machine install. |

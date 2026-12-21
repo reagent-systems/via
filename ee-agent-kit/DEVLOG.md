@@ -39,6 +39,24 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-21 — `auto` is the default router, every installer builds Tracewright, and no route writes over a better board
+
+A designer routed a board with `--router auto`, then ran a plain `workcenter check`. That routed with
+FreeRouting alone, which left 7 connections open, and wrote its board over the good one. The owner's
+answer: "make auto the default and add tracewright to the installers". Now every command that routes
+takes `auto` unless told otherwise: FreeRouting first, Tracewright when FreeRouting leaves something
+open, Tracewright alone on a dense board, and 1 line says which ran and why. Without Tracewright it
+routes with FreeRouting alone, as before, and names the command that installs it. A route that ends
+with more open connections than the board it would write over is not kept: the old board stays, the
+new one is kept beside the build for a look, and the command says both counts. Tracewright's own
+project publishes no checksums and its binaries are of an older commit, so each installer builds the
+commit Via's tests ran on, from source, and checks its id: on Linux with Ubuntu's own Rust, on a Mac
+and on Windows with Rust's pinned archives. On this machine install.sh built it in 81 s; a Mac and a
+Windows PC have not run it yet, and CI's first run of it is the pull request.
+
+Evidence: branch router/auto-default; tests/test_routers.py (rule 21), tests/test_boardroute.py,
+tests/test_install_macos.py, tests/test_install_windows.py; M369, M370.
+
 ## 2026-12-18 — CI's 4 failures on the release: a new KiCad, a number that measured the wrong thing, a test hook's race
 
 The full gate on the release's pull request ran in the image, which now has KiCad 10.0.9, and 4 tests

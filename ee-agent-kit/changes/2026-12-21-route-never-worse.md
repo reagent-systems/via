@@ -1,0 +1,2 @@
+### Fixed
+- A route that ends with more connections open than the board it would write over is not kept: `design --route` (and `check`) write the board back and keep the route's board in `build/route/rejected/`, and `autoroute --apply` writes no route that took copper out of the board and left more open; each fails and names both counts. A board whose parts differ from the one before is not compared (M369).
