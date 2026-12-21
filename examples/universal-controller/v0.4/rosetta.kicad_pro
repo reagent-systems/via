@@ -171,7 +171,7 @@
       },
       {
         "netclass": "power",
-        "pattern": "CELL"
+        "pattern": "/CELL_N"
       },
       {
         "netclass": "power",

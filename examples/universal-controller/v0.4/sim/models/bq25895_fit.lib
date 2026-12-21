@@ -1,0 +1,15 @@
+* BQ25895, a 5 A charger with a power path: the project's model of its system output, SYS, on the
+* cell, fitted to its datasheet (TI SLUSC88C). TI publishes no model of it. U11 is held here by its
+* rows:
+*   Path:     with the system's load past what the input gives, or with no input, the charger feeds
+*             SYS from the cell through its BATFET (Supplement Mode, 8.2.6.3, page 20): the BATFET's
+*             gate is driven to full conduction as the discharge current grows, and from there its VDS
+*             rises linearly with the current. RON(BATFET), SYS-BAT MOSFET on-resistance, 19 mOhm at
+*             most, TJ -40 to +125 C (7.5, page 8): the model's resistance from BAT to SYS. No loop
+*             stands in that path, so the drop follows the current as it steps.
+*   Left out: V(FWD), the 30 mV the gate regulation keeps across it at a 10 mA discharge (page 8):
+*             under the 19 mOhm line at every current over 1.6 A, the deck's step.
+* Pins: BAT SYS GND. The switching and the input are not modelled: the deck holds SYS on the cell.
+.subckt BQ25895_FIT BAT SYS GND
+RBATFET BAT SYS 0.019
+.ends BQ25895_FIT

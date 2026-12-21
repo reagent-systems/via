@@ -1,0 +1,11 @@
+Number,Name,Type,Side
+9,VCC,power_in,left
+10,VIN,input,left
+6,CG,input,left
+5,GND,power_in,left
+2,SDA,bidirectional,right
+3,SCL,input,right
+1,ALM,open_collector,right
+7,RSTIO,bidirectional,right
+8,BATD/CD,bidirectional,right
+4,NC,no_connect,right

@@ -1,0 +1,5 @@
+{
+  "v_out": {"min": 3.267, "max": 3.333, "warn": "a check of the fitted model against its datasheet's row", "source": "TPS63000 SLVS520C, 6.5 Electrical Characteristics, page 5: VFB 495 to 505 mV, -1 % to +1 % of a 3.3 V output"},
+  "load_dip": {"max": 0.064, "warn": "a check of the fitted model against its datasheet's row", "source": "TPS63000 SLVS520C, Figure 15, Load Transient Response, page 14: 64 mV for 200 mA to 600 mA at VI 3 V (models/tps63000_fit.lib says how the capture was read)"},
+  "load_rise": {"max": 0.102, "warn": "a check of the fitted model against its datasheet's row", "source": "TPS63000 SLVS520C, Figure 15, page 14: 102 mV when 600 mA steps back to 200 mA (models/tps63000_fit.lib)"}
+}

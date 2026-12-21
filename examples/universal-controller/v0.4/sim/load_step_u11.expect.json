@@ -1,0 +1,4 @@
+{
+  "v_low": {"min": 2.7, "source": "the greatest least supply of the parts on VSYS: the DRV8833's VM, 2.7 V (SLVSAR1E, 6.3, page 5); the TPS63000's VIN and VINA take 1.8 V (SLVS520C, 6.3, page 4)"},
+  "v_high": {"max": 5.5, "source": "the least greatest supply of the parts on VSYS: the TPS63000's VIN and VINA, 5.5 V (SLVS520C, 6.3, page 4); the DRV8833's VM takes 10.8 V (SLVSAR1E, 6.3, page 5)"}
+}

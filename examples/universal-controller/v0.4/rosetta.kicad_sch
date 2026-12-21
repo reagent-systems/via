@@ -2063,78 +2063,60 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Battery_Management:BQ27441-G1"
+		(symbol "Rosetta:STC3115"
+			(pin_names
+				(offset 0.762)
+			)
 			(exclude_from_sim no)
 			(in_bom yes)
 			(on_board yes)
 			(property "Reference" "U"
-				(at -5.08 15.875 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify right)
-				)
-			)
-			(property "Value" "BQ27441-G1"
-				(at -5.08 13.97 0)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify right)
-				)
-			)
-			(property "Footprint" "Package_SON:Texas_S-PDSO-N12"
-				(at 6.35 -13.97 0)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Datasheet" "http://www.ti.com/lit/ds/symlink/bq27441-g1.pdf"
-				(at 5.08 5.08 0)
-				(hide yes)
+				(at 0 11.43 0)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
 				)
 			)
-			(property "Description" "System Side Li Ion/Polymer Fuel Gauge, PDSON-12"
+			(property "Value" "STC3115"
+				(at 0 -11.43 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Rosetta:ST_DFN-10_2x3mm_P0.5mm"
+				(at 0 -13.97 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Datasheet" "https://www.st.com/resource/en/datasheet/stc3115.pdf"
+				(at 0 -16.51 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(hide yes)
+				)
+			)
+			(property "Description" "ST STC3115 gas gauge with coulomb counter, DFN10 2 x 3 mm (DocID023755 Rev 9, table 1, page 5)"
 				(at 0 0 0)
-				(hide yes)
 				(effects
 					(font
 						(size 1.27 1.27)
 					)
+					(hide yes)
 				)
 			)
-			(property "ki_keywords" "Fuel Gauge"
-				(at 0 0 0)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "ki_fp_filters" "*PDSO*N12*"
-				(at 0 0 0)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "BQ27441-G1_0_1"
+			(symbol "STC3115_0_1"
 				(rectangle
-					(start -12.7 12.7)
-					(end 12.7 -12.7)
+					(start -7.62 10.16)
+					(end 7.62 -10.16)
 					(stroke
 						(width 0.254)
 						(type default)
@@ -2144,157 +2126,11 @@
 					)
 				)
 			)
-			(symbol "BQ27441-G1_1_1"
-				(pin bidirectional line
-					(at -15.24 5.08 0)
-					(length 2.54)
-					(name "SDA"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin input line
-					(at -15.24 2.54 0)
-					(length 2.54)
-					(name "SCL"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
+			(symbol "STC3115_1_1"
 				(pin power_in line
-					(at 0 -15.24 90)
+					(at -10.16 3.81 0)
 					(length 2.54)
-					(name "V_{SS}"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin no_connect line
-					(at 10.16 -7.62 180)
-					(length 2.54)
-					(hide yes)
-					(name "NC"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin power_out line
-					(at 15.24 7.62 180)
-					(length 2.54)
-					(name "V_{DD}"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "5"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin power_in line
-					(at -15.24 10.16 0)
-					(length 2.54)
-					(name "BAT"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "6"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin input line
-					(at -15.24 -2.54 0)
-					(length 2.54)
-					(name "SRN"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "7"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin input line
-					(at -15.24 -5.08 0)
-					(length 2.54)
-					(name "SRP"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "8"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin no_connect line
-					(at 10.16 -5.08 180)
-					(length 2.54)
-					(hide yes)
-					(name "NC"
+					(name "VCC"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2310,9 +2146,9 @@
 					)
 				)
 				(pin input line
-					(at -15.24 -10.16 0)
+					(at -10.16 1.27 0)
 					(length 2.54)
-					(name "BIN"
+					(name "VIN"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2327,36 +2163,17 @@
 						)
 					)
 				)
-				(pin no_connect line
-					(at 10.16 -2.54 180)
+				(pin input line
+					(at -10.16 -1.27 0)
 					(length 2.54)
-					(hide yes)
-					(name "NC"
+					(name "CG"
 						(effects
 							(font
 								(size 1.27 1.27)
 							)
 						)
 					)
-					(number "11"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin output line
-					(at 15.24 0 180)
-					(length 2.54)
-					(name "GPOUT"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "12"
+					(number "6"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2365,16 +2182,124 @@
 					)
 				)
 				(pin power_in line
-					(at -2.54 -15.24 90)
+					(at -10.16 -3.81 0)
 					(length 2.54)
-					(name "PAD"
+					(name "GND"
 						(effects
 							(font
 								(size 1.27 1.27)
 							)
 						)
 					)
-					(number "13"
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 10.16 6.35 180)
+					(length 2.54)
+					(name "SDA"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at 10.16 3.81 180)
+					(length 2.54)
+					(name "SCL"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin open_collector line
+					(at 10.16 1.27 180)
+					(length 2.54)
+					(name "ALM"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 10.16 -1.27 180)
+					(length 2.54)
+					(name "RSTIO"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin bidirectional line
+					(at 10.16 -3.81 180)
+					(length 2.54)
+					(name "BATD/CD"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin no_connect line
+					(at 10.16 -6.35 180)
+					(length 2.54)
+					(name "NC"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -12523,12 +12448,16 @@
 		)
 	)
 	(no_connect
-		(at 144.78 274.32)
-		(uuid "2f523926-1711-5ee0-b60f-9dfd01065944")
+		(at 134.62 267.97)
+		(uuid "f1e0f63e-4969-59cc-bb8d-43d4732f288d")
+	)
+	(no_connect
+		(at 134.62 275.59)
+		(uuid "2a8b7dde-4b8f-53a7-8b56-0f591f3c4d55")
 	)
 	(symbol
-		(lib_id "Battery_Management:BQ27441-G1")
-		(at 129.54 274.32 0)
+		(lib_id "Rosetta:STC3115")
+		(at 124.46 269.24 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -12536,7 +12465,7 @@
 		(dnp no)
 		(uuid "46549260-89ce-5229-a8ad-31df626675cf")
 		(property "Reference" "U17"
-			(at 120.44 258.445 0)
+			(at 122.45 257.81 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12544,8 +12473,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "BQ27441-G1"
-			(at 111.06 260.35 0)
+		(property "Value" "STC3115"
+			(at 119.77 280.67 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12553,8 +12482,8 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_SON:Texas_S-PDSO-N12"
-			(at 129.54 274.32 0)
+		(property "Footprint" "Rosetta:ST_DFN-10_2x3mm_P0.5mm"
+			(at 124.46 269.24 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12563,7 +12492,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 129.54 274.32 0)
+			(at 124.46 269.24 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12572,7 +12501,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 129.54 274.32 0)
+			(at 124.46 269.24 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12580,8 +12509,17 @@
 				(hide yes)
 			)
 		)
-		(pin "1"
-			(uuid "5cbc308c-425c-5c59-852a-6343d125c6e2")
+		(pin "9"
+			(uuid "6c3642de-2929-563a-af29-65b609790b07")
+		)
+		(pin "10"
+			(uuid "52cd281b-c63d-57e3-aa63-cfc88981df2c")
+		)
+		(pin "6"
+			(uuid "9c2308db-0481-5aea-8c3a-43053c226395")
+		)
+		(pin "5"
+			(uuid "72181f80-f9d0-5b70-bf4a-8a05fbedbbd4")
 		)
 		(pin "2"
 			(uuid "00f22691-daa0-545c-956c-a87747adb478")
@@ -12589,14 +12527,8 @@
 		(pin "3"
 			(uuid "4cb16bbd-e056-5a9d-8721-96f70b323ee2")
 		)
-		(pin "4"
-			(uuid "efc3f029-3d25-5dda-bbe7-1cbd59ab7d4d")
-		)
-		(pin "5"
-			(uuid "72181f80-f9d0-5b70-bf4a-8a05fbedbbd4")
-		)
-		(pin "6"
-			(uuid "9c2308db-0481-5aea-8c3a-43053c226395")
+		(pin "1"
+			(uuid "5cbc308c-425c-5c59-852a-6343d125c6e2")
 		)
 		(pin "7"
 			(uuid "a93c9a51-7aa6-5b89-b98e-d6fdf52bbeb4")
@@ -12604,20 +12536,8 @@
 		(pin "8"
 			(uuid "8d541c3e-9d7a-5830-a738-22acb0c8c239")
 		)
-		(pin "9"
-			(uuid "6c3642de-2929-563a-af29-65b609790b07")
-		)
-		(pin "10"
-			(uuid "52cd281b-c63d-57e3-aa63-cfc88981df2c")
-		)
-		(pin "11"
-			(uuid "21a3121a-24bf-56b1-a017-e41b71a2d148")
-		)
-		(pin "12"
-			(uuid "5a16d0c8-18a4-5927-b067-af30b859cf2d")
-		)
-		(pin "13"
-			(uuid "591bfffb-7193-5d02-9519-0373ba9ec4f7")
+		(pin "4"
+			(uuid "efc3f029-3d25-5dda-bbe7-1cbd59ab7d4d")
 		)
 		(instances
 			(project "rosetta"
@@ -12767,16 +12687,16 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C")
+		(lib_id "Device:R")
 		(at 182.88 347.98 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "124d872a-e89f-57b8-be5a-c05847886bec")
-		(property "Reference" "C51"
-			(at 183.515 345.44 0)
+		(uuid "f3361550-e475-5d42-ad12-73cb7de226d2")
+		(property "Reference" "R77"
+			(at 184.531 346.71 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12784,8 +12704,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "470n"
-			(at 183.515 350.52 0)
+		(property "Value" "10k"
+			(at 184.531 349.25 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12793,7 +12713,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
 			(at 182.88 347.98 0)
 			(effects
 				(font
@@ -12821,15 +12741,15 @@
 			)
 		)
 		(pin "1"
-			(uuid "79b01f73-16c3-5cdc-be58-e9cae980371d")
+			(uuid "36b0d3f3-4d36-5bda-81cf-43a4384cf6e9")
 		)
 		(pin "2"
-			(uuid "7a492ed2-5814-5fa6-83d4-a0eaf76e54de")
+			(uuid "8fe8ab91-6059-5ee9-bf7e-17ac41280e71")
 		)
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "C51")
+					(reference "R77")
 					(unit 1)
 				)
 			)
@@ -12853,7 +12773,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100n"
+		(property "Value" "1u"
 			(at 208.915 350.52 0)
 			(effects
 				(font
@@ -12906,7 +12826,7 @@
 	)
 	(symbol
 		(lib_id "Regulator_Switching:TPS63000")
-		(at 180.34 274.32 0)
+		(at 170.18 274.32 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -12914,7 +12834,7 @@
 		(dnp no)
 		(uuid "00b5512d-ed67-5135-8f62-65bd0535db5a")
 		(property "Reference" "U12"
-			(at 172.72 260.35 0)
+			(at 162.56 260.35 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12923,7 +12843,7 @@
 			)
 		)
 		(property "Value" "TPS63000"
-			(at 180.06 260.35 0)
+			(at 169.9 260.35 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12932,7 +12852,7 @@
 			)
 		)
 		(property "Footprint" "Package_SON:Texas_DRC0010J_ThermalVias"
-			(at 180.34 274.32 0)
+			(at 170.18 274.32 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12941,7 +12861,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 180.34 274.32 0)
+			(at 170.18 274.32 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12950,7 +12870,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 180.34 274.32 0)
+			(at 170.18 274.32 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13027,7 +12947,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+		(property "Footprint" "Resistor_SMD:R_0805_2012Metric"
 			(at 132.08 370.84 0)
 			(effects
 				(font
@@ -25111,138 +25031,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:PWR_FLAG")
-		(at 83.82 20.32 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "bd4aedb3-08f1-5e53-80d3-718245ae3ff5")
-		(property "Reference" "#FLG06"
-			(at 85.09 19.05 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "PWR_FLAG"
-			(at 85.09 21.59 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Footprint" ""
-			(at 83.82 20.32 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 83.82 20.32 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 83.82 20.32 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "17efe716-af8b-5c47-8f19-48f595a01481")
-		)
-		(instances
-			(project "rosetta"
-				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#FLG06")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+BATT")
-		(at 83.82 22.86 180)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "8de7a089-f1d7-5c39-8d8c-9efa2f1df5c7")
-		(property "Reference" "#PWR06"
-			(at 85.09 21.59 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "CELL"
-			(at 85.217 24.13 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" ""
-			(at 83.82 22.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 83.82 22.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 83.82 22.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "00f3aa5e-b694-5df0-8539-e48845c4b486")
-		)
-		(instances
-			(project "rosetta"
-				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR06")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:+1V1")
 		(at 469.9 152.4 0)
 		(unit 1)
@@ -25251,7 +25039,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "c1cbad06-7dfa-5ffb-9025-19aba89f63db")
-		(property "Reference" "#PWR07"
+		(property "Reference" "#PWR06"
 			(at 471.17 151.13 0)
 			(effects
 				(font
@@ -25302,7 +25090,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR07")
+					(reference "#PWR06")
 					(unit 1)
 				)
 			)
@@ -25317,7 +25105,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "273a0e0e-f370-5b66-9a6e-1d5eba88156d")
-		(property "Reference" "#PWR08"
+		(property "Reference" "#PWR07"
 			(at 293.37 173.99 0)
 			(effects
 				(font
@@ -25368,7 +25156,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR08")
+					(reference "#PWR07")
 					(unit 1)
 				)
 			)
@@ -25383,7 +25171,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "73786393-759c-5e45-b9e9-8a9b1d1aa48f")
-		(property "Reference" "#PWR09"
+		(property "Reference" "#PWR08"
 			(at 334.01 40.64 0)
 			(effects
 				(font
@@ -25434,7 +25222,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR09")
+					(reference "#PWR08")
 					(unit 1)
 				)
 			)
@@ -25449,7 +25237,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "03b8b47e-8d82-587e-978c-a1f1cb78909b")
-		(property "Reference" "#PWR10"
+		(property "Reference" "#PWR09"
 			(at 339.09 40.64 0)
 			(effects
 				(font
@@ -25500,7 +25288,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR10")
+					(reference "#PWR09")
 					(unit 1)
 				)
 			)
@@ -25515,7 +25303,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "9e904352-c748-569c-bbd1-855334d03b38")
-		(property "Reference" "#PWR11"
+		(property "Reference" "#PWR10"
 			(at 293.37 151.13 0)
 			(effects
 				(font
@@ -25566,7 +25354,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR11")
+					(reference "#PWR10")
 					(unit 1)
 				)
 			)
@@ -25581,7 +25369,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "906ff5ab-17e1-5763-bd63-95924f8db1be")
-		(property "Reference" "#PWR12"
+		(property "Reference" "#PWR11"
 			(at 318.77 151.13 0)
 			(effects
 				(font
@@ -25632,7 +25420,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR12")
+					(reference "#PWR11")
 					(unit 1)
 				)
 			)
@@ -25647,7 +25435,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "16dffa99-b04b-5df0-ad2c-9cd56d64781a")
-		(property "Reference" "#PWR13"
+		(property "Reference" "#PWR12"
 			(at 344.17 151.13 0)
 			(effects
 				(font
@@ -25698,7 +25486,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR13")
+					(reference "#PWR12")
 					(unit 1)
 				)
 			)
@@ -25713,7 +25501,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "2241732a-f2ac-5669-a6dd-7a6113aa8888")
-		(property "Reference" "#PWR14"
+		(property "Reference" "#PWR13"
 			(at 369.57 151.13 0)
 			(effects
 				(font
@@ -25764,7 +25552,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR14")
+					(reference "#PWR13")
 					(unit 1)
 				)
 			)
@@ -25779,7 +25567,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "b8781ba5-ff4b-59d5-b499-98343105c4c8")
-		(property "Reference" "#PWR15"
+		(property "Reference" "#PWR14"
 			(at 394.97 151.13 0)
 			(effects
 				(font
@@ -25830,7 +25618,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR15")
+					(reference "#PWR14")
 					(unit 1)
 				)
 			)
@@ -25845,7 +25633,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "346317a3-9a73-510f-8418-a4dc99920c91")
-		(property "Reference" "#PWR16"
+		(property "Reference" "#PWR15"
 			(at 420.37 151.13 0)
 			(effects
 				(font
@@ -25896,7 +25684,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR16")
+					(reference "#PWR15")
 					(unit 1)
 				)
 			)
@@ -25911,7 +25699,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "bdc33f52-65c0-5bb5-8e8d-d7f40cc4aea0")
-		(property "Reference" "#PWR17"
+		(property "Reference" "#PWR16"
 			(at 445.77 151.13 0)
 			(effects
 				(font
@@ -25962,7 +25750,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR17")
+					(reference "#PWR16")
 					(unit 1)
 				)
 			)
@@ -25977,7 +25765,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a9f8b8e3-42aa-56d5-bc9f-2d5fb517b42e")
-		(property "Reference" "#PWR18"
+		(property "Reference" "#PWR17"
 			(at 420.37 173.99 0)
 			(effects
 				(font
@@ -26028,7 +25816,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR18")
+					(reference "#PWR17")
 					(unit 1)
 				)
 			)
@@ -26043,7 +25831,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a5e31740-f3a0-5f5e-b380-ef52adafdf8b")
-		(property "Reference" "#PWR19"
+		(property "Reference" "#PWR18"
 			(at 293.37 361.95 0)
 			(effects
 				(font
@@ -26094,7 +25882,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR19")
+					(reference "#PWR18")
 					(unit 1)
 				)
 			)
@@ -26109,7 +25897,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "347ebf03-ac2e-5eb1-9cf4-cba15ba34373")
-		(property "Reference" "#PWR20"
+		(property "Reference" "#PWR19"
 			(at 318.77 361.95 0)
 			(effects
 				(font
@@ -26160,7 +25948,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR20")
+					(reference "#PWR19")
 					(unit 1)
 				)
 			)
@@ -26175,7 +25963,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a3efaff4-1181-5b9a-bdd4-4dc308ad7e2b")
-		(property "Reference" "#PWR21"
+		(property "Reference" "#PWR20"
 			(at 509.27 87.63 0)
 			(effects
 				(font
@@ -26226,7 +26014,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR21")
+					(reference "#PWR20")
 					(unit 1)
 				)
 			)
@@ -26241,7 +26029,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ce480c42-d150-5246-aac7-ec0c758e6da3")
-		(property "Reference" "#PWR22"
+		(property "Reference" "#PWR21"
 			(at 534.67 87.63 0)
 			(effects
 				(font
@@ -26292,7 +26080,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR22")
+					(reference "#PWR21")
 					(unit 1)
 				)
 			)
@@ -26307,7 +26095,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "4d19ab62-f647-5fd3-8326-b76c8b63ce99")
-		(property "Reference" "#PWR23"
+		(property "Reference" "#PWR22"
 			(at 509.27 463.55 0)
 			(effects
 				(font
@@ -26358,7 +26146,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR23")
+					(reference "#PWR22")
 					(unit 1)
 				)
 			)
@@ -26373,7 +26161,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "6a877503-4b9b-5431-9e30-2b270c593a6c")
-		(property "Reference" "#PWR24"
+		(property "Reference" "#PWR23"
 			(at 534.67 463.55 0)
 			(effects
 				(font
@@ -26424,7 +26212,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR24")
+					(reference "#PWR23")
 					(unit 1)
 				)
 			)
@@ -26439,7 +26227,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "079113e9-24f9-5d66-98cd-b0b6a5ff44c7")
-		(property "Reference" "#PWR25"
+		(property "Reference" "#PWR24"
 			(at 534.67 364.49 0)
 			(effects
 				(font
@@ -26490,7 +26278,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR25")
+					(reference "#PWR24")
 					(unit 1)
 				)
 			)
@@ -26505,7 +26293,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "104a6729-5b1b-5f34-98b3-36669cf43305")
-		(property "Reference" "#PWR26"
+		(property "Reference" "#PWR25"
 			(at 560.07 364.49 0)
 			(effects
 				(font
@@ -26556,7 +26344,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR26")
+					(reference "#PWR25")
 					(unit 1)
 				)
 			)
@@ -26571,7 +26359,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a7ad0110-afbd-5e0a-b022-b53a8b3a0bb7")
-		(property "Reference" "#PWR27"
+		(property "Reference" "#PWR26"
 			(at 623.57 389.89 0)
 			(effects
 				(font
@@ -26622,7 +26410,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR27")
+					(reference "#PWR26")
 					(unit 1)
 				)
 			)
@@ -26637,7 +26425,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "72d3cb27-57fa-5cfd-b3b2-859135901139")
-		(property "Reference" "#PWR28"
+		(property "Reference" "#PWR27"
 			(at 648.97 389.89 0)
 			(effects
 				(font
@@ -26688,7 +26476,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR28")
+					(reference "#PWR27")
 					(unit 1)
 				)
 			)
@@ -26703,7 +26491,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "32f1bb88-cbfb-57a7-9af5-d6fe7ab749d2")
-		(property "Reference" "#PWR29"
+		(property "Reference" "#PWR28"
 			(at 31.75 707.39 0)
 			(effects
 				(font
@@ -26754,7 +26542,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR29")
+					(reference "#PWR28")
 					(unit 1)
 				)
 			)
@@ -26769,7 +26557,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "caed7a6c-3bb1-5a8c-a0d3-b329fc242d32")
-		(property "Reference" "#PWR30"
+		(property "Reference" "#PWR29"
 			(at 57.15 707.39 0)
 			(effects
 				(font
@@ -26820,7 +26608,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR30")
+					(reference "#PWR29")
 					(unit 1)
 				)
 			)
@@ -26835,7 +26623,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "0ee5a1fa-beb1-5964-956d-a42367e74e28")
-		(property "Reference" "#PWR31"
+		(property "Reference" "#PWR30"
 			(at 82.55 707.39 0)
 			(effects
 				(font
@@ -26886,7 +26674,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR31")
+					(reference "#PWR30")
 					(unit 1)
 				)
 			)
@@ -26901,7 +26689,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "d59ec9fb-98fe-5c52-ab13-4b5904cae2d4")
-		(property "Reference" "#PWR32"
+		(property "Reference" "#PWR31"
 			(at 57.15 364.49 0)
 			(effects
 				(font
@@ -26952,7 +26740,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR32")
+					(reference "#PWR31")
 					(unit 1)
 				)
 			)
@@ -26967,7 +26755,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "08787005-c652-5f1f-a695-7d6e3e4c0935")
-		(property "Reference" "#PWR33"
+		(property "Reference" "#PWR32"
 			(at 82.55 364.49 0)
 			(effects
 				(font
@@ -27018,7 +26806,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR33")
+					(reference "#PWR32")
 					(unit 1)
 				)
 			)
@@ -27033,7 +26821,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "43ed2f4b-432c-5b8e-9f5a-72c68d5e91cc")
-		(property "Reference" "#PWR34"
+		(property "Reference" "#PWR33"
 			(at 57.15 478.79 0)
 			(effects
 				(font
@@ -27084,7 +26872,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR34")
+					(reference "#PWR33")
 					(unit 1)
 				)
 			)
@@ -27099,7 +26887,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "d852e44a-814c-596b-901e-f25ffcc80363")
-		(property "Reference" "#PWR35"
+		(property "Reference" "#PWR34"
 			(at 31.75 472.44 0)
 			(effects
 				(font
@@ -27150,7 +26938,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR35")
+					(reference "#PWR34")
 					(unit 1)
 				)
 			)
@@ -27165,7 +26953,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "6ec6ae85-e3ec-5713-97ae-130fcdd201c4")
-		(property "Reference" "#PWR36"
+		(property "Reference" "#PWR35"
 			(at 445.77 184.15 0)
 			(effects
 				(font
@@ -27216,7 +27004,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR36")
+					(reference "#PWR35")
 					(unit 1)
 				)
 			)
@@ -27231,7 +27019,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "8db74a19-b670-5883-83db-45dbe72acf2d")
-		(property "Reference" "#PWR37"
+		(property "Reference" "#PWR36"
 			(at 471.17 184.15 0)
 			(effects
 				(font
@@ -27282,7 +27070,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR37")
+					(reference "#PWR36")
 					(unit 1)
 				)
 			)
@@ -27297,7 +27085,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a253284a-1b43-5727-8109-790d12b5c38a")
-		(property "Reference" "#PWR38"
+		(property "Reference" "#PWR37"
 			(at 344.17 372.11 0)
 			(effects
 				(font
@@ -27348,7 +27136,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR38")
+					(reference "#PWR37")
 					(unit 1)
 				)
 			)
@@ -27363,7 +27151,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "8e0048da-27ae-5645-9be4-e258ab2e0120")
-		(property "Reference" "#PWR39"
+		(property "Reference" "#PWR38"
 			(at 394.97 372.11 0)
 			(effects
 				(font
@@ -27414,7 +27202,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR39")
+					(reference "#PWR38")
 					(unit 1)
 				)
 			)
@@ -27429,7 +27217,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "2428b01a-47c8-5c37-9c00-e97dcdddd6bc")
-		(property "Reference" "#PWR40"
+		(property "Reference" "#PWR39"
 			(at 560.07 97.79 0)
 			(effects
 				(font
@@ -27480,7 +27268,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR40")
+					(reference "#PWR39")
 					(unit 1)
 				)
 			)
@@ -27495,7 +27283,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "16cc5abe-aa1b-5180-8608-abaee55f5b89")
-		(property "Reference" "#PWR41"
+		(property "Reference" "#PWR40"
 			(at 610.87 242.57 0)
 			(effects
 				(font
@@ -27546,7 +27334,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR41")
+					(reference "#PWR40")
 					(unit 1)
 				)
 			)
@@ -27561,7 +27349,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "77b81557-ce8b-50d1-a6f8-6d9533cbd893")
-		(property "Reference" "#PWR42"
+		(property "Reference" "#PWR41"
 			(at 344.17 207.01 0)
 			(effects
 				(font
@@ -27612,7 +27400,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR42")
+					(reference "#PWR41")
 					(unit 1)
 				)
 			)
@@ -27627,7 +27415,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "7c946098-d29f-5489-8749-e3a4f2f02898")
-		(property "Reference" "#PWR43"
+		(property "Reference" "#PWR42"
 			(at 369.57 207.01 0)
 			(effects
 				(font
@@ -27678,7 +27466,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR43")
+					(reference "#PWR42")
 					(unit 1)
 				)
 			)
@@ -27693,7 +27481,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "53ef0e1a-00ca-558d-8968-77228f3e399b")
-		(property "Reference" "#PWR44"
+		(property "Reference" "#PWR43"
 			(at 610.87 87.63 0)
 			(effects
 				(font
@@ -27744,7 +27532,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR44")
+					(reference "#PWR43")
 					(unit 1)
 				)
 			)
@@ -27759,7 +27547,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "df91d4f4-788c-5a95-b1bd-7e32ed1855f2")
-		(property "Reference" "#PWR45"
+		(property "Reference" "#PWR44"
 			(at 394.97 207.01 0)
 			(effects
 				(font
@@ -27810,7 +27598,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR45")
+					(reference "#PWR44")
 					(unit 1)
 				)
 			)
@@ -27825,7 +27613,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "c4ac39a0-8bec-5127-bc8d-0620c3c5b1f4")
-		(property "Reference" "#PWR46"
+		(property "Reference" "#PWR45"
 			(at 445.77 207.01 0)
 			(effects
 				(font
@@ -27876,7 +27664,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR46")
+					(reference "#PWR45")
 					(unit 1)
 				)
 			)
@@ -27891,7 +27679,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "0ffc72f6-9279-5725-88ce-150f7e8da71c")
-		(property "Reference" "#PWR47"
+		(property "Reference" "#PWR46"
 			(at 674.37 400.05 0)
 			(effects
 				(font
@@ -27942,7 +27730,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR47")
+					(reference "#PWR46")
 					(unit 1)
 				)
 			)
@@ -27957,7 +27745,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "6b7bb5d4-26f2-5f8c-ac47-9ce55957d9cf")
-		(property "Reference" "#PWR48"
+		(property "Reference" "#PWR47"
 			(at 699.77 400.05 0)
 			(effects
 				(font
@@ -28008,7 +27796,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR48")
+					(reference "#PWR47")
 					(unit 1)
 				)
 			)
@@ -28023,7 +27811,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "5cbe3cad-2a01-5fb9-a19a-f215c3e4adfd")
-		(property "Reference" "#PWR49"
+		(property "Reference" "#PWR48"
 			(at 725.17 400.05 0)
 			(effects
 				(font
@@ -28074,7 +27862,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR49")
+					(reference "#PWR48")
 					(unit 1)
 				)
 			)
@@ -28089,7 +27877,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cf830da6-be01-5ebe-8247-63217275beb9")
-		(property "Reference" "#PWR50"
+		(property "Reference" "#PWR49"
 			(at 750.57 400.05 0)
 			(effects
 				(font
@@ -28140,7 +27928,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR50")
+					(reference "#PWR49")
 					(unit 1)
 				)
 			)
@@ -28155,7 +27943,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "1b8029fa-032e-57f0-878f-bae4af42159f")
-		(property "Reference" "#PWR51"
+		(property "Reference" "#PWR50"
 			(at 775.97 400.05 0)
 			(effects
 				(font
@@ -28206,7 +27994,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR51")
+					(reference "#PWR50")
 					(unit 1)
 				)
 			)
@@ -28221,7 +28009,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "f3387b6e-e5c5-5856-a618-e92a5fad3ebb")
-		(property "Reference" "#PWR52"
+		(property "Reference" "#PWR51"
 			(at 801.37 400.05 0)
 			(effects
 				(font
@@ -28272,7 +28060,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR52")
+					(reference "#PWR51")
 					(unit 1)
 				)
 			)
@@ -28287,7 +28075,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ecad3e5f-7151-5db7-9052-f35c8d9d360b")
-		(property "Reference" "#PWR53"
+		(property "Reference" "#PWR52"
 			(at 623.57 422.91 0)
 			(effects
 				(font
@@ -28338,7 +28126,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR53")
+					(reference "#PWR52")
 					(unit 1)
 				)
 			)
@@ -28353,7 +28141,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "99673ad7-c9bf-5367-939e-680001580849")
-		(property "Reference" "#PWR54"
+		(property "Reference" "#PWR53"
 			(at 648.97 422.91 0)
 			(effects
 				(font
@@ -28404,7 +28192,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR54")
+					(reference "#PWR53")
 					(unit 1)
 				)
 			)
@@ -28419,7 +28207,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ace22b70-98cd-501e-be90-197ca6e95f56")
-		(property "Reference" "#PWR55"
+		(property "Reference" "#PWR54"
 			(at 674.37 422.91 0)
 			(effects
 				(font
@@ -28470,7 +28258,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR55")
+					(reference "#PWR54")
 					(unit 1)
 				)
 			)
@@ -28485,7 +28273,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "4a8fb1ae-58b9-5059-8ed5-8a94defdeaf8")
-		(property "Reference" "#PWR56"
+		(property "Reference" "#PWR55"
 			(at 699.77 422.91 0)
 			(effects
 				(font
@@ -28536,7 +28324,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR56")
+					(reference "#PWR55")
 					(unit 1)
 				)
 			)
@@ -28551,7 +28339,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a48b036a-2032-5c68-9164-39c20645e5a3")
-		(property "Reference" "#PWR57"
+		(property "Reference" "#PWR56"
 			(at 725.17 422.91 0)
 			(effects
 				(font
@@ -28602,7 +28390,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR57")
+					(reference "#PWR56")
 					(unit 1)
 				)
 			)
@@ -28617,7 +28405,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a091970b-69f5-5aa9-9e98-faaca3681fcb")
-		(property "Reference" "#PWR58"
+		(property "Reference" "#PWR57"
 			(at 750.57 422.91 0)
 			(effects
 				(font
@@ -28668,7 +28456,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR58")
+					(reference "#PWR57")
 					(unit 1)
 				)
 			)
@@ -28683,7 +28471,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "7e022b20-fd0f-58d4-8936-6121be164eb2")
-		(property "Reference" "#PWR59"
+		(property "Reference" "#PWR58"
 			(at 775.97 422.91 0)
 			(effects
 				(font
@@ -28734,7 +28522,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR59")
+					(reference "#PWR58")
 					(unit 1)
 				)
 			)
@@ -28749,7 +28537,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "5a42dde1-bf12-5a57-92a0-e7a05dabcc89")
-		(property "Reference" "#PWR60"
+		(property "Reference" "#PWR59"
 			(at 801.37 422.91 0)
 			(effects
 				(font
@@ -28800,7 +28588,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR60")
+					(reference "#PWR59")
 					(unit 1)
 				)
 			)
@@ -28815,7 +28603,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "6e3f0979-9f88-546f-8707-1a4e43dd2186")
-		(property "Reference" "#PWR61"
+		(property "Reference" "#PWR60"
 			(at 623.57 445.77 0)
 			(effects
 				(font
@@ -28866,7 +28654,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR61")
+					(reference "#PWR60")
 					(unit 1)
 				)
 			)
@@ -28881,7 +28669,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cc5ca384-97ad-53cc-8691-eddaba235006")
-		(property "Reference" "#PWR62"
+		(property "Reference" "#PWR61"
 			(at 648.97 445.77 0)
 			(effects
 				(font
@@ -28932,7 +28720,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR62")
+					(reference "#PWR61")
 					(unit 1)
 				)
 			)
@@ -28947,7 +28735,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a6d6377d-68b3-5cfb-9fc8-361c60f9e11c")
-		(property "Reference" "#PWR63"
+		(property "Reference" "#PWR62"
 			(at 133.35 364.49 0)
 			(effects
 				(font
@@ -28994,6 +28782,72 @@
 		)
 		(pin "1"
 			(uuid "d0f224c4-9c6d-5d2f-a06e-4a28f1f0aae7")
+		)
+		(instances
+			(project "rosetta"
+				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
+					(reference "#PWR62")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 182.88 353.06 180)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "a9ac6056-8cb2-50ae-beb8-bee0181dbae0")
+		(property "Reference" "#PWR63"
+			(at 184.15 351.79 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 184.277 354.33 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(property "Footprint" ""
+			(at 182.88 353.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 182.88 353.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 182.88 353.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "b8a4a72f-bfb2-56ff-91eb-33bd3ba46c7d")
 		)
 		(instances
 			(project "rosetta"
@@ -29468,15 +29322,15 @@
 	)
 	(symbol
 		(lib_id "power:+3V3")
-		(at 191.77 264.16 270)
+		(at 181.61 264.16 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board no)
 		(dnp no)
-		(uuid "4275383e-8418-550e-9842-442b14c92e03")
+		(uuid "5274eff1-92f8-5f91-bdf6-04bf44564356")
 		(property "Reference" "#PWR71"
-			(at 193.04 262.89 90)
+			(at 182.88 262.89 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -29485,7 +29339,7 @@
 			)
 		)
 		(property "Value" "+3V3"
-			(at 194.945 264.16 90)
+			(at 184.785 264.16 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -29494,7 +29348,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 191.77 264.16 0)
+			(at 181.61 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -29503,7 +29357,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 191.77 264.16 0)
+			(at 181.61 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -29512,7 +29366,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 191.77 264.16 0)
+			(at 181.61 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -29521,7 +29375,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "77b94780-df07-5893-a9c2-e263e9cefd48")
+			(uuid "16068b97-14a8-5132-9490-d860fe4debb3")
 		)
 		(instances
 			(project "rosetta"
@@ -30392,6 +30246,72 @@
 	)
 	(symbol
 		(lib_id "power:+BATT")
+		(at 208.28 342.9 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "7bde76c0-13b8-5356-a0f5-1d9da3d0d442")
+		(property "Reference" "#PWR85"
+			(at 209.55 341.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "BAT"
+			(at 206.27 339.344 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 208.28 342.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 208.28 342.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 208.28 342.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "7e48814a-67a4-51e7-8eca-3a461a08e9f5")
+		)
+		(instances
+			(project "rosetta"
+				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
+					(reference "#PWR85")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+BATT")
 		(at 106.68 342.9 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -30399,7 +30319,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "341aa024-8084-5279-8064-3e4973b49ed5")
-		(property "Reference" "#PWR85"
+		(property "Reference" "#PWR86"
 			(at 107.95 341.63 0)
 			(effects
 				(font
@@ -30450,7 +30370,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR85")
+					(reference "#PWR86")
 					(unit 1)
 				)
 			)
@@ -30458,15 +30378,15 @@
 	)
 	(symbol
 		(lib_id "power:+BATT")
-		(at 132.08 353.06 180)
+		(at 34.29 264.16 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board no)
 		(dnp no)
-		(uuid "65e3d1bb-29c8-5143-8f0f-9e398b84889a")
-		(property "Reference" "#PWR86"
-			(at 133.35 351.79 0)
+		(uuid "b10bd024-9aca-51de-888c-4b79b5e933fa")
+		(property "Reference" "#PWR87"
+			(at 35.56 262.89 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30475,7 +30395,7 @@
 			)
 		)
 		(property "Value" "BAT"
-			(at 133.477 354.33 0)
+			(at 27.095 264.16 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30484,7 +30404,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 132.08 353.06 0)
+			(at 34.29 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30493,7 +30413,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 132.08 353.06 0)
+			(at 34.29 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30502,7 +30422,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 132.08 353.06 0)
+			(at 34.29 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30511,12 +30431,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "06a6a85e-1fee-525f-a79a-aa13c9d4520c")
+			(uuid "6d21c667-bbba-5a7d-aead-2d31c1867bd6")
 		)
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR86")
+					(reference "#PWR87")
 					(unit 1)
 				)
 			)
@@ -30531,7 +30451,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "7a3963da-6bd2-5d90-8fdc-8c94721e4f44")
-		(property "Reference" "#PWR87"
+		(property "Reference" "#PWR88"
 			(at 91.44 288.29 90)
 			(effects
 				(font
@@ -30582,72 +30502,6 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR87")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+BATT")
-		(at 113.03 276.86 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "5184c533-a822-5c34-87ac-187a2b8f1ffe")
-		(property "Reference" "#PWR88"
-			(at 114.3 275.59 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "BAT"
-			(at 105.835 276.86 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" ""
-			(at 113.03 276.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 113.03 276.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 113.03 276.86 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "5b9a2525-a7ae-5022-9a00-436df7f0dca3")
-		)
-		(instances
-			(project "rosetta"
-				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
 					(reference "#PWR88")
 					(unit 1)
 				)
@@ -30656,15 +30510,15 @@
 	)
 	(symbol
 		(lib_id "power:+BATT")
-		(at 208.28 342.9 0)
+		(at 113.03 265.43 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board no)
 		(dnp no)
-		(uuid "7bde76c0-13b8-5356-a0f5-1d9da3d0d442")
+		(uuid "6419a3a4-701c-5a72-a834-db1bc6ce0c3d")
 		(property "Reference" "#PWR89"
-			(at 209.55 341.63 0)
+			(at 114.3 264.16 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30672,17 +30526,17 @@
 				(hide yes)
 			)
 		)
-		(property "Value" "CELL"
-			(at 205.6 339.344 0)
+		(property "Value" "BAT"
+			(at 105.835 265.43 90)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
+				(justify right)
 			)
 		)
 		(property "Footprint" ""
-			(at 208.28 342.9 0)
+			(at 113.03 265.43 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30691,7 +30545,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 208.28 342.9 0)
+			(at 113.03 265.43 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30700,7 +30554,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 208.28 342.9 0)
+			(at 113.03 265.43 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -30709,276 +30563,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "7e48814a-67a4-51e7-8eca-3a461a08e9f5")
+			(uuid "8237bb09-3f55-569d-92dc-c4583b158e46")
 		)
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
 					(reference "#PWR89")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+BATT")
-		(at 34.29 264.16 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "b10bd024-9aca-51de-888c-4b79b5e933fa")
-		(property "Reference" "#PWR90"
-			(at 35.56 262.89 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "CELL"
-			(at 25.755 264.16 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" ""
-			(at 34.29 264.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 34.29 264.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 34.29 264.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "6d21c667-bbba-5a7d-aead-2d31c1867bd6")
-		)
-		(instances
-			(project "rosetta"
-				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR90")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+BATT")
-		(at 132.08 342.9 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "6b740883-29e0-5135-9075-0cbc36c29328")
-		(property "Reference" "#PWR91"
-			(at 133.35 341.63 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "CELL"
-			(at 129.4 339.344 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 132.08 342.9 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 132.08 342.9 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 132.08 342.9 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "3e08ee0e-579b-5dac-a868-9be9fb567e57")
-		)
-		(instances
-			(project "rosetta"
-				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR91")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+BATT")
-		(at 113.03 264.16 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "bc39fc4c-82c8-5164-b6d3-b3877ee01fe4")
-		(property "Reference" "#PWR92"
-			(at 114.3 262.89 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "CELL"
-			(at 104.495 264.16 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" ""
-			(at 113.03 264.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 113.03 264.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 113.03 264.16 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "3fc7b157-eff3-5eb7-9e3e-8b584b2cb5d7")
-		)
-		(instances
-			(project "rosetta"
-				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR92")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+BATT")
-		(at 113.03 279.4 90)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "2e664d9f-fe8a-5f7b-9165-b632548ca178")
-		(property "Reference" "#PWR93"
-			(at 114.3 278.13 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "CELL"
-			(at 104.495 279.4 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-			)
-		)
-		(property "Footprint" ""
-			(at 113.03 279.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 113.03 279.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 113.03 279.4 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "8f1809cc-62e7-55c8-8f3d-a27bb161d6e7")
-		)
-		(instances
-			(project "rosetta"
-				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR93")
 					(unit 1)
 				)
 			)
@@ -30993,7 +30583,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "bfb1c001-2514-5b58-bc2e-4cc45fd70f19")
-		(property "Reference" "#PWR94"
+		(property "Reference" "#PWR90"
 			(at 184.15 204.47 0)
 			(effects
 				(font
@@ -31044,7 +30634,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR94")
+					(reference "#PWR90")
 					(unit 1)
 				)
 			)
@@ -31059,7 +30649,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "70dc3354-25a0-51fe-b412-3787e0cb1d75")
-		(property "Reference" "#PWR95"
+		(property "Reference" "#PWR91"
 			(at 293.37 161.29 0)
 			(effects
 				(font
@@ -31110,7 +30700,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR95")
+					(reference "#PWR91")
 					(unit 1)
 				)
 			)
@@ -31125,7 +30715,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "347627cc-b69b-5e2b-90ae-f2d520301e33")
-		(property "Reference" "#PWR96"
+		(property "Reference" "#PWR92"
 			(at 318.77 161.29 0)
 			(effects
 				(font
@@ -31176,7 +30766,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR96")
+					(reference "#PWR92")
 					(unit 1)
 				)
 			)
@@ -31191,7 +30781,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "8c3a8cea-1dd8-520c-b3a3-bedaeebba691")
-		(property "Reference" "#PWR97"
+		(property "Reference" "#PWR93"
 			(at 344.17 161.29 0)
 			(effects
 				(font
@@ -31242,7 +30832,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR97")
+					(reference "#PWR93")
 					(unit 1)
 				)
 			)
@@ -31257,7 +30847,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "8b49fae7-9dc2-503a-ad5d-552e86761ef2")
-		(property "Reference" "#PWR98"
+		(property "Reference" "#PWR94"
 			(at 369.57 161.29 0)
 			(effects
 				(font
@@ -31308,7 +30898,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR98")
+					(reference "#PWR94")
 					(unit 1)
 				)
 			)
@@ -31323,7 +30913,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "8986485e-7a55-5cbc-a854-2484e1fb4fbb")
-		(property "Reference" "#PWR99"
+		(property "Reference" "#PWR95"
 			(at 394.97 161.29 0)
 			(effects
 				(font
@@ -31374,7 +30964,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR99")
+					(reference "#PWR95")
 					(unit 1)
 				)
 			)
@@ -31389,7 +30979,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "d8f51b3a-b55b-59c9-90cb-906f514c143a")
-		(property "Reference" "#PWR100"
+		(property "Reference" "#PWR96"
 			(at 420.37 161.29 0)
 			(effects
 				(font
@@ -31440,7 +31030,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR100")
+					(reference "#PWR96")
 					(unit 1)
 				)
 			)
@@ -31455,7 +31045,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "0e6ae668-fc8a-50c6-98f0-951a63044b81")
-		(property "Reference" "#PWR101"
+		(property "Reference" "#PWR97"
 			(at 445.77 161.29 0)
 			(effects
 				(font
@@ -31506,7 +31096,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR101")
+					(reference "#PWR97")
 					(unit 1)
 				)
 			)
@@ -31521,7 +31111,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "db151bba-167b-554f-bfce-3ed1ba300a5f")
-		(property "Reference" "#PWR102"
+		(property "Reference" "#PWR98"
 			(at 471.17 161.29 0)
 			(effects
 				(font
@@ -31572,7 +31162,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR102")
+					(reference "#PWR98")
 					(unit 1)
 				)
 			)
@@ -31587,7 +31177,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a9ef2fa7-8c58-5ce7-95f6-c464a4b4d954")
-		(property "Reference" "#PWR103"
+		(property "Reference" "#PWR99"
 			(at 293.37 184.15 0)
 			(effects
 				(font
@@ -31638,7 +31228,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR103")
+					(reference "#PWR99")
 					(unit 1)
 				)
 			)
@@ -31653,7 +31243,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "516b1dc2-0494-5e61-bc9e-1586750e22fe")
-		(property "Reference" "#PWR104"
+		(property "Reference" "#PWR100"
 			(at 344.17 184.15 0)
 			(effects
 				(font
@@ -31704,7 +31294,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR104")
+					(reference "#PWR100")
 					(unit 1)
 				)
 			)
@@ -31719,7 +31309,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "4b204380-4ac4-57ee-87e6-decca88839b3")
-		(property "Reference" "#PWR105"
+		(property "Reference" "#PWR101"
 			(at 209.55 204.47 0)
 			(effects
 				(font
@@ -31770,7 +31360,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR105")
+					(reference "#PWR101")
 					(unit 1)
 				)
 			)
@@ -31785,7 +31375,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cd38401c-6860-52f6-ab2f-9febe2f3116b")
-		(property "Reference" "#PWR106"
+		(property "Reference" "#PWR102"
 			(at 369.57 184.15 0)
 			(effects
 				(font
@@ -31836,7 +31426,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR106")
+					(reference "#PWR102")
 					(unit 1)
 				)
 			)
@@ -31851,7 +31441,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "0d570487-6f9e-586f-915d-4dfcbe41deb1")
-		(property "Reference" "#PWR107"
+		(property "Reference" "#PWR103"
 			(at 420.37 184.15 0)
 			(effects
 				(font
@@ -31902,7 +31492,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR107")
+					(reference "#PWR103")
 					(unit 1)
 				)
 			)
@@ -31917,7 +31507,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "72d6abff-684f-53dc-a2bf-9e61a030a21f")
-		(property "Reference" "#PWR108"
+		(property "Reference" "#PWR104"
 			(at 293.37 372.11 0)
 			(effects
 				(font
@@ -31968,7 +31558,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR108")
+					(reference "#PWR104")
 					(unit 1)
 				)
 			)
@@ -31983,7 +31573,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "142d6f62-6435-5a56-9248-f976759a0163")
-		(property "Reference" "#PWR109"
+		(property "Reference" "#PWR105"
 			(at 318.77 372.11 0)
 			(effects
 				(font
@@ -32034,7 +31624,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR109")
+					(reference "#PWR105")
 					(unit 1)
 				)
 			)
@@ -32049,7 +31639,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "0a8d2a31-c480-5bc9-b352-4ad96f1844a8")
-		(property "Reference" "#PWR110"
+		(property "Reference" "#PWR106"
 			(at 369.57 372.11 0)
 			(effects
 				(font
@@ -32100,7 +31690,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR110")
+					(reference "#PWR106")
 					(unit 1)
 				)
 			)
@@ -32115,7 +31705,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "1713deac-788a-56f5-b63a-0e65f0f8b245")
-		(property "Reference" "#PWR111"
+		(property "Reference" "#PWR107"
 			(at 509.27 97.79 0)
 			(effects
 				(font
@@ -32166,7 +31756,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR111")
+					(reference "#PWR107")
 					(unit 1)
 				)
 			)
@@ -32181,7 +31771,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "70ccab50-ffc1-5cf9-a105-0bf4a442cf3b")
-		(property "Reference" "#PWR112"
+		(property "Reference" "#PWR108"
 			(at 534.67 97.79 0)
 			(effects
 				(font
@@ -32232,7 +31822,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR112")
+					(reference "#PWR108")
 					(unit 1)
 				)
 			)
@@ -32247,7 +31837,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "d029b673-aebf-56b2-a9ac-f761d1ca4f70")
-		(property "Reference" "#PWR113"
+		(property "Reference" "#PWR109"
 			(at 585.47 120.65 0)
 			(effects
 				(font
@@ -32298,7 +31888,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR113")
+					(reference "#PWR109")
 					(unit 1)
 				)
 			)
@@ -32313,7 +31903,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a61e14be-57a8-5a39-b25e-372bc753802f")
-		(property "Reference" "#PWR114"
+		(property "Reference" "#PWR110"
 			(at 509.27 242.57 0)
 			(effects
 				(font
@@ -32364,7 +31954,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR114")
+					(reference "#PWR110")
 					(unit 1)
 				)
 			)
@@ -32379,7 +31969,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "caa39227-0682-5419-a565-cb04cb7efc28")
-		(property "Reference" "#PWR115"
+		(property "Reference" "#PWR111"
 			(at 534.67 242.57 0)
 			(effects
 				(font
@@ -32430,7 +32020,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR115")
+					(reference "#PWR111")
 					(unit 1)
 				)
 			)
@@ -32445,7 +32035,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "127c2ca7-e8ca-57b3-a2ca-63d41d35a795")
-		(property "Reference" "#PWR116"
+		(property "Reference" "#PWR112"
 			(at 158.75 328.93 0)
 			(effects
 				(font
@@ -32496,7 +32086,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR116")
+					(reference "#PWR112")
 					(unit 1)
 				)
 			)
@@ -32511,7 +32101,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "15e9ac47-d937-55b7-9be7-894c64c4e55b")
-		(property "Reference" "#PWR117"
+		(property "Reference" "#PWR113"
 			(at 509.27 473.71 0)
 			(effects
 				(font
@@ -32562,7 +32152,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR117")
+					(reference "#PWR113")
 					(unit 1)
 				)
 			)
@@ -32577,7 +32167,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "874cfacb-472b-59f1-959e-6b2d51d7f0f7")
-		(property "Reference" "#PWR118"
+		(property "Reference" "#PWR114"
 			(at 534.67 473.71 0)
 			(effects
 				(font
@@ -32628,7 +32218,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR118")
+					(reference "#PWR114")
 					(unit 1)
 				)
 			)
@@ -32643,7 +32233,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "e4f0fcdc-5a56-5af4-bcce-9034752dbc12")
-		(property "Reference" "#PWR119"
+		(property "Reference" "#PWR115"
 			(at 534.67 374.65 0)
 			(effects
 				(font
@@ -32694,7 +32284,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR119")
+					(reference "#PWR115")
 					(unit 1)
 				)
 			)
@@ -32709,7 +32299,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "12f19c19-6ac8-5261-954b-59025c5fc839")
-		(property "Reference" "#PWR120"
+		(property "Reference" "#PWR116"
 			(at 560.07 374.65 0)
 			(effects
 				(font
@@ -32760,7 +32350,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR120")
+					(reference "#PWR116")
 					(unit 1)
 				)
 			)
@@ -32775,7 +32365,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "efd607e4-161b-5bb1-95c5-9923abf4723b")
-		(property "Reference" "#PWR121"
+		(property "Reference" "#PWR117"
 			(at 623.57 400.05 0)
 			(effects
 				(font
@@ -32826,7 +32416,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR121")
+					(reference "#PWR117")
 					(unit 1)
 				)
 			)
@@ -32841,7 +32431,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "6639430e-e71a-5e73-b4e5-c2d0a3dc3362")
-		(property "Reference" "#PWR122"
+		(property "Reference" "#PWR118"
 			(at 184.15 328.93 0)
 			(effects
 				(font
@@ -32892,7 +32482,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR122")
+					(reference "#PWR118")
 					(unit 1)
 				)
 			)
@@ -32907,7 +32497,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "9415a347-f395-5292-b5b5-bb8d841b6305")
-		(property "Reference" "#PWR123"
+		(property "Reference" "#PWR119"
 			(at 648.97 400.05 0)
 			(effects
 				(font
@@ -32958,7 +32548,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR123")
+					(reference "#PWR119")
 					(unit 1)
 				)
 			)
@@ -32973,7 +32563,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "c90df4a7-678a-56a5-99f1-390f50a7e264")
-		(property "Reference" "#PWR124"
+		(property "Reference" "#PWR120"
 			(at 31.75 717.55 0)
 			(effects
 				(font
@@ -33024,7 +32614,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR124")
+					(reference "#PWR120")
 					(unit 1)
 				)
 			)
@@ -33039,7 +32629,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "48a376bb-72b3-56dc-adfb-47498f28b35c")
-		(property "Reference" "#PWR125"
+		(property "Reference" "#PWR121"
 			(at 57.15 717.55 0)
 			(effects
 				(font
@@ -33090,7 +32680,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR125")
+					(reference "#PWR121")
 					(unit 1)
 				)
 			)
@@ -33105,7 +32695,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "43514ae1-c05f-5f36-8501-aa80d874e078")
-		(property "Reference" "#PWR126"
+		(property "Reference" "#PWR122"
 			(at 82.55 717.55 0)
 			(effects
 				(font
@@ -33156,7 +32746,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR126")
+					(reference "#PWR122")
 					(unit 1)
 				)
 			)
@@ -33171,7 +32761,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "3afdc421-1c52-53cc-98aa-7959fcb916a0")
-		(property "Reference" "#PWR127"
+		(property "Reference" "#PWR123"
 			(at 31.75 374.65 0)
 			(effects
 				(font
@@ -33222,7 +32812,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR127")
+					(reference "#PWR123")
 					(unit 1)
 				)
 			)
@@ -33237,7 +32827,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ba1bdaca-a267-59b4-b2cc-32c26217afb5")
-		(property "Reference" "#PWR128"
+		(property "Reference" "#PWR124"
 			(at 57.15 374.65 0)
 			(effects
 				(font
@@ -33288,7 +32878,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR128")
+					(reference "#PWR124")
 					(unit 1)
 				)
 			)
@@ -33303,7 +32893,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "f2b3ff78-0747-5bc5-a219-2dcf2cf5aba6")
-		(property "Reference" "#PWR129"
+		(property "Reference" "#PWR125"
 			(at 82.55 374.65 0)
 			(effects
 				(font
@@ -33354,7 +32944,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR129")
+					(reference "#PWR125")
 					(unit 1)
 				)
 			)
@@ -33369,7 +32959,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a78e8098-ba0b-52f9-813f-b979320bcbeb")
-		(property "Reference" "#PWR130"
+		(property "Reference" "#PWR126"
 			(at 107.95 374.65 0)
 			(effects
 				(font
@@ -33420,73 +33010,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR130")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 182.88 353.06 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "919fd07e-455c-5edc-8c32-e8f38279dfb6")
-		(property "Reference" "#PWR131"
-			(at 184.15 351.79 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "GND"
-			(at 180.87 356.87 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 182.88 353.06 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 182.88 353.06 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 182.88 353.06 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "541a2996-5707-5ea5-bf6a-fa548220c86b")
-		)
-		(instances
-			(project "rosetta"
-				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR131")
+					(reference "#PWR126")
 					(unit 1)
 				)
 			)
@@ -33501,7 +33025,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "be4188ae-8720-57ba-bd78-3d48570f4d38")
-		(property "Reference" "#PWR132"
+		(property "Reference" "#PWR127"
 			(at 209.55 351.79 0)
 			(effects
 				(font
@@ -33552,7 +33076,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR132")
+					(reference "#PWR127")
 					(unit 1)
 				)
 			)
@@ -33567,7 +33091,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "477995bd-8910-5e45-a544-09df6c89e9b2")
-		(property "Reference" "#PWR133"
+		(property "Reference" "#PWR128"
 			(at 31.75 397.51 0)
 			(effects
 				(font
@@ -33618,7 +33142,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR133")
+					(reference "#PWR128")
 					(unit 1)
 				)
 			)
@@ -33633,7 +33157,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ff9d4927-5873-57e9-ae19-82e7dcc71125")
-		(property "Reference" "#PWR134"
+		(property "Reference" "#PWR129"
 			(at 57.15 488.95 0)
 			(effects
 				(font
@@ -33684,7 +33208,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR134")
+					(reference "#PWR129")
 					(unit 1)
 				)
 			)
@@ -33699,7 +33223,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "9eb6c2e8-43f0-5451-be9b-91aa9dd25e22")
-		(property "Reference" "#PWR135"
+		(property "Reference" "#PWR130"
 			(at 31.75 351.79 0)
 			(effects
 				(font
@@ -33750,7 +33274,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR135")
+					(reference "#PWR130")
 					(unit 1)
 				)
 			)
@@ -33765,7 +33289,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "7f3b95f5-8b9f-55df-a392-bc113b1d27de")
-		(property "Reference" "#PWR136"
+		(property "Reference" "#PWR131"
 			(at 57.15 351.79 0)
 			(effects
 				(font
@@ -33816,7 +33340,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR136")
+					(reference "#PWR131")
 					(unit 1)
 				)
 			)
@@ -33831,7 +33355,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "7d630581-918e-53d3-a35d-e0880d67ff9b")
-		(property "Reference" "#PWR137"
+		(property "Reference" "#PWR132"
 			(at 82.55 351.79 0)
 			(effects
 				(font
@@ -33882,7 +33406,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR137")
+					(reference "#PWR132")
 					(unit 1)
 				)
 			)
@@ -33897,7 +33421,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "5fc4e3f1-3efc-5313-8046-2ad298169a17")
-		(property "Reference" "#PWR138"
+		(property "Reference" "#PWR133"
 			(at 107.95 351.79 0)
 			(effects
 				(font
@@ -33948,7 +33472,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR138")
+					(reference "#PWR133")
 					(unit 1)
 				)
 			)
@@ -33963,7 +33487,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ef685858-3583-5c7b-910b-21458809a2dc")
-		(property "Reference" "#PWR139"
+		(property "Reference" "#PWR134"
 			(at 31.75 495.3 0)
 			(effects
 				(font
@@ -34014,7 +33538,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR139")
+					(reference "#PWR134")
 					(unit 1)
 				)
 			)
@@ -34029,7 +33553,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "d5a2855f-efb7-581f-9ecc-4255f2a5788d")
-		(property "Reference" "#PWR140"
+		(property "Reference" "#PWR135"
 			(at 153.67 487.68 0)
 			(effects
 				(font
@@ -34080,7 +33604,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR140")
+					(reference "#PWR135")
 					(unit 1)
 				)
 			)
@@ -34095,7 +33619,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "f35c6261-0eec-586d-8551-4e6d1306aa75")
-		(property "Reference" "#PWR141"
+		(property "Reference" "#PWR136"
 			(at 179.07 487.68 0)
 			(effects
 				(font
@@ -34146,7 +33670,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR141")
+					(reference "#PWR136")
 					(unit 1)
 				)
 			)
@@ -34161,7 +33685,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "0f8ab886-456e-58ce-a430-d926442182d0")
-		(property "Reference" "#PWR142"
+		(property "Reference" "#PWR137"
 			(at 204.47 487.68 0)
 			(effects
 				(font
@@ -34212,7 +33736,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR142")
+					(reference "#PWR137")
 					(unit 1)
 				)
 			)
@@ -34227,7 +33751,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "522999d1-4773-57b1-b14c-58b860f27d7b")
-		(property "Reference" "#PWR143"
+		(property "Reference" "#PWR138"
 			(at 229.87 487.68 0)
 			(effects
 				(font
@@ -34278,7 +33802,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR143")
+					(reference "#PWR138")
 					(unit 1)
 				)
 			)
@@ -34293,7 +33817,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "d58da2c5-ccd8-5fef-aa8e-e09d9f40affd")
-		(property "Reference" "#PWR144"
+		(property "Reference" "#PWR139"
 			(at 44.45 83.82 0)
 			(effects
 				(font
@@ -34344,7 +33868,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR144")
+					(reference "#PWR139")
 					(unit 1)
 				)
 			)
@@ -34359,7 +33883,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "befa5b47-37b0-50ca-be6c-bdeecd317ae9")
-		(property "Reference" "#PWR145"
+		(property "Reference" "#PWR140"
 			(at 52.07 83.82 0)
 			(effects
 				(font
@@ -34410,7 +33934,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR145")
+					(reference "#PWR140")
 					(unit 1)
 				)
 			)
@@ -34425,7 +33949,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "36013450-047c-5593-803c-7bc826f6083f")
-		(property "Reference" "#PWR146"
+		(property "Reference" "#PWR141"
 			(at 408.94 46.99 90)
 			(effects
 				(font
@@ -34476,7 +34000,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR146")
+					(reference "#PWR141")
 					(unit 1)
 				)
 			)
@@ -34491,7 +34015,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "d8ca50fa-d958-5105-8f1a-89017d12a87b")
-		(property "Reference" "#PWR147"
+		(property "Reference" "#PWR142"
 			(at 415.29 55.88 0)
 			(effects
 				(font
@@ -34542,7 +34066,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR147")
+					(reference "#PWR142")
 					(unit 1)
 				)
 			)
@@ -34557,7 +34081,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "aa5a32ed-b2a2-53a7-aca5-20c50da130be")
-		(property "Reference" "#PWR148"
+		(property "Reference" "#PWR143"
 			(at 44.45 180.34 0)
 			(effects
 				(font
@@ -34608,7 +34132,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR148")
+					(reference "#PWR143")
 					(unit 1)
 				)
 			)
@@ -34623,7 +34147,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cad06205-34a8-5930-8ea9-62fe29625e7a")
-		(property "Reference" "#PWR149"
+		(property "Reference" "#PWR144"
 			(at 52.07 180.34 0)
 			(effects
 				(font
@@ -34674,7 +34198,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR149")
+					(reference "#PWR144")
 					(unit 1)
 				)
 			)
@@ -34689,7 +34213,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "b6ab2c34-aed3-5033-bd43-30c61437e418")
-		(property "Reference" "#PWR150"
+		(property "Reference" "#PWR145"
 			(at 570.23 195.58 0)
 			(effects
 				(font
@@ -34740,7 +34264,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR150")
+					(reference "#PWR145")
 					(unit 1)
 				)
 			)
@@ -34755,7 +34279,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "de56e44c-e9e2-52e1-aa82-ea2bb09a3441")
-		(property "Reference" "#PWR151"
+		(property "Reference" "#PWR146"
 			(at 600.71 195.58 0)
 			(effects
 				(font
@@ -34806,73 +34330,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR151")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 34.29 269.24 270)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom no)
-		(on_board no)
-		(dnp no)
-		(uuid "f1d159c1-2d99-5997-b360-3c879fe6d2d9")
-		(property "Reference" "#PWR152"
-			(at 35.56 267.97 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Value" "GND"
-			(at 27.095 269.24 90)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 34.29 269.24 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" "~"
-			(at 34.29 269.24 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 34.29 269.24 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "1352e048-f211-506c-9c7f-7fe1dbcd6745")
-		)
-		(instances
-			(project "rosetta"
-				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR152")
+					(reference "#PWR146")
 					(unit 1)
 				)
 			)
@@ -34887,7 +34345,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "b0a68077-f73b-50e0-b58d-99c4a7a180ed")
-		(property "Reference" "#PWR153"
+		(property "Reference" "#PWR147"
 			(at 41.91 274.32 0)
 			(effects
 				(font
@@ -34938,7 +34396,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR153")
+					(reference "#PWR147")
 					(unit 1)
 				)
 			)
@@ -34953,7 +34411,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "bdf890b1-78d9-55e6-ad1b-8e7c50c544af")
-		(property "Reference" "#PWR154"
+		(property "Reference" "#PWR148"
 			(at 31.75 107.95 0)
 			(effects
 				(font
@@ -35004,7 +34462,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR154")
+					(reference "#PWR148")
 					(unit 1)
 				)
 			)
@@ -35019,7 +34477,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "b0c6998d-57f1-581d-9ece-e40f0c88b99b")
-		(property "Reference" "#PWR155"
+		(property "Reference" "#PWR149"
 			(at 158.75 204.47 0)
 			(effects
 				(font
@@ -35070,7 +34528,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR155")
+					(reference "#PWR149")
 					(unit 1)
 				)
 			)
@@ -35085,7 +34543,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "d83e7343-4e37-5129-bb5c-09b4d4b699c5")
-		(property "Reference" "#PWR156"
+		(property "Reference" "#PWR150"
 			(at 31.75 227.33 0)
 			(effects
 				(font
@@ -35136,7 +34594,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR156")
+					(reference "#PWR150")
 					(unit 1)
 				)
 			)
@@ -35151,7 +34609,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ad675e54-3948-576b-a388-72488ecded6f")
-		(property "Reference" "#PWR157"
+		(property "Reference" "#PWR151"
 			(at 82.55 328.93 0)
 			(effects
 				(font
@@ -35202,7 +34660,73 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR157")
+					(reference "#PWR151")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 132.08 353.06 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "65e3d1bb-29c8-5143-8f0f-9e398b84889a")
+		(property "Reference" "#PWR152"
+			(at 133.35 351.79 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 130.07 356.87 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" ""
+			(at 132.08 353.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 132.08 353.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 132.08 353.06 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "06a6a85e-1fee-525f-a79a-aa13c9d4520c")
+		)
+		(instances
+			(project "rosetta"
+				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
+					(reference "#PWR152")
 					(unit 1)
 				)
 			)
@@ -35217,7 +34741,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "255e5f90-5ba7-5cd1-9b15-fafa9d7ea5dc")
-		(property "Reference" "#PWR158"
+		(property "Reference" "#PWR153"
 			(at 133.35 328.93 0)
 			(effects
 				(font
@@ -35268,7 +34792,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR158")
+					(reference "#PWR153")
 					(unit 1)
 				)
 			)
@@ -35283,7 +34807,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "2d362a08-be69-5cfc-983b-fce0622759c0")
-		(property "Reference" "#PWR159"
+		(property "Reference" "#PWR154"
 			(at 57.15 107.95 0)
 			(effects
 				(font
@@ -35334,7 +34858,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR159")
+					(reference "#PWR154")
 					(unit 1)
 				)
 			)
@@ -35349,7 +34873,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "bf20dba3-c3dd-5946-9c53-4a21e3f44bc0")
-		(property "Reference" "#PWR160"
+		(property "Reference" "#PWR155"
 			(at 585.47 242.57 0)
 			(effects
 				(font
@@ -35400,7 +34924,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR160")
+					(reference "#PWR155")
 					(unit 1)
 				)
 			)
@@ -35415,7 +34939,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "8b693b2b-d0ca-5d59-9d3f-d1d68915b3f9")
-		(property "Reference" "#PWR161"
+		(property "Reference" "#PWR156"
 			(at 534.67 120.65 0)
 			(effects
 				(font
@@ -35466,7 +34990,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR161")
+					(reference "#PWR156")
 					(unit 1)
 				)
 			)
@@ -35481,7 +35005,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ca230624-ad73-5f03-99fd-3f5e77f54bd6")
-		(property "Reference" "#PWR162"
+		(property "Reference" "#PWR157"
 			(at 560.07 120.65 0)
 			(effects
 				(font
@@ -35532,7 +35056,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR162")
+					(reference "#PWR157")
 					(unit 1)
 				)
 			)
@@ -35547,7 +35071,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "dc2e7d42-98a7-51b2-b650-c425065ce2dd")
-		(property "Reference" "#PWR163"
+		(property "Reference" "#PWR158"
 			(at 420.37 207.01 0)
 			(effects
 				(font
@@ -35598,7 +35122,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR163")
+					(reference "#PWR158")
 					(unit 1)
 				)
 			)
@@ -35613,7 +35137,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "6811ab32-f07b-53fc-bfb2-a1cb1cadbeb5")
-		(property "Reference" "#PWR164"
+		(property "Reference" "#PWR159"
 			(at 636.27 242.57 0)
 			(effects
 				(font
@@ -35664,7 +35188,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR164")
+					(reference "#PWR159")
 					(unit 1)
 				)
 			)
@@ -35679,7 +35203,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cdb523cd-f063-527d-813f-461a5bb8d01b")
-		(property "Reference" "#PWR165"
+		(property "Reference" "#PWR160"
 			(at 661.67 242.57 0)
 			(effects
 				(font
@@ -35730,7 +35254,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR165")
+					(reference "#PWR160")
 					(unit 1)
 				)
 			)
@@ -35745,7 +35269,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "68d9391e-32a2-5a54-8e98-1b191af08113")
-		(property "Reference" "#PWR166"
+		(property "Reference" "#PWR161"
 			(at 509.27 374.65 0)
 			(effects
 				(font
@@ -35796,7 +35320,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR166")
+					(reference "#PWR161")
 					(unit 1)
 				)
 			)
@@ -35811,7 +35335,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "4285d918-e48c-5f00-a29a-0712429b8ab1")
-		(property "Reference" "#PWR167"
+		(property "Reference" "#PWR162"
 			(at 158.75 351.79 0)
 			(effects
 				(font
@@ -35862,7 +35386,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR167")
+					(reference "#PWR162")
 					(unit 1)
 				)
 			)
@@ -35877,7 +35401,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "18da1cfa-7d19-5b60-af13-899acb1d20a5")
-		(property "Reference" "#PWR168"
+		(property "Reference" "#PWR163"
 			(at 209.55 374.65 0)
 			(effects
 				(font
@@ -35928,7 +35452,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR168")
+					(reference "#PWR163")
 					(unit 1)
 				)
 			)
@@ -35943,7 +35467,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "e7c25435-ead7-59bf-af1a-03e951e9c7bb")
-		(property "Reference" "#PWR169"
+		(property "Reference" "#PWR164"
 			(at 158.75 374.65 0)
 			(effects
 				(font
@@ -35994,7 +35518,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR169")
+					(reference "#PWR164")
 					(unit 1)
 				)
 			)
@@ -36009,7 +35533,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "207eaf9b-6a73-5f7f-b4a4-a9f3f01a9490")
-		(property "Reference" "#PWR170"
+		(property "Reference" "#PWR165"
 			(at 107.95 717.55 0)
 			(effects
 				(font
@@ -36060,7 +35584,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR170")
+					(reference "#PWR165")
 					(unit 1)
 				)
 			)
@@ -36075,7 +35599,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ec725f5f-891a-5c8d-ab14-76c9a029fc93")
-		(property "Reference" "#PWR171"
+		(property "Reference" "#PWR166"
 			(at 133.35 717.55 0)
 			(effects
 				(font
@@ -36126,7 +35650,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR171")
+					(reference "#PWR166")
 					(unit 1)
 				)
 			)
@@ -36141,7 +35665,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "5935a1d9-bdf0-52f7-aa9c-3efc75b3ea32")
-		(property "Reference" "#PWR172"
+		(property "Reference" "#PWR167"
 			(at 158.75 717.55 0)
 			(effects
 				(font
@@ -36192,7 +35716,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR172")
+					(reference "#PWR167")
 					(unit 1)
 				)
 			)
@@ -36207,7 +35731,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "fb0ad28f-73ea-5910-b700-59c7d87590d7")
-		(property "Reference" "#PWR173"
+		(property "Reference" "#PWR168"
 			(at 133.35 204.47 0)
 			(effects
 				(font
@@ -36258,7 +35782,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR173")
+					(reference "#PWR168")
 					(unit 1)
 				)
 			)
@@ -36273,7 +35797,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "c3dcd277-2c4b-53b9-a9c4-14d4c3526d84")
-		(property "Reference" "#PWR174"
+		(property "Reference" "#PWR169"
 			(at 571.5 48.26 90)
 			(effects
 				(font
@@ -36324,7 +35848,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR174")
+					(reference "#PWR169")
 					(unit 1)
 				)
 			)
@@ -36339,7 +35863,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "4609cc82-e145-5e67-a17d-63c414c1b0bb")
-		(property "Reference" "#PWR175"
+		(property "Reference" "#PWR170"
 			(at 571.5 55.88 90)
 			(effects
 				(font
@@ -36390,7 +35914,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR175")
+					(reference "#PWR170")
 					(unit 1)
 				)
 			)
@@ -36405,7 +35929,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a3158e6d-4c0c-513a-ae8d-fcfd8c87a859")
-		(property "Reference" "#PWR176"
+		(property "Reference" "#PWR171"
 			(at 594.36 46.99 90)
 			(effects
 				(font
@@ -36456,7 +35980,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR176")
+					(reference "#PWR171")
 					(unit 1)
 				)
 			)
@@ -36471,7 +35995,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "b2fc2fee-5be9-5797-92da-882ee80640c9")
-		(property "Reference" "#PWR177"
+		(property "Reference" "#PWR172"
 			(at 594.36 54.61 90)
 			(effects
 				(font
@@ -36522,7 +36046,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR177")
+					(reference "#PWR172")
 					(unit 1)
 				)
 			)
@@ -36537,7 +36061,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "41fc24d4-281c-5718-9d78-ae0ddc0cfab8")
-		(property "Reference" "#PWR178"
+		(property "Reference" "#PWR173"
 			(at 617.22 48.26 90)
 			(effects
 				(font
@@ -36588,7 +36112,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR178")
+					(reference "#PWR173")
 					(unit 1)
 				)
 			)
@@ -36603,7 +36127,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "94bc3c5d-3e49-51e5-b8b5-5005f9b01561")
-		(property "Reference" "#PWR179"
+		(property "Reference" "#PWR174"
 			(at 617.22 55.88 90)
 			(effects
 				(font
@@ -36654,7 +36178,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR179")
+					(reference "#PWR174")
 					(unit 1)
 				)
 			)
@@ -36669,7 +36193,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "8638e884-9ee0-57aa-952e-6532bdde8cc0")
-		(property "Reference" "#PWR180"
+		(property "Reference" "#PWR175"
 			(at 640.08 46.99 90)
 			(effects
 				(font
@@ -36720,7 +36244,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR180")
+					(reference "#PWR175")
 					(unit 1)
 				)
 			)
@@ -36735,7 +36259,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "035a4ab0-0791-58e5-953e-3da6d6309892")
-		(property "Reference" "#PWR181"
+		(property "Reference" "#PWR176"
 			(at 640.08 54.61 90)
 			(effects
 				(font
@@ -36786,7 +36310,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR181")
+					(reference "#PWR176")
 					(unit 1)
 				)
 			)
@@ -36801,7 +36325,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "4be03e2a-3a65-5d2d-93e8-9954ab79fe73")
-		(property "Reference" "#PWR182"
+		(property "Reference" "#PWR177"
 			(at 576.58 97.79 90)
 			(effects
 				(font
@@ -36852,7 +36376,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR182")
+					(reference "#PWR177")
 					(unit 1)
 				)
 			)
@@ -36867,7 +36391,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "42adf79b-29aa-5e68-a7dc-e0c9207662d3")
-		(property "Reference" "#PWR183"
+		(property "Reference" "#PWR178"
 			(at 680.72 463.55 90)
 			(effects
 				(font
@@ -36918,7 +36442,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR183")
+					(reference "#PWR178")
 					(unit 1)
 				)
 			)
@@ -36933,7 +36457,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "e7060aa6-85a4-5970-8e46-fc148655ca94")
-		(property "Reference" "#PWR184"
+		(property "Reference" "#PWR179"
 			(at 706.12 463.55 90)
 			(effects
 				(font
@@ -36984,7 +36508,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR184")
+					(reference "#PWR179")
 					(unit 1)
 				)
 			)
@@ -36999,7 +36523,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "f4e57c43-8474-5840-96f9-f47e22bed302")
-		(property "Reference" "#PWR185"
+		(property "Reference" "#PWR180"
 			(at 731.52 463.55 90)
 			(effects
 				(font
@@ -37050,7 +36574,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR185")
+					(reference "#PWR180")
 					(unit 1)
 				)
 			)
@@ -37065,7 +36589,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "25af2c6d-5078-5f3e-9657-435290304a8b")
-		(property "Reference" "#PWR186"
+		(property "Reference" "#PWR181"
 			(at 756.92 463.55 90)
 			(effects
 				(font
@@ -37116,7 +36640,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR186")
+					(reference "#PWR181")
 					(unit 1)
 				)
 			)
@@ -37131,7 +36655,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "941d5592-7403-5c6d-a5bc-99b1ac7c0b78")
-		(property "Reference" "#PWR187"
+		(property "Reference" "#PWR182"
 			(at 782.32 463.55 90)
 			(effects
 				(font
@@ -37182,7 +36706,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR187")
+					(reference "#PWR182")
 					(unit 1)
 				)
 			)
@@ -37197,7 +36721,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ad9ccdff-1dd4-5868-a8ad-7a7dd1d2e4a5")
-		(property "Reference" "#PWR188"
+		(property "Reference" "#PWR183"
 			(at 629.92 486.41 90)
 			(effects
 				(font
@@ -37248,7 +36772,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR188")
+					(reference "#PWR183")
 					(unit 1)
 				)
 			)
@@ -37263,7 +36787,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cbab5d24-3793-5fc7-b6ba-22200ec9c0d7")
-		(property "Reference" "#PWR189"
+		(property "Reference" "#PWR184"
 			(at 655.32 486.41 90)
 			(effects
 				(font
@@ -37314,7 +36838,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR189")
+					(reference "#PWR184")
 					(unit 1)
 				)
 			)
@@ -37329,7 +36853,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "04b5b155-c5e8-5f8a-bea7-572b93cfbc36")
-		(property "Reference" "#PWR190"
+		(property "Reference" "#PWR185"
 			(at 299.72 201.93 90)
 			(effects
 				(font
@@ -37380,7 +36904,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR190")
+					(reference "#PWR185")
 					(unit 1)
 				)
 			)
@@ -37395,7 +36919,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "f744785e-6828-547c-a75b-46ccd9216331")
-		(property "Reference" "#PWR191"
+		(property "Reference" "#PWR186"
 			(at 807.72 463.55 90)
 			(effects
 				(font
@@ -37446,7 +36970,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR191")
+					(reference "#PWR186")
 					(unit 1)
 				)
 			)
@@ -37461,7 +36985,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "0b6c0e37-ed09-5d1c-b80f-5819a113b1df")
-		(property "Reference" "#PWR192"
+		(property "Reference" "#PWR187"
 			(at 680.72 486.41 90)
 			(effects
 				(font
@@ -37512,7 +37036,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR192")
+					(reference "#PWR187")
 					(unit 1)
 				)
 			)
@@ -37527,7 +37051,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "7dff6242-c71a-5795-a35e-9089fc29997d")
-		(property "Reference" "#PWR193"
+		(property "Reference" "#PWR188"
 			(at 680.72 440.69 90)
 			(effects
 				(font
@@ -37578,7 +37102,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR193")
+					(reference "#PWR188")
 					(unit 1)
 				)
 			)
@@ -37593,7 +37117,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "177ce934-49b0-5487-9c85-f0bb61d27665")
-		(property "Reference" "#PWR194"
+		(property "Reference" "#PWR189"
 			(at 706.12 486.41 90)
 			(effects
 				(font
@@ -37644,7 +37168,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR194")
+					(reference "#PWR189")
 					(unit 1)
 				)
 			)
@@ -37659,7 +37183,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "997a9692-57c9-5037-a1bf-c6d36b3a9dd0")
-		(property "Reference" "#PWR195"
+		(property "Reference" "#PWR190"
 			(at 706.12 440.69 90)
 			(effects
 				(font
@@ -37710,7 +37234,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR195")
+					(reference "#PWR190")
 					(unit 1)
 				)
 			)
@@ -37725,7 +37249,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "86a65a62-a411-5c38-948e-6b01b1686cc1")
-		(property "Reference" "#PWR196"
+		(property "Reference" "#PWR191"
 			(at 731.52 440.69 90)
 			(effects
 				(font
@@ -37776,7 +37300,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR196")
+					(reference "#PWR191")
 					(unit 1)
 				)
 			)
@@ -37791,7 +37315,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "79eb2929-c97f-5dfd-aa2b-cd0e25f97430")
-		(property "Reference" "#PWR197"
+		(property "Reference" "#PWR192"
 			(at 756.92 440.69 90)
 			(effects
 				(font
@@ -37842,7 +37366,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR197")
+					(reference "#PWR192")
 					(unit 1)
 				)
 			)
@@ -37857,7 +37381,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "65dd8afd-5556-53ab-bb8e-4f869cfb45e7")
-		(property "Reference" "#PWR198"
+		(property "Reference" "#PWR193"
 			(at 782.32 440.69 90)
 			(effects
 				(font
@@ -37908,7 +37432,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR198")
+					(reference "#PWR193")
 					(unit 1)
 				)
 			)
@@ -37923,7 +37447,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "293331d3-97f3-56ce-87d9-cf8930c415da")
-		(property "Reference" "#PWR199"
+		(property "Reference" "#PWR194"
 			(at 807.72 440.69 90)
 			(effects
 				(font
@@ -37974,7 +37498,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR199")
+					(reference "#PWR194")
 					(unit 1)
 				)
 			)
@@ -37989,7 +37513,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ffc811a3-8a31-57b9-aec4-dd7386aa329a")
-		(property "Reference" "#PWR200"
+		(property "Reference" "#PWR195"
 			(at 629.92 463.55 90)
 			(effects
 				(font
@@ -38040,7 +37564,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR200")
+					(reference "#PWR195")
 					(unit 1)
 				)
 			)
@@ -38055,7 +37579,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "c3e09f54-53dd-5d3e-881a-383bd76d3d1b")
-		(property "Reference" "#PWR201"
+		(property "Reference" "#PWR196"
 			(at 655.32 463.55 90)
 			(effects
 				(font
@@ -38106,7 +37630,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR201")
+					(reference "#PWR196")
 					(unit 1)
 				)
 			)
@@ -38121,7 +37645,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a4fa1b34-53b3-5bfc-bddd-533fab28c8dd")
-		(property "Reference" "#PWR202"
+		(property "Reference" "#PWR197"
 			(at 299.72 57.15 90)
 			(effects
 				(font
@@ -38172,7 +37696,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR202")
+					(reference "#PWR197")
 					(unit 1)
 				)
 			)
@@ -38187,7 +37711,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "f9f16988-22e7-52d2-9a1a-f7ca31283ee9")
-		(property "Reference" "#PWR203"
+		(property "Reference" "#PWR198"
 			(at 326.39 134.62 0)
 			(effects
 				(font
@@ -38238,7 +37762,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR203")
+					(reference "#PWR198")
 					(unit 1)
 				)
 			)
@@ -38253,7 +37777,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "3fb5df74-7f6e-5711-a983-04d42971a7e3")
-		(property "Reference" "#PWR204"
+		(property "Reference" "#PWR199"
 			(at 67.31 285.75 90)
 			(effects
 				(font
@@ -38304,7 +37828,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR204")
+					(reference "#PWR199")
 					(unit 1)
 				)
 			)
@@ -38319,7 +37843,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "51f92cf3-0549-57d5-b58f-1a29971161b7")
-		(property "Reference" "#PWR205"
+		(property "Reference" "#PWR200"
 			(at 80.01 304.8 0)
 			(effects
 				(font
@@ -38370,7 +37894,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR205")
+					(reference "#PWR200")
 					(unit 1)
 				)
 			)
@@ -38378,15 +37902,15 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 168.91 271.78 270)
+		(at 158.75 271.78 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board no)
 		(dnp no)
-		(uuid "a39480cd-320b-54d7-b77f-ccad86ad92ae")
-		(property "Reference" "#PWR206"
-			(at 170.18 270.51 90)
+		(uuid "a4ee3904-45a6-57b7-a0cb-77e00babdee0")
+		(property "Reference" "#PWR201"
+			(at 160.02 270.51 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38395,7 +37919,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 161.715 271.78 90)
+			(at 151.555 271.78 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38404,7 +37928,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 168.91 271.78 0)
+			(at 158.75 271.78 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38413,7 +37937,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 168.91 271.78 0)
+			(at 158.75 271.78 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38422,7 +37946,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 168.91 271.78 0)
+			(at 158.75 271.78 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38431,12 +37955,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "5cdce879-4b07-5535-a4c0-1c13467a7e8f")
+			(uuid "d24b16f7-2414-5edb-a280-caaae1c5d9fa")
 		)
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR206")
+					(reference "#PWR201")
 					(unit 1)
 				)
 			)
@@ -38444,15 +37968,15 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 177.8 292.1 0)
+		(at 167.64 292.1 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board no)
 		(dnp no)
-		(uuid "9167350b-f0e5-587b-ab9b-a95d2e2d3bcb")
-		(property "Reference" "#PWR207"
-			(at 179.07 290.83 0)
+		(uuid "3d157341-9d2f-5c73-9f9e-f08b6ea658ac")
+		(property "Reference" "#PWR202"
+			(at 168.91 290.83 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38461,7 +37985,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 175.79 295.91 0)
+			(at 165.63 295.91 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38470,7 +37994,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 177.8 292.1 0)
+			(at 167.64 292.1 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38479,7 +38003,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 177.8 292.1 0)
+			(at 167.64 292.1 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38488,7 +38012,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 177.8 292.1 0)
+			(at 167.64 292.1 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38497,12 +38021,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "6a787757-689a-511f-bcf0-a3faa79444e6")
+			(uuid "061e91fe-03eb-5bf7-8b31-f48e657d545b")
 		)
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR207")
+					(reference "#PWR202")
 					(unit 1)
 				)
 			)
@@ -38517,7 +38041,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "d870a05f-7d7a-5975-b98c-4ec6f9463ef7")
-		(property "Reference" "#PWR208"
+		(property "Reference" "#PWR203"
 			(at 97.79 152.4 0)
 			(effects
 				(font
@@ -38568,7 +38092,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR208")
+					(reference "#PWR203")
 					(unit 1)
 				)
 			)
@@ -38583,7 +38107,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "581b4ec1-bcd1-5412-9b81-1ac12fbb99a4")
-		(property "Reference" "#PWR209"
+		(property "Reference" "#PWR204"
 			(at 54.61 690.88 0)
 			(effects
 				(font
@@ -38634,7 +38158,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR209")
+					(reference "#PWR204")
 					(unit 1)
 				)
 			)
@@ -38649,7 +38173,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "9e3c60b7-a5ab-56e0-9602-297d9691dd19")
-		(property "Reference" "#PWR210"
+		(property "Reference" "#PWR205"
 			(at 59.69 690.88 0)
 			(effects
 				(font
@@ -38700,7 +38224,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR210")
+					(reference "#PWR205")
 					(unit 1)
 				)
 			)
@@ -38715,7 +38239,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "07a6714d-0cf3-5612-a2ac-c94b823067ad")
-		(property "Reference" "#PWR211"
+		(property "Reference" "#PWR206"
 			(at 519.43 447.04 0)
 			(effects
 				(font
@@ -38766,7 +38290,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR211")
+					(reference "#PWR206")
 					(unit 1)
 				)
 			)
@@ -38781,7 +38305,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "1e0657ef-13dc-534c-9f09-e9c03c8b4029")
-		(property "Reference" "#PWR212"
+		(property "Reference" "#PWR207"
 			(at 554.99 447.04 0)
 			(effects
 				(font
@@ -38832,7 +38356,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR212")
+					(reference "#PWR207")
 					(unit 1)
 				)
 			)
@@ -38840,15 +38364,15 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 127 292.1 0)
+		(at 113.03 273.05 270)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board no)
 		(dnp no)
-		(uuid "c61d4b10-3d7e-5d75-b6b9-d2ce2facfc01")
-		(property "Reference" "#PWR213"
-			(at 128.27 290.83 0)
+		(uuid "0c6e4a8a-544d-5299-8f5b-08367632af32")
+		(property "Reference" "#PWR208"
+			(at 114.3 271.78 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38857,7 +38381,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 124.99 295.91 0)
+			(at 105.835 273.05 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38866,7 +38390,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 127 292.1 0)
+			(at 113.03 273.05 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38875,7 +38399,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 127 292.1 0)
+			(at 113.03 273.05 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38884,7 +38408,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 127 292.1 0)
+			(at 113.03 273.05 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38893,12 +38417,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "605f1ad6-e44d-5ef2-9986-4b5c5dc5eb2b")
+			(uuid "614f65d3-96c0-59a2-baf0-d687418263ad")
 		)
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR213")
+					(reference "#PWR208")
 					(unit 1)
 				)
 			)
@@ -38913,7 +38437,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "6b6b5cbc-00af-5455-902a-33893ed5c720")
-		(property "Reference" "#PWR214"
+		(property "Reference" "#PWR209"
 			(at 115.57 690.88 0)
 			(effects
 				(font
@@ -38964,7 +38488,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR214")
+					(reference "#PWR209")
 					(unit 1)
 				)
 			)
@@ -38979,7 +38503,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "41b96d4d-75ba-5635-a1e5-fa7a82ae8c21")
-		(property "Reference" "#PWR215"
+		(property "Reference" "#PWR210"
 			(at 120.65 690.88 0)
 			(effects
 				(font
@@ -39030,7 +38554,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR215")
+					(reference "#PWR210")
 					(unit 1)
 				)
 			)
@@ -39045,7 +38569,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "96e6c66c-af51-5e76-9930-a6a2c7d97aad")
-		(property "Reference" "#PWR216"
+		(property "Reference" "#PWR211"
 			(at 176.53 690.88 0)
 			(effects
 				(font
@@ -39096,7 +38620,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR216")
+					(reference "#PWR211")
 					(unit 1)
 				)
 			)
@@ -39111,7 +38635,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "51917b04-f563-5a4d-931c-5b1e5f980229")
-		(property "Reference" "#PWR217"
+		(property "Reference" "#PWR212"
 			(at 181.61 690.88 0)
 			(effects
 				(font
@@ -39162,7 +38686,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR217")
+					(reference "#PWR212")
 					(unit 1)
 				)
 			)
@@ -39177,7 +38701,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "c3d11452-22d5-5f1a-ade5-f0ee14fb15aa")
-		(property "Reference" "#PWR218"
+		(property "Reference" "#PWR213"
 			(at 382.27 68.58 0)
 			(effects
 				(font
@@ -39228,7 +38752,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR218")
+					(reference "#PWR213")
 					(unit 1)
 				)
 			)
@@ -39243,7 +38767,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "b967c2be-6f69-59c5-b41b-16a0f5788b2b")
-		(property "Reference" "#PWR219"
+		(property "Reference" "#PWR214"
 			(at 316.23 345.44 0)
 			(effects
 				(font
@@ -39294,7 +38818,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR219")
+					(reference "#PWR214")
 					(unit 1)
 				)
 			)
@@ -39309,7 +38833,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "6fbf1826-9732-56cf-89fb-e3a6e19e3e09")
-		(property "Reference" "#PWR220"
+		(property "Reference" "#PWR215"
 			(at 529.59 71.12 0)
 			(effects
 				(font
@@ -39360,7 +38884,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR220")
+					(reference "#PWR215")
 					(unit 1)
 				)
 			)
@@ -39375,7 +38899,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "dc9ce826-be93-50c9-a212-5dc6a45e15d9")
-		(property "Reference" "#PWR221"
+		(property "Reference" "#PWR216"
 			(at 537.21 71.12 0)
 			(effects
 				(font
@@ -39426,7 +38950,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR221")
+					(reference "#PWR216")
 					(unit 1)
 				)
 			)
@@ -39441,7 +38965,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "6006859c-6f79-5a3f-9fe4-58e0b03dbd3d")
-		(property "Reference" "#PWR222"
+		(property "Reference" "#PWR217"
 			(at 527.05 351.79 0)
 			(effects
 				(font
@@ -39492,7 +39016,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR222")
+					(reference "#PWR217")
 					(unit 1)
 				)
 			)
@@ -39507,7 +39031,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "de9fc76a-ede9-56dc-8508-7f5a29fb7bf5")
-		(property "Reference" "#PWR223"
+		(property "Reference" "#PWR218"
 			(at 529.59 215.9 0)
 			(effects
 				(font
@@ -39558,7 +39082,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR223")
+					(reference "#PWR218")
 					(unit 1)
 				)
 			)
@@ -39573,7 +39097,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "d8554ccd-8099-5eff-8576-b722cc748be1")
-		(property "Reference" "#PWR224"
+		(property "Reference" "#PWR219"
 			(at 629.92 331.47 90)
 			(effects
 				(font
@@ -39624,7 +39148,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR224")
+					(reference "#PWR219")
 					(unit 1)
 				)
 			)
@@ -39639,7 +39163,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "4ee47c32-5333-566c-9386-c7006630e5db")
-		(property "Reference" "#PWR225"
+		(property "Reference" "#PWR220"
 			(at 629.92 364.49 90)
 			(effects
 				(font
@@ -39690,7 +39214,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR225")
+					(reference "#PWR220")
 					(unit 1)
 				)
 			)
@@ -39705,7 +39229,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cca4b6b8-2699-5387-9f7f-4354b1c2bd94")
-		(property "Reference" "#PWR226"
+		(property "Reference" "#PWR221"
 			(at 643.89 373.38 0)
 			(effects
 				(font
@@ -39756,7 +39280,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR226")
+					(reference "#PWR221")
 					(unit 1)
 				)
 			)
@@ -39771,7 +39295,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "3d14b612-a10d-512f-85b4-5f851f60cbf5")
-		(property "Reference" "#PWR227"
+		(property "Reference" "#PWR222"
 			(at 680.72 364.49 90)
 			(effects
 				(font
@@ -39822,7 +39346,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR227")
+					(reference "#PWR222")
 					(unit 1)
 				)
 			)
@@ -39837,7 +39361,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "e2ff6236-fbad-5ba9-b818-51af56a96cea")
-		(property "Reference" "#PWR228"
+		(property "Reference" "#PWR223"
 			(at 694.69 373.38 0)
 			(effects
 				(font
@@ -39888,7 +39412,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR228")
+					(reference "#PWR223")
 					(unit 1)
 				)
 			)
@@ -39903,7 +39427,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "c5e17d3a-7af3-5569-b4fa-a4933084f176")
-		(property "Reference" "#PWR229"
+		(property "Reference" "#PWR224"
 			(at 318.77 185.42 0)
 			(effects
 				(font
@@ -39954,7 +39478,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR229")
+					(reference "#PWR224")
 					(unit 1)
 				)
 			)
@@ -39969,7 +39493,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "f95208ba-69bb-5a45-a9e0-0abe57312ab0")
-		(property "Reference" "#PWR230"
+		(property "Reference" "#PWR225"
 			(at 184.15 194.31 0)
 			(effects
 				(font
@@ -40020,7 +39544,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR230")
+					(reference "#PWR225")
 					(unit 1)
 				)
 			)
@@ -40035,7 +39559,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "418bf2c0-42dc-5d0e-9e3c-2be3fdd8b134")
-		(property "Reference" "#PWR231"
+		(property "Reference" "#PWR226"
 			(at 158.75 318.77 0)
 			(effects
 				(font
@@ -40086,7 +39610,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR231")
+					(reference "#PWR226")
 					(unit 1)
 				)
 			)
@@ -40101,7 +39625,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "2892d07c-7587-589a-8890-f1dd654a3a85")
-		(property "Reference" "#PWR232"
+		(property "Reference" "#PWR227"
 			(at 68.58 44.45 90)
 			(effects
 				(font
@@ -40152,7 +39676,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR232")
+					(reference "#PWR227")
 					(unit 1)
 				)
 			)
@@ -40167,7 +39691,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "50549063-0158-5808-ab01-cabfb80b0770")
-		(property "Reference" "#PWR233"
+		(property "Reference" "#PWR228"
 			(at 68.58 262.89 90)
 			(effects
 				(font
@@ -40218,7 +39742,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR233")
+					(reference "#PWR228")
 					(unit 1)
 				)
 			)
@@ -40233,7 +39757,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "9493aab4-c8e1-551b-980e-363a4b60648a")
-		(property "Reference" "#PWR234"
+		(property "Reference" "#PWR229"
 			(at 86.36 140.97 90)
 			(effects
 				(font
@@ -40284,7 +39808,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR234")
+					(reference "#PWR229")
 					(unit 1)
 				)
 			)
@@ -40299,7 +39823,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "774b7122-21fb-56f6-a89e-a822073dbede")
-		(property "Reference" "#PWR235"
+		(property "Reference" "#PWR230"
 			(at 209.55 194.31 0)
 			(effects
 				(font
@@ -40350,7 +39874,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR235")
+					(reference "#PWR230")
 					(unit 1)
 				)
 			)
@@ -40365,7 +39889,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "4dd68969-6e94-5d06-a30a-46e480feeaa1")
-		(property "Reference" "#PWR236"
+		(property "Reference" "#PWR231"
 			(at 68.58 140.97 90)
 			(effects
 				(font
@@ -40416,7 +39940,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR236")
+					(reference "#PWR231")
 					(unit 1)
 				)
 			)
@@ -40431,7 +39955,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "2da18530-cdc0-5495-98ce-18867de113a1")
-		(property "Reference" "#PWR237"
+		(property "Reference" "#PWR232"
 			(at 31.75 204.47 0)
 			(effects
 				(font
@@ -40482,7 +40006,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR237")
+					(reference "#PWR232")
 					(unit 1)
 				)
 			)
@@ -40497,7 +40021,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cccb5075-0308-5a26-b909-714b3dde91f6")
-		(property "Reference" "#PWR238"
+		(property "Reference" "#PWR233"
 			(at 57.15 204.47 0)
 			(effects
 				(font
@@ -40548,7 +40072,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR238")
+					(reference "#PWR233")
 					(unit 1)
 				)
 			)
@@ -40563,7 +40087,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "2a15edd3-52db-5fb3-848d-60318cbbfcfd")
-		(property "Reference" "#PWR239"
+		(property "Reference" "#PWR234"
 			(at 109.22 140.97 90)
 			(effects
 				(font
@@ -40614,7 +40138,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR239")
+					(reference "#PWR234")
 					(unit 1)
 				)
 			)
@@ -40629,7 +40153,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "e7266f1e-02fb-578d-ace9-ab25b3628f62")
-		(property "Reference" "#PWR240"
+		(property "Reference" "#PWR235"
 			(at 534.67 232.41 0)
 			(effects
 				(font
@@ -40680,7 +40204,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR240")
+					(reference "#PWR235")
 					(unit 1)
 				)
 			)
@@ -40695,7 +40219,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "22c70c30-bf01-5016-a85c-ad0e24fef44f")
-		(property "Reference" "#PWR241"
+		(property "Reference" "#PWR236"
 			(at 534.67 182.88 0)
 			(effects
 				(font
@@ -40746,7 +40270,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR241")
+					(reference "#PWR236")
 					(unit 1)
 				)
 			)
@@ -40761,7 +40285,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "78ad8716-6ded-5701-9357-dbb50c497a51")
-		(property "Reference" "#PWR242"
+		(property "Reference" "#PWR237"
 			(at 509.27 232.41 0)
 			(effects
 				(font
@@ -40812,7 +40336,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR242")
+					(reference "#PWR237")
 					(unit 1)
 				)
 			)
@@ -40827,7 +40351,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cd065607-4629-5a41-9e7e-119330810463")
-		(property "Reference" "#PWR243"
+		(property "Reference" "#PWR238"
 			(at 560.07 242.57 0)
 			(effects
 				(font
@@ -40878,7 +40402,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR243")
+					(reference "#PWR238")
 					(unit 1)
 				)
 			)
@@ -40893,7 +40417,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "37fdfa4f-0f9d-5389-92d3-c33cfd030dcb")
-		(property "Reference" "#PWR244"
+		(property "Reference" "#PWR239"
 			(at 31.75 364.49 0)
 			(effects
 				(font
@@ -40944,7 +40468,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR244")
+					(reference "#PWR239")
 					(unit 1)
 				)
 			)
@@ -40959,7 +40483,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "d08bfb35-ff73-5dd5-a134-cfb47592ab0b")
-		(property "Reference" "#PWR245"
+		(property "Reference" "#PWR240"
 			(at 107.95 364.49 0)
 			(effects
 				(font
@@ -41010,7 +40534,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR245")
+					(reference "#PWR240")
 					(unit 1)
 				)
 			)
@@ -41025,7 +40549,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "4bd072f6-d64e-50d2-aafc-fa0b7e3bdfa5")
-		(property "Reference" "#PWR246"
+		(property "Reference" "#PWR241"
 			(at 57.15 341.63 0)
 			(effects
 				(font
@@ -41076,7 +40600,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR246")
+					(reference "#PWR241")
 					(unit 1)
 				)
 			)
@@ -41091,7 +40615,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "82584e20-eb29-5caa-920e-bf7ad93013d0")
-		(property "Reference" "#PWR247"
+		(property "Reference" "#PWR242"
 			(at 82.55 341.63 0)
 			(effects
 				(font
@@ -41142,7 +40666,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR247")
+					(reference "#PWR242")
 					(unit 1)
 				)
 			)
@@ -41157,7 +40681,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cc6effed-5172-5773-8af4-55fbb4962ae7")
-		(property "Reference" "#PWR248"
+		(property "Reference" "#PWR243"
 			(at 393.7 712.47 90)
 			(effects
 				(font
@@ -41208,7 +40732,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR248")
+					(reference "#PWR243")
 					(unit 1)
 				)
 			)
@@ -41223,7 +40747,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "5073ccfd-9825-5b2d-8143-987347d77890")
-		(property "Reference" "#PWR249"
+		(property "Reference" "#PWR244"
 			(at 419.1 712.47 90)
 			(effects
 				(font
@@ -41274,7 +40798,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR249")
+					(reference "#PWR244")
 					(unit 1)
 				)
 			)
@@ -41289,7 +40813,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "023be33e-6b57-56fe-bf01-cfe881b0fa9c")
-		(property "Reference" "#PWR250"
+		(property "Reference" "#PWR245"
 			(at 444.5 712.47 90)
 			(effects
 				(font
@@ -41340,7 +40864,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR250")
+					(reference "#PWR245")
 					(unit 1)
 				)
 			)
@@ -41355,7 +40879,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "df30465a-2ecf-5bc8-ae6a-253a0d430f7b")
-		(property "Reference" "#PWR251"
+		(property "Reference" "#PWR246"
 			(at 469.9 712.47 90)
 			(effects
 				(font
@@ -41406,7 +40930,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR251")
+					(reference "#PWR246")
 					(unit 1)
 				)
 			)
@@ -41421,7 +40945,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "bcf6328c-2601-55c4-9584-e0200487b2ff")
-		(property "Reference" "#PWR252"
+		(property "Reference" "#PWR247"
 			(at 495.3 712.47 90)
 			(effects
 				(font
@@ -41472,7 +40996,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR252")
+					(reference "#PWR247")
 					(unit 1)
 				)
 			)
@@ -41487,7 +41011,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "5657861a-6943-593c-be49-c0d065ca14ef")
-		(property "Reference" "#PWR253"
+		(property "Reference" "#PWR248"
 			(at 520.7 712.47 90)
 			(effects
 				(font
@@ -41538,7 +41062,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR253")
+					(reference "#PWR248")
 					(unit 1)
 				)
 			)
@@ -41553,7 +41077,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "152d32e0-3169-59e4-adc9-1764fb9b24be")
-		(property "Reference" "#PWR254"
+		(property "Reference" "#PWR249"
 			(at 546.1 712.47 90)
 			(effects
 				(font
@@ -41604,7 +41128,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR254")
+					(reference "#PWR249")
 					(unit 1)
 				)
 			)
@@ -41619,7 +41143,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "29316a1c-6c25-5bc1-9282-fd569feb71b0")
-		(property "Reference" "#PWR255"
+		(property "Reference" "#PWR250"
 			(at 571.5 712.47 90)
 			(effects
 				(font
@@ -41670,7 +41194,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR255")
+					(reference "#PWR250")
 					(unit 1)
 				)
 			)
@@ -41685,7 +41209,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cbab3139-7d28-519c-a17e-61ac008db58c")
-		(property "Reference" "#PWR256"
+		(property "Reference" "#PWR251"
 			(at 596.9 712.47 90)
 			(effects
 				(font
@@ -41736,7 +41260,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR256")
+					(reference "#PWR251")
 					(unit 1)
 				)
 			)
@@ -41751,7 +41275,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "4e4e8aae-6517-5943-8f50-9c00569e93c6")
-		(property "Reference" "#PWR257"
+		(property "Reference" "#PWR252"
 			(at 622.3 712.47 90)
 			(effects
 				(font
@@ -41802,7 +41326,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR257")
+					(reference "#PWR252")
 					(unit 1)
 				)
 			)
@@ -41817,7 +41341,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "e02a36d5-da87-5a49-aa51-04a3e87512e4")
-		(property "Reference" "#PWR258"
+		(property "Reference" "#PWR253"
 			(at 190.5 712.47 90)
 			(effects
 				(font
@@ -41868,7 +41392,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR258")
+					(reference "#PWR253")
 					(unit 1)
 				)
 			)
@@ -41883,7 +41407,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "7251147d-c10c-55e3-bcd6-86fbedb838e8")
-		(property "Reference" "#PWR259"
+		(property "Reference" "#PWR254"
 			(at 647.7 712.47 90)
 			(effects
 				(font
@@ -41934,7 +41458,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR259")
+					(reference "#PWR254")
 					(unit 1)
 				)
 			)
@@ -41949,7 +41473,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "e9512383-c8d1-5073-927c-0a61b38afe37")
-		(property "Reference" "#PWR260"
+		(property "Reference" "#PWR255"
 			(at 673.1 712.47 90)
 			(effects
 				(font
@@ -42000,7 +41524,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR260")
+					(reference "#PWR255")
 					(unit 1)
 				)
 			)
@@ -42015,7 +41539,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "1c35724e-3005-50bf-9fed-d7ff4698ec38")
-		(property "Reference" "#PWR261"
+		(property "Reference" "#PWR256"
 			(at 698.5 712.47 90)
 			(effects
 				(font
@@ -42066,7 +41590,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR261")
+					(reference "#PWR256")
 					(unit 1)
 				)
 			)
@@ -42081,7 +41605,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ce6969ca-c951-53ae-a042-7eea22faa9da")
-		(property "Reference" "#PWR262"
+		(property "Reference" "#PWR257"
 			(at 215.9 712.47 90)
 			(effects
 				(font
@@ -42132,7 +41656,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR262")
+					(reference "#PWR257")
 					(unit 1)
 				)
 			)
@@ -42147,7 +41671,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ff124d5d-5a40-5e53-b6af-ee9587e358b9")
-		(property "Reference" "#PWR263"
+		(property "Reference" "#PWR258"
 			(at 241.3 712.47 90)
 			(effects
 				(font
@@ -42198,7 +41722,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR263")
+					(reference "#PWR258")
 					(unit 1)
 				)
 			)
@@ -42213,7 +41737,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ac9b6f2a-47ed-51b5-ba27-7601cc4a5e31")
-		(property "Reference" "#PWR264"
+		(property "Reference" "#PWR259"
 			(at 266.7 712.47 90)
 			(effects
 				(font
@@ -42264,7 +41788,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR264")
+					(reference "#PWR259")
 					(unit 1)
 				)
 			)
@@ -42279,7 +41803,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "2ba632e1-1b4e-58f4-aae0-3ac98ee8937d")
-		(property "Reference" "#PWR265"
+		(property "Reference" "#PWR260"
 			(at 292.1 712.47 90)
 			(effects
 				(font
@@ -42330,7 +41854,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR265")
+					(reference "#PWR260")
 					(unit 1)
 				)
 			)
@@ -42345,7 +41869,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "1a37e1c8-51f9-524a-b8c5-6dd6fd448f28")
-		(property "Reference" "#PWR266"
+		(property "Reference" "#PWR261"
 			(at 317.5 712.47 90)
 			(effects
 				(font
@@ -42396,7 +41920,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR266")
+					(reference "#PWR261")
 					(unit 1)
 				)
 			)
@@ -42411,7 +41935,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "b2df6736-8248-5942-885e-ba9ee0f48c6a")
-		(property "Reference" "#PWR267"
+		(property "Reference" "#PWR262"
 			(at 342.9 712.47 90)
 			(effects
 				(font
@@ -42462,7 +41986,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR267")
+					(reference "#PWR262")
 					(unit 1)
 				)
 			)
@@ -42477,7 +42001,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "f2cacf0c-b964-58c5-a6dd-eda41c33df1b")
-		(property "Reference" "#PWR268"
+		(property "Reference" "#PWR263"
 			(at 368.3 712.47 90)
 			(effects
 				(font
@@ -42528,7 +42052,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR268")
+					(reference "#PWR263")
 					(unit 1)
 				)
 			)
@@ -42543,7 +42067,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "9f1951bf-d070-5577-b16c-e0ad08924a00")
-		(property "Reference" "#PWR269"
+		(property "Reference" "#PWR264"
 			(at 31.75 328.93 0)
 			(effects
 				(font
@@ -42594,7 +42118,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR269")
+					(reference "#PWR264")
 					(unit 1)
 				)
 			)
@@ -42609,7 +42133,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a09bf4fd-0056-519d-9415-7213cd9e8734")
-		(property "Reference" "#PWR270"
+		(property "Reference" "#PWR265"
 			(at 184.15 364.49 0)
 			(effects
 				(font
@@ -42660,7 +42184,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR270")
+					(reference "#PWR265")
 					(unit 1)
 				)
 			)
@@ -42675,7 +42199,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "e537ca5f-5454-58e5-8be0-a56a06866fce")
-		(property "Reference" "#PWR271"
+		(property "Reference" "#PWR266"
 			(at 91.44 285.75 90)
 			(effects
 				(font
@@ -42726,7 +42250,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR271")
+					(reference "#PWR266")
 					(unit 1)
 				)
 			)
@@ -42734,15 +42258,15 @@
 	)
 	(symbol
 		(lib_id "power:VCC")
-		(at 168.91 264.16 90)
+		(at 158.75 264.16 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
 		(on_board no)
 		(dnp no)
-		(uuid "511b295e-cdaf-517f-a9c1-98c30d3c29fe")
-		(property "Reference" "#PWR272"
-			(at 170.18 262.89 90)
+		(uuid "ec30e98a-4327-5639-bb5f-b8d449826f3b")
+		(property "Reference" "#PWR267"
+			(at 160.02 262.89 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -42751,7 +42275,7 @@
 			)
 		)
 		(property "Value" "VSYS"
-			(at 160.375 264.16 90)
+			(at 150.215 264.16 90)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -42760,7 +42284,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 168.91 264.16 0)
+			(at 158.75 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -42769,7 +42293,7 @@
 			)
 		)
 		(property "Datasheet" "~"
-			(at 168.91 264.16 0)
+			(at 158.75 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -42778,7 +42302,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 168.91 264.16 0)
+			(at 158.75 264.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -42787,12 +42311,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "5478f8be-123c-5413-9bbd-924434d8f29f")
+			(uuid "b04c2617-1e1f-5aca-8077-73d4e478c87b")
 		)
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR272")
+					(reference "#PWR267")
 					(unit 1)
 				)
 			)
@@ -42807,7 +42331,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "8253ed40-ca45-5af7-a01d-ca3e3988d0f0")
-		(property "Reference" "#PWR273"
+		(property "Reference" "#PWR268"
 			(at 537.21 182.88 0)
 			(effects
 				(font
@@ -42858,7 +42382,7 @@
 		(instances
 			(project "rosetta"
 				(path "/04fd19e7-18a6-540b-8cf3-ed495300b2b3"
-					(reference "#PWR273")
+					(reference "#PWR268")
 					(unit 1)
 				)
 			)
@@ -43285,14 +42809,14 @@
 		(uuid "c653a99b-c646-5353-a7cd-39cb44703ea7")
 	)
 	(label "I2C0_SCL"
-		(at 113.03 271.78 180)
+		(at 135.89 265.43 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify left bottom)
 		)
-		(uuid "e05e66fb-119d-58a9-9e31-d80cc3bb4375")
+		(uuid "cec960b0-fb66-5f45-ac07-fed255fd1d1b")
 	)
 	(label "I2C0_SCL"
 		(at 351.79 63.5 0)
@@ -43345,14 +42869,14 @@
 		(uuid "06494418-1ca2-50af-9f1b-6b71017310de")
 	)
 	(label "I2C0_SDA"
-		(at 113.03 269.24 180)
+		(at 135.89 262.89 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify left bottom)
 		)
-		(uuid "8deb0c0e-30eb-5a97-8eca-424f15c22a79")
+		(uuid "e05e66fb-119d-58a9-9e31-d80cc3bb4375")
 	)
 	(label "I2C0_SDA"
 		(at 351.79 60.96 0)
@@ -43945,7 +43469,7 @@
 		(uuid "126cbecc-2ec7-56da-8f84-3383cb2e8daa")
 	)
 	(label "BB_FB"
-		(at 160.02 358.14 0)
+		(at 156.21 365.76 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -44154,6 +43678,16 @@
 		)
 		(uuid "61177802-99b2-548e-a3a9-ac501ba19d95")
 	)
+	(label "CELL_N"
+		(at 27.94 259.08 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "5672d7aa-7462-58f6-87cd-e72822ea1cbf")
+	)
 	(label "CHG_SW"
 		(at 91.44 276.86 0)
 		(effects
@@ -44164,25 +43698,25 @@
 		)
 		(uuid "1e110e2c-3cd7-52ab-aa02-86131a3098b0")
 	)
-	(label "GAUGE_BIN"
-		(at 153.67 332.74 90)
+	(label "GAUGE_BATD"
+		(at 153.67 297.18 90)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left bottom)
 		)
-		(uuid "447686fe-d808-5f9d-bcd8-5e20a11e8ec9")
+		(uuid "22045aa9-cf84-5876-ac6e-7fd44335bf28")
 	)
-	(label "GAUGE_VDD"
-		(at 147.32 266.7 0)
+	(label "GAUGE_RST"
+		(at 137.16 270.51 0)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left bottom)
 		)
-		(uuid "6abb76aa-3dd9-5c32-9929-b265e7dc89fa")
+		(uuid "0a5868a7-22f5-511e-b02c-924e2a93dc8a")
 	)
 	(label "HCC1"
 		(at 68.58 147.32 0)
@@ -45205,7 +44739,7 @@
 		(uuid "09a28226-71b8-5077-8c27-c373cde8cafd")
 	)
 	(label "TS"
-		(at 27.94 266.7 0)
+		(at 34.29 313.69 0)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -45430,6 +44964,28 @@
 	)
 	(wire
 		(pts
+			(xy 180.34 264.16)
+			(xy 181.61 264.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9aedcddf-153c-5210-9382-69d2ca5355af")
+	)
+	(wire
+		(pts
+			(xy 182.88 351.79)
+			(xy 182.88 353.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cc32b953-9bd8-5eb0-9d10-ac8cfbe21341")
+	)
+	(wire
+		(pts
 			(xy 182.88 615.95)
 			(xy 182.88 617.22)
 		)
@@ -45438,17 +44994,6 @@
 			(type default)
 		)
 		(uuid "60b5089e-692f-524b-b030-9fe967f7cf48")
-	)
-	(wire
-		(pts
-			(xy 190.5 264.16)
-			(xy 191.77 264.16)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bd0e00fe-6c56-5ffe-9fa5-beb421d428fc")
 	)
 	(wire
 		(pts
@@ -46333,6 +45878,17 @@
 	)
 	(wire
 		(pts
+			(xy 34.29 264.16)
+			(xy 35.56 264.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b95cd253-1db3-504b-88ba-8f1f224f1cb6")
+	)
+	(wire
+		(pts
 			(xy 71.12 20.32)
 			(xy 71.12 22.86)
 		)
@@ -46366,25 +45922,53 @@
 	)
 	(wire
 		(pts
-			(xy 113.03 276.86)
-			(xy 114.3 276.86)
+			(xy 113.03 265.43)
+			(xy 113.03 267.97)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "116c888b-e2b2-5123-ab74-15a75c0eeb67")
+		(uuid "05613df9-aafc-5d42-b84d-94fc1f58ba99")
 	)
 	(wire
 		(pts
-			(xy 132.08 351.79)
-			(xy 132.08 353.06)
+			(xy 113.03 265.43)
+			(xy 114.3 265.43)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "31ef7116-fcd5-5e1a-9556-c9488a0392fa")
+		(uuid "1b0a0cdb-e3fc-522e-afb0-561d5f9ff9a4")
+	)
+	(wire
+		(pts
+			(xy 113.03 267.97)
+			(xy 114.3 267.97)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "affbeec0-3717-5b06-ba7f-6d0289a27338")
+	)
+	(wire
+		(pts
+			(xy 208.28 342.9)
+			(xy 208.28 344.17)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9a6a2861-ed22-5f9c-9314-c8f229404ec8")
+	)
+	(junction
+		(at 113.03 265.43)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "48469d25-594a-5091-a246-6db23658cccc")
 	)
 	(wire
 		(pts
@@ -46422,35 +46006,24 @@
 	(wire
 		(pts
 			(xy 154.94 365.76)
+			(xy 156.21 365.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "23b8af88-3228-5b09-8b52-23452c38af96")
+	)
+	(wire
+		(pts
+			(xy 156.21 365.76)
 			(xy 157.48 365.76)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "748ef411-f443-5449-b5b5-0ec61c189720")
-	)
-	(wire
-		(pts
-			(xy 157.48 358.14)
-			(xy 157.48 365.76)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "14dac522-4ad7-5b71-8f09-42b9f7eb0db7")
-	)
-	(wire
-		(pts
-			(xy 157.48 358.14)
-			(xy 160.02 358.14)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4d4226f2-305f-5b38-b7b3-922aca6d915a")
+		(uuid "ecb17719-6941-5746-8bb4-1a0fa2efad9f")
 	)
 	(wire
 		(pts
@@ -46465,36 +46038,58 @@
 	)
 	(wire
 		(pts
-			(xy 160.02 358.14)
-			(xy 191.77 358.14)
+			(xy 157.48 365.76)
+			(xy 179.07 365.76)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "859a42c1-b216-5c54-bae3-871dfe2bbc09")
+		(uuid "83111d00-48be-53b9-bf69-0ba68205df08")
 	)
 	(wire
 		(pts
-			(xy 190.5 271.78)
-			(xy 191.77 271.78)
+			(xy 179.07 289.56)
+			(xy 179.07 365.76)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "6daab4c7-6328-5665-ad20-9993727fb622")
+		(uuid "4653f980-d2e3-5af9-ac76-6aefd1bc5746")
 	)
 	(wire
 		(pts
-			(xy 191.77 271.78)
-			(xy 191.77 358.14)
+			(xy 179.07 289.56)
+			(xy 181.61 289.56)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d9dc2341-89d3-574a-adeb-ab2c0c134b69")
+		(uuid "06f28d54-542c-5d83-959e-b7f719489935")
+	)
+	(wire
+		(pts
+			(xy 180.34 271.78)
+			(xy 181.61 271.78)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c6dd996c-bf8f-51a8-b30a-bab3dd3e47fe")
+	)
+	(wire
+		(pts
+			(xy 181.61 271.78)
+			(xy 181.61 289.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a047393d-bea4-516f-ae8c-00eba3c63bfe")
 	)
 	(junction
 		(at 157.48 365.76)
@@ -46527,35 +46122,35 @@
 	(wire
 		(pts
 			(xy 57.15 311.15)
-			(xy 167.64 311.15)
+			(xy 157.48 311.15)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "925c77f8-9d58-5a2c-9236-cec927edfb64")
+		(uuid "a23008c7-6073-5754-8613-99f986d8c142")
 	)
 	(wire
 		(pts
-			(xy 167.64 274.32)
-			(xy 167.64 311.15)
+			(xy 157.48 274.32)
+			(xy 157.48 311.15)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "14463eba-17cd-5756-b3cc-621dc73bb154")
+		(uuid "98477ed9-380f-5de0-946d-3d8ba72d0f70")
 	)
 	(wire
 		(pts
-			(xy 167.64 274.32)
-			(xy 170.18 274.32)
+			(xy 157.48 274.32)
+			(xy 160.02 274.32)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "f36a7807-6d33-5974-832d-cefa76dcb6e6")
+		(uuid "dae320f2-418e-5e1b-9de0-a2576961f879")
 	)
 	(wire
 		(pts
@@ -46604,35 +46199,35 @@
 	(wire
 		(pts
 			(xy 78.74 312.42)
-			(xy 168.91 312.42)
+			(xy 158.75 312.42)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4663ffa1-03c3-5968-b329-9de0482b288f")
+		(uuid "f9658cf3-a48c-53fd-9a05-f43e338ae557")
 	)
 	(wire
 		(pts
-			(xy 168.91 284.48)
-			(xy 168.91 312.42)
+			(xy 158.75 284.48)
+			(xy 158.75 312.42)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "6dfe73cf-23ef-51b5-8e59-fa4648dc4050")
+		(uuid "16937cb3-bc30-5fca-b1f7-7ab15c4ea169")
 	)
 	(wire
 		(pts
-			(xy 168.91 284.48)
-			(xy 170.18 284.48)
+			(xy 158.75 284.48)
+			(xy 160.02 284.48)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "88eb5fe7-642a-52bc-a6d4-6718e9fe5d26")
+		(uuid "71088748-36a6-54fa-9804-15bfc0a2a647")
 	)
 	(wire
 		(pts
@@ -48349,35 +47944,35 @@
 	(wire
 		(pts
 			(xy 91.44 281.94)
-			(xy 111.76 281.94)
+			(xy 156.21 281.94)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "919738ed-79d5-5388-8f2d-4cf18e7045d6")
+		(uuid "0050060d-39ce-5d7a-901b-2cb71f407010")
 	)
 	(wire
 		(pts
-			(xy 111.76 281.94)
-			(xy 111.76 313.69)
+			(xy 156.21 281.94)
+			(xy 156.21 313.69)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "6e066009-60f1-54d9-abe2-be8deae31cdc")
+		(uuid "d19b2d82-ba1b-5016-afc6-6fb150722749")
 	)
 	(wire
 		(pts
-			(xy 111.76 313.69)
+			(xy 156.21 313.69)
 			(xy 208.28 313.69)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "018210a7-e9b5-5ec6-9c87-3f39674d428a")
+		(uuid "7e033a3e-fbf9-5be3-a2d2-adce3f263df5")
 	)
 	(wire
 		(pts
@@ -48502,47 +48097,113 @@
 	)
 	(wire
 		(pts
-			(xy 34.29 264.16)
-			(xy 35.56 264.16)
+			(xy 26.67 259.08)
+			(xy 26.67 269.24)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "3a1150c9-035a-52b1-ab86-e5bc778714df")
+		(uuid "92e96870-49bf-53ed-b6f3-ccd148f36aa7")
 	)
 	(wire
 		(pts
-			(xy 83.82 20.32)
-			(xy 83.82 22.86)
+			(xy 26.67 259.08)
+			(xy 27.94 259.08)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "afcd8c5f-408c-5e4a-b6a0-0e9385557129")
+		(uuid "99d7f464-d071-5d0b-bbc7-21b850ac70c7")
 	)
 	(wire
 		(pts
-			(xy 113.03 264.16)
-			(xy 114.3 264.16)
+			(xy 26.67 269.24)
+			(xy 35.56 269.24)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "1b9447ef-642e-5f00-8dd8-6d8f1f9ecb2d")
+		(uuid "11f9f36e-55a6-5454-9dbc-5152a82db1de")
 	)
 	(wire
 		(pts
-			(xy 113.03 279.4)
-			(xy 114.3 279.4)
+			(xy 27.94 259.08)
+			(xy 104.14 259.08)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "5a947780-e6b8-5fb7-b933-e5ad73167cda")
+		(uuid "4cbd43fa-8562-5f1b-bfe6-4fd88e0fa54e")
+	)
+	(wire
+		(pts
+			(xy 104.14 259.08)
+			(xy 104.14 270.51)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c59c2e3a-8508-517b-90ee-dbee9bcc778b")
+	)
+	(wire
+		(pts
+			(xy 104.14 270.51)
+			(xy 104.14 292.1)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e327e130-d7e6-5f04-be2c-8589267df8e8")
+	)
+	(wire
+		(pts
+			(xy 104.14 270.51)
+			(xy 114.3 270.51)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4371bc8d-5519-560c-b842-d2aba7edb22a")
+	)
+	(wire
+		(pts
+			(xy 104.14 292.1)
+			(xy 128.27 292.1)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "63234459-afa7-5b1e-b0d3-5ea47e6c40b4")
+	)
+	(wire
+		(pts
+			(xy 128.27 292.1)
+			(xy 128.27 342.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3e3b64e7-8a8e-5800-ba22-a9a9c34144ce")
+	)
+	(wire
+		(pts
+			(xy 128.27 342.9)
+			(xy 132.08 342.9)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b9646bf7-8bcd-5055-a489-09e4b5a6db22")
 	)
 	(wire
 		(pts
@@ -48553,18 +48214,13 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "cdb03332-0017-585a-8b65-4694af28e836")
+		(uuid "86240ddb-0e09-508c-aba0-38f4dbc32bf5")
 	)
-	(wire
-		(pts
-			(xy 208.28 342.9)
-			(xy 208.28 344.17)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a560c146-05d3-5bd7-948f-31e2f3b32cdf")
+	(junction
+		(at 104.14 270.51)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "63c3cfff-09d7-5cca-b8e6-95f18ab9226d")
 	)
 	(wire
 		(pts
@@ -48668,35 +48324,35 @@
 	(wire
 		(pts
 			(xy 99.06 314.96)
-			(xy 99.06 317.5)
+			(xy 99.06 318.77)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "87917a86-2d0b-5078-a234-24cdff3fb58d")
+		(uuid "45c89b8e-766a-5b8c-aef1-b10b3ab4f00f")
 	)
 	(wire
 		(pts
-			(xy 99.06 317.5)
-			(xy 156.21 317.5)
+			(xy 99.06 318.77)
+			(xy 156.21 318.77)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4cd689a0-b2ab-51ac-a2ab-33a2d595beb4")
+		(uuid "d33a6d3c-8714-5cfd-8a2e-2e9dbcc13485")
 	)
 	(wire
 		(pts
-			(xy 156.21 317.5)
+			(xy 156.21 318.77)
 			(xy 156.21 323.85)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "0a519f30-286a-5bc9-be8e-baa4006586ed")
+		(uuid "84ef7d3c-bee3-5a24-91c4-0b793fc4d2bb")
 	)
 	(wire
 		(pts
@@ -48915,58 +48571,36 @@
 	)
 	(wire
 		(pts
-			(xy 113.03 284.48)
-			(xy 113.03 318.77)
+			(xy 134.62 273.05)
+			(xy 153.67 273.05)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "9268a530-62a4-5cd4-bd58-f561018eb830")
+		(uuid "a783ac95-af23-5697-9e67-a42b381afd59")
 	)
 	(wire
 		(pts
-			(xy 113.03 284.48)
-			(xy 114.3 284.48)
+			(xy 153.67 273.05)
+			(xy 153.67 297.18)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "a0cf1ed1-1683-578c-9647-f12a627bfde9")
+		(uuid "b14e542e-3bcd-5557-ae9a-319c9b0aefca")
 	)
 	(wire
 		(pts
-			(xy 113.03 318.77)
-			(xy 153.67 318.77)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6eb9e043-4c92-598b-83a9-53c1ebd0b837")
-	)
-	(wire
-		(pts
-			(xy 153.67 318.77)
-			(xy 153.67 332.74)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0d88e4ec-1678-585a-877f-e127832484ec")
-	)
-	(wire
-		(pts
-			(xy 153.67 332.74)
+			(xy 153.67 297.18)
 			(xy 153.67 342.9)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "a47e82f2-164d-5488-adf3-fb5b3a09154e")
+		(uuid "7177a496-dfe6-5383-af33-db3f6338639e")
 	)
 	(wire
 		(pts
@@ -48977,7 +48611,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "14d3a909-8f41-5765-ae23-d5bb558091ba")
+		(uuid "97782b02-a019-59f1-b123-ab2e824407a8")
 	)
 	(wire
 		(pts
@@ -48988,62 +48622,62 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "59ee4d8c-ee88-5b11-9a5f-9625e048abfe")
+		(uuid "d5c1e519-0634-5a95-9da7-35c893ffebba")
 	)
 	(wire
 		(pts
-			(xy 144.78 266.7)
-			(xy 147.32 266.7)
+			(xy 134.62 270.51)
+			(xy 137.16 270.51)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "1c761768-a949-55c4-b2cd-1db633ce2266")
+		(uuid "f4bbb78c-8b45-580c-85be-c23714b1d226")
 	)
 	(wire
 		(pts
-			(xy 147.32 266.7)
-			(xy 161.29 266.7)
+			(xy 137.16 270.51)
+			(xy 151.13 270.51)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "b88f24a1-43e6-54b8-b2ef-759c1b69592e")
+		(uuid "41e67667-6eca-5d71-90a3-8ba179d348ef")
 	)
 	(wire
 		(pts
-			(xy 161.29 266.7)
-			(xy 161.29 342.9)
+			(xy 151.13 270.51)
+			(xy 151.13 341.63)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "917eb01a-d226-51da-967b-afbd0ce47ade")
+		(uuid "b261a112-d640-5611-a696-656a03684318")
 	)
 	(wire
 		(pts
-			(xy 161.29 342.9)
-			(xy 182.88 342.9)
+			(xy 151.13 341.63)
+			(xy 182.88 341.63)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "69ac02f2-877c-5e35-b22d-a9850ddd9c71")
+		(uuid "f580a2b2-d4be-5a0a-81ae-2d7ad96f1240")
 	)
 	(wire
 		(pts
-			(xy 182.88 342.9)
+			(xy 182.88 341.63)
 			(xy 182.88 344.17)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e288e094-64d7-5663-93d3-ca60a9f6ad0f")
+		(uuid "56fa7ace-2d1d-5ce1-8e92-98e4dbc01ca9")
 	)
 	(wire
 		(pts
@@ -49132,17 +48766,6 @@
 			(type default)
 		)
 		(uuid "68159ed4-90a7-5102-b8c3-ce85abb92457")
-	)
-	(wire
-		(pts
-			(xy 34.29 269.24)
-			(xy 35.56 269.24)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "5ab0e526-1844-5c52-a941-fdc6587244f3")
 	)
 	(wire
 		(pts
@@ -49421,6 +49044,17 @@
 	)
 	(wire
 		(pts
+			(xy 113.03 273.05)
+			(xy 114.3 273.05)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a6d2215a-1627-592a-96ec-17516908aff9")
+	)
+	(wire
+		(pts
 			(xy 114.3 690.88)
 			(xy 114.3 692.15)
 		)
@@ -49443,50 +49077,6 @@
 	)
 	(wire
 		(pts
-			(xy 127 289.56)
-			(xy 127 290.83)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3beb2b63-6ef5-5645-9624-44065a3339d3")
-	)
-	(wire
-		(pts
-			(xy 127 290.83)
-			(xy 127 292.1)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "abe0d716-7a65-5a4c-8d6a-3c757d75dd96")
-	)
-	(wire
-		(pts
-			(xy 127 290.83)
-			(xy 129.54 290.83)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "04324284-95f7-5ac3-9743-0e8cc9ee0e06")
-	)
-	(wire
-		(pts
-			(xy 129.54 289.56)
-			(xy 129.54 290.83)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d10a3cc4-afb4-5cb3-87ce-ab464c10be30")
-	)
-	(wire
-		(pts
 			(xy 132.08 204.47)
 			(xy 132.08 205.74)
 		)
@@ -49506,6 +49096,17 @@
 			(type default)
 		)
 		(uuid "af82bbb5-9466-5be8-b4ee-b988d7839da7")
+	)
+	(wire
+		(pts
+			(xy 132.08 351.79)
+			(xy 132.08 353.06)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9b507ae5-7bba-5cbd-993d-7a73c4c20e5d")
 	)
 	(wire
 		(pts
@@ -49586,14 +49187,58 @@
 	)
 	(wire
 		(pts
-			(xy 168.91 271.78)
-			(xy 170.18 271.78)
+			(xy 158.75 271.78)
+			(xy 160.02 271.78)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4b9dbdd0-1826-592b-ac56-1b475082d295")
+		(uuid "73194a78-544a-548e-b5c7-879f42006725")
+	)
+	(wire
+		(pts
+			(xy 167.64 289.56)
+			(xy 167.64 290.83)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "25431bbb-4dab-5b1e-9eb6-1913576f7161")
+	)
+	(wire
+		(pts
+			(xy 167.64 290.83)
+			(xy 167.64 292.1)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b9c2c3d1-05f5-59ae-816a-dd782c496f61")
+	)
+	(wire
+		(pts
+			(xy 167.64 290.83)
+			(xy 170.18 290.83)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "22bfc469-884e-5858-8c5d-205b91761aa6")
+	)
+	(wire
+		(pts
+			(xy 170.18 289.56)
+			(xy 170.18 290.83)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2de3090d-6cab-5eff-b418-09a25508bc6b")
 	)
 	(wire
 		(pts
@@ -49608,39 +49253,6 @@
 	)
 	(wire
 		(pts
-			(xy 177.8 289.56)
-			(xy 177.8 290.83)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "605f8021-c5d8-52aa-9f57-89a52fd105d3")
-	)
-	(wire
-		(pts
-			(xy 177.8 290.83)
-			(xy 177.8 292.1)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "124e364b-334c-5339-a9cc-c01f1939941f")
-	)
-	(wire
-		(pts
-			(xy 177.8 290.83)
-			(xy 180.34 290.83)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "08a20512-d159-5df4-80e7-85508a15eba2")
-	)
-	(wire
-		(pts
 			(xy 177.8 487.68)
 			(xy 177.8 488.95)
 		)
@@ -49649,17 +49261,6 @@
 			(type default)
 		)
 		(uuid "d5afc08d-f9d8-53af-8a54-b2899930868f")
-	)
-	(wire
-		(pts
-			(xy 180.34 289.56)
-			(xy 180.34 290.83)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a248e5eb-9543-52ab-b23f-8297e5988e28")
 	)
 	(wire
 		(pts
@@ -49693,17 +49294,6 @@
 			(type default)
 		)
 		(uuid "4f5a85bb-0b63-554f-944c-538320fcf0ff")
-	)
-	(wire
-		(pts
-			(xy 182.88 351.79)
-			(xy 182.88 353.06)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "433d5d79-741f-5c2f-815a-a2f117d31f1c")
 	)
 	(wire
 		(pts
@@ -50691,16 +50281,10 @@
 		(uuid "816a36db-dce5-5881-818f-4156a5b5d857")
 	)
 	(junction
-		(at 127 290.83)
+		(at 167.64 290.83)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "c476700d-deaa-584d-9db9-a2f32e918f00")
-	)
-	(junction
-		(at 177.8 290.83)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "55b7726e-5d67-530d-9074-af2e94f3c938")
+		(uuid "18410708-89f9-5767-8f73-515fe227c9a5")
 	)
 	(junction
 		(at 525.78 351.79)
@@ -51108,14 +50692,14 @@
 	)
 	(wire
 		(pts
-			(xy 113.03 271.78)
-			(xy 114.3 271.78)
+			(xy 134.62 265.43)
+			(xy 135.89 265.43)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "ad5c7184-2e30-599c-9819-ed0f047595d5")
+		(uuid "7bacff0a-1636-5d33-9473-4c0f9796d7f7")
 	)
 	(wire
 		(pts
@@ -51174,14 +50758,14 @@
 	)
 	(wire
 		(pts
-			(xy 113.03 269.24)
-			(xy 114.3 269.24)
+			(xy 134.62 262.89)
+			(xy 135.89 262.89)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "c0c2ca2a-ad09-51c0-a6dd-ee686de85d6b")
+		(uuid "0b807a7c-6220-5e98-b872-d3f4782d875c")
 	)
 	(wire
 		(pts
@@ -56632,57 +56216,35 @@
 	(wire
 		(pts
 			(xy 91.44 271.78)
-			(xy 101.6 271.78)
+			(xy 105.41 271.78)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "1fd8d983-2fdb-5680-95ef-08cc22ad41bc")
+		(uuid "20de70ad-8f88-5e87-bf4c-e7d6af742e39")
 	)
 	(wire
 		(pts
-			(xy 101.6 271.78)
-			(xy 101.6 293.37)
+			(xy 105.41 271.78)
+			(xy 105.41 314.96)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4d37f255-ef7c-5fa7-8266-47b7e51d22e1")
+		(uuid "1d61a2eb-285e-5290-88ea-b607dce74618")
 	)
 	(wire
 		(pts
-			(xy 101.6 293.37)
-			(xy 124.46 293.37)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "93a772bd-a293-5b2c-8fcd-4802bb005659")
-	)
-	(wire
-		(pts
-			(xy 124.46 293.37)
-			(xy 124.46 314.96)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d8ef1375-02de-582c-b4a5-16a268041146")
-	)
-	(wire
-		(pts
-			(xy 124.46 314.96)
+			(xy 105.41 314.96)
 			(xy 182.88 314.96)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d085557e-9081-5425-9f74-3aa6f65018f3")
+		(uuid "550a1e40-a18e-5fb8-a1f0-f5d3d961b947")
 	)
 	(wire
 		(pts
@@ -58571,47 +58133,47 @@
 	)
 	(wire
 		(pts
-			(xy 26.67 266.7)
-			(xy 26.67 313.69)
+			(xy 33.02 266.7)
+			(xy 33.02 313.69)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "e1db5113-56b1-5391-9e06-3f20a15d251f")
+		(uuid "d2d77178-295f-5dcb-b73d-f50bb5ecc9f5")
 	)
 	(wire
 		(pts
-			(xy 26.67 266.7)
-			(xy 27.94 266.7)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1db1beb9-07fc-5e1d-a6fd-e91d4d4847fa")
-	)
-	(wire
-		(pts
-			(xy 26.67 313.69)
-			(xy 90.17 313.69)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2dfd8408-871f-50c0-893f-82b2dad22c67")
-	)
-	(wire
-		(pts
-			(xy 27.94 266.7)
+			(xy 33.02 266.7)
 			(xy 35.56 266.7)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "f95e8a4a-0cf9-581f-bddf-31f554206522")
+		(uuid "5a4b8be7-47a7-56b7-8f07-d599b3a72bfb")
+	)
+	(wire
+		(pts
+			(xy 33.02 313.69)
+			(xy 34.29 313.69)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "1a96279e-f402-558d-8fd5-32b16f37df17")
+	)
+	(wire
+		(pts
+			(xy 34.29 313.69)
+			(xy 90.17 313.69)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e6f6c450-8a9f-51af-8774-a9b14bd61030")
 	)
 	(wire
 		(pts
@@ -59200,58 +58762,58 @@
 	)
 	(wire
 		(pts
-			(xy 168.91 264.16)
-			(xy 168.91 266.7)
+			(xy 158.75 264.16)
+			(xy 158.75 266.7)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "80eb9ec3-769f-50b1-8ced-a9fc8507a35e")
+		(uuid "1ef02d36-4af0-555e-8a7b-3703f5d535ce")
 	)
 	(wire
 		(pts
-			(xy 168.91 264.16)
-			(xy 170.18 264.16)
+			(xy 158.75 264.16)
+			(xy 160.02 264.16)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "946b1344-c647-56bd-9513-309d7c8042ba")
+		(uuid "d5065dac-625b-525d-b005-776bbcc72774")
 	)
 	(wire
 		(pts
-			(xy 168.91 266.7)
-			(xy 168.91 269.24)
+			(xy 158.75 266.7)
+			(xy 158.75 269.24)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "c4ff56cf-d2ac-5fb7-bfc7-2aa3aea9c004")
+		(uuid "1be3d905-3887-5b9a-86df-679801000b24")
 	)
 	(wire
 		(pts
-			(xy 168.91 266.7)
-			(xy 170.18 266.7)
+			(xy 158.75 266.7)
+			(xy 160.02 266.7)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d6286908-5f93-53c9-85d1-d55fe8ac2b51")
+		(uuid "c56b0f17-67f7-5fc2-ab2a-a9e2dbfcc6a2")
 	)
 	(wire
 		(pts
-			(xy 168.91 269.24)
-			(xy 170.18 269.24)
+			(xy 158.75 269.24)
+			(xy 160.02 269.24)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "3cfbdd16-0304-5ec4-aa42-27b15dc0bd03")
+		(uuid "af3d9b04-c105-5e02-8a8e-8b18cd46f4ef")
 	)
 	(wire
 		(pts
@@ -59529,16 +59091,16 @@
 		(uuid "ca17ea9c-d179-5c62-ab19-5df56d9995f3")
 	)
 	(junction
-		(at 168.91 264.16)
+		(at 158.75 264.16)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "aeaead22-e15b-55a2-a5ed-c4f0411882a5")
+		(uuid "f40ebd8a-cbd9-58d4-adc9-8332ecdb535e")
 	)
 	(junction
-		(at 168.91 266.7)
+		(at 158.75 266.7)
 		(diameter 0)
 		(color 0 0 0 0)
-		(uuid "be7de544-a504-5e8a-b5ac-d839563b6932")
+		(uuid "5988f796-ea41-5d7a-9c6e-ff9490cca767")
 	)
 	(wire
 		(pts

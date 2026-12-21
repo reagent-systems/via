@@ -1,0 +1,23 @@
+* Rosetta: the fitted TPS63000 model (models/tps63000_fit.lib) against its datasheet's rows (TI
+* SLVS520C), each a `warn` bound: the output at rest and the 200 mA to 600 mA load transient of
+* Figure 15 (TPS63001, VI 3 V, VO 3.3 V, page 14), with the 10 uF in and 2 x 10 uF out of table 1
+* (page 10). The fixed TPS63001's divider is inside it; here R1 and R2 set 3.3 V from 0.5 V.
+.include "models/tps63000_fit.lib"
+VIN in 0 DC 3
+CIN in 0 10u
+XU1 in 0 out fb TPS63000_FIT PARAMS: VFB=0.5
+R1 out fb 560k
+R2 fb 0 100k
+COUT out 0 20u
+ILOAD out 0 PWL(0 0.2 1m 0.2 1.01m 0.6 2m 0.6 2.01m 0.2 3m 0.2)
+.tran 1u 3m
+.control
+run
+meas tran v_out find v(out) at=0.999m
+meas tran v_low min v(out) from=1m to=2m
+meas tran v_high max v(out) from=2m to=3m
+let load_dip = v_out - v_low
+let load_rise = v_high - v_out
+print v_out load_dip load_rise
+.endc
+.end

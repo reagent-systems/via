@@ -68,7 +68,7 @@
         "amps": 1.0,
         "page": 1
       },
-      "note": "The SH series page: current rating 1 A AC/DC (AWG #28), voltage rating 50 V AC/DC, temperature range -25 to +85 C. J10 is Raspberry Pi's debug connector: SWCLK 1, GND 2, SWDIO 3; the debug host drives SWCLK and SWDIO at 3.3 V +-10 % (Raspberry Pi Debug Connector Specification, page 2), which ratings.json states; MP the mounting pads.",
+      "note": "The SH series page: current rating 1 A AC/DC (AWG #28), voltage rating 50 V AC/DC, temperature range -25 to +85 C. J10 is Raspberry Pi's debug connector: SWCLK 1, GND 2, SWDIO 3; the debug host drives SWCLK and SWDIO at 3.3 V +-10 % (Raspberry Pi Debug Connector Specification, page 2), which ratings.json states; MP the mounting pads. Pin 2, GND, is the debug host's reference and the return of SWCLK's and SWDIO's currents: no supply stands behind it (the specification's host powers nothing through it), so it is written a load.",
       "pins": [
         {
           "numbers": [
@@ -80,7 +80,7 @@
           "numbers": [
             "2"
           ],
-          "outside": "source"
+          "outside": "load"
         },
         {
           "numbers": [

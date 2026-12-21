@@ -1,7 +1,13 @@
 {
   "tolerance": {
     "R": 0.01,
-    "source": "the BOM: 1 % thick-film 0603 resistors for R40-R46"
+    "C": 0.1,
+    "parts": {
+      "R72": 0.001,
+      "R73": 0.001,
+      "fbref": 0.01
+    },
+    "source": "the BOM: 1 % thick-film 0603 resistors (Vishay CRCW e3, document 20035, page 1) but R72 and R73, 0.1 % thin film (Vishay TNPW e3, document 28758, page 4); KEMET's K-suffix ceramic capacitors, +-10 % (KEMET C1002 and C1006, ordering information); fbref, the TPS63000's feedback, 495 to 505 mV (TI SLVS520C, 6.5, page 5), 0.5 V +- 1 %"
   },
   "monte_carlo": {
     "runs": 32,

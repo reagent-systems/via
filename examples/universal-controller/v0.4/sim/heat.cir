@@ -7,7 +7,7 @@
 *       power's share the converter loses, 1 - 0.93 (93 % charge efficiency at 2 A, page 1, the
 *       greatest it prints). On the cell alone its BATFET passes the system's 2.6 A (ratings.json,
 *       R14) through 19 mOhm at most (RON(BATFET), page 8): the greater of the 2 is its heat.
-*   U12 TPS63000: +3V3's loads, 0.60 A at 3.56 V (the sum below), over 96 % (page 1, the greatest
+*   U12 TPS63000: +3V3's loads, 0.60 A at 3.56 V (over its greatest, 3.50 V) (the sum below), over 96 % (page 1, the greatest
 *       it prints), less what it gives.
 *   U6 DRV8833: each bridge chops at VTRIP 240 mV at most (SLVSAR1E, page 7) over R50 or R51,
 *       0.5 ohm - 1 %: 0.485 A; both bridges through HS + LS at 85 C and VM 2.7 V, 350 + 300 mOhm
@@ -16,9 +16,9 @@
 *       154 mOhm at most (SLVSAU6I, page 8), and IN's 90 uA at 5.5 V.
 *   U1 RP2040: VREG_VIN's 100 mA, the most its core regulator gives (section 2.10, page 154), and
 *       IOVDD's 50 mA, the sum of its GPIOs' source currents at most (table 646, page 593), all of
-*       it taken as heat, at +3V3's 3.56 V.
+*       it taken as heat, at 3.56 V, over +3V3's greatest (3.50 V).
 *   U14, U18, U19 TLC5947: VCC's 45 mA at most (ICC3, RIREF 3.3 kohm, every output on, SBVS114B page
-*       6; the board's 10 kohm draws less) at +3V3's 3.56 V, and each output's 5.5 mA (ratings.json)
+*       6; the board's 10 kohm draws less) at 3.56 V, over +3V3's greatest (3.50 V), and each output's 5.5 mA (ratings.json)
 *       times what its LED leaves of VSYS's 4.42 V: red's least VF 1.5 V, green's and blue's 2.0 V
 *       (Vishay 80510, page 2): 5.5 mA x (2.92 + 2.42 + 2.42) V = 42.7 mW an LED, 5 on U14, 8 on U18
 *       and on U19.

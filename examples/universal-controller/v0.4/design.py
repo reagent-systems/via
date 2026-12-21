@@ -236,7 +236,7 @@ BLOCKS = [
     ("console USB", (12, 14), ["J1", "R1", "R2", "R3", "R4"]),
     ("auth port", (12, 52), ["J2", "R5", "R6", "R7", "R8", "R9", "R10", "U13", "C1", "C2", "R11"]),
     ("power", (12, 100), ["J9", "U11", "U17", "U12", "L1", "L2", "R12", "R13", "R15", "C3", "C4", "C5", "C6", "C7",
-                          "C8", "C9", "R14", "R53", "C51", "C52", "C47", "C48", "C49", "C50", "R72", "R73", "R54", "R55", "C53"]),
+                          "C8", "C9", "R14", "R53", "R77", "C52", "C47", "C48", "C49", "C50", "R72", "R73", "R54", "R55", "C53"]),
     ("screen", (12, 185), ["DS1", "C54"]),
     ("mechanical", (60, 185), ["H1", "H2", "H3", "H4"]),
     ("RP2040", (115, 14), ["U1", "C10", "C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18", "Y1", "C19", "C20",
@@ -312,17 +312,17 @@ def build() -> kicadgen.Design:
     d.symbol_dirs = {"Rosetta": here / "symbols" / "rosetta.kicad_sym"}
     d.footprint_dirs = {"Rosetta": here / "footprints" / "Rosetta.pretty"}
     d.power_nets = {
-        "GND": "GND", "VBUS": "VBUS", "VSYS": "VCC", "BAT": "+BATT", "CELL": "+BATT", "+3V3": "+3V3", "+1V1": "+1V1",
+        "GND": "GND", "VBUS": "VBUS", "VSYS": "VCC", "BAT": "+BATT", "+3V3": "+3V3", "+1V1": "+1V1",
         "VBUS_HOST": "VBUS", "VINT": "VINT",
     }  # fmt: skip
     # No power-output pin drives these: VBUS comes in on J1, VSYS and BAT through the charger's
     # passive SYS and BAT pins.
-    d.flagged_nets = ["GND", "VBUS", "VSYS", "VINT", "BAT", "CELL"]
+    d.flagged_nets = ["GND", "VBUS", "VSYS", "VINT", "BAT"]
     d.net_classes = {
         # 0.4 mm: the widest track that enters the charger's 0.5 mm pins with 0.15 mm to the next;
         # up to 3 A in, 2.5 A to the cell, on short runs in the left grip.
         "power": {"width": 0.4, "clearance": 0.15, "via": 0.6, "via_drill": 0.3,
-                  "nets": ["VBUS", "VSYS", "BAT", "CELL", "PMID", "CHG_SW", "BB_L1", "BB_L2", "VBUS_HOST"]},
+                  "nets": ["VBUS", "VSYS", "BAT", "CELL_N", "PMID", "CHG_SW", "BB_L1", "BB_L2", "VBUS_HOST"]},
         # 0.25 mm and 0.45 mm vias: the rails enter the RP2040's 0.4 mm pins (0.3 mm and 0.6 mm vias
         # left 3 of its supply pins open on every route). Under 300 mA on any branch.
         "rail": {"width": 0.25, "clearance": 0.15, "via": 0.45, "via_drill": 0.2, "nets": ["+3V3", "+1V1"]},
@@ -388,7 +388,7 @@ def build() -> kicadgen.Design:
     # the whole system on its own, up to 2.6 A (ratings.json, R14).
     add("J9", "Connector_Generic_MountingPin:Conn_01x03_MountingPin", "BATTERY",
         "Connector_JST:JST_XH_S3B-XH-SM4-TB_1x03-1MP_P2.50mm_Horizontal", (104.5, 150.0),
-        {"1": "CELL", "2": "TS", "3": "GND", "MP": "GND"}, 0, B)  # fmt: skip
+        {"1": "BAT", "2": "TS", "3": "CELL_N", "MP": "GND"}, 0, B)  # fmt: skip
     # U11, BQ25895: a 5 A switching charger whose power path runs the controller from USB with a flat
     # or missing cell, so USB-C is a data cable whatever the cell holds. v0.4: ILIM (R12, 270 ohm) caps
     # the input at KILIM's greatest over R12's least, 390 / 267.3 = 1.46 A (SLUSC88C, page 9), and the
@@ -412,30 +412,39 @@ def build() -> kicadgen.Design:
     c("C7", "10u", "VSYS", (123.0, 160.5), 90, fp=C0805)
     c("C8", "10u", "VSYS", (125.4, 160.5), 90, fp=C0805)
     c("C9", "10u", "BAT", (127.8, 160.5), 90, fp=C0805)
-    # U17, BQ27441: the fuel gauge the screen reads. It counts charge through R14 (10 mOhm). v0.4: R14
-    # is in the cell's positive lead, between the cell (CELL) and the charger's BAT, as the data sheet
-    # asks: a high-side sense resistor, SRP on the cell's side, SRN on the system's, and BAT, the
-    # gauge's supply and voltage input, Kelvin-connected to the cell's positive terminal (SLUSBH1C,
-    # pin functions). v0.3 had R14 in the cell's return.
-    add("U17", "Battery_Management:BQ27441-G1", "BQ27441-G1", "Package_SON:Texas_S-PDSO-N12", (134.0, 165.0),
-        {"1": "I2C0_SDA", "2": "I2C0_SCL", "3": "GND", "5": "GAUGE_VDD", "6": "CELL", "7": "BAT", "8": "CELL",
-         "10": "GAUGE_BIN", "13": "GND"}, 0, B)  # fmt: skip
-    r("R14", "10m", "CELL", "BAT", (108.5, 157.6), 0, fp="Resistor_SMD:R_0805_2012Metric")
-    r("R53", "10k", "GAUGE_BIN", "GND", (131.2, 161.6), 0)  # the cell is always in: BIN held low
-    c("C51", "470n", "GAUGE_VDD", (137.4, 167.0), 90)
-    c("C52", "100n", "CELL", (139.4, 166.0), 90)
+    # U17, STC3115: the gas gauge the screen reads (ST DocID023755 Rev 9). v0.4: in place of TI's
+    # BQ27441-G1, whose data sheet prints neither a junction limit nor a supply current's maximum, so
+    # the SIM gate could neither bound it nor hold it by its ambient (its VDD is a regulator's output).
+    # ST prints its operating free-air range (table 3, page 6) and no internal regulator. It counts
+    # charge through R14 (10 mOhm) in the cell's return, as ST's application schematic draws Rcg
+    # (figure 4, page 10): CG on the cell's side (CELL_N), GND on the board's; 2.6 A makes 26 mV, inside
+    # CG's +-40 mV (table 4, page 7). VCC and VIN on the cell's positive terminal (BAT); C52 is the
+    # 1 uF of table 6. BATD/CD to GND through R53: the cell is screwed in, so it reads "present"
+    # (below 1.61 V); 10k, not table 6's 1k, keeps the pin's charge-inhibit drive to 0.45 mA, under the
+    # 3 mA it is rated at (page 8). RSTIO pulled up to +3V3 by R77 (an open drain, page 5). ALM is not
+    # used: no GPIO is free, and the firmware reads the alarm bits over I2C (address 0x70, table 9, page 22).
+    add("U17", "Rosetta:STC3115", "STC3115", "Rosetta:ST_DFN-10_2x3mm_P0.5mm", (134.0, 165.0),
+        {"2": "I2C0_SDA", "3": "I2C0_SCL", "5": "GND", "6": "CELL_N", "7": "GAUGE_RST", "8": "GAUGE_BATD",
+         "9": "BAT", "10": "BAT"}, 0, B)  # fmt: skip
+    r("R14", "10m", "CELL_N", "GND", (108.5, 157.6), 0, fp="Resistor_SMD:R_0805_2012Metric")
+    r("R53", "10k", "GAUGE_BATD", "GND", (131.2, 161.6), 0)
+    r("R77", "10k", "GAUGE_RST", "+3V3", (137.4, 167.0), 90)
+    c("C52", "1u", "BAT", (139.4, 166.0), 90)
     # U12, TPS63000: a buck-boost that holds +3V3 from the cell's 4.35 V down to its end, where the
     # v0.1 regulator dropped out. PS/SYNC low: power save at light load, for battery life. v0.4: the
     # adjustable TPS63000 with R72 and R73 in place of v0.3's fixed TPS63001, whose data sheet prints no
     # accuracy of its 3.3 V; the TPS63000's feedback is 495 to 505 mV (SLVS520C, 6.5), so +3V3 is
-    # 0.5 V x (1 + 1M / 169k) = 3.46 V, 3.37 V to 3.55 V at the corners of VFB and 1 % resistors (R2
-    # near TI's 200k, section 8.2.2.1): high in the 3.3 V parts' ranges (every one to 3.6 V or more),
-    # so that a USB line's 3.6 V (USB 2.0, table 7-7) stays within IOVDD + 0.3 V of the RP2040's pins. L2: 2.2 uH, the inductance of TI's typical application (page 1),
+    # 0.5 V x (1 + 1M / 169k) = 3.46 V (R2 near TI's 200k, section 8.2.2.1), 3.42 V to 3.50 V at the
+    # corners of VFB and R72 and R73 of 0.1 % (Vishay TNPW e3, document 28758; 1M is an 0805, past the
+    # TNPW0603's 332k). The least keeps the debug host's 3.63 V (SWCLK, SWDIO) and a USB line's 3.6 V
+    # within IOVDD + 0.3 V of the RP2040's pins; the greatest leaves the 79 mV a load step lifts it by
+    # (sim/load_step_u12.cir) under the ESP32's 3.6 V. With 1 % resistors, 3.37 V to 3.55 V, the step
+    # took it to 3.63 V. L2: 2.2 uH, the inductance of TI's typical application (page 1),
     # in Coilcraft's LPS4018: v0.3's 1.5 uH is no part of that series.
     add("U12", "Regulator_Switching:TPS63000", "TPS63000", "Package_SON:Texas_DRC0010J_ThermalVias", (116.0, 166.0),
         {"1": "+3V3", "2": "BB_L2", "3": "GND", "4": "BB_L1", "5": "VSYS", "6": "VSYS", "7": "GND", "8": "VSYS",
          "9": "GND", "10": "BB_FB", "11": "GND"}, 0, B)  # fmt: skip
-    r("R72", "1M", "+3V3", "BB_FB", (122.0, 165.5), 90, layer="F.Cu")  # on the front, behind L2
+    r("R72", "1M", "+3V3", "BB_FB", (122.0, 165.5), 90, layer="F.Cu", fp="Resistor_SMD:R_0805_2012Metric")  # on the front, behind L2
     r("R73", "169k", "BB_FB", "GND", (124.4, 165.5), 90, layer="F.Cu")
     add("L2", "Device:L", "2.2u", "Inductor_SMD:L_Coilcraft_LPS4018", (122.0, 166.0), {"1": "BB_L1", "2": "BB_L2"}, 90, B)
     c("C47", "10u", "VSYS", (112.0, 166.0), 90, fp=C0805)
@@ -443,15 +452,14 @@ def build() -> kicadgen.Design:
     c("C49", "10u", "+3V3", (129.4, 165.0), 90, fp=C0805)
     c("C50", "100n", "VSYS", (114.6, 163.2))
 
-    # Necks out of the 0.5 mm pins of U11, U12 and U17 (P4 step 11). The power class's 0.4 mm does
+    # Necks out of the 0.5 mm pins of U11 and U12 (P4 step 11). The power class's 0.4 mm does
     # not fit between them, and an 8-pass route left each of these open. Each pin leaves at its own
-    # width and widens past the pad row.
+    # width and widens past the pad row. v0.4: the via that took VINA's neck to the front is gone;
+    # Tracewright reaches the neck on the back, and left the via joined on 1 layer (DRC via_dangling).
     d.track("GND", [(114.6, 166.0), (115.4, 166.0)], B, width=0.24)  # U12 PGND to its pad
     d.track("VSYS", [(117.4, 166.0), (118.2, 166.0), (118.2, 165.0), (117.4, 165.0)], B, width=0.24)  # VINA, EN
-    d.track("VSYS", [(118.2, 165.5), (119.0, 165.5)], B, width=0.24)
     for y in (165.5, 166.5):  # PS/SYNC and GND, inside the VSYS neck: in to the pad
         d.track("GND", [(117.4, y), (116.7, y)], B, width=0.24)
-    d.via("VSYS", 119.0, 165.5)
     d.track("VSYS", [(113.825, 163.2), (114.6, 164.0), (114.6, 165.0)], B, width=0.24)  # C50 to VIN
     d.track("GND", [(115.375, 163.2), (115.6, 163.7), (115.6, 164.6)], B, width=0.24)
     # The charge path: BAT's 2 pins into a bar and 2 vias.
@@ -465,9 +473,6 @@ def build() -> kicadgen.Design:
     # PMID to its capacitor, under the package's edge.
     d.track("PMID", [(117.25, 153.963), (117.25, 154.85)], B, width=0.25)
     d.track("PMID", [(117.25, 154.85), (114.4, 154.85), (113.9, 154.35), (113.9, 153.6)], B, width=0.4)
-    # The gauge's sense pin SRP (the cell's side) out to a via.
-    d.track("CELL", [(135.9, 164.4), (137.0, 164.4)], B, width=0.2)
-    d.via("CELL", 137.0, 164.4)
     # The system rail for the ADC (channel 7), halved.
     r("R54", "100k", "VSYS", "VSYS_DIV", (135.6, 147.2), 90)
     r("R55", "100k", "VSYS_DIV", "GND", (137.6, 147.2), 90)

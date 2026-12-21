@@ -1,0 +1,28 @@
+* TPS63000, 1.8 A buck-boost: the project's model, fitted to its datasheet (TI SLVS520C). TI's model,
+* TPS63000_TRANS (SLIM104, library/ti/), runs in ngspice only with gear integration and a 20 ns
+* step: a 3 ms load step from 2.9 V took more than 10 minutes a run and stopped at others (timestep
+* too small) on 2026-12-20 and 2026-12-21, so no corner of a deck that includes it finishes. U12 is held
+* here by its rows:
+*   Output:   the divider's tap, FB, held at VFB, 495 to 505 mV (6.5, page 5; 0.5 V typical) by an
+*             integrator, so the output is VFB x (1 + R72 / R73) at rest, from the deck's own R72 and
+*             R73.
+*   Load:     Figure 15, Load Transient Response (page 14: TPS63001, VI 3 V, VO 3.3 V, IO 200 mA to
+*             600 mA, 2 x 10 uF out by table 1, page 10, 100 mV/div ac, 2 ms/div). The figure is a
+*             scope capture kept as an image (505 x 406 px, stored upside down, 50 px to a division):
+*             read by its pixels, the trace's row at rest 299, at the clear 200 to 600 mA step's lowest
+*             267 (the first step's lowest is hidden under the trigger marker), 32 px, 64 mV; at the
+*             600 to 200 mA steps' highest 350 and 343, 51 px, 102 mV. The model's output resistance
+*             is the dip over the step, 0.064 V / 0.4 A = 0.16 ohm; the integrator brings the output
+*             back in 0.2 ms, about a tenth of a division, as the figure's spikes return.
+*   Supply:   the input's current is not modelled: VIN is the deck's ideal source.
+* Pins: IN GND OUT FB. The switching itself is not modelled: the deck holds the output's dip, which the
+* figure gives with the switching in it.
+.subckt TPS63000_FIT IN GND OUT FB PARAMS: VFB=0.5
+* the error integrator: ctl moves until V(FB) = VFB; with a divider of about 1/7 (3.46 V or 3.3 V
+* from 0.5 V) its time constant is CERR / (35 mS x 1/7), 0.2 ms
+GERR GND ctl VALUE = {35m * ({VFB} - V(FB, GND))}
+CERR ctl GND 1u
+RLEAK ctl GND 1G
+BREF ref GND V = V(ctl, GND)
+ROUT ref OUT 0.16
+.ends TPS63000_FIT

@@ -1,0 +1,4 @@
+{
+  "v_low": {"min": 3.0, "source": "the greatest least supply of the parts on +3V3: the ESP32-WROOM-32E's VDD33, 3.0 V (Espressif ESP32-WROOM-32E datasheet v2.1, table 14, page 28), the TLC5947's VCC, 3.0 V (SBVS114B, 6.3, page 5), and the DRV5055's VCC, 3 V (SBAS640C, 5.3, page 4)"},
+  "v_high": {"max": 3.6, "source": "the least greatest supply of the parts on +3V3: the ESP32-WROOM-32E's VDD33, 3.6 V (table 14, page 28), the W25Q128JV's VCC, 3.6 V (Revision M, 9.2, page 61), the BMI160's VDD and VDDIO, 3.6 V (BST-BMI160-DS000-09, page 7)"}
+}

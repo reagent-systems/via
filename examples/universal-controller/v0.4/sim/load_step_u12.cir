@@ -1,0 +1,40 @@
+* deck: load-step U12
+* Rosetta: +3V3 when its load steps from 0.2 A to the 0.735 A ratings.json and the facts state on it
+* (sim/heat.cir's sum) at 1 ms, and back at 2 ms, each step in 10 us; 0.2 A is the light load of
+* TI's load transient (SLVS520C, Figure 15, page 14). U12 is the fitted TPS63000
+* (models/tps63000_fit.lib, held to its datasheet in tps63000_model.cir), from VSYS at its least,
+* 2.9 V (ratings.json), its feedback VFB 0.5 V +- 1 %, 495 to 505 mV (6.5, page 5; fbref in
+* sim/corners.json), set by R72 (1M, written 1Meg: SPICE reads 1M as 1 milliohm) and R73
+* (169k) as the board has them, 0.1 % each. On VSYS the board's
+* C7, C8, C28, C47 (10u), C50 (100n) and C30 (10n); on +3V3 C22, C48, C49 (10u), C16, C26 (1u) and the
+* 100n of C10-C15, C21, C23, C25, C31, C32, C37-C43 and C54, 19 of them, as C10 1.9u.
+.include "models/tps63000_fit.lib"
+.param fbref=0.5
+VIN vsys 0 DC 2.9
+C7 vsys 0 10u
+C8 vsys 0 10u
+C28 vsys 0 10u
+C47 vsys 0 10u
+C50 vsys 0 100n
+C30 vsys 0 10n
+XU12 vsys 0 out fb TPS63000_FIT PARAMS: VFB={fbref}
+R72 out fb 1Meg
+R73 fb 0 169k
+C22 out 0 10u
+C48 out 0 10u
+C49 out 0 10u
+C16 out 0 1u
+C26 out 0 1u
+C10 out 0 1.9u
+ILOAD out 0 PWL(0 0.2 1m 0.2 1.01m 0.735 2m 0.735 2.01m 0.2 3m 0.2)
+.tran 1u 3m
+.control
+run
+meas tran v_light find v(out) at=0.999m
+meas tran v_low min v(out) from=1m to=2m
+meas tran v_high max v(out) from=2m to=3m
+let undershoot = v_light - v_low
+let overshoot = v_high - v_light
+print v_light v_low undershoot overshoot
+.endc
+.end

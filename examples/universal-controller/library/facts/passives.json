@@ -357,6 +357,38 @@
         "second_reader": "no"
       },
       "note": "4.7 uF, K = 10 %, 3 = 25 V, P = X5R, 0805 (ordering information, page 1); Table 1A, page 5, lists 4.7 uF in 0805 at 4, 6.3, 10, 16 and 25 V. Pages are the PDF's."
+    },
+    {
+      "kind": "resistor",
+      "mpn": "TNPW08051M00BEEA",
+      "tolerance": 0.001,
+      "watts": 0.14,
+      "volts": 150,
+      "source": {
+        "document": "Vishay TNPW e3 High Stability Thin Film Flat Chip Resistors, document 28758 (vishay/tnpwe3.pdf)",
+        "revision": "10-Apr-2026",
+        "url": "https://www.vishay.com/doc?28758",
+        "sha256": "6f0508c568cb355aaf2accdd33fe3a780d3ea5ef207c4c9a71839a8acadc33a5",
+        "read": "2026-12-21",
+        "second_reader": "no"
+      },
+      "note": "TNPW0805 e3, B = 0.1 %, E = 25 ppm/K, EA the packaging (part number, page 4); 1 ohm to 1 Mohm in 0805 (page 1): rated dissipation P70 0.140 W in the general operation mode, the least of the 3 (maximum resistance change at rated dissipation, page 2), operating voltage 150 V (technical specifications, page 1). R72 of v0.4: 1 Mohm is past the 0603's 332 kohm. Pages are the PDF's."
+    },
+    {
+      "kind": "resistor",
+      "mpn": "TNPW0603169KBEEA",
+      "tolerance": 0.001,
+      "watts": 0.11,
+      "volts": 100,
+      "source": {
+        "document": "Vishay TNPW e3 High Stability Thin Film Flat Chip Resistors, document 28758 (vishay/tnpwe3.pdf)",
+        "revision": "10-Apr-2026",
+        "url": "https://www.vishay.com/doc?28758",
+        "sha256": "6f0508c568cb355aaf2accdd33fe3a780d3ea5ef207c4c9a71839a8acadc33a5",
+        "read": "2026-12-21",
+        "second_reader": "no"
+      },
+      "note": "TNPW0603 e3, B = 0.1 %, E = 25 ppm/K, EA the packaging (part number, page 4); 1 ohm to 332 kohm in 0603 (page 1): rated dissipation P70 0.110 W in the general operation mode, the least of the 3 (page 2), operating voltage 100 V (page 1). R73 of v0.4. Pages are the PDF's."
     }
   ]
 }

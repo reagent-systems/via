@@ -9,7 +9,7 @@
     "U12": {
       "mpn": "TPS63000DRCR",
       "watts": "heat.p_u12",
-      "source": "heat.cir: +3V3's 0.735 A at 3.56 V over 96 %, less what it gives"
+      "source": "heat.cir: +3V3's 0.735 A at 3.56 V (over its greatest, 3.50 V) over 96 %, less what it gives"
     },
     "U6": {
       "mpn": "DRV8833PWPR",
@@ -24,17 +24,17 @@
     "U1": {
       "mpn": "RP2040",
       "watts": "heat.p_u1",
-      "source": "heat.cir: VREG_VIN's 100 mA and IOVDD's 50 mA at +3V3's 3.56 V, all taken as heat"
+      "source": "heat.cir: VREG_VIN's 100 mA and IOVDD's 50 mA at 3.56 V, over +3V3's greatest (3.50 V), all taken as heat"
     },
     "U14": {
       "mpn": "TLC5947DAPR",
       "watts": "heat.p_u14",
-      "source": "heat.cir: VCC's 45 mA at +3V3's 3.56 V, and 5 LEDs' 3 outputs at 5.5 mA each, each over what its LED leaves of VSYS's 4.42 V"
+      "source": "heat.cir: VCC's 45 mA at 3.56 V, over +3V3's greatest (3.50 V), and 5 LEDs' 3 outputs at 5.5 mA each, each over what its LED leaves of VSYS's 4.42 V"
     },
     "U18": {
       "mpn": "TLC5947DAPR",
       "watts": "heat.p_u18",
-      "source": "heat.cir: VCC's 45 mA at +3V3's 3.56 V, and 8 LEDs' 3 outputs at 5.5 mA each, each over what its LED leaves of VSYS's 4.42 V"
+      "source": "heat.cir: VCC's 45 mA at 3.56 V, over +3V3's greatest (3.50 V), and 8 LEDs' 3 outputs at 5.5 mA each, each over what its LED leaves of VSYS's 4.42 V"
     },
     "U19": {
       "mpn": "TLC5947DAPR",

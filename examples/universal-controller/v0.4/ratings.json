@@ -61,12 +61,19 @@
       ],
       "source": "USB 2.0, table 7-7, page 179: the donor's full-speed driver, output high 2.8 V to 3.6 V (Via's references index, usb-20)"
     },
-    "CELL": {
+    "BAT": {
       "volts": [
-        3.0,
+        2.97,
         4.42
       ],
-      "source": "the cell on J9 (README.md, What plugs in: a 1S Li-ion cell whose own protection opens at 3.0 V or above, the designer's decision of 2026-12-20); at the most, the charger's VSYS(MAX) 4.42 V with the cell at 4.35 V (TI SLUSC88C, section 7.5, page 7), the most it holds BAT and the cell to"
+      "source": "the cell on J9 (README.md, What plugs in: a 1S Li-ion cell whose own protection opens at 3.0 V or above, the designer's decision of 2026-12-20), its positive terminal on the charger's BAT; v0.4 puts R14 in the cell's return, so BAT stands the cell less R14's drop: 3.0 V less 2.6 A x 10.1 mOhm (10 mOhm + 1 %), 2.97 V; at the most, the charger's VSYS(MAX) 4.42 V with the cell at 4.35 V (TI SLUSC88C, section 7.5, page 7), the most it holds BAT and the cell to"
+    },
+    "CELL_N": {
+      "volts": [
+        -0.0229,
+        0.0229
+      ],
+      "source": "the cell's negative terminal on J9 pin 3, 1 resistor from GND: R14 (10 mOhm + 1 %) carries the cell's current either way, at most the 2.26 A of the system's loads on the cell alone (the sum under parts.R14; charging, 1.536 A), so CELL_N stands within 2.26 A x 10.1 mOhm, 22.9 mV, of GND: below it on discharge, above it on charge"
     },
     "VSYS": {
       "volts": [
@@ -92,9 +99,9 @@
     "XIN": {
       "volts": [
         0,
-        3.56
+        3.5
       ],
-      "source": "the RP2040's crystal oscillator: XOUT, an output between GND and IOVDD, drives XIN through R16 and Y1 (RP2040 datasheet, pin description, page 14): 0 V to the +3V3 rail's greatest, 3.56 V (U12's output by its divider at its corners, the ratings report's note)"
+      "source": "the RP2040's crystal oscillator: XOUT, an output between GND and IOVDD, drives XIN through R16 and Y1 (RP2040 datasheet, pin description, page 14): 0 V to the +3V3 rail's greatest, 3.5 V (U12's output by its divider at its corners, under +3V3 in this file)"
     },
     "BTST": {
       "volts": [
@@ -105,10 +112,10 @@
     },
     "+3V3": {
       "volts": [
-        3.36,
-        3.56
+        3.41,
+        3.5
       ],
-      "source": "U12's output by its divider (design.py): VFB 0.495 to 0.505 V (TI SLVS520C, section 6.5, page 5) x (1 + R72 / R73), 1M and 169k at 1 %: 0.495 x (1 + 0.99M / 170.69k) = 3.366 V to 0.505 x (1 + 1.01M / 167.31k) = 3.553 V"
+      "source": "U12's output by its divider (design.py): VFB 0.495 to 0.505 V (TI SLVS520C, section 6.5, page 5) x (1 + R72 / R73), 1M and 169k at 0.1 % (Vishay TNPW e3, document 28758, page 4): 0.495 x (1 + 0.999M / 169.169k) = 3.418 V to 0.505 x (1 + 1.001M / 168.831k) = 3.499 V"
     },
     "VBUS_HOST": {
       "volts": [
@@ -578,6 +585,30 @@
         4.42
       ],
       "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
+    },
+    "STICK_LX": {
+      "follows": "+3V3",
+      "source": "SL's X potentiometer's wiper (A2), between its ends on +3V3 and GND (A1 and A3): a 10 kOhm potentiometer, taper B, 5 V DC at most (ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)); the wiper stands between 0 V and +3V3. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SL"
+    },
+    "STICK_LY": {
+      "follows": "+3V3",
+      "source": "SL's Y potentiometer's wiper (B2), between its ends on +3V3 and GND (B1 and B3): a 10 kOhm potentiometer, taper B, 5 V DC at most (ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)); the wiper stands between 0 V and +3V3. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SL"
+    },
+    "BTN_L3": {
+      "follows": "+3V3",
+      "source": "SL's centre push (pins a and d, 50 mA 12 V DC at most, ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)) pulls BTN_L3 to GND, and R61 (10k) pulls it up to +3V3 while it is open. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SL"
+    },
+    "STICK_RX": {
+      "follows": "+3V3",
+      "source": "SR's X potentiometer's wiper (A2), between its ends on +3V3 and GND (A1 and A3): a 10 kOhm potentiometer, taper B, 5 V DC at most (ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)); the wiper stands between 0 V and +3V3. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SR"
+    },
+    "STICK_RY": {
+      "follows": "+3V3",
+      "source": "SR's Y potentiometer's wiper (B2), between its ends on +3V3 and GND (B1 and B3): a 10 kOhm potentiometer, taper B, 5 V DC at most (ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)); the wiper stands between 0 V and +3V3. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SR"
+    },
+    "BTN_R3": {
+      "follows": "+3V3",
+      "source": "SR's centre push (pins a and d, 50 mA 12 V DC at most, ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)) pulls BTN_R3 to GND, and R69 (10k) pulls it up to +3V3 while it is open. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SR"
     }
   },
   "parts": {
@@ -643,7 +674,7 @@
     },
     "R14": {
       "amps": 2.6,
-      "source": "the cell's current: charging, at most the charge current the firmware sets, 1.536 A (firmware/src/charger.c, ICHG 24); on the cell alone, the system's loads: +3V3's 0.735 A at 3.56 V through U12 (96 %) from 2.9 V, 0.94 A, the 21 LEDs' 63 colours at 5.5 mA (the TLC5947s' outputs), 0.35 A, the 2 motors at their chop current, 2 x 0.24 V / 0.495 ohm, 0.97 A, and U6's 3 mA: 2.26 A, stated as 2.6 A"
+      "source": "the cell's current: charging, at most the charge current the firmware sets, 1.536 A (firmware/src/charger.c, ICHG 24); on the cell alone, the system's loads: +3V3's 0.735 A at 3.56 V (over its greatest, 3.50 V) through U12 (96 %) from 2.9 V, 0.94 A, the 21 LEDs' 63 colours at 5.5 mA (the TLC5947s' outputs), 0.35 A, the 2 motors at their chop current, 2 x 0.24 V / 0.495 ohm, 0.97 A, and U6's 3 mA: 2.26 A, stated as 2.6 A"
     },
     "L1": {
       "amps": 5.5,
@@ -723,15 +754,15 @@
     },
     "L2": {
       "amps": 1.07,
-      "source": "U12's inductor at its peak: in boost from the cell's 2.9 V to 3.56 V, +3V3's 0.735 A x 3.56 V / 2.9 V / 0.96 = 0.94 A on average, and half the ripple, 2.9 V x (1 - 2.9 / 3.56) / (1.25 MHz x 2.2 uH x 0.8) / 2 = 0.12 A: 1.06 A (SLVS520C: the oscillator's least, page 5)"
+      "source": "U12's inductor at its peak: in boost from the cell's 2.9 V to 3.56 V (over +3V3's greatest, 3.50 V), +3V3's 0.735 A x 3.56 V / 2.9 V / 0.96 = 0.94 A on average, and half the ripple, 2.9 V x (1 - 2.9 / 3.56) / (1.25 MHz x 2.2 uH x 0.8) / 2 = 0.12 A: 1.06 A (SLVS520C: the oscillator's least, page 5)"
     },
     "U3.25": {
       "amps": 0.00036,
-      "source": "IO0 driven low against R21 (10k - 1 % to +3V3, 3.56 V): 0.36 mA"
+      "source": "IO0 driven low against R21 (10k - 1 % to +3V3, at 3.56 V, over its greatest, 3.50 V): 0.36 mA"
     },
     "U5.1": {
       "amps": 0.00036,
-      "source": "SDO driven high against R52 (10k - 1 % to GND) at +3V3's 3.56 V: 0.36 mA"
+      "source": "SDO driven high against R52 (10k - 1 % to GND) at 3.56 V, over +3V3's greatest (3.50 V): 0.36 mA"
     },
     "J7.MP": {
       "amps": 0,
@@ -791,27 +822,35 @@
     },
     "U1.6": {
       "amps": 0.0017,
-      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+      "source": "I2C0's pull-up at 3.56 V, over +3V3's greatest (3.50 V), over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
     },
     "U1.7": {
       "amps": 0.0017,
-      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+      "source": "I2C0's pull-up at 3.56 V, over +3V3's greatest (3.50 V), over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
     },
     "U5.14": {
       "amps": 0.0017,
-      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+      "source": "I2C0's pull-up at 3.56 V, over +3V3's greatest (3.50 V), over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
     },
     "U11.6": {
       "amps": 0.0017,
-      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+      "source": "I2C0's pull-up at 3.56 V, over +3V3's greatest (3.50 V), over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
     },
-    "U17.1": {
+    "U17.2": {
       "amps": 0.0017,
-      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+      "source": "I2C0's pull-up at 3.56 V, over +3V3's greatest (3.50 V), over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+    },
+    "U17.7": {
+      "amps": 0.00036,
+      "source": "RSTIO's pull-up, R77 (10k - 1 %), from 3.56 V, over +3V3's greatest (3.50 V): 0.36 mA when the gauge holds it low"
+    },
+    "U17.8": {
+      "amps": 0.00045,
+      "source": "BATD/CD's charge-inhibit drive (ST DocID023755 Rev 9, section 6.5, page 19): the pin at VCC, the cell's 4.42 V at most, into R53 (10k - 1 %) to GND: 0.45 mA"
     },
     "DS1.4": {
       "amps": 0.0017,
-      "source": "I2C0's pull-up at +3V3's greatest, 3.56 V, over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
+      "source": "I2C0's pull-up at 3.56 V, over +3V3's greatest (3.50 V), over R26 or R27 (2.2k - 1 %): 1.63 mA, sunk by 1 device at a time"
     },
     "U1.45": {
       "amps": 0.1,

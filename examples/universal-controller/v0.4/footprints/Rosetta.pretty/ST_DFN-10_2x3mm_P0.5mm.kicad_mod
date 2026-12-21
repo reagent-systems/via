@@ -1,0 +1,134 @@
+(footprint "ST_DFN-10_2x3mm_P0.5mm"
+	(version 20260206)
+	(generator "rosetta")
+	(layer "F.Cu")
+	(descr "ST DFN10 2.0 x 3.0 mm, 0.5 mm pitch, no exposed pad: STC3115, DocID023755 Rev 9, page 31")
+	(tags "DFN 10 ST STC3115")
+	(property "Reference" "REF**"
+		(at 0 -2.6 0)
+		(layer "F.SilkS")
+		(uuid "e26455cf-3bc8-516b-a43c-b28450e0f9ec")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "ST_DFN-10_2x3mm_P0.5mm"
+		(at 0 2.6 0)
+		(layer "F.Fab")
+		(uuid "ebbcd544-2867-5804-9eb5-bf28c283e4a3")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(fp_rect
+		(start -1.0 -1.5)
+		(end 1.0 1.5)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "c25c577d-3406-5543-9927-22e6ade1924c")
+	)
+	(fp_rect
+		(start -1.6 -1.75)
+		(end 1.6 1.75)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "a26b3a9b-6c53-5aa2-bd81-cb1b8c00d112")
+	)
+	(fp_circle
+		(center -1.75 -1.45)
+		(end -1.65 -1.45)
+		(stroke
+			(width 0.2)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "91c1c7b3-aa1f-5a55-a6fd-512ea2a90c51")
+	)
+	(pad "1" smd rect
+		(at -0.925 -1.0)
+		(size 0.85 0.25)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "5b18c303-a316-56f1-b656-5d67ed4dc490")
+	)
+	(pad "10" smd rect
+		(at 0.925 -1.0)
+		(size 0.85 0.25)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "9b25c608-b79e-565f-a13e-09ab8ced2b0d")
+	)
+	(pad "2" smd rect
+		(at -0.925 -0.5)
+		(size 0.85 0.25)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "29a7ad58-7882-5718-9928-5e5ab0b8f2bc")
+	)
+	(pad "9" smd rect
+		(at 0.925 -0.5)
+		(size 0.85 0.25)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "97c78d41-2362-557c-ab1e-c5189761c17a")
+	)
+	(pad "3" smd rect
+		(at -0.925 0.0)
+		(size 0.85 0.25)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "e25a3940-3cd9-5187-9a20-2928000de5b5")
+	)
+	(pad "8" smd rect
+		(at 0.925 0.0)
+		(size 0.85 0.25)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "88a34c25-ed14-5cd2-8811-7559da670a05")
+	)
+	(pad "4" smd rect
+		(at -0.925 0.5)
+		(size 0.85 0.25)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "f2c73049-982b-571d-b9cc-13bbe2fb7587")
+	)
+	(pad "7" smd rect
+		(at 0.925 0.5)
+		(size 0.85 0.25)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "d5794260-c144-530a-84c1-a34e1e77017d")
+	)
+	(pad "5" smd rect
+		(at -0.925 1.0)
+		(size 0.85 0.25)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "086e5bae-8609-582a-abd0-43e263335309")
+	)
+	(pad "6" smd rect
+		(at 0.925 1.0)
+		(size 0.85 0.25)
+		(layers "F.Cu" "F.Paste" "F.Mask")
+		(uuid "3b2f5ece-89cc-5c4c-a0a4-b74b2c2e76a2")
+	)
+	(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/DFN-10-1EP_2x3mm_P0.5mm_EP0.64x2.4mm.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

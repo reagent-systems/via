@@ -23,6 +23,9 @@ Pads, courtyards, the Fab drawing and the 3D body are KiCad's, unchanged.
 LED_Vishay_VLMRGB1500 (v0.4): Vishay's 0404 RGB LED (document 80510, Rev. 1.1, page 5), seen from the
 top: 4 pads 0.45 mm square, 0.40 mm apart, 1 the common anode (top right), 2 red (bottom right), 3
 green (bottom left), 4 blue (top left), as the drawing's top view numbers them; the body 1.0 x 1.0 mm.
+
+ST_DFN-10_2x3mm_P0.5mm (v0.4): the STC3115 gas gauge's DFN10 from ST's footprint recommendation (DocID023755
+Rev 9, figure 20, page 31). KiCad's 2 x 3 mm DFN-10s all carry an exposed pad the STC3115 has not.
 """
 
 from __future__ import annotations
@@ -110,6 +113,29 @@ def vlmrgb1500() -> None:
     (HERE / "Rosetta.pretty" / f"{name}.kicad_mod").write_text("".join(out), encoding="utf-8")
 
 
+def st_dfn10() -> None:
+    """ST's DFN10 2 x 3 mm of the STC3115 (DocID023755 Rev 9, table 16 and figure 20, page 31): 10 pads
+    0.25 x 0.85 mm at 0.5 mm, the 2 rows 1.0 mm apart at their inner ends; no exposed pad. Pins 1-5 down
+    the left (ALM at the top), 6-10 up the right, as figure 2's top view (page 5) numbers them."""
+    name = "ST_DFN-10_2x3mm_P0.5mm"
+    out = [f'(footprint "{name}"\n\t(version 20260206)\n\t(generator "rosetta")\n\t(layer "F.Cu")\n'
+           '\t(descr "ST DFN10 2.0 x 3.0 mm, 0.5 mm pitch, no exposed pad: STC3115, DocID023755 Rev 9, page 31")\n'
+           '\t(tags "DFN 10 ST STC3115")\n']
+    out.append(text("Reference", "REF**", 0, -2.6, "F.SilkS"))
+    out.append(text("Value", name, 0, 2.6, "F.Fab"))
+    out.append("\t(attr smd)\n")
+    out.append(rect(-1.0, -1.5, 1.0, 1.5, "F.Fab", 0.1, "dfn-fab"))
+    out.append(rect(-1.6, -1.75, 1.6, 1.75, "F.CrtYd", 0.05, "dfn-crtyd"))
+    out.append(circle(-1.75, -1.45, 0.1, "F.SilkS", 0.2, "dfn-pin1"))
+    for i in range(5):
+        for number, x, y in ((i + 1, -0.925, -1.0 + 0.5 * i), (10 - i, 0.925, -1.0 + 0.5 * i)):
+            out.append(f'\t(pad "{number}" smd rect\n\t\t(at {x} {y})\n\t\t(size 0.85 0.25)\n'
+                       f'\t\t(layers "F.Cu" "F.Paste" "F.Mask")\n\t\t(uuid "{uid(f"dfn-{number}")}")\n\t)\n')
+    out.append('\t(model "${KICAD10_3DMODEL_DIR}/Package_DFN_QFN.3dshapes/DFN-10-1EP_2x3mm_P0.5mm_EP0.64x2.4mm.step"'
+               '\n\t\t(offset\n\t\t\t(xyz 0 0 0)\n\t\t)\n\t\t(scale\n\t\t\t(xyz 1 1 1)\n\t\t)\n\t\t(rotate\n\t\t\t(xyz 0 0 0)\n\t\t)\n\t)\n)\n')
+    (HERE / "Rosetta.pretty" / f"{name}.kicad_mod").write_text("".join(out), encoding="utf-8")
+
+
 KICAD_FOOTPRINTS = Path(os.environ.get("KICAD10_FOOTPRINT_DIR", "/usr/share/kicad/footprints"))
 
 
@@ -134,6 +160,7 @@ def edge_copy(lib: str, name: str, new: str, drop) -> None:
 if __name__ == "__main__":
     thumbstick()
     vlmrgb1500()
+    st_dfn10()
     edge_copy("Connector_USB", "USB_C_Receptacle_GCT_USB4085", "USB_C_Receptacle_GCT_USB4085_Edge",
               lambda kind, pts: kind == "fp_line" and max(y for _, y in pts) > 6.0)
     edge_copy("RF_Module", "ESP32-WROOM-32E", "ESP32-WROOM-32E_Edge",
