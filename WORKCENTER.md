@@ -84,8 +84,8 @@ honestly passes it.
 | KiCad | 10.0 | `kicad-cli` | `install.sh` (PPA kicad/kicad-10.0-releases) |
 | ngspice | 42 | `ngspice` | `install.sh` (Ubuntu 24.04 archive) |
 | FreeRouting | 1.9.0 | `workcenter design <design.py> --route [--seed <previous .kicad_pcb>\|--order] [--threads N]` (generated boards, headless); `workcenter bench <design.py>... --out <dir>` (the routing benchmark; `--contestants <file>` runs several routers on 1 DSN); `workcenter autoroute --apply <project>` (hand-drawn boards, headless: the board file is read, routed and written in place) or `workcenter autoroute <project> --dsn <file>` (a DSN exported from KiCad, session only) | `install.sh` (GitHub release, SHA-256 pinned; 2.1.0 hangs after routing when its GitHub version check cannot succeed) |
-| FreeRouting 2 | 2.6.0 (its command line; `install.sh` still pins the 2.5.0 jar, which is run with the flag it had) | `workcenter design <design.py> --route --router freerouting2`; `workcenter bench <design.py>... --out <dir> --router freerouting2` | `install.sh --freerouting2` (GitHub release, SHA-256 pinned, with a Temurin 25.0.5+8 JRE, SHA-256 pinned); opt-in. `FREEROUTING2_JAR` names another jar. The default router stays FreeRouting 1.9.0. |
-| Tracewright | 0.1.1 (commit 46d59d8, MIT) | `workcenter design <design.py> --route --router tracewright` (it routes a copy of the board file; Via reads its copper back, runs its own DRC and names each rule the router broke); `--router auto` takes it for a board with 60 connections or more to make, and after FreeRouting left connections open, and says which router ran and why | no installer yet: the program at `$WORKCENTER_ROOT/tracewright/bin/tracewright`, or where `TRACEWRIGHT` points. Via never fetches it. `workcenter doctor` has an advisory `tracewright` row. |
+| FreeRouting 2 | 2.6.0 (its command line; `install.sh` still pins the 2.5.0 jar, which is run with the flag it had) | `workcenter design <design.py> --route --router freerouting2`; `workcenter bench <design.py>... --out <dir> --router freerouting2` | `install.sh --freerouting2` (GitHub release, SHA-256 pinned, with a Temurin 25.0.5+8 JRE, SHA-256 pinned); opt-in. `FREEROUTING2_JAR` names another jar. `--router auto`, the default, never runs it. |
+| Tracewright | 0.1.1 (commit 46d59d8, MIT) | `workcenter design <design.py> --route --router tracewright` (it routes a copy of the board file; Via reads its copper back, runs its own DRC and names each rule the router broke); `--router auto`, the default of every command that routes, takes it for a board with 60 connections or more to make, and after FreeRouting left connections open, and says which router ran and why | every installer, built from that commit with `cargo build --release --locked`, the commit id checked: `install.sh` with Ubuntu's Rust 1.85 (`rustc-1.85`, `cargo-1.85`; `install.sh --tracewright` alone, `--no-tracewright` or `INSTALL_TRACEWRIGHT=0` leaves it out), `install-macos.sh` and `install.ps1` with Rust 1.85.1 from its archives, each SHA-256 pinned in `toolchain/desktop.json`. The program is at `$WORKCENTER_ROOT/tracewright/bin/tracewright`, or where `TRACEWRIGHT` points. `workcenter doctor`'s `tracewright` row is ok with its version; absent it degrades Via and names the command that installs it, advisory only where the installer was told to leave it out. |
 | openEMS | 0.0.35 (Debian 12's `0.0.35+git20190103.6a75e98+dfsg.1-3.2`) | `workcenter fields <project>`, as its own program on an XML file the command writes; `OPENEMS` overrides the path | `install.sh` and `install.sh --openems` (Debian 12's 4 packages from `deb.debian.org`, each SHA-256 pinned; Ubuntu 24.04 has no package) |
 | KiKit | 1.8.1 | `tools/panel.py` under `KIKIT_PYTHON` (EXPORT's panel, for a project with `panel.json`); its `doPanelization`, not the `kikit` command, which imports wxPython | `install.sh` (PyPI, `requirements.txt`) |
 | kicad-python (kipy) | 0.8 | `/opt/workcenters/ee/venv/bin/python` | `install.sh` (PyPI) |
@@ -134,7 +134,7 @@ file: it needs nothing else.
 | `board-loop` | A board that passes its gates is to become compact, correct and good to look at: 1 prompt run again and again, with a reviewer who has not seen the earlier rounds. The project's `LOOP.md` holds the prompt, the checklist and the log. |
 | `chip-design` | A chip is designed from a spec: `chip.json`, the RTL, the benches, the constraints, the list of changes the benches must catch. |
 | `chip-gates` | A chip must pass the 10 chip gates to its GDSII layout. The fix loop, gate by gate. |
-| `autoroute` | A board has unrouted nets and FreeRouting should route them. Headless for generated designs (`design --route`) and for hand-drawn boards (`autoroute --apply`). |
+| `autoroute` | A board has unrouted nets and the router should route them (`--router auto` by default: FreeRouting, Tracewright where it leaves connections open or the board is dense). Headless for generated designs (`design --route`) and for hand-drawn boards (`autoroute --apply`). |
 | `simulate` | A circuit must meet a measurable spec before layout; a part switches; a deck must run on another machine. Corners, the frequency plan, bundles. |
 | `blog-post` | A human asks for a public write-up of recent work. |
 | `procurement` | A human asks what a board costs, for its parts list, or to order its parts. |
@@ -206,6 +206,34 @@ generates, routes and passes ERC and DRC as it stands. Each via it drops through
 after routing is printed as a `stitch:` line with the net, the island's layer,
 the pads the island holds and the layer the via reaches, so a via that moved
 between two runs can be traced to its pads.
+
+The router of `workcenter design --route`, `workcenter check` and
+`workcenter autoroute --apply` is `auto` when none is named: FreeRouting
+1.9.0 first on a board that asks fewer than 60 connections, Tracewright
+after it where KiCad counts a connection left open (the route with fewer
+open connections stays), Tracewright alone from 60, FreeRouting alone where
+Tracewright is not installed or `--order` or `--seed` is given.
+`--router freerouting`, `freerouting2` and `tracewright` each name 1
+router. Every route prints 1 line that says which router ran and why
+(`router: auto took FreeRouting 1.9.0 alone: Tracewright is not installed
+(3 connections to make); `<installer> --tracewright` installs it`,
+`router: FreeRouting 1.9.0, named by --router freerouting`), also for a
+route that was skipped, refused or failed; the `--json` summary holds it as
+`route.chosen`, the timing log as `router`.
+
+A route that ends with more connections open than the board it would write
+over held (KiCad's count of each) is not kept: the board file is written
+back as it was, the route's board is kept in `build/route/rejected/`, the
+command exits 1, and `route: not kept: it left N unconnected where <board>
+held M` names both counts (`route.worse` in `--json`). The first route of a
+board has nothing to compare; a board whose parts differ from the one
+before (a part added, left out, moved, turned, on the other side, or a pad
+on another net: `kicadgen.board_parts`) is not compared either, since the
+old route does not apply to it, and `route: not compared: ...` says why
+(`route.before` in `--json` says what was compared). `autoroute --apply`
+writes no route that took copper out of the board and left more open than
+the board held (`not written: ...`); a route that only adds copper is never
+worse.
 
 After a route, `workcenter design --route` reads KiCad's DRC of the board
 it wrote (the zone fill's report when the board has a pour, else 1 DRC run)
@@ -718,8 +746,9 @@ engine, runs again. `--force` runs every stage, for what the record
 cannot see: a file new in a folder the design lists and did not open. A route whose router input is the same
 as an earlier one reads that session from `build/route/sessions/` and
 does not start FreeRouting 1.9.0, which routes 1 input to 1 session.
-`--router` names the router as `design --route` takes it (`freerouting`
-by default, `tracewright`, `auto`); the router's name and version are in
+`--router` names the router as `design --route` takes it (`auto` by
+default, `freerouting`, `freerouting2`, `tracewright`), and a route that
+leaves more connections open than the board held is not kept, as there; the router's name and version are in
 the design step's hash, and a board router's routed board is kept and
 read again the same way (`build/route/sessions/<router>/`), unless the
 run ended at its time budget. A `router rule:` line of the board

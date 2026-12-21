@@ -54,14 +54,17 @@ _notes: dict = {}
 WHY_CHARS = 240
 
 
-def note(result: str | None = None, why: list[str] | None = None) -> None:
+def note(result: str | None = None, why: list[str] | None = None, router: str | None = None) -> None:
     """What the running command came to, for its line: `result`, its verdict in a few words (`GREEN`,
     `RED (DRC)`, `2 unconnected`), and `why`, each reason it is not a pass, in the command's own words.
     The session view counts a reason that comes again (`workcenter timings --session`). A later call
-    replaces an earlier one's result and adds its reasons."""
+    replaces an earlier one's result and adds its reasons. `router`: the line of a route that says which
+    router ran and why, as the command printed it; a later call replaces it."""
     try:
         if result is not None:
             _notes["result"] = str(result)[:WHY_CHARS]
+        if router is not None:
+            _notes["router"] = " ".join(str(router).split())[:WHY_CHARS]
         for reason in why or []:
             _notes.setdefault("why", []).append(" ".join(str(reason).split())[:WHY_CHARS])
     except Exception:  # a note that cannot be kept never fails the command

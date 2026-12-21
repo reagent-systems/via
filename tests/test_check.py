@@ -384,7 +384,9 @@ def test_check_routes_with_the_time_limit_design_route_takes(bench):
     assert seen == [None]
 
 
-def test_check_routes_with_the_router_it_is_given_and_freerouting_by_default(bench):
+def test_check_routes_with_the_router_it_is_given_and_auto_by_default(bench):
+    """M369: a plain `check` routed with FreeRouting alone and wrote its route, 7 connections open, over a
+    board Tracewright had routed. Its router is auto when none is named, as `design --route`'s."""
     step, seen = bench.cli.cmd_design, []
 
     def design_step(args):
@@ -393,8 +395,30 @@ def test_check_routes_with_the_router_it_is_given_and_freerouting_by_default(ben
 
     bench.cli.cmd_design = design_step
     bench.check()
-    bench.check("--router", "auto")
-    assert seen == ["freerouting", "auto"]
+    bench.check("--router", "freerouting")
+    assert seen == ["auto", "freerouting"]
+
+
+def test_a_route_design_did_not_keep_fails_the_route_stage_with_both_counts(bench, capsys):
+    """M369: design --route kept the board before a route that left more open; the route stage fails,
+    names both counts and the route's board, and says which router ran."""
+    bench.design_code = 1
+    route = {"segments": 2, "vias": 0, "unrouted": None, "unconnected": 7, "open_nets": []}
+    route |= {"chosen": "FreeRouting 1.9.0, named by --router freerouting"}
+    route["worse"] = {
+        "before": 0,
+        "after": 7,
+        "board": "b.kicad_pcb",
+        "attempt": "build/route/rejected/b.kicad_pcb",
+    }
+    bench.design_summary = {"route": route, "red": ["the route left 7 unconnected where the board held 0"]}
+    code, rows = bench.rows(capsys, "--router", "freerouting")
+    assert code == 1 and rows["route"]["status"] == "fail"
+    assert rows["route"]["summary"] == (
+        "not kept: it left 7 unconnected where the board held 0 (router: FreeRouting 1.9.0, named by "
+        "--router freerouting)"
+    )
+    assert rows["route"]["problems"] == ["the route's board: build/route/rejected/b.kicad_pcb"]
 
 
 def test_another_router_or_another_version_of_it_routes_again(bench, monkeypatch):

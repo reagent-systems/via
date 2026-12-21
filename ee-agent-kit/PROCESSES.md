@@ -224,12 +224,14 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
    60 passes on 140 parts ran past the 15-minute default (M128). A route
    seeded from a previous one can lose connections its seed had; it is no
    way to finish a board (M147). A board of 60 connections or more to make
-   routes with `--router auto` where `workcenter doctor` shows `tracewright
-   ok`: it goes to the board router alone, which finished every dense board
-   FreeRouting 1.9.0 left open.
+   goes to the board router alone under the default router, `auto`, where
+   `workcenter doctor` shows `tracewright ok`: it finished every dense board
+   FreeRouting 1.9.0 left open. Name no `--router` unless the step needs 1
+   router: a plain `check` with FreeRouting alone wrote 7 open connections
+   over a board Tracewright had routed (M369).
 7. A route that leaves a link open: read `AGENTS.md`'s landmine row "FreeRouting
    gives up" before routing again. More passes give the same board. Route
-   with `--router auto` (Tracewright where doctor says ok); then follow each
+   with the default router, `auto` (Tracewright where doctor says ok); then follow each
    `open:` line (a hand class, a walled pad, no lane, the placement). Draw by
    hand only a net of a `route="hand"` class, or one both routers left open
    after a placement change, and name that in the commit (M132).
@@ -238,7 +240,7 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
    bounding box, so a part off a notch or a grip says nothing (M135).
 9. When 2 routes leave connections open at the same chip, add room before
    drawing links: inner layers, narrower classes for the nets that enter its
-   pins, its decoupling moved off the pin rows, then `--router auto`. A
+   pins, its decoupling moved off the pin rows, then route with `auto`. A
    link is drawn by hand only as step 7 says (M136).
 10. A part of 0.65 mm pitch or finer stands at a multiple of 90 degrees.
     FreeRouting 1.9.0 reached none of an MSOP's pins at 26 degrees and all

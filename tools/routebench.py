@@ -307,7 +307,9 @@ def bench_one(
         "--threads",
         str(args.threads),
         *(["--order"] if order else []),
-        *(["--router", engine] if engine != "freerouting" else []),
+        # Always named: a run with no --router is `auto`, which may run a second router.
+        "--router",
+        engine,
     ]
     env = dict(os.environ, FREEROUTING_JAR=str(jar)) if engine == "freerouting" else dict(os.environ)
     # The JVM sizes its own pools by the processors it sees: held to the threads asked for.

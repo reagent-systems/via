@@ -5438,6 +5438,54 @@ def board_copper(path: Path) -> dict:
     }
 
 
+def board_parts(text: str) -> dict[str, tuple]:
+    """What a route of a board holds to, from a .kicad_pcb's text: each footprint by its reference, with
+    its library name, its place (x, y, angle, to 0.1 um), its side, and its pads' nets by pad number.
+    2 boards whose parts are equal by this are 1 placement: a track of one lands on the same pads of the
+    other, so their counts of open connections can be compared. Takes the numbered nets kicadgen writes
+    and the named nets KiCad 10 saves."""
+    root = parse(text)
+    names = {str(a[0]): str(a[1]) for a in (atoms(n) for n in children(root, "net")) if len(a) >= 2}
+
+    def net_of(node: Node) -> str:
+        found = atoms(child(node, "net") or ["net"])
+        if not found:
+            return ""
+        last = found[-1]
+        return str(last) if isinstance(last, Q) else names.get(str(last), str(last))
+
+    parts: dict[str, tuple] = {}
+    for fp in children(root, "footprint"):
+        ref = next(
+            (str(atoms(p)[1]) for p in children(fp, "property") if atoms(p)[:1] == ["Reference"]),
+            "",
+        )
+        at = [round(num(a), 4) for a in atoms(child(fp, "at") or ["at"])]
+        side = atoms(child(fp, "layer") or ["layer"])
+        pads = sorted((str(atoms(p)[0]), net_of(p)) for p in children(fp, "pad") if atoms(p))
+        lib = atoms(fp)[0] if atoms(fp) else ""
+        parts[ref] = (str(lib), tuple(at + [0.0] * (3 - len(at))), str(side[0]) if side else "", tuple(pads))
+    return parts
+
+
+def parts_changed(before: dict[str, tuple], after: dict[str, tuple]) -> str:
+    """How 2 boards' parts (board_parts) differ, in a few words; "" when they are 1 placement."""
+    gone, new = sorted(set(before) - set(after)), sorted(set(after) - set(before))
+    moved = sorted(r for r in set(before) & set(after) if before[r][:3] != after[r][:3])
+    rewired = sorted(r for r in set(before) & set(after) if before[r][3] != after[r][3])
+    said = []
+    for words, refs in (
+        ("left out", gone),
+        ("added", new),
+        ("moved", moved),
+        ("with other pad nets", rewired),
+    ):
+        if refs:
+            shown = ", ".join(refs[:4]) + (f" and {len(refs) - 4} more" if len(refs) > 4 else "")
+            said.append(f"{shown} {words}")
+    return "; ".join(said)
+
+
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import routers  # noqa: E402  (tools/routers.py: the routers behind route())
@@ -5503,7 +5551,7 @@ def route(
     seed: dict | None = None,
     threads: int = 0,
     order: bool = False,
-    router: str = routers.DEFAULT,
+    router: str = routers.FREEROUTING,
     reuse: bool = False,
 ) -> dict:
     """Export the DSN, run the router, merge the session into the design. Returns a summary.
@@ -5511,7 +5559,9 @@ def route(
     `build_dir`/sessions/ under the hash of what the router was handed, the newest SESSIONS_KEPT of
     them, and reads the kept one in place of a run with the same input: the summary's `reused` says
     whether every run of this route was read so.
-    `router` names 1 of `routers.ROUTERS` (FreeRouting 1.9.0 by default); `jar` and `java`, when given,
+    `router` names 1 router, of `routers.ROUTERS` or `routers.BOARD_ROUTERS` (FreeRouting 1.9.0 when the
+    caller names none: `--router auto`, every command's default, is `workcenter design`'s choice between
+    2 runs of this function); `jar` and `java`, when given,
     replace its own. `threads` above 0 is the router's `-mt`. `order` routes the stages of
     `Design.route_stages()` one after the other, a router run each, and lists them in the summary's
     "stages"; it takes no seed.

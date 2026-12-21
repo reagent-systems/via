@@ -220,7 +220,7 @@ def test_the_routers_java_is_the_one_the_workcenter_decides(tmp_path, monkeypatc
     monkeypatch.setenv("DISPLAY", ":0")
     want = str(paths["21"]) if which == "both" else "java"
     assert routers.workcenter_java()[0] == want
-    cmd = routers.get(routers.DEFAULT).command(tmp_path / "a.dsn", tmp_path / "a.ses", 20, 0, tmp_path)
+    cmd = routers.get(routers.FREEROUTING).command(tmp_path / "a.dsn", tmp_path / "a.ses", 20, 0, tmp_path)
     assert cmd[0] == want
 
 
@@ -287,7 +287,7 @@ def test_a_recorded_jvm_that_cannot_draw_gives_way_to_a_java_on_path_that_can(tm
     exe, how = routers.workcenter_java()
     assert exe == "java"
     assert str(paths["21"]) in how and str(record) in how and "libawt_xawt.so" in how
-    router = routers.get(routers.DEFAULT)
+    router = routers.get(routers.FREEROUTING)
     assert router.absent() == ""
     assert router.command(tmp_path / "a.dsn", tmp_path / "a.ses", 20, 0, tmp_path)[0] == "java"
     env["FREEROUTING_JAR"] = str(tmp_path / "freerouting.jar")
@@ -305,11 +305,11 @@ def test_a_route_with_no_java_that_can_draw_is_refused_with_the_java_and_why(tmp
     routers_env(monkeypatch, env, tmp_path)
     record = paths["root"] / "java.path"
     assert routers.workcenter_java()[0] == str(paths["21"])
-    why = routers.get(routers.DEFAULT).absent()
+    why = routers.get(routers.FREEROUTING).absent()
     assert why.startswith(f"freerouting: {paths['21']} (recorded by install.sh in {record}) cannot run ")
     assert f"{paths['21'].parent.parent / 'lib'} has no libawt_xawt.so" in why, why
     with pytest.raises(FileNotFoundError, match="libawt_xawt.so"):
-        routers.get(routers.DEFAULT).run(
+        routers.get(routers.FREEROUTING).run(
             tmp_path / "a.dsn", tmp_path / "a.ses", tmp_path / "a.log", 20, 0, 60, tmp_path
         )
     assert "java21" not in called(paths)
@@ -347,7 +347,7 @@ def failing_router(tmp_path: Path, monkeypatch, said: str) -> str:
     monkeypatch.setenv("FREEROUTING_JAR", str(jar))
     monkeypatch.setenv("DISPLAY", ":0")
     with pytest.raises(RuntimeError) as caught:
-        routers.get(routers.DEFAULT).run(
+        routers.get(routers.FREEROUTING).run(
             tmp_path / "a.dsn", tmp_path / "a.ses", tmp_path / "a.log", 20, 0, 60, tmp_path
         )
     return str(caught.value)
@@ -423,7 +423,7 @@ def test_no_record_and_a_java_on_path_that_links_to_a_jvm_that_draws_runs(tmp_pa
     log = tmp_path / "calls.log"
     java = jvm(tmp_path, "java-21-openjdk-amd64", "21.0.13", log)
     env = no_record_env(tmp_path, monkeypatch, java)
-    assert routers.get(routers.DEFAULT).absent() == ""
+    assert routers.get(routers.FREEROUTING).absent() == ""
     row, line, _ = doctor(env)
     assert row["ok"] is True and row["path"] == str(tmp_path / "usr" / "bin" / "java"), line
     on_path = tmp_path / "usr" / "bin" / "java"
@@ -436,7 +436,7 @@ def test_no_record_and_a_java_on_path_that_cannot_draw_is_refused(tmp_path, monk
     log = tmp_path / "calls.log"
     java = jvm(tmp_path, "java-21-openjdk-amd64", "21.0.13", log, can_draw=False)
     env = no_record_env(tmp_path, monkeypatch, java)
-    why = routers.get(routers.DEFAULT).absent()
+    why = routers.get(routers.FREEROUTING).absent()
     assert why.startswith("freerouting: java (the first java on PATH) cannot run FreeRouting 1.9.0: "), why
     assert f"{java.parent.parent / 'lib'} has no libawt_xawt.so" in why, why
     row, line, _ = doctor(env)
@@ -461,7 +461,7 @@ def test_no_record_and_a_java_on_path_older_than_21_is_refused_as_doctor_says(
     if not version:
         java.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     env = no_record_env(tmp_path, monkeypatch, java)
-    why = routers.get(routers.DEFAULT).absent()
+    why = routers.get(routers.FREEROUTING).absent()
     assert why.startswith("freerouting: java (the first java on PATH) cannot run FreeRouting 1.9.0: "), why
     assert reason in why, why
     row, _, _ = doctor(env)
@@ -479,7 +479,7 @@ def test_a_recorded_17_that_draws_gives_way_to_a_21_on_path_that_draws(tmp_path,
     routers_env(monkeypatch, env, tmp_path)
     exe, how = routers.workcenter_java()
     assert exe == "java" and f"{rec17} is Java 17" in how, how
-    assert routers.get(routers.DEFAULT).absent() == ""
+    assert routers.get(routers.FREEROUTING).absent() == ""
     env["FREEROUTING_JAR"] = str(tmp_path / "freerouting.jar")
     row, line, _ = doctor(env)
     assert row["ok"] is True and row["path"] == str(paths["path21"]), line
@@ -499,7 +499,7 @@ def test_java_set_by_the_variable_is_checked_as_the_record_is(tmp_path, monkeypa
     ):
         monkeypatch.setenv("JAVA", java)
         env["JAVA"] = java
-        why = routers.get(routers.DEFAULT).absent()
+        why = routers.get(routers.FREEROUTING).absent()
         assert why.startswith(f"freerouting: {java} (set by JAVA) cannot run FreeRouting 1.9.0: "), why
         assert reason in why, why
         row, _, _ = doctor(env)
@@ -531,7 +531,7 @@ def test_a_record_of_2_lines_is_refused_without_a_line_break_in_any_line(tmp_pat
     (tmp_path / "path" / "java").unlink()
     exe, how, why = routers.java_choice()
     assert "\n" not in exe + how + why and f"{record} holds 2 lines" in why, (exe, how, why)
-    assert "\n" not in routers.get(routers.DEFAULT).absent()
+    assert "\n" not in routers.get(routers.FREEROUTING).absent()
     env["FREEROUTING_JAR"] = str(tmp_path / "freerouting.jar")
     row, line, _ = doctor(env)
     assert row["ok"] is False and "\n" not in row["line"] and f"{record} holds 2 lines" in line, line
@@ -584,7 +584,7 @@ def test_a_jvm_with_a_release_file_is_checked_without_starting_its_java(
     jvm_home = paths["21"].parent.parent
     (jvm_home / "release").write_text(f'IMPLEMENTOR="x"\nJAVA_VERSION="{release}"\n', encoding="utf-8")
     routers_env(monkeypatch, env, tmp_path)
-    why = routers.get(routers.DEFAULT).absent()
+    why = routers.get(routers.FREEROUTING).absent()
     assert (why == "") if not reason else (reason in why), why
     assert "java21" not in called(paths), called(paths)
 

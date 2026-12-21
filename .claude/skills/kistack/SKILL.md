@@ -44,7 +44,7 @@ These override the kistack text wherever the two disagree:
    here. The stand-in reader (`tools/kistack_board.py`) reads the board file named on the command
    line; there is no "configured board" check to pass.
 4. **The routers route.** `skills/layout/SKILL.md` prefers routing by hand. Here the routers route
-   (`--router auto`: FreeRouting, and Tracewright where doctor shows it ok), and the design file
+   (`--router auto`, the default: FreeRouting, and Tracewright, which every installer builds), and the design file
    hand-routes only a net of a hand class (PROCESSES.md P4 step 7; P1 for the pad geometry first).
 5. **The gates decide done.** kistack's "ask the user to OVERRIDE" for a failed DRC does not apply:
    a red gate is fixed, not overridden (`board-gates` skill).

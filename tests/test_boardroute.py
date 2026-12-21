@@ -26,6 +26,13 @@ PCB = FIXTURE / "rc_divider.kicad_pcb"
 STANDIN = ROOT / "tests" / "routers" / "standin.py"
 
 
+@pytest.fixture(autouse=True)
+def no_board_router(tmp_path, monkeypatch):
+    """No Tracewright, whatever the machine holds: the router of --apply is `auto`, which then is the
+    FreeRouting stand-in's route alone, as before auto was the default, and starts no KiCad to count."""
+    monkeypatch.setenv("TRACEWRIGHT", str(tmp_path / "no-tracewright"))
+
+
 def copy_fixture(tmp_path: Path, text: str | None = None) -> Path:
     """The fixture's board and project file in tmp_path, the board replaced by `text` when given."""
     folder = tmp_path / "route-me"
@@ -886,3 +893,106 @@ def test_a_board_not_written_is_an_error_that_says_the_board_is_as_it_was(tmp_pa
     result = cli.autoroute_apply(project, tmp_path / "out", None, 1, 0, 60)
     assert result.status == "error"
     assert result.summary == "rc_divider.kicad_pcb is read-only; nothing written"
+
+
+# ---- the router of --apply and a board never made worse (M369)
+
+
+def cut_route(monkeypatch) -> None:
+    """A route that adds GND_TRACK (stand_in_route) and that write_board writes without the 3rd VIN track
+    the person drew, as test_write_board_cuts_a_hand_track_the_route_dropped cuts it: apply hands every
+    hand track back, so only a board whose copper the route took out comes here."""
+    stand_in_route(monkeypatch)
+    real = boardroute.write_board
+
+    def write_board(text, d, said=None):
+        d.segments = [s for s in d.segments if s[1] != (109.0, 103.0)]
+        return real(text, d, said)
+
+    monkeypatch.setattr(boardroute, "write_board", write_board)
+
+
+def test_apply_routes_with_auto_by_default_and_says_which_router_and_why(tmp_path, monkeypatch):
+    """The owner's decision of 2026-12-21: `auto` is the router of --apply when none is named. Without
+    Tracewright it is FreeRouting's route alone, as before, and 1 line says so and names the command that
+    installs Tracewright; the route only added copper, so no count is made."""
+    import routers
+
+    pcb = copy_fixture(tmp_path)
+    stand_in_route(monkeypatch)
+    monkeypatch.setattr(boardroute, "_open_count", lambda *a: pytest.fail("a count was made"))
+    said: dict = {}
+    summary = boardroute.apply(pcb, tmp_path / "build", said=said)
+    assert said["router"] == summary["router_line"]
+    assert said["router"].startswith("auto took FreeRouting 1.9.0 alone: Tracewright is not installed (")
+    assert said["router"].endswith(f"; `{routers.tracewright_install()}` installs it")
+    assert (summary["open_before"], summary["open_after"]) == (None, None)
+    assert "(segment (start 105 110.08) (end 110 110.08)" in pcb.read_text(encoding="utf-8")
+
+
+def test_a_route_that_leaves_more_open_than_the_board_held_is_not_written(tmp_path, monkeypatch):
+    """M369. The route took out a track the person drew; KiCad counts 3 connections open in its board and 1
+    in the board before. Nothing is written: the board is byte for byte as it was, the refusal names both
+    counts, and the route's board is kept in the build folder for a look."""
+    pcb = copy_fixture(tmp_path)
+    before = pcb.read_bytes()
+    cut_route(monkeypatch)
+    counts = {"before": 1}
+    monkeypatch.setattr(boardroute, "_open_count", lambda text, p, folder: counts.get(folder.name, 3))
+    with pytest.raises(boardroute.Worse) as caught:
+        boardroute.apply(pcb, tmp_path / "build", router="freerouting")
+    kept = tmp_path / "build" / "rc_divider.attempt.kicad_pcb"
+    assert str(caught.value) == (
+        "not written: the route left 3 connection(s) open where rc_divider.kicad_pcb held 1; "
+        f"rc_divider.kicad_pcb is as it was, and the route's board is {kept}"
+    )
+    assert caught.value.counts == {"before": 1, "after": 3, "attempt": str(kept)}
+    assert pcb.read_bytes() == before
+    assert "(segment (start 105 110.08) (end 110 110.08)" in kept.read_text(encoding="utf-8")
+    assert not (tmp_path / "build" / "rc_divider.before.kicad_pcb").exists()
+
+
+def test_a_route_that_cuts_a_track_and_leaves_no_more_open_is_written(tmp_path, monkeypatch):
+    """M369. The same cut, with as many connections open after as before (2 and 2): written."""
+    pcb = copy_fixture(tmp_path)
+    cut_route(monkeypatch)
+    monkeypatch.setattr(boardroute, "_open_count", lambda *a: 2)
+    summary = boardroute.apply(pcb, tmp_path / "build", router="freerouting")
+    assert (summary["open_before"], summary["open_after"]) == (2, 2)
+    assert summary["router_line"] == "FreeRouting 1.9.0, named by --router freerouting"
+    assert "(segment (start 105 110.08) (end 110 110.08)" in pcb.read_text(encoding="utf-8")
+
+
+def test_apply_at_the_command_fails_on_a_worse_route_and_names_both_counts(tmp_path, monkeypatch):
+    """M369 at `autoroute --apply`: a fail result with both counts and the router's line; the DRC of the
+    board never runs, since the board was not written."""
+    cli = load_cli()
+    pcb = copy_fixture(tmp_path)
+    before = pcb.read_bytes()
+    cut_route(monkeypatch)
+    monkeypatch.setattr(
+        boardroute, "_open_count", lambda text, p, folder: 1 if folder.name == "before" else 4
+    )
+    monkeypatch.setattr(cli, "gate_drc", lambda project, out: pytest.fail("the DRC ran"))
+    project = cli.Project(pcb.parent, "rc_divider", pcb.with_suffix(".kicad_pro"), None, pcb)
+    result = cli.autoroute_apply(project, tmp_path / "out", None, 1, 0, 60)
+    assert result.status == "fail"
+    assert result.summary.startswith(
+        "not written: the route left 4 connection(s) open where rc_divider.kicad_pcb held 1; "
+    )
+    assert "(router: auto took FreeRouting 1.9.0 alone: Tracewright is not installed" in result.summary
+    assert result.details["worse"]["after"] == 4 and pcb.read_bytes() == before
+
+
+def test_autoroute_takes_auto_by_default_and_each_router_by_name(tmp_path, monkeypatch):
+    """The parser of `autoroute`: --router is auto when none is named, and takes the 3 routers' names."""
+    cli = load_cli()
+    seen = []
+    # The stand-in runs no engine: no turn of the machine's engine lock is waited for (tools/enginelock.py).
+    monkeypatch.setenv("WORKCENTER_LOCK", "off")
+    monkeypatch.setattr(cli, "gate_autoroute", lambda project, out, **kw: seen.append(kw["router"]))
+    monkeypatch.setattr(cli, "cmd_gate", lambda args, fn, **kw: fn(None, None, **kw) or 0)
+    pcb = copy_fixture(tmp_path)
+    for extra in ([], ["--router", "freerouting"], ["--router", "tracewright"], ["--router", "freerouting2"]):
+        cli.command(["autoroute", str(pcb.parent), "--apply", *extra])
+    assert seen == ["auto", "freerouting", "tracewright", "freerouting2"]

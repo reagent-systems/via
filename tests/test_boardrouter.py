@@ -684,8 +684,9 @@ def test_auto_picks_by_the_connections_the_router_must_make(tmp_path, monkeypatc
     assert routers.auto_choice(line, seed=True)[:2] == ("freerouting", "")
     monkeypatch.setenv("TRACEWRIGHT", str(tmp_path / "none"))
     first, second, why = routers.auto_choice(line)
-    assert (first, second) == ("freerouting", "") and why.startswith(
-        f"{fr.label}: Tracewright is not installed"
+    assert (first, second) == ("freerouting", "") and why == (
+        f"{fr.label} alone: Tracewright is not installed ({line} connections to make); "
+        f"`{routers.tracewright_install()}` installs it"
     )
 
 
@@ -704,14 +705,15 @@ def test_the_connections_to_make_leave_out_pours_hand_classes_and_drawn_nets():
 @routes
 def test_auto_without_the_board_router_routes_with_freerouting_and_says_so(tmp_path):
     """Rule 12. No Tracewright: `--router auto` is FreeRouting 1.9.0's route, with 1 line that says
-    which router ran and why."""
+    which router ran, why, and the command that installs Tracewright."""
     env = standin(tmp_path, ses=session(["A", "B", "C"]))
     env["TRACEWRIGHT"] = str(tmp_path / "none")
     code, text = route(tmp_path, env, "--router", "auto")
     assert code == 0, text
     assert (
-        "  router: auto took FreeRouting 1.9.0: Tracewright is not installed (3 connections to make)" in text
-    )
+        "  router: auto took FreeRouting 1.9.0 alone: Tracewright is not installed (3 connections to make); "
+        f"`{routers.tracewright_install()}` installs it"
+    ) in text
     assert routed_line(text).startswith("routed: 3 segments, 0 vias")
     assert len(calls(tmp_path)) == 1
 
@@ -853,24 +855,38 @@ def test_the_budget_leaves_a_quarter_of_the_limit_for_the_routers_closing_steps(
 
 
 @pytest.mark.engine  # doctor asks every engine for its version (tools/ci/engine_marker.py)
-def test_doctor_has_an_advisory_row_for_tracewright(tmp_path):
-    """`workcenter doctor` names tracewright with where it is looked for. Absent, the row is advisory:
-    a workcenter without it is not degraded. Present, the row is ok with the version it states."""
+def test_doctor_degrades_without_tracewright_unless_the_installer_left_it_out(tmp_path):
+    """`workcenter doctor` names tracewright with where it is looked for. Every installer puts it there,
+    so absent it degrades Via, as an absent FreeRouting does, and its line names the command that
+    installs it; where the installer recorded that it was told to leave it out, the row is advisory.
+    Present, the row is ok with the version it states."""
     env = dict(os.environ, WORKCENTER_ROOT=str(tmp_path))
     env.pop("TRACEWRIGHT", None)
-    proc = subprocess.run(
-        [sys.executable, str(CLI), "--json", "doctor"], capture_output=True, text=True, env=env, check=False
-    )
-    said = json.loads(proc.stdout)
+
+    def doctor() -> dict:
+        proc = subprocess.run(
+            [sys.executable, str(CLI), "--json", "doctor"],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+        return json.loads(proc.stdout)
+
+    said = doctor()
     row = said["checks"]["tracewright"]
-    assert row["ok"] is False and row["advisory"] is True, row
+    assert row["ok"] is False and "advisory" not in row, row
     assert row["path"] == str(tmp_path / "tracewright" / "bin" / "tracewright")
-    assert "tracewright" not in said["degraded"]
+    assert "tracewright" in said["degraded"]
+    assert row["line"].endswith(f"; `{routers.tracewright_install()}` installs it")
+    (tmp_path / "tracewright").mkdir()
+    (tmp_path / "tracewright" / "skipped").write_text("INSTALL_TRACEWRIGHT=0\n", encoding="utf-8")
+    said = doctor()
+    row = said["checks"]["tracewright"]
+    assert row["ok"] is False and row["advisory"] is True and "tracewright" not in said["degraded"], row
+    assert "the installer was told to leave it out" in row["why"]
     env = tracewright(tmp_path, env=env, version="0.1.1")
-    proc = subprocess.run(
-        [sys.executable, str(CLI), "--json", "doctor"], capture_output=True, text=True, env=env, check=False
-    )
-    row = json.loads(proc.stdout)["checks"]["tracewright"]
+    row = doctor()["checks"]["tracewright"]
     assert row["ok"] is True and row["version"] == "0.1.1" and row["path"] == env["TRACEWRIGHT"], row
 
 
