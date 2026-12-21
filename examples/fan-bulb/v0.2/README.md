@@ -26,7 +26,7 @@ Via supplies the tools and the gates.
 | Ear (`ear/`) | a 15.0 mm disc; 2 layers, 0.8 mm FR-4. 2 PDM microphones on its underside, their ports through the board |
 | Joints | each standing board's tongue passes a slot in a lying board; a row of pads on the tongue's 2 faces meets a pad beside the slot, and a solder fillet joins each pair across the corner, as LED bulbs join a driver to its LED board. 26 joints; the light disc's copper carries the driver's 8 signals to the brain |
 | Schematics | each board drawn with wires; ERC 0 errors and 0 warnings on all 4 |
-| Gates | under the thermal rule that asks every fitted part for its heat, the ear and the brain are GREEN with `--strict`; the light and the driver pass ERC and DRC with the legend and fail SIM on parts no figure holds at the 85 C ambient (Verification summary). [`docs/gates.md`](docs/gates.md) holds the 2026-12-20 run |
+| Gates | under the thermal rule that asks every fitted part for its heat, the ear is GREEN with `--strict`; the brain, the light and the driver pass ERC and DRC with the legend and fail SIM on parts no figure holds at the 85 C ambient: the brain on U2 alone, the ESP32-S3R8, rated 65 C without its PSRAM's ECC, which no firmware sets (Verification summary). [`docs/gates.md`](docs/gates.md) holds the 2026-12-21 run |
 | Simulation | 16 decks: the driver's 7 (the bus at full power, an LED channel switching, the dimming filter, the bus sense, the bus's impedance, and the 2 fitted models against their datasheets), the light's 2, the brain's 5 (with the buffers' power and the ear's supply), the ear's 2 (the clock buffer's power, MIC_VDD's impedance); each at its corners of temperature and tolerance |
 | Datasheets and models | 51 part numbers with their datasheets (35 files) in [`../library/`](../library/) (`library/sources.csv`), the facts `workcenter ratings` reads in `library/facts/`; Infineon's MOSFET model and Diodes' US1J model used as published; 3 models fitted here: the HV9961 (Microchip publishes none for SPICE), the MB10S bridge and the Bridgelux LED |
 | Firmware | the light's rules: the mode from the slider, the warm and cool mix inside the power budget, low-line and thermal foldback (`firmware/src/light.c`), 6 host tests (`make -C firmware test`). The radio and voice firmware is not written; nothing has run on a board |
@@ -82,7 +82,7 @@ them; the pack stays NASA EEE-INST-002.
 | Knowles prints no operating ambient and no thermal figure for the SPH0641LU4H-1 (rev. B: "Temperature Range -40 to +100 C" among the absolute maximum ratings only) | not asked in this round | the ear's microphones are Infineon IM67D130A, whose functional range prints "Ambient operating temperature, TA, -40 to +105 C" (rev 1.00, table 6, page 10) |
 | A signal that arrives from another board is stated as a fixed span (0 to 3.6 V), while the pin it reaches is limited to its own VDD + 0.3 V: the check holds the 2 at their extremes, which never meet | not asked | a buffer on the receiving board's own rail makes each such signal again: the ear's U1 (the PDM clock), the brain's U5 (HALL_A, HALL_B, PDM_DATA) |
 | The C6 module and the S3 print no thermal figure, so they are held only by their operating ambient, which the rule refuses for a pin that feeds a load on another board (DIM_W, DIM_C, LED_EN, the NTC divider) or a pin that switches (the S3's VDD_SPI feeding the flash) | not asked | the brain's U4 drives DIM_W, DIM_C and LED_EN from the C6; the NTC divider stands whole on the disc; +3V3 drives the S3's VDD_SPI and the flash directly, as Espressif's guidelines allow |
-| v0.1 ran the disc's NTC at 0.19 to 0.28 mA, 6 to 9 times the NCP15WF104F03RC's 0.031 mA maximum operating current (Murata NCP15 spec, page 2) | not asked | R1, 120k, on the disc: at most 30.0 uA; RT1 is now Murata's NCU15WF104F60RC (NCP15 not for new designs), held by its thermistor lines |
+| v0.1 ran the disc's NTC at 0.19 to 0.28 mA, 6 to 9 times the NCP15WF104F03RC's 0.031 mA maximum operating current (Murata NCP15 spec, page 2) | not asked | R1, 120k, on the disc: at most 30.0 uA; RT1 is now Murata's NCU15WF104F60RC (NCP15 not for new designs); its resistance table is in no maker's file the library keeps, so it is not judged (Open items) |
 | v0.1 put up to 5.0 V on the C6's IO1 when a surge stands on the varistor's 395 V clamp, over its 3.3 V limit at the least VDD | not asked | R15 is 15k: 3.00 V at the clamp; the firmware's constant follows |
 | The flash stood on VDD_SPI, 14 ohm under +3V3: 2.65 V at +3V3's least and the flash's 25 mA, under its 2.7 V | not asked | the flash stands on +3V3 |
 | The legend was judged against no fab: Lark's rule file named none | not asked | `rules/lark.kicad_dru` names PCBWay's legend limits (0.8 mm high, 0.15 mm stroke) |
@@ -124,13 +124,13 @@ RT0402BRD07100KL and RC0402FR-0715KL, each with its datasheet in `../library/` a
 
 ### Verification summary
 
-`workcenter gates <board> --strict` on 2026-12-20 ([`docs/gates.md`](docs/gates.md)):
+`workcenter gates <board> --strict` on 2026-12-21 ([`docs/gates.md`](docs/gates.md)):
 
 | Board | Ratings | Strict gates | What holds it back |
 |---|---|---|---|
 | ear | 22 hold, 0 not judged | GREEN; `workcenter next ear`: nothing left | |
-| brain | 146 hold, 0 not judged | GREEN; `workcenter next brain`: nothing left | |
-| light | 20 hold, 0 not judged | RED: SIM, the 16 LEDs not held | the 16 LEDs only: no LED maker read prints a current curve against the ambient that a sealed disc can claim, nor a theta_ja; RT1 (now Murata's NCU15WF104F60RC) and R1 are covered (Datasheets, models and simulation; Open items) |
+| brain | 146 hold, 0 not judged | RED: SIM, U2 not held | U2, the ESP32-S3R8: 65 C ambient without its PSRAM's ECC (Table 1-1, page 13), under the board's 85 C; 85 C asks the ECC on, and no firmware of v0.2 runs on the S3 (Open items) |
+| light | 18 hold, 1 not judged | RED: SIM, the 16 LEDs and RT1 not held | the 16 LEDs: no LED maker read prints a current curve against the ambient that a sealed disc can claim, nor a theta_ja; RT1 (Murata's NCU15WF104F60RC): no facts, as its resistance table is in no maker's file the library keeps; R1 is covered (Datasheets, models and simulation; Open items) |
 | driver | 45 hold, 33 not judged | RED: SIM, 32 parts not held or not covered, and `hv9961_model`'s "source stepping failed" | decisive: the HV9961s and the LNK3205, whose junction the pack holds to 85 C at the board's 85 C ambient (no regulating IC can pass there); and RV1, whose maker (TDK) refuses the fetch and whose kind, a varistor, no path of the rule takes. Behind them: US1J and F1 with no figure the rule takes, and the facts and nets still to state (Open items) |
 
 No verification package yet (P28). The firmware's 6 host tests pass (`make -C firmware test`).
@@ -273,8 +273,8 @@ tracks carry the 2 strings and the 8 signals between the driver and the brain.
 ### Brain (`brain/`)
 
 U1, an ESP32-C6-MINI-1-H4 (rated to 105 C), is the bulb's network and its light: Zigbee 3.0 or
-HomeKit over Thread by the slider, and the 2 LED currents. U2, an ESP32-S3R8 (85 C with its PSRAM's
-ECC on), hears: its 8 MB of octal PSRAM holds ESP-SR's front end, wake word and command models. Its
+HomeKit over Thread by the slider, and the 2 LED currents. U2, an ESP32-S3R8 (65 C; 85 C only with its
+PSRAM's ECC on), hears: its 8 MB of octal PSRAM holds ESP-SR's front end, wake word and command models. Its
 own radio is not wired; the only path out of it is U1's UART, which carries commands, never sound.
 U1 holds U2's CHIP_PU and GPIO0, so U1 can update U2's firmware. U3, a W25Q128JVPJQ (105 C), is U2's
 16 MB flash; +3V3 drives it and U2's VDD_SPI directly. U4 and U5, SN74LVC3G34 buffers on +3V3,
@@ -329,19 +329,23 @@ not asked. How each board's other parts are held in v0.2:
 - Ear: MK1 and MK2 (Infineon IM67D130A rev 1.00) by their operating ambient, TA to +105 C (table 6,
   page 10), over the board's 85 C; U1 (SN74LVC1G34) by its junction, from TI's thetaJA 357.1 C/W
   taken 2 times on no named board and the power `sim/clock_buffer.cir` prints.
-- Brain: U1 (ESP32-C6-MINI-1-H4, 105 C), U2 (ESP32-S3R8, 85 C with its PSRAM's ECC on) and U3
-  (W25Q128JVPJQ, 105 C) by their operating ambients: no pin of theirs feeds a load on another board,
+- Brain: not held, on U2 alone. U1 (ESP32-C6-MINI-1-H4, 105 C) and U3 (W25Q128JVPJQ, 105 C) are held
+  by their operating ambients: no pin of theirs feeds a load on another board,
   and each pin that drives a resistor states its current in `ratings.json`. U4 and U5 (SN74LVC3G34) by
-  their junctions from TI's 227 C/W, taken 2 times, and the power `sim/buffers.cir` prints.
+  their junctions from TI's 227 C/W, taken 2 times, and the power `sim/buffers.cir` prints. U2, the
+  ESP32-S3R8, is rated -40 to 65 C (Table 1-1, page 13); note 3 raises that to 85 C only with the
+  PSRAM ECC function enabled, and no firmware of v0.2 runs on the S3 to enable it, so its facts give
+  65 C and the gate fails it at the board's 85 C.
 - Light: not held. The LEDs (Bridgelux DS207 rev. G) give R j-sp 12 C/W typ and a 105 C solder
   point (pages 6, 7), no theta_ja and no curve of the current against the ambient, so neither a junction
   nor an ambient holds them; and a junction would not: the pack holds a diode's junction to 85 C at
   the most (NASA EEE-INST-002, section S1, table 4 and its note 1: 125 C - 40 C), which an LED at the
-  board's 85 C ambient meets only with no heat at all. RT1 (Murata NCU15WF104F60RC) is covered by
-  its thermistor lines: 30.0 uA at the most (3.6 V over R1's least, 119.88k) against Murata's
-  0.031 mA maximum operating current (NCU15 spec JEWB01BR-3800O, page 3), and its least resistance at
-  125 C, 2.409k, from the centre value of Murata's catalog R44E-19 (page 18) with R25 and B 1 % off.
-  R1 is covered by its power line. `workcenter ratings light`: 20 hold, 0 not judged.
+  board's 85 C ambient meets only with no heat at all. RT1 (Murata NCU15WF104F60RC) is not judged:
+  its spec (JEWB01BR-3800O) gives its 0.031 mA maximum operating current (page 3), which R1 keeps it
+  under (30.0 uA at the most, 3.6 V over R1's least, 119.88k), and no resistance table; the table is
+  in Murata's catalog R44E, which murata.com no longer serves, and a third party's copy is no maker's
+  file, so the library keeps no facts for it. R1 is covered by its power line. `workcenter ratings
+  light`: 18 hold, 1 not judged.
 - Driver: not held. The pack holds a linear, mixed-signal or regulating IC's junction to 85 C at the
   most (NASA EEE-INST-002, section M4, table 4: 0.7 x 150 C, 85 C and 150 C - 40 C, the least), the
   same as the board's 85 C ambient: the HV9961s (thetaJA 101 C/W, DS20005588B page 4) and the LNK3205
@@ -543,6 +547,12 @@ leaves the microphones' ground rings open) and Tracewright alone on the brain.
 ## Open items
 
 Candidates for v0.3, from v0.2's work:
+
+- U2, the brain's ESP32-S3R8, holds the board's 85 C only with its PSRAM's ECC on (Table 1-1, note 3,
+  page 13). The S3's firmware is not written; when it is, it must enable the ECC, with a test that
+  shows it, and the facts' 65 C can then become note 3's 85 C. Until then the brain is RED on U2.
+- RT1's resistance table: Murata's catalog R44E (or the part's own R-T data) kept from a maker's
+  host, then facts for the NCU15WF104F60RC with `ohms_hot` from it.
 
 - The driver and the light do not pass the thermal rule (Verification summary): an owner's decision
   on the rating pack for a mains lamp, or on the ambient from a measured bulb, settles both. Under
