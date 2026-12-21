@@ -1,0 +1,14 @@
+# Lark v0.2: the brain's ESP32-S3R8 (U2). ESP-IDF v6.1.1, Configuration Options Reference
+# (library/espressif/esp-idf-v6.1.1-esp32s3-kconfig-reference.html).
+CONFIG_IDF_TARGET="esp32s3"
+# U3, the W25Q128JV: 16 MB of quad SPI flash.
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# The S3R8's 8 MB of octal SPI PSRAM, for ESP-SR's models.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=y
+# The PSRAM's ECC. The ESP32-S3 datasheet v2.2, Table 1-1 and its note 3 (page 13), rates the
+# ESP32-S3R8 to a 65 C ambient, and to 85 C "if the PSRAM ECC function is enabled", with the
+# PSRAM's usable size reduced by 1/16. The bulb's boards are held to an 85 C ambient
+# (brain/ratings.json), so this line is what keeps U2 inside its rating: main/lark_s3_psram.h
+# stops a build without it, and `make -C firmware test` stops on a defaults file without it.
+CONFIG_SPIRAM_ECC_ENABLE=y

@@ -26,10 +26,10 @@ Via supplies the tools and the gates.
 | Ear (`ear/`) | a 15.0 mm disc; 2 layers, 0.8 mm FR-4. 2 PDM microphones on its underside, their ports through the board |
 | Joints | each standing board's tongue passes a slot in a lying board; a row of pads on the tongue's 2 faces meets a pad beside the slot, and a solder fillet joins each pair across the corner, as LED bulbs join a driver to its LED board. 26 joints; the light disc's copper carries the driver's 8 signals to the brain |
 | Schematics | each board drawn with wires; ERC 0 errors and 0 warnings on all 4 |
-| Gates | under the thermal rule that asks every fitted part for its heat, the ear is GREEN with `--strict`; the brain, the light and the driver pass ERC and DRC with the legend and fail SIM on parts no figure holds at the 85 C ambient: the brain on U2 alone, the ESP32-S3R8, rated 65 C without its PSRAM's ECC, which no firmware sets (Verification summary). [`docs/gates.md`](docs/gates.md) holds the 2026-12-21 run |
+| Gates | under the thermal rule that asks every fitted part for its heat, the ear and the brain are GREEN with `--strict` (the brain's S3 held to 85 C by its PSRAM's ECC, which the S3's firmware now sets); the light and the driver pass ERC and DRC with the legend and fail SIM on parts no figure holds at the 85 C ambient (Verification summary). [`docs/gates.md`](docs/gates.md) holds the 2026-12-21 run |
 | Simulation | 16 decks: the driver's 7 (the bus at full power, an LED channel switching, the dimming filter, the bus sense, the bus's impedance, and the 2 fitted models against their datasheets), the light's 2, the brain's 5 (with the buffers' power and the ear's supply), the ear's 2 (the clock buffer's power, MIC_VDD's impedance); each at its corners of temperature and tolerance |
 | Datasheets and models | 51 part numbers with their datasheets (35 files) in [`../library/`](../library/) (`library/sources.csv`), the facts `workcenter ratings` reads in `library/facts/`; Infineon's MOSFET model and Diodes' US1J model used as published; 3 models fitted here: the HV9961 (Microchip publishes none for SPICE), the MB10S bridge and the Bridgelux LED |
-| Firmware | the light's rules: the mode from the slider, the warm and cool mix inside the power budget, low-line and thermal foldback (`firmware/src/light.c`), 6 host tests (`make -C firmware test`). The radio and voice firmware is not written; nothing has run on a board |
+| Firmware | the light's rules: the mode from the slider, the warm and cool mix inside the power budget, low-line and thermal foldback (`firmware/src/light.c`), 6 host tests; the S3's ESP-IDF project (`firmware/s3/`), which sets its PSRAM's ECC and stops a build without it, with 2 host tests (`make -C firmware test`). The radio and voice firmware is not written; nothing has run on a board |
 | Ambient | 0 C to 85 C round every board: 0 C in an unheated porch fan, 85 C inside a closed fan globe, where the brain's NTC folds the light's current back (Firmware). Each board's `sim/corners.json` runs both ends, and its `ratings.json` states 85 C as `ambient.max` |
 | Verification | no verification package yet (P28): an open item |
 
@@ -112,7 +112,15 @@ them; the pack stays NASA EEE-INST-002.
 ### Firmware
 
 `lark_vbus_v()` takes 2 M over 15k; `lark_disc_temp_dc()` takes RT1 under 120k. The host tests
-read the new decks' values. The voice firmware must decimate the 48 kHz PDM stream by 3 for
+read the new decks' values.
+
+`firmware/s3/` is the S3's ESP-IDF v6.1.1 project: `sdkconfig.defaults` sets the octal PSRAM and
+CONFIG_SPIRAM_ECC_ENABLE, which ESP-IDF leaves off by default, and `main/lark_s3_psram.h` stops a
+build without the 3 lines. The ESP32-S3R8 holds an 85 C ambient only with the ECC on (datasheet
+v2.2, Table 1-1, note 3, page 13); the ECC keeps 1/16 of the 8 MB, so the voice firmware has 7.5 MB.
+`make -C firmware test` makes a `sdkconfig.h` from the defaults as ESP-IDF writes it and compiles
+`tests/test_s3_config.c` against the guard, then checks that the defaults without the ECC line stop
+the compile on the guard's message. The voice firmware must decimate the 48 kHz PDM stream by 3 for
 ESP-SR's 16 kHz, and configure the S3's VDD_SPI as an input (ESP32-S3 datasheet, table 2-11, note
 3); neither is written.
 
@@ -129,7 +137,7 @@ RT0402BRD07100KL and RC0402FR-0715KL, each with its datasheet in `../library/` a
 | Board | Ratings | Strict gates | What holds it back |
 |---|---|---|---|
 | ear | 22 hold, 0 not judged | GREEN; `workcenter next ear`: nothing left | |
-| brain | 146 hold, 0 not judged | RED: SIM, U2 not held | U2, the ESP32-S3R8: 65 C ambient without its PSRAM's ECC (Table 1-1, page 13), under the board's 85 C; 85 C asks the ECC on, and no firmware of v0.2 runs on the S3 (Open items) |
+| brain | 146 hold, 0 not judged | GREEN; `workcenter next brain`: nothing left | U2, the ESP32-S3R8, is held at 85 C by Table 1-1's note 3 (page 13): the S3's firmware sets CONFIG_SPIRAM_ECC_ENABLE and a build without it stops (Firmware) |
 | light | 18 hold, 1 not judged | RED: SIM, the 16 LEDs and RT1 not held | the 16 LEDs: no LED maker read prints a current curve against the ambient that a sealed disc can claim, nor a theta_ja; RT1 (Murata's NCU15WF104F60RC): no facts, as its resistance table is in no maker's file the library keeps; R1 is covered (Datasheets, models and simulation; Open items) |
 | driver | 45 hold, 33 not judged | RED: SIM, 32 parts not held or not covered, and `hv9961_model`'s "source stepping failed" | decisive: the HV9961s and the LNK3205, whose junction the pack holds to 85 C at the board's 85 C ambient (no regulating IC can pass there); and RV1, whose maker (TDK) refuses the fetch and whose kind, a varistor, no path of the rule takes. Behind them: US1J and F1 with no figure the rule takes, and the facts and nets still to state (Open items) |
 
@@ -273,8 +281,8 @@ tracks carry the 2 strings and the 8 signals between the driver and the brain.
 ### Brain (`brain/`)
 
 U1, an ESP32-C6-MINI-1-H4 (rated to 105 C), is the bulb's network and its light: Zigbee 3.0 or
-HomeKit over Thread by the slider, and the 2 LED currents. U2, an ESP32-S3R8 (65 C; 85 C only with its
-PSRAM's ECC on), hears: its 8 MB of octal PSRAM holds ESP-SR's front end, wake word and command models. Its
+HomeKit over Thread by the slider, and the 2 LED currents. U2, an ESP32-S3R8 (65 C; 85 C with its
+PSRAM's ECC on, which its firmware sets), hears: its 8 MB of octal PSRAM, 7.5 MB of it usable with the ECC on, holds ESP-SR's front end, wake word and command models. Its
 own radio is not wired; the only path out of it is U1's UART, which carries commands, never sound.
 U1 holds U2's CHIP_PU and GPIO0, so U1 can update U2's firmware. U3, a W25Q128JVPJQ (105 C), is U2's
 16 MB flash; +3V3 drives it and U2's VDD_SPI directly. U4 and U5, SN74LVC3G34 buffers on +3V3,
@@ -329,13 +337,16 @@ not asked. How each board's other parts are held in v0.2:
 - Ear: MK1 and MK2 (Infineon IM67D130A rev 1.00) by their operating ambient, TA to +105 C (table 6,
   page 10), over the board's 85 C; U1 (SN74LVC1G34) by its junction, from TI's thetaJA 357.1 C/W
   taken 2 times on no named board and the power `sim/clock_buffer.cir` prints.
-- Brain: not held, on U2 alone. U1 (ESP32-C6-MINI-1-H4, 105 C) and U3 (W25Q128JVPJQ, 105 C) are held
+- Brain: held. U1 (ESP32-C6-MINI-1-H4, 105 C) and U3 (W25Q128JVPJQ, 105 C) are held
   by their operating ambients: no pin of theirs feeds a load on another board,
   and each pin that drives a resistor states its current in `ratings.json`. U4 and U5 (SN74LVC3G34) by
   their junctions from TI's 227 C/W, taken 2 times, and the power `sim/buffers.cir` prints. U2, the
-  ESP32-S3R8, is rated -40 to 65 C (Table 1-1, page 13); note 3 raises that to 85 C only with the
-  PSRAM ECC function enabled, and no firmware of v0.2 runs on the S3 to enable it, so its facts give
-  65 C and the gate fails it at the board's 85 C.
+  ESP32-S3R8, is rated -40 to 65 C (Table 1-1, page 13); note 3 raises that to 85 C "if the PSRAM
+  ECC function is enabled", with the PSRAM's usable size reduced by 1/16. The S3's firmware
+  (`firmware/s3/`) sets CONFIG_SPIRAM_ECC_ENABLE (ESP-IDF v6.1.1, Configuration Options Reference,
+  kept in `../library/espressif/`), `lark_s3_psram.h` stops a build without it, and `make -C
+  firmware test` stops on a defaults file without it, so its facts give note 3's 85 C and U2 is held
+  by its operating ambient.
 - Light: not held. The LEDs (Bridgelux DS207 rev. G) give R j-sp 12 C/W typ and a 105 C solder
   point (pages 6, 7), no theta_ja and no curve of the current against the ambient, so neither a junction
   nor an ambient holds them; and a junction would not: the pack holds a diode's junction to 85 C at
@@ -548,9 +559,9 @@ leaves the microphones' ground rings open) and Tracewright alone on the brain.
 
 Candidates for v0.3, from v0.2's work:
 
-- U2, the brain's ESP32-S3R8, holds the board's 85 C only with its PSRAM's ECC on (Table 1-1, note 3,
-  page 13). The S3's firmware is not written; when it is, it must enable the ECC, with a test that
-  shows it, and the facts' 65 C can then become note 3's 85 C. Until then the brain is RED on U2.
+- U2's firmware: `firmware/s3/` is the configuration and the guard, not the voice front end; it has
+  not been built here (no ESP-IDF on this machine). Build it with ESP-IDF v6.1.1 and read the PSRAM
+  size its log prints on a board.
 - RT1's resistance table: Murata's catalog R44E (or the part's own R-T data) kept from a maker's
   host, then facts for the NCU15WF104F60RC with `ohms_hot` from it.
 
