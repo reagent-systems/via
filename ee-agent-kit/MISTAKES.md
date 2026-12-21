@@ -2393,3 +2393,9 @@ What happened: M395's change asked a project's facts for a regulator before it a
 Cost: a red health gate on the work branch, found by the branch's reviewer.
 Root cause: the early return for "nothing to read" counted the facts' regulators as something to read, and a project with no schematic fell through to the netlist. Now `deck_needs` returns first when the project has no schematic; the 7 tests pass again.
 Process: P14
+
+## M398 — 2026-12-21 — NASA's pack held a bipolar transistor to its own rating
+What happened: Herald's Q3, a BCP53 rated 150 C, passed the SIM gate's heat rule at 143.05 C, with "limit 150 C": the NASA EEE-INST-002 pack had a junction rule for `transistor.mosfet` alone, while section S1's transistor table (table 4, page 13 of 13) gives its junction factor 0.80 and note 2 (125 C, or 40 C under the maker's maximum, whichever is lower) to the type All, and to power MOSFETs besides. The MOSFET Q6 on the same board was held to 110 C.
+Cost: a bipolar 33 C over the derated limit read as held; the deck's bound cited the pack as holding "no junction of a bipolar".
+Root cause: the pack's junction rules were written from the rows that name a kind (Power MOSFETs), not from the row of type All above them. Now rule `junction.bjt` holds `transistor.bjt` to the same 0.80, 125 C and 40 C under, with its section, table and page; `test_nasa_holds_a_bipolar_transistor_to_its_table_s_junction_limit` failed first.
+Process: P14

@@ -134,6 +134,7 @@ read once says so in its `read_once`.
 | NASA | `ic.digital` | 0.8 x Tjmax, 95 C | M4 table 4, p 10 of 10, Digital |
 | NASA | `diode` | 0.8 x Tjmax, 125 C, Tjmax - 40 C | S1 table 4 of diodes, note 1, p 12 of 13 |
 | NASA | `transistor.mosfet` | 0.8 x Tjmax, 125 C, Tjmax - 40 C | S1 table 4 of transistors, note 2, p 13 of 13 |
+| NASA | `transistor.bjt` | 0.8 x Tjmax, 125 C, Tjmax - 40 C | S1 table 4 of transistors, type All, note 2, p 13 of 13 (read once) |
 | ECSS | `ic.linear`, `ic.regulator` | 110 C, Tjmax - 40 C | clause 6.21.2, table 6-21, p 57 |
 | ECSS | `ic.digital` | 110 C, Tjmax - 40 C | clause 6.19.2, table 6-19, p 52 |
 | ECSS | `diode.rectifier` | 110 C, Tjmax - 40 C | clause 6.14.2.1, table 6-13, p 43 |

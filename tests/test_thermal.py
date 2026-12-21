@@ -147,9 +147,21 @@ def test_nasa_s_junction_limits_are_those_of_its_tables():
         ("junction.ic.regulator", ("ic.regulator",), 85, 0.7, 40),
         ("junction.diode", ("diode",), 125, 0.8, 40),
         ("junction.mosfet", ("transistor.mosfet",), 125, 0.8, 40),
+        ("junction.bjt", ("transistor.bjt",), 125, 0.8, 40),
     }
     for rule in NASA.junction:
         assert "table 4" in rule.where and "page" in rule.where, rule.id
+
+
+def test_nasa_holds_a_bipolar_transistor_to_its_table_s_junction_limit():
+    """Finding: Herald's Q3, a BCP53 rated 150 C, passed the heat rule at 143.05 C, held to its own
+    rating: the pack had a junction rule for MOSFETs alone, while section S1's transistor table (table 4,
+    page 13 of 13) gives its 0.80 and note 2 to the type All. A bipolar rated 150 C is held to 110 C, the
+    least of 125 C, 0.8 x 150 C and 150 C - 40 C, and 143.05 C is over it."""
+    rule = thermal.rule_for(NASA, "transistor.bjt")
+    assert rule is not None and "the type All" in rule.where
+    assert thermal.limit(rule, 150) == (110, "110 C, the least of 125 C, 0.8 x 150 C and 150 C - 40 C")
+    assert 143.05 > thermal.limit(rule, 150)[0]
 
 
 def test_ecss_s_junction_limits_are_those_of_its_tables():

@@ -158,6 +158,15 @@
       "below_rating": 40,
       "where": "section S1, table 4 of transistors and its note 2, page 13 of 13",
       "second_reader": "2026-11-18"
+    },
+    {
+      "id": "junction.bjt",
+      "stress": "junction.temperature",
+      "kinds": ["transistor.bjt"],
+      "share": 0.80,
+      "celsius": 125,
+      "below_rating": 40,
+      "where": "section S1, table 4 of transistors, the type All and its note 2, page 13 of 13"
     }
   ]
 }
