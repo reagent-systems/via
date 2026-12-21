@@ -396,15 +396,16 @@ def build() -> kicadgen.Design:
     add("C25", "Device:C", "2.2u 50V", C1206, (121.6, 141.6), {"1": "TERM_AC", "2": "RING"}, 0)
     # The feed: Q3 passes the loop current, Q4 limits it to ~0.65 V / 27 ohm = 24 mA. Q5 (LINE_EN)
     # turns the line on; R21 holds it off in reset.
-    # R52 (330, 2 W) in Q3's collector takes 9 V of the drop at 28 mA, so Q3 keeps under 0.51 W into a
-    # shorted line from the highest input (sim/feed_heat.cir).
+    # R52 (330, 2 W) in Q3's collector takes 10.5 V of the drop at 31.8 mA: Q3 still takes 0.53 W into a
+    # shorted line from the highest input, over NASA's 110 C for a bipolar (sim/feed_heat.cir; README,
+    # What is open).
     add("Q3", "Transistor_BJT:BCP53", "BCP53", "Package_TO_SOT_SMD:SOT-223", (131.6, 144.2),
         {"1": "FEED_B", "2": "FEED_C", "3": "FEED_E", "4": "FEED_C"}, 180)  # fmt: skip
     r("R52", "330 2W", "FEED_C", "TIP", (139.2, 137.6), 0, fp=R2512)
     r("R18", "27", "VIN", "FEED_E", (138.4, 141.2), 0, fp=R0805)
     add("Q4", "Transistor_BJT:MMBT3906", "MMBT3906", SOT23, (138.4, 144.2), {"1": "FEED_E", "2": "VIN", "3": "FEED_B"}, 0)
     r("R42", "47k", "FEED_B", "VIN", (141.0, 144.2), 90)  # Q3 off while Q5 is off
-    r("R19", "22k", "FEED_B", "FEED_ON", (135.0, 150.0), 90, fp=R0603)  # 36 mW at 28.1 V
+    r("R19", "16k", "FEED_B", "FEED_ON", (135.0, 150.0), 90, fp=R0603)  # 49.9 mW at 28.1 V; Q3's drive from 16.25 V (sim/loop_feed.cir)
     add("Q5", "Transistor_FET:BSS138", "BSS138", SOT23, (138.4, 150.0), {"1": "LINE_EN_B", "2": "GND", "3": "FEED_ON"}, 0)
     # R20, R43 and R21, R44 stand in 2 columns beside Q5.
     r("R20", "4.7k", "LINE_EN", "LINE_EN_B", (141.0, 149.4), 90)

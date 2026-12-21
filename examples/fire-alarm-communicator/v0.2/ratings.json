@@ -47,6 +47,13 @@
       ],
       "source": "as TRBL_C"
     },
+    "FEED_ON": {
+      "volts": [
+        0,
+        28.1
+      ],
+      "source": "Q5's drain: R19 pulls it up from FEED_B, at most VIN 28.1 V, while Q5 is off; Q5 on holds it near 0 V"
+    },
     "VIN": {
       "volts": [
         4.0,
@@ -195,12 +202,12 @@
       "source": "the loop current, as R18"
     },
     "Q4": {
-      "amps": 0.00121,
-      "source": "R19's current at its greatest, (28.1 - 1.85) V over 22k less 1 % (sim/feed_heat.cir), all taken as Q4's"
+      "amps": 0.00166,
+      "source": "R19's current at its greatest, (28.1 - 1.85) V over 16k less 1 % (sim/feed_heat.cir), all taken as Q4's"
     },
     "Q5": {
-      "amps": 0.00129,
-      "source": "R19 (22k less 1 %) from FEED_B, at most VIN 28.1 V: 1.29 mA"
+      "amps": 0.00177,
+      "source": "R19 (16k less 1 %) from FEED_B, at most VIN 28.1 V: 1.77 mA"
     },
     "Q6": {
       "amps": 0.0432,

@@ -1,0 +1,10 @@
+{
+  "i_drive": {
+    "min": 0.02,
+    "source": "the README's loop to the panel's dialer, 20 to 28 mA (What is hard about it: the phone line): Q3 must carry its least, 20 mA, at the panel's least input"
+  },
+  "v_dialer": {
+    "min": 0.0,
+    "source": "20 mA can reach a dialer at all only with Q3, R52, R18 and R22 leaving it a voltage above 0 V; the dialer's own off-hook voltage is in no document read (the README, What is open)"
+  }
+}

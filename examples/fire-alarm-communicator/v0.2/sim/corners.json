@@ -34,6 +34,20 @@
     "load_step_u2": {
       "temperature": false,
       "why": "the fitted TLV759P is its datasheet's Figure 22 (TJ 25 C), the only load transient the maker prints, and its output is set at its least over the junction range (1.5 % under, 6.5, page 4); the deck's capacitors move by their tolerance"
+    },
+    "feed_heat": {
+      "tolerance": {
+        "R": 0.01,
+        "source": "the parts list: 1 % thick-film resistors (R18, R52); the loop current is swept over every value Q4 allows in the deck itself, so ILOOP takes no spread here"
+      }
+    },
+    "loop_feed": {
+      "tolerance": {
+        "R": 0.01,
+        "source": "the parts list: 1 % thick-film resistors (R18, R52, R22); the dialer's resistance is the deck's stated greatest, moved with them"
+      },
+      "temperature": false,
+      "why": "BCP53T1/D prints Q3's hFE and VBE(on) at 25 C only (page 2) and the deck takes the least input and D2's greatest drop, which hold at every temperature; Q3's gain falls in the cold end of the range, 0 C, and that is not judged (the README, What is open)"
     }
   }
 }

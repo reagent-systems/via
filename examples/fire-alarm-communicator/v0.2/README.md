@@ -38,7 +38,8 @@ the rules can use, or that stood over a limit, were changed.
 |---|---|
 | The panel's 24 V follows its batteries, 17 to 28.1 V (NFS-320 manual, B.1), not 18 to 28 V | D2 and D3 SS34 (40 V, over NASA's 70 %) became SS36 (60 V) |
 | Vishay prints the SMAJ's leakage at 25 C only, so no clamp's heat could be bounded at 50 C | D1 and D4 are TI TVS3300 (33 V working, 600 nA at 85 C, ambient to 125 C, 70.4 C/W); D1 moved behind D2, so a supply wired backwards never drives it forward past its 500 mA DC limit |
-| The line feed's BCP53 took up to 0.76 W into a shorted line, over its 150 C junction | R52 (330 ohm, 2 W) in its collector takes 10 V of the drop: 0.53 W, 139 C (sim/feed_heat.cir) |
+| The line feed's BCP53 took up to 0.76 W into a shorted line, over its 150 C junction | R52 (330 ohm, 2 W) in its collector takes 10 V of the drop: 0.53 W, 139 C (sim/feed_heat.cir), under its own 150 C but over NASA's 110 C for a bipolar, which Via's pack holds since 2026-12-21 (What is open) |
+| Q3's base drive from the panel's least input passed less than the loop's 20 mA: R19 (22k) gave it 0.63 mA, and the BCP53's least gain, 25 (page 2), 15.9 mA | R19 is 16k: 21.9 mA at least (sim/loop_feed.cir), its 49.9 mW at 28.1 V at NASA's half of its 0.1 W |
 | The LMR33630 asks for an inductor that saturates above its 5.05 A current limit | L1 is a Coilcraft XAL6060-103ME (7.6 A) |
 | The TLV75733P in SOT-23 ran its junction over NASA's 85 C for a regulator; at +/-1.5 % its 3.25 V least left the ESP32's USB pins (VDD + 0.3 V) under USB's 3.6 V | U2 is the adjustable TLV75901P (WSON) set to 3.43 V by R53/R54: +3V4, 3.32 to 3.54 V. The buck makes 3.6 V, not 3.8 V (+3V6, the BG95-M1 takes 2.6 to 4.8 V), so U2's drop and heat stay low: 0.168 W, 77 C at 50 C (sim/ldo_heat.cir) |
 | The SIM's lines: 22 ohm resistors judged at the whole rail across them | their currents stated from ETSI TS 102 221 (class C, Tables 5.10 to 5.12, 6.4), kept in `../library/etsi/` |
@@ -162,13 +163,14 @@ make -C firmware test                  # the inputs, the hook, DTMF and Contact 
 - **The gates (v0.2).** `workcenter gates . --strict` is RED. ERC 0 errors and 0 warnings; DRC 0
   errors, 0 warnings, 0 unconnected, and every legend rule held (0 fail, 0 not judged). RATINGS:
   342 lines hold, 0 not judged, 2 fail: U4's VCCA and the modem's MAIN_RXD on VDD_EXT, which
-  Quectel prints at 1.8 V nominal only (What is open). SIM: 19 decks, 999 corner runs, every
-  deck's own bound held, 4 failures, all of the heat rule: U3 (the modem, whose maker prints no
-  figure the rule can use), and U1, U2 and U6, which the tool cannot judge on this board as it
-  stands (What is open). `build/gates.json` holds the whole run.
+  Quectel prints at 1.8 V nominal only (What is open). SIM (2026-12-21): 20 decks, 1067 corner
+  runs, 6 failures: Q3's heat, twice (its deck's bound and the heat rule: 139.3 C over NASA's
+  110 C for a bipolar), U3 (the modem, whose maker prints no figure the rule can use), and U1, U2
+  and U6, which the tool cannot judge on this board as it stands (What is open). Every other
+  deck's own bound holds. `build/gates.json` holds the whole run.
 - **The heat, simulated.** `sim/buck_heat.cir` (U1, 0.557 W, 74 C at 50 C ambient),
-  `sim/ldo_heat.cir` (U2, 0.168 W, 77 C), `sim/txs_heat.cir` (U4), `sim/feed_heat.cir` (Q3 0.56 W
-  into a shorted line, 143 C under its 150 C; Q4), `sim/relay_heat.cir` (Q6),
+  `sim/ldo_heat.cir` (U2, 0.168 W, 77 C), `sim/txs_heat.cir` (U4), `sim/feed_heat.cir` (Q3 0.53 W
+  into a shorted line at the greatest loop current Q4 allows, 139.3 C, over NASA's 110 C; Q4), `sim/relay_heat.cir` (Q6),
   `sim/rectifier_heat.cir` (D2; D3 0.50 W on USB, 105 C under NASA's 110 C) and `sim/led_heat.cir`
   print each part's power; `sim/thermal.json` names each row. Each header sums its load from the
   makers' figures. The rectifiers', the transistors' and the lights' least heat is read off the
@@ -197,6 +199,12 @@ make -C firmware test                  # the inputs, the hook, DTMF and Contact 
   readings: a closed contact 0.157 V, a whole loop 1.612 to 1.871 V, a cut wire 3.303 V (the ADC
   reads it at its 3.1 V full scale); each stays 0.2 V or more from the firmware's thresholds (0.6,
   1.1 to 2.3, 2.7 V).
+- **The line feed at the least input, simulated.** `sim/loop_feed.cir`: from the panel's least
+  17 V, less D2's 0.75 V, Q3's base current through R19 (16k) is 0.87 mA at least, and the BCP53's
+  least gain, 25 at VCE 2 V (BCP53T1/D page 2), carries 21.9 mA, over the loop's 20 mA. At 20 mA,
+  with Q3 at that 2 V and R18, R52 and R22 at their greatest, 6.06 V is left across TIP and RING for
+  the dialer: a dialer that needs more than about 300 ohm off hook gets less than 20 mA at that
+  input. No document read gives a dialer's off-hook voltage (What is open).
 - **The hook, simulated.** `sim/loop_offhook.cir` reads 0.776 V at least with the feed's current
   25 % under its 22 mA; `sim/loop_onhook.cir` 0.040 V at most with 0.5 mA of line monitor. The
   firmware's threshold is 0.4 V.
@@ -240,6 +248,22 @@ make -C firmware test                  # the inputs, the hook, DTMF and Contact 
 | SW1, SW2 | E-Switch TL3342F160QG | 50 mA at 12 V, -20 to 70 C. |
 
 ## What is open
+
+- **Q3's heat into a shorted line.** Since 2026-12-21 Via's NASA pack holds a bipolar's junction to
+  section S1's transistor table (the type All, note 2): 110 C for the BCP53's 150 C. Into a shorted
+  line from 28.1 V at the greatest loop current Q4 allows, 31.8 mA, Q3 takes 0.53 W, 139.3 C on its
+  83.3 C/W taken 2 times (`sim/feed_heat.cir`); it needs 0.36 W or less. More resistance in its
+  collector cannot do it alone: 0.36 W takes R52 at 560 ohm, which leaves about 1.4 V for the dialer
+  at 20 mA from the panel's least 17 V (`sim/loop_feed.cir`'s sum with R52 at 560). The fix is a
+  circuit: a pre-regulator that takes the top of a high input (an emitter follower held near 20 V
+  by a zener) shares the short's heat between 2 transistors and costs the dialer about 2 V at 17 V,
+  but its SOT-223 needs room the phone line's corner does not have; it goes with the board's
+  re-layout (the 3 mm of height below). Not fixed in v0.2.
+- **The dialer's off-hook voltage.** No document read gives the DC voltage or resistance of a
+  dialer off hook (the panel's UDACT manual is not kept, and DC-05 was not read): `sim/loop_feed.cir`
+  shows 6.06 V left for it at 20 mA from the panel's least input, and holds only that 20 mA can
+  flow. The BCP53 prints its gain at 25 C only (page 2): the deck runs at that temperature, and
+  Q3's gain at 0 C is not judged.
 
 - **U3, the BG95-M1: the owner's decision.** Quectel's Hardware Design prints no junction limit,
   no thermal resistance, and an "operating temperature" (-35 to 75 C) that names no ambient (Table
