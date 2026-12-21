@@ -2399,3 +2399,9 @@ What happened: Herald's Q3, a BCP53 rated 150 C, passed the SIM gate's heat rule
 Cost: a bipolar 33 C over the derated limit read as held; the deck's bound cited the pack as holding "no junction of a bipolar".
 Root cause: the pack's junction rules were written from the rows that name a kind (Power MOSFETs), not from the row of type All above them. Now rule `junction.bjt` holds `transistor.bjt` to the same 0.80, 125 C and 40 C under, with its section, table and page; `test_nasa_holds_a_bipolar_transistor_to_its_table_s_junction_limit` failed first.
 Process: P14
+
+## M399 — 2026-12-21 — The example boards' redo said more than its runs showed
+What happened: an independent check of the redo found Signet v0.6's README and gates report calling all 8 tiles strict GREEN after a tool change (M395) had turned the rail tile RED; TPD2E2U06's datasheet held under examples/ although Via's references index names it; Lark's ESP32-S3R8 held at 85 C by a note that asks PSRAM ECC, which no firmware sets; Lark's NCU15 figure read from a third party's copy and cited to a page of another file; Wyvern's fab switched from Sierra to PCBWay with the 199 holes Sierra's inner-layer rule fails, and PCBWay's own inner-layer row, left unsaid.
+Cost: 3 boards reported as holding what they did not; 1 health-gate test red.
+Root cause: each board's verdict and README were written at the end of its own run and not read again after the tool changes and part swaps that followed; a facts figure was taken from where it could be read rather than from a maker's file the library keeps. Now each is fixed at its cause: the rail has its load-step deck, the index's file is not kept, the S3's ambient is the 65 C that holds without ECC, the NCU15 facts are gone until a maker's table is kept, and Wyvern holds PCBWay's inner-layer row by its own rules; every README and gates report was rewritten from a fresh run.
+Process: P14

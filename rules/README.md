@@ -55,8 +55,10 @@ limits (another file each), and the extra cost of holes under 0.2 mm.
 From https://www.pcbway.com/capabilities.html. Checked: trace and spacing 0.1 mm, drill 0.15 mm (under
 0.2 mm costs extra), annular ring 0.15 mm, legend characters 0.15 mm wide and 0.8 mm high.
 
-Not checked: copper to the board's edge and hole to hole, whose rows in the page's second table stand
-in columns the text does not name; the width of legend lines.
+Not checked: copper to the board's edge, hole to hole, and the inner layers' hole to circuit ("Minimum
+isolation ring of Inner layer", 7, 8, 9 and 10 mil in the first column for 4, 6, 8 and 10 or more
+layers), whose rows in the page's second table stand in columns the text does not name; the width of
+legend lines. A board made there holds the inner row with its own `min_hole_clearance` (Wyvern v0.2).
 
 ## OSH Park, 2 layer
 
