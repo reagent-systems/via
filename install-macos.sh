@@ -448,10 +448,14 @@ step_freerouting() {
 }
 
 # Rust from the pinned archives of its 3 components (rustc, cargo, the standard library), each checked by
-# its SHA256 and installed by the archive's own install.sh under ${ROOT}/rust-<version>: the Rust
-# install.sh takes from Ubuntu (1.85.1). An install whose stamp names the same archives is kept.
+# its SHA256 and installed under ${ROOT}/rust-<version>: the Rust install.sh takes from Ubuntu (1.85.1).
+# An install whose stamp names the same archives is kept. The archive's own install.sh takes no prefix
+# with a blank ("Option 'Support/rust-1.85.1' is not recognized"), and the root's default path holds one:
+# each component's folder, as the archive's `components` file names it, is copied into the prefix as
+# install.sh copies it, and as install.ps1 does. Returns 1 on any failure (a download, a checksum, an
+# unpack, a copy) and stops nothing else: the Tracewright step then says so and the install goes on.
 install_rust() {
-  local rust="$1" part file url sha bytes tgz new stamp=""
+  local rust="$1" part file url sha bytes tgz new top comp stamp=""
   for part in rustc cargo rust_std; do
     sha="$(pin "rust.${RUST_KEY}.${part}.sha256")"
     stamp="${stamp}${sha} "
@@ -461,26 +465,49 @@ install_rust() {
     return 0
   fi
   new="${rust}.new"
-  run rm -rf "$new" "$rust"
-  run mkdir -p "$new"
+  run rm -rf "$new" "$rust" || return 1
+  run mkdir -p "$new" "$rust" || return 1
   for part in rustc cargo rust_std; do
     file="$(pin "rust.${RUST_KEY}.${part}.file")"
     url="$(pin "rust.${RUST_KEY}.${part}.url")"
     sha="$(pin "rust.${RUST_KEY}.${part}.sha256")"
     bytes="$(pin "rust.${RUST_KEY}.${part}.bytes")"
     tgz="${ROOT}/downloads/${file}"
-    fetch "$url" "" "$sha" "$bytes" "$tgz"
-    run tar -xzf "$tgz" -C "$new"
-    run /bin/bash "${new}/${file%.tar.gz}/install.sh" --prefix="$rust" --disable-ldconfig
+    # fetch ends the run where a download or its checksum fails: here only its own subshell ends.
+    if ! (fetch "$url" "" "$sha" "$bytes" "$tgz"); then
+      say "the download of ${file} failed"
+      return 1
+    fi
+    run tar -xzf "$tgz" -C "$new" || return 1
+    top="${new}/${file%.tar.gz}"
+    if [ "$DRY" = 1 ]; then
+      say "would copy: each component that ${top}/components names into ${rust}"
+    else
+      [ -f "${top}/components" ] || return 1
+      while IFS= read -r comp || [ -n "$comp" ]; do
+        [ -n "$comp" ] || continue
+        [ -d "${top}/${comp}" ] || return 1
+        run cp -R "${top}/${comp}/." "${rust}/" || return 1
+      done < "${top}/components"
+      rm -f "${rust}/manifest.in"
+    fi
     say "kept for a run again: ${tgz}"
   done
   run rm -rf "$new"
+  if [ "$DRY" != 1 ] && ! "${rust}/bin/cargo" --version > /dev/null 2>&1; then
+    return 1
+  fi
   write_file "${rust}/.sha256" "$stamp"
 }
 
 # A Tracewright step that failed: the rest of the install goes on; doctor's tracewright row then says
 # absent and names the command that installs it.
+# Nothing of the failed build stays: no program of an earlier build (doctor would call it ok and auto
+# would run it), no source, no build folder, no cargo home. $1 is the Tracewright folder.
 tracewright_fail() {
+  local dir="$1"
+  shift
+  run rm -rf "${dir}/bin/tracewright" "${dir}/.built" "${dir}/src" "${dir}/target" "${dir}/cargo-home"
   say "WARNING: Tracewright: $*. --router auto routes with FreeRouting alone until a run of ./install-macos.sh builds it."
 }
 
@@ -489,7 +516,7 @@ tracewright_fail() {
 # git checks out the commit by its id and the step checks the id; Cargo.lock pins each crate by its
 # SHA256. The program goes where tools/routers.py looks: ${ROOT}/tracewright/bin/tracewright.
 step_tracewright() {
-  local ver commit repo rver dir rust src have said want
+  local ver commit repo rver dir rust src have said want part key
   ver="$(pin tracewright.version)"
   commit="$(pin tracewright.commit)"
   repo="$(pin tracewright.repo)"
@@ -510,12 +537,25 @@ step_tracewright() {
     say "Tracewright ${ver} is already at ${dir}/bin/tracewright, built from ${commit}"
     return 0
   fi
-  install_rust "$rust"
+  # A build of another commit or Rust goes before this one is made: if this one fails, none is left.
+  run rm -rf "${dir}/bin/tracewright" "${dir}/.built"
+  # Every pin of the Rust archives first, where a missing one stops the run as any missing pin does:
+  # inside install_rust, which runs as a condition, it would not.
+  for part in rustc cargo rust_std; do
+    for key in file url sha256 bytes; do
+      pin "rust.${RUST_KEY}.${part}.${key}" > /dev/null
+    done
+  done
+  if ! install_rust "$rust"; then
+    run rm -rf "${rust}.new" "$rust"
+    tracewright_fail "$dir" "Rust ${rver} from its pinned archives did not install"
+    return 0
+  fi
   run rm -rf "$src" "${dir}/target"
   run mkdir -p "$src"
   if ! run git -C "$src" init -q || ! run git -C "$src" fetch -q --depth 1 "$repo" "$commit" \
     || ! run git -C "$src" checkout -q --detach FETCH_HEAD; then
-    tracewright_fail "the fetch of ${repo} at ${commit} failed"
+    tracewright_fail "$dir" "the fetch of ${repo} at ${commit} failed"
     return 0
   fi
   if [ "$DRY" = 1 ]; then
@@ -523,19 +563,26 @@ step_tracewright() {
   else
     have="$(git -C "$src" rev-parse HEAD)"
     if [ "$have" != "$commit" ]; then
-      tracewright_fail "the checkout of ${repo} is ${have}, not ${commit}"
+      tracewright_fail "$dir" "the checkout of ${repo} is ${have}, not ${commit}"
       return 0
     fi
   fi
-  # Its own cargo home under the root: no crate or setting of your ~/.cargo is read or written.
-  if ! run env PATH="${rust}/bin:${PATH}" CARGO_HOME="${dir}/cargo-home" RUSTC="${rust}/bin/rustc" \
-    "${rust}/bin/cargo" build --release --locked --quiet --bin tracewright \
-    --manifest-path "${src}/Cargo.toml" --target-dir "${dir}/target"; then
-    tracewright_fail "cargo build of ${commit} failed"
+  # Its own cargo home under the root: no crate of your ~/.cargo is used and nothing is written there.
+  # Cargo also reads .cargo/config.toml in each folder above the one it runs in; it runs in the source,
+  # and the root is under your home, so ~/.cargo/config.toml is read. --locked holds every crate to its
+  # SHA256 in Cargo.lock whatever a setting says.
+  if ! (
+    if [ "$DRY" != 1 ]; then cd "$src" || exit 1; fi
+    run env PATH="${rust}/bin:${PATH}" CARGO_HOME="${dir}/cargo-home" RUSTC="${rust}/bin/rustc" \
+      "${rust}/bin/cargo" build --release --locked --quiet --bin tracewright \
+      --manifest-path "${src}/Cargo.toml" --target-dir "${dir}/target"
+  ); then
+    tracewright_fail "$dir" "cargo build of ${commit} failed"
     return 0
   fi
   run mkdir -p "${dir}/bin"
   run cp "${dir}/target/release/tracewright" "${dir}/bin/tracewright"
+  run cp "${src}/LICENSE" "${dir}/LICENSE"
   run chmod 0755 "${dir}/bin/tracewright"
   run rm -rf "$src" "${dir}/target" "${dir}/cargo-home"
   if [ "$DRY" = 1 ]; then
@@ -543,7 +590,7 @@ step_tracewright() {
   else
     said="$("${dir}/bin/tracewright" --version 2>&1 | head -n 1)"
     if [ "$said" != "tracewright ${ver}" ]; then
-      tracewright_fail "${dir}/bin/tracewright --version printed '${said}', not tracewright ${ver}"
+      tracewright_fail "$dir" "${dir}/bin/tracewright --version printed '${said}', not tracewright ${ver}"
       return 0
     fi
     say "${said} at ${dir}/bin/tracewright"

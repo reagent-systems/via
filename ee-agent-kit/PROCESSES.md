@@ -224,9 +224,10 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
    60 passes on 140 parts ran past the 15-minute default (M128). A route
    seeded from a previous one can lose connections its seed had; it is no
    way to finish a board (M147). A board of 60 connections or more to make
-   goes to the board router alone under the default router, `auto`, where
+   goes to the board router first under the default router, `auto`, where
    `workcenter doctor` shows `tracewright ok`: it finished every dense board
-   FreeRouting 1.9.0 left open. Name no `--router` unless the step needs 1
+   FreeRouting 1.9.0 left open. FreeRouting routes it only where the board
+   router fails (M371). Name no `--router` unless the step needs 1
    router: a plain `check` with FreeRouting alone wrote 7 open connections
    over a board Tracewright had routed (M369).
 7. A route that leaves a link open: read `AGENTS.md`'s landmine row "FreeRouting

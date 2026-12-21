@@ -749,8 +749,10 @@ def named(name: str) -> str:
 
 def auto_choice(connections: int, order: bool = False, seed: bool = False) -> tuple[str, str, str]:
     """`--router auto` for a board that asks that many connections of the router: the router that
-    runs first, the one that runs after it when the first leaves connections open or fails ("" for
-    none), and the reason as the output prints it."""
+    runs first, the one that runs after it ("" for none), and the reason as the output prints it. After
+    FreeRouting the board router runs when FreeRouting failed or left connections open; on a dense board
+    the board router runs first and FreeRouting only when it failed, so a board router that is present
+    but broken still leaves FreeRouting's route, as before auto was the default."""
     fr, board = ROUTERS[FREEROUTING], BOARD_ROUTERS["tracewright"]
     load = f"{connections} connections to make"
     if order or seed:
@@ -766,7 +768,11 @@ def auto_choice(connections: int, order: bool = False, seed: bool = False) -> tu
     if fr.absent():
         return board.name, "", f"{board.label}: {fr.label} cannot run here ({load})"
     if connections >= AUTO_CONNECTIONS:
-        return board.name, "", f"{board.label}: a dense board ({load}; dense from {AUTO_CONNECTIONS})"
+        return (
+            board.name,
+            fr.name,
+            f"{board.label}: a dense board ({load}; dense from {AUTO_CONNECTIONS}), {fr.label} if it fails",
+        )
     return fr.name, board.name, f"{fr.label} first: {load}, below the {AUTO_CONNECTIONS} of a dense board"
 
 

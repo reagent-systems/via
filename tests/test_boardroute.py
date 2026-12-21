@@ -924,7 +924,10 @@ def test_apply_routes_with_auto_by_default_and_says_which_router_and_why(tmp_pat
     said: dict = {}
     summary = boardroute.apply(pcb, tmp_path / "build", said=said)
     assert said["router"] == summary["router_line"]
-    assert said["router"].startswith("auto took FreeRouting 1.9.0 alone: Tracewright is not installed (")
+    # The board's 6 connections, the VIN net's too: its hand tracks took it out of the count (5) before.
+    assert said["router"].startswith(
+        "auto took FreeRouting 1.9.0 alone: Tracewright is not installed (6 connections to make)"
+    )
     assert said["router"].endswith(f"; `{routers.tracewright_install()}` installs it")
     assert (summary["open_before"], summary["open_after"]) == (None, None)
     assert "(segment (start 105 110.08) (end 110 110.08)" in pcb.read_text(encoding="utf-8")
@@ -996,3 +999,51 @@ def test_autoroute_takes_auto_by_default_and_each_router_by_name(tmp_path, monke
     for extra in ([], ["--router", "freerouting"], ["--router", "tracewright"], ["--router", "freerouting2"]):
         cli.command(["autoroute", str(pcb.parent), "--apply", *extra])
     assert seen == ["auto", "freerouting", "tracewright", "freerouting2"]
+
+
+def board_router_standin(tmp_path: Path, monkeypatch) -> None:
+    """TRACEWRIGHT names tests/routers/boardstandin.py, whose plan draws GND_TRACK into the board it is
+    handed: --apply hands a board router the copy Design.router_board() writes of the board it read."""
+    from conftest import stand_in
+
+    exe = stand_in(
+        tmp_path / "tw" / "tracewright",
+        "import runpy\nrunpy.run_path("
+        f"{str(ROOT / 'tests' / 'routers' / 'boardstandin.py')!r}, run_name='__main__')\n",
+    )
+    net, (x1, y1), (x2, y2), width, layer = GND_TRACK
+    plan = tmp_path / "tw" / "plan.json"
+    plan.write_text(json.dumps({"tracks": [[net, layer, x1, y1, x2, y2, width]], "total": 2, "routed": 2}))
+    monkeypatch.setenv("TRACEWRIGHT", str(exe))
+    monkeypatch.setenv("BOARD_STANDIN_PLAN", str(plan))
+
+
+def test_apply_with_the_board_router_writes_its_route(tmp_path, monkeypatch):
+    """A board read from its file has parts with no symbol, and --apply with Tracewright handed the
+    router a board Design.board() wrote from them: it raised AttributeError on `part.symbol.pins`, a
+    traceback where auto should have fallen back. Now the board router's track is written in place."""
+    pcb = copy_fixture(tmp_path)
+    board_router_standin(tmp_path, monkeypatch)
+    summary = boardroute.apply(pcb, tmp_path / "build", passes=1, router="tracewright")
+    assert summary["router_line"] == "Tracewright, named by --router tracewright"
+    assert (summary["segments"], summary["vias"]) == (1, 0)
+    assert "(start 105 110.08)" in pcb.read_text(encoding="utf-8")
+
+
+def test_apply_at_the_command_names_the_board_routers_files(tmp_path, monkeypatch):
+    """`autoroute --apply` with a board router: its result names the board the router was handed and the
+    board it wrote, where a DSN route names its DSN and session (a KeyError on `dsn` before)."""
+    cli = load_cli()
+    pcb = copy_fixture(tmp_path)
+    board_router_standin(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        cli, "gate_drc", lambda project, out: cli.Result("drc", "pass", "0 errors", {"counts": {}}, [])
+    )
+    project = cli.Project(pcb.parent, "rc_divider", pcb.with_suffix(".kicad_pro"), None, pcb)
+    result = cli.autoroute_apply(project, tmp_path / "out", None, 1, 0, 60, "tracewright")
+    assert result.status == "pass", result.summary
+    folder = tmp_path / "out" / "route" / "tracewright"
+    assert result.artifacts[:2] == [
+        str(folder / "rc_divider.kicad_pcb"),
+        str(folder / "rc_divider.routed.kicad_pcb"),
+    ]

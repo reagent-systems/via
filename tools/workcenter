@@ -2934,7 +2934,13 @@ def autoroute_apply(
             "failures": failures,
             "warnings": route["notes"] + list(drc.details.get("warnings", [])),
         },
-        [route["dsn"], route["ses"], route["log"], str(project.pcb), *drc.artifacts],
+        # A DSN route hands a DSN and a session; a board router its copy of the board and the routed board.
+        [
+            *(route[k] for k in ("dsn", "ses", "board_in", "board_out") if route.get(k)),
+            route["log"],
+            str(project.pcb),
+            *drc.artifacts,
+        ],
     )
 
 
@@ -5008,29 +5014,43 @@ def cmd_curve(args) -> int:
 OPEN_NETS_SHOWN = 12
 
 
+# The files of a project a route is judged under, beside its board: its rules (the project file, the
+# fab's rule file) and the schematic the board's parts come from.
+ROUTE_PROJECT_FILES = (".kicad_pro", ".kicad_dru", ".kicad_sch")
+
+
 def board_before(pcb: Path, keep: Path) -> dict | None:
-    """The board a route is about to write over, before the route: its text, and a copy in `keep` with
-    the project file beside it, for a DRC of it after the route (never_worse). None when there is none:
-    the first route of a new board."""
+    """The board a route is about to write over, before the route: its text, the bytes of each of its
+    project's ROUTE_PROJECT_FILES (None for one that is not there), and a copy in `keep` with the project
+    file and the rule file beside it, for a DRC of it after the route (never_worse). None when there is
+    none: the first route of a new board."""
     if not pcb.is_file():
         return None
     shutil.rmtree(keep, ignore_errors=True)
     keep.mkdir(parents=True)
     raw = pcb.read_bytes()
     (keep / pcb.name).write_bytes(raw)
-    pro = pcb.with_suffix(".kicad_pro")
-    if pro.is_file():
-        shutil.copyfile(pro, keep / pro.name)
-    return {"board": pcb, "raw": raw, "copy": keep / pcb.name}
+    files = {}
+    for ext in ROUTE_PROJECT_FILES:
+        f = pcb.with_suffix(ext)
+        files[ext] = f.read_bytes() if f.is_file() else None
+        if files[ext] is not None and ext != ".kicad_sch":
+            (keep / f.name).write_bytes(files[ext])
+    return {"board": pcb, "raw": raw, "copy": keep / pcb.name, "files": files}
 
 
 def never_worse(design, route: dict, held: dict | None, out_dir: Path) -> bool:
-    """Whether the route left more connections open than the board it wrote over held, and so was not
-    kept: the board file is written back as it was, the route's board is kept in build/route/rejected/,
-    and route["worse"] names both counts and both files. A route of other parts (one placed, added, left
-    out or wired otherwise: kicadgen.parts_changed) is not compared, since the old route does not apply
-    to them; neither is a route whose count KiCad could not make. route["before"] says what was compared.
-    A route that failed after a round wrote the board leaves the board as it was too (M369)."""
+    """Whether the route left a board worse than the one it wrote over, and so was not kept: more
+    connections open, or as many and more DRC errors (the order auto chooses between 2 routes by). The
+    board file is written back as it was, the route's board is kept in build/route/rejected/ with its
+    project file, route["board"] names that board, and route["worse"] names both counts and both files.
+
+    Only a board of the same design is compared: the project file, the rule file and the schematic as
+    they were, and the board's frame (kicadgen.board_frame: its outline, parts, pours, rule areas and
+    setup) as the route's. A board made from an older design does not hold to the design's rules now,
+    so its counts say nothing of the route; it is not compared and not put back (M370). Neither is a route
+    whose count KiCad could not make. route["before"] says what was compared. A route that failed after a
+    round wrote the board leaves the board and its project files as they were (M369)."""
     import kicadgen
 
     if held is None:
@@ -5044,30 +5064,42 @@ def never_worse(design, route: dict, held: dict | None, out_dir: Path) -> bool:
     rejected = out_dir / "build" / "route" / "rejected"
 
     def put_back() -> Path:
+        """The route's board and project file into `rejected`; the board and every project file the route
+        is judged under back as they were."""
         shutil.rmtree(rejected, ignore_errors=True)
         rejected.mkdir(parents=True)
         attempt = rejected / pcb.name
         attempt.write_bytes(now)
-        pro = pcb.with_suffix(".kicad_pro")
-        if pro.is_file():
-            shutil.copyfile(pro, rejected / pro.name)
-        fresh = pcb.with_name(pcb.name + ".restoring")
-        fresh.write_bytes(held["raw"])
-        fresh.replace(pcb)
+        for ext in (".kicad_pro", ".kicad_dru"):
+            f = pcb.with_suffix(ext)
+            if f.is_file():
+                shutil.copyfile(f, rejected / f.name)
+        for f, raw in [(pcb, held["raw"])] + [(pcb.with_suffix(e), r) for e, r in held["files"].items()]:
+            if raw is None:
+                f.unlink(missing_ok=True)
+                continue
+            if f.is_file() and f.read_bytes() == raw:
+                continue
+            fresh = f.with_name(f.name + ".restoring")
+            fresh.write_bytes(raw)
+            fresh.replace(f)
+        route["board"] = str(attempt)
         return attempt
 
     if any(k in route for k in ("failed", "refused", "skip")):
         attempt = put_back()
         route["before"] = (
-            f"the route did not finish: {pcb.name} is written back as it was; its board is {attempt}"
+            f"the route did not finish: {pcb.name} and its project files are written back as they were; "
+            f"its board is {attempt}"
         )
         return False
     after = route.get("unconnected")
     if after is None:
         route["before"] = "not compared: KiCad did not count the route's open connections"
         return False
-    if after == 0:
-        route["before"] = "0 unconnected: no board holds fewer"
+    after_errors = sum((route.get("errors") or {}).values())
+    if after == 0 and after_errors == 0:
+        route["before"] = "0 unconnected and 0 DRC errors: no board holds fewer"
         return False
     changed = kicadgen.parts_changed(
         kicadgen.board_parts(held["raw"].decode("utf-8", "replace")),
@@ -5079,17 +5111,43 @@ def never_worse(design, route: dict, held: dict | None, out_dir: Path) -> bool:
             "not apply to them"
         )
         return False
+    other = [
+        pcb.with_suffix(ext).name
+        for ext, raw in held["files"].items()
+        if (pcb.with_suffix(ext).read_bytes() if pcb.with_suffix(ext).is_file() else None) != raw
+    ]
     try:
-        before, _ = kicadgen.open_connections(kicadgen.drc_report(held["copy"]))
+        frame_changed = kicadgen.board_frame(held["raw"].decode("utf-8")) != kicadgen.board_frame(
+            now.decode("utf-8")
+        )
+    except (UnicodeDecodeError, ValueError):
+        frame_changed = True
+    if other or frame_changed:
+        what = ", ".join(other) if other else "the board's outline, pours, rule areas or setup"
+        route["before"] = (
+            f"not compared: the board before was made from another design ({what} changed since), so its "
+            "counts are not under the design's rules"
+        )
+        return False
+    try:
+        report = kicadgen.drc_report(held["copy"])
     except (FileNotFoundError, RuntimeError) as exc:
         route["before"] = f"not compared: KiCad did not count the board before ({exc})"
         return False
-    if after <= before:
-        route["before"] = f"the board before held {before} unconnected"
+    before, _ = kicadgen.open_connections(report)
+    before_errors = sum(kicadgen.drc_errors(report).values())
+    route["before"] = f"the board before held {before} unconnected and {before_errors} DRC error(s)"
+    if (after, after_errors) <= (before, before_errors):
         return False
     attempt = put_back()
-    route["worse"] = {"before": before, "after": after, "board": str(pcb), "attempt": str(attempt)}
-    route["before"] = f"the board before held {before} unconnected"
+    route["worse"] = {
+        "before": before,
+        "after": after,
+        "before_errors": before_errors,
+        "after_errors": after_errors,
+        "board": str(pcb),
+        "attempt": str(attempt),
+    }
     return True
 
 
@@ -5288,8 +5346,8 @@ def cmd_design(args) -> int:
             else:
                 # The router by the board: FreeRouting first on a board that asks fewer connections than
                 # routers.AUTO_CONNECTIONS, and the board router after it left connections open; the
-                # board router alone from that count. Where both ran, the board with fewer open
-                # connections stays, then the one with fewer DRC errors.
+                # board router first from that count, and FreeRouting only where it failed. Where both
+                # ran, the board with fewer open connections stays, then the one with fewer DRC errors.
                 first, second, why = routers().auto_choice(
                     design.route_load(), order=args.order, seed=copper is not None
                 )
@@ -5306,7 +5364,10 @@ def cmd_design(args) -> int:
                         raise
                     verdict, why = None, f"{why}; it failed ({exc})"
                 tried = None
-                if second and (verdict is None or score(summary["route"])[0]):
+                # After a board router that routed, FreeRouting does not run: it is only its fallback.
+                if second and (
+                    verdict is None or (first not in routers().BOARD_ROUTERS and score(summary["route"])[0])
+                ):
                     if verdict is not None:
                         left = score(summary["route"])[0]
                         why = f"{why}; it left {left} connection(s) open"
@@ -5371,8 +5432,8 @@ def cmd_design(args) -> int:
             summary.setdefault("files", [])  # a round before the failed one may have written them
             code = EXIT_FAIL
         summary.setdefault("route", {})["chosen"] = chosen[0] if chosen else "auto: no router ran"
-        # A route that ends with more connections open than the board it writes over held fails, and that
-        # board stays (PROCESSES.md P4, M369).
+        # A route that leaves the board of the same design it writes over worse fails, and that board
+        # stays (PROCESSES.md P4, M369, M371).
         worse = never_worse(design, summary["route"], held, out_dir)
         if worse:
             code = EXIT_FAIL
@@ -5413,7 +5474,10 @@ def cmd_design(args) -> int:
         red.append("the route is refused")
     if summary.get("route", {}).get("worse"):
         w = summary["route"]["worse"]
-        red.append(f"the route left {w['after']} unconnected where the board held {w['before']}")
+        red.append(
+            f"the route left {w['after']} unconnected and {w['after_errors']} DRC error(s) where the board "
+            f"held {w['before']} and {w['before_errors']}"
+        )
     if code == EXIT_FAIL:
         summary["red"] = red
     # The run's line in the timing log: what it came to and each reason, for `timings --session`.
@@ -5549,8 +5613,9 @@ def cmd_design(args) -> int:
         if r and r.get("worse"):
             w = r["worse"]
             print(
-                f"  route: not kept: it left {w['after']} unconnected where {Path(w['board']).name} held "
-                f"{w['before']}; the board is as it was, and the route's board is {w['attempt']}"
+                f"  route: not kept: it left {w['after']} unconnected and {w['after_errors']} DRC error(s) "
+                f"where {Path(w['board']).name} held {w['before']} and {w['before_errors']}; the board is as "
+                f"it was, and the route's board is {w['attempt']}"
             )
         elif (
             r
@@ -7949,8 +8014,8 @@ def command(argv: list[str] | None = None) -> int:
     p.add_argument(
         "--route",
         action="store_true",
-        help="route the board with --router and merge its copper; a route that leaves more connections "
-        "open than the board it would write over held is not kept",
+        help="route the board with --router and merge its copper; a route that leaves the board it would "
+        "write over worse (more connections open, or as many and more DRC errors) is not kept",
     )
     p.add_argument("--passes", type=int, default=60)
     p.add_argument(
@@ -7966,7 +8031,8 @@ def command(argv: list[str] | None = None) -> int:
         choices=routers().CHOICES,
         default=routers().DEFAULT,
         help="with --route: the router (default auto: FreeRouting 1.9.0 first and Tracewright after it "
-        "left connections open, Tracewright alone on a dense board, FreeRouting alone where Tracewright "
+        "left connections open, Tracewright first on a dense board and FreeRouting only where it fails, "
+        "FreeRouting alone where Tracewright "
         "is not installed, and 1 line says which and why; freerouting is FreeRouting 1.9.0, freerouting2 "
         "2.6.0, tracewright reads the board itself)",
     )

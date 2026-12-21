@@ -45,17 +45,26 @@ A designer routed a board with `--router auto`, then ran a plain `workcenter che
 FreeRouting alone, which left 7 connections open, and wrote its board over the good one. The owner's
 answer: "make auto the default and add tracewright to the installers". Now every command that routes
 takes `auto` unless told otherwise: FreeRouting first, Tracewright when FreeRouting leaves something
-open, Tracewright alone on a dense board, and 1 line says which ran and why. Without Tracewright it
-routes with FreeRouting alone, as before, and names the command that installs it. A route that ends
-with more open connections than the board it would write over is not kept: the old board stays, the
-new one is kept beside the build for a look, and the command says both counts. Tracewright's own
+open, Tracewright first on a dense board and FreeRouting only where it fails, and 1 line says which
+ran and why. Without Tracewright it
+routes with FreeRouting alone, as before, and names the command that installs it. A route that leaves
+the board it would write over worse, more open connections or as many and more DRC errors, is not
+kept: the old board stays, the new one is kept beside the build for a look, and the command says both
+counts. Only a board of the same design is compared: a board made under rules or an outline the design
+has since changed is no measure of the route. Tracewright's own
 project publishes no checksums and its binaries are of an older commit, so each installer builds the
 commit Via's tests ran on, from source, and checks its id: on Linux with Ubuntu's own Rust, on a Mac
 and on Windows with Rust's pinned archives. On this machine install.sh built it in 81 s; a Mac and a
-Windows PC have not run it yet, and CI's first run of it is the pull request.
+Windows PC have not run it yet, and CI's first run of it is the pull request. 2 reviews of the change
+found it wanting where it mattered: `autoroute --apply` crashed whenever Tracewright ran, the guard
+kept an old board that broke the design's new rules, a broken Tracewright left a dense board unrouted,
+and on a Mac the Rust step could not install under the default folder, whose name holds a space. Each
+is fixed with a test that failed first; a failed Rust download now costs Tracewright alone on every
+system.
 
 Evidence: branch router/auto-default; tests/test_routers.py (rule 21), tests/test_boardroute.py,
-tests/test_install_macos.py, tests/test_install_windows.py; M369, M370.
+tests/test_boardrouter.py, tests/test_install_apt.py, tests/test_install_macos.py,
+tests/test_install_windows.py; M369 to M373.
 
 ## 2026-12-18 — CI's 4 failures on the release: a new KiCad, a number that measured the wrong thing, a test hook's race
 

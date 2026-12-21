@@ -3571,7 +3571,9 @@ class Design:
             number = str(p[1])
             net = part.nets.get(number)
             tail: Node = []
-            pin = next((pp for pp in part.symbol.pins if pp.number == number), None)
+            # A part read from a board file (boardroute.read_board) has no symbol, so no pin type.
+            pins = part.symbol.pins if part.symbol else ()
+            pin = next((pp for pp in pins if pp.number == number), None)
             if net is not None:
                 pcb_net = self.pcb_net_name(net)
                 tail.append(["net", str(net_ids[pcb_net]), Q(pcb_net)])
@@ -5484,6 +5486,27 @@ def parts_changed(before: dict[str, tuple], after: dict[str, tuple]) -> str:
             shown = ", ".join(refs[:4]) + (f" and {len(refs) - 4} more" if len(refs) > 4 else "")
             said.append(f"{shown} {words}")
     return "; ".join(said)
+
+
+# What a route of 1 design changes in its board: the copper a router draws and the fill of each pour.
+ROUTE_COPPER = ("segment", "arc", "via")
+ROUTE_FILL = ("filled_polygon", "fill_segments", "filled_areas_thickness")
+
+
+def board_frame(text: str) -> str:
+    """A .kicad_pcb's text without what a route changes (ROUTE_COPPER at the top, ROUTE_FILL in each
+    pour): its outline, parts, pours as drawn, rule areas, texts and setup. 2 boards of 1 design and 1
+    project file have 1 frame, whatever routed them; a board made from an older design (an outline, a
+    pour, a rule area or a board setting changed since) has another."""
+    root = parse(text)
+    kept: Node = [root[0]]
+    for item in root[1:]:
+        if isinstance(item, list) and item and item[0] in ROUTE_COPPER:
+            continue
+        if isinstance(item, list) and item and item[0] == "zone":
+            item = [c for c in item if not (isinstance(c, list) and c and c[0] in ROUTE_FILL)]
+        kept.append(item)
+    return dumps(kept)
 
 
 if str(Path(__file__).resolve().parent) not in sys.path:

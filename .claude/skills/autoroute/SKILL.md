@@ -1,6 +1,6 @@
 ---
 name: Autoroute
-description: Routes a board headless with --router auto by default (FreeRouting 1.9.0 first and Tracewright after it leaves connections open, Tracewright alone on a dense board, and 1 line says which and why), or with 1 router named (freerouting, freerouting2, tracewright); a route that leaves more connections open than the board it would write over is not kept; generated designs round-trip automatically, a hand-drawn board's .kicad_pcb is read, routed and written in place with autoroute --apply; lists the rules Via keeps around every router.
+description: Routes a board headless with --router auto by default (FreeRouting 1.9.0 first and Tracewright after it leaves connections open, Tracewright first on a dense board and FreeRouting only where it fails, and 1 line says which and why), or with 1 router named (freerouting, freerouting2, tracewright); a route that leaves the board of the same design it would write over worse is not kept; generated designs round-trip automatically, a hand-drawn board's .kicad_pcb is read, routed and written in place with autoroute --apply; lists the rules Via keeps around every router.
 ---
 
 # Autoroute
@@ -9,8 +9,8 @@ FreeRouting routes a board from a Specctra DSN file and writes a Specctra
 session (`.ses`); Tracewright routes a copy of the board file itself. A
 command that routes takes `--router auto` when none is named: FreeRouting
 first on a board that asks fewer than 60 connections, Tracewright after it
-when KiCad counts a connection left open, Tracewright alone from 60, and
-FreeRouting alone where Tracewright is not installed ("Steps, which
+when KiCad counts a connection left open, Tracewright first from 60 and
+FreeRouting only where it fails, and FreeRouting alone where Tracewright is not installed ("Steps, which
 router"). Every route prints `router: ...` with which router ran and why.
 There are 2 ways in:
 
@@ -59,15 +59,20 @@ There are 2 ways in:
      --tracewright` installs it`, or `router: FreeRouting 1.9.0, named by
      --router freerouting`: which router ran and why, on every route (rule
      21). The JSON holds it as `route.chosen`, the timing log as `router`.
-   - `route: not kept: it left N unconnected where <board> held M; the
-     board is as it was, and the route's board is build/route/rejected/...`:
-     the route ended with more connections open than the board it would
-     write over (M369). The board stays; exit 1. Read the route's board in
-     KiCad, fix the design (the `open:` lines say where), and route again.
-     `route: not compared: the parts are not those of the board before (R6
-     moved), ...`: the earlier route does not apply to a board whose parts
-     were added, left out, moved, turned or wired to other nets, so the new
-     route is written with its own verdict. The first route of a board has
+   - `route: not kept: it left N unconnected and E DRC error(s) where
+     <board> held M and F; the board is as it was, and the route's board is
+     build/route/rejected/...`: the route left the board it would write over
+     worse, more connections open or as many and more DRC errors (M369,
+     M371). The board stays; exit 1. Read the route's board in KiCad (the
+     `inspect:` line names it), fix the design (the `open:` lines say
+     where), and route again. `route: not compared: the parts are not those
+     of the board before (R6 moved), ...`: the earlier route does not apply
+     to a board whose parts were added, left out, moved, turned or wired to
+     other nets, so the new route is written with its own verdict. `route:
+     not compared: the board before was made from another design
+     (node.kicad_pro changed since), ...`: a board made under other rules,
+     or with another outline, pour or rule area, says nothing of the
+     design's route now, and the new route is written with its own verdict. The first route of a board has
      nothing to compare.
    - A new version of a routed board (a part added or moved, P22): add
      `--seed <previous>/<name>.kicad_pcb`. The previous board's router
@@ -415,8 +420,10 @@ and prints `router: auto took <router>: <why>`:
   nothing: pads less 1 of each net with 2 or more pads, without the nets
   that have a pour, a hand class, or a track or via already drawn.
 - 60 or more (`routers.AUTO_CONNECTIONS`), and Tracewright installed:
-  Tracewright alone. `... Tracewright: a dense board (77 connections to
-  make; dense from 60)`.
+  Tracewright first, and FreeRouting only where Tracewright fails (a
+  Tracewright that states its version and crashes when it routes still
+  leaves FreeRouting's board). `... Tracewright: a dense board (77
+  connections to make; dense from 60), FreeRouting 1.9.0 if it fails`.
 - Fewer: FreeRouting 1.9.0 first. When it leaves a connection open (or
   fails, or runs past `--timeout`), Tracewright routes the design again
   from its hand copper, and the board with fewer open connections stays,
@@ -693,14 +700,16 @@ The router of a command, and the board it writes over (M369):
     installed (...); `<installer> --tracewright` installs it`, `FreeRouting
     1.9.0, named by --router freerouting`), also one that was skipped,
     refused or failed; the JSON holds it as `route.chosen` and the timing
-    log as `router`. A route that ends with more connections open (KiCad's
-    count) than the board it writes over held is not kept: the board is
-    written back as it was, the route's board is kept in
-    `build/route/rejected/`, exit 1, and `route: not kept: it left N
-    unconnected where <board> held M` names both. The first route of a
-    board, and a route of other parts (a part added, left out, moved, turned
-    or wired to other nets: `kicadgen.board_parts`), are not compared:
-    `route: not compared: ...` says why.
+    log as `router`. A route that leaves the board it writes over worse,
+    more connections open (KiCad's count) or as many and more DRC errors,
+    is not kept: the board is written back as it was, the route's board is
+    kept in `build/route/rejected/`, exit 1, and `route: not kept: it left
+    N unconnected and E DRC error(s) where <board> held M and F` names
+    both. The first route of a board, a route of other parts (a part added,
+    left out, moved, turned or wired to other nets: `kicadgen.board_parts`),
+    and a board made under another project file, rule file or schematic, or
+    with another outline, pour or rule area (`kicadgen.board_frame`), are
+    not compared: `route: not compared: ...` says why (M371).
 
 ## The rules around a board router
 

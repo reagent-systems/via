@@ -672,13 +672,16 @@ def test_rule_21_a_route_that_leaves_more_open_than_the_board_held_is_not_kept(t
     assert code == 1, text
     rejected = tmp_path / "out" / "build" / "route" / "rejected" / "rows.kicad_pcb"
     assert (
-        f"  route: not kept: it left 2 unconnected where rows.kicad_pcb held 0; the board is as it was, "
-        f"and the route's board is {rejected}"
+        f"  route: not kept: it left 2 unconnected and 0 DRC error(s) where rows.kicad_pcb held 0 and 0; "
+        f"the board is as it was, and the route's board is {rejected}"
     ) in text
     assert (
-        "design rows red: 2 unconnected, the route left 2 unconnected where the board held 0. The board is "
-        "the one before this route; the other files are written for inspection only."
+        "design rows red: 2 unconnected, the route left 2 unconnected and 0 DRC error(s) where the board "
+        "held 0 and 0. The board is the one before this route; the other files are written for inspection "
+        "only."
     ) in text
+    # The open connections named are the rejected board's, and so is the board to inspect them on.
+    assert f"  inspect: workcenter inspect net {rejected} " in text
     assert board.read_bytes() == before
     assert len(kicadgen.board_copper(rejected)["segments"]) == 1
 
@@ -693,7 +696,7 @@ def test_rule_21_a_route_with_no_more_open_than_the_board_held_is_written(tmp_pa
     code, text = route(tmp_path, env, json_out=True)
     assert code == 1, text
     said = json.loads(text[text.index("{") :])["route"]
-    assert said["before"] == "the board before held 1 unconnected" and "worse" not in said
+    assert said["before"] == "the board before held 1 unconnected and 0 DRC error(s)" and "worse" not in said
     nets = {s[0] for s in kicadgen.board_copper(tmp_path / "out" / "rows.kicad_pcb")["segments"]}
     assert nets == {"/A", "/C"}
 
@@ -733,6 +736,72 @@ def test_rule_21_a_route_of_other_parts_is_written_and_says_it_was_not_compared(
         "does not apply to them"
     ) in text
     assert "not kept" not in text
+
+
+def changed_design(tmp_path: Path, change: str) -> Path:
+    """The rows design file with `change`, a line of Python run on `d = board()`, before it returns d."""
+    path = tmp_path / "rows" / "design.py"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "    return board(**{})\n", f"    d = board()\n    {change}\n    return d\n"
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+@routes
+@pytest.mark.parametrize(
+    "change, said",
+    [
+        ("d.clearance = 0.25", "rows.kicad_pro changed since"),
+        (
+            "d.outline = (100.0, 100.0, 131.0, 125.0)",
+            "the board's outline, pours, rule areas or setup changed",
+        ),
+    ],
+)
+def test_rule_21_a_board_of_an_older_design_is_not_compared_and_not_put_back(tmp_path, change, said):
+    """Rule 21 (M370). The board holds A, B and C routed (0 open); then the design changes its rules or
+    its outline and no part. The board before was made under the old design: its count says nothing of
+    the new one, and put back it stood beside the new project file and broke its rules 63 times on a
+    real board. Now a route that leaves 2 open is written, its project file beside it, and 1 line says
+    why the counts were not compared."""
+    env = standin(tmp_path, ses=session(["A", "B", "C"]))
+    assert route(tmp_path, env)[0] == 0
+    design = changed_design(tmp_path, change)
+    code, text = route(tmp_path, standin(tmp_path, ses=session(["A"])), design=design)
+    assert code == 1, text
+    assert "  route: not compared: the board before was made from another design (" in text
+    assert said in text and "not kept" not in text
+    out = tmp_path / "out"
+    assert len(kicadgen.board_copper(out / "rows.kicad_pcb")["segments"]) == 1
+    if "clearance" in change:
+        project = json.loads((out / "rows.kicad_pro").read_text(encoding="utf-8"))
+        assert project["net_settings"]["classes"][0]["clearance"] == 0.25
+
+
+@routes
+def test_rule_21_a_route_with_as_many_open_and_more_drc_errors_is_not_kept(tmp_path):
+    """Rule 21. The board holds A, B and C routed: 0 open, 0 DRC errors. A second route joins all 3 too,
+    and draws a stub of A onto R3's pad of B: 0 open, but a short and its clearance errors. 0 open was
+    taken as never worse whatever the DRC said; now the board with fewer errors stays, as auto chooses
+    between 2 routes."""
+    env = standin(tmp_path, ses=session(["A", "B", "C"]))
+    assert route(tmp_path, env)[0] == 0
+    board_file = tmp_path / "out" / "rows.kicad_pcb"
+    before = board_file.read_bytes()
+    d = board()
+    x, y = d.pad_at("R1", "2")
+    bx, by = d.pad_at("R3", "2")
+    stub = f"(wire (path F.Cu 2500 {round(x * 1e4)} {round(-y * 1e4)} {round(bx * 1e4)} {round(-by * 1e4)}))"
+    ses = session(["A", "B", "C"]).replace('(net "/A" ', f'(net "/A" {stub} ', 1)
+    assert stub in ses
+    code, text = route(tmp_path, standin(tmp_path, ses=ses))
+    assert code == 1, text
+    assert "  route: not kept: it left 0 unconnected and " in text
+    assert " DRC error(s) where rows.kicad_pcb held 0 and 0; the board is as it was" in text
+    assert board_file.read_bytes() == before
 
 
 # ------------------------------------------------------------------ the second router

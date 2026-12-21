@@ -211,8 +211,9 @@ The router of `workcenter design --route`, `workcenter check` and
 `workcenter autoroute --apply` is `auto` when none is named: FreeRouting
 1.9.0 first on a board that asks fewer than 60 connections, Tracewright
 after it where KiCad counts a connection left open (the route with fewer
-open connections stays), Tracewright alone from 60, FreeRouting alone where
-Tracewright is not installed or `--order` or `--seed` is given.
+open connections stays), Tracewright first from 60 and FreeRouting only
+where Tracewright fails, FreeRouting alone where Tracewright is not
+installed or `--order` or `--seed` is given.
 `--router freerouting`, `freerouting2` and `tracewright` each name 1
 router. Every route prints 1 line that says which router ran and why
 (`router: auto took FreeRouting 1.9.0 alone: Tracewright is not installed
@@ -221,16 +222,24 @@ router. Every route prints 1 line that says which router ran and why
 route that was skipped, refused or failed; the `--json` summary holds it as
 `route.chosen`, the timing log as `router`.
 
-A route that ends with more connections open than the board it would write
-over held (KiCad's count of each) is not kept: the board file is written
-back as it was, the route's board is kept in `build/route/rejected/`, the
-command exits 1, and `route: not kept: it left N unconnected where <board>
-held M` names both counts (`route.worse` in `--json`). The first route of a
+A route that leaves the board it would write over worse is not kept: more
+connections open (KiCad's count of each), or as many and more DRC errors,
+the order `auto` chooses between 2 routes by. The board file is written
+back as it was, the route's board is kept in `build/route/rejected/` with
+its project file, the command exits 1, and `route: not kept: it left N
+unconnected and E DRC error(s) where <board> held M and F` names both
+counts (`route.worse` in `--json`); the `inspect:` line names the rejected
+board. Only a board of the same design is compared. The first route of a
 board has nothing to compare; a board whose parts differ from the one
 before (a part added, left out, moved, turned, on the other side, or a pad
-on another net: `kicadgen.board_parts`) is not compared either, since the
-old route does not apply to it, and `route: not compared: ...` says why
-(`route.before` in `--json` says what was compared). `autoroute --apply`
+on another net: `kicadgen.board_parts`) is not compared, since the old
+route does not apply to it; nor is a board made under other rules or
+another frame: its `.kicad_pro`, `.kicad_dru` or `.kicad_sch` changed
+since, or its outline, pours, rule areas or setup
+(`kicadgen.board_frame`), since its counts are not under the design's
+rules now. `route: not compared: ...` says why (`route.before` in `--json`
+says what was compared). A route that failed after a round wrote the board
+writes the board and these project files back as they were. `autoroute --apply`
 writes no route that took copper out of the board and left more open than
 the board held (`not written: ...`); a route that only adds copper is never
 worse.
@@ -748,7 +757,7 @@ as an earlier one reads that session from `build/route/sessions/` and
 does not start FreeRouting 1.9.0, which routes 1 input to 1 session.
 `--router` names the router as `design --route` takes it (`auto` by
 default, `freerouting`, `freerouting2`, `tracewright`), and a route that
-leaves more connections open than the board held is not kept, as there; the router's name and version are in
+leaves the board worse than it was is not kept, as there; the router's name and version are in
 the design step's hash, and a board router's routed board is kept and
 read again the same way (`build/route/sessions/<router>/`), unless the
 run ended at its time budget. A `router rule:` line of the board

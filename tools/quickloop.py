@@ -376,9 +376,18 @@ def design_rows(code: int, summary: dict, took: dict[str, float]) -> list[dict]:
     elif "failed" in r:
         rows.append(row("route", "fail", "the route failed" + chosen, [r["failed"]], spent))
     elif r.get("worse"):
-        # A route with more connections open than the board held: design --route kept the board before.
+        # A route that left the board worse (more connections open, or as many and more DRC errors):
+        # design --route kept the board before.
         w = r["worse"]
-        said = f"not kept: it left {w['after']} unconnected where the board held {w['before']}{chosen}"
+        errors = (
+            (f" and {w['after_errors']} DRC error(s)", f" and {w['before_errors']}")
+            if "after_errors" in w
+            else ("", "")
+        )
+        said = (
+            f"not kept: it left {w['after']} unconnected{errors[0]} where the board held "
+            f"{w['before']}{errors[1]}{chosen}"
+        )
         rows.append(row("route", "fail", said, [f"the route's board: {w['attempt']}"], spent))
     elif "refused" in r:
         # Hand copper the router would wait on to its time limit (Design.route_problems): no router
@@ -949,7 +958,7 @@ def register(sub, cli) -> None:
         choices=cli.routers().CHOICES,
         default=cli.routers().DEFAULT,
         help="the router of the route stage, as `design --route --router` takes it (default auto); a route "
-        "that leaves more connections open than the board held is not kept",
+        "that leaves the board worse (more connections open, or as many and more DRC errors) is not kept",
     )
     p.add_argument(
         "--no-cache",

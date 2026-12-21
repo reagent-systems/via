@@ -3796,12 +3796,21 @@ def test_each_mutation_of_the_list_changes_1_place_of_the_script():
 TRACEWRIGHT_COMMIT = "46d59d813b38a78e7d9b3274b8f43710b816f3bd"
 # A stand-in git: init, fetch and checkout pass; rev-parse prints the id the test gives in GIT_HEAD.
 GIT = 'case "$*" in *rev-parse*) echo "$GIT_HEAD" ;; esac; exit 0'
-# A stand-in cargo at TRACEWRIGHT_RUST_BIN: it writes its environment and builds a program that prints
-# the version the test gives, under the --target-dir it was given.
+# A stand-in cargo at TRACEWRIGHT_RUST_BIN: it writes its environment and the folder it runs in, and
+# builds a program that prints the version the test gives, under the --target-dir it was given. As the
+# real checkout and build leave them, the source holds a LICENSE and the cargo home a crate's license.
 CARGO = """#!/bin/bash
 [[ "$1" == --version ]] && { echo 'cargo 1.85.1 (d73d2caf9 2024-12-31)'; exit 0; }
 printf 'CARGO_HOME=%s RUSTC=%s\\n' "$CARGO_HOME" "$RUSTC" >> "$STUB_DIR/cargo-env"
-while (( $# )); do [[ "$1" == --target-dir ]] && target="$2"; shift; done
+printf '%s\\n' "$PWD" >> "$STUB_DIR/cargo-cwd"
+while (( $# )); do
+  [[ "$1" == --target-dir ]] && target="$2"
+  [[ "$1" == --manifest-path ]] && echo 'MIT License' > "${2%/*}/LICENSE"
+  shift
+done
+crate="$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219"
+mkdir -p "$crate" && echo 'serde: MIT' > "$crate/LICENSE-MIT"
+echo 'serde: Apache-2.0' > "$crate/LICENSE-APACHE"
 mkdir -p "$target/release"
 printf '#!/bin/bash\\necho "%s"\\n' "$BUILT_SAYS" > "$target/release/tracewright"
 chmod 0755 "$target/release/tracewright"
@@ -3854,7 +3863,16 @@ def test_the_tracewright_step_builds_the_pinned_commit_and_checks_its_id(tmp_pat
         f"CARGO_HOME={root}/cargo-home RUSTC={tmp_path}/rust/bin/rustc\n"
     )
     assert (root / ".built").read_text(encoding="utf-8") == f"{TRACEWRIGHT_COMMIT} rust-1.85\n"
-    assert sorted(p.name for p in root.iterdir()) == [".built", "bin"]
+    # cargo runs in the source, so no .cargo/config.toml above the folder install.sh started in is read.
+    assert (tmp_path / "cargo-cwd").read_text(encoding="utf-8") == f"{root}/src\n"
+    # The program keeps its license and the license files of the crates built into it (the image hands
+    # out copies of it); the build's folders go.
+    assert sorted(p.name for p in root.iterdir()) == [".built", "LICENSE", "bin", "licenses"]
+    assert (root / "LICENSE").read_text(encoding="utf-8") == "MIT License\n"
+    assert sorted(p.name for p in (root / "licenses" / "serde-1.0.219").iterdir()) == [
+        "LICENSE-APACHE",
+        "LICENSE-MIT",
+    ]
     lines = out.splitlines()
     assert lines[lines.index("NEXT") - 1] == (
         f"[install] tracewright: tracewright 0.1.1 at {root}/bin/tracewright, built from 46d59d8 with "
@@ -3887,11 +3905,45 @@ def test_a_checkout_of_another_commit_installs_no_tracewright(tmp_path, required
 
 
 def test_a_build_that_says_another_version_is_no_tracewright(tmp_path):
-    """A program that does not say `tracewright 0.1.1` is not recorded as built."""
+    """A program that does not say `tracewright 0.1.1` is not recorded as built, and is not left where
+    doctor would call it ok and auto would run it."""
     code, out, err, calls = tracewright_run(tmp_path, BUILT_SAYS="tracewright 0.2.0")
     assert code == 0, err
     assert "--version said 'tracewright 0.2.0', not tracewright 0.1.1" in err.splitlines()[-1]
     assert not (tmp_path / "root" / "tracewright" / ".built").exists()
+    assert not (tmp_path / "root" / "tracewright" / "bin" / "tracewright").exists()
+
+
+def test_a_failed_rebuild_leaves_no_program_of_the_earlier_build(tmp_path):
+    """The record names another commit (a pin changed); this build fails at the checkout. The earlier
+    build's program went before the build, so none is left for doctor to call ok, and no cargo home."""
+    root = tmp_path / "root" / "tracewright"
+    (root / "bin").mkdir(parents=True)
+    (root / "bin" / "tracewright").write_text("#!/bin/bash\necho tracewright 0.1.0\n", encoding="utf-8")
+    (root / "bin" / "tracewright").chmod(0o755)
+    (root / ".built").write_text("1a8aa53 rust-1.85\n", encoding="utf-8")
+    (root / "cargo-home").mkdir()
+    code, out, err, calls = tracewright_run(tmp_path, head="0" * 40)
+    assert code == 0 and out.splitlines()[-1] == "NEXT", err
+    assert sorted(p.name for p in root.iterdir()) == ["bin"]
+    assert list((root / "bin").iterdir()) == []
+
+
+def test_without_rust_from_the_apt_step_the_step_installs_it_and_warns_when_it_cannot(tmp_path):
+    """Without REQUIRE_TRACEWRIGHT the apt step does not download Rust: a source without rustc-1.85 must
+    not stop it. The Tracewright step installs it; where apt cannot, it warns and the install goes on."""
+    rust = tmp_path / "no-rust"
+    code, out, err, calls = run(
+        tmp_path,
+        {"git": GIT, "apt-get": "echo 'E: Unable to locate package rustc-1.85' >&2; exit 100"},
+        env={"TRACEWRIGHT_RUST_BIN": str(rust)},
+        body="step_tracewright; echo NEXT",
+        expect=TRACEWRIGHT_STEP | {"apt-get", "grep", "sed"},
+    )
+    assert code == 0 and out.splitlines()[-1] == "NEXT", err
+    assert installs(calls) == ["apt-get install -y --no-install-recommends rustc-1.85 cargo-1.85"], calls
+    assert err.splitlines()[-1].startswith(f"[install] WARN: tracewright: no Rust 1.85 at {rust} ")
+    assert of(calls, "git") == []
 
 
 def test_left_out_tracewright_is_recorded_for_doctor_and_nothing_is_fetched(tmp_path):
@@ -3913,13 +3965,17 @@ def test_a_tracewright_bound_that_is_no_whole_number_stops_before_the_fetch(tmp_
     )
 
 
-@pytest.mark.parametrize("wanted", ["1", "0"])
-def test_the_apt_step_downloads_rust_for_tracewright_only_when_it_is_installed(tmp_path, wanted):
-    """Rust 1.85 comes in the apt step's own download, within its bound, never in a download of its own."""
-    code, out, err, calls = run(tmp_path, env={"INSTALL_TRACEWRIGHT": wanted})
+@pytest.mark.parametrize("wanted, required", [("1", "1"), ("1", "0"), ("0", "1"), ("0", "0")])
+def test_the_apt_step_downloads_rust_for_tracewright_only_where_it_is_required(tmp_path, wanted, required):
+    """Where Tracewright is required (CI, the image), Rust 1.85 comes in the apt step's own download,
+    within its bound, never in a download of its own. Where it is not, the apt step leaves it out: a
+    source without the packages would stop the whole step, and the Tracewright step installs them."""
+    code, out, err, calls = run(
+        tmp_path, env={"INSTALL_TRACEWRIGHT": wanted, "REQUIRE_TRACEWRIGHT": required}
+    )
     assert code == 0, err
     download, install = installs(calls)
     for line in (download, install):
         assert line.endswith(
             " rustc-1.85 cargo-1.85 kicad kicad-symbols kicad-footprints kicad-templates"
-        ) == (wanted == "1"), line
+        ) == (wanted == required == "1"), line

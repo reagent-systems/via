@@ -285,7 +285,8 @@ workcenter gates ~/divider --strict              # GREEN, and SIM has no deck to
 
 The router is `auto` unless `--router` names one: FreeRouting first, Tracewright where FreeRouting leaves
 a connection open or the board is dense, and its `router:` line says which ran and why. A route that
-leaves more connections open than the board it would write over is not kept.
+leaves the board it would write over worse (more connections open, or as many and more DRC errors) is not
+kept.
 
 [`.claude/skills/board-design/SKILL.md`](.claude/skills/board-design/SKILL.md)
 has the procedure from a spec to a GREEN board.
@@ -306,7 +307,7 @@ has every flag.
 | `next` | Name the one next step for a project. |
 | `new` | Start a board project in a folder: the template's design file under the folder's name, `.gitignore`, `.gitattributes` (`* -text`), `parts.csv` and `library/sources.csv` with their headers. Refuses a folder that holds a design. `--empty` makes the folder alone; `--deck <template>` copies a template deck and its bounds into `sim/`. |
 | `chip` | A chip project, from RTL to a GDSII layout: `chip init`, `chip gates`, 1 command for each of its 10 gates, and `chip render` for a picture of the layout. Tests hold all 10 gates. The acceptance design, an 8-bit processor of 760 cells on the sky130A process, is GREEN with `--strict` in under 4 minutes. |
-| `design` | Build a design file into a KiCad project; `--route` routes it (`--router auto`, the default, picks the router by the board and says why, and a route that leaves more connections open than the board held is not kept); `--check` compares; `--rules-only` writes the copied fab rule file again and nothing else. |
+| `design` | Build a design file into a KiCad project; `--route` routes it (`--router auto`, the default, picks the router by the board and says why, and a route that leaves the board worse than it was is not kept); `--check` compares; `--rules-only` writes the copied fab rule file again and nothing else. |
 | `erc`, `drc`, `sim`, `export` | One gate, alone. |
 | `gates` | The 4 gates in order; the last line is the verdict. |
 | `check` | The quick loop between 2 gate runs, and no gate: generate the project from its design file, route it, and run ERC, DRC with the legend, and SIM as written with no corner. A stage runs only when a file it reads changed since its last pass. 1 line per stage, and a failed stage's first problems with the net or the part and the place. Its last line says that only `gates` gives a verdict. |

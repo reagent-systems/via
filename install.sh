@@ -34,7 +34,7 @@
 #   REQUIRE_TRACEWRIGHT   1 makes a failed Tracewright step fatal (default 0: warn; `--router auto`
 #                         routes with FreeRouting alone)
 #   TRACEWRIGHT_TIMEOUT   seconds the fetch of Tracewright's source and crates and its build may take
-#                         together (default empty: no bound; CI sets 150)
+#                         together (default empty: no bound; CI sets 300)
 #   SKIP_APT              1 skips the apt step (for images that ship KiCad 10)
 #   KICAD_INDEX_TRIES     tries to fetch the index of KiCad 10's package source (default 3)
 #   KICAD_INDEX_WAIT      seconds between 2 tries (default 20)
@@ -207,7 +207,8 @@ JAVA25_SHA256="6fac98f0c8202efc3135a9e9e42aa61963ec42d1c5cbb40caf231e7b14a24ef6"
 JAVA25_URL="https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5%2B8/OpenJDK25U-jre_x64_linux_hotspot_25.0.5_8.tar.gz"
 
 # Tracewright, the board router of `--router auto` (every command's default since 2026-12-21) and of
-# `--router tracewright`: MIT, github.com/Huckcity/tracewright (third_party/README.md). Its project
+# `--router tracewright`: MIT, github.com/Huckcity/tracewright (ee-agent-kit/docs/ENGINES.md; the step keeps
+# its LICENSE and each crate's license files beside the program). Its project
 # publishes binaries for its tags, built with an unpinned Rust (`dtolnay/rust-toolchain@stable`, no
 # --locked) and with no checksum published; the newest tag, v0.1.1 (1a8aa53), is 8 commits before the
 # commit every Tracewright test of Via ran on, 46d59d8 (`git ls-remote --tags`, `git log`, read
@@ -215,7 +216,9 @@ JAVA25_URL="https://github.com/adoptium/temurin25-binaries/releases/download/jdk
 # builds that commit with `cargo build --release --locked`: git fetches it by its id and the step checks
 # the id it checked out; Cargo.lock pins each of its 18 crates by version and SHA256, and cargo checks
 # each download against it. Rust is Ubuntu's own: rustc-1.85 and cargo-1.85 (1.85.1, noble-updates
-# universe, 111 MB), signed as every package of the apt step, which downloads them with the rest.
+# universe, 111 MB), signed as every package of the apt step. With REQUIRE_TRACEWRIGHT=1 (CI, the image)
+# the apt step downloads them with the rest, within its bound; otherwise the Tracewright step installs
+# them itself, so a machine whose sources lack them loses Tracewright alone, never the apt step.
 INSTALL_TRACEWRIGHT="${INSTALL_TRACEWRIGHT:-1}"
 REQUIRE_TRACEWRIGHT="${REQUIRE_TRACEWRIGHT:-0}"
 TRACEWRIGHT_TIMEOUT="${TRACEWRIGHT_TIMEOUT:-}"
@@ -1072,8 +1075,10 @@ step_apt() {
   # 2.8.3's de.po, "  Candidate: " is "  Installationskandidat: " and "Get:" is "Holen:". Only here.
   local -x LC_ALL=C
   local packages=("${BASE_PACKAGES[@]}") rc seen
-  # Rust for the Tracewright step, within the bound of this download rather than a download of its own.
-  if [[ "$INSTALL_TRACEWRIGHT" == "1" ]]; then
+  # Rust for the Tracewright step, within the bound of this download rather than a download of its own,
+  # where Tracewright is required. Where it is not, a source without these packages must not stop this
+  # step: the Tracewright step installs them and warns when it cannot (tracewright_rust).
+  if [[ "$INSTALL_TRACEWRIGHT" == "1" && "$REQUIRE_TRACEWRIGHT" == "1" ]]; then
     packages+=("${TRACEWRIGHT_PACKAGES[@]}")
   fi
   if kicad10_present; then
@@ -1437,7 +1442,11 @@ step_freerouting2() {
   log "freerouting2: ${jar}, run by ${WC_ROOT}/java25/bin/java"
 }
 
+# Nothing of a failed build stays: no program of an earlier build (doctor would call it ok and auto would
+# run it), no source, no build folder, no cargo home.
 tracewright_fail() {
+  local dir="${WC_ROOT}/tracewright"
+  rm -rf "${dir}/bin/tracewright" "${dir}/.built" "${dir}/src" "${dir}/target" "${dir}/cargo-home"
   if [[ "$REQUIRE_TRACEWRIGHT" == "1" ]]; then
     die "tracewright: $* and REQUIRE_TRACEWRIGHT=1"
   fi
@@ -1485,6 +1494,9 @@ step_tracewright() {
     log "tracewright: $("${dir}/bin/tracewright" --version 2>&1 | head -n 1) at ${dir}/bin/tracewright, built from ${TRACEWRIGHT_COMMIT:0:7}"
     return 0
   fi
+  # A build of another commit or Rust goes before this one is made: if this one fails, none is left.
+  rm -rf "${dir}/bin/tracewright" "${dir}/.built"
+  tracewright_rust
   if [[ ! -x "${rust}/cargo" || ! -x "${rust}/rustc" ]]; then
     tracewright_fail "no Rust ${TRACEWRIGHT_RUST} at ${rust} (the apt step installs ${TRACEWRIGHT_PACKAGES[*]})"
     return 0
@@ -1493,32 +1505,35 @@ step_tracewright() {
     [[ "$TRACEWRIGHT_TIMEOUT" =~ ^[1-9][0-9]*$ ]] || die "tracewright: TRACEWRIGHT_TIMEOUT=${TRACEWRIGHT_TIMEOUT} is no whole number of seconds"
     deadline=$((SECONDS + TRACEWRIGHT_TIMEOUT))
   fi
-  rm -rf "$src" "${dir}/target"
+  rm -rf "$src" "${dir}/target" "${dir}/LICENSE" "${dir}/licenses"
   mkdir -p "$src"
   log "tracewright: fetching ${TRACEWRIGHT_REPO} at ${TRACEWRIGHT_COMMIT}"
   if ! git -C "$src" init -q || ! tracewright_run "$deadline" git -C "$src" fetch -q --depth 1 "$TRACEWRIGHT_REPO" "$TRACEWRIGHT_COMMIT" \
     || ! git -C "$src" checkout -q --detach FETCH_HEAD; then
-    rm -rf "$src"
     tracewright_fail "the fetch of ${TRACEWRIGHT_REPO} at ${TRACEWRIGHT_COMMIT:0:7} failed"
     return 0
   fi
   have="$(git -C "$src" rev-parse HEAD)"
   if [[ "$have" != "$TRACEWRIGHT_COMMIT" ]]; then
-    rm -rf "$src"
     tracewright_fail "the checkout is ${have}, not ${TRACEWRIGHT_COMMIT}"
     return 0
   fi
   log "tracewright: building ${have:0:7} with $("${rust}/cargo" --version) (cargo build --release --locked)"
-  # Its own cargo home under the root: no crate or setting of the user's ~/.cargo is read or written.
-  if ! PATH="${rust}:${PATH}" CARGO_HOME="${dir}/cargo-home" RUSTC="${rust}/rustc" \
+  # Its own cargo home under the root, so no crate of the user's ~/.cargo is read and nothing is written
+  # there. Cargo also reads .cargo/config.toml in each folder above the one it runs in: it runs in the
+  # source, under the root, not in the folder install.sh was started from (a checkout under /root reads
+  # /root/.cargo). --locked holds every crate to its SHA256 in Cargo.lock whatever a setting says.
+  if ! (cd "$src" && PATH="${rust}:${PATH}" CARGO_HOME="${dir}/cargo-home" RUSTC="${rust}/rustc" \
     tracewright_run "$deadline" "${rust}/cargo" build --release --locked --quiet --bin tracewright \
-    --manifest-path "${src}/Cargo.toml" --target-dir "${dir}/target"; then
-    rm -rf "$src" "${dir}/target"
+    --manifest-path "${src}/Cargo.toml" --target-dir "${dir}/target"); then
     tracewright_fail "cargo build of ${TRACEWRIGHT_COMMIT:0:7} failed or ran past TRACEWRIGHT_TIMEOUT (${TRACEWRIGHT_TIMEOUT:-none} s)"
     return 0
   fi
   install -D -m 0755 "${dir}/target/release/tracewright" "${dir}/bin/tracewright"
-  # The build's folders go: the image keeps the program alone.
+  # The licenses go with the program (the image hands out copies of it): Tracewright's own, and those of
+  # the crates linked into it, as each crate's folder holds them.
+  tracewright_licenses
+  # The build's folders go: the image keeps the program and its licenses alone.
   rm -rf "$src" "${dir}/target" "${dir}/cargo-home"
   said="$("${dir}/bin/tracewright" --version 2>&1 | head -n 1 || true)"
   if [[ "$said" != "tracewright ${TRACEWRIGHT_VERSION}" ]]; then
@@ -1529,15 +1544,37 @@ step_tracewright() {
   log "tracewright: ${said} at ${dir}/bin/tracewright, built from ${TRACEWRIGHT_COMMIT:0:7} with $("${rust}/rustc" --version)"
 }
 
+# Tracewright's license and the license files of each crate cargo built into it, into
+# tracewright/LICENSE and tracewright/licenses/<crate>-<version>/ under the root.
+tracewright_licenses() {
+  local dir="${WC_ROOT}/tracewright" crate f
+  local src="${dir}/src"
+  if [[ -f "${src}/LICENSE" ]]; then
+    install -D -m 0644 "${src}/LICENSE" "${dir}/LICENSE"
+  fi
+  for crate in "${dir}/cargo-home/registry/src"/*/*/; do
+    [[ -d "$crate" ]] || continue
+    for f in "$crate"LICENSE* "$crate"COPYING* "$crate"NOTICE*; do
+      [[ -f "$f" ]] || continue
+      install -D -m 0644 "$f" "${dir}/licenses/$(basename "$crate")/$(basename "$f")"
+    done
+  done
+}
+
+# Rust for the Tracewright step from apt, where the apt step did not install it (it does only with
+# REQUIRE_TRACEWRIGHT=1): a failure here is the Tracewright step's warning, not a stop.
+tracewright_rust() {
+  if [[ -x "${TRACEWRIGHT_RUST_BIN}/cargo" || "$SKIP_APT" == "1" ]]; then
+    return 0
+  fi
+  log "tracewright: apt-get install ${TRACEWRIGHT_PACKAGES[*]}"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${TRACEWRIGHT_PACKAGES[@]}" \
+    | grep --line-buffered -E '^(Get:[0-9]+|Setting up) ' | sed -u 's/^/[apt] /' || true
+}
+
 # `--tracewright`: the step alone, with its Rust from apt when the apt step did not put it there.
 tracewright_alone() {
   INSTALL_TRACEWRIGHT=1
-  if [[ ! -x "${TRACEWRIGHT_RUST_BIN}/cargo" && "$SKIP_APT" != "1" ]]; then
-    log "tracewright: apt-get install ${TRACEWRIGHT_PACKAGES[*]}"
-    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${TRACEWRIGHT_PACKAGES[@]}" \
-      | grep --line-buffered -E '^(Get:[0-9]+|Setting up) ' | sed -u 's/^/[apt] /' \
-      || tracewright_fail "apt-get install ${TRACEWRIGHT_PACKAGES[*]} failed"
-  fi
   step_tracewright
 }
 

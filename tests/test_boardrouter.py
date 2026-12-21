@@ -669,7 +669,8 @@ def test_a_rule_files_class_clearance_reaches_the_routers_copy_of_the_project(tm
 def test_auto_picks_by_the_connections_the_router_must_make(tmp_path, monkeypatch):
     """Rule 12. With both routers there: a board that asks fewer than AUTO_CONNECTIONS connections takes
     FreeRouting first and the board router after it; one at the line or above takes the board router
-    alone. Without the board router, FreeRouting alone; `--order` and `--seed` take FreeRouting alone."""
+    first and FreeRouting only where it fails. Without the board router, FreeRouting alone; `--order`
+    and `--seed` take FreeRouting alone."""
     exe = stand_in(tmp_path / "tracewright", "print('tracewright 0.1.1')\n")
     jar = tmp_path / "freerouting.jar"
     jar.write_text("", encoding="utf-8")
@@ -678,8 +679,10 @@ def test_auto_picks_by_the_connections_the_router_must_make(tmp_path, monkeypatc
     monkeypatch.setenv("TRACEWRIGHT", str(exe))
     line = routers.AUTO_CONNECTIONS
     assert routers.auto_choice(line - 1)[:2] == ("freerouting", "tracewright")
-    assert routers.auto_choice(line)[:2] == ("tracewright", "")
-    assert f"a dense board ({line} connections to make; dense from {line})" in routers.auto_choice(line)[2]
+    assert routers.auto_choice(line)[:2] == ("tracewright", "freerouting")
+    assert routers.auto_choice(line)[2] == (
+        f"Tracewright: a dense board ({line} connections to make; dense from {line}), {fr.label} if it fails"
+    )
     assert routers.auto_choice(line, order=True)[:2] == ("freerouting", "")
     assert routers.auto_choice(line, seed=True)[:2] == ("freerouting", "")
     monkeypatch.setenv("TRACEWRIGHT", str(tmp_path / "none"))
@@ -688,6 +691,65 @@ def test_auto_picks_by_the_connections_the_router_must_make(tmp_path, monkeypatc
         f"{fr.label} alone: Tracewright is not installed ({line} connections to make); "
         f"`{routers.tracewright_install()}` installs it"
     )
+
+
+def dense_design(tmp_path: Path) -> Path:
+    """A design that asks routers.AUTO_CONNECTIONS connections: 1 net, N, on pad 1 of that many + 1
+    resistors in 4 columns, each pad 2 on a net of its own."""
+    path = tmp_path / "dense" / "design.py"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        "import sys, uuid\n"
+        f"sys.path.insert(0, {str(ROOT / 'tools')!r})\n"
+        f"sys.path.insert(0, {str(ROOT / 'tests')!r})\n"
+        "import kicadgen, routers\n"
+        "from test_routers import R0603\n"
+        "def build():\n"
+        "    box = (100.0, 100.0, 160.0, 160.0)\n"
+        "    d = kicadgen.Design(name='rows', namespace=uuid.UUID(int=6061), outline=box)\n"
+        "    for i in range(routers.AUTO_CONNECTIONS + 1):\n"
+        "        x, y = 105.0 + 14.0 * (i % 4), 103.0 + 3.0 * (i // 4)\n"
+        "        sch = (30 + 30 * (i % 4), 20 + 10 * (i // 4))\n"
+        "        d.add(f'R{i + 1}', 'Device:R', '1k', R0603, sch_at=sch,\n"
+        "              pcb_at=(x, y), nets={'1': 'N', '2': f'P{i + 1}'})\n"
+        "    return d\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+@routes
+def test_auto_on_a_dense_board_falls_back_to_freerouting_where_the_board_router_fails(tmp_path):
+    """Rule 12. A dense board takes the board router first. Where it is present but fails (exit 3, as a
+    Tracewright that states its version and crashes when it routes), FreeRouting routes the board, as it
+    did before auto was the default: no board router failure leaves a board unrouted that FreeRouting
+    would have routed."""
+    design = dense_design(tmp_path)
+    assert kicadgen.load_design(design).route_load() == routers.AUTO_CONNECTIONS
+    env = tracewright(tmp_path, env=standin(tmp_path, ses=session([])), exit=3)
+    code, text = route(tmp_path, env, design=design)
+    assert (
+        f"  router: auto took Tracewright: a dense board ({routers.AUTO_CONNECTIONS} connections to make; "
+        f"dense from {routers.AUTO_CONNECTIONS}), FreeRouting 1.9.0 if it fails; it failed (Tracewright "
+        "exited 3"
+    ) in text
+    assert "; then FreeRouting 1.9.0" in text
+    assert len(board_calls(tmp_path)) == 1 and len(calls(tmp_path)) == 1
+    assert routed_line(text).startswith("routed: "), text
+    assert (tmp_path / "out" / "rows.kicad_pcb").is_file()
+
+
+@routes
+def test_auto_on_a_dense_board_does_not_run_freerouting_after_a_board_router_that_routed(tmp_path):
+    """Rule 12. The board router routes the dense board and leaves connections open: FreeRouting is its
+    fallback only, so it does not run, and the board router's route stands."""
+    design = dense_design(tmp_path)
+    env = tracewright(tmp_path, env=standin(tmp_path, ses=session([])), tracks=[], total=60, routed=0)
+    code, text = route(tmp_path, env, design=design)
+    assert code == 1, text
+    assert "FreeRouting 1.9.0 if it fails\n" in text or "FreeRouting 1.9.0 if it fails" in text
+    assert "then FreeRouting" not in text
+    assert len(board_calls(tmp_path)) == 1 and calls(tmp_path) == []
 
 
 @needs_libs
@@ -969,7 +1031,10 @@ def test_the_dense_board_is_left_open_by_freerouting_and_finished_by_tracewright
         assert r["budget"] is False and r["rule_breaks"] == []
         boards.append(hashlib.sha256(Path(r["board"]).read_bytes()).hexdigest())
     assert boards[0] == boards[1]
-    assert r["auto"] == "Tracewright: a dense board (72 connections to make; dense from 60)"
+    assert (
+        r["auto"]
+        == "Tracewright: a dense board (72 connections to make; dense from 60), FreeRouting 1.9.0 if it fails"
+    )
 
 
 # ------------------------------------------------------------------ no via under the legend

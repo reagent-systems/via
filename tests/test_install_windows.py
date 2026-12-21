@@ -594,3 +594,23 @@ def test_a_dry_run_on_windows_exits_0_and_makes_nothing(tmp_path):
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "nothing was installed" in proc.stdout
     assert not root.exists()
+
+
+def test_a_rust_that_does_not_install_costs_tracewright_alone():
+    """A failed download, checksum, unpack or copy of Rust called Stop-Install, which ends the whole
+    install: no venv, no command. While Install-Rust runs, a stop throws instead, Install-Tracewright
+    catches it (and Invoke-WebRequest's own throw), says so, and the install goes on. A failed build
+    leaves no program of an earlier one for doctor to call ok. Held by shape: no pwsh runs it here."""
+    stop = body("Stop-Install")
+    assert stop.index("if ($script:SoftStop) { throw $Text }") < stop.index("exit $Code")
+    assert "$script:SoftStop = $false" in CODE[: FUNCTIONS["Stop-Install"][0]]
+    tw = body("Install-Tracewright")
+    guarded = tw[tw.index("$script:SoftStop = $true") :]
+    assert re.match(r"\$script:SoftStop = \$true\s+try \{\s+Install-Rust \$rust\s+\} catch \{", guarded), (
+        guarded[:200]
+    )
+    caught = guarded[guarded.index("} catch {") : guarded.index("} finally {")]
+    assert "Skip-Tracewright" in caught and "return" in caught
+    assert "$script:SoftStop = $false" in guarded[guarded.index("} finally {") :][:80]
+    assert tw.index("Clear-Folder (Join-Path $dest 'bin')") < tw.index("Install-Rust $rust")
+    assert "Clear-Folder (Join-Path $dest $gone)" in body("Skip-Tracewright")

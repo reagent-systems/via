@@ -755,3 +755,104 @@ def test_no_tracewright_leaves_it_out_and_says_so_for_doctor(tmp_path):
     assert pins()["rust"]["macos_arm64"]["rustc"]["url"] not in ran.stdout and "cargo" not in ran.stdout
     assert_only_readers(tmp_path)
     assert_nothing_written(tmp_path)
+
+
+# The archive's own install.sh, as rust-installer 1.85.1's reads its options: a prefix with a blank is
+# split into 2 words, and the second is no option (reproduced with cargo-1.85.1's real archive:
+# "install: error: Option 'Support/rust-1.85.1' is not recognized", exit 1).
+ARCHIVE_INSTALL = """#!/bin/bash
+for a in $*; do
+  case "$a" in
+    --prefix=*|--disable-ldconfig) ;;
+    *) echo "install: error: Option '$a' is not recognized"; exit 1 ;;
+  esac
+done
+exit 0
+"""
+
+
+def rust_archives(tmp_path: Path, root: Path) -> Path:
+    """Rust's 3 archives as rust-installer lays them out (a folder named as the archive, with its
+    `components` file, each component's folder and its manifest.in, and an install.sh), in the root's
+    downloads folder, and a copy of the pins that names their SHA256: the run takes them as downloaded."""
+    import hashlib
+    import tarfile
+
+    d = pins()
+    for part, (comp, program) in {
+        "rustc": ("rustc", "rustc"),
+        "cargo": ("cargo", "cargo"),
+        "rust_std": ("rust-std-aarch64-apple-darwin", ""),
+    }.items():
+        entry = d["rust"]["macos_arm64"][part]
+        top = tmp_path / "archives" / entry["file"].removesuffix(".tar.gz")
+        (top / comp / "bin").mkdir(parents=True)
+        (top / "components").write_text(f"{comp}\n")
+        (top / comp / "manifest.in").write_text("file:bin/x\n")
+        (top / "install.sh").write_text(ARCHIVE_INSTALL)
+        if program:
+            exe = top / comp / "bin" / program
+            exe.write_text(f'#!/bin/bash\necho "{program} 1.85.1"\n')
+            exe.chmod(0o755)
+        else:
+            (top / comp / "lib" / "rustlib" / "aarch64-apple-darwin" / "lib").mkdir(parents=True)
+            (top / comp / "lib" / "rustlib" / "aarch64-apple-darwin" / "lib" / "libstd.rlib").write_text("")
+        tgz = root / "downloads" / entry["file"]
+        tgz.parent.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(tgz, "w:gz") as tar:
+            tar.add(top, arcname=top.name)
+        entry["sha256"] = hashlib.sha256(tgz.read_bytes()).hexdigest()
+    path = tmp_path / "pins.json"
+    path.write_text(json.dumps(d))
+    return path
+
+
+def test_rust_installs_under_a_root_whose_path_holds_a_blank(tmp_path):
+    """The default root is ~/Library/Application Support/via, and the archive's own install.sh takes no
+    prefix with a blank: every Mac install stopped at step 6. Each component's folder is copied into the
+    prefix instead, as install.ps1 does. Runs the real tar and cp, inside the test's folder only."""
+    root = tmp_path / "home" / "Library" / "Application Support" / "via"
+    pins_file = rust_archives(tmp_path, root)
+    rust = root / "rust-1.85.1"
+    ran = subprocess.run(
+        [
+            BASH,
+            "-c",
+            f'set -euo pipefail; . "{SCRIPT}"; PINS="{pins_file}"; ROOT="{root}"; RUST_KEY=macos_arm64; '
+            'if install_rust "$ROOT/rust-1.85.1"; then echo INSTALLED; else echo FAILED; fi',
+        ],
+        env={"PATH": os.environ["PATH"], "HOME": str(tmp_path / "home")},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert ran.stdout.splitlines()[-1] == "INSTALLED", ran.stdout + ran.stderr
+    assert (rust / "bin" / "cargo").is_file() and (rust / "bin" / "rustc").is_file()
+    assert (rust / "lib" / "rustlib" / "aarch64-apple-darwin" / "lib" / "libstd.rlib").is_file()
+    assert not (rust / "manifest.in").exists() and not (root / "rust-1.85.1.new").exists()
+    assert "install.sh" not in ran.stdout
+
+
+def test_a_rust_that_does_not_download_costs_tracewright_alone(tmp_path):
+    """A failed download of a Rust archive ended the whole installer (fetch stops the run): no venv, no
+    command. Now the Tracewright step warns, leaves no Rust and no program, and the install goes on."""
+    root = tmp_path / "home" / "Library" / "Application Support" / "via"
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (bin_ / "curl").write_text("#!/bin/bash\nexit 22\n")
+    (bin_ / "curl").chmod(0o755)
+    ran = subprocess.run(
+        [
+            BASH,
+            "-c",
+            f'set -euo pipefail; . "{SCRIPT}"; ROOT="{root}"; RUST_KEY=macos_arm64; '
+            "step_tracewright; echo NEXT",
+        ],
+        env={"PATH": f"{bin_}:{os.environ['PATH']}", "HOME": str(tmp_path / "home")},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert ran.returncode == 0 and ran.stdout.splitlines()[-1] == "NEXT", ran.stdout + ran.stderr
+    assert "[via] WARNING: Tracewright: Rust 1.85.1 from its pinned archives did not install." in ran.stdout
+    assert not (root / "rust-1.85.1").exists() and not (root / "tracewright" / "bin" / "tracewright").exists()

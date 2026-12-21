@@ -61,6 +61,8 @@ $script:DryRun = [bool]$DryRun -or [bool]$WhatIfPreference
 $script:Python = ''
 $script:Shim = ''
 $script:SkipTracewright = [bool]$NoTracewright
+# Set only while Install-Rust runs: a stop there costs Tracewright alone (Stop-Install).
+$script:SoftStop = $false
 
 # --- Printing and asking
 
@@ -76,6 +78,9 @@ function Write-Note {
 
 function Stop-Install {
     param([string]$Text, [int]$Code = 1)
+    # Inside Install-Rust a stop costs Tracewright alone: it is thrown to Install-Tracewright, which says so
+    # and goes on. Everywhere else it ends the install.
+    if ($script:SoftStop) { throw $Text }
     Write-Host "install.ps1: $Text" -ForegroundColor Red
     exit $Code
 }
@@ -484,8 +489,11 @@ function Install-Rust {
 }
 
 function Skip-Tracewright {
-    # A Tracewright step that failed: the install goes on, and doctor's tracewright row says absent.
+    # A Tracewright step that failed: the install goes on, and doctor's tracewright row says absent. No
+    # program of an earlier build stays (doctor would call it ok and auto would run it), and no build folder.
     param([string]$Why)
+    $dest = Join-Path $Root 'tracewright'
+    foreach ($gone in @('bin', 'src', 'target', 'cargo-home')) { Clear-Folder (Join-Path $dest $gone) }
     Write-Host "install.ps1: Tracewright: $Why. --router auto routes with FreeRouting alone until install.ps1 builds it." -ForegroundColor Yellow
 }
 
@@ -513,8 +521,23 @@ function Install-Tracewright {
         Skip-Tracewright 'no git on PATH to fetch its source: install Git for Windows (winget install --exact --id Git.Git), then run install.ps1 again'
         return
     }
+    # A build of another commit or Rust goes before this one is made: if this one fails, none is left.
+    Clear-Folder (Join-Path $dest 'bin')
     $rust = Join-Path $Root "rust-$($Pins.rust.version)"
-    Install-Rust $rust
+    # A download, a checksum, an unpack or a copy of Rust that fails costs Tracewright alone (a stop
+    # throws while SoftStop is set, and so does Invoke-WebRequest under $ErrorActionPreference = 'Stop').
+    $script:SoftStop = $true
+    try {
+        Install-Rust $rust
+    } catch {
+        $script:SoftStop = $false
+        Clear-Folder "$rust.new"
+        Clear-Folder $rust
+        Skip-Tracewright "Rust $($Pins.rust.version) from its pinned archives did not install ($($_.Exception.Message))"
+        return
+    } finally {
+        $script:SoftStop = $false
+    }
     $src = Join-Path $dest 'src'
     $target = Join-Path $dest 'target'
     $cargoHome = Join-Path $dest 'cargo-home'
@@ -557,6 +580,7 @@ function Install-Tracewright {
     }
     New-Folder (Join-Path $dest 'bin')
     Copy-File (Join-Path $target 'release\tracewright.exe') $exe
+    Copy-File (Join-Path $src 'LICENSE') (Join-Path $dest 'LICENSE')
     Clear-Folder $src
     Clear-Folder $target
     Clear-Folder $cargoHome

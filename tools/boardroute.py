@@ -593,7 +593,8 @@ def apply(
     writes the DSN, the session and the log in `build_dir`), add the router's copper to the board's own
     text (the person's tracks and vias stay as they are written). `router` is 1 router's name, or `auto`
     (the default, as `design --route` takes it): FreeRouting first and the board router after it where
-    KiCad counts a connection left open, the board router alone on a dense board (routers.auto_choice);
+    KiCad counts a connection left open, the board router first on a dense board and FreeRouting only
+    where it fails (routers.auto_choice);
     of 2 routes the one with fewer open connections is written. `said["router"]` is set to the line that
     says which router ran and why.
 
@@ -644,6 +645,9 @@ def apply(
 
     if router == routers.AUTO:
         d, _ = read_board(pcb)
+        # The board's own connections: a net with a track on it still asks its other connections of the
+        # router here, so the tracks of a board routed in part take nothing off (0 on such a board before).
+        d.segments, d.vias = [], []
         first, second, why = routers.auto_choice(d.route_load())
         said["router"] = f"auto took {why}"
         try:
@@ -656,7 +660,9 @@ def apply(
                 raise
             got, why = None, f"{why}; it failed ({exc})"
         # Counted only where a second router could take over: KiCad's DRC of the first route's board.
-        first_left = left(got) if got is not None and second else None
+        # After a board router that routed, FreeRouting does not run: it is only its fallback.
+        fallback_only = first in routers.BOARD_ROUTERS
+        first_left = left(got) if got is not None and second and not fallback_only else None
         if second and (got is None or first_left):
             if got is not None:
                 why = f"{why}; it left {first_left} connection(s) open"
