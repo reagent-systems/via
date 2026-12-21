@@ -63,6 +63,7 @@ tests/test_fab.py,8.6,yes,lists the files of tests/boards/pass-rc-divider before
 tests/test_kicadchild.py,8.3,yes,
 tests/test_blocks_mcu.py,8.2,yes,
 tests/test_board_gates_workflow.py,8.2,yes,
+tests/test_engine_lookup.py,7.4,yes,
 tests/test_sources.py,6.5,yes,
 tests/test_image.py,6.5,yes,
 tests/test_fields.py,6.3,yes,

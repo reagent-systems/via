@@ -352,12 +352,12 @@ def assigned(name: str) -> int:
 def test_the_probe_fits_the_margin_the_jobs_limit_leaves():
     """tests/test_install_apt.py (test_the_worst_case_of_the_apt_step_fits_the_jobs_limit) counts this
     step in the 25 s measured before install.sh (job 135593285528, where it took under 0.3 s), and the
-    `full` job's worst case at 2523 s of its 2700 (the bounds of apt's kept package files included):
-    177 s are left. Its probe ends at PROBE_BOUND s, `timeout` kills it 1 s later, and the rest of the
-    step needs well under 1 s (on this machine 4.63 s in all with a probe of 4.51 s, 2026-11-19): at
-    most PROBE_BOUND + 2 s of the 177."""
+    `full` job's worst case at 2823 s of its 3000 (the bounds of apt's kept package files and the
+    Tracewright step's included): 177 s are left. Its probe ends at PROBE_BOUND s, `timeout` kills it 1 s
+    later, and the rest of the step needs well under 1 s (on this machine 4.63 s in all with a probe of
+    4.51 s, 2026-11-19): at most PROBE_BOUND + 2 s of the 177."""
     assert assigned("PROBE_SECONDS") < assigned("PROBE_BOUND")
-    assert assigned("PROBE_BOUND") + 2 <= 2700 - 2523
+    assert assigned("PROBE_BOUND") + 2 <= 3000 - 2823
 
 
 def update_bound() -> int:
@@ -1076,9 +1076,11 @@ def test_the_install_step_names_the_slow_mode_unless_the_variable_is_0(tmp_path,
     assert calls.read_text(encoding="utf-8").splitlines() == [
         "env",
         "REQUIRE_FREEROUTING=1",
+        "REQUIRE_TRACEWRIGHT=1",
         "APT_UPDATE_TIMEOUT=120",
         "APT_DOWNLOAD_TIMEOUT=570",
         "APT_OTHER_TIMEOUT=300",
+        "TRACEWRIGHT_TIMEOUT=300",
         f"APT_FILE_RETRIES={retries}",
         f"APT_FILE_TIMEOUT={seconds}",
         f"APT_SLOW_PASS_COMMAND={hook}",

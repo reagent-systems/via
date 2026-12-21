@@ -3,7 +3,7 @@
 On 2026-11-19 a test that needs root was skipped by its mark on GitHub and failed wherever it ran (M307).
 The section counts, by file and by group (who must run them: GROUPS), the tests a mark skips on a runner
 of GitHub's `full` job. Here the suite is collected with `-p github_full` (verify/github_full.py: user id
-1001, user name `runner`, no chip folder and no chip engine on PATH, no FreeRouting 2.5.0, no Tracewright,
+1001, user name `runner`, no chip folder and no chip engine on PATH, no FreeRouting 2.5.0, Tracewright,
 no WORKCENTER_TEST_IMAGE_BUILD) and `-p testshards`, which writes each test's skip marks as evaluated in that
 process. No test runs and no engine starts. A new skipif that holds on GitHub, a reason that moves to
 another group, a reason in no group, or a file skipped whole at collection makes the first test fail and
@@ -44,7 +44,6 @@ GROUPS = {
     ),
     "root": re.compile(r"\broot\b|setpriv"),
     "second router": re.compile(r"FreeRouting 2\.5\.0|^FreeRouting 2 \(freerouting2\) is not installed"),
-    "board router": re.compile(r"^Tracewright is not installed"),
     "image build": re.compile(r"^WORKCENTER_TEST_IMAGE_BUILD is not 1"),
     # KiCad's Python on Windows is 3.11 (tests/test_kicadchild.py); Ubuntu 24.04 has no python3.11.
     "kicad python": re.compile(r"^no Python 3\.11 here$"),

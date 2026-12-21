@@ -369,14 +369,34 @@ def design_rows(code: int, summary: dict, took: dict[str, float]) -> list[dict]:
         rows.append(row("place", "skip", "the design names no placement rules (tools/placer.py)"))
     r = summary.get("route") or {}
     spent = took.get("route", 0.0) + took.get("count", 0.0)
+    # The line that says which router ran and why (design --route's `router:` line), on every route row.
+    chosen = f" (router: {r['chosen']})" if r.get("chosen") else ""
     if "skip" in r:
-        rows.append(row("route", "skip", r["skip"], seconds=spent, engine_missing=True))
+        rows.append(row("route", "skip", r["skip"] + chosen, seconds=spent, engine_missing=True))
     elif "failed" in r:
-        rows.append(row("route", "fail", "the route failed", [r["failed"]], spent))
+        rows.append(row("route", "fail", "the route failed" + chosen, [r["failed"]], spent))
+    elif r.get("worse"):
+        # A route that left the board worse (more connections open, or as many and more DRC errors):
+        # design --route kept the board before.
+        w = r["worse"]
+        errors = (
+            (f" and {w['after_errors']} DRC error(s)", f" and {w['before_errors']}")
+            if "after_errors" in w
+            else ("", "")
+        )
+        said = (
+            f"not kept: it left {w['after']} unconnected{errors[0]} where the board held "
+            f"{w['before']}{errors[1]}{chosen}"
+        )
+        rows.append(row("route", "fail", said, [f"the route's board: {w['attempt']}"], spent))
+    elif r.get("not_judged"):
+        # No kicad-cli: the route could not be compared with the board before, which design --route kept
+        # (M374). An absent engine: skip, never pass.
+        rows.append(row("route", "skip", r["before"] + chosen, seconds=spent, engine_missing=True))
     elif "refused" in r:
         # Hand copper the router would wait on to its time limit (Design.route_problems): no router
         # started and no file is written, so the judgments below read the files of the route before.
-        said = "the route is refused: no router started, nothing is written"
+        said = "the route is refused: no router started, nothing is written" + chosen
         rows.append(row("route", "fail", said, [f"route refused: {p}" for p in r["refused"]], spent))
     elif not r:
         rows.append(row("route", "fail" if code == 1 and not problems else "skip", "not routed"))
@@ -399,10 +419,13 @@ def design_rows(code: int, summary: dict, took: dict[str, float]) -> list[dict]:
         counted = "unconnected not counted (no kicad-cli)" if left is None else f"{left} unconnected"
         said = f"{r.get('segments')} segments, {r.get('vias')} vias, {counted}"
         said += f", by {r['router']}" if r.get("router") else ""
-        said += f" ({r['auto']})" if r.get("auto") else ""
+        said += f" ({r['chosen']})" if r.get("chosen") else f" ({r['auto']})" if r.get("auto") else ""
         said += ", the routed copper kept for this router input" if r.get("reused") else ""
         failed = left or r.get("unrouted") or breaks
-        rows.append(row("route", "fail" if failed else "pass", said, lines, spent))
+        # Open connections no kicad-cli counted are not judged: skip, never pass (M374).
+        status = "fail" if failed else "skip" if left is None else "pass"
+        more = {"engine_missing": True} if status == "skip" else {}
+        rows.append(row("route", status, said, lines, spent, **more))
     return rows
 
 
@@ -410,7 +433,7 @@ def router_key(cli, name: str) -> str:
     """The router `check` routes with, as its record's key holds it: the name and each version that
     may run (both of `auto`'s), so a route kept for one router is never the record of another."""
     routers = cli.routers()
-    names = [routers.DEFAULT, "tracewright"] if name == routers.AUTO else [name]
+    names = [routers.FREEROUTING, "tracewright"] if name == routers.AUTO else [name]
     return "router " + " ".join(f"{n} {routers.find(n).version() or 'absent'}" for n in names)
 
 
@@ -939,9 +962,10 @@ def register(sub, cli) -> None:
     )
     p.add_argument(
         "--router",
-        choices=(*cli.routers().ROUTERS, *cli.routers().BOARD_ROUTERS, cli.routers().AUTO),
+        choices=cli.routers().CHOICES,
         default=cli.routers().DEFAULT,
-        help="the router of the route stage, as `design --route --router` takes it (default freerouting)",
+        help="the router of the route stage, as `design --route --router` takes it (default auto); a route "
+        "that leaves the board worse (more connections open, or as many and more DRC errors) is not kept",
     )
     p.add_argument(
         "--no-cache",

@@ -204,16 +204,16 @@ def stand_in(path: Path, source: str) -> Path:
 
 
 def router_absent() -> str:
-    """Why Via's default router cannot run here, "" when it can: the router's own absent(), which rests
-    on the java the product picks (routers.workcenter_java). A routing test skips on this, never on
-    the first java on PATH: in CI run 44515796762 a java stood on PATH, so 13 tests ran, and the product
-    ran another java, which could not draw FreeRouting's window."""
+    """Why FreeRouting 1.9.0, the router auto runs first, cannot run here, "" when it can: its own
+    absent(), which rests on the java the product picks (routers.workcenter_java). A routing test skips
+    on this, never on the first java on PATH: in CI run 44515796762 a java stood on PATH, so 13 tests
+    ran, and the product ran another java, which could not draw FreeRouting's window."""
     tools = str(Path(__file__).resolve().parents[1] / "tools")
     if tools not in sys.path:
         sys.path.insert(0, tools)
     import routers
 
-    return routers.get(routers.DEFAULT).absent()
+    return routers.get(routers.FREEROUTING).absent()
 
 
 # A process that knows no home folder: HOME unset, and a user id with no line in /etc/passwd, as in a

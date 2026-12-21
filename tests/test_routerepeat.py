@@ -440,7 +440,9 @@ def blocked() -> kicadgen.Design:
 @needs_router
 def test_a_route_that_leaves_nets_open_names_each_with_its_likely_cause(tmp_path):
     design_file(tmp_path, "blocked")
-    code, summary = run_design(tmp_path, tmp_path / "out")
+    # FreeRouting's route, named: `auto`, the default, hands what it leaves open to Tracewright where that
+    # is installed, which joins TRAP; the causes here are of a route FreeRouting left open.
+    code, summary = run_design(tmp_path, tmp_path / "out", "--router", "freerouting")
     assert code == 1, summary
     rows = {row["net"]: row for row in summary["route"]["open_nets"]}
     # WIDE is joined: FreeRouting 1.9.0 necks its 2 mm track down to 0.54 mm at the 0402 pads.
@@ -460,6 +462,8 @@ def test_a_route_that_leaves_nets_open_names_each_with_its_likely_cause(tmp_path
             "design",
             str(tmp_path / "design.py"),
             "--route",
+            "--router",
+            "freerouting",
             "--out",
             str(tmp_path / "o2"),
         ],

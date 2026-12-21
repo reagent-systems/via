@@ -42,14 +42,21 @@ import pcbnew
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import doctools  # noqa: E402
+import hostos  # noqa: E402
 import wrlgen  # noqa: E402
 
 KIPRJMOD = "${KIPRJMOD}"
 
 
+def kicad_cli() -> str:
+    """The kicad-cli doctor and the gates run (hostos.kicad_cli), off PATH on macOS and Windows too;
+    the bare name where none is found, so the error names it (M374)."""
+    return hostos.kicad_cli() or "kicad-cli"
+
+
 def render_cmd(png: Path, pcb: Path, view: dict, width: int, height: int) -> list[str]:
     """kicad-cli's render of one view: rotate "x,y,z", zoom, pivot "x,y,z" in cm, pan, side, perspective."""
-    cmd = ["kicad-cli", "pcb", "render", "--output", str(png), "--width", str(view.get("width", width))]
+    cmd = [kicad_cli(), "pcb", "render", "--output", str(png), "--width", str(view.get("width", width))]
     cmd += ["--height", str(view.get("height", height)), "--background", "opaque", "--quality", "high"]
     cmd.append("--use-board-stackup-colors")  # the board's own colours, as `workcenter render` draws it
     for key in ("rotate", "zoom", "pivot", "pan", "side"):
@@ -159,7 +166,7 @@ class Scene:
         `origin` ("XxYmm" in that board's frame) at the body's origin and its mid-plane at z = 0."""
         src = (self.base / pcb).resolve()
         path = self._claim(name or f"{src.stem}.wrl", f"the board {pcb}")
-        cmd = ["kicad-cli", "pcb", "export", "vrml", "--units", "tenths", "--force", "--output", str(path)]
+        cmd = [kicad_cli(), "pcb", "export", "vrml", "--units", "tenths", "--force", "--output", str(path)]
         cmd += ["--user-origin", origin] if origin else []
         subprocess.run([*cmd, str(src)], check=True, stdout=subprocess.DEVNULL)
         return path

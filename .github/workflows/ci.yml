@@ -78,14 +78,14 @@ jobs:
   # toolchain files (tools/image.py) when the registry gives it, else install.sh as before: a change to
   # those files, the first run before any image, a registry that does not answer or will not give it.
   # Both paths end in the same `make verify`; the last step fails unless the decided path ran and passed.
-  # Its limit: the worst case of the install path, 2523 s with the bounds of apt's kept package files
-  # (tests/test_install_apt.py, test_the_worst_case_of_the_apt_step_fits_the_jobs_limit; ee-agent-kit/CI.md),
-  # in 45 minutes.
+  # Its limit: the worst case of the install path, 2823 s with the bounds of apt's kept package files and
+  # of the Tracewright step (tests/test_install_apt.py, test_the_worst_case_of_the_apt_step_fits_the_jobs_limit;
+  # ee-agent-kit/CI.md), in 50 minutes.
   full:
     needs: scope
     if: needs.scope.outputs.scope == 'full'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 50
     permissions:
       contents: read
       packages: read
@@ -162,7 +162,7 @@ jobs:
         run: |
           slow="" retries=3 seconds=60
           if [ "$ENABLED" != 0 ]; then slow="env APT_ARCHIVE_CI=1 bash tools/ci/apt_archive.sh --slow"; retries=0; seconds=15; fi
-          sudo env REQUIRE_FREEROUTING=1 APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 APT_OTHER_TIMEOUT=300 APT_FILE_RETRIES="$retries" APT_FILE_TIMEOUT="$seconds" APT_SLOW_PASS_COMMAND="$slow" ./install.sh
+          sudo env REQUIRE_FREEROUTING=1 REQUIRE_TRACEWRIGHT=1 APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 APT_OTHER_TIMEOUT=300 TRACEWRIGHT_TIMEOUT=300 APT_FILE_RETRIES="$retries" APT_FILE_TIMEOUT="$seconds" APT_SLOW_PASS_COMMAND="$slow" ./install.sh
       # apt takes a file already in its folder by its size alone (apt 2.8.3): the check holds every file
       # to the SHA256 of apt's signed indexes after the install (passed or not), fails the run on a file that is not the
       # package, and keeps for the save only the files an index lists. It says why nothing is saved.
@@ -276,7 +276,7 @@ jobs:
   # KiCad DMG and the Java archive), and runs
   # tools/ci/desktop_smoke.py with the venv's Python the installer made. The limit, 60 minutes, is a
   # first bound with no run measured: the macOS DMG alone is 1,405,602,755 bytes, and the Linux full
-  # job's install bound is 2523 s of its 45 minutes (tests/test_install_apt.py). After the first runs it
+  # job's install bound is 2823 s of its 50 minutes (tests/test_install_apt.py). After the first runs it
   # becomes 1.5 x the longest measured leg, as for `fast`.
   desktop:
     needs: scope
@@ -293,7 +293,8 @@ jobs:
       # The installers download into the root's downloads folder and check each file by its SHA256
       # before use. install.ps1 keeps its files there; winget's KiCad and Python are not there.
       # install-macos.sh keeps the KiCad DMG and the Java archive there; the FreeRouting jar goes under
-      # the root on macOS and is downloaded each run (5 MB). A pull request's run restores and never
+      # the root on macOS and is downloaded each run (5 MB). Both keep Rust 1.85.1's archives there too
+      # (147 MB on macOS, 208 MB on Windows); Tracewright is built from its commit on every run. A pull request's run restores and never
       # saves; a push to main, a night and a run by hand save after a good install. Neither cache step
       # fails the run.
       - name: Restore the downloads kept by an earlier run
@@ -357,7 +358,7 @@ jobs:
   # needs context is silent). So each step carries its own continue-on-error and an id, and the last
   # step prints each step's outcome into the log and the job's summary, and fails unless all 3 passed.
   # The job's continue-on-error keeps that red, and a timeout, out of the workflow's result; `verdict`
-  # does not wait for it. The limit: install.sh's worst case is 2523 s (tests/test_install_apt.py), and
+  # does not wait for it. The limit: install.sh's worst case is 2823 s (tests/test_install_apt.py), and
   # the WSL install and the smoke come on top of it.
   desktop-wsl:
     needs: scope
@@ -388,7 +389,7 @@ jobs:
         shell: pwsh
         run: |
           $sha = git rev-parse HEAD
-          wsl -d Ubuntu-24.04 -u root --cd "$env:GITHUB_WORKSPACE" -- bash -euc "git config --global --add safe.directory '*'; git clone -q . /root/via; git -C /root/via checkout -q --detach $sha; cd /root/via; env REQUIRE_FREEROUTING=1 APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 APT_OTHER_TIMEOUT=300 ./install.sh"
+          wsl -d Ubuntu-24.04 -u root --cd "$env:GITHUB_WORKSPACE" -- bash -euc "git config --global --add safe.directory '*'; git clone -q . /root/via; git -C /root/via checkout -q --detach $sha; cd /root/via; env REQUIRE_FREEROUTING=1 REQUIRE_TRACEWRIGHT=1 APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 APT_OTHER_TIMEOUT=300 TRACEWRIGHT_TIMEOUT=300 ./install.sh"
       - name: The smoke inside WSL
         id: smoke
         if: steps.install.outcome == 'success'

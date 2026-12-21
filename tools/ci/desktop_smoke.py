@@ -4,13 +4,19 @@
 It runs the installed `workcenter` command, as a person runs it after the installer, in this order:
 
     1 doctor        `workcenter doctor`: exit 0, no required engine missing
-    2 gates-green   `workcenter gates --strict` on a copy of tests/boards/pass-first-design: GREEN, exit 0
-    3 gates-drc     `workcenter gates` on a copy of tests/boards/fail-drc-clearance: RED, exit 1, `clearance`
-    4 gates-sim     `workcenter gates` on a copy of tests/boards/fail-sim-spec: RED, exit 1, `vout`
-    5 design-check  `workcenter design tests/boards/pass-first-design/design.py --check`: exit 0
-    6 next          `workcenter next` on the copy of pass-first-design: exit 0 or 1, a `NEXT` line
-    7 autoroute     `workcenter autoroute --apply` on a copy of tests/boards/route-me: exit 0, a `PASS` line
-    8 tests         verify/testshards.py on the test files verify/desktop.csv names: exit 0, at least 1 passed
+    2 tracewright   `workcenter doctor` again: its tracewright row is `ok` with a version (the installer
+                    built it; the owner's decision of 2026-12-21: every installer installs it)
+    3 gates-green   `workcenter gates --strict` on a copy of tests/boards/pass-first-design: GREEN, exit 0
+    4 gates-drc     `workcenter gates` on a copy of tests/boards/fail-drc-clearance: RED, exit 1, `clearance`
+    5 gates-sim     `workcenter gates` on a copy of tests/boards/fail-sim-spec: RED, exit 1, `vout`
+    6 design-check  `workcenter design tests/boards/pass-first-design/design.py --check`: exit 0
+    7 route-default `workcenter design <copy>/design.py --route`, no --router: exit 0, `router: auto took`
+                    and `route: 0 unconnected` (the default router on a small board)
+    8 route-tracewright  the same with `--router tracewright`: exit 0, Tracewright's router line and
+                    `route: 0 unconnected` (the program the installer built routes on this system)
+    9 next          `workcenter next` on the copy of pass-first-design: exit 0 or 1, a `NEXT` line
+   10 autoroute     `workcenter autoroute --apply` on a copy of tests/boards/route-me: exit 0, a `PASS` line
+   11 tests         verify/testshards.py on the test files verify/desktop.csv names: exit 0, at least 1 passed
                     (PATH ends in the folder of each engine Via finds off PATH: kicad-cli, ngspice)
 
 The 2 RED fixtures matter as much as the GREEN one: a gate that passes because its engine never ran
@@ -18,7 +24,7 @@ must show as wrong. A gate whose engine is absent exits 2 (SKIPPED), never 1. Ea
 into the work folder first, so the gates write nothing into the checkout.
 
 Each step prints its command, what its environment adds under `  + `, its output under `  | `, then 1
-line: `desktop-smoke: [n/8] <name>: ok` or `FAIL (<why>)`, with its seconds. Every step runs, after a
+line: `desktop-smoke: [n/11] <name>: ok` or `FAIL (<why>)`, with its seconds. Every step runs, after a
 failed one too, so 1 run reports every step's state. The last line is `DESKTOP SMOKE GREEN: ...` (exit
 0) or `DESKTOP SMOKE RED: ...` (exit 1); misuse is exit 2. Standard library only, and tools/hostos.py
 to end a step's process tree on time and to find the engines where Via looks for them.
@@ -93,6 +99,11 @@ def a_line_starts(word: str) -> tuple[str, Callable[[list[str]], bool]]:
     return (f"a line starts with {word}", lambda lines: any(line.startswith(word) for line in lines))
 
 
+def a_line_matches(pattern: str) -> tuple[str, Callable[[list[str]], bool]]:
+    found = re.compile(pattern)
+    return (f"a line matches {pattern}", lambda lines: any(found.search(line) for line in lines))
+
+
 def says(word: str) -> tuple[str, Callable[[list[str]], bool]]:
     return (f"it names {word}", lambda lines: any(word in line for line in lines))
 
@@ -132,8 +143,16 @@ def steps(repo: Path, wc: str, python: str, work: Path) -> list[Step]:
     boards = work / "boards"
     first = str(boards / "pass-first-design")
     env, notes = tests_env(dict(os.environ))
+    design = str(boards / "pass-first-design" / "design.py")
     return [
         Step("doctor", "workcenter doctor", [wc, "doctor"], (0,)),
+        Step(
+            "tracewright",
+            "doctor's tracewright row is ok",
+            [wc, "doctor"],
+            (0,),
+            [a_line_matches(r"^\s*ok\s+tracewright\s+\d+\.\d+\.\d+ at ")],
+        ),
         Step(
             "gates-green",
             "gates GREEN on pass-first-design",
@@ -160,6 +179,29 @@ def steps(repo: Path, wc: str, python: str, work: Path) -> list[Step]:
             "design --check on pass-first-design",
             [wc, "design", str(repo / "tests" / "boards" / "pass-first-design" / "design.py"), "--check"],
             (0,),
+        ),
+        Step(
+            "route-default",
+            "design --route on pass-first-design, the default router",
+            [wc, "design", design, "--route", "--out", str(work / "route-default")],
+            (0,),
+            [says("  router: auto took "), says("  route: 0 unconnected")],
+        ),
+        Step(
+            "route-tracewright",
+            "design --route --router tracewright on pass-first-design",
+            [
+                wc,
+                "design",
+                design,
+                "--route",
+                "--router",
+                "tracewright",
+                "--out",
+                str(work / "route-tracewright"),
+            ],
+            (0,),
+            [says("  router: Tracewright, named by --router tracewright"), says("  route: 0 unconnected")],
         ),
         Step("next", "next on pass-first-design", [wc, "next", first], (0, 1), [a_line_starts("NEXT")]),
         Step(

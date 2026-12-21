@@ -31,7 +31,19 @@ import desktop_smoke  # noqa: E402
 # The tools/hostos.py the smoke imported: a test sets its lookups there.
 hostos = desktop_smoke.hostos
 
-ORDER = ["doctor", "gates-green", "gates-drc", "gates-sim", "design-check", "next", "autoroute", "tests"]
+ORDER = [
+    "doctor",
+    "tracewright",
+    "gates-green",
+    "gates-drc",
+    "gates-sim",
+    "design-check",
+    "route-default",
+    "route-tracewright",
+    "next",
+    "autoroute",
+    "tests",
+]
 
 # The stand-in `workcenter`: it writes its argv and working folder to LOG, then answers as the real
 # command answers on the fixtures, unless STANDIN names another answer for its step as JSON
@@ -47,9 +59,15 @@ def step():
         if "pass-first-design" in where:
             return "gates-green"
         return "gates-drc" if "drc" in where else "gates-sim"
+    if args[0] == "design" and "--route" in args:
+        return "route-tracewright" if "--router" in args else "route-default"
     return {"doctor": "doctor", "design": "design-check", "next": "next", "autoroute": "autoroute"}[args[0]]
 answers = {
-    "doctor": [0, ["kicad-cli  ok  10.0.8", "status: ok"], 0],
+    "doctor": [0, ["kicad-cli  ok  10.0.8", "  ok       tracewright  0.1.1 at /r/tw", "status: ok"], 0],
+    "route-default": [0, ["  router: auto took FreeRouting 1.9.0 first: 3 connections to make",
+                          "  route: 0 unconnected"], 0],
+    "route-tracewright": [0, ["  router: Tracewright, named by --router tracewright",
+                              "  route: 0 unconnected"], 0],
     "gates-green": [0, ["PASS   erc        0 errors", "GREEN: divider  report build/gates.json"], 0],
     "gates-drc": [1, ["FAIL   drc        1 errors", "       - error: clearance: Clearance violation",
                       "RED: rc_divider  report build/gates.json"], 0],
@@ -141,9 +159,10 @@ def calls(stage) -> list[dict]:
     return [json.loads(x) for x in stage["log"].read_text(encoding="utf-8").splitlines()]
 
 
-def test_the_steps_are_the_8_of_the_task_in_their_order(capsys):
-    """--list names each step and runs nothing: doctor, the 3 gates, design --check, next, the route,
-    the tests."""
+def test_the_steps_are_the_11_of_the_task_in_their_order(capsys):
+    """--list names each step and runs nothing: doctor, its tracewright row, the 3 gates, design
+    --check, a route with the default router and 1 with Tracewright, next, the route of a hand-drawn
+    board, the tests."""
     assert desktop_smoke.main(["--list"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert [line.split()[0] for line in lines] == ORDER
@@ -158,23 +177,27 @@ def test_a_green_run_runs_each_step_in_order_and_says_ok_for_each(stage, capsys)
     assert code == 0, lines
     ones = ("gates-drc", "gates-sim", "next")
     assert verdicts(lines) == [
-        f"desktop-smoke: [{n}/8] {name}: ok (exit {1 if name in ones else 0})"
+        f"desktop-smoke: [{n}/11] {name}: ok (exit {1 if name in ones else 0})"
         for n, name in enumerate(ORDER, 1)
     ]
-    assert lines[-1].startswith("DESKTOP SMOKE GREEN: 8 of 8 steps passed in ")
+    assert lines[-1].startswith("DESKTOP SMOKE GREEN: 11 of 11 steps passed in ")
     assert "  | GREEN: divider  report build/gates.json" in lines
     repo, work = stage["repo"], stage["work"]
     argvs = [c["argv"] for c in calls(stage)]
-    assert argvs[:7] == [
+    design = str(work / "boards" / "pass-first-design" / "design.py")
+    assert argvs[:10] == [
+        ["doctor"],
         ["doctor"],
         ["gates", "--strict", str(work / "boards" / "pass-first-design")],
         ["gates", str(work / "boards" / "fail-drc-clearance")],
         ["gates", str(work / "boards" / "fail-sim-spec")],
         ["design", str(repo / "tests" / "boards" / "pass-first-design" / "design.py"), "--check"],
+        ["design", design, "--route", "--out", str(work / "route-default")],
+        ["design", design, "--route", "--router", "tracewright", "--out", str(work / "route-tracewright")],
         ["next", str(work / "boards" / "pass-first-design")],
         ["autoroute", str(work / "boards" / "route-me"), "--apply"],
     ]
-    tests = argvs[7]
+    tests = argvs[10]
     assert tests[:2] == ["testshards", "run"]
     assert tests[tests.index("--only") + 1] == str(repo / "verify" / "desktop.csv")
     assert tests[tests.index("--python") + 1] == sys.executable
@@ -199,13 +222,13 @@ def test_a_red_gate_that_exits_2_is_a_skipped_engine_and_fails_its_step(stage, c
     code, lines = smoke(stage, capsys)
     assert code == 1
     got = verdicts(lines)
-    assert got[2] == (
-        "desktop-smoke: [3/8] gates-drc: FAIL (exit 2, wanted 1; not: its last line starts with RED; "
+    assert got[3] == (
+        "desktop-smoke: [4/11] gates-drc: FAIL (exit 2, wanted 1; not: its last line starts with RED; "
         "not: it names clearance)"
     )
-    assert [line.endswith(")") and ": ok (" in line for line in got] == [True, True, False, *[True] * 5]
-    assert lines[-1].startswith("DESKTOP SMOKE RED: 1 of 8 steps failed: gates-drc (")
-    assert len(calls(stage)) == 8
+    assert [line.endswith(")") and ": ok (" in line for line in got] == [True, True, True, False, *[True] * 7]
+    assert lines[-1].startswith("DESKTOP SMOKE RED: 1 of 11 steps failed: gates-drc (")
+    assert len(calls(stage)) == 11
 
 
 def test_a_gate_that_exits_0_and_says_red_fails_and_so_does_a_green_red_fixture(stage, capsys, monkeypatch):
@@ -223,11 +246,11 @@ def test_a_gate_that_exits_0_and_says_red_fails_and_so_does_a_green_red_fixture(
     code, lines = smoke(stage, capsys)
     assert code == 1
     got = verdicts(lines)
-    assert got[1] == "desktop-smoke: [2/8] gates-green: FAIL (not: its last line starts with GREEN)"
-    assert got[3] == (
-        "desktop-smoke: [4/8] gates-sim: FAIL (exit 0, wanted 1; not: its last line starts with RED)"
+    assert got[2] == "desktop-smoke: [3/11] gates-green: FAIL (not: its last line starts with GREEN)"
+    assert got[4] == (
+        "desktop-smoke: [5/11] gates-sim: FAIL (exit 0, wanted 1; not: its last line starts with RED)"
     )
-    assert lines[-1].startswith("DESKTOP SMOKE RED: 2 of 8 steps failed: gates-green, gates-sim (")
+    assert lines[-1].startswith("DESKTOP SMOKE RED: 2 of 11 steps failed: gates-green, gates-sim (")
 
 
 def test_next_passes_on_0_and_1_with_a_next_line_and_fails_on_an_error(stage, capsys, monkeypatch):

@@ -224,6 +224,14 @@ def found_program(candidates: Iterable[str], path: str | None = None) -> str | N
     return None
 
 
+def kicad_cli() -> str | None:
+    """The whole path of the kicad-cli doctor, the gates and autoroute run, else None: found_program over
+    kicad_cli_candidates. A tool that starts kicad-cli outside tools/workcenter (kicadgen's DRC of a
+    route and of the board before it, scene.py's renders) asks this, never shutil.which of the bare name,
+    which is PATH alone: off PATH on macOS and Windows that found none where doctor found one (M374)."""
+    return found_program(kicad_cli_candidates())
+
+
 def kicad_share() -> Path:
     """The install's folder of KiCad's stock libraries, whatever the variables say.
 

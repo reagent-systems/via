@@ -214,7 +214,7 @@ prints 1 line: `where: image: ...` or `where: install: ...`, with the reason.
 - `install`: `sudo env REQUIRE_FREEROUTING=1 APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 APT_OTHER_TIMEOUT=300 ... ./install.sh`,
   then `make verify`, as before the image; the 3 bounds end a stalled
   index or download (the main one, and the openEMS step's and the boot
-  step's) with apt's own line within the job's 45 minutes (the nightly
+  step's) with apt's own line within the job's 50 minutes (the nightly
   run and the image build set the same 3; ee-agent-kit/CI.md has the
   arithmetic). It is taken when the change edits 1
   of the 3 files (the install path is their test), when the registry has
@@ -289,7 +289,7 @@ index within 120 s in 3 tries (run 44477966021). So apt keeps more than
 - A probe asks every host of the list for the first 1 MiB of
   `dists/<suite>/main/binary-<arch>/Packages.gz`, side by side, 3 s each,
   ended at 4 s: at most 5 s in all, of the 177 s the `full` job's limit
-  leaves beside install.sh's worst case (2523 s of 2700). The list's priorities follow bytes a
+  leaves beside install.sh's worst case (2823 s of 3000). The list's priorities follow bytes a
   second of a 1 MiB sample: a first guess, not a promise for the download. A host that does not answer goes last and stays. With no answer
   at all the priorities stay as the runner wrote them; hosts of 1
   priority, or of none, apt asks in random order, and the line says so.

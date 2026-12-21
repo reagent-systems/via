@@ -226,8 +226,8 @@ HINTS: list[tuple[str, str, str]] = [
     (r"^drc: track_width", "Widen the track to the net class minimum.", f'{GATES}, "Common violations"'),
     (
         r"^drc: unconnected_items",
-        "Route again with --router auto; if a connection stays open, follow its open: line (placement or "
-        "class). Draw a link by hand only for a net of a hand class.",
+        "Route again: `design --route` takes the default router, auto. If a connection stays open, follow "
+        "its open: line (placement or class). Draw a link by hand only for a net of a hand class.",
         f'{GATES}, "Common violations"',
     ),
     (
@@ -635,15 +635,6 @@ ROUTED = (
 )
 
 
-def route_flags() -> str:
-    """What a route step adds to `design <file> --route`: ` --router auto` where the board router is
-    here (doctor's `tracewright` row ok), which routes with FreeRouting and hands what it left open to
-    that router, or a dense board to it alone; "" where it is not."""
-    import routers  # tools/routers.py, beside this file
-
-    return "" if routers.BOARD_ROUTERS["tracewright"].absent() else " --router auto"
-
-
 def names_parts(cli, project) -> bool:
     """Whether the project's parts.csv names a part number: something `stock` can ask a source for."""
     try:
@@ -869,7 +860,7 @@ def next_step(cli, target: str, run_check=True) -> Step:
                 "Generate the KiCad project from its design file.",
                 # The whole path is 1 quoted word, by the system's separator, as the route step names it
                 # (run 46089464718, Windows: `{board}/design.py` here, `{board}\design.py` there).
-                f"{wc} design {hostos.shell_word(str(Path(target) / 'design.py'))} --route{route_flags()}",
+                f"{wc} design {hostos.shell_word(str(Path(target) / 'design.py'))} --route",
                 "the folder holds a design file and no KiCad project",
                 f'{DESIGN}, "Steps"',
                 ROUTED,
@@ -921,7 +912,7 @@ def next_step(cli, target: str, run_check=True) -> Step:
         )
         if proc.returncode != 0:
             said = [ln.strip() for ln in proc.stdout.splitlines() if ln.strip()]
-            regenerate = f"{wc} design {hostos.shell_word(str(design))} --route{route_flags()}"
+            regenerate = f"{wc} design {hostos.shell_word(str(design))} --route"
             # The design step's own refusal comes before any comparison: regenerating a design file
             # that is refused gives the same refusal. Its red line names the kinds; the first printed
             # line of a kind it names is the problem to answer.
@@ -1011,7 +1002,7 @@ def next_step(cli, target: str, run_check=True) -> Step:
             shown = ", ".join(loose[:3]) + (f" and {len(loose) - 3} more" if len(loose) > 3 else "")
             return Step(
                 "Route the board before the gates: nets on it have no copper yet.",
-                f"{wc} design {hostos.shell_word(str(design))} --route{route_flags()}",
+                f"{wc} design {hostos.shell_word(str(design))} --route",
                 # A net of k pads and no copper is k - 1 connections: KiCad DRC's count, which
                 # `design --route` prints on its `route: N unconnected` line.
                 f"{pads} pads on {len(loose)} nets have no track, via or pour, "

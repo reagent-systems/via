@@ -55,9 +55,10 @@ The rest of this file names that folder `~/via` (on Windows, `$HOME\via`).
    - Run: `git clone https://github.com/reagent-systems/via ~/via`
    - Check: `ls ~/via/install.sh` names the file.
    - Fail: `git` is absent. Ask the person before `sudo apt-get install -y git`.
-3. Install the engines: KiCad 10, ngspice, Java 21, FreeRouting. This needs sudo.
-   - Tell the person: "install.sh installs KiCad 10, ngspice, Java 21 and FreeRouting as root,
-     under `/opt/workcenters/ee`, and links `workcenter` into `/usr/local/bin`."
+3. Install the engines: KiCad 10, ngspice, Java 21, FreeRouting, Tracewright. This needs sudo.
+   - Tell the person: "install.sh installs KiCad 10, ngspice, Java 21, FreeRouting and Tracewright
+     (built from its pinned commit with Ubuntu's Rust 1.85) as root, under `/opt/workcenters/ee`,
+     and links `workcenter` into `/usr/local/bin`."
    - When the person says yes, ask them to run in their own terminal: `cd ~/via && sudo ./install.sh`
    - When your shell runs as root and the person said yes, run it yourself.
    - Check: the last lines it prints are the doctor's. The first of them starts with `workcenter ee:`.
@@ -65,7 +66,8 @@ The rest of this file names that folder `~/via` (on Windows, `$HOME\via`).
      Run the script again once only when the line names a slow or stalled download.
 4. Go to "Done when". Run its commands in `~/via`.
 
-`./install.sh --check` runs the doctor alone, with no sudo.
+`./install.sh --check` runs the doctor alone, with no sudo. `sudo ./install.sh --tracewright` builds
+Tracewright alone (the board router of `--router auto`, the default); `--no-tracewright` leaves it out.
 
 ## Route M: macOS
 
@@ -73,6 +75,8 @@ The installer is `install-macos.sh`. It installs for your own user. KiCad 10 com
 disk image into `/Applications/KiCad`. Java 21, FreeRouting and Via's venv go under
 `~/Library/Application Support/via`, and the `workcenter` command into `~/.local/bin`.
 KiCad's disk image, Java and FreeRouting are checked against Via's pinned SHA256.
+Tracewright, the board router of `--router auto`, is built there from its pinned commit with Rust
+1.85.1, whose archives are checked against Via's pinned SHA256 too; `--no-tracewright` leaves it out.
 Python 3.12 and ngspice come from Homebrew, into Homebrew's own prefix, at the version Homebrew has;
 the script warns when ngspice differs from Via's pin.
 KiCad's disk image is about 1.4 GB: ask the person before step 4.
@@ -129,6 +133,9 @@ KiCad 10 and Python 3.12 come from winget, for your user, under `%LOCALAPPDATA%\
 pinned version, checked by winget's manifest. Without winget, they come from their own installers,
 checked against Via's pinned SHA256. Java, ngspice, 7-Zip (it unpacks ngspice) and FreeRouting are
 checked against Via's pinned SHA256.
+Tracewright, the board router of `--router auto`, is built under `%LOCALAPPDATA%\Via` from its pinned
+commit with Git and with Rust 1.85.1 for the GNU target, whose 4 archives are checked against Via's
+pinned SHA256 (no Visual Studio is needed); `-NoTracewright` leaves it out.
 KiCad is about 1 GB: ask the person before step 4.
 KiCad's installer may ask Windows for an administrator once, for Microsoft's Visual C++ runtime.
 When the person has another KiCad (8 or 9), KiCad 10 goes beside it in a folder of its own, and the
