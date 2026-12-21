@@ -50,6 +50,12 @@ def windows_pins(d: dict) -> dict:
             **d[name]["windows_x64"],
         }
     view["freerouting"] = d["freerouting"]
+    view["rust"] = {
+        "version": d["rust"]["version"],
+        "source": d["rust"]["source"],
+        **d["rust"]["windows_x64"],
+    }
+    view["tracewright"] = d["tracewright"]
     return view
 
 
@@ -65,6 +71,7 @@ ACTORS = (
     "Write-TextFile",
     "Add-UserPath",
     "Clear-Folder",
+    "Copy-Folder",
 )
 # What changes the computer in PowerShell: a native program through the call operator, and the
 # cmdlets and .NET calls that write.
@@ -171,11 +178,52 @@ def load_hostos(monkeypatch, platform: str):
 
 
 def test_the_windows_pins_name_each_tool_with_an_address_a_sha256_and_a_source():
-    assert sorted(PINS) == ["freerouting", "java", "kicad", "ngspice", "python", "sevenzip"]
-    for name, pin in PINS.items():
+    assert sorted(PINS) == [
+        "freerouting",
+        "java",
+        "kicad",
+        "ngspice",
+        "python",
+        "rust",
+        "sevenzip",
+        "tracewright",
+    ]
+    files = {name: pin for name, pin in PINS.items() if name not in ("rust", "tracewright")}
+    files |= {f"rust.{k}": v for k, v in PINS["rust"].items() if isinstance(v, dict)}
+    assert sorted(k for k in files if k.startswith("rust.")) == [
+        "rust.cargo",
+        "rust.rust_mingw",
+        "rust.rust_std",
+        "rust.rustc",
+    ]
+    for name, pin in files.items():
         assert re.fullmatch(r"[0-9a-f]{64}", pin["sha256"]), name
         assert pin["url"].startswith("https://"), name
+    for name, pin in PINS.items():
         assert pin["version"] and pin["source"], name
+    assert re.fullmatch(r"[0-9a-f]{40}", PINS["tracewright"]["commit"])
+    assert PINS["rust"]["target"] == "x86_64-pc-windows-gnu"
+
+
+def test_tracewright_is_built_from_the_pinned_commit_and_left_out_on_request():
+    """Step 6 (the owner's decision of 2026-12-21): Rust's 4 archives by their SHA256, the commit fetched
+    by its id and checked, `cargo build --release --locked` with its own cargo home and rust-mingw's
+    linker, the program where tools/routers.py looks; -NoTracewright writes the record doctor reads; a
+    failure of the step warns and goes on, so the rest of Via still installs."""
+    body = SCRIPT[FUNCTIONS["Install-Tracewright"][0] : FUNCTIONS["Install-Tracewright"][1]]
+    assert "'fetch', '-q', '--depth', '1', $Pins.tracewright.repo, $commit" in body
+    assert "'rev-parse', 'HEAD'" in body and "$have -ne $commit" in body
+    assert "'build', '--release', '--locked'" in body and "$env:CARGO_HOME = $cargoHome" in body
+    assert "$env:RUSTFLAGS = '-Clink-self-contained=yes'" in body
+    assert "Join-Path $dest 'bin\\tracewright.exe'" in body
+    assert "Join-Path $dest 'skipped'" in body and "$script:SkipTracewright" in body
+    assert "Stop-Install" not in body and body.count("Skip-Tracewright") >= 5
+    rust = SCRIPT[FUNCTIONS["Install-Rust"][0] : FUNCTIONS["Install-Rust"][1]]
+    assert "@($Pins.rust.rustc, $Pins.rust.cargo, $Pins.rust.rust_std, $Pins.rust.rust_mingw)" in rust
+    assert "Get-Pinned $pin" in rust
+    main = SCRIPT[SCRIPT.index("Install-FreeRouting\nInstall-Tracewright\nInstall-Venv") :]
+    assert main.index("Install-Tracewright") < main.index("Invoke-Doctor")
+    assert "[switch]$NoTracewright" in SCRIPT
 
 
 def test_the_jar_pin_is_the_one_install_sh_checks_on_linux():
@@ -413,6 +461,7 @@ def test_the_last_step_is_workcenter_doctor_through_the_shim():
         "Install-Java",
         "Install-Ngspice",
         "Install-FreeRouting",
+        "Install-Tracewright",
         "Install-Venv",
         "Add-Shim",
         "Invoke-Doctor",

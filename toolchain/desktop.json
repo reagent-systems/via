@@ -1,11 +1,13 @@
 {
   "about": [
     "The pins the 2 desktop installers read: install-macos.sh (each tool's 'macos' entry) and install.ps1",
-    "(each tool's 'windows_x64' entry, the tool's 'version' when the entry has none, and 'freerouting').",
+    "(each tool's 'windows_x64' entry, the tool's 'version' when the entry has none, 'freerouting' and",
+    "'tracewright').",
     "Each URL and each SHA256 is named here only (tests/test_install_macos.py holds this), except the",
     "FreeRouting jar's SHA256, which install.sh names too and the test holds equal.",
-    "Each 'source' says where the value was read on 2026-11-27. A 'hashed' source means: the file was",
-    "streamed from that URL through sha256sum on Linux, never saved, never run."
+    "Each 'source' says where the value was read on 2026-11-27 (Rust and Tracewright: 2026-12-21). A",
+    "'hashed' source means: the file was streamed from that URL through sha256sum on Linux, never saved,",
+    "never run."
   ],
   "kicad": {
     "version": "10.0.8",
@@ -71,6 +73,84 @@
     "sha256": "9084a4888937a7f31f857ecc12aa7a37407f51160e4d2892dff9c9bb47ae3102",
     "bytes": 5044336,
     "source": "install.sh's FREEROUTING_SHA256; hashed again from the url"
+  },
+  "tracewright": {
+    "version": "0.1.1",
+    "repo": "https://github.com/Huckcity/tracewright",
+    "commit": "46d59d813b38a78e7d9b3274b8f43710b816f3bd",
+    "license": "MIT",
+    "source": "the commit every Tracewright test of Via ran on, the one install.sh builds (its TRACEWRIGHT_COMMIT, held equal by tests/test_install_macos.py); `git ls-remote --tags` names v0.1.1 at 1a8aa53, 8 commits before it. The project's release binaries are of the tag, built with an unpinned Rust and no checksum published, and could not be fetched from the machine that wrote this: each installer builds the commit with `cargo build --release --locked` and checks the id it checked out"
+  },
+  "rust": {
+    "version": "1.85.1",
+    "macos_arm64": {
+      "rustc": {
+        "file": "rustc-1.85.1-aarch64-apple-darwin.tar.gz",
+        "url": "https://static.rust-lang.org/dist/rustc-1.85.1-aarch64-apple-darwin.tar.gz",
+        "sha256": "de6c767b73773faf9b379590d2bc01ca2917e59e7f6142a1c4d6e946e26e83bb",
+        "bytes": 94290153
+      },
+      "cargo": {
+        "file": "cargo-1.85.1-aarch64-apple-darwin.tar.gz",
+        "url": "https://static.rust-lang.org/dist/cargo-1.85.1-aarch64-apple-darwin.tar.gz",
+        "sha256": "ba17346f93f309ec27e843b8607431bcfd74f6e10af2b90fb4db52e8f88b27c0",
+        "bytes": 10082223
+      },
+      "rust_std": {
+        "file": "rust-std-1.85.1-aarch64-apple-darwin.tar.gz",
+        "url": "https://static.rust-lang.org/dist/rust-std-1.85.1-aarch64-apple-darwin.tar.gz",
+        "sha256": "5d2fd6b5c3c482750074b6ab04443b1ec41ca824fddc814aab6a1fbcf5cfb53a",
+        "bytes": 42737034
+      }
+    },
+    "macos_x64": {
+      "rustc": {
+        "file": "rustc-1.85.1-x86_64-apple-darwin.tar.gz",
+        "url": "https://static.rust-lang.org/dist/rustc-1.85.1-x86_64-apple-darwin.tar.gz",
+        "sha256": "3ae06af47dace94df4616f08ca3839677dddf799bee453a07b8bd58b4c99d011",
+        "bytes": 99324010
+      },
+      "cargo": {
+        "file": "cargo-1.85.1-x86_64-apple-darwin.tar.gz",
+        "url": "https://static.rust-lang.org/dist/cargo-1.85.1-x86_64-apple-darwin.tar.gz",
+        "sha256": "ea14ee8aa9b214367399beae2e2e0d2a2563bc0073f8cfa9e47f2e890aee59f0",
+        "bytes": 10774370
+      },
+      "rust_std": {
+        "file": "rust-std-1.85.1-x86_64-apple-darwin.tar.gz",
+        "url": "https://static.rust-lang.org/dist/rust-std-1.85.1-x86_64-apple-darwin.tar.gz",
+        "sha256": "b5111b105cfeb2772d92ca54e6f1c01d11def9c675c633f7d1ebdd09b83b0139",
+        "bytes": 45822854
+      }
+    },
+    "windows_x64": {
+      "target": "x86_64-pc-windows-gnu",
+      "rustc": {
+        "file": "rustc-1.85.1-x86_64-pc-windows-gnu.tar.gz",
+        "url": "https://static.rust-lang.org/dist/rustc-1.85.1-x86_64-pc-windows-gnu.tar.gz",
+        "sha256": "af1d398a65bb22518663791a027c5dc2d88a35c59e08eb270a088b19755cea79",
+        "bytes": 136788287
+      },
+      "cargo": {
+        "file": "cargo-1.85.1-x86_64-pc-windows-gnu.tar.gz",
+        "url": "https://static.rust-lang.org/dist/cargo-1.85.1-x86_64-pc-windows-gnu.tar.gz",
+        "sha256": "c80455ff1fe91c6d347ff4bca02ff4a5accbe0985150be40a61d9049fbb42fe3",
+        "bytes": 16975524
+      },
+      "rust_std": {
+        "file": "rust-std-1.85.1-x86_64-pc-windows-gnu.tar.gz",
+        "url": "https://static.rust-lang.org/dist/rust-std-1.85.1-x86_64-pc-windows-gnu.tar.gz",
+        "sha256": "ae5c8942b3ccab5841c9ea65d1ac839c62553a763512799eb4c89de2ffad3d3e",
+        "bytes": 44155094
+      },
+      "rust_mingw": {
+        "file": "rust-mingw-1.85.1-x86_64-pc-windows-gnu.tar.gz",
+        "url": "https://static.rust-lang.org/dist/rust-mingw-1.85.1-x86_64-pc-windows-gnu.tar.gz",
+        "sha256": "4680970fb717dfeba9f82b5572c076f473e3b41f9247d005f14ec48cd05a7ca1",
+        "bytes": 9676563
+      }
+    },
+    "source": "static.rust-lang.org/dist, the Rust of install.sh's rustc-1.85 and cargo-1.85 (1.85.1): each component hashed from its url, the same SHA256 as the .sha256 file published beside it. The 3 components rustup's minimal profile takes; on Windows the GNU target and its rust-mingw, whose own linker (lib/rustlib/x86_64-pc-windows-gnu/bin/self-contained) needs no Visual Studio"
   },
   "python": {
     "version": "3.12",

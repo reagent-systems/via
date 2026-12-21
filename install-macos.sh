@@ -6,6 +6,7 @@
 #   ./install-macos.sh --dry-run  print every step and every command; run none, write nothing
 #   ./install-macos.sh --yes      answer yes to the questions (sudo, when a step needs it)
 #   ./install-macos.sh --check    run `workcenter doctor` only
+#   ./install-macos.sh --no-tracewright  leave out Tracewright, the board router, and the Rust that builds it
 #
 # Written for the bash macOS ships (3.2) and its own tools (shasum, hdiutil, ditto, plutil).
 # Apple Silicon is the target; an Intel Mac is best effort. Every address and checksum comes from
@@ -19,7 +20,8 @@
 DRY=0
 YES=0
 CHECK=0
-STEPS=8
+TRACEWRIGHT=1
+STEPS=9
 
 case "${BASH_SOURCE[0]}" in
   */*) SRC_DIR="${BASH_SOURCE[0]%/*}" ;;
@@ -33,14 +35,16 @@ KICAD_DIR="${KICAD_DIR:-/Applications/KiCad}"
 BREW_PREFIX=""
 ARCH=""
 JAVA_KEY=""
+RUST_KEY=""
 MNT=""
 MARK="# Via (install-macos.sh)"
 
 usage() {
-  printf '%s\n' "Usage: ./install-macos.sh [--dry-run] [--yes] [--check]" \
+  printf '%s\n' "Usage: ./install-macos.sh [--dry-run] [--yes] [--check] [--no-tracewright]" \
     "  --dry-run  print every step and every command; run none, write nothing" \
     "  --yes      answer yes to the questions (sudo, when a step needs it)" \
     "  --check    run \`workcenter doctor\` only" \
+    "  --no-tracewright  leave out Tracewright, the board router of --router auto, and its Rust" \
     "  -h, --help this text"
 }
 
@@ -199,7 +203,10 @@ preflight() {
     fi
   fi
   case "$ARCH" in
-    arm64) JAVA_KEY="macos_arm64" ;;
+    arm64)
+      JAVA_KEY="macos_arm64"
+      RUST_KEY="macos_arm64"
+      ;;
     x86_64)
       translated="$(sysctl -n sysctl.proc_translated 2> /dev/null || printf '0')"
       if [ "$translated" = 1 ]; then
@@ -210,11 +217,12 @@ preflight() {
       fi
       say "Intel Mac: best effort; Via targets Apple Silicon. It needs a Homebrew already installed: Homebrew's installer no longer supports Intel, and Python ${pyver} builds from source."
       JAVA_KEY="macos_x64"
+      RUST_KEY="macos_x64"
       ;;
     *) die "unknown processor ${ARCH}: Via installs on arm64 (Apple Silicon) and x86_64 (Intel)" ;;
   esac
   say "Via for macOS. Root: ${ROOT}. Command: ${LINK}. KiCad: ${KICAD_DIR}."
-  say "${STEPS} steps: Homebrew, Python and ngspice from it, KiCad, Java, FreeRouting, the venv, the command, doctor."
+  say "${STEPS} steps: Homebrew, Python and ngspice from it, KiCad, Java, FreeRouting, Tracewright, the venv, the command, doctor."
   say "Nothing here runs sudo, unless ${KICAD_DIR%/*} is not writable for you: then it asks first."
 }
 
@@ -439,10 +447,114 @@ step_freerouting() {
   run ln -sfn "$jar" "${dir}/freerouting.jar"
 }
 
+# Rust from the pinned archives of its 3 components (rustc, cargo, the standard library), each checked by
+# its SHA256 and installed by the archive's own install.sh under ${ROOT}/rust-<version>: the Rust
+# install.sh takes from Ubuntu (1.85.1). An install whose stamp names the same archives is kept.
+install_rust() {
+  local rust="$1" part file url sha bytes tgz new stamp=""
+  for part in rustc cargo rust_std; do
+    sha="$(pin "rust.${RUST_KEY}.${part}.sha256")"
+    stamp="${stamp}${sha} "
+  done
+  if [ "$DRY" != 1 ] && [ -x "${rust}/bin/cargo" ] && [ "$(cat "${rust}/.sha256" 2> /dev/null)" = "$stamp" ]; then
+    say "Rust is already at ${rust}"
+    return 0
+  fi
+  new="${rust}.new"
+  run rm -rf "$new" "$rust"
+  run mkdir -p "$new"
+  for part in rustc cargo rust_std; do
+    file="$(pin "rust.${RUST_KEY}.${part}.file")"
+    url="$(pin "rust.${RUST_KEY}.${part}.url")"
+    sha="$(pin "rust.${RUST_KEY}.${part}.sha256")"
+    bytes="$(pin "rust.${RUST_KEY}.${part}.bytes")"
+    tgz="${ROOT}/downloads/${file}"
+    fetch "$url" "" "$sha" "$bytes" "$tgz"
+    run tar -xzf "$tgz" -C "$new"
+    run /bin/bash "${new}/${file%.tar.gz}/install.sh" --prefix="$rust" --disable-ldconfig
+    say "kept for a run again: ${tgz}"
+  done
+  run rm -rf "$new"
+  write_file "${rust}/.sha256" "$stamp"
+}
+
+# A Tracewright step that failed: the rest of the install goes on; doctor's tracewright row then says
+# absent and names the command that installs it.
+tracewright_fail() {
+  say "WARNING: Tracewright: $*. --router auto routes with FreeRouting alone until a run of ./install-macos.sh builds it."
+}
+
+# Tracewright, the board router of `--router auto` (every command's default) and `--router tracewright`,
+# built from its pinned commit with `cargo build --release --locked`, as install.sh builds it on Linux:
+# git checks out the commit by its id and the step checks the id; Cargo.lock pins each crate by its
+# SHA256. The program goes where tools/routers.py looks: ${ROOT}/tracewright/bin/tracewright.
+step_tracewright() {
+  local ver commit repo rver dir rust src have said want
+  ver="$(pin tracewright.version)"
+  commit="$(pin tracewright.commit)"
+  repo="$(pin tracewright.repo)"
+  rver="$(pin rust.version)"
+  dir="${ROOT}/tracewright"
+  rust="${ROOT}/rust-${rver}"
+  src="${dir}/src"
+  want="${commit} rust-${rver}"
+  header 6 Tracewright "Rust ${rver} from its pinned archives, checked by SHA256, builds Tracewright ${ver} at ${commit} into ${dir}"
+  if [ "$TRACEWRIGHT" != 1 ]; then
+    run mkdir -p "$dir"
+    write_file "${dir}/skipped" "--no-tracewright: install-macos.sh was told to leave Tracewright out"
+    say "left out (--no-tracewright): --router auto routes with FreeRouting alone"
+    return 0
+  fi
+  run rm -f "${dir}/skipped"
+  if [ "$DRY" != 1 ] && [ -x "${dir}/bin/tracewright" ] && [ "$(cat "${dir}/.built" 2> /dev/null)" = "$want" ]; then
+    say "Tracewright ${ver} is already at ${dir}/bin/tracewright, built from ${commit}"
+    return 0
+  fi
+  install_rust "$rust"
+  run rm -rf "$src" "${dir}/target"
+  run mkdir -p "$src"
+  if ! run git -C "$src" init -q || ! run git -C "$src" fetch -q --depth 1 "$repo" "$commit" \
+    || ! run git -C "$src" checkout -q --detach FETCH_HEAD; then
+    tracewright_fail "the fetch of ${repo} at ${commit} failed"
+    return 0
+  fi
+  if [ "$DRY" = 1 ]; then
+    say "would check: git -C ${src} rev-parse HEAD is ${commit}"
+  else
+    have="$(git -C "$src" rev-parse HEAD)"
+    if [ "$have" != "$commit" ]; then
+      tracewright_fail "the checkout of ${repo} is ${have}, not ${commit}"
+      return 0
+    fi
+  fi
+  # Its own cargo home under the root: no crate or setting of your ~/.cargo is read or written.
+  if ! run env PATH="${rust}/bin:${PATH}" CARGO_HOME="${dir}/cargo-home" RUSTC="${rust}/bin/rustc" \
+    "${rust}/bin/cargo" build --release --locked --quiet --bin tracewright \
+    --manifest-path "${src}/Cargo.toml" --target-dir "${dir}/target"; then
+    tracewright_fail "cargo build of ${commit} failed"
+    return 0
+  fi
+  run mkdir -p "${dir}/bin"
+  run cp "${dir}/target/release/tracewright" "${dir}/bin/tracewright"
+  run chmod 0755 "${dir}/bin/tracewright"
+  run rm -rf "$src" "${dir}/target" "${dir}/cargo-home"
+  if [ "$DRY" = 1 ]; then
+    say "would check: ${dir}/bin/tracewright --version prints tracewright ${ver}"
+  else
+    said="$("${dir}/bin/tracewright" --version 2>&1 | head -n 1)"
+    if [ "$said" != "tracewright ${ver}" ]; then
+      tracewright_fail "${dir}/bin/tracewright --version printed '${said}', not tracewright ${ver}"
+      return 0
+    fi
+    say "${said} at ${dir}/bin/tracewright"
+  fi
+  write_file "${dir}/.built" "$want"
+}
+
 step_venv() {
   local venv="${ROOT}/venv" want have=""
   want="$(pin python.version)"
-  header 6 "the venv" "Python ${want} venv at ${venv} with requirements.txt"
+  header 7 "the venv" "Python ${want} venv at ${venv} with requirements.txt"
   if [ "$DRY" != 1 ]; then
     [ -x "$PY312" ] || die "no ${PY312}: step 2 did not install Python ${want}"
     if [ -x "${venv}/bin/python" ]; then
@@ -489,7 +601,7 @@ launcher_text() {
 
 step_link() {
   local bin="${LINK%/*}" profile line
-  header 7 "the workcenter command" "write ${LINK}, which runs tools/workcenter with Via's paths"
+  header 8 "the workcenter command" "write ${LINK}, which runs tools/workcenter with Via's paths"
   run mkdir -p "$bin" "$ROOT"
   write_file "$LINK" "$(launcher_text)"
   run chmod 0755 "$LINK"
@@ -518,7 +630,7 @@ step_link() {
 
 step_doctor() {
   local code=0
-  header 8 "workcenter doctor" "the last step: doctor names each engine and says ok, degraded or missing"
+  header 9 "workcenter doctor" "the last step: doctor names each engine and says ok, degraded or missing"
   if [ "$DRY" = 1 ]; then
     say "would run: $(quoted "$LINK" doctor)"
     return 0
@@ -534,6 +646,7 @@ main() {
       --dry-run) DRY=1 ;;
       --yes | -y) YES=1 ;;
       --check) CHECK=1 ;;
+      --no-tracewright) TRACEWRIGHT=0 ;;
       -h | --help)
         usage
         exit 0
@@ -556,6 +669,7 @@ main() {
   step_kicad
   step_java
   step_freerouting
+  step_tracewright
   step_venv
   step_link
   if [ "$DRY" = 1 ]; then

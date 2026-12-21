@@ -37,6 +37,7 @@ STEPS = [
     "KiCad",
     "Java 21",
     "FreeRouting",
+    "Tracewright",
     "the venv",
     "the workcenter command",
     "workcenter doctor",
@@ -238,7 +239,9 @@ def test_the_pins_parse_and_name_every_file_with_its_checksum():
     assert d["python"]["version"] == "3.12"
     assert d["java"]["version"].startswith("21.")
     files = files_of(d)
-    assert len(files) == 9, files  # KiCad 2, ngspice, Java 3, the jar, Python, 7-Zip (Windows)
+    # KiCad 2, ngspice, Java 3, the jar, Python, 7-Zip (Windows), Rust's components: 3 for each Mac, 4 for
+    # Windows
+    assert len(files) == 19, files
     for f in files:
         assert f["url"].startswith("https://"), f
         assert SHA.match(f["sha256"]), f
@@ -305,7 +308,7 @@ def test_an_unknown_argument_ends_with_2_and_the_usage(tmp_path):
 
 
 def step_lines(out: str) -> list[str]:
-    return [x for x in out.splitlines() if re.match(r"^\[via\] step \d/8: ", x)]
+    return [x for x in out.splitlines() if re.match(r"^\[via\] step \d/9: ", x)]
 
 
 def test_the_dry_run_prints_every_step_in_order_and_runs_none(tmp_path):
@@ -313,7 +316,7 @@ def test_the_dry_run_prints_every_step_in_order_and_runs_none(tmp_path):
     ran = run(tmp_path, env, "--dry-run")
     assert ran.returncode == 0, ran.stdout + ran.stderr
     steps = step_lines(ran.stdout)
-    assert [re.sub(r"^\[via\] step (\d)/8: ", r"\1 ", x).split(":")[0] for x in steps] == [
+    assert [re.sub(r"^\[via\] step (\d)/9: ", r"\1 ", x).split(":")[0] for x in steps] == [
         f"{i} {s}" for i, s in enumerate(STEPS, 1)
     ], steps
     d = pins()
@@ -348,7 +351,7 @@ def test_the_dry_run_on_an_intel_mac_says_best_effort_once_and_takes_the_intel_j
     assert lines == [INTEL_LINE]
     assert pins()["java"]["macos_x64"]["url"] in ran.stdout
     assert pins()["java"]["macos_arm64"]["url"] not in ran.stdout
-    assert len(step_lines(ran.stdout)) == 8
+    assert len(step_lines(ran.stdout)) == len(STEPS)
     assert_only_readers(tmp_path)
     assert_nothing_written(tmp_path)
 
@@ -372,7 +375,7 @@ def test_without_homebrew_the_dry_run_names_the_stop_and_goes_on(tmp_path):
     assert ran.returncode == 0, ran.stdout + ran.stderr
     assert f"  {pins()['homebrew']['install']}" in ran.stdout.splitlines()
     assert "the real run stops here" in ran.stdout
-    assert len(step_lines(ran.stdout)) == 8
+    assert len(step_lines(ran.stdout)) == len(STEPS)
     assert_only_readers(tmp_path)
 
 
@@ -530,7 +533,7 @@ def test_homebrew_supports_macos_15_and_newer_and_the_run_says_so_below(tmp_path
         "[via] this is macOS 14.7: Homebrew supports macOS 15 and newer, so Python 3.12 builds from "
         "source here, which is slow and may fail."
     ], ran.stdout
-    assert len(step_lines(ran.stdout)) == 8
+    assert len(step_lines(ran.stdout)) == len(STEPS)
     (tmp_path / "b").mkdir()
     again = run(tmp_path / "b", fence(tmp_path / "b", macos="15.0"), "--dry-run")
     assert again.returncode == 0, again.stdout + again.stderr
@@ -653,10 +656,12 @@ def test_every_pin_is_read_into_a_variable_on_its_own_line():
 @pytest.mark.parametrize(
     "key,stop",
     [
-        ("python.version", "step 1/8"),
-        ("ngspice.version", "step 3/8"),
+        ("python.version", "step 1/9"),
+        ("ngspice.version", "step 3/9"),
         ("kicad.macos.url", "download: "),
-        ("freerouting.sha256", "step 6/8"),
+        ("freerouting.sha256", "step 6/9"),
+        ("tracewright.commit", "step 6/9"),
+        ("rust.macos_arm64.cargo.sha256", "step 7/9"),
     ],
 )
 def test_a_missing_pin_stops_the_run_and_names_its_key(tmp_path, key, stop):
@@ -678,3 +683,75 @@ def test_a_missing_pin_stops_the_run_and_names_its_key(tmp_path, key, stop):
     else:
         assert "download:  (" not in ran.stdout, ran.stdout
     assert "dry run: nothing was installed" not in ran.stdout
+
+
+# ---- Tracewright and its Rust (the owner's decision of 2026-12-21: every installer installs it) ---------
+
+
+def test_tracewright_is_the_commit_and_the_version_install_sh_builds_with_the_same_rust():
+    """The 3 installers build 1 Tracewright: install.sh's commit and version, and Rust 1.85.1 (install.sh
+    takes Ubuntu's rustc-1.85 and cargo-1.85, which are 1.85.1). Its license, MIT, is recorded."""
+    sh = INSTALL.read_text()
+    tw = pins()["tracewright"]
+    assert tw["commit"] == re.search(r'TRACEWRIGHT_COMMIT="([0-9a-f]{40})"', sh).group(1)
+    assert tw["version"] == re.search(r'TRACEWRIGHT_VERSION="([0-9.]+)"', sh).group(1)
+    assert tw["repo"] in sh and tw["license"] == "MIT"
+    rust = pins()["rust"]
+    assert rust["version"].startswith(re.search(r'TRACEWRIGHT_RUST="([0-9.]+)"', sh).group(1) + ".")
+    for key in ("macos_arm64", "macos_x64"):
+        assert sorted(k for k in rust[key] if isinstance(rust[key][k], dict)) == [
+            "cargo",
+            "rust_std",
+            "rustc",
+        ]
+        for part in rust[key].values():
+            assert f"-{rust['version']}-" in part["file"] and part["url"].startswith(
+                "https://static.rust-lang.org/"
+            )
+
+
+def test_the_dry_run_builds_the_pinned_commit_with_the_pinned_rust(tmp_path):
+    """Step 6 fetches Rust's 3 archives by their SHA256, installs them under the root, fetches the commit
+    by its id, checks it, and builds with `cargo build --release --locked` into the root's tracewright/bin,
+    with its own cargo home."""
+    env = fence(tmp_path)
+    ran = run(tmp_path, env, "--dry-run")
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    d = pins()
+    root = f"{tmp_path}/home/Library/Application Support/via"
+    for part in d["rust"]["macos_arm64"].values():
+        assert part["url"] in ran.stdout and part["sha256"] in ran.stdout
+    assert d["rust"]["macos_x64"]["cargo"]["url"] not in ran.stdout
+    commands = [x.split("would run: ", 1)[1] for x in ran.stdout.splitlines() if "would run: " in x]
+    words = [shlex.split(c) for c in commands]
+    fetch = next(w for w in words if w[:2] == ["git", "-C"] and "fetch" in w)
+    assert fetch[-2:] == [d["tracewright"]["repo"], d["tracewright"]["commit"]]
+    build = next(w for w in words if "build" in w)
+    assert build[build.index("build") :][:4] == ["build", "--release", "--locked", "--quiet"]
+    assert f"CARGO_HOME={root}/tracewright/cargo-home" in build
+    assert build[build.index("--target-dir") + 1] == f"{root}/tracewright/target"
+    assert [
+        "cp",
+        f"{root}/tracewright/target/release/tracewright",
+        f"{root}/tracewright/bin/tracewright",
+    ] in words
+    assert (
+        f"would check: git -C {root}/tracewright/src rev-parse HEAD is {d['tracewright']['commit']}"
+        in ran.stdout
+    )
+    assert_only_readers(tmp_path)
+    assert_nothing_written(tmp_path)
+
+
+def test_no_tracewright_leaves_it_out_and_says_so_for_doctor(tmp_path):
+    """--no-tracewright: no Rust, no build; the step writes the record doctor reads to call the absent
+    router advisory, not degraded."""
+    env = fence(tmp_path)
+    ran = run(tmp_path, env, "--dry-run", "--no-tracewright")
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    root = f"{tmp_path}/home/Library/Application Support/via"
+    assert f"would write: {root}/tracewright/skipped" in ran.stdout
+    assert "left out (--no-tracewright)" in ran.stdout
+    assert pins()["rust"]["macos_arm64"]["rustc"]["url"] not in ran.stdout and "cargo" not in ran.stdout
+    assert_only_readers(tmp_path)
+    assert_nothing_written(tmp_path)
