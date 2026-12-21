@@ -549,7 +549,10 @@ machine could not fetch:
   figures, but its heat needs the current each phase carries, and that is the processor's: AMD keeps
   VDDCR_CPU's and VDDCR_SOC's voltages and current limits (TDC, EDC) under NDA, so ratings.json
   states no load on either rail and the gate's floor for a stage, the power its output gives over its
-  efficiency, cannot be worked; the chokes' heating line asks the same current. Onsemi draws the
+  efficiency, cannot be worked; the chokes' heating line asks the same current. The gate's own bound (path b)
+  asks VCC's greatest supply current too, and table 5 prints it only as typical figures (8 mA not
+  switching; figure 13 against the frequency), so no deck and no bound can hold a stage until both are
+  known. Onsemi draws the
   efficiency and loss curves (figures 8 to 12, page 10) as raster images, so the facts carry no
   `switching` efficiency read off them by eye. What the sum allows: NASA EEE-INST-002 holds a
   regulator's junction to 85 C (section M4, table 4, page 10), so at +50 C air a stage may rise 35 C,
