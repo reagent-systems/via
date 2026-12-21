@@ -3,7 +3,7 @@
  "mpn": "STM32WB5MMGH6",
  "family": "digital",
  "source": {
-  "document": "ST STM32WB5MMG datasheet (st/stm32wb5mmg.pdf)",
+  "document": "ST STM32WB5MMG datasheet (st/stm32wb5mmg.pdf), pages 19 and 20; pages 84 to 86 are of DS11929 Rev 18 (st/stm32wb55vg.pdf), the die's datasheet DS13252 refers to",
   "revision": "DS13252 Rev 8",
   "url": "https://www.st.com/resource/en/datasheet/stm32wb5mmg.pdf",
   "sha256": "3d63de4b48e2e00d351d2f9406fb98394664e0bd1f8b5adc74017960ed06af9e",
