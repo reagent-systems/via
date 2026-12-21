@@ -12,7 +12,7 @@
 
 RATINGS held: build/ratings/report.json says RATINGS HELD
 
-GREEN on 2026-12-20: `workcenter gates` with KiCad 10.0.8, ngspice 42.
+GREEN on 2026-12-21: `workcenter gates` with KiCad 10.0.8, ngspice 42.
 <!-- /workcenter gates hush -->
 
 ## Simulation: hush
@@ -26,7 +26,7 @@ GREEN on 2026-12-20: `workcenter gates` with KiCad 10.0.8, ngspice 42.
 | `sim/anc_music.cir` | Hush: music through the loop | 5 | 225 | pass |
 | `sim/heat_off.cir` | Hush: the heat of U4 at its worst, for the SIM gate's thermal row (sim/thermal.json) | 1 | 108 | pass |
 | `sim/heat_on.cir` | Hush: the heat of U2, U3 and U5 at their worst, ANC on, for the SIM gate's thermal rows (sim/thermal.json) | 1 | 164 | pass |
-| `sim/load_step.cir` | deck: load-step U1 Hush: +2V8 when its load steps from light to the load ratings.json states (U1.5, 9.2 mA) at 1 ms, and back at 2 ms, each step in 10 us, the datasheet's load-transient edge (TI SNVS798Q, 5.5, page 6) | 3 | 136 | pass |
+| `sim/load_step.cir` | Hush: +2V8 when its load steps from light to the load ratings.json states (U1.5, 9.2 mA) at 1 ms, and back at 2 ms, each step in 10 us, the datasheet's load-transient edge (TI SNVS798Q, 5.5, page 6) | 3 | 136 | pass |
 | `sim/lp5907_model.cir` | Hush: the fitted LP5907 model (models/lp5907_fit.lib) against its datasheet's rows (TI SNVS798Q, July 2025), each a `warn` bound: the output at 1 mA, the load transient of 5.5 (1 mA to 250 mA in 10 us, page 6) and the dropout at 250 mA (page 5) | 4 | none: the fitted model against its datasheet's rows, which hold over the junction range, -40 to 125 C (SNVS798Q, 5.5, note 2) | pass |
 | `sim/pam_model.cir` | The PAM8302A model (sim/models/pam8302a.lib) against its datasheet (Diodes DS41333 Rev | 3 | none: the fitted model against its datasheet's rows, which are stated at 25 C | pass |
 | `sim/rail_5v.cir` | Hush: the +5V rail's impedance at U5's VDD pin, for the frequency plan (PROCESSES.md P30) | 1 | 77 | pass |

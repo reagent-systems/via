@@ -79,7 +79,7 @@
   "parts": {
     "D1": {
       "amps": 0.0062,
-      "source": "+2V8's 2.856 V at most across R24, 470 ohm -1 % (465.3 ohm), with SW1 at GND: 6.14 mA, taking no forward voltage off, since the APT1608SURCK's datasheet gives no least VF"
+      "source": "+2V8's 2.856 V at most across R24, 470 ohm -1 % (465.3 ohm), with SW1 at GND: 6.14 mA, taking no forward voltage off, since the VLMS1300's datasheet gives no least VF at 20 mA (Vishay 82437, page 2)"
     },
     "U2.1": {
       "amps": 0.0005,
