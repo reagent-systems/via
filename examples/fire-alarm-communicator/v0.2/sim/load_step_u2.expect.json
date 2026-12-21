@@ -1,5 +1,14 @@
 {
-  "undershoot": {"max": 0.214, "source": "TLV759P SBVS352A, Figure 22, 1-mA to 1-A Load Transient (3.3 V), page 9: the output dips 214 mV for the 1 A step at 1 A/us (read with workcenter curve); this step, 0.42 A, is smaller"},
-  "overshoot": {"max": 0.144, "source": "TLV759P SBVS352A, Figure 22, page 9: the output rises 144 mV when the 1 A load steps back to 1 mA (read with workcenter curve, its greatest after 345 us)"},
-  "v_low": {"min": 3.0, "source": "the greatest least supply of the parts on +3V4: the ESP32-S3-MINI-1U's VDD33, 3.0 V (Table 6-2, page 27); U4's VCCB takes 1.65 V (SCES651K, 6.3, page 8), K1 operates at 80 % of 3 V (Omron K106-E1-11, page 3)"}
+  "undershoot": {
+    "max": 0.214,
+    "source": "TLV759P SBVS352A, Figure 22, 1-mA to 1-A Load Transient (3.3 V), page 9: the output dips 214 mV for the 1 A step at 1 A/us (read with workcenter curve); this step, 0.42 A, is smaller"
+  },
+  "overshoot": {
+    "max": 0.144,
+    "source": "TLV759P SBVS352A, Figure 22, page 9: the output rises 144 mV when the 1 A load steps back to 1 mA (read with workcenter curve, its greatest after 345 us)"
+  },
+  "v_low": {
+    "min": 3.0,
+    "source": "the greatest least supply of the parts on +3V4: the ESP32-S3-MINI-1U's VDD33, 3.0 V (Table 6-2, page 27); the nRF9151's VDD_GPIO takes 1.7 V (Product Specification v1.1, table 61, page 525), K1 operates at 80 % of 3 V (Omron K106-E1-11, page 3)"
+  }
 }

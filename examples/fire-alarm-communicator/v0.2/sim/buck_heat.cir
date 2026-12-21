@@ -1,19 +1,22 @@
 * U1 (TI LMR33630ADDAR) heat: its input power less its output power at the +3V6 rail's greatest load.
 * The load, each from its maker's sheet:
-*   the BG95-M1, 225.42 mA (the greatest average in LTE Cat M1 data transfer, Quectel BG95 Hardware
-*     Design V1.3, Table 38, page 75);
-*   U2's input, the +3V4 rail's load and U2's ground current: 0.421 A (sim/ldo_heat.cir) and 35 uA
+*   the nRF9151's VDD, 0.4333 A: its 'Maximum average power consumption 1300 mW' (nRF9151 Hardware
+*     Design Guidelines, 4.4, table 6) at VDD's least, 3.0 V (nRF9151 Product Specification v1.1,
+*     table 61, page 525);
+*   U2's input, the +3V4 rail's load and U2's ground current: 0.432 A (sim/ldo_heat.cir) and 35 uA
 *     (SBVS352A, 6.5, page 4);
-*   0.6465 A in all.
+*   R5's ENABLE pull from +3V6 into a high-impedance pin (Hardware Design Guidelines 3.4): nothing steady;
+*   0.8654 A in all.
 * The output at its greatest, 3.7187 V: VFB 1.015 V (SNVSAN3F, 7.5, page 7) x (1 + 100k x 1.01 /
 * (38.3k x 0.99)). The efficiency at the least the datasheet draws near this load: figure 9-8 (VOUT
-* 3.3 V, 400 kHz, DDA), the 36 V curve at 0.65 A, 81.2 % (page 27, read with workcenter curve); the
+* 3.3 V, 400 kHz, DDA), the 36 V curve at 0.866 A, 83.79 % (page 27, read with `workcenter curve
+* --page 27 --frame 355.75,535.07,535.84,657.75 --x log:0.001:10 --y lin:30:100 --paths 130 --at 0.866`); the
 * 5 V figure (9-7) gives more at every input, and this board's 3.6 V lies between the 2.
 .options tnom=25 temp=25
 VIN in 0 DC 28.1
 VOUT out 0 DC 3.7187
-ILOAD out 0 DC 0.6465
-BIN in 0 I = v(out) * 0.6465 / (0.812 * v(in))
+ILOAD out 0 DC 0.8654
+BIN in 0 I = v(out) * 0.8654 / (0.8379 * v(in))
 .control
 op
 let p_out = -v(out) * i(vout)

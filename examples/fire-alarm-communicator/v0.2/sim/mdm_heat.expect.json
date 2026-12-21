@@ -1,0 +1,3 @@
+{
+  "p_u3": {"max": 1.06, "source": "the nRF9151's maximum heat power dissipation, 1050 mW (nRF9151 Hardware Design Guidelines, 4.4, table 6), at the greatest supply this board gives it, 3.7187 V against the table's 3.7 V: the deck's own sum, held so the deck cannot drift from it; the junction is the SIM gate's thermal line"}
+}

@@ -124,40 +124,75 @@
       ],
       "source": "the line feed holds TIP between 0 (the feed off, or a dialer's short) and VIN, at most the panel's 28.1 V (NFS-320 manual B.1, page 47) less nothing: a dialer is a load and brings no voltage of its own; the tones ride on the loop's DC, which the feed holds above them"
     },
-    "MDM_PWRKEY": {
-      "volts": [
-        0,
-        2.09
-      ],
-      "source": "the BG95 holds PWRKEY at 1.5 V inside (Hardware Design V1.3, Table 5 note 2, page 28); its digital pins stand 2.09 V at most (Table 35, page 74), the greatest it can be"
-    },
     "MDM_RESET": {
       "volts": [
         0,
-        2.09
+        2.8
       ],
-      "source": "RESET_N is PWRKEY inside the module (Table 5 note 3, page 28): as MDM_PWRKEY"
+      "source": "nRESET: the nRF9151 holds it up through 13k to its internal 2.2 V, and its ESD diode starts to conduct at about 2.8 V (Hardware Design Guidelines 3.9, page 24); nothing on this board pulls it up (an external pull-up is not allowed, 3.9): Q2 only pulls it low"
     },
     "SIM_RST": {
       "volts": [
         0,
         1.9
       ],
-      "source": "the BG95's USIM_RST through R9 (22 ohm): it swings between 0 and USIM_VDD, 1.9 V at most (Hardware Design V1.3, Table 5, page 29)"
-    },
-    "PWRKEY_D": {
-      "volts": [
-        0,
-        2.09
-      ],
-      "source": "Q1's drain, behind R55 from MDM_PWRKEY (at most 2.09 V); Q1 pulls it to GND"
+      "source": "the nRF9151's SIM_RST through R9 (22 ohm): it swings between 0 and SIM_1V8, 1.9 V at most (Product Specification v1.1, table 61, SIMIF, page 525)"
     },
     "RESET_D": {
       "volts": [
         0,
-        2.09
+        2.8
       ],
-      "source": "Q2's drain, behind R56 from MDM_RESET (at most 2.09 V); Q2 pulls it to GND"
+      "source": "Q2's drain, behind R56 (1k) from MDM_RESET (at most 2.8 V); Q2 pulls it to GND"
+    },
+    "SIM_VCC": {
+      "volts": [
+        1.7,
+        1.9
+      ],
+      "source": "the nRF9151's SIM_1V8, the SIM interface's output from its internal LDO, 1.7 to 1.9 V (Product Specification v1.1, table 61, SIMIF output high level, page 525)"
+    },
+    "MDM_DEC0": {
+      "volts": [
+        0,
+        3.7187
+      ],
+      "source": "DEC0 is the nRF9151's internal PMU output, 'approximately 2.2 V' with no tolerance (Hardware Design Guidelines 3.8); the PMU is fed from VDD (3.5), so +3V6's greatest, 3.7187 V (sim/buck_heat.cir), bounds it"
+    },
+    "+3V6": {
+      "volts": [
+        3.5059,
+        3.7187
+      ],
+      "source": "U1's output by its divider: VFB 0.985 to 1.015 V (LMR33630 SNVSAN3F, 7.5, page 7) x (1 + R1 / R2), 100k over 38.3k, each 1 %: 3.506 to 3.719 V. Stated so the SIM gate can work U1's least heat from its loads (the simulate skill, a switcher's floor); L1's peak current is stated below, as ratings no longer works it with this net stated"
+    },
+    "+3V4": {
+      "volts": [
+        3.3191,
+        3.5368
+      ],
+      "source": "U2's output by its divider: VFB 0.55 V +/- 1.5 % (TLV759P SBVS352A, 6.5, page 4) x (1 + R53 / R54), 52.3k over 10k, each 1 %: 3.319 to 3.537 V (sim/ldo_heat.cir). Stated so the SIM gate's bound reads U2's drop"
+    },
+    "FEED_G": {
+      "volts": [
+        0,
+        28.1
+      ],
+      "source": "Q7's base: R59 holds it at VIN (at most 28.1 V) while Q5 is off; Q5 on pulls it through R60 toward 0 V, Q7's emitter-base junction holding it under VIN"
+    },
+    "SIM_CLK": {
+      "volts": [
+        0,
+        1.9
+      ],
+      "source": "the nRF9151's SIM_CLK through R10 (22 ohm): it swings between 0 and SIM_1V8, 1.9 V at most (Product Specification v1.1, table 61, SIMIF, page 525)"
+    },
+    "SIM_IO": {
+      "volts": [
+        0,
+        1.9
+      ],
+      "source": "the SIM's data line through R11 (22 ohm), pulled up by R12 to SIM_VCC and driven low by the nRF9151 or the card: 0 to SIM_1V8, 1.9 V at most (Product Specification v1.1, table 61, page 525); a class C card's output high is no higher than its supply (ETSI TS 102 221, Table 5.12, page 32)"
     }
   },
   "parts": {
@@ -206,19 +241,19 @@
       "source": "R19's current at its greatest, (28.1 - 1.85) V over 16k less 1 % (sim/feed_heat.cir), all taken as Q4's"
     },
     "Q5": {
-      "amps": 0.00177,
-      "source": "R19 (16k less 1 %) from FEED_B, at most VIN 28.1 V: 1.77 mA"
+      "amps": 0.00293,
+      "source": "R19 (16k less 1 %) from FEED_B, at most VIN 28.1 V: 1.77 mA, and R60 (24k less 1 %) from FEED_G, at most 28.1 V: 1.18 mA; 2.93 mA"
     },
     "Q6": {
       "amps": 0.0432,
       "source": "K1's coil: 3.537 V (+3V4 at its greatest) over 91 ohm less 10 % (Omron K106-E1-11, page 3): 43.2 mA"
     },
     "D2": {
-      "amps": 0.2149,
+      "amps": 0.2695,
       "source": "sim/rectifier_heat.cir: U1's input power at the +3V6 rail's greatest load from the panel's least 17 V, the feed and the dividers"
     },
     "D3": {
-      "amps": 0.6687,
+      "amps": 0.8819,
       "source": "sim/rectifier_heat.cir: the same load from USB's least 4.75 V"
     },
     "D6": {
@@ -246,11 +281,11 @@
       "source": "as D7, through R51 from GPIO38"
     },
     "U2.1": {
-      "amps": 0.421,
+      "amps": 0.432,
       "source": "the +3V4 rail's load, summed in sim/ldo_heat.cir's header"
     },
     "J1.1": {
-      "amps": 0.2149,
+      "amps": 0.2695,
       "source": "the board's input current from the panel, as D2"
     },
     "J2.1": {
@@ -262,7 +297,7 @@
       "source": "the loop current returning through R22"
     },
     "J6.A4": {
-      "amps": 0.6687,
+      "amps": 0.8819,
       "source": "the board's input current from USB, as D3"
     },
     "R9": {
@@ -282,7 +317,7 @@
       "source": "a class C UICC's supply current during its session, 10 mA (ETSI TS 102 221, Table 6.4, page 35)"
     },
     "F1": {
-      "amps": 0.2149,
+      "amps": 0.2695,
       "source": "the board's input current from the panel, as D2"
     },
     "F2": {
@@ -294,11 +329,11 @@
       "source": "D5 clamps DTMF_ADC to the rails only past them: C29 blocks the line's DC, R29 and R30 hold the node at mid-rail, so no steady current flows in it"
     },
     "J1.2": {
-      "amps": 0.2149,
+      "amps": 0.2695,
       "source": "the input current's return, as J1.1"
     },
     "J1.3": {
-      "amps": 0.2149,
+      "amps": 0.2695,
       "source": "the input current's return, taken whole on either 0 V terminal"
     },
     "J3.1": {
@@ -334,7 +369,7 @@
       "source": "as R11"
     },
     "J6.A1": {
-      "amps": 0.6687,
+      "amps": 0.8819,
       "source": "the USB input's return, as J6.A4"
     },
     "J6.A5": {
@@ -365,25 +400,17 @@
       "amps": 0.00393,
       "source": "as J8.1, returning"
     },
-    "Q1": {
-      "amps": 0.0212,
-      "source": "R55 (100 ohm less 1 %) from MDM_PWRKEY, at most 2.09 V, through Q1's channel to GND: 21.1 mA, the most the netlist lets through"
-    },
     "Q2": {
-      "amps": 0.0212,
-      "source": "R56 (100 ohm less 1 %) from MDM_RESET, as Q1"
-    },
-    "R55": {
-      "amps": 0.0212,
-      "source": "as Q1"
+      "amps": 0.00283,
+      "source": "R56 (1k less 1 %) from MDM_RESET, at most 2.8 V, through Q2's channel to GND: 2.83 mA, the most the netlist lets through"
     },
     "R56": {
-      "amps": 0.0212,
+      "amps": 0.00283,
       "source": "as Q2"
     },
     "J4.1": {
       "amps": 0.064,
-      "source": "the modem's transmitter at its greatest, 23 dBm (BG95 Hardware Design V1.3, Table 34, page 71) into the antenna's 50 ohm: 0.2 W, sqrt(0.2 / 50) = 63.3 mA r.m.s."
+      "source": "the modem's transmitter at its greatest, 23 dBm, Power Class 3 (nRF9151 Product Specification v1.1, page 1) into the antenna's 50 ohm: 0.2 W, sqrt(0.2 / 50) = 63.3 mA r.m.s."
     },
     "J4.2": {
       "amps": 0.064,
@@ -410,27 +437,27 @@
       "source": "USB 2.0's host pulls D+ and D- down with 15k (14.25k at least, table 7-7) and drives them to 3.6 V at most: 0.25 mA; the drivers' edges into the cable are no steady current"
     },
     "J6.A9": {
-      "amps": 0.6687,
+      "amps": 0.8819,
       "source": "the board's input current from USB, as J6.A4: the 4 VBUS pins are rated together (GCT USB4085, page 1), each taken at the whole"
     },
     "J6.B4": {
-      "amps": 0.6687,
+      "amps": 0.8819,
       "source": "the board's input current from USB, as J6.A4: the 4 VBUS pins are rated together (GCT USB4085, page 1), each taken at the whole"
     },
     "J6.B9": {
-      "amps": 0.6687,
+      "amps": 0.8819,
       "source": "the board's input current from USB, as J6.A4: the 4 VBUS pins are rated together (GCT USB4085, page 1), each taken at the whole"
     },
     "J6.A12": {
-      "amps": 0.6687,
+      "amps": 0.8819,
       "source": "the USB input's return, as J6.A1: the 4 GND pins are rated together (GCT USB4085, page 1), each taken at the whole"
     },
     "J6.B1": {
-      "amps": 0.6687,
+      "amps": 0.8819,
       "source": "the USB input's return, as J6.A1: the 4 GND pins are rated together (GCT USB4085, page 1), each taken at the whole"
     },
     "J6.B12": {
-      "amps": 0.6687,
+      "amps": 0.8819,
       "source": "the USB input's return, as J6.A1: the 4 GND pins are rated together (GCT USB4085, page 1), each taken at the whole"
     },
     "U5.4": {
@@ -466,8 +493,8 @@
       "source": "DTMF_ADC driven high into R30 (100k less 1 %), 0.036 mA, or low against R29 (110k less 1 %) from +3V4, 0.032 mA; C29 blocks the line's DC"
     },
     "U5.12": {
-      "amps": 7e-05,
-      "source": "PWRKEY_CTL high into R5 (4.7k) and R6 (47k) to GND, each less 1 %: 0.069 mA"
+      "amps": 0.000322,
+      "source": "MDM_WAKE high into the nRF9151's P0.12 pull-down at its least, 11k (Product Specification v1.1, 6.4.5.1, page 171), from +3V4 at 3.537 V: 0.322 mA"
     },
     "U5.13": {
       "amps": 7e-05,
@@ -520,6 +547,18 @@
     "U5.24": {
       "amps": 0.00025,
       "source": "the ESP32's USB driver into the host's 15k pull-down (14.25k at least, USB 2.0 table 7-7) at the line's 3.6 V greatest: 0.25 mA steady; the edges into the cable are no steady current"
+    },
+    "L1": {
+      "amps": 1.58,
+      "source": "U1's inductor at its peak: the load on +3V6, 0.8654 A (sim/buck_heat.cir), and half its ripple, (28.1 V - 3.7187 V) x 3.7187 V / (28.1 V x 0.8379) / (340 kHz x 8 uH) = 1.416 A, VIN's greatest (ratings.json), the least frequency (SNVSAN3F, page 8), L1's least (10 uH less 20 %, Coilcraft 887-1, page 1) and the least efficiency (sim/buck_heat.cir), as TI SLVA477C, equations 1, 2 and 4 work it: 0.8654 + 0.708 = 1.574 A, rounded up"
+    },
+    "Q7": {
+      "amps": 0.0318,
+      "source": "the loop current, as R18: Q7 passes the whole of it"
+    },
+    "R58": {
+      "amps": 0.0318,
+      "source": "at most the whole loop current, as R18: R58 and Q3 share it"
     }
   },
   "accepted": []

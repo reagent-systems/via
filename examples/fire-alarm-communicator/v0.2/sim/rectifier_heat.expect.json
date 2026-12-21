@@ -1,4 +1,4 @@
 {
-  "p_d2": {"max": 0.545, "source": "D2's junction under NASA EEE-INST-002's 110 C for a diode (section S1, table 4, note 1) at 50 C: (110 - 50) / (2 x 55 C/W), the figure on the maker's pads taken 2 times"},
-  "p_d3": {"max": 0.545, "source": "as p_d2, for D3"}
+  "p_d2": {"max": 0.545, "source": "D2's junction under NASA EEE-INST-002's 110 C for a diode (section S1, table 4, note 1) at 50 C: (110 - 50) / (2 x 55 C/W), the SS36's figure on the maker's pads taken 2 times"},
+  "p_d3": {"max": 0.652, "source": "D3's junction under the same 110 C at 50 C: (110 - 50) / (2 x 46 C/W), the VS-30BQ060-M3's figure on no named board taken 2 times (Vishay 93330, page 2)"}
 }

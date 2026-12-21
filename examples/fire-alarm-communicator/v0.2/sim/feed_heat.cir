@@ -1,27 +1,49 @@
-* Q3 (onsemi BCP53T1G) and Q4 (MMBT3906LT1G), the line feed, into a shorted line (TIP at 0 V) from the
-* panel's highest 28.1 V (VIN; Honeywell NFS-320 manual B.1, page 47), the worst steady case.
-* The loop current runs over every value Q4 can limit it to, from 16.5 mA to its greatest: Q4 turns on
-* at VBE 0.85 V at most (VBE(sat), MMBT3906LT1/D, page 2) across R18 (27 ohm less 1 %), 31.8 mA. Q3
-* drops what R18 and R52 (330 ohm, 2 W) leave of VIN; its heat would peak at VIN over 2 x (R18 + R52),
-* about 40 mA, past the limit, so the greatest of the sweep is at the limit's top. The sweep holds the
-* current where Q4 can put it: a corner never takes it past 31.8 mA. Q4 carries the rest of R19's current: FEED_B stands VEB(Q3) + 0.85 V under VIN, VEB(on) at
-* most 1.0 V (BCP53T1/D, page 2), and R19 (16k less 1 %) takes (28.1 - 1.85) / 15.84k = 1.66 mA to
-* Q5, all taken as Q4's at a VEC of 1.85 V.
+* Q3 (onsemi BCP53T1G), R58 beside it, Q4 and Q7 (MMBT3906LT1G), the line feed, from the
+* panel's highest 28.1 V (VIN; Honeywell NFS-320 manual B.1, page 47), over every load a line can put
+* on it, from open to shorted (TIP at RING, RING through R22 to 0 V).
+* The loop current: Q4 turns on at VBE 0.85 V at most (VBE(sat), MMBT3906LT1/D, page 2) across R18 (27
+* ohm less 1 %), 31.8 mA, the greatest; Q4 holds the current through R18 there while Q3 conducts.
+* Q3 and R58 (620 ohm, 2 W) share it: R58 takes VEC / R58 and Q3 the rest, so Q3's heat,
+* VEC x (ILOOP - VEC / R58), peaks at VEC = ILOOP x R58 / 2, 9.9 V, at (31.8 mA)^2 x 620 / 4 = 0.157 W,
+* inside the range a line's load can set: VEC runs from 0 (a dialer that takes the whole drop) to what
+* R18, R52 and R22 leave of VIN into a short, about 15.4 V. The deck sweeps VEC over that whole range
+* (k from 0 to 1) at the greatest loop current; a lower current gives less at every VEC.
+* Q7 passes the whole loop current at a VCE of 1.0 V at most: R60 (24k) drives its base with 0.62 mA or
+* more from the panel's least input (VBE(sat) 0.85 V at most, R59 taking 0.85 V over 47k), and its
+* least gain, 60 at IC 50 mA and VCE -1.0 V (MMBT3906LT1/D, page 2), carries 37 mA at that VCE, over
+* the loop's 31.8 mA: it stands at 1.0 V or less, drawn here as 1.0 V over 31.8 mA, 31.45 ohm.
+* Q4 carries the rest of R19's current: FEED_B stands VEB(Q3) + 0.85 V under FEED_TOP, VEB(on) at most
+* 1.0 V (BCP53T1/D, page 2), and R19 (16k less 1 %) takes (28.1 - 1.85) / 15.84k = 1.66 mA to Q5, all
+* taken as Q4's at a VEC of 1.85 V.
 .options tnom=25 temp=25
 VIN vin 0 DC 28.1
-R18 vin fe 27
-ILOOP fe fc DC 0.0318
-VQ3 fc fc2 DC 0
-R52 fc2 0 330
-VQ4 vin q4e DC 0
-IQ4 q4e q4c DC 0.00166
-VEC q4c 0 DC 26.25
+RQ7 vin top 31.45
+VQ7 top top2 DC 0
+R18 top2 fe 27
+ILOOP fe 0 DC 0.0318
+* the short's VEC: what R18 (the source's own drop above), R52 and R22 leave of VIN at the loop current
+ISH 0 sh DC 0.0318
+R52 sh sh2 330
+R22 sh2 0 47
+VK k 0 DC 0
+BFC fc 0 V = v(fe) - v(k) * (v(fe) - v(sh))
+* R58 across Q3: its current at that VEC, on a branch of its own
+BV58 r58a 0 V = v(fe) - v(fc)
+R58 r58a r58b 620
+VR58 r58b 0 DC 0
+VQ4 top2 q4e DC 0
+VEC q4e q4c DC 1.85
+IQ4 q4c 0 DC 0.00166
 .control
-dc ILOOP 0.0165 0.0318 0.0001
-let pq3 = (v(fe) - v(fc)) * i(vq3)
-let pq4 = (v(vin) - v(q4c)) * i(vq4)
+dc VK 0 1 0.005
+let vec = v(fe) - v(fc)
+let pq3 = vec * (0.0318 - i(vr58))
+let pq4 = (v(top2) - v(q4c)) * i(vq4)
+let pq7 = (v(vin) - v(top)) * 0.0318
 meas dc p_q3 max pq3
 meas dc p_q4 max pq4
-print p_q3 p_q4
+meas dc p_q7 max pq7
+meas dc vec_short max vec
+print p_q3 p_q4 p_q7 vec_short
 .endc
 .end

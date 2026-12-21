@@ -1,28 +1,33 @@
-* The line feed (Q3, Q4) at the panel's least input, 17 V (Honeywell NFS-320 manual B.1, page 47) less
-* D2's greatest drop, 0.75 V (Vishay 88751, page 2; sim/rectifier_heat.cir): VIN 16.25 V. The README
-* asks a loop of 20 to 28 mA to the panel's dialer; Q4 limits it at 20 to 28 mA (0.55 to 0.75 V across
-* R18), and this deck asks whether Q3 can carry the least of it there.
+* The line feed (Q3, R58, Q4, Q7) at the panel's least input, 17 V (Honeywell NFS-320 manual B.1, page
+* 47) less D2's greatest drop, 0.75 V (Vishay 88751, page 2; sim/rectifier_heat.cir): VIN 16.25 V. The
+* README asks a loop of 20 to 28 mA to the panel's dialer; Q4 limits it at 20 to 28 mA (0.55 to 0.75 V
+* across R18), and this deck asks whether Q3 and R58 beside it can carry the least of it there.
+* Q7 (MMBT3906) passes the loop at a VCE of 1.0 V at most (sim/feed_heat.cir: R60's base drive and its
+* least gain, 60 at 50 mA and VCE -1.0 V, MMBT3906LT1/D page 2), drawn as 1.0 V.
 * Drive: Q3's base current runs from FEED_E through its emitter-base junction, at most 1.0 V (VBE(on),
 * BCP53T1/D, page 2), and R19 to Q5, on (its drain taken at 0 V); R42 takes back what the junction
 * and R18's drop put across it. Q3 then passes at least hFE x IB, hFE at least 25 at VCE -2.0 V (page 2:
-* 25 at 5 mA and at 500 mA, 40 at 150 mA): i_drive.
-* Headroom: 20 mA through R18, Q3 at the VCE of 2.0 V where that hFE holds, R52 and R22 leaves
+* 25 at 5 mA and at 500 mA, 40 at 150 mA), and R58 (620 ohm) beside it the 2.0 V over itself: i_drive.
+* Headroom: 20 mA through Q7, R18, Q3 at the VCE of 2.0 V where that hFE holds, R52 and R22 leaves
 * v_dialer across TIP and RING for the dialer. No document read gives a dialer's off-hook voltage, so
 * the deck prints it and holds it only above 0 V.
 .options tnom=25 temp=25
 VIN vin 0 DC 16.25
-R18 vin fe 27
+VQ7 vin top DC 1.0
+R18 top fe 27
 VEB fe b DC 1.0
 R19 b 0 16k
-R42 b vin 47k
+R42 b top 47k
 VQ3 fe c DC 2.0
+R58 fe r58 620
+VR58 r58 c DC 0
 R52 c tip 330
 ILP tip ring DC 0.02
 R22 ring 0 47
 .control
 op
 let i_b = i(veb)
-let i_drive = 25 * i_b
+let i_drive = 25 * i_b + i(vr58)
 let v_dialer = v(tip) - v(ring)
 print i_b i_drive v_dialer
 .endc

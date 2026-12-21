@@ -8,15 +8,16 @@
 *   5 lights at 3.58 mA (3.537 V over 1k less 1 %, no forward drop counted): 17.9 mA;
 *   the 3 inputs' pull-ups shorted, 3 x 0.745 mA (3.537 V over 4.7k and 100 less 1 %): 2.2 mA;
 *   R13, R14, R44 (10k less 1 %) each held at 0 V: 1.07 mA; R29 (100k): 0.04 mA;
-*   U4's B side, ICCB 12 uA (SCES651K, 6.6, page 10) and its 4 internal 10k pull-ups (8.3.5, page 20)
-*     held low, 1.42 mA;
-*   0.421 A in all.
+*   the nRF9151's VDD_GPIO, 12 mA: its 3 outputs on this board (P0.08, P0.10, P0.11) at standard
+*     drive's greatest, 4 mA each (nRF9151 Product Specification v1.1, 6.4.5.1, page 171);
+*   the ESP32's GPIO8 high into the nRF9151's P0.12 pull-down at its least, 11k (page 171): 0.32 mA;
+*   0.432 A in all.
 * IGND 35 uA at most (6.5, page 4).
 .options tnom=25 temp=25
 VIN in 0 DC 3.7187
 VOUT out 0 DC 3.3191
 VPASS in pass DC 0
-IPASS pass out DC 0.421
+IPASS pass out DC 0.432
 VGND in g DC 0
 IGND g 0 DC 35u
 .control

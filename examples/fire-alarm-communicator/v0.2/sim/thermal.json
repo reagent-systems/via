@@ -4,17 +4,12 @@
     "U1": {
       "mpn": "LMR33630ADDAR",
       "watts": "buck_heat.p_u1",
-      "source": "the deck's input power less its output power, at the +3V8 rail's greatest load and the least efficiency figure 9-8 draws near it"
-    },
-    "U4": {
-      "mpn": "TXS0104EPWR",
-      "watts": "txs_heat.p_u4",
-      "source": "the deck's 2 supplies' power: the greatest supply currents and the 8 internal pull-ups, each line held low"
+      "source": "the deck's input power less its output power, at the +3V6 rail's greatest load and the least efficiency figure 9-8 draws near it"
     },
     "Q3": {
       "mpn": "BCP53T1G",
       "watts": "feed_heat.p_q3",
-      "source": "VEC x IC into a shorted line from 28.1 V at the greatest loop current"
+      "source": "VEC x (ILOOP - VEC / R58) at the greatest loop current over every VEC a line's load can set, from open to shorted, from 28.1 V"
     },
     "Q4": {
       "mpn": "MMBT3906LT1G",
@@ -32,7 +27,7 @@
       "source": "the input's current from the panel's least voltage times the greatest forward drop"
     },
     "D3": {
-      "mpn": "SS36-E3/57T",
+      "mpn": "VS-30BQ060-M3/9AT",
       "watts": "rectifier_heat.p_d3",
       "source": "the greater of USB's current at its least voltage times the greatest forward drop, and the panel's voltage against VBUS times the greatest reverse current"
     },
@@ -65,6 +60,16 @@
       "mpn": "TLV75901PDRVR",
       "watts": "ldo_heat.p_u2",
       "source": "the drop from +3V6 at its greatest to +3V4 at its least times the +3V4 rail's greatest load, and the input times the ground current"
+    },
+    "U3": {
+      "mpn": "nRF9151-LACA-R7",
+      "watts": "mdm_heat.p_u3",
+      "source": "the deck's supply power at the current that gives Nordic's 'Maximum heat power dissipation 1050 mW' (Hardware Design Guidelines, table 6) at 3.7 V, from +3V6 at its greatest"
+    },
+    "Q7": {
+      "mpn": "MMBT3906LT1G",
+      "watts": "feed_heat.p_q7",
+      "source": "the loop's greatest current, 31.8 mA, at the VCE of 1.0 V its least gain holds it under"
     }
   }
 }

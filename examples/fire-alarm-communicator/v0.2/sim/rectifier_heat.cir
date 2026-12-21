@@ -1,20 +1,23 @@
-* D2 and D3 (Vishay SS36-E3/57T), the input's 2 rectifiers, each at its forward drop's greatest, 0.75 V
-* at 3.0 A (Vishay 88751, page 2), at a current far under it.
+* D2 (Vishay SS36-E3/57T) and D3 (Vishay VS-30BQ060-M3/9AT), the input's 2 rectifiers.
 * D2 passes U1's input power from the panel's least, 17 V (NFS-320 manual B.1, page 47), VIN 16.25 V:
-* 3.7187 V x 0.6465 A / 0.812 = 2.961 W (sim/buck_heat.cir) over 16.25 V, 0.1822 A; the line feed's
-* 31.8 mA (sim/feed_heat.cir); R19's 0.75 mA (16.25 V over 21.78k) and R3's 0.15 mA: 0.2149 A.
+* 3.7187 V x 0.8654 A / 0.8379 = 3.841 W (sim/buck_heat.cir) over 16.25 V, 0.2364 A; the line feed's
+* 31.8 mA (sim/feed_heat.cir); R19's 1.03 mA (16.25 V over 15.84k), R3's 0.15 mA and R59 with R60's
+* 0.14 mA (16.25 V over 113.9k): 0.2695 A, at its forward drop's greatest, 0.75 V at 3.0 A (Vishay
+* 88751, page 2), at a current far under it.
 * D3 passes it from USB's least, 4.75 V (USB 2.0, table 7-7), VIN 4.0 V: U1's efficiency there from
-* figure 9-8 (VOUT 3.3 V, 400 kHz, DDA), its 5 V curve at 0.65 A, 91.45 % (SNVSAN3F, page 27, read with
-* workcenter curve): 2.404 W / 0.9145 = 2.629 W over 4.0 V, 0.6572 A; the line feed can pass no more
-* than 4.0 V over R52 and R18 (357 ohm less 1 %), 11.3 mA; R19 0.18 mA, R3 0.04 mA: 0.6687 A.
+* figure 9-8 (VOUT 3.3 V, 400 kHz, DDA), its 5 V curve at 0.866 A, 92.44 % (SNVSAN3F, page 27, read with
+* `workcenter curve --page 27 --frame 355.75,535.07,535.84,657.75 --x log:0.001:10 --y lin:30:100
+* --paths 128 --at 0.866`): 3.218 W / 0.9244 = 3.481 W over 4.0 V, 0.8703 A; the line feed can pass no
+* more than 4.0 V over R52 and R18 (357 ohm less 1 %), 11.3 mA; R19 0.25 mA, R3 0.04 mA, R59 and R60
+* 0.04 mA: 0.8819 A, at its forward drop's greatest, 0.58 V at 3.0 A (Vishay 93330, page 2).
 * D3 the other way: the panel's 28.1 V against a host's VBUS of 4.75 V, 23.35 V, at its reverse
-* current's greatest printed, 10 mA at 60 V and 100 C (page 2), taken whole.
+* current's greatest printed, 20 mA at 60 V and 125 C (page 2), taken whole.
 .options tnom=25 temp=25
-ID2 0 a2 DC 0.2149
+ID2 0 a2 DC 0.2695
 VD2 a2 0 DC 0.75
-ID3 0 a3 DC 0.6687
-VD3 a3 0 DC 0.75
-IR3 0 r3 DC 0.01
+ID3 0 a3 DC 0.8819
+VD3 a3 0 DC 0.58
+IR3 0 r3 DC 0.02
 VR3 r3 0 DC 23.35
 .control
 op

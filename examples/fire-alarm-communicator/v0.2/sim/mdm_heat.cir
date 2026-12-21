@@ -1,0 +1,18 @@
+* U3 (Nordic nRF9151-LACA-R7) heat: the greatest its maker prints, 'Maximum heat power dissipation
+* 1050 mW' (nRF9151 Hardware Design Guidelines, White Paper 4512_129, 4.4 Thermal design, table 6),
+* measured at 3.7 V with a 50 ohm load: its supply power, 1300 mW at most ('Maximum average power
+* consumption', the same table), less what leaves through the antenna at 23 dBm, Power Class 3
+* (nRF9151 Product Specification v1.1, page 1), 0.2 W, and the rest the table does not account. The
+* deck draws it as the supply current that gives 1050 mW at 3.7 V, 0.2838 A, from +3V6 at its greatest,
+* 3.7187 V (sim/buck_heat.cir): at a fixed current the heat grows with the supply, so the greatest
+* supply is the worst.
+.options tnom=25 temp=25
+VSUP vdd 0 DC 3.7187
+VI vdd x DC 0
+IU3 x 0 DC 0.2838
+.control
+op
+let p_u3 = v(vdd) * i(vi)
+print p_u3
+.endc
+.end

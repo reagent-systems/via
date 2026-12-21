@@ -1,0 +1,14 @@
+{
+  "parts": [
+    {
+      "kind": "testpoint",
+      "symbol": "Connector:TestPoint",
+      "source": {
+        "document": "no datasheet: a bare copper pad for a probe (KiCad's TestPoint_Pad_D1.0mm footprint, out of the BOM and the placement files by its library footprint), no part fitted",
+        "read": "2026-12-21",
+        "second_reader": "no"
+      },
+      "note": "TP1 to TP5, the nRF9151's SWD pads for a pogo fixture (SWDIO, SWDCLK, nRESET, +3V4, GND): copper on 1 net each"
+    }
+  ]
+}

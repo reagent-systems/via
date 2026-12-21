@@ -1,0 +1,1359 @@
+{
+  "kind": "ic",
+  "mpn": "nRF9151-LACA-R7",
+  "family": "digital",
+  "source": {
+    "document": "nordic/nRF9151_PS_v1.1.pdf",
+    "revision": "nRF9151 Product Specification v1.1 (4512_092 v1.1)",
+    "url": "https://docs.nordicsemi.com/api/khub/maps/8x61OyWhjf9N2ZuIjPOCUA/attachments/hNsW3PBrKedVekEnYSkF6Q-8x61OyWhjf9N2ZuIjPOCUA/content",
+    "sha256": "f5f97fc65a13caf355c81884f6311607ff6817e24d5c8f8b103e0857b76233d5",
+    "read": "2026-12-21",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 85,
+    "theta_ja": 25.5,
+    "page": [
+      37,
+      38
+    ]
+  },
+  "pins": [
+    {
+      "numbers": [
+        "1",
+        "7",
+        "13",
+        "15",
+        "20",
+        "25",
+        "30",
+        "34",
+        "36",
+        "38",
+        "39",
+        "40",
+        "41",
+        "43",
+        "46",
+        "51",
+        "55",
+        "60",
+        "66",
+        "71",
+        "76",
+        "105",
+        "106",
+        "107",
+        "108",
+        "109",
+        "110",
+        "111",
+        "112",
+        "113"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": [
+        517,
+        518,
+        519,
+        520
+      ]
+    },
+    {
+      "numbers": [
+        "31",
+        "32",
+        "33",
+        "81",
+        "82",
+        "83",
+        "84",
+        "85",
+        "86",
+        "87",
+        "88",
+        "89",
+        "90",
+        "91",
+        "92",
+        "93",
+        "94",
+        "95",
+        "96",
+        "97",
+        "98",
+        "99",
+        "100",
+        "101",
+        "102",
+        "103",
+        "104"
+      ],
+      "name": "RESERVED",
+      "role": "nc",
+      "page": [
+        517,
+        518,
+        519,
+        520
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "AIN7/P0.20",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "SWDCLK",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        518,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "SWDIO",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "TRACECLK/P0.21",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "TRACEDATA0/P0.22",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "TRACEDATA1/P0.23",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "name": "~{RESET}",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "page": [
+        518,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "10"
+      ],
+      "name": "ENABLE",
+      "role": "input",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "page": [
+        518,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "11"
+      ],
+      "name": "TRACEDATA2/P0.24",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "12"
+      ],
+      "name": "TRACEDATA3/P0.25",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "14"
+      ],
+      "name": "VDD",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "operating": [
+        3.0,
+        5.5
+      ],
+      "amps": 0.4333,
+      "page": [
+        518,
+        525,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "16"
+      ],
+      "name": "SIM_RST",
+      "role": "output",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "SIM_1V8"
+      ],
+      "page": [
+        518,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "17"
+      ],
+      "name": "SIM_IO",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "SIM_1V8"
+      ],
+      "page": [
+        518,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "18"
+      ],
+      "name": "SIM_CLK",
+      "role": "output",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "SIM_1V8"
+      ],
+      "page": [
+        518,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "19"
+      ],
+      "name": "SIM_1V8",
+      "role": "regulated",
+      "volts": [
+        1.7,
+        1.9
+      ],
+      "from": "VDD",
+      "page": [
+        518,
+        525,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "21"
+      ],
+      "name": "MAGPIO0",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VIO"
+      ],
+      "page": [
+        518,
+        525,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "22"
+      ],
+      "name": "MAGPIO1",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VIO"
+      ],
+      "page": [
+        518,
+        525,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "23"
+      ],
+      "name": "MAGPIO2",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VIO"
+      ],
+      "page": [
+        518,
+        525,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "24"
+      ],
+      "name": "DEC0",
+      "role": "nc",
+      "page": 518
+    },
+    {
+      "numbers": [
+        "26"
+      ],
+      "name": "SIM_DET",
+      "role": "nc",
+      "page": 518
+    },
+    {
+      "numbers": [
+        "27"
+      ],
+      "name": "SDATA",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VIO"
+      ],
+      "page": [
+        518,
+        525,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "28"
+      ],
+      "name": "SCLK",
+      "role": "output",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VIO"
+      ],
+      "page": [
+        518,
+        525,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "29"
+      ],
+      "name": "VIO",
+      "role": "regulated",
+      "volts": [
+        1.7,
+        1.9
+      ],
+      "from": "VDD",
+      "page": [
+        518,
+        525
+      ]
+    },
+    {
+      "numbers": [
+        "35"
+      ],
+      "name": "ANT",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "page": [
+        519,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "37"
+      ],
+      "name": "AUX",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "page": [
+        519,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "42"
+      ],
+      "name": "GPS",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "page": [
+        519,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "44"
+      ],
+      "name": "P0.26",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "45"
+      ],
+      "name": "P0.27",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "47"
+      ],
+      "name": "P0.28",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "48"
+      ],
+      "name": "P0.29",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "49"
+      ],
+      "name": "P0.30",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "50"
+      ],
+      "name": "P0.31",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "52"
+      ],
+      "name": "COEX0",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "53"
+      ],
+      "name": "COEX1",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "54"
+      ],
+      "name": "COEX2",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "56"
+      ],
+      "name": "P0.00",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "57"
+      ],
+      "name": "P0.01",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "58"
+      ],
+      "name": "P0.02",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "59"
+      ],
+      "name": "P0.03",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "61"
+      ],
+      "name": "P0.04",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "62"
+      ],
+      "name": "P0.05",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "63"
+      ],
+      "name": "P0.06",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "64"
+      ],
+      "name": "P0.07",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "65"
+      ],
+      "name": "VDD_GPIO",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        3.9
+      ],
+      "operating": [
+        1.7,
+        3.6
+      ],
+      "amps": 0.012,
+      "page": [
+        521,
+        525,
+        526,
+        171
+      ]
+    },
+    {
+      "numbers": [
+        "67"
+      ],
+      "name": "P0.08",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "68"
+      ],
+      "name": "P0.09",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "69"
+      ],
+      "name": "P0.10",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "70"
+      ],
+      "name": "P0.11",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "72"
+      ],
+      "name": "P0.12",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "73"
+      ],
+      "name": "AIN0/P0.13",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "74"
+      ],
+      "name": "AIN1/P0.14",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "75"
+      ],
+      "name": "AIN2/P0.15",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "77"
+      ],
+      "name": "AIN3/P0.16",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "78"
+      ],
+      "name": "AIN4/P0.17",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "79"
+      ],
+      "name": "AIN5/P0.18",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    },
+    {
+      "numbers": [
+        "80"
+      ],
+      "name": "AIN6/P0.19",
+      "role": "io",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VDD_GPIO",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VDD_GPIO"
+      ],
+      "amps": 0.004,
+      "page": [
+        518,
+        171,
+        526
+      ]
+    }
+  ],
+  "note": "Nordic nRF9151 SiP (LTE-M/NB-IoT, DECT NR+, GNSS), order code nRF9151-LACA-R7 (7-inch reel, table 78, page 532). Pins as KiCad's MCU_Nordic:nRF9151-LAxx numbers them, each pin's function from 11.1.1, LGA pin assignments (pages 517 to 523). Table 61, Operating conditions (page 525): VDD 3.0 to 5.5 V; VDD_GPIO 1.7 to 3.6 V; GPIO high level VDD_GPIO; VIO and SIMIF (the SIM interface's output high level, SIM_1V8) 1.7 to 1.9 V from the internal LDO; COEX at VDD_GPIO; TA operating temperature -40 to 85 C. Tables 62 and 63, Absolute maximum ratings (page 526): VDD -0.3 to 5.5 V, VDD_GPIO -0.3 to 3.9 V, SIM_1V8 1.65 to 1.95 V; any I/O pin -0.3 to VDD_GPIO + 0.3 V with VDD_GPIO at 3.6 V or under: the only voltage rating the document prints for a signal pin, entered for every signal pin, the SIM's, the 1.8 V domain's (MAGPIO, MIPI RFFE) and the RF ports' (ANT, AUX, GPS: table 64 rates them by RF level, 10 dBm into ANT, not by voltage) alike; ANT meets only J4's centre contact on this board, and AUX, GPS, MAGPIO, VIO, SDATA, SCLK and COEX are not connected. GPIO Electrical Specification (6.4.5.1, page 171, VDD there meaning VDD_GPIO): IOH,SD and IOL,SD 1 to 4 mA at 0.4 V from the rail in standard drive, entered as 4 mA, the greatest; RPU and RPD 11 to 16 kOhm. DEC0 (pin 24) is the internal PMU's output for a decoupling capacitor, 'approximately 2.2 V' (Hardware Design Guidelines 3.8) with no tolerance and 'Reserved for Nordic use' (page 518): written as `nc`, its capacitor's net stated in ratings.json. SIM_DET is not used and must float (page 518). VDD's `amps`: the Hardware Design Guidelines' 'Maximum average power consumption 1300 mW' (table 6) at VDD's least 3.0 V, 0.4333 A. VDD_GPIO's `amps`: the 3 outputs this board drives (P0.08, P0.10, P0.11) at standard drive's greatest 4 mA each, 12 mA; the GPIOs' own supply current is not printed. Thermal: the nRF9151 Hardware Design Guidelines (nordic/nwp_056.pdf, White Paper 4512_129, 2026-05-28), 4.4 Thermal design, table 6 (pages 37 and 38 as printed): maximum average power consumption 1300 mW, maximum heat power dissipation 1050 mW, maximum operating temperature 85 C, RThetaJA (module-to-ambient) 25.5 C/W, RThetaJB 8.0 C/W, RThetaJC 6.6 C/W, maximum allowed Tc 85 C, maximum allowed Tj (worst case of module components) 85 C; measured at 3.7 V and 25 C with a 50 ohm load in still air, the module on a 74 x 54 x 1.2 mm 6-layer board with high copper coverage on all metal layers: Nordic's own board, no JEDEC board, so no `boards` (the gate takes theta_ja 2 times). theta_jb and theta_jc are left out: they are on that board too, and SPRA953D holds no part on either from no named board. TA's row (table 61) names the ambient, but the module's facts give `thermal`, so it is judged by its junction, not by its ambient. ENABLE's `abs` is VDD's, -0.3 to 5.5 V (table 62): Nordic ties ENABLE to VDD through a resistor (Hardware Design Guidelines 3.4, page 17), its high at 0.89 x VDD or more, so the I/O table's VDD_GPIO + 0.3 V is not ENABLE's limit. SIM_1V8's 1.65 to 1.95 V in table 62 is a span the pin is driven to, not a limit the modem keeps when it turns the SIM's supply off (0 V, 3.11): its `abs` is left out and its `volts` are table 61's 1.7 to 1.9 V."
+}
