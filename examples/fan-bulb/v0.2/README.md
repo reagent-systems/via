@@ -7,7 +7,9 @@ base-up, and takes 120 V mains like any bulb. Its light is 16 LEDs in 2 strings,
 cool (5000 K), each driven with a steady current, so the light shows no 120 Hz ripple and no PWM:
 under a fan's turning blades a ripple shows as a strobe. It is built to be talked to: 2 microphones
 at the dome's tip face the room, and an ESP32-S3 with 8 MB of PSRAM runs Espressif's ESP-SR wake
-word and command models inside the bulb, with no hub, no app and no network. A 3-place slider on the
+word and command models inside the bulb (7.5 MB of the PSRAM is theirs: the S3 holds the dome's 85 C
+only with its PSRAM's ECC on, which keeps 1/16 of it, and the ESP-IDF project that sets the ECC has
+not been built yet), with no hub, no app and no network. A 3-place slider on the
 neck sets what else it joins: Alexa (Zigbee 3.0, to an Echo with a Zigbee hub in it), nothing
 (voice only), or Apple Home (HomeKit over Thread, to a HomePod or an Apple TV). An ESP32-C6 module
 runs that radio and the light.
@@ -26,7 +28,7 @@ Via supplies the tools and the gates.
 | Ear (`ear/`) | a 15.0 mm disc; 2 layers, 0.8 mm FR-4. 2 PDM microphones on its underside, their ports through the board |
 | Joints | each standing board's tongue passes a slot in a lying board; a row of pads on the tongue's 2 faces meets a pad beside the slot, and a solder fillet joins each pair across the corner, as LED bulbs join a driver to its LED board. 26 joints; the light disc's copper carries the driver's 8 signals to the brain |
 | Schematics | each board drawn with wires; ERC 0 errors and 0 warnings on all 4 |
-| Gates | under the thermal rule that asks every fitted part for its heat, the ear and the brain are GREEN with `--strict` (the brain's S3 held to 85 C by its PSRAM's ECC, which the S3's firmware now sets); the light and the driver pass ERC and DRC with the legend and fail SIM on parts no figure holds at the 85 C ambient (Verification summary). [`docs/gates.md`](docs/gates.md) holds the 2026-12-21 run |
+| Gates | under the thermal rule that asks every fitted part for its heat, the ear and the brain are GREEN with `--strict` (the brain's S3 held to 85 C by its PSRAM's ECC, which the S3's firmware sets; that ESP-IDF project has not been built, as no ESP-IDF is on this machine, so the 85 C rests on its configuration file, its guard and 2 host tests); the light and the driver pass ERC and DRC with the legend and fail SIM on parts no figure holds at the 85 C ambient (Verification summary). [`docs/gates.md`](docs/gates.md) holds the 2026-12-21 run |
 | Simulation | 16 decks: the driver's 7 (the bus at full power, an LED channel switching, the dimming filter, the bus sense, the bus's impedance, and the 2 fitted models against their datasheets), the light's 2, the brain's 5 (with the buffers' power and the ear's supply), the ear's 2 (the clock buffer's power, MIC_VDD's impedance); each at its corners of temperature and tolerance |
 | Datasheets and models | 51 part numbers with their datasheets (35 files) in [`../library/`](../library/) (`library/sources.csv`), the facts `workcenter ratings` reads in `library/facts/`; Infineon's MOSFET model and Diodes' US1J model used as published; 3 models fitted here: the HV9961 (Microchip publishes none for SPICE), the MB10S bridge and the Bridgelux LED |
 | Firmware | the light's rules: the mode from the slider, the warm and cool mix inside the power budget, low-line and thermal foldback (`firmware/src/light.c`), 6 host tests; the S3's ESP-IDF project (`firmware/s3/`), which sets its PSRAM's ECC and stops a build without it, with 2 host tests (`make -C firmware test`). The radio and voice firmware is not written; nothing has run on a board |
@@ -598,6 +600,11 @@ Candidates for v0.3, from v0.2's work:
 - U2's firmware: `firmware/s3/` is the configuration and the guard, not the voice front end; it has
   not been built here (no ESP-IDF on this machine). Build it with ESP-IDF v6.1.1 and read the PSRAM
   size its log prints on a board.
+- The S3's facts are the series' (`../library/facts/espressif-esp32-s3r8.json`): their 85 C holds
+  every board that fits the ESP32-S3R8, and v0.1's brain, archived, fits it with no S3 firmware and
+  no ECC, so a run of v0.1's brain holds its S3 at 85 C where its datasheet gives 65 C. The facts
+  cannot name the firmware a figure rests on; for the owner: facts per version, or a condition
+  in the facts that the gate checks.
 - RT1's resistance table: Murata's catalog R44E (or the part's own R-T data) kept from a maker's
   host, then facts for the NCU15WF104F60RC with `ohms_hot` from it.
 
