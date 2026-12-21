@@ -535,7 +535,9 @@ def test_a_route_whose_only_java_cannot_draw_says_which_java_and_why(tmp_path):
     jar.write_text("", encoding="utf-8")
     empty = tmp_path / "path"
     empty.mkdir()
-    env = {k: v for k, v in os.environ.items() if k != "JAVA"}
+    # Nothing of the caller's routers: no JAVA, and no TRACEWRIGHT, so that the router of `auto` is the
+    # FreeRouting of this made-up root, as it is on a machine whose root holds no Tracewright.
+    env = {k: v for k, v in os.environ.items() if k not in ("JAVA", "TRACEWRIGHT")}
     env.update(
         WORKCENTER_ROOT=str(root), FREEROUTING_JAR=str(jar), PATH=str(empty), DISPLAY=":0", HOME=str(tmp_path)
     )
