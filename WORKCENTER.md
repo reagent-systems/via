@@ -238,8 +238,13 @@ another frame: its `.kicad_pro`, `.kicad_dru` or `.kicad_sch` changed
 since, or its outline, pours, rule areas or setup
 (`kicadgen.board_frame`), since its counts are not under the design's
 rules now. `route: not compared: ...` says why (`route.before` in `--json`
-says what was compared). A route that failed after a round wrote the board
-writes the board and these project files back as they were. `autoroute --apply`
+says what was compared). Without kicad-cli no board can be counted, so a
+route of the same design is not judged: the board stays as it was, the
+route's board goes to `build/route/rejected/`, `route: not compared:
+kicad-cli is not installed, ...` says so, and the command exits 2, as an
+absent engine does in the gates (`route.not_judged` in `--json`, M374).
+A route that failed after a round wrote the board writes the board and
+these project files back as they were. `autoroute --apply`
 writes no route that took copper out of the board and left more open than
 the board held (`not written: ...`); a route that only adds copper is never
 worse.
@@ -249,8 +254,10 @@ it wrote (the zone fill's report when the board has a pour, else 1 DRC run)
 and prints `route: N unconnected; first <net>: <end> to <end>` and
 `inspect: workcenter inspect net <board> <net>`, and exits 1; with none it
 prints `route: 0 unconnected`. The `--json` summary's `route` holds
-`unconnected`, `open` and `board`. Without kicad-cli the route stands, its
-exit code is its own, and the line reads
+`unconnected`, `open` and `board`. The kicad-cli is the one doctor finds
+(on `PATH`, then in KiCad's bundle on macOS or its install folder on
+Windows, or the file `KICAD_CLI` names). Without kicad-cli the first route
+of a board stands, its exit code is its own, and the line reads
 `route: unconnected not counted: kicad-cli is not installed`.
 Each net left open then gets 1 line, `open: <net> (<n> open, <ref.pad> to
 <ref.pad>, <mm> mm): <cause>` (12 at most; `route.open_nets` in `--json`

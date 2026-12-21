@@ -805,7 +805,12 @@ that may be absent.
     `tests/test_desktop.py` fails on a `desktop` file that looks the
     name up on `PATH` alone or starts it bare. Before a run off Linux
     is called proven, its `not judged:` lines are read for an engine the
-    same run's gates used (M328).
+    same run's gates used (M328). The same holds for the tools: a
+    program under `tools/` that starts kicad-cli or ngspice outside
+    tools/workcenter's KICAD_CLI and NGSPICE asks `hostos.kicad_cli()` or
+    `hostos.found_program` over the candidates, never `shutil.which` of
+    the bare name, a bare start or a bare name as a default argument;
+    `tests/test_engine_lookup.py` fails on one (M374).
 21. Before a change makes tests run on a system they skipped on, each
     of them is read for Linux's ways, as step 17 lists them, and for a
     bare engine start, a path compared by its case (`os.path.normcase`

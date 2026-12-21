@@ -73,7 +73,10 @@ There are 2 ways in:
      (node.kicad_pro changed since), ...`: a board made under other rules,
      or with another outline, pour or rule area, says nothing of the
      design's route now, and the new route is written with its own verdict. The first route of a board has
-     nothing to compare.
+     nothing to compare. `route: not compared: kicad-cli is not installed,
+     ...`: no board could be counted, so the board stays, the route's board
+     is in build/route/rejected/, and the command exits 2 (not judged);
+     install KiCad, or set KICAD_CLI to its kicad-cli (M374).
    - A new version of a routed board (a part added or moved, P22): add
      `--seed <previous>/<name>.kicad_pcb`. The previous board's router
      tracks and vias go in held, so FreeRouting keeps the paths that
@@ -709,7 +712,11 @@ The router of a command, and the board it writes over (M369):
     left out, moved, turned or wired to other nets: `kicadgen.board_parts`),
     and a board made under another project file, rule file or schematic, or
     with another outline, pour or rule area (`kicadgen.board_frame`), are
-    not compared: `route: not compared: ...` says why (M371).
+    not compared: `route: not compared: ...` says why (M371). Without
+    kicad-cli (found as doctor finds it) a route of the same design is not
+    judged: the board stays, the route's board is kept in
+    `build/route/rejected/`, exit 2, and `route: not compared: kicad-cli is
+    not installed, ...` says so (M374).
 
 ## The rules around a board router
 

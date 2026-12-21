@@ -5166,16 +5166,18 @@ def _via_blocker(
     return _kicadchild().via_blocker(pcbnew, _blocker_data(design, boxes), pieces, net, r, rest, reach)
 
 
-def fill_zones(pcb: Path, kicad_cli: str = "kicad-cli") -> dict:
+def fill_zones(pcb: Path, kicad_cli: str | None = None) -> dict:
     """Fill the board's zones in place with KiCad (headless) and save it in KiCad's own format. Returns
     the DRC report of the filled board."""
     return drc_report(pcb, kicad_cli, fill=True)
 
 
-def drc_report(pcb: Path, kicad_cli: str = "kicad-cli", fill: bool = False) -> dict:
+def drc_report(pcb: Path, kicad_cli: str | None = None, fill: bool = False) -> dict:
     """KiCad's DRC of a board as its JSON report; with `fill`, after it fills the zones and saves the
-    board."""
-    exe = shutil.which(kicad_cli)
+    board. The kicad-cli is the one doctor and the gates run (hostos.kicad_cli: PATH, then where KiCad's
+    installer puts it, or the file KICAD_CLI names), or `kicad_cli` when given; never `kicad-cli` on
+    PATH alone, which found none on macOS and Windows (M374)."""
+    exe = hostos.found_program([kicad_cli]) if kicad_cli else hostos.kicad_cli()
     if exe is None:
         raise FileNotFoundError("kicad-cli is needed to fill zones" if fill else "kicad-cli")
     with tempfile.TemporaryDirectory() as tmp:

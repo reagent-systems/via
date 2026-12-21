@@ -45,15 +45,12 @@ import timings  # noqa: E402
 
 
 def find_program(candidates: list[str]) -> str:
-    """The first of `candidates` that is there, as its whole path: a name on PATH, then each path. The
-    whole path holds on Windows, where shutil.which adds the .exe the name lacks. With none there, the
-    first, which the gates then name as missing. 1 candidate (Linux's, or 1 named by its variable) is
-    kept as written, found or not."""
+    """The first of `candidates` that is there, as its whole path: a name on PATH, then each path, by
+    hostos.found_program, the 1 lookup every tool asks (M374). The whole path holds on Windows, where
+    shutil.which adds the .exe the name lacks. With none there, the first, which the gates then name as
+    missing. 1 candidate (Linux's, or 1 named by its variable) is kept as written, found or not."""
     if len(candidates) > 1:
-        for candidate in candidates:
-            found = shutil.which(candidate)
-            if found:
-                return found
+        return hostos.found_program(candidates) or candidates[0]
     return candidates[0]
 
 
@@ -5048,9 +5045,11 @@ def never_worse(design, route: dict, held: dict | None, out_dir: Path) -> bool:
     Only a board of the same design is compared: the project file, the rule file and the schematic as
     they were, and the board's frame (kicadgen.board_frame: its outline, parts, pours, rule areas and
     setup) as the route's. A board made from an older design does not hold to the design's rules now,
-    so its counts say nothing of the route; it is not compared and not put back (M370). Neither is a route
-    whose count KiCad could not make. route["before"] says what was compared. A route that failed after a
-    round wrote the board leaves the board and its project files as they were (M369)."""
+    so its counts say nothing of the route; it is not compared and not put back (M370). A route of the
+    same design that no kicad-cli could count is not judged: it is put back as a worse one is, and
+    route["not_judged"] says why, so the command exits 2 and claims nothing (M374). route["before"]
+    says what was compared. A route that failed after a round wrote the board leaves the board and its
+    project files as they were (M369)."""
     import kicadgen
 
     if held is None:
@@ -5094,9 +5093,6 @@ def never_worse(design, route: dict, held: dict | None, out_dir: Path) -> bool:
         )
         return False
     after = route.get("unconnected")
-    if after is None:
-        route["before"] = "not compared: KiCad did not count the route's open connections"
-        return False
     after_errors = sum((route.get("errors") or {}).values())
     if after == 0 and after_errors == 0:
         route["before"] = "0 unconnected and 0 DRC errors: no board holds fewer"
@@ -5127,6 +5123,17 @@ def never_worse(design, route: dict, held: dict | None, out_dir: Path) -> bool:
         route["before"] = (
             f"not compared: the board before was made from another design ({what} changed since), so its "
             "counts are not under the design's rules"
+        )
+        return False
+    if after is None:
+        # No kicad-cli (routed() counts with the same lookup, so only an absent one leaves no count):
+        # neither board can be counted, so the route is not judged no worse. As every absent engine in
+        # Via, it is not judged (exit 2) and claims nothing: the board before stays (M374).
+        attempt = put_back()
+        route["not_judged"] = "kicad-cli is not installed: the route's open connections are not counted"
+        route["before"] = (
+            "not compared: kicad-cli is not installed, so neither the route's open connections nor the "
+            f"board before's are counted; {pcb.name} is as it was, and the route's board is {attempt}"
         )
         return False
     try:
@@ -5437,6 +5444,8 @@ def cmd_design(args) -> int:
         worse = never_worse(design, summary["route"], held, out_dir)
         if worse:
             code = EXIT_FAIL
+        elif summary["route"].get("not_judged") and code == EXIT_PASS:
+            code = EXIT_SKIP
     if "files" not in summary:
         with timings.stage("write"):
             summary["files"] = [str(p) for p in design.write(out_dir)]
@@ -5667,6 +5676,11 @@ def cmd_design(args) -> int:
             print(
                 f"design {design.name} red: {', '.join(red)}. The files are written for inspection only; "
                 "a CI regenerate check fails on this exit code (1)."
+            )
+        elif code == EXIT_SKIP and summary.get("route", {}).get("not_judged"):
+            print(
+                f"design {design.name} not judged: {summary['route']['not_judged']}. The board is the one "
+                "before this route; the other files are written for inspection only."
             )
     return code
 

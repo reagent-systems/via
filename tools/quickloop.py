@@ -389,6 +389,10 @@ def design_rows(code: int, summary: dict, took: dict[str, float]) -> list[dict]:
             f"{w['before']}{errors[1]}{chosen}"
         )
         rows.append(row("route", "fail", said, [f"the route's board: {w['attempt']}"], spent))
+    elif r.get("not_judged"):
+        # No kicad-cli: the route could not be compared with the board before, which design --route kept
+        # (M374). An absent engine: skip, never pass.
+        rows.append(row("route", "skip", r["before"] + chosen, seconds=spent, engine_missing=True))
     elif "refused" in r:
         # Hand copper the router would wait on to its time limit (Design.route_problems): no router
         # started and no file is written, so the judgments below read the files of the route before.
@@ -418,7 +422,10 @@ def design_rows(code: int, summary: dict, took: dict[str, float]) -> list[dict]:
         said += f" ({r['chosen']})" if r.get("chosen") else f" ({r['auto']})" if r.get("auto") else ""
         said += ", the routed copper kept for this router input" if r.get("reused") else ""
         failed = left or r.get("unrouted") or breaks
-        rows.append(row("route", "fail" if failed else "pass", said, lines, spent))
+        # Open connections no kicad-cli counted are not judged: skip, never pass (M374).
+        status = "fail" if failed else "skip" if left is None else "pass"
+        more = {"engine_missing": True} if status == "skip" else {}
+        rows.append(row("route", status, said, lines, spent, **more))
     return rows
 
 

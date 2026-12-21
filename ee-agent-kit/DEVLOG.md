@@ -39,6 +39,20 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-21 — A route on a Mac or a Windows PC was never counted: kicad-cli was looked for on PATH alone
+
+CI's Mac and Windows runs of the router change failed 2 steps: `design --route` said kicad-cli was not
+installed, while the same run's doctor found it and the gates ran it. KiCad's installers put kicad-cli
+inside KiCad's own folder, not on `PATH`. Doctor and the gates look there; the code that counts a
+route's open connections, fills its pours and checks the board before it asked `PATH` alone. The same
+code is on main; main's run had no route step to show it. Now every tool asks the 1 lookup doctor uses,
+and a test fails on a tool that looks an engine up by its bare name. Without kicad-cli at all, a new
+route is no longer written over the board before as if it were no worse: the old board stays, the new
+one is kept for a look, and the command says nothing was compared and exits 2, as the gates do for a
+missing engine.
+
+Evidence: branch router/auto-default; tests/test_engine_lookup.py; M374, M375.
+
 ## 2026-12-21 — `auto` is the default router, every installer builds Tracewright, and no route writes over a better board
 
 A designer routed a board with `--router auto`, then ran a plain `workcenter check`. That routed with
