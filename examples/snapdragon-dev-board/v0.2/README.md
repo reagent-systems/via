@@ -588,6 +588,24 @@ folder: the owner's decision, a maker's document, a change of the tools, or a ne
   own card supply would still be refused, since `tools/thermal.py` refuses on the pin's role before it
   looks at whether the pin is connected. Settles it: the owner's decision on a module's rated outputs
   under (c), or the owner's `accepted` entry in `sim/thermal.json`.
+- **A module to swap U1 for (third pass, 2026-12-21): none found.** The search was for a
+  Snapdragon-class module whose maker prints a junction limit and a thermal resistance, or an
+  operating ambient row and every used pin's limits. None of the documents that could be reached
+  prints either set. Qualcomm's QCS6490 data sheet (80-23889-1, electrical specifications) gives
+  T junction 95 C and no thermal resistance. Critical Link's MitySOM-QC6490/5430 datasheet
+  (60-000096-2B) calls thermal management "a system level issue", prints component ratings of -25
+  to 85 C and no ambient, and plugs in on 2 Samtec SEAF connectors, which brings back the stacked
+  board v0.2 removed. Coreality's COREXOM R6490WGQ datasheet is a draft (V0.0): "Thermal
+  Characteristics (TBD)", no operating temperature, and limits for its 2 power inputs only.
+  Radxa's rCore-Q6490 (540-ball BGA) has a draft product brief (0.8) and nothing else: "Temperature
+  0°C to 60°C" and no pin data. Tria's SM2S-QCS6490 is a SMARC card on an edge connector. The
+  eInfochips Aikri and Thundercomm C6490 datasheets refused this client (403). Compute modules whose
+  makers do print a thermal resistance (Octavo's SiPs, whose thermal guides measure RthetaJA on the
+  maker's own reference board) are not Snapdragon-class. The gate also takes a figure measured on
+  no JEDEC board 2 times: at the 40 C ambient and NASA's 95 C limit for a digital part, a SiP at
+  RthetaJA R may dissipate (95 - 40) / (2 x R) W, which is 1.3 W at 21 C/W. A swap to one of them
+  would change what the product is (a Cortex-A class Linux part in place of the QCS6490 and its
+  12 TOPS NPU). That is the owner's decision, and the designer has not made it.
 - **U5's 4 supply pins (a fault of the tool).** The RP2350 datasheet prints no absolute limit for
   ADC_AVDD, VREG_AVDD, VREG_VIN and USB_OTP_VDD (Table 1680, page 1336), so their facts give
   `operating` alone, as the ratings skill says. The tool holds that range against every voltage the
