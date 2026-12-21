@@ -23,7 +23,7 @@ the `.kicad_*` files beside it are what `workcenter design` writes from it.
 |---|---|
 | Schematic | drawn with wires in blocks, the module's 662 pins in 13 banks named from the OSM standard and Vantron's datasheet; ERC <!-- erc -->0 errors, 0 warnings<!-- /erc -->; no parity warning |
 | Board | 76.2 x 53.34 mm (3.0 x 2.1 in), **6 layers**, 1.6 mm, black mask, white legend, ENIG, made to PCBWay's standard limits (`rules/pcbway-standard.kicad_dru`: 0.1 mm track and gap, 0.15 mm ring, legend 0.8 mm high); 2 rows of 30 pins on the 0.1 in grid, 2.0 in apart; the module, USB-C, the power, the RP2350 and the buttons on the top face, the microSD and the pins' names on the bottom |
-| Gates | <!-- gates -->RED on 2026-12-20 under the reverse thermal rule (second pass): ERC 0 and 0; DRC 0 errors, 0 unconnected, 0 parity, legend 0 fail, 2 warnings (2 vias with nothing past them); SIM 8 decks, 431 corner runs, 42 failures (U3's junction, the module, the RP2350, U4, J1, J4 and the parts the module's missing facts leave not judged); RATINGS 5 fail (U4's derated current; 4 of U5's supply pins, a fault of the tool), 59 not judged, all behind the module ("The gates' remaining lines"; `docs/gates.md`)<!-- /gates --> |
+| Gates | <!-- gates -->RED on 2026-12-21 under the reverse thermal rule (second pass; routed again for PCBWay's inner-layer row): ERC 0 and 0; DRC 0 errors, 0 unconnected, 0 parity, legend 0 fail, 2 warnings (2 vias with nothing past them); SIM 8 decks, 431 corner runs, 42 failures (U3's junction, the module, the RP2350, U4, J1, J4 and the parts the module's missing facts leave not judged); RATINGS 5 fail (U4's derated current; 4 of U5's supply pins, a fault of the tool), 59 not judged, all behind the module ("The gates' remaining lines"; `docs/gates.md`)<!-- /gates --> |
 | USB | the module's SuperSpeed lane through an HD3SS3220 to both sides of the USB-C receptacle, drawn by hand as 90 ohm pairs; CC by the HD3SS3220, which answers a charger with nothing else powered; the USB 2 pair to both rows |
 | Power | 5 V from USB-C (or the 5V pin) to the module's 5.0 V by a TPS552892 buck-boost, 4.86 to 5.17 V at every corner; 3.3 V from that by an AP2112K; the module's own 1.8 V on 2 pins |
 | Simulation | 8 decks, each at every corner of its parts' tolerances (`sim/`): the 5.0 V rail inside the module's window, where the converter starts, the USB input's resonance with a cable, the Snapdragon's I2C on the pins, the RP2350's reset and boot lines and U7's and U8's heat, U3's heat at the module's 3 A; a frequency plan holds the 3 clocks against the resonance |
@@ -504,7 +504,17 @@ the router that finished it cut the 5 V plane on In3 in 2, so they stay (`docs/g
   written down for the owner ("The gates' remaining lines") and the part stays.
 - **PCBWay's limits** (v0.2, 2026-12-20). Sierra Circuits' page names no least text height, so the
   legend could not be judged; PCBWay's standard limits name 0.8 mm and hold every other number the
-  board uses (0.127 mm tracks, 0.11 mm gaps, a 0.155 mm ring on 0.2 mm holes).
+  board uses (0.127 mm tracks, 0.11 mm gaps, a 0.155 mm ring on 0.2 mm holes). The switch dropped
+  Sierra's inner-layer drill to copper, 13 mil (0.3302 mm), which this board breaks: `workcenter drc
+  . --fab sierra-circuits-web` finds 199 holes closer, the least 0.2655 mm. PCBWay's page
+  (https://www.pcbway.com/capabilities.html, row 13, "Minimum isolation ring of Inner layer, The
+  distance between minimum hole in Inner layer and circuit", read 2026-12-21) asks 8 mil (0.2032 mm)
+  of a 6-layer board in its first column (6.5 and 6 mil in 2 columns the page does not name). Via's
+  `pcbway-standard` file leaves that row out (rules/README.md), so the design holds it itself:
+  `min_hole_clearance` 0.21 mm (2026-12-21, routed again), and a DRC of the saved board with that
+  row added as a rule on the inner layers finds 0 holes closer than 8 mil. With 0.2 mm the saved pour
+  stood 0.2005 mm from J1's 8 unconnected shell holes on In1 and In4. The board is made to PCBWay's
+  limits, not Sierra's.
 - **A soldered module** (v0.2). The owner asked for one board. An OSM module is made to be soldered:
   its 662 pads reflow with the rest, and its pinout and land pattern are a public standard. The
   QCS6490 itself, like v0.1's SDA845, needs LPDDR5 and a PMIC routed on an HDI board, which

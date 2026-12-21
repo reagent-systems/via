@@ -610,7 +610,9 @@ def build() -> kicadgen.Design:
         via_drill=0.2,
     )
     d.fab = "pcbway-standard"
-    d.rules = {"min_through_hole_diameter": 0.2, "min_hole_clearance": 0.2, "min_text_height": 0.8,
+    # 0.21 mm hole to copper: PCBWay's inner-layer row (6 layers: 8 mil, 0.2032 mm, in its first column),
+    # which Via's pcbway-standard file leaves out (rules/README.md); the pours keep it too.
+    d.rules = {"min_through_hole_diameter": 0.2, "min_hole_clearance": 0.21, "min_text_height": 0.8,
                "min_text_thickness": 0.15}
     d.symbol_dirs = {"Wyvern": HERE / "symbols" / "wyvern.kicad_sym"}
     d.footprint_dirs = {"Wyvern": HERE / "footprints" / "wyvern.pretty"}
