@@ -157,6 +157,7 @@ provides them. `python3 tools/workcenter doctor` says what is present.
 | A path with a space | Yosys reads its script word by word and takes no quoting: a project under `my chips/` fails SYNTH with `Can't open input file`. `chip` refuses a project, an output folder or a source file whose path holds white space, before any gate. |
 | A run that crosses midnight | A health gate takes 20 to 30 minutes. A test that keeps the day of its load, or a command that reads the clock 2 times, sees 2 days in 1 run and fails for no fault of the code (M233). `tools/clock.py` is the 1 reader; a test pins the day with `SOURCE_DATE_EPOCH`. |
 | Docker's `--user` | A user id with no passwd line has no usable home: kicad-cli stops with `Environment variable HOME is empty` and the CLI's `Path.home()` raises. The image sets `HOME=/home/workcenter` (mode 1777) after its build's doctor, which runs with `HOME=/root`, so the shared home starts empty. |
+| A chain of starts on the Windows runner | Each Python a test starts from the venv is a launcher plus the base Python, and each `sh` is Git for Windows' MSYS shell. A chain of 2 shells and 2 Pythons that starts in well under 1 s on Linux took about 9 s in 1 run of the desktop leg (run 50798295622, M376). A test waits on such a chain step by step, 5 s from the last mark (`until_moving` in `tests/test_enginelock.py`), never 5 s for the whole of it. |
 
 ## House style
 

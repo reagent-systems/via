@@ -39,6 +39,21 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
+
+Main's Windows run failed 1 test of the engine lock: a run started 2 shells deep inside the lock's holder
+did not start within 5 s. The question was whether the lock had taken it for a stranger and made it wait.
+The run's kept files answer no: that run never wrote a waiting line, it started before the stranger, and
+it started about 9 s after it was let go, once the test had already given up. On Windows the lock does not
+read the tree of programs at all; it compares 1 variable the run inherits. On Linux we made the lock lose
+the run's ancestry, and made the shells drop the variable: each time the run said it was waiting at once,
+which the Windows run never did. Making the shells only slow gave the same files as the Windows run. The
+test now has each program on the way leave a mark, waits 5 s from the last mark rather than 5 s in all,
+fails at once if a run of the holder waits or the stranger goes first, and prints the marks, every
+program's messages and the lock's own state when it fails, so the next failure explains itself.
+
+Evidence: branch fix/enginelock-grandchild; tests/test_enginelock.py; M376.
+
 ## 2026-12-21 — A route on a Mac or a Windows PC was never counted: kicad-cli was looked for on PATH alone
 
 CI's Mac and Windows runs of the router change failed 2 steps: `design --route` said kicad-cli was not
