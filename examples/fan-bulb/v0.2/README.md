@@ -138,8 +138,8 @@ RT0402BRD07100KL and RC0402FR-0715KL, each with its datasheet in `../library/` a
 |---|---|---|---|
 | ear | 22 hold, 0 not judged | GREEN; `workcenter next ear`: nothing left | |
 | brain | 146 hold, 0 not judged | GREEN; `workcenter next brain`: nothing left | U2, the ESP32-S3R8, is held at 85 C by Table 1-1's note 3 (page 13): the S3's firmware sets CONFIG_SPIRAM_ECC_ENABLE and a build without it stops (Firmware) |
-| light | 18 hold, 1 not judged | RED: SIM, the 16 LEDs and RT1 not held | the 16 LEDs: no LED maker read prints a current curve against the ambient that a sealed disc can claim, nor a theta_ja; RT1 (Murata's NCU15WF104F60RC): no facts, as its resistance table is in no maker's file the library keeps; R1 is covered (Datasheets, models and simulation; Open items) |
-| driver | 45 hold, 33 not judged | RED: SIM, 32 parts not held or not covered, and `hv9961_model`'s "source stepping failed" | decisive: the HV9961s and the LNK3205, whose junction the pack holds to 85 C at the board's 85 C ambient (no regulating IC can pass there); and RV1, whose maker (TDK) refuses the fetch and whose kind, a varistor, no path of the rule takes. Behind them: US1J and F1 with no figure the rule takes, and the facts and nets still to state (Open items) |
+| light | 18 hold, 1 not judged | RED: SIM, 17 failures: the 16 LEDs and RT1 not held | the 16 LEDs: no LED maker read prints both a row that names the ambient and a curve of the current against it for a part that can make the bulb's light (the search, Datasheets, models and simulation: Light); RT1 (Murata's NCU15WF104F60RC): no facts, as no maker's R-T table for it, or for a current 0402 NTC, could be fetched; R1 is covered (Open items) |
+| driver | 78 hold, 3 fail, 4 not judged | RED: SIM, 25 failures, and `hv9961_model`'s "source stepping failed" | decisive: the HV9961s and the LNK3205, whose junction the pack holds to 85 C at the board's 85 C ambient (no regulating IC can pass there, with any part); RV1 (no varistor kind in Via's facts, and TDK refuses the fetch); F1 (no part number). Behind them: C1, C14 and C15 over their derating once the spans are stated, and the thermal rows of Q1, Q2, BR1, D1 to D4, L1 to L4, U5 and U6 (Datasheets, models and simulation: Driver; Open items) |
 
 No verification package yet (P28). The firmware's 6 host tests pass (`make -C firmware test`).
 The pictures are v0.1's: `workcenter render ear --strict` stops on 5 parts drawn without a 3D body
@@ -357,13 +357,49 @@ not asked. How each board's other parts are held in v0.2:
   in Murata's catalog R44E, which murata.com no longer serves, and a third party's copy is no maker's
   file, so the library keeps no facts for it. R1 is covered by its power line. `workcenter ratings
   light`: 18 hold, 1 not judged.
+
+  The swaps looked for on 2026-12-21, none found. An LED is held by its ambient only with a row that
+  names the ambient (or TA) and the maker's curve of its current against that ambient. Of the white
+  mid-power LEDs read: Cree LED's J Series 2835 6 V to 18 V sheet (downloads.cree-led.com) prints
+  the curve, against "Ambient Temperature" for a system Rj-a of 40 and 60 C/W, but its row is
+  "Operating temperature -40 105", which names no ambient; ams OSRAM's DURIS E 2835 sheets draw the
+  permissible current against the solder point (TS); Seoul's 2835 sheets print "Operating
+  Temperature Topr"; Bridgelux's DS207 and DS546 rate the solder point; Samsung's LM28x sheets, whose
+  row reads "Ambient / Operating Temperature Ta", are on a host that now answers with
+  semiconductor.samsung.com's home page; Nichia's 757 specifications are on no maker's host this
+  machine reaches; Vishay's PLCC white LEDs print both (Tamb and "Forward Current vs. Ambient
+  Temperature") at 20 to 50 mA and about 3 V, a tenth of a 2835's power: 8 W of light would take
+  over a hundred of them on a 45 mm disc. A thermistor whose maker's R-T table and ratings can be
+  fetched: Murata's NCU15 spec prints no table and its product page is served by a script; Panasonic's
+  ERTJ sheet prints the table and 66 mW but heads every page "Not recommended for new design";
+  Vishay's NTCS0402E3 sheet sends the table to an online calculator; TDK, Kyocera AVX, Stackpole and
+  Littelfuse refuse the fetch (HTTP 403 or 406). RT1 and the LEDs stay as they are (Open items).
 - Driver: not held. The pack holds a linear, mixed-signal or regulating IC's junction to 85 C at the
   most (NASA EEE-INST-002, section M4, table 4: 0.7 x 150 C, 85 C and 150 C - 40 C, the least), the
   same as the board's 85 C ambient: the HV9961s (thetaJA 101 C/W, DS20005588B page 4) and the LNK3205
-  (thetaJA 100 C/W on its own copper, page 10) have no heat to spare at all. US1J (Diodes DS16008)
-  gives R thetaJT only, no theta_ja; the varistor's datasheet (TDK) refused the fetch; F1 has no part
-  number. `ratings.json` states the mains, the rail and the brain's signals; 33 lines are not judged
-  yet (Open items).
+  (thetaJA 100 C/W on its own copper, page 11) have no heat to spare at all: the limit is the least of
+  0.7 x 150 = 105 C, 85 C and 150 - 40 = 110 C, so 85 C, and TJ = 85 C + 101 C/W x P (taken 2 times
+  on no named board) is over it for any P above 0. The board's 85 C is no figure to lower for the
+  driver: the bulb hangs base-up, the driver stands in the neck and the base, at the top of a closed
+  globe where its air collects, and the README's own choice puts the ear at the dome's tip as the
+  coolest place; the driver's air is the globe's at the least, plus its own heat. So under
+  NASA EEE-INST-002 no LED controller and no 3.3 V regulator can pass on this board, with any part.
+  US1J (Diodes DS16008) gives R thetaJT only, no theta_ja; the varistor's datasheet (TDK) refused the
+  fetch, and Via's facts have no kind for a varistor; F1 has no part number.
+
+  `ratings.json` now states AC_LF (AC_L through F1, which has no facts to pass it) and VBUS while
+  the mains are on (103.3 V in the valley, `sim/bus_valley.expect.json`, to RV1's 395 V clamp), the
+  volts across C10 (VBP(SHUNT) 5.5 V, LinkSwitch-TN2 page 12) and across C14 and C15 (77.5 V, the
+  highest string), and R9's 216 mA. `workcenter ratings driver` then judges what the missing span
+  hid: 3 fail, 4 not judged (F1, RV1, and U3's FB, whose divider ends on the floating SOURCE of a
+  high-side buck, which ratings reads with no 0 V end). The 3 fails are faults of the design, not of
+  the statements: C1 (630 V) stands RV1's 396 V, 0.63 of its rating, over the pack's 0.60; C14 and
+  C15 (100 V) stand the string's 77.5 V, 0.78. They need a 1 kV 1812 capacitor and 2.2 uF of 130 V
+  or more, whose maker's sheets this machine could not fetch (Murata's per-part pages answer 403;
+  C1's present sheet is a third party's copy), and a 2.2 uF part over 100 V is larger than 1206: a
+  change of the layout (Open items). R13 and R14 are now Yageo HV1206FR-071ML (1,000 V, 1/3 W, HV
+  series V.3, Table 2, page 4): each stands up to 199 V of RV1's clamp, 0.99 of the RC1206's 200 V
+  where the pack allows 0.80; the footprint and the value stay.
 
 ## Pin plan
 
@@ -436,7 +472,7 @@ U2, the ESP32-S3R8 (Espressif datasheet v2.2, Tables 2-1 and 2-11):
 | R10, R11 | 1.54k, 2.49k, 1 % | 0402 | front | feedback divider |
 | C12, C13 | 47 uF | 1206 | front | the 3.3 V rail |
 | R12 | 1k | 0603 | front | minimum load |
-| R13, R14 | 1 M, 1 % | 1206 | back | bus sense |
+| R13, R14 | 1 M, 1 % | 1206 | back | bus sense, Yageo HV1206FR-071ML (1,000 V) |
 | R15 | 15k, 1 % | 0402 | back | bus sense, Yageo RC0402FR-0715KL |
 | C16 | 10 nF | 0402 | back | bus sense |
 | U5, U6 | DRV5033AJQDBZ | SOT-23 | U5 front, U6 back | TI Hall switch |
@@ -566,7 +602,9 @@ Candidates for v0.3, from v0.2's work:
   host, then facts for the NCU15WF104F60RC with `ohms_hot` from it.
 
 - The driver and the light do not pass the thermal rule (Verification summary): an owner's decision
-  on the rating pack for a mains lamp, or on the ambient from a measured bulb, settles both. Under
+  on the rating pack for a mains lamp, or on the ambient from a measured bulb, settles both. The
+  README's own use case gives the driver no lower air than the globe's (Datasheets, models and
+  simulation: Driver). Under
   NASA EEE-INST-002 the junction of any linear, mixed-signal or regulating IC is held to 85 C at the
   most (section M4, table 4), so at an 85 C ambient no LED controller and no 3.3 V regulator can
   pass: the only way through without that decision is a supply and 2 LED drivers built of no IC.
@@ -579,8 +617,12 @@ Candidates for v0.3, from v0.2's work:
   a varistor in Via's facts (none exists: only a diode clamp with a theta_ja), are both needed.
 - The microphones' gain: -36 dBFS against the -26 dBFS ESP-SR's guide names; 10 dB of digital gain
   in the PDM path, and a test of the wake word at the distances the owner speaks from.
-- The driver's facts for `workcenter ratings` (33 lines not judged: AC_LF behind F1, which has no
-  part number, and what follows from it), its varistor from a maker whose datasheet can be fetched
+- The driver's 3 ratings fails (C1 at 0.63, C14 and C15 at 0.78) and its 4 not judged (F1, RV1,
+  U3's FB on a floating SOURCE); then the thermal rows its parts still ask for: Q1 and Q2 (a row
+  from `led_channel` and their RDS(on) against the junction), BR1 (its reverse current's unit, which
+  the text of MB10S rev. 3 loses), D3 (its average current), L1 to L4 (their peak currents: L4's is
+  LNK3205's ILIMIT, 502 mA at the most, page 12, over the SDR0604-151KL's 0.40 A Irms), R1 and R3
+  (their RMS current), U5 and U6 (a deck of their power), and its varistor from a maker whose datasheet can be fetched
   (TDK refused), a part number for F1 whose maker prints its power and its voltage (TT's FMW gives no
   voltage), and US1J for a diode whose maker prints a theta_ja (Diodes' ES1J, RthetaJA 90 C/W, has no
   SPICE model the library could fetch).

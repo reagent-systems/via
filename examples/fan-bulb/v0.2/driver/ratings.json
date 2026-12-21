@@ -15,6 +15,20 @@
       ],
       "source": "the line's eyelet, from GND's view: RV1's clamp, 395 V between AC_LF and AC_N in a surge (driver/sim/vbus_sense.cir and README: the varistor's 395 V; TDK's CU3225K150G2 sheet refused the fetch), and the bridge's 1.0 V forward drop at the most (onsemi MB10S rev. 3, page 2, VF at 0.5 A) below GND"
     },
+    "AC_LF": {
+      "volts": [
+        -1.0,
+        396
+      ],
+      "source": "AC_L through F1, a 10 ohm resistor in series that adds no voltage: the same span as AC_L (RV1 between AC_LF and AC_N clamps it). Stated here because F1 has no part number and no facts, so ratings cannot pass AC_L's span through it (Open items)"
+    },
+    "VBUS": {
+      "volts": [
+        103.3,
+        396
+      ],
+      "source": "while the mains are on: at least 103.3 V in each 120 Hz valley at full power (sim/bus_valley.expect.json vbus_min, which the deck holds at every corner), at most RV1's 395 V clamp in a surge through BR1 (AC_L, AC_LF)"
+    },
     "AC_N": {
       "volts": [
         -1.0,
@@ -68,5 +82,23 @@
   "ambient": {
     "max": 85,
     "source": "the driver in the bulb's neck: 0 C to 85 C (README, Ambient; sim/corners.json)"
+  },
+  "parts": {
+    "C10": {
+      "volts": 5.5,
+      "source": "BP/M to S, the 2 ends of C10, which float together on LNK_SW: VBP(SHUNT) 5.5 V at the most, the shunt that clamps BP (LinkSwitch-TN2 rev. Q, page 12)"
+    },
+    "C14": {
+      "volts": 77.5,
+      "source": "across its string, LED_A to its cathode net: the highest string, 8 LEDs at the top bin at the coldest corner (light/sim/led_string.expect.json vstr_max); the 2 nets move together on VBUS"
+    },
+    "C15": {
+      "volts": 77.5,
+      "source": "across its string, LED_A to its cathode net: the highest string, 8 LEDs at the top bin at the coldest corner (light/sim/led_string.expect.json vstr_max); the 2 nets move together on VBUS"
+    },
+    "R9": {
+      "amps": 0.216,
+      "source": "both strings' anodes through the link: 2 x 0.108 A at the most (sim/led_channel.expect.json i_led max, per string)"
+    }
   }
 }

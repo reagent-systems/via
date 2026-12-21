@@ -27,10 +27,10 @@ are in its `build/gates.json`.
 |---|---|---|
 | ERC | pass | 0 errors, 0 warnings |
 | DRC | pass | 0 errors, 0 warnings (0 unconnected, 0 parity), legend (fab lark_driver): 0 fail, 0 not judged |
-| SIM | fail | 7 decks, 202 corner runs, 33 failures |
+| SIM | fail | 7 decks, 202 corner runs, 25 failures |
 | EXPORT | not run | an earlier gate was red |
 
-RATINGS not held: 33 not judged (workcenter ratings driver)
+RATINGS not held: 3 fail, 4 not judged (workcenter ratings driver)
 
 RED on 2026-12-21: `workcenter gates` with KiCad 10.0.8, ngspice 42.
 <!-- /workcenter gates lark_driver -->
@@ -98,7 +98,7 @@ Every bound is in its board's `sim/<deck>.expect.json`, with the source of its n
 | `sim/vbus_sense.cir` | Lark: VBUS to the brain's ADC through R13, R14 (1 Meg each, 1206: 200 V each) and R15 (15k), filtered by C16 (10 n) | 4 | 0 | pass |
 
 - thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
-- thermal: 9 parts of the board carry a thermal figure in their facts: BR1, D3, Q1, Q2, U1, U2, U3, U5, U6; sim/thermal.json names 0 of them; 1 more with no part number may: F1; 32 parts asked and not bounded: BR1, C1, C2, C3, C4, C10, C14, C15, C16, D1, D2, D3, D4, F1, L1, L2, L3, L4, Q1, Q2, R1, R3, R9, R13, R14, R15, RV1, U1, U2, U3, U5, U6, 0 of them judged; 0 exempt by nature (fewer than 2 nets, or a switch or a jumper), 18 passives covered by ratings; 6 copper and no fitted part, not asked: J1, J2, J3, J4, J5, J6
+- thermal: 9 parts of the board carry a thermal figure in their facts: BR1, D3, Q1, Q2, U1, U2, U3, U5, U6; sim/thermal.json names 0 of them; 1 more with no part number may: F1; 21 parts asked and not bounded: BR1, C1, C14, C15, D1, D2, D3, D4, F1, L1, L2, L3, L4, Q1, Q2, RV1, U1, U2, U3, U5, U6, 0 of them judged; 0 exempt by nature (fewer than 2 nets, or a switch or a jumper), 29 passives covered by ratings; 6 copper and no fitted part, not asked: J1, J2, J3, J4, J5, J6
 <!-- /workcenter decks lark_driver -->
 
 ### light
