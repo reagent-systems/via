@@ -2,7 +2,7 @@
 	(version 20241229)
 	(generator "pcbnew")
 	(layer "F.Cu")
-	(descr "M.2 Key M socket, Foxconn 2E0BC2x-S64BM (6.4 mm), 0.5 mm pitch")
+	(descr "M.2 Key M socket, ATTEND 123A-42M02 (4.2 mm), 0.5 mm pitch")
 	(property "Reference" "REF**" (at 0 4.6 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))
 	(property "Value" "M2_KeyM_SMT" (at 0 -7.6 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))
 	(attr smd)

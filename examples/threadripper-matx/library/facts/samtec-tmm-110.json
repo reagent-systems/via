@@ -1,0 +1,49 @@
+{
+  "kind": "connector",
+  "mpn": "TMM-110-03-L-D-020",
+  "contact": {
+    "amps": 3.3,
+    "page": 1
+  },
+  "source": {
+    "document": "Samtec TMM through-hole low profile header, 2.00 mm, catalog page (samtec/tmm_th.pdf)",
+    "revision": "catalog F-226",
+    "url": "https://suddendocs.samtec.com/catalog_english/tmm_th.pdf",
+    "sha256": "7b47a75c3eb8bdc8c39a1fe88369735712fbef82cb38fe5f967cb0b75417da4d",
+    "read": "2026-12-22",
+    "second_reader": "no"
+  },
+  "note": "Page 1: current rating (SMM/TMM) 3.3 A per pin, 2 pins powered; -55 to +125 C with gold; lead style -03: post 4.00 mm, tail 2.70 mm; -L 10 u in gold on the post; -D 2 rows; -020 leaves position 20 out, the USB 3 header's key. J24: 1 and 19 +5V feed the 2 ports, 4, 7, 13 and 16 are their returns (`load`); the pairs wait for the processor. The header has no shroud: the drawing of the plug is not kept",
+  "pins": [
+    {
+      "numbers": [
+        "1",
+        "19",
+        "4",
+        "7",
+        "13",
+        "16"
+      ],
+      "outside": "load"
+    },
+    {
+      "numbers": [
+        "2",
+        "3",
+        "5",
+        "6",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "14",
+        "15",
+        "17",
+        "18",
+        "20"
+      ],
+      "outside": "nothing"
+    }
+  ]
+}

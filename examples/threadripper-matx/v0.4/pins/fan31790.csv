@@ -1,0 +1,30 @@
+Number,Name,Type,Side,Function
+1,FREQ_START,input,left,Power-up PWM frequency; VCC: 25 kHz
+2,SPIN_START,input,left,Power-up spin-up; VCC: 1 s or 2 tach counts
+3,ADD1,input,left,I2C address
+4,ADD0,input,left,I2C address
+5,WD_START,input,left,Power-up watchdog; VCC: 30 s
+6,XTAL2,passive,left,Optional 32.768 kHz crystal
+7,XTAL1,passive,left,Optional 32.768 kHz crystal
+8,GND,power_in,bottom,Ground
+9,TACH6,input,right,Tachometer input
+10,PWMOUT6,open_collector,right,"PWM output, open drain"
+11,TACH5,input,right,Tachometer input
+12,PWMOUT5,open_collector,right,"PWM output, open drain"
+13,TACH4,input,right,Tachometer input
+14,PWMOUT4,open_collector,right,"PWM output, open drain"
+15,TACH3,input,right,Tachometer input
+16,PWMOUT3,open_collector,right,"PWM output, open drain"
+17,TACH2,input,right,Tachometer input
+18,PWMOUT2,open_collector,right,"PWM output, open drain"
+19,TACH1,input,right,Tachometer input
+20,PWMOUT1,open_collector,right,"PWM output, open drain"
+21,VCC,power_in,top,"Supply, 1.62 to 3.6 V"
+22,SDA,bidirectional,left,I2C data
+23,SCL,input,left,I2C clock
+24,~{FAN_FAIL},open_collector,right,"Fan failure, open drain"
+25,PWM_START0,input,left,Power-up duty cycle
+26,PWM_START1,input,left,Power-up duty cycle; both VCC: 100 %
+27,~{FULL_SPEED},input,left,Low: every PWM to 100 %
+28,CLKOUT,output,right,32.768 kHz clock
+29,EP,power_in,bottom,Thermal pad: to ground

@@ -167,6 +167,10 @@ def write(extra: list[str] | None = None) -> Path:
     body = [dimm(), pcie(), m2()]
     body.append(from_table("NCP303160", "ncp303160.csv", "U", "Basalt:NCP303160_PQFN39",
                            "60 A smart power stage with current monitor, onsemi NCP303160/D"))
+    body.append(from_table("FAN31790", "fan31790.csv", "U", "Basalt:FAN31790_LGA28",
+                           "6-channel PWM fan controller with speed sense, I2C, TI SLVSIZ2"))
+    body.append(from_table("SN74LVC07A", "sn74lvc07a.csv", "U", "Package_SO:TSSOP-14_4.4x5mm_P0.65mm",
+                           "6 open-drain buffers, outputs to 5.5 V, TI SCAS595W"))
     body.append(from_table("uPD720202", "upd720202.csv", "U",
                            "Package_DFN_QFN:QFN-48-1EP_7x7mm_P0.5mm_EP5.7x5.7mm",
                            "USB 3.0 host controller, PCIe Gen2 x1, 2 ports, Renesas R19DS0047"))

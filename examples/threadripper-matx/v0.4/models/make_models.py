@@ -185,23 +185,23 @@ def pcie_x16(armor: bool) -> None:
 
 
 def m2_socket() -> None:
-    """Foxconn 2E0BC2x-S64BM (22 x 6.4 mm) with a 2280 drive in it, for the pictures. The drive lies
+    """ATTEND 123A-42M02 (21.85 x 7.30 x 4.20 mm, its drawing sheet 1) with a 2280 drive in it, for the pictures. The drive lies
     toward the footprint's +y, the standoff 78.25 mm away."""
     body, pcb, chips, label = plastic(BLACK), Part((0.04, 0.05, 0.06), 0.3, 0.4), plastic(DRAM), plastic((0.16, 0.16, 0.17))
-    box(body, 0.0, 1.0, 0.0, 22.0, 6.4, 6.4)
+    box(body, 0.0, 1.45, 0.0, 21.85, 7.3, 4.2)
     y0, y1 = -3.0, -80.5  # the drive's ends in the model's y (up the footprint)
-    box(pcb, 0.0, (y0 + y1) / 2, 3.8, 22.0, y0 - y1, 0.8)
-    box(chips, 0.0, -14.0, 4.6, 12.0, 12.0, 1.1)
+    box(pcb, 0.0, (y0 + y1) / 2, 2.5, 22.0, y0 - y1, 0.8)
+    box(chips, 0.0, -14.0, 3.3, 12.0, 12.0, 1.1)
     for yc in (-33.0, -50.0, -67.0):
-        box(chips, 0.0, yc, 4.6, 14.0, 12.0, 1.3)
-    box(label, 0.0, -50.0, 5.95, 18.0, 46.0, 0.05)
+        box(chips, 0.0, yc, 3.3, 14.0, 12.0, 1.3)
+    box(label, 0.0, -50.0, 4.65, 18.0, 46.0, 0.05)
     write("m2_socket.wrl", [body, pcb, chips, label], "M.2 Key M socket with a 2280 drive")
 
 
 def m2_standoff() -> None:
     post, screw = metal(BRASS_DARK), metal(STEEL)
-    cylinder(post, 0.0, 0.0, 0.0, 2.1, 4.6, 24)
-    cylinder(screw, 0.0, 0.0, 4.6, 2.0, 1.2, 24)
+    cylinder(post, 0.0, 0.0, 0.0, 2.1, 2.5, 24)
+    cylinder(screw, 0.0, 0.0, 2.5, 2.0, 1.2, 24)
     write("m2_standoff.wrl", [post, screw], "M.2 standoff and screw")
 
 
@@ -210,6 +210,13 @@ def pqfn39() -> None:
     body = plastic(DRAM)
     box(body, 0.0, 0.0, 0.0, 5.0, 6.0, 0.75)
     write("pqfn39_5x6.wrl", [body], "onsemi NCP303160, PQFN39 5 x 6")
+
+
+def lga28() -> None:
+    """TI FAN31790: a 4 x 4 mm LGA, 0.7 mm at the most (ZFP0028B, SLVSIZ2)."""
+    body = plastic(DRAM)
+    box(body, 0.0, 0.0, 0.0, 4.0, 4.0, 0.7)
+    write("lga28_4x4.wrl", [body], "TI FAN31790, LGA-28 4 x 4")
 
 
 def heatsink(name: str) -> None:
@@ -308,6 +315,7 @@ if __name__ == "__main__":
     m2_socket()
     m2_standoff()
     pqfn39()
+    lga28()
     minifit(8)
     minifit(24)
     sata_ra()

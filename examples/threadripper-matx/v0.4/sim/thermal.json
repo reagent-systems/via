@@ -1,13 +1,40 @@
 {
-  "pack": "nasa-eee-inst-002",
+  "pack": "commercial-rome-toolkit-1993-level-iii",
   "parts": {
-    "U2": {"mpn": "STM32G0B1KBT6", "watts": "mcu_power.p_u2",
-           "source": "mcu_power.cir: PD = PINT + PI/O (DS13560 section 6.12, page 158) at VDD 3.465 V, IDD 9.9 mA (Table 28) and every peripheral clocked (Table 36), the LED, SMBus and PWM pins at their loads"},
-    "U5": {"mpn": "SN74AHCT1G125DBVR", "watts": "argb_buffer.p_u5",
-           "source": "argb_buffer.cir: the supply's power at VCC 5.25 V, ICC 10 uA and delta ICC 1.5 mA (SCLS378P section 5.5), Cpd 14 pF (section 5.7) and a 50 pF load switched at 800 kHz"},
-    "Q15": {"mpn": "AO3400A", "watts": "rgb_switch.p_q15",
-            "source": "rgb_switch.cir: 1 A through 48 mohm (page 2) risen by figure 4's 1.713 at 149.9 C (page 3)"},
-    "Q16": {"mpn": "AO3400A", "watts": "rgb_switch.p_q16", "source": "as Q15"},
-    "Q17": {"mpn": "AO3400A", "watts": "rgb_switch.p_q17", "source": "as Q15"}
+    "U2": {
+      "mpn": "STM32G0B1KBT6",
+      "watts": "mcu_power.p_u2",
+      "source": "mcu_power.cir: PD = PINT + PI/O (DS13560 section 6.12, page 158) at VDD 3.465 V, IDD 9.9 mA (Table 28) and every peripheral clocked (Table 36), the LED, SMBus and PWM pins at their loads"
+    },
+    "U5": {
+      "mpn": "SN74AHCT1G125DBVR",
+      "watts": "argb_buffer.p_u5",
+      "source": "argb_buffer.cir: the supply's power at VCC 5.25 V, ICC 10 uA and delta ICC 1.5 mA (SCLS378P section 5.5), Cpd 14 pF (section 5.7) and a 50 pF load switched at 800 kHz"
+    },
+    "Q15": {
+      "mpn": "AO3400A",
+      "watts": "rgb_switch.p_q15",
+      "source": "rgb_switch.cir: 1 A through 48 mohm (page 2) risen by figure 4's 1.713 at 149.9 C (page 3)"
+    },
+    "Q16": {
+      "mpn": "AO3400A",
+      "watts": "rgb_switch.p_q16",
+      "source": "as Q15"
+    },
+    "Q17": {
+      "mpn": "AO3400A",
+      "watts": "rgb_switch.p_q17",
+      "source": "as Q15"
+    },
+    "U3": {
+      "mpn": "FAN31790SZFPR",
+      "watts": "fan_ctrl.p_u3",
+      "source": "fan_ctrl.cir: IDD 5 mA (SLVSIZ2, section 5.5, page 7), the 5 start pins' 40k pull-downs and the open drains' sink currents"
+    },
+    "U7": {
+      "mpn": "SN74LVC07APWR",
+      "watts": "fan_ctrl.p_u7",
+      "source": "fan_ctrl.cir: ICC and 5 inputs' delta ICC (SCAS595W, section 6.5, page 6), 5 fans' 5 mA each into the open drains"
+    }
   }
 }

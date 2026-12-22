@@ -52,3 +52,14 @@ NCP303160MNTWG,datasheet,https://www.onsemi.com/pdf/datasheet/ncp303160-d.pdf,on
 NCP303160MNTWG,spice,,,,,,,,,2026-12-21,"no model used: the phases have no controller yet, and the load they carry is the processor's, which AMD keeps under NDA; no deck"
 SATA-A-PL-SMT-K,datasheet,https://static.datasheets.com/doc/10907640-adam-equipment-sata-b-pl-smt-k-bl-ds.pdf,adamtech/sata-series.pdf,,,,,,ecc2a0c438fc475c1d7ca551d050611de50ea81e0b17a11bdec1db8cad3452f6,2026-12-21,
 1724470208,datasheet,https://docs.rs-online.com/0c53/A700000014857044.pdf,molex/1724470208.pdf,,,,,,6208b96986149e3e7a0ddeb2ba0fd5125bbbb22aad2dec5e524697f590e2e949,2026-12-21,
+PCIE-164-02-F-D-TH,datasheet,https://suddendocs.samtec.com/catalog_english/pcie.pdf,samtec/pcie.pdf,,F-226,,,,0d84609bf3065c3cefe27275905422f9ccaf41657e40f7da547b37f50ec1b428,2026-12-22,
+TSW-104-07-L-S,datasheet,https://suddendocs.samtec.com/catalog_english/tsw_th.pdf,samtec/tsw_th.pdf,,F-226,,,,3a5770b11668f4e5a11ba9ceeb4817a23f467b8507e3592f55fb6bd8f96e71bc,2026-12-22,
+TMM-110-03-L-D-020,datasheet,https://suddendocs.samtec.com/catalog_english/tmm_th.pdf,samtec/tmm_th.pdf,,F-226,,,,7b47a75c3eb8bdc8c39a1fe88369735712fbef82cb38fe5f967cb0b75417da4d,2026-12-22,
+123A-42M02,datasheet,https://www.attend.com.tw/data/download/file/123A-42M02.pdf,attend/123a-42m02.pdf,,2024/09/05,,,,dfd57587b47dddf0e34d2200093cdbe39db80a40a4b6e67aa2ac26c355f9d4b4,2026-12-22,
+48406-0003,datasheet,https://docs.rs-online.com/1cc1/0900766b812f1ffd.pdf,molex/usb3-family.pdf,,,,,,40ab3ac7a249cbe0540e5c3fc83ef787f37d6653b497718ef2ccc05210f036c3,2026-12-22,
+8412 N/2GHP,datasheet,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/5732/8412N2GHP.pdf,ebmpapst/8412n-2ghp.pdf,,02/24/2014,,,,6f08bee1457d79e3cd50d7c7fbef25744ad521dbf6647ccb979df58f40c7ebb2,2026-12-22,
+MTC40F2046S1RC,datasheet,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7607/mtc40f2046s1rcdrx4rdimmdiereva.pdf,micron/mtc40f2046s1rc.pdf,,CCM005-802248454-10,,,,6c8572df90c39cf97eb3c71c429ad5d2237c05b5e5989a3fc976738e3d7a5dfe,2026-12-22,
+FAN31790SZFPR,datasheet,https://www.ti.com/lit/ds/symlink/fan31790.pdf,ti/fan31790.pdf,,SLVSIZ2,,,,992009fedaef991cabc1ae06c3f8a7214cffaa1735582b86289b884a55980042,2026-12-22,
+SN74LVC07APWR,datasheet,https://www.ti.com/lit/ds/symlink/sn74lvc07a.pdf,ti/sn74lvc07a.pdf,,SCAS595W,,,,0eb2d382ae27dd9de07d458d58a0eaa4e7b4e8726ee3ad55edaf34de08f4b56e,2026-12-22,
+FAN31790SZFPR,spice,,,,,,,,,2026-12-22,"no model kept: sim/fan_ctrl.cir takes its supply and open drains from SLVSIZ2"
+SN74LVC07APWR,spice,,,,,,,,,2026-12-22,"no model kept: sim/fan_ctrl.cir takes its supply and outputs from SCAS595W"

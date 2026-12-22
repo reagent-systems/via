@@ -38,7 +38,7 @@ from mech import at  # noqa: E402
 
 # Nets an inner plane carries: every pad of theirs has a via of its own to the plane, so the router
 # gets none of them; KiCad's fill joins them, and its DRC checks that it did.
-PLANE_NETS = ("GND", "VDDCR_CPU", "VDDCR_SOC", "+12V", "+3V3", "+12V_CPU")
+PLANE_NETS = ("GND", "VDDCR_CPU", "VDDCR_SOC", "+12V", "+12V_SLOT", "+3V3", "+12V_CPU")
 
 
 class BasaltDesign(kicadgen.Design):
@@ -97,6 +97,8 @@ EPS = "Connector_Molex:Molex_Mini-Fit_Jr_5566-08A_2x04_P4.20mm_Vertical"  # Mole
 ATX = "Connector_Molex:Molex_Mini-Fit_Jr_5566-24A_2x12_P4.20mm_Vertical"
 USB3 = "Connector_USB:USB3_A_Molex_48406-0001_Horizontal_Stacked"
 RJ45 = "Basalt:RJ45_JK0654219NL_Edge"  # KiCad's, its legend cut at the board edge (make_footprints.py)
+
+SLOT_POWER = (236.0, 240.5)  # J40, the slots' +12 V: the bottom right corner, its pins 1 to 4 on the edge's side
 
 # ---- the rear I/O, top to bottom: 4 stacked USB 3 pairs, 2 network jacks ---------------------------------
 # The jacks at the bottom, nearest the network controllers that will sit below the I/O cover.
@@ -173,6 +175,7 @@ def legend(d: kicadgen.Design) -> None:
         ("M.2_1", (60.0, 196.4)),
         ("M.2_2", (200.0, 200.5)),
         ("ATX 24P", (223.0, 70.0)),
+        ("SLOT 12V", (230.0, 226.5)),
     ]
     for text, (u, v), size, thick in big:
         d.text(text, *at(u, v), "F.SilkS", size, thick)
@@ -217,6 +220,7 @@ def build() -> kicadgen.Design:
         "GND": "GND",
         "+12V": "+12V",
         "+12V_CPU": "+12V",
+        "+12V_SLOT": "+12V",
         "+5V": "+5V",
         "+3V3": "+3V3",
         "+5VSB": "+5V",
@@ -225,10 +229,10 @@ def build() -> kicadgen.Design:
         "VDDCR_SOC": "VDD",
     }
     # Iteration 1: the regulators for the small rails come with the processor's signals.
-    d.flagged_nets = ["GND", "+12V", "+12V_CPU", "+5V", "+3V3", "+5VSB", "VDDCR_CPU", "VDDCR_SOC"]
+    d.flagged_nets = ["GND", "+12V", "+12V_CPU", "+12V_SLOT", "+5V", "+3V3", "+5VSB", "VDDCR_CPU", "VDDCR_SOC"]
     d.net_classes = {
         "power": {"width": 0.6, "clearance": 0.15, "via": 0.6, "via_drill": 0.3,
-                  "nets": ["+12V", "+12V_CPU", "+5V", "+3V3", "+5VSB"]},
+                  "nets": ["+12V", "+12V_CPU", "+12V_SLOT", "+5V", "+3V3", "+5VSB"]},
     }
 
     def add(ref, lib, value, fp, uv, nets, rot=0.0, layer="F.Cu"):
@@ -272,7 +276,7 @@ def build() -> kicadgen.Design:
         nets = {}
         for row in make_symbols.pins_csv("pcie_x16.csv"):
             name = row["name"].split(" ")[0]
-            net = {"GND": "GND", "+12V": "+12V", "+3.3V": "+3V3", "+3.3Vaux": "+3V3"}.get(name)
+            net = {"GND": "GND", "+12V": "+12V_SLOT", "+3.3V": "+3V3", "+3.3Vaux": "+3V3"}.get(name)
             if net:
                 nets[row["pin"]] = net
         add(f"J{5 + k}", "Basalt:PCIe_x16_SLOT", f"PCIE{slot}", "Basalt:PCIe_x16_THT",
@@ -294,7 +298,7 @@ def build() -> kicadgen.Design:
         su = u - mech.M2_STANDOFF if rot == 270 else u + mech.M2_STANDOFF
         add(sref, "Mechanical:MountingHole_Pad", "M2_STANDOFF", "Basalt:M2_Standoff", (su, v), {"1": "GND"})
 
-    # ---- power in: the 24-pin ATX, 2 EPS 8-pin -----------------------------------------------------
+    # ---- power in: the 24-pin ATX, 2 EPS 8-pin for the processor, 1 for the slots -----------------------------------------------------
     atx = {"1": "+3V3", "2": "+3V3", "3": "GND", "4": "+5V", "5": "GND", "6": "+5V", "7": "GND",
            "9": "+5VSB", "10": "+12V", "11": "+12V", "12": "+3V3", "13": "+3V3",
            "15": "GND", "17": "GND", "18": "GND", "19": "GND", "21": "+5V",
@@ -303,6 +307,10 @@ def build() -> kicadgen.Design:
     eps = {str(n): "GND" for n in range(1, 5)} | {str(n): "+12V_CPU" for n in range(5, 9)}
     add("J11", "Connector_Generic:Conn_02x04_Top_Bottom", "EPS_8P", EPS, (41.5, 3.25), eps)
     add("J12", "Connector_Generic:Conn_02x04_Top_Bottom", "EPS_8P", EPS, (61.0, 3.25), eps)
+    # The slots' own +12 V (v0.4): 3 slots at the CEM's 5.5 A are 16.5 A, more than the 24-pin's 2
+    # +12 V contacts may carry (9.0 A each, 0.70 of it by the rating pack: 12.6 A).
+    slot = {str(n): "GND" for n in range(1, 5)} | {str(n): "+12V_SLOT" for n in range(5, 9)}
+    add("J40", "Connector_Generic:Conn_02x04_Top_Bottom", "EPS_8P", EPS, SLOT_POWER, slot, 180)
 
     # ---- the voltage regulator: 14 phases (vrm.py) ------------------------------------------------------
     vrm.build(d, at, add, cap, C0402, C1206, CHOKE)
@@ -317,7 +325,7 @@ def build() -> kicadgen.Design:
 
     # KiCad's 3D library has no body for these 3; models/make_models.py draws them.
     d.model("J10", "${KIPRJMOD}/models/minifit_24.wrl", replace=True)
-    for ref in ("J11", "J12"):
+    for ref in ("J11", "J12", "J40"):
         d.model(ref, "${KIPRJMOD}/models/minifit_8.wrl", replace=True)
     for i in range(len(USB_V)):
         d.model(f"J{15 + i}", "${KIPRJMOD}/models/usb3_a_stacked.wrl", replace=True)

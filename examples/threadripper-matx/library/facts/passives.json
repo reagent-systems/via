@@ -31,7 +31,12 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "Page 1 of the specification: rated voltage DC 16 V, capacitance 0.1 uF, tolerance +/-10 %, X7R (EIA), operating temperature -55 to 125 C. No DC bias curve is entered (no `kept`)"
+      "note": "Page 1 of the specification: rated voltage DC 16 V, capacitance 0.1 uF, tolerance +/-10 %, X7R (EIA), operating temperature -55 to 125 C. No DC bias curve is entered (no `kept`)",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range, -55 to 125 C",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -48,7 +53,12 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "Page 1 of the specification: rated voltage DC 16 V, capacitance 1 uF, tolerance +/-10 %, X5R (EIA), operating temperature -55 to 85 C. No DC bias curve is entered (no `kept`)"
+      "note": "Page 1 of the specification: rated voltage DC 16 V, capacitance 1 uF, tolerance +/-10 %, X5R (EIA), operating temperature -55 to 85 C. No DC bias curve is entered (no `kept`)",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range, -55 to 85 C",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -65,7 +75,12 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "Page 1 of the specification: rated voltage DC 10 V, capacitance 4.7 uF, tolerance +/-10 %, X5R (EIA), operating temperature -55 to 85 C. No DC bias curve is entered (no `kept`)"
+      "note": "Page 1 of the specification: rated voltage DC 10 V, capacitance 4.7 uF, tolerance +/-10 %, X5R (EIA), operating temperature -55 to 85 C. No DC bias curve is entered (no `kept`)",
+      "operating": {
+        "max": 85,
+        "row": "(Operating Temp. Range), -55 to 85 C",
+        "page": 1
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -82,7 +97,12 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "Page 1 of the specification: rated voltage DC 25 V, capacitance 22 uF, tolerance +/-10 %, X5R (EIA), operating temperature -55 to 85 C. No DC bias curve is entered (no `kept`)"
+      "note": "Page 1 of the specification: rated voltage DC 25 V, capacitance 22 uF, tolerance +/-10 %, X5R (EIA), operating temperature -55 to 85 C. No DC bias curve is entered (no `kept`)",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range, -55 to 85 C",
+        "page": 1
+      }
     }
   ]
 }

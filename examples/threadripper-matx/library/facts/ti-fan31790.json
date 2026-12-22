@@ -1,0 +1,648 @@
+{
+  "kind": "ic",
+  "mpn": "FAN31790SZFPR",
+  "family": "digital",
+  "source": {
+    "document": "TI FAN31790 6-channel PWM/RPM fan controller data sheet (ti/fan31790.pdf)",
+    "revision": "SLVSIZ2, April 2026",
+    "url": "https://www.ti.com/lit/ds/symlink/fan31790.pdf",
+    "sha256": "992009fedaef991cabc1ae06c3f8a7214cffaa1735582b86289b884a55980042",
+    "read": "2026-12-22",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 130,
+    "theta_ja": 82.2,
+    "theta_jb": 61.9,
+    "psi_jb": 61.8,
+    "psi_jt": 3.6,
+    "page": [
+      5,
+      6
+    ]
+  },
+  "note": "Pins: table 4-1, page 4; pin 29 is the thermal pad, to ground. Absolute maximum ratings, section 5.1, page 5: VDD -0.3 to 4.1 V; any input pin -0.3 to VDD + 0.3 V, 4.1 V at the most; 6 mA in each IO pin at VDD 2.7 V or more. TI prints no working current of an open-drain output, so the 6 mA stands as the pins' amps. TI prints no junction limit among the absolute maximum ratings; the recommended operating conditions (section 5.3, page 5) give `Max junction temperature` 130 C, entered as junction_max. Section 5.4, page 6, LGA-28 (ZFP): RthetaJA 82.2, RthetaJB 61.9, psi_JB 61.8, psi_JT 3.6 C/W, on no named JEDEC board. Section 5.5, page 7: IDD 5 mA at the most at VDD 3.3 V. Table 6-2's note, page 12: the start pins pull down by about 40k inside. FAN31790SZFPR: active, production (packaging information)",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "FREQ_START",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "SPIN_START",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "ADD1",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "ADD0",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "WD_START",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "XTAL2",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "XTAL1",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 4
+    },
+    {
+      "numbers": [
+        "19"
+      ],
+      "name": "TACH1",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "20"
+      ],
+      "name": "PWMOUT1",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "17"
+      ],
+      "name": "TACH2",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "18"
+      ],
+      "name": "PWMOUT2",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "15"
+      ],
+      "name": "TACH3",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "16"
+      ],
+      "name": "PWMOUT3",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "13"
+      ],
+      "name": "TACH4",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "14"
+      ],
+      "name": "PWMOUT4",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "11"
+      ],
+      "name": "TACH5",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "12"
+      ],
+      "name": "PWMOUT5",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "name": "TACH6",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "10"
+      ],
+      "name": "PWMOUT6",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "21"
+      ],
+      "name": "VCC",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        4.1
+      ],
+      "operating": [
+        1.62,
+        3.6
+      ],
+      "amps": 0.005,
+      "page": [
+        4,
+        5,
+        7
+      ]
+    },
+    {
+      "numbers": [
+        "22"
+      ],
+      "name": "SDA",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "23"
+      ],
+      "name": "SCL",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "24"
+      ],
+      "name": "~{FAN_FAIL}",
+      "role": "open_drain",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "25"
+      ],
+      "name": "PWM_START0",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "26"
+      ],
+      "name": "PWM_START1",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "27"
+      ],
+      "name": "~{FULL_SPEED}",
+      "role": "input",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "28"
+      ],
+      "name": "CLKOUT",
+      "role": "output",
+      "abs": [
+        -0.3,
+        [
+          {
+            "pin": "VCC",
+            "plus": 0.3
+          },
+          4.1
+        ]
+      ],
+      "swing": [
+        "GND",
+        "VCC"
+      ],
+      "amps": 0.006,
+      "page": [
+        4,
+        5,
+        7
+      ]
+    },
+    {
+      "numbers": [
+        "29"
+      ],
+      "name": "EP",
+      "role": "ground",
+      "page": 4
+    }
+  ]
+}

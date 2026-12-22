@@ -73,7 +73,7 @@ DIMMS = {
     "D": CPU[0] + DIMM_NEAR + DIMM_PITCH,  # channel D, right, far
 }
 
-# ---- M.2: Foxconn 2E0BC2*-S64BM, 2280 standoff 78.25 mm from the connector's peg axis -----------------
+# ---- M.2: ATTEND 123A-42M02, 2280 standoff 78.25 mm from the connector's peg axis -----------------
 M2_STANDOFF = 78.25
 M2_1 = (131.0, SLOT_V[2])  # in slot 2's place, the connector at the slots' right end
 M2_2 = (160.0, 186.7)  # right of the slots, between holes H and S

@@ -2,7 +2,7 @@
 
     top edge      ARGB header, 12 V RGB header, power and reset buttons
     beside it     CPU_FAN, CPU_OPT and PUMP headers; 4 status LEDs
-    right column  the board controller (STM32G0B1), the fan controller (EMC2305), the BIOS flash,
+    right column  the board controller (STM32G0B1), the fan controller (FAN31790) and its buffer, the BIOS flash,
                   the USB 3 front header, SYS_FAN1
     bottom right  4 SATA ports on the right edge, the CMOS battery and its clear jumper
     bottom edge   the front panel header, the USB 2.0 header, SYS_FAN2, the TPM header
@@ -37,7 +37,7 @@ H2x10 = "Connector_PinHeader_2.00mm:PinHeader_2x10_P2.00mm_Vertical"
 BUTTON = "Button_Switch_SMD:SW_Push_1P1T_NO_CK_KSC6xxG"
 CR2032 = "Battery:BatteryHolder_Keystone_3034_1x20mm"
 LQFP32 = "Package_QFP:LQFP-32_7x7mm_P0.8mm"
-QFN16 = "Package_DFN_QFN:QFN-16-1EP_4x4mm_P0.65mm_EP2.1x2.1mm_ThermalVias"  # KiCad has its body
+TSSOP14 = "Package_SO:TSSOP-14_4.4x5mm_P0.65mm"
 SOIC8 = "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm"  # the 208 mil package, W25Q128JVSIQ
 PAD = "TestPoint:TestPoint_Pad_D1.0mm"
 
@@ -60,17 +60,21 @@ MCU = {
     "30": "SMB_SCL",  # PB6: I2C1_SCL
     "31": "SMB_SDA",  # PB7: I2C1_SDA
 }
-FANS = ["PUMP", "CPU_OPT", "CPU_FAN", "SYS_FAN1", "SYS_FAN2"]  # EMC2305 channels 1 to 5, by side
-# EMC2305 (Microchip DS20006532A): ADDR_SEL reads a pull-up at power-up, 10k to 3.3 V is address
-# 0x2C (Table 5-1); CLK is an input at power-up and the datasheet gives no termination for it unused,
-# so 10k to ground keeps it from floating; the exposed pad is ground.
-EMC = {"1": "SMB_SDA", "2": "SMB_SCL", "3": "+3V3", "4": "EMC_ADDR", "11": "EMC_CLK", "12": "FAN_ALERT", "17": "GND"}
-for _i, (_pwm, _tach) in enumerate((("5", "6"), ("7", "8"), ("9", "10"), ("13", "14"), ("15", "16"))):
-    EMC[_pwm], EMC[_tach] = f"{FANS[_i]}_PWM", f"{FANS[_i]}_TACH"
+FANS = ["CPU_FAN", "CPU_OPT", "PUMP", "SYS_FAN1", "SYS_FAN2"]  # FAN31790 channels 1 to 5, by side
+# FAN31790 (TI SLVSIZ2): its pins stand no more than VDD + 0.3 V, and a fan pulls its PWM input up to
+# 5.25 V, so each PWM output drives a buffer of U7 (SN74LVC07A, open drain, 5.5 V). The straps, table 6-1
+# and 6-2: 25 kHz, 1 s spin-up, the 30 s watchdog, 100 % duty at power-up, FULL_SPEED off; ADD0 and
+# ADD1 on ground, address 0x20. No crystal: 6 and 7 open. TACH6, unused, on ground.
+CTRL = {"1": "+3V3", "2": "+3V3", "3": "GND", "4": "GND", "5": "+3V3", "8": "GND", "9": "GND", "21": "+3V3",
+        "22": "SMB_SDA", "23": "SMB_SCL", "24": "FAN_ALERT", "25": "+3V3", "26": "+3V3", "27": "+3V3", "29": "GND"}
+BUF = {"7": "GND", "13": "GND", "14": "+3V3"}
+for _i, (_pwm, _tach) in enumerate((("20", "19"), ("18", "17"), ("16", "15"), ("14", "13"), ("12", "11"))):
+    CTRL[_pwm], CTRL[_tach] = f"{FANS[_i]}_DRV", f"{FANS[_i]}_TACH"
+    _a, _y = (("1", "2"), ("3", "4"), ("5", "6"), ("9", "8"), ("11", "10"))[_i]
+    BUF[_a], BUF[_y] = f"{FANS[_i]}_DRV", f"{FANS[_i]}_PWM"
 
-# Where each part stands: (u, v, turn). The fan controller is turned 180 so each side faces what it
-# drives: its top side the PUMP and CPU_OPT headers, its left the CPU_FAN, its bottom the 2 system
-# fans, its right the board controller. The board controller is turned 180 too, its RGB and ARGB
+# Where each part stands: (u, v, turn). The fan controller is turned 90 so each side faces what it
+# drives: its top side the 3 headers above it, its right the 2 system fans. The board controller is turned 180 too, its RGB and ARGB
 # pins facing the RGB parts above it.
 AT = {
     "J19": (174.0, 7.0, 90),  # ARGB, pins along the edge
@@ -81,7 +85,8 @@ AT = {
     "J21": (174.0, 26.0, 0),  # CPU_FAN
     "J22": (187.0, 26.0, 0),  # CPU_OPT
     "J23": (200.0, 26.0, 0),  # PUMP
-    "U3": (190.0, 40.0, 180),  # fan controller
+    "U3": (192.0, 66.0, 90),  # fan controller
+    "U7": (181.0, 68.0, 0),  # the fan PWMs' buffer
     "U2": (208.0, 48.0, 180),  # board controller
     "U4": (177.0, 46.0, 0),  # BIOS flash
     "J25": (207.0, 84.0, 0),  # SYS_FAN1, under the fan controller and clear of the legend
@@ -146,16 +151,20 @@ def build(d, at, add) -> set[str]:
         passive(f"R{310 + i}", "R", "1k", f"LED_{name}", f"LED_{name}_K", (u, 38.0), 90)
 
     # ---- the fan controller and the 5 fan headers ------------------------------------------------------
-    put("U3", "Driver_Motor:EMC2305-x-AP", "EMC2305-1-AP", QFN16, EMC)
-    passive("C304", "C", "100n", "+3V3", "GND", (194.5, 36.0), 0)
+    put("U3", "Basalt:FAN31790", "FAN31790", "Basalt:FAN31790_LGA28", CTRL)
+    put("U7", "Basalt:SN74LVC07A", "SN74LVC07A", TSSOP14, BUF)
+    passive("C304", "C", "100n", "+3V3", "GND", (186.0, 62.0), 90)
+    passive("C310", "C", "100n", "+3V3", "GND", (181.0, 72.5), 0)
+    for i, name in enumerate(FANS):  # the controller's open drains, up to its own supply
+        passive(f"R{363 + i}", "R", "10k", f"{name}_DRV", "+3V3", (175.5 + 2.2 * i, 61.5), 90)
+    controller(d, at)
     passive("R320", "R", "4.7k", "SMB_SCL", "+3V3", (208.4, 57.0), 270)  # pin 1 toward the controller, its supply via away
     passive("R321", "R", "4.7k", "SMB_SDA", "+3V3", (211.2, 57.0), 270)
     passive("R322", "R", "10k", "FAN_ALERT", "+3V3", (186.0, 44.5), 0)
-    passive("R328", "R", "10k", "EMC_ADDR", "+3V3", (196.5, 37.5), 90)
-    passive("R329", "R", "10k", "EMC_CLK", "GND", (186.0, 42.5), 0)
     for i, name in enumerate(FANS):
         ref = {"CPU_FAN": "J21", "CPU_OPT": "J22", "PUMP": "J23", "SYS_FAN1": "J25", "SYS_FAN2": "J34"}[name]
-        put(ref, "Connector_Generic:Conn_01x04", name, FAN, {"1": "GND", "2": "+12V", "3": f"{name}_TACH", "4": f"{name}_PWM"})
+        supply = "+12V_SLOT" if name == "SYS_FAN2" else "+12V"  # the region of In5 it stands in (supply.py)
+        put(ref, "Connector_Generic:Conn_01x04", name, FAN, {"1": "GND", "2": supply, "3": f"{name}_TACH", "4": f"{name}_PWM"})
         # The tach is the fan's open collector: 10k to 3.3 V at the controller.
         hu, hv, _ = AT[ref]
         passive(f"R{323 + i}", "R", "10k", f"{name}_TACH", "+3V3", (hu + 5.08, hv - (6.0 if name == "SYS_FAN2" else -5.5)), 90)
@@ -217,7 +226,34 @@ def build(d, at, add) -> set[str]:
 
     supplies(d, at, mine)
     nets = {n for p in d.parts if p.ref in mine for n in p.nets.values()}
-    return nets - {"GND", "+3V3", "+5V", "+12V"}
+    return nets - {"GND", "+3V3", "+5V", "+12V", "+12V_SLOT"}
+
+
+def controller(d, at) -> None:
+    """The fan controller's straps and ground, drawn: its 0.4 mm pitch leaves a via no room beside a pad's
+    neighbour. In its own frame, turned with it."""
+    from vrm import place  # noqa: PLC0415
+
+    here = at(*AT["U3"][:2])
+
+    def pt(x: float, y: float) -> tuple[float, float]:
+        return place((x, y), here, AT["U3"][2])
+
+    for x, y in ((-1.05, -1.05), (-1.05, 1.05), (1.05, -1.05), (1.05, 1.05), (0.0, 0.0)):
+        d.via("GND", *pt(x, y), 0.4, 0.2)
+    for a, b in (((-1.9, -0.4), (-1.0, -0.4)), ((-1.9, 0.0), (-1.0, 0.0)), ((-1.2, 1.9), (-1.2, 1.2)),
+                 ((-0.8, 1.9), (-0.8, 1.2))):  # ADD1, ADD0, GND and TACH6 into the thermal pad
+        d.track("GND", [pt(*a), pt(*b)], "F.Cu", 0.15)
+    # The straps to +3V3: pins 1 and 2 joined, pin 5, pin 21, pins 25 to 27 joined, a via each.
+    for run, via in (([(-1.9, -1.2), (-2.5, -1.2), (-2.5, -0.8), (-1.9, -0.8)], (-2.9, -1.0)),
+                     ([(-1.9, 0.4), (-2.9, 0.4)], (-2.9, 0.4)),
+                     ([(1.9, -1.2), (1.9, -2.1)], (1.9, -2.1)),
+                     ([(0.0, -1.9), (0.0, -2.5), (-0.8, -2.5), (-0.8, -1.9)], (-1.6, -2.5))):
+        d.track("+3V3", [pt(*q) for q in run], "F.Cu", 0.15)
+        near = min(run, key=lambda q: math.dist(q, via))
+        d.track("+3V3", [pt(*near), pt(*via)], "F.Cu", 0.15)
+        d.via("+3V3", *pt(*via), 0.4, 0.2)
+    d.track("+3V3", [pt(-0.4, -1.9), pt(-0.4, -2.5)], "F.Cu", 0.15)  # pin 26
 
 
 def obstacles(d, layer: str, box):
@@ -265,7 +301,7 @@ def route(d, at, nets: set[str]) -> list[str]:
     failed = []
     # Every fine-pitch pin's escape first, so no link routed earlier walls in another's escape end.
     starts = {net: [(*_escape(d, grids[0], net, b), b) for b in items] for net, items in pads.items()}
-    for net, items in sorted(pads.items(), key=lambda kv: (kv[0].lstrip("/") not in FIRST, _span(kv[1]))):
+    for net, items in sorted(pads.items(), key=lambda kv: (_turn(kv[0].lstrip("/")), _span(kv[1]))):
         name = net.lstrip("/")
         pts = starts[net]
         done, rest = [pts[0]], pts[1:]
@@ -291,8 +327,13 @@ def route(d, at, nets: set[str]) -> list[str]:
                 grids[lay].claim(net, run)
             for v in vias:
                 own = d.pcb_net_name(name)
-                if any(n == own and math.dist(v, xy) < 0.7 for n, xy, _s, _d in d.vias):
-                    continue  # another link of the net changed layer here already
+                beside = next((xy for n, xy, _s, _d in d.vias if n == own and math.dist(v, xy) < 0.7), None)
+                if beside is not None:  # another link of the net changed layer here already: joined to it
+                    if math.dist(v, beside) > 1e-6:
+                        for i, lay in enumerate(layers):
+                            d.track(name, [_exact(v), _exact(beside)], lay, gridroute.W)
+                            grids[i].claim(net, [_exact(v), _exact(beside)])
+                    continue
                 d.via(name, *v, 0.4, 0.2)
                 for g in (*grids, inner):
                     g.block_disc(*v, 0.2, net)
@@ -303,22 +344,35 @@ def _exact(p) -> tuple[float, float]:
     return round(p[0], 4), round(p[1], 4)
 
 
+def _turn(name: str) -> int:
+    return FIRST.index(name) if name in FIRST else len(FIRST)
+
+
 def _span(items) -> float:
     xs = [b.x1 for b in items] + [b.x2 for b in items]
     ys = [b.y1 for b in items] + [b.y2 for b in items]
     return max(xs) - min(xs) + max(ys) - min(ys)
 
 
-# Routed before the rest, shortest first: the 2 lines to the bottom edge's fan leave the fan controller
+# Routed before the rest, in this order: the bottom edge's fan lines leave the fan controller
 # between their neighbours' and are walled in when they come last.
 FIRST = ("SYS_FAN2_PWM", "SYS_FAN2_TACH")
 FINE = ("U2", "U3")  # the fine-pitch parts: each pin leaves straight out before the grid takes it
 
 
+# The fan controller's pins stand 0.4 mm apart, closer than the grid keeps 2 tracks: each leaves its pad's
+# outer end for a point 1 mm from its neighbour's, in the part's own frame.
+FAN_OUT = {
+    **{str(15 + k): ((2.2, round(1.2 - 0.4 * k, 2)), (4.2, 2.5 - k)) for k in range(6)},
+    **{str(11 + k): ((round(0.4 * k, 2), 2.2), (round(-0.3 + k, 2), 4.2)) for k in range(4)},
+    "22": ((1.2, -2.2), (2.2, -4.0)), "23": ((0.8, -2.2), (1.2, -4.0)), "24": ((0.4, -2.2), (0.2, -4.0)),
+}
+
+
 def _escape(d, grid, net: str, b) -> tuple[float, float]:
     """Where the grid router starts at a pad: its centre, or for a fine-pitch part's pin the end of a
     straight stub past the pad's outer end, away from the part's centre (0.6 mm for an odd pin, 1.6 for
-    an even one), drawn here."""
+    an even one; the fan controller's fan out to 1 mm, FAN_OUT), drawn here."""
     cx, cy = (b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2
     if b.ref not in FINE or b.kind != "smd":
         return cx, cy
@@ -326,6 +380,14 @@ def _escape(d, grid, net: str, b) -> tuple[float, float]:
     ox, oy = cx - px, cy - py
     if abs(ox) < 1e-6 and abs(oy) < 1e-6:
         return cx, cy  # the thermal pad
+    if b.ref == "U3":
+        from vrm import place  # noqa: PLC0415
+
+        out, far = FAN_OUT[b.number]
+        run = [(round(cx, 4), round(cy, 4)), *(place(q, (px, py), AT["U3"][2]) for q in (out, far))]
+        d.track(net.lstrip("/"), run, "F.Cu", 0.1)
+        grid.claim(net, run)
+        return run[-1]
     reach = 0.6 if int(b.number) % 2 else 1.6  # staggered, so 2 neighbours' vias are not side by side
     if abs(ox) >= abs(oy):
         end = (round(cx + math.copysign((b.x2 - b.x1) / 2 + reach, ox), 3), round(cy, 3))
@@ -384,7 +446,7 @@ def supplies(d, at, mine: list[str]) -> None:
         d.track("+5V", [(vx, vy), (vx, top if abs(vy - top) < abs(vy - foot) else foot)], "In6.Cu", 0.4)
     # Every other surface supply pin to its plane.
     for p in list(d.parts):
-        if p.ref not in mine:
+        if p.ref not in mine or p.ref == "U3":  # controller() draws the fan controller's
             continue
         for number, net in p.nets.items():
             if net in ("GND", "+3V3") and not (p.ref in ("U5", "C303") and net == "+5V"):

@@ -1,0 +1,56 @@
+* Basalt: the heat of the fan controller U3 (FAN31790, TI SLVSIZ2) and of its buffer U7 (SN74LVC07A,
+* TI SCAS595W): what their supplies give plus what the open drains take in from outside.
+* - VCC at 3.465 V, +3V3's greatest (Intel 336521 rev 2.1a, Table 4-2, page 36).
+* - U3's IDD 5 mA, the most TI prints, at VDD 3.3 V (section 5.5, page 7), taken at 3.465 V. The start
+*   pins 1, 2, 5, 25 and 26 on +3V3 against their pull-downs of about 40k inside (page 12): 0.09 mA each.
+* - U3's open drains, all low at once, the worst case: 5 PWM outputs against their 10k pull-ups, the
+*   failure line's 10k and SDA's 4.7k. TI prints VOL only for CLK_OUT, 0.4 V at 6 mA (section 5.8.1,
+*   page 8): 66.7 ohm stands for each. TI prints no Cpd; the outputs move 5 lines of a few
+*   picofarads at 25 kHz.
+* - U7's ICC 10 uA and 500 uA more for each of its 5 inputs away from its rails (section 6.5, page 6).
+* - U7's 5 outputs, all low, each sinking a fan's 5 mA from 5.25 V, the most Basalt's fan header takes
+*   (README, Specification): VOL 0.55 V at 24 mA and VCC 3 V (section 6.5): 22.9 ohm. The 5 mA is held
+*   as a current, so the outputs' heat is 5 x 5 mA x 0.115 V. Cpd 2.5 pF (section 6.7, page 7) at
+*   25 kHz is under 1 uW each.
+VDD3 v3 0 DC 3.465
+ICORE v3 0 DC 5m
+RST1 v3 0 40k
+RST2 v3 0 40k
+RST5 v3 0 40k
+RST25 v3 0 40k
+RST26 v3 0 40k
+VPU pu 0 DC 3.465
+R363 pu d1 10k
+R364 pu d2 10k
+R365 pu d3 10k
+R366 pu d4 10k
+R367 pu d5 10k
+R322 pu fa 10k
+R321 pu sda 4.7k
+ROD1 d1 0 66.7
+ROD2 d2 0 66.7
+ROD3 d3 0 66.7
+ROD4 d4 0 66.7
+ROD5 d5 0 66.7
+RODF fa 0 66.7
+RODS sda 0 66.7
+VDD7 v7 0 DC 3.465
+ICC7 v7 0 DC 2.51m
+IFAN1 0 y1 DC 5m
+IFAN2 0 y2 DC 5m
+IFAN3 0 y3 DC 5m
+IFAN4 0 y4 DC 5m
+IFAN5 0 y5 DC 5m
+RY1 y1 0 22.9
+RY2 y2 0 22.9
+RY3 y3 0 22.9
+RY4 y4 0 22.9
+RY5 y5 0 22.9
+.control
+op
+let p_od = (v(d1)^2 + v(d2)^2 + v(d3)^2 + v(d4)^2 + v(d5)^2 + v(fa)^2 + v(sda)^2) / 66.7
+let p_u3 = -v(v3) * i(vdd3) + p_od
+let p_u7 = -v(v7) * i(vdd7) + 5m * (v(y1) + v(y2) + v(y3) + v(y4) + v(y5))
+print p_u3 p_u7
+.endc
+.end

@@ -4,8 +4,9 @@ A motherboard carries its supplies in copper planes, and so does Basalt. FreeRou
 supply nets as tracks across 244 mm of board ran 20 minutes without finishing a pass, and the
 tracks it would have drawn cross the paths the memory and PCI Express buses take in later versions.
 
-    In5 (power)  VDDCR_CPU under the socket and the left memory (design.py); +12V everywhere else:
-                 the ATX connector, every slot's 12 V pins, the memory slots' 12 V vias
+    In5 (power)  VDDCR_CPU under the socket and the left memory (design.py); +12V above the
+                 slots: the ATX connector, the memory slots' 12 V vias, 4 fan headers, the RGB header;
+                 +12V_SLOT below: J40 (an EPS 8-pin), the 3 slots' 12 V pins, SYS_FAN2
     In6 (signal) +5V, 1 track from the ATX connector along the top edge and down the phase column:
                  the power stages' VCC and PVCC
     In7 (signal) +12V_CPU from the 2 EPS connectors along the top edge and down the phase column,
@@ -35,6 +36,8 @@ RUN_V = 13.0  # 0.5 mm from the left heatsink's front hole
 SPINE_U = 40.0
 ATX_GAP_U = 236.25  # between the ATX connector's 2 columns of pins
 ATX_5V = {"4": (239.0, 57.6), "6": (239.0, 66.0), "21": (233.5, 78.6), "23": (233.5, 87.0)}
+
+SLOT_TOP = 155.0  # In5 below this line is +12V_SLOT: past the memory slots' vias, above slot 1's pins
 
 # +12V_CPU's region on In7: the top edge from the left of the EPS connectors to past the top row, and
 # the phase column's input side.
@@ -82,6 +85,10 @@ def build(d) -> None:
     # ---- the pours ------------------------------------------------------------------------------------
     edge = [(0.0, 0.0), (W, 0.0), (W, H), (0.0, H)]
     d.zone("+12V", layers=("In5.Cu",), polygon=[at(u, v) for u, v in edge], connect="solid")
+    # Below SLOT_TOP the 3 slots and SYS_FAN2 take their +12 V from J40, not from the 24-pin (design.py).
+    d.zone("+12V_SLOT", layers=("In5.Cu",), polygon=[at(0.0, SLOT_TOP), at(W, SLOT_TOP), at(W, H), at(0.0, H)],
+           connect="solid")
+    d.zones[-1]["priority"] = 1  # over the +12V that fills the rest of In5
     d.zone("+3V3", layers=("In7.Cu",), polygon=[at(u, v) for u, v in edge], connect="solid")
     d.zone("+12V_CPU", layers=("In7.Cu",), polygon=[at(u, v) for u, v in CPU12], connect="solid")
     d.zones[-1]["priority"] = 1

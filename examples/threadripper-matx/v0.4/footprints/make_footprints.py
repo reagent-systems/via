@@ -6,10 +6,11 @@
 |---|---|
 | sTR5_LGA4844 | the package size (58.5 x 75.4 mm, 4844 lands) and the land pitch (0.94 x 0.81 mm, a secondary source); the lands' use from pinmap.py; the housing, frame and cooler holes are estimates |
 | DDR5_DIMM_288_SMT | Amphenol DDR516112010E, drawing C-DDR516XXXXXXXX rev 5, sheet 4: 287 pads 0.52 x 1.50 at 0.85 mm, rows 4.10 apart, POS 220 absent |
-| PCIe_x16_THT | Molex 87715-9306, drawing SD-87715-901 rev G, sheet 2: 164 holes 0.70 at 1.00 mm in 4 staggered lines; pegs 2.35 (the pad size, 1.00, is an estimate) |
-| M2_KeyM_SMT | Foxconn 317-0000-2909 (2E0BC2*-S64BM): 67 pads 0.30 x 1.55 at 0.5 mm, pegs, 2 metal tabs (their y is scaled from the drawing) |
+| PCIe_x16_THT | Samtec PCIE-164-02-F-D-TH, recommended layout rev F (0.70 holes at 1.00 mm in 4 staggered lines, pegs 2.35 at 73.15), the pattern of v0.3's Molex 87715-9306 too (SD-87715-901 rev G); the pad size, 1.00, is an estimate |
+| M2_KeyM_SMT | ATTEND 123A-42M02, drawing rev 1, sheet 2: 67 pads 0.30 x 1.55 at 0.5 mm, pegs, 2 hold-downs 1.20 x 2.75; the pattern of v0.3's Foxconn 2E0BC2*-S64BM too (317-0000-2909) |
 | M2_Standoff | the 2280 standoff 78.25 mm from the connector's pegs, a 4.20 hole in a 6.50 ring |
 | NCP303160_PQFN39 | onsemi NCP303160/D Rev. 7, case 483BF (98AON13685G, issue B), the land pattern recommendation (page 23): 39 pins 0.25 wide at 0.45 mm, the ground (40), VIN and lower ground pads and the switch node's strip, each with its pins as fingers (footprints/ncp303160_land.csv) |
+| FAN31790_LGA28 | TI SLVSIZ2 (FAN31790), page 40, ZFP0028B: 28 pads 0.20 x 0.60 at 0.40 mm, the rows 3.80 mm apart, a 2.60 mm thermal pad |
 | MountingHole_ATX | ATX 2.2: a 0.156 in (3.96 mm) hole, here in an 8 mm ground ring |
 | Heatsink_* | the board's own heatsinks: screw holes only; the body is in models/ |
 | SATA_7P_RA_SMT | Adam Tech SATA-A-PL-SMT-K, drawing rev D (2016-08-23): 7 pads 0.90 x 2.00 at 1.27 mm, 2 hold-downs in 1.50 holes 12.74 mm apart and 2.36 ahead of the pads, a 17.47 x 11.50 body flush with the board edge |
@@ -108,7 +109,7 @@ def pcie_pins() -> dict[str, tuple[float, float]]:
 
 
 def pcie_x16() -> Footprint:
-    fp = Footprint("PCIe_x16_THT", "PCI Express x16 slot, Molex 87715-9306, through hole, 1.00 mm pitch")
+    fp = Footprint("PCIe_x16_THT", "PCI Express x16 slot, Samtec PCIE-164-02-F-D-TH, through hole, 1.00 mm pitch")
     for num, (x, y) in pcie_pins().items():
         fp.tht_pad(num, x, y, 1.0, 0.7, "rect" if num == "A1" else "circle")
     fp.npth(0.0, 0.0, 2.35)
@@ -139,7 +140,7 @@ def m2_pads() -> dict[str, tuple[float, float]]:
 
 
 def m2_key_m() -> Footprint:
-    fp = Footprint("M2_KeyM_SMT", "M.2 Key M socket, Foxconn 2E0BC2x-S64BM (6.4 mm), 0.5 mm pitch", smd=True)
+    fp = Footprint("M2_KeyM_SMT", "M.2 Key M socket, ATTEND 123A-42M02 (4.2 mm), 0.5 mm pitch", smd=True)
     for num, (x, y) in m2_pads().items():
         fp.smd_pad(num, x, y, 0.30, 1.55, "rect")
     fp.npth(-10.0, 0.0, 1.10)
@@ -183,6 +184,27 @@ def ncp303160() -> Footprint:
     fp.ref_at = (0.0, -4.2)
     fp.value_at = (0.0, 4.2)
     fp.model(f"{MODELS}/pqfn39_5x6.wrl")
+    return fp
+
+
+def fan31790() -> Footprint:
+    """TI FAN31790, LGA-28 4 x 4 mm (ZFP0028B, SLVSIZ2 page 40, the land pattern example): 28 pads 0.20 x
+    0.60 at 0.40 mm, the rows 3.80 mm apart, pin 1 at the top of the left side; the pad 2.60 square with
+    0.20 mm vias 1.05 mm from its centre (drawn by ports.py)."""
+    fp = Footprint("FAN31790_LGA28", "TI FAN31790, LGA-28 4 x 4 mm, 0.40 mm pitch, ZFP0028B land pattern", smd=True)
+    for k in range(7):
+        a = round(-1.2 + 0.4 * k, 2)
+        fp.smd_pad(str(1 + k), -1.9, a, 0.6, 0.2, "roundrect")
+        fp.smd_pad(str(8 + k), a, 1.9, 0.2, 0.6, "roundrect")
+        fp.smd_pad(str(15 + k), 1.9, -a, 0.6, 0.2, "roundrect")
+        fp.smd_pad(str(22 + k), -a, -1.9, 0.2, 0.6, "roundrect")
+    fp.smd_pad("29", 0.0, 0.0, 2.6, 2.6, "rect")
+    fp.rect(-2.0, -2.0, 2.0, 2.0, "F.Fab", 0.1)
+    fp.circle(-2.45, -1.75, 0.12, "F.SilkS", 0.24, fill=True)
+    fp.courtyard(-2.45, -2.45, 2.45, 2.45)
+    fp.ref_at = (0.0, -3.2)
+    fp.value_at = (0.0, 3.2)
+    fp.model(f"{MODELS}/lga28_4x4.wrl")
     return fp
 
 
@@ -294,7 +316,7 @@ def write(assigned: dict[str, str] | None = None) -> list[Path]:
     """Every footprint into basalt.pretty. `assigned` is pinmap.assign()'s land -> signal."""
     from heatsinks import HEATSINKS  # noqa: PLC0415  the heatsinks' holes, shared with the models
 
-    fps = [str5_socket(assigned or {}), ddr5_dimm(), pcie_x16(), m2_key_m(), m2_standoff(), ncp303160(), mounting_hole()]
+    fps = [str5_socket(assigned or {}), ddr5_dimm(), pcie_x16(), m2_key_m(), m2_standoff(), ncp303160(), fan31790(), mounting_hole()]
     fps += [heatsink(name, spec["holes"], spec["descr"]) for name, spec in HEATSINKS.items()]
     return [fp.write(LIB) for fp in fps + [sata_ra()]] + [rj45_at_edge(), header_key3()]
 

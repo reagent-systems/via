@@ -1,0 +1,308 @@
+{
+  "kind": "ic",
+  "mpn": "SN74LVC07APWR",
+  "family": "digital",
+  "source": {
+    "document": "TI SN74LVC07A hex buffer/driver with open-drain outputs data sheet (ti/sn74lvc07a.pdf)",
+    "revision": "SCAS595W, revised October 2016",
+    "url": "https://www.ti.com/lit/ds/symlink/sn74lvc07a.pdf",
+    "sha256": "0eb2d382ae27dd9de07d458d58a0eaa4e7b4e8726ee3ad55edaf34de08f4b56e",
+    "read": "2026-12-22",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 160.3,
+    "theta_jb": 102.1,
+    "psi_jb": 101.4,
+    "psi_jt": 24.3,
+    "page": [
+      5,
+      6
+    ]
+  },
+  "note": "PW (TSSOP-14), page 4: the pins. Section 6.1, page 5: VCC, VI and VO -0.5 to 6.5 V, IO 50 mA, Tj 150 C. Section 6.3, page 5: VCC 1.65 to 5.5 V, VI and VO 0 to 5.5 V, IOL 24 mA at VCC 3 V, TA -40 to +125 C. Section 6.4, page 6, the PW column: RthetaJA 160.3, RthetaJB 102.1, psi_JB 101.4, psi_JT 24.3 C/W, on no named JEDEC board. Section 6.5, page 6: ICC 10 uA and delta ICC 500 uA at the most for 1 input at VCC - 0.6 V; the supply's amps are ICC and 5 inputs' delta ICC, 2.51 mA; VOL 0.55 V at the most at 24 mA and VCC 3 V, 0.4 V at 12 mA and 2.7 V",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "1A",
+      "role": "input",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "1Y",
+      "role": "open_drain",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.024,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "2A",
+      "role": "input",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "2Y",
+      "role": "open_drain",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.024,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "3A",
+      "role": "input",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "3Y",
+      "role": "open_drain",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.024,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "9"
+      ],
+      "name": "4A",
+      "role": "input",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "8"
+      ],
+      "name": "4Y",
+      "role": "open_drain",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.024,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "11"
+      ],
+      "name": "5A",
+      "role": "input",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "10"
+      ],
+      "name": "5Y",
+      "role": "open_drain",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.024,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "13"
+      ],
+      "name": "6A",
+      "role": "input",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "12"
+      ],
+      "name": "6Y",
+      "role": "open_drain",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        0,
+        5.5
+      ],
+      "swing": [
+        "GND"
+      ],
+      "amps": 0.024,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "7"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 4
+    },
+    {
+      "numbers": [
+        "14"
+      ],
+      "name": "VCC",
+      "role": "supply",
+      "abs": [
+        -0.5,
+        6.5
+      ],
+      "operating": [
+        1.65,
+        5.5
+      ],
+      "amps": 0.00251,
+      "page": [
+        4,
+        5,
+        6
+      ]
+    }
+  ]
+}

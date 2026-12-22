@@ -1,5 +1,5 @@
 {
-  "pack": "nasa-eee-inst-002",
+  "pack": "commercial-rome-toolkit-1993-level-iii",
   "ambient": {
     "max": 50,
     "source": "the product's air: Basalt runs inside a desktop case beside its ATX power supply, and the hottest air the ATX design guide asks that supply to run in is +50 C (Intel 336521 rev 2.1a, section 7.1 Temperature, page 71); README, Specification"
@@ -95,6 +95,48 @@
         3.4
       ],
       "source": "the CMOS cell, an ANSMANN HyCell CR2032 (lithium manganese dioxide, library/ansmann/hycell-cr2032.pdf, page 1): open circuit voltage 3.0 to 3.4 V new, 2.9 to 3.4 V after a year; its capacity is rated to an end voltage of 2.0 V"
+    },
+    "+12V_SLOT": {
+      "volts": [
+        11.2,
+        12.6
+      ],
+      "source": "Intel ATX Version 3 Multi Rail Desktop Platform Power Supply Design Guide, 336521 rev 2.1a (library/intel/336521_Rev2p1a.pdf), Table 4-2 DC Output Voltage Regulation, page 36: +12V2DC, +5% / -7%, on the EPS 8-pin J40, the slots' own supply"
+    },
+    "CPU_FAN_PWM": {
+      "volts": [
+        0,
+        5.25
+      ],
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up on pin 4 stands at 5.25 V at the most. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "CPU_OPT_PWM": {
+      "volts": [
+        0,
+        5.25
+      ],
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up on pin 4 stands at 5.25 V at the most. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "PUMP_PWM": {
+      "volts": [
+        0,
+        5.25
+      ],
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up on pin 4 stands at 5.25 V at the most. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "SYS_FAN1_PWM": {
+      "volts": [
+        0,
+        5.25
+      ],
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up on pin 4 stands at 5.25 V at the most. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "SYS_FAN2_PWM": {
+      "volts": [
+        0,
+        5.25
+      ],
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up on pin 4 stands at 5.25 V at the most. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
     }
   },
   "parts": {
@@ -319,40 +361,40 @@
       "source": "Basalt's fan header rating: 1 A from +12V to each fan header (CPU_FAN; README, Specification)"
     },
     "J21.1": {
-      "amps": 1.0004,
-      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification) and its speed sense's 0.36 mA back through ground"
+      "amps": 1.0054,
+      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification), its speed sense's 0.36 mA and its PWM input's 5 mA back through ground"
     },
     "J22.2": {
       "amps": 1.0,
       "source": "Basalt's fan header rating: 1 A from +12V to each fan header (CPU_OPT; README, Specification)"
     },
     "J22.1": {
-      "amps": 1.0004,
-      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification) and its speed sense's 0.36 mA back through ground"
+      "amps": 1.0054,
+      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification), its speed sense's 0.36 mA and its PWM input's 5 mA back through ground"
     },
     "J23.2": {
       "amps": 1.0,
       "source": "Basalt's fan header rating: 1 A from +12V to each fan header (PUMP; README, Specification)"
     },
     "J23.1": {
-      "amps": 1.0004,
-      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification) and its speed sense's 0.36 mA back through ground"
+      "amps": 1.0054,
+      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification), its speed sense's 0.36 mA and its PWM input's 5 mA back through ground"
     },
     "J25.2": {
       "amps": 1.0,
       "source": "Basalt's fan header rating: 1 A from +12V to each fan header (SYS_FAN1; README, Specification)"
     },
     "J25.1": {
-      "amps": 1.0004,
-      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification) and its speed sense's 0.36 mA back through ground"
+      "amps": 1.0054,
+      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification), its speed sense's 0.36 mA and its PWM input's 5 mA back through ground"
     },
     "J34.2": {
       "amps": 1.0,
       "source": "Basalt's fan header rating: 1 A from +12V to each fan header (SYS_FAN2; README, Specification)"
     },
     "J34.1": {
-      "amps": 1.0004,
-      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification) and its speed sense's 0.36 mA back through ground"
+      "amps": 1.0054,
+      "source": "the fan's 1 A (Basalt's fan header rating, README, Specification), its speed sense's 0.36 mA and its PWM input's 5 mA back through ground"
     },
     "J19.1": {
       "amps": 1.5,
@@ -381,6 +423,1386 @@
     "J33.8": {
       "amps": 1.0,
       "source": "both ports' 500 mA return, all taken through 1 of the header's 2 ground pins at once (USB 2.0, section 7.2.1, page 171; Via's references index, usb-20)"
+    },
+    "J21.4": {
+      "amps": 0.005,
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up gives 5 mA at the most into the board's open drain. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "J22.4": {
+      "amps": 0.005,
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up gives 5 mA at the most into the board's open drain. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "J23.4": {
+      "amps": 0.005,
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up gives 5 mA at the most into the board's open drain. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "J25.4": {
+      "amps": 0.005,
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up gives 5 mA at the most into the board's open drain. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "J34.4": {
+      "amps": 0.005,
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up gives 5 mA at the most into the board's open drain. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "J5.A2": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J5.A3": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J5.B1": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J5.B2": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J5.B3": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J5.A9": {
+      "amps": 1.0,
+      "source": "a slot's +3.3V, 3.0 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 3 contacts"
+    },
+    "J5.A10": {
+      "amps": 1.0,
+      "source": "a slot's +3.3V, 3.0 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 3 contacts"
+    },
+    "J5.B8": {
+      "amps": 1.0,
+      "source": "a slot's +3.3V, 3.0 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 3 contacts"
+    },
+    "J5.B10": {
+      "amps": 0.375,
+      "source": "a slot's +3.3Vaux with wake-up enabled, 375 mA at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept))"
+    },
+    "J5.A4": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A12": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A15": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A18": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A20": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A23": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A24": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A27": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A28": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A31": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A34": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A37": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A38": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A41": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A42": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A45": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A46": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A49": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A51": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A54": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A55": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A58": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A59": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A62": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A63": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A66": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A67": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A70": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A71": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A74": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A75": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A78": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A79": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.A82": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B4": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B7": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B13": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B16": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B18": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B21": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B22": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B25": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B26": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B29": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B32": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B35": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B36": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B39": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B40": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B43": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B44": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B47": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B49": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B52": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B53": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B56": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B57": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B60": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B61": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B64": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B65": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B68": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B69": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B72": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B73": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B76": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B77": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J5.B80": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A2": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J6.A3": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J6.B1": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J6.B2": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J6.B3": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J6.A9": {
+      "amps": 1.0,
+      "source": "a slot's +3.3V, 3.0 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 3 contacts"
+    },
+    "J6.A10": {
+      "amps": 1.0,
+      "source": "a slot's +3.3V, 3.0 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 3 contacts"
+    },
+    "J6.B8": {
+      "amps": 1.0,
+      "source": "a slot's +3.3V, 3.0 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 3 contacts"
+    },
+    "J6.B10": {
+      "amps": 0.375,
+      "source": "a slot's +3.3Vaux with wake-up enabled, 375 mA at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept))"
+    },
+    "J6.A4": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A12": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A15": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A18": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A20": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A23": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A24": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A27": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A28": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A31": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A34": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A37": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A38": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A41": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A42": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A45": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A46": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A49": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A51": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A54": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A55": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A58": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A59": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A62": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A63": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A66": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A67": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A70": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A71": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A74": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A75": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A78": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A79": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.A82": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B4": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B7": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B13": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B16": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B18": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B21": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B22": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B25": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B26": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B29": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B32": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B35": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B36": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B39": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B40": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B43": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B44": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B47": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B49": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B52": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B53": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B56": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B57": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B60": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B61": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B64": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B65": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B68": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B69": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B72": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B73": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B76": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B77": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J6.B80": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A2": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J7.A3": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J7.B1": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J7.B2": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J7.B3": {
+      "amps": 1.1,
+      "source": "a 75 W slot's +12V, 5.5 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 5 +12 V contacts"
+    },
+    "J7.A9": {
+      "amps": 1.0,
+      "source": "a slot's +3.3V, 3.0 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 3 contacts"
+    },
+    "J7.A10": {
+      "amps": 1.0,
+      "source": "a slot's +3.3V, 3.0 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 3 contacts"
+    },
+    "J7.B8": {
+      "amps": 1.0,
+      "source": "a slot's +3.3V, 3.0 A at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 3 contacts"
+    },
+    "J7.B10": {
+      "amps": 0.375,
+      "source": "a slot's +3.3Vaux with wake-up enabled, 375 mA at the most (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept))"
+    },
+    "J7.A4": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A12": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A15": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A18": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A20": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A23": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A24": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A27": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A28": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A31": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A34": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A37": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A38": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A41": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A42": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A45": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A46": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A49": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A51": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A54": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A55": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A58": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A59": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A62": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A63": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A66": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A67": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A70": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A71": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A74": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A75": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A78": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A79": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.A82": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B4": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B7": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B13": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B16": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B18": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B21": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B22": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B25": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B26": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B29": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B32": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B35": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B36": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B39": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B40": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B43": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B44": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B47": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B49": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B52": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B53": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B56": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B57": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B60": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B61": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B64": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B65": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B68": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B69": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B72": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B73": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B76": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B77": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J7.B80": {
+      "amps": 0.14,
+      "source": "the card's returns, 5.5 + 3.0 + 0.375 A (PCI Express Card Electromechanical Specification 4.0, version 1.0, 2019-08-07, Table 5, page 42 (read 2026-12-22, SHA256 15b3845c8c9a39e165c2d270387c28586bf7d4d5b949cb4183f11518a67a7050; the PCI-SIG's document, not kept)), over the slot's 68 ground contacts: 0.131 A each"
+    },
+    "J8.2": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J8.4": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J8.12": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J8.14": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J8.16": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J8.18": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J8.70": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J8.72": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J8.74": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J8.1": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.3": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.9": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.15": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.21": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.27": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.33": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.39": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.45": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.51": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.57": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.71": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.73": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J8.75": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.2": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J9.4": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J9.12": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J9.14": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J9.16": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J9.18": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J9.70": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J9.72": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J9.74": {
+      "amps": 0.334,
+      "source": "Basalt's M.2 socket rating, 3 A from +3V3 to the drive (README, Specification), over the socket's 9 supply contacts"
+    },
+    "J9.1": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.3": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.9": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.15": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.21": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.27": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.33": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.39": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.45": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.51": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.57": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.71": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.73": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J9.75": {
+      "amps": 0.215,
+      "source": "the drive's 3 A (Basalt's M.2 socket rating, README, Specification) back over the socket's 14 ground contacts"
+    },
+    "J24.1": {
+      "amps": 0.9,
+      "source": "1 front USB 3 port's device, 900 mA (USB 3.2 revision 1.1, section 11.4.1, page 495: a port of a host with its own supply gives at least 6 unit loads, and a high-power device draws no more than 6; page 49: 900 mA (Via's references index, usb-32))"
+    },
+    "J24.19": {
+      "amps": 0.9,
+      "source": "1 front USB 3 port's device, 900 mA (USB 3.2 revision 1.1, section 11.4.1, page 495: a port of a host with its own supply gives at least 6 unit loads, and a high-power device draws no more than 6; page 49: 900 mA (Via's references index, usb-32))"
+    },
+    "J24.4": {
+      "amps": 1.8,
+      "source": "both ports' 900 mA back, all through 1 of the header's 4 ground contacts at once (USB 3.2 revision 1.1, section 11.4.1, page 495: a port of a host with its own supply gives at least 6 unit loads, and a high-power device draws no more than 6; page 49: 900 mA (Via's references index, usb-32))"
+    },
+    "J24.7": {
+      "amps": 1.8,
+      "source": "both ports' 900 mA back, all through 1 of the header's 4 ground contacts at once (USB 3.2 revision 1.1, section 11.4.1, page 495: a port of a host with its own supply gives at least 6 unit loads, and a high-power device draws no more than 6; page 49: 900 mA (Via's references index, usb-32))"
+    },
+    "J24.13": {
+      "amps": 1.8,
+      "source": "both ports' 900 mA back, all through 1 of the header's 4 ground contacts at once (USB 3.2 revision 1.1, section 11.4.1, page 495: a port of a host with its own supply gives at least 6 unit loads, and a high-power device draws no more than 6; page 49: 900 mA (Via's references index, usb-32))"
+    },
+    "J24.16": {
+      "amps": 1.8,
+      "source": "both ports' 900 mA back, all through 1 of the header's 4 ground contacts at once (USB 3.2 revision 1.1, section 11.4.1, page 495: a port of a host with its own supply gives at least 6 unit loads, and a high-power device draws no more than 6; page 49: 900 mA (Via's references index, usb-32))"
+    },
+    "J35.4": {
+      "amps": 0.25,
+      "source": "Basalt's TPM header rating, 0.25 A from +3V3 to the module (README, Specification), and its return through 1 ground contact"
+    },
+    "J35.7": {
+      "amps": 0.25,
+      "source": "Basalt's TPM header rating, 0.25 A from +3V3 to the module (README, Specification), and its return through 1 ground contact"
+    },
+    "J35.11": {
+      "amps": 0.25,
+      "source": "Basalt's TPM header rating, 0.25 A from +3V3 to the module (README, Specification), and its return through 1 ground contact"
+    },
+    "J1.1": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J1.145": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J1.146": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J2.1": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J2.145": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J2.146": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J3.1": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J3.145": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J3.146": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J4.1": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J4.145": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J4.146": {
+      "amps": 0.4,
+      "source": "Basalt's memory slot rating, 1.2 A from +12V to a module (README, Specification), over the slot's 3 +12 V contacts; the greatest module current Micron prints for its 64 GB DDR5 RDIMM is 0.993 A at 12 V (IDD4WC, library/micron/mtc40f2046s1rc.pdf, page 6)"
+    },
+    "J40.5": {
+      "amps": 4.4,
+      "source": "the slots' supply: 3 slots' 5.5 A each (J5 to J7) and SYS_FAN2's 1 A, 17.5 A, over the connector's 4 +12 V contacts; inside the 24 to 32 A the ATX guide supports on a 2x4 connector (Intel 336521 rev 2.1a, section 2.2.1, page 20)"
+    },
+    "J40.6": {
+      "amps": 4.4,
+      "source": "the slots' supply: 3 slots' 5.5 A each (J5 to J7) and SYS_FAN2's 1 A, 17.5 A, over the connector's 4 +12 V contacts; inside the 24 to 32 A the ATX guide supports on a 2x4 connector (Intel 336521 rev 2.1a, section 2.2.1, page 20)"
+    },
+    "J40.7": {
+      "amps": 4.4,
+      "source": "the slots' supply: 3 slots' 5.5 A each (J5 to J7) and SYS_FAN2's 1 A, 17.5 A, over the connector's 4 +12 V contacts; inside the 24 to 32 A the ATX guide supports on a 2x4 connector (Intel 336521 rev 2.1a, section 2.2.1, page 20)"
+    },
+    "J40.8": {
+      "amps": 4.4,
+      "source": "the slots' supply: 3 slots' 5.5 A each (J5 to J7) and SYS_FAN2's 1 A, 17.5 A, over the connector's 4 +12 V contacts; inside the 24 to 32 A the ATX guide supports on a 2x4 connector (Intel 336521 rev 2.1a, section 2.2.1, page 20)"
+    },
+    "J40.1": {
+      "amps": 4.4,
+      "source": "the slots' 17.5 A back over the connector's 4 ground contacts, as if none returned by another connector"
+    },
+    "J40.2": {
+      "amps": 4.4,
+      "source": "the slots' 17.5 A back over the connector's 4 ground contacts, as if none returned by another connector"
+    },
+    "J40.3": {
+      "amps": 4.4,
+      "source": "the slots' 17.5 A back over the connector's 4 ground contacts, as if none returned by another connector"
+    },
+    "J40.4": {
+      "amps": 4.4,
+      "source": "the slots' 17.5 A back over the connector's 4 ground contacts, as if none returned by another connector"
+    },
+    "J10.10": {
+      "amps": 5.9,
+      "source": "the +12V rail's loads, 11.8 A over 2 contacts: 4 memory slots' 1.2 A each, 4 fan headers' 1 A each (J21, J22, J23, J25) and the 12 V RGB header's 3 A (README, Specification)"
+    },
+    "J10.11": {
+      "amps": 5.9,
+      "source": "the +12V rail's loads, 11.8 A over 2 contacts: 4 memory slots' 1.2 A each, 4 fan headers' 1 A each (J21, J22, J23, J25) and the 12 V RGB header's 3 A (README, Specification)"
+    },
+    "J10.1": {
+      "amps": 4.5,
+      "source": "Basalt's +3.3 V budget (README, Specification), 18 A over 4 contacts: 3 slots' 3.375 A each, 2 M.2 sockets' 3 A each, the TPM header's 0.25 A, and 1.6 A for the board's own parts and the modules' VIN_MGMT"
+    },
+    "J10.2": {
+      "amps": 4.5,
+      "source": "Basalt's +3.3 V budget (README, Specification), 18 A over 4 contacts: 3 slots' 3.375 A each, 2 M.2 sockets' 3 A each, the TPM header's 0.25 A, and 1.6 A for the board's own parts and the modules' VIN_MGMT"
+    },
+    "J10.12": {
+      "amps": 4.5,
+      "source": "Basalt's +3.3 V budget (README, Specification), 18 A over 4 contacts: 3 slots' 3.375 A each, 2 M.2 sockets' 3 A each, the TPM header's 0.25 A, and 1.6 A for the board's own parts and the modules' VIN_MGMT"
+    },
+    "J10.13": {
+      "amps": 4.5,
+      "source": "Basalt's +3.3 V budget (README, Specification), 18 A over 4 contacts: 3 slots' 3.375 A each, 2 M.2 sockets' 3 A each, the TPM header's 0.25 A, and 1.6 A for the board's own parts and the modules' VIN_MGMT"
+    },
+    "J10.4": {
+      "amps": 1.0,
+      "source": "Basalt's +5 V budget (README, Specification), 5 A over 5 contacts: the ARGB header's 1.5 A, 2 USB 2.0 ports' 0.5 A each, 2 USB 3 ports' 0.9 A each, and 0.7 A for the 14 stages' VCC and PVCC and the board's own parts; onsemi prints the stages' supply current only as typical figures"
+    },
+    "J10.6": {
+      "amps": 1.0,
+      "source": "Basalt's +5 V budget (README, Specification), 5 A over 5 contacts: the ARGB header's 1.5 A, 2 USB 2.0 ports' 0.5 A each, 2 USB 3 ports' 0.9 A each, and 0.7 A for the 14 stages' VCC and PVCC and the board's own parts; onsemi prints the stages' supply current only as typical figures"
+    },
+    "J10.21": {
+      "amps": 1.0,
+      "source": "Basalt's +5 V budget (README, Specification), 5 A over 5 contacts: the ARGB header's 1.5 A, 2 USB 2.0 ports' 0.5 A each, 2 USB 3 ports' 0.9 A each, and 0.7 A for the 14 stages' VCC and PVCC and the board's own parts; onsemi prints the stages' supply current only as typical figures"
+    },
+    "J10.22": {
+      "amps": 1.0,
+      "source": "Basalt's +5 V budget (README, Specification), 5 A over 5 contacts: the ARGB header's 1.5 A, 2 USB 2.0 ports' 0.5 A each, 2 USB 3 ports' 0.9 A each, and 0.7 A for the 14 stages' VCC and PVCC and the board's own parts; onsemi prints the stages' supply current only as typical figures"
+    },
+    "J10.23": {
+      "amps": 1.0,
+      "source": "Basalt's +5 V budget (README, Specification), 5 A over 5 contacts: the ARGB header's 1.5 A, 2 USB 2.0 ports' 0.5 A each, 2 USB 3 ports' 0.9 A each, and 0.7 A for the 14 stages' VCC and PVCC and the board's own parts; onsemi prints the stages' supply current only as typical figures"
+    },
+    "J10.9": {
+      "amps": 0.002,
+      "source": "U6's 1 mA load (U6.5) and its quiescent current, 425 uA at the most (TI SNVS798Q, 5.5, page 5), and the buttons' lines"
+    },
+    "J10.3": {
+      "amps": 4.4,
+      "source": "the 24-pin's returns, 11.8 A from +12V, 18 A from +3V3 and 5 A from +5V, over its 8 ground contacts, as if none returned by another connector"
+    },
+    "J10.5": {
+      "amps": 4.4,
+      "source": "the 24-pin's returns, 11.8 A from +12V, 18 A from +3V3 and 5 A from +5V, over its 8 ground contacts, as if none returned by another connector"
+    },
+    "J10.7": {
+      "amps": 4.4,
+      "source": "the 24-pin's returns, 11.8 A from +12V, 18 A from +3V3 and 5 A from +5V, over its 8 ground contacts, as if none returned by another connector"
+    },
+    "J10.15": {
+      "amps": 4.4,
+      "source": "the 24-pin's returns, 11.8 A from +12V, 18 A from +3V3 and 5 A from +5V, over its 8 ground contacts, as if none returned by another connector"
+    },
+    "J10.17": {
+      "amps": 4.4,
+      "source": "the 24-pin's returns, 11.8 A from +12V, 18 A from +3V3 and 5 A from +5V, over its 8 ground contacts, as if none returned by another connector"
+    },
+    "J10.18": {
+      "amps": 4.4,
+      "source": "the 24-pin's returns, 11.8 A from +12V, 18 A from +3V3 and 5 A from +5V, over its 8 ground contacts, as if none returned by another connector"
+    },
+    "J10.19": {
+      "amps": 4.4,
+      "source": "the 24-pin's returns, 11.8 A from +12V, 18 A from +3V3 and 5 A from +5V, over its 8 ground contacts, as if none returned by another connector"
+    },
+    "J10.24": {
+      "amps": 4.4,
+      "source": "the 24-pin's returns, 11.8 A from +12V, 18 A from +3V3 and 5 A from +5V, over its 8 ground contacts, as if none returned by another connector"
+    },
+    "U7.2": {
+      "amps": 0.005,
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up gives 5 mA at the most into the board's open drain. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "U3.20": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: 3.465 V over the 10k pull-up's least 9.9k (R363 to R367), the controller's output low"
+    },
+    "U7.4": {
+      "amps": 0.005,
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up gives 5 mA at the most into the board's open drain. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "U3.18": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: 3.465 V over the 10k pull-up's least 9.9k (R363 to R367), the controller's output low"
+    },
+    "U7.6": {
+      "amps": 0.005,
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up gives 5 mA at the most into the board's open drain. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "U3.16": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: 3.465 V over the 10k pull-up's least 9.9k (R363 to R367), the controller's output low"
+    },
+    "U7.8": {
+      "amps": 0.005,
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up gives 5 mA at the most into the board's open drain. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "U3.14": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: 3.465 V over the 10k pull-up's least 9.9k (R363 to R367), the controller's output low"
+    },
+    "U7.10": {
+      "amps": 0.005,
+      "source": "Basalt's fan header rating (README, Specification): the fan's own pull-up gives 5 mA at the most into the board's open drain. The rating is a real fan's: ebm-papst 8412 N/2GHP, a 12 V 4-wire fan (library/ebmpapst/8412n-2ghp.pdf, section 3.1, page 5): PWM input open collector / TTL, open circuit voltage 5.25 V, short circuit current 5 mA at the most"
+    },
+    "U3.12": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: 3.465 V over the 10k pull-up's least 9.9k (R363 to R367), the controller's output low"
+    },
+    "U3.22": {
+      "amps": 0.00075,
+      "source": "the most the netlist lets through: 3.465 V over the 4.7k pull-up's least 4.653k, when U3 pulls the line low"
+    },
+    "U3.24": {
+      "amps": 0.00036,
+      "source": "the most the netlist lets through: 3.465 V over R322's least 9.9k"
+    },
+    "J8.MP": {
+      "amps": 0,
+      "source": "the socket's hold-downs: they solder its shell to ground and touch no contact of the drive (ATTEND 123A-42M02, sheets 1 and 3)"
+    },
+    "J9.MP": {
+      "amps": 0,
+      "source": "the socket's hold-downs: they solder its shell to ground and touch no contact of the drive (ATTEND 123A-42M02, sheets 1 and 3)"
     }
   }
 }

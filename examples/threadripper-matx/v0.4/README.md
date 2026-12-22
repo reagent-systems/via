@@ -15,15 +15,16 @@ libraries lack, each written by a script from its maker's drawing.
 | Item | State |
 |---|---|
 | Schematic | 1 A0 sheet drawn with wires, the processor as banks; the 576 bus nets as labels at both ends; ERC 0 errors, 0 warnings; no parity warning |
-| Board | 244 x 244 mm (9.6 x 9.6 in), microATX; 10 layers, 1.6 mm; black mask, white legend, immersion silver; 179 parts, 676 nets, 5207 vias, 6017 track segments |
-| Gates | RED under `--strict`, see [`docs/gates.md`](docs/gates.md): ERC 0/0, DRC 0 errors, 0 warnings and 0 unconnected with every legend rule; SIM 6 decks, 170 corner runs, 63 failures; ratings 18 not judged (third pass; the second pass: 65 and 26); EXPORT not run after a red gate. SIM fails on the parts in "Open items": the socket, the power stages and their chokes, the fan controller and its headers, the connectors with no maker's sheet kept or no load stated |
+| Board | 244 x 244 mm (9.6 x 9.6 in), microATX; 10 layers, 1.6 mm; black mask, white legend, immersion silver; 185 parts, 680 nets, 5237 vias, 6148 track segments |
+| Gates | RED under `--strict`, held to the rating pack `commercial-rome-toolkit-1993-level-iii`, see [`docs/gates.md`](docs/gates.md): ERC 0/0, DRC 0 errors, 0 warnings and 0 unconnected with every legend rule; ratings 0 fail and 6 not judged (the third pass, under NASA's pack: 18); SIM 7 decks, 222 corner runs, 51 failures (63) on 37 parts; EXPORT not run after a red gate. SIM fails on the parts in "Open items": the socket, the phases and their supply, the memory slots, and 2 power connectors whose contacts are inside their limits |
 | Processor | the sTR5 socket's 4844 lands on a 0.94 x 0.81 mm interstitial array; its ground, VDDCR_CPU and VDDCR_SOC lands each with a via; 576 memory lands joined to their slots; the memory bands' other lands ground |
 | Memory | 4 DDR5 RDIMM slots, 1 per channel, each with its 12 V and 3.3 V; the 4 channels' 576 traces drawn by `buses.py`, 144 a layer on F.Cu, In2, In3 and In6, 864 vias |
 | Expansion | 3 PCI Express x16 slots and 2 M.2 sockets with their supplies; the lanes come later |
-| Power | the 24-pin ATX and 2 EPS 8-pin connectors (Molex 1724470208 from v0.4's third pass); 14 phases of onsemi NCP303160 (60 A; TI CSD95490Q5MC, 75 A, until v0.4's third pass) and 10 x 10 mm chokes: 12 for VDDCR_CPU, 2 for VDDCR_SOC; every supply in a pour or a drawn track; the phases' controller comes later |
+| Power | the 24-pin ATX, 2 EPS 8-pin connectors for the processor and, from v0.4's fourth pass, a third EPS 8-pin (J40) that alone feeds the 3 PCI Express slots and SYS_FAN2, so the board needs a supply with 3 EPS cables; 14 phases of onsemi NCP303160 (60 A; TI CSD95490Q5MC, 75 A, until the third pass) and 10 x 10 mm chokes: 12 for VDDCR_CPU, 2 for VDDCR_SOC; every supply in a pour or a drawn track; the phases' controller comes later |
 | Rear I/O | 2 gigabit RJ45 jacks with magnetics, 4 stacked pairs of USB 3 Type-A, under a grooved cover; their controllers come later |
-| Ports and headers | 4 SATA ports; 5 fan headers (drawn as 4-pin connectors from v0.4; v0.3 drew them with KiCad's fan symbol) (CPU_FAN, CPU_OPT, PUMP, SYS_FAN1, SYS_FAN2) with PWM and speed sense from a Microchip EMC2305; an addressable RGB header and a 12 V RGB header driven by the board's own controller (an STM32G0B1); a USB 3 front header, a USB 2.0 header, the front panel header, a TPM header; power and reset buttons; 4 status LEDs; the BIOS flash; the CMOS battery and its clear jumper; a 3.3 V standby rail. What reaches the processor joins it with its slow signals later |
-| Datasheets and models | the makers' drawings named in `footprints/make_footprints.py` and `symbols/make_symbols.py`; the series library's datasheets with their SHA256 (`../library/sources.csv`, `workcenter sources` passes: 36 parts, 0 problems) and each part's facts (`../library/facts/`); 4 decks in `sim/`, no vendor model |
+| Ports and headers | 4 SATA ports; 5 fan headers (drawn as 4-pin connectors from v0.4; v0.3 drew them with KiCad's fan symbol) (CPU_FAN, CPU_OPT, PUMP, SYS_FAN1, SYS_FAN2) with PWM and speed sense from a TI FAN31790 through a 5.5 V buffer, SN74LVC07A (a Microchip EMC2305 until v0.4's third pass); an addressable RGB header and a 12 V RGB header driven by the board's own controller (an STM32G0B1); a USB 3 front header, a USB 2.0 header, the front panel header, a TPM header; power and reset buttons; 4 status LEDs; the BIOS flash; the CMOS battery and its clear jumper; a 3.3 V standby rail. What reaches the processor joins it with its slow signals later |
+| Function changes of the fourth pass | the slots' +12 V comes from J40, not from the 24-pin: with J40 unplugged no card has power; the fans are controlled at SMBus address 0x20 by another chip, start at 100 % duty, and go to full after 30 s without a host transaction (4 s with the EMC2305); an M.2 drive stands 2.2 mm lower |
+| Datasheets and models | the makers' drawings named in `footprints/make_footprints.py` and `symbols/make_symbols.py`; the series library's datasheets with their SHA256 (`../library/sources.csv`, `workcenter sources`) and each part's facts (`../library/facts/`); 7 decks in `sim/`, no vendor model |
 | Verification | none yet: no requirement is judged until the board carries signals |
 
 v0.2 (the memory buses) is under [`../v0.2/`](../v0.2/); its last commit is `4cd1d72`. v0.1 (the floor plan and
@@ -79,6 +80,13 @@ facts found wrong changed, and 4 decks for the parts whose heat a deck must prin
 | J36 to J39 had no `parts.csv` row: the SATA plugs' maker's sheet was named in a footprint only | the same (third pass) | `parts.csv` names SATA-A-PL-SMT-K; Adam Tech's SATA series pages rate it 1.5 A a contact (page 1) |
 | VBAT_CELL had no span, so D5's and R350's lines were not judged | the same (third pass) | the cell is ANSMANN's HyCell CR2032, 3.0 to 3.4 V open circuit new (its specification, page 1); ratings holds D5 and R350 |
 | J33, the USB 2.0 header, stated no current | the same (third pass) | 500 mA to each of its 2 ports, USB 2.0's high-power port (section 7.2.1, page 171) |
+| The rating pack was NASA EEE-INST-002, a space programme's derating, on a desktop workstation board | "Allow commercial pack" (2026-12-22) | the commercial pack, `commercial-rome-toolkit-1993-level-iii` (Specification); every line judged again under it |
+| 3 PCI Express slots at the CEM's 5.5 A each (4.0, Table 5, page 42) are 16.5 A, and v0.3 fed them, the memory, the fans and the RGB header from the 24-pin's 2 +12 V contacts, 9.0 A each: 29 A in all | not asked in this round (fourth pass) | J40, a third EPS 8-pin at the bottom right corner, on a region of In5 of its own, +12V_SLOT: 17.5 A over 4 contacts of 9.0 A; the 24-pin keeps 11.8 A |
+| The Molex 87715-9306 slots are rated 1.1 A a contact, and a 75 W slot puts 1.1 A in each +12 V contact: 1.00 of the rating where the pack allows 0.70 | the same | Samtec PCIE-164-02-F-D-TH, 2.4 A a contact, on the same holes; Samtec names it for PCI Express 3.0, so the Gen5 lanes will ask a surface-mount slot when they come |
+| J20, the 12 V RGB header: 3 A through pin 1 of a 3 A header, 1.00 where the pack allows 0.70 | the same | Samtec TSW-104-07-L-S, 4.3 A a pin with the least of its mates, on the same holes |
+| U3, the EMC2305: Microchip prints no junction limit, so no gate could judge it, and nothing stated what a fan's PWM input does | the same | TI's FAN31790 (junction 130 C, SLVSIZ2, page 5), and U7, an SN74LVC07A, since its pins stand VDD + 0.3 V and a fan pulls its PWM input to 5.25 V; the header's rating is a real fan's (Specification); `sim/fan_ctrl.cir` prints both parts' heat |
+| J8, J9 (Foxconn M.2) and J24 (USB 3 header) had no part whose maker's sheet could be had | the same | ATTEND 123A-42M02, a Gen5 M.2 socket rated 1 A a power pin, on the same land pattern; Samtec TMM-110-03-L-D-020, 3.3 A a pin, position 20 left out |
+| J15 to J18, Molex 48406-0001, are in none of the Molex documents this machine could fetch | the same | 48406-0003 of the same series, 1.8 A at VBUS and ground (Molex's USB 3.0 family pages, page 2) |
 | The flash's WP# and HOLD# are its IO2 and IO3 in quad mode; Winbond rates its outputs at 100 uA (VOL and VOH, section 9.4, page 63), and 10k to +3V3 asked 0.35 mA of them | not asked in this round | R331 and R332 47k: 74.5 uA at the most; CS#'s R330 stays 10k |
 
 ### Board
@@ -92,24 +100,29 @@ facts found wrong changed, and 4 decks for the parts whose heat a deck must prin
   `supply.py`): the bootstrap capacitor's nets are PHn_BOOT and PHn_PHASE (were PHn_BOOTR), the VOS
   sense vias are gone; J11 and J12 Molex 1724470208 on v0.3's footprint; `parts.csv`
   names the SATA plugs.
+- Fourth pass: J40 and In5's +12V_SLOT region (`supply.py`, below v = 155); U3 FAN31790 on TI's land
+  pattern and U7 SN74LVC07A in the field under the flash, their nets joined again by the grid router;
+  R363 to R367 and C310 added, R328 and R329 gone; J5 to J9, J15 to J18, J20 and J24 changed part
+  with no copper moved.
 - `parts.csv` names a part number for the 24-pin ATX (Molex 39281243), the 12 V RGB, CLR_CMOS,
-  front panel, USB 2.0 and TPM headers (Sullins PREC004SAAN-RC, PRPC002SAAN-RC, PRPC005DAAN-RC,
+  front panel, USB 2.0 and TPM headers (Samtec TSW-104-07-L-S; Sullins PRPC002SAAN-RC, PRPC005DAAN-RC,
   PRPC007DAAN-RC) and the buttons (C&K KSC623GLFG).
 
 ### Simulation
 
-6 decks (`sim/`), each with its bounds, run at +10 and +50 C (`sim/corners.json`):
+7 decks (`sim/`), each with its bounds, run at +10 and +50 C (`sim/corners.json`):
 
 | Deck | What it holds | The parts it prints the heat of |
 |---|---|---|
 | `mcu_power.cir` | the board controller's supply and pin power, DS13560 section 6.12 | U2, about 71 mW |
 | `argb_buffer.cir` | the ARGB buffer's static, input-shift and switching power at 800 kHz | U5, about 9 mW |
 | `rgb_switch.cir` | each 12 V RGB switch at 1 A and its on-resistance at 149.9 C | Q15 to Q17, 82 mW each |
+| `fan_ctrl.cir` | the fan controller's supply and open drains, and its buffer's 5 outputs at a fan's 5 mA | U3, about 19 mW; U7, about 12 mW |
 | `i2c_rise.cir` | the SMBus's rise time at 4.7k and 50 pF | (UM10204 Table 11) |
 | `load_step.cir` | +3V3SB under a load step from 0.1 to 1 mA (U6.5's stated load) in 10 us | (`* deck: load-step U6`) |
 | `lp5907_model.cir` | the fitted LP5907-3.3 model (`sim/models/lp5907_fit.lib`) against SNVS798Q's output, load-transient and dropout rows, as `warn` bounds | |
 
-`sim/thermal.json` names the 5 parts the decks print. The gate bounds U6 (LP5907-3.3) and D5
+`sim/thermal.json` names the 7 parts the decks print. The gate bounds U6 (LP5907-3.3) and D5
 (BAT54CFILM) from their facts and `ratings.json`, and holds the status LEDs D1 to D4 and the flash U4
 by their makers' operating ambients.
 
@@ -119,7 +132,7 @@ None.
 
 ### Parts and cost
 
-R340 and R341 1k in place of 330 ohm; R331 and R332 47k in place of 10k; SW1 and SW2 gold. Not priced.
+The parts of the fourth pass are in "Bill of materials". R340 and R341 1k in place of 330 ohm; R331 and R332 47k in place of 10k; SW1 and SW2 gold. Not priced.
 
 ### Verification summary
 
@@ -254,9 +267,16 @@ What the board's parts are held to (`ratings.json`, `sim/corners.json`):
 |---|---|---|
 | Air round the board | +10 to +50 C | Basalt runs inside a desktop case beside its ATX supply; the hottest air the ATX design guide asks that supply to run in is +50 C (Intel 336521 rev 2.1a, section 7.1, page 71) |
 | Supplies | +12V and +12V_CPU 11.2 to 12.6 V, +5V and +5VSB 4.75 to 5.25 V, +3V3 3.135 to 3.465 V | Intel 336521 rev 2.1a, Table 4-2, page 36 |
-| Rating pack | NASA EEE-INST-002 | `ratings.json` |
-| 12 V RGB header | 1 A for each colour, 3 A through the common anode | Basalt's own rating (v0.4): the AO3400A's heat at 1 A (`sim/rgb_switch.cir`) and the header's 3 A contact (Sullins drawing 11635) |
-| Fan headers | 1 A from +12V to each of the 5 | Basalt's own rating (v0.4): under the KK 254 header's 2.50 A at its least wire (Molex PS-47053-001, section 4.2, sheet 2); a fan that draws more needs its own supply |
+| Rating pack | `commercial-rome-toolkit-1993-level-iii`: Basalt is a commercial product, a desktop workstation board of standard parts that its owner can repair or replace, which is what Derating Level III is for (Rome Laboratory Reliability Engineer's Toolkit, table D1-1, page 37); until v0.4's third pass the board was held to the default, NASA EEE-INST-002 | `ratings.json`, `sim/thermal.json` |
+| 12 V RGB header | 1 A for each colour, 3 A through the common anode | Basalt's own rating (v0.4): the AO3400A's heat at 1 A (`sim/rgb_switch.cir`) and 0.70 of the header's 4.3 A contact, 3.01 A (Samtec TSW catalog page) |
+| Fan headers | 1 A from +12V to each of the 5; pin 4 takes a fan whose own pull-up stands at 5.25 V and gives 5 mA at the most | Basalt's own rating (v0.4): the current under 0.70 of the KK 254 header's 2.50 A at its least wire (Molex PS-47053-001, section 4.2, sheet 2), a fan that draws more needs its own supply; the PWM input as ebm-papst prints it for its 8412 N/2GHP (section 3.1, page 5). Sanyo Denki's 9RA fans give 1.0 mA. A fan whose PWM input is pulled up to 12 V (Same Sky's CFM-120 series) must not be plugged in |
+| PCI Express slots | 75 W each: 5.5 A from +12V_SLOT, 3.0 A from +3V3 and 0.375 A of standby | PCI Express CEM 4.0, Table 5, page 42 (the PCI-SIG's document, read and not kept) |
+| J40, the slots' supply | 17.5 A: the 3 slots and SYS_FAN2 | the ATX guide supports 24 to 32 A on a 2x4 connector (Intel 336521 rev 2.1a, page 20) |
+| Memory slots | 1.2 A from +12V to each | Basalt's own rating (v0.4): the most Micron prints for its 64 GB DDR5 RDIMM is 0.993 A (MTC40F2046S1RC, page 6); a larger module that draws more does not fit the 24-pin's share |
+| M.2 sockets | 3 A from +3V3 to each | Basalt's own rating (v0.4): 0.33 A in each of 9 contacts rated 1 A |
+| TPM header | 0.25 A from +3V3 | Basalt's own rating (v0.4) |
+| 24-pin budgets | +12V 11.8 A over 2 contacts, +3V3 18 A over 4, +5V 5 A over 5 | the loads above and in `ratings.json`; a contact may carry 6.3 A, 0.70 of 9.0 A |
+| Front USB 3 ports | 900 mA to each of J24's 2 ports | USB 3.2 rev 1.1, section 11.4.1, page 495, and page 49 (Via's references index, usb-32) |
 | ARGB header | 1.5 A from +5V | Basalt's own rating (v0.4): half the header's 3 A contact (Sullins drawing 11635); a strip that draws more needs its own supply |
 | Front panel LEDs | 1k from +5V: 5.3 mA into a shorted pin, 27.8 mW in the 0402 resistor | v0.4, Decisions |
 | Standby rail | +3V3SB 3.234 to 3.366 V | U6, LP5907-3.3: 3.3 V +/-2 % (TI SNVS798Q, 5.5, page 5) |
@@ -279,8 +299,8 @@ on the left (`mech.py`). The ATX 2.2 and CEM 4.0 drawings put the rear edge at t
 | Processor | the package's centre at (110, 85), its long side along v | the TRX50 boards' orientation |
 | Memory | slot centre lines at u = 56.54, 66.70 (channels B, A) and 153.30, 163.46 (C, D), centred at v = 84.1; 10.16 mm apart | estimate: a common desktop pitch |
 | PCI Express x16 | slots 1, 3 and 4; slot 1 wears a steel sleeve | slot 2's place holds M.2_1 |
-| M.2 | M.2_1 in slot 2's place, its connector at u = 131 and its drive toward the rear edge; M.2_2 right of the slots at (160, 186.7), its drive toward the right edge; 2280 standoffs 78.25 mm out | Foxconn's drawing |
-| Power | 24-pin ATX on the right edge; 2 EPS 8-pin on the top edge, left of the memory | |
+| M.2 | M.2_1 in slot 2's place, its connector at u = 131 and its drive toward the rear edge; M.2_2 right of the slots at (160, 186.7), its drive toward the right edge; 2280 standoffs 78.25 mm out | ATTEND's drawing, the same pattern as v0.3's Foxconn |
+| Power | 24-pin ATX on the right edge; 2 EPS 8-pin on the top edge, left of the memory; the slots' EPS 8-pin (J40) at the bottom right corner | |
 
 ### Stackup
 
@@ -293,7 +313,7 @@ on the left (`mech.py`). The ATX 2.2 and CEM 4.0 drawings put the rear edge at t
 | In2.Cu | 15 µm | memory channels A's and C's far pin rows |
 | In3.Cu | 15 µm | memory channels B's and D's near pin rows |
 | In4.Cu | 15 µm | ground plane |
-| In5.Cu | 15 µm | power: VDDCR_CPU from the phases' chokes, under the left memory, to the socket's middle; +12V everywhere else |
+| In5.Cu | 15 µm | power: VDDCR_CPU from the phases' chokes, under the left memory, to the socket's middle; +12V_SLOT below v = 155, the slots' region; +12V everywhere else |
 | In6.Cu | 15 µm | memory channels B's and D's far pin rows; the +5V track to the power stages |
 | In7.Cu | 15 µm | signal; +12V_CPU from the EPS connectors to the stages' inputs, +3V3 everywhere else |
 | In8.Cu | 15 µm | ground plane |
@@ -348,7 +368,8 @@ gets a via beside it or in it.
 | +12V_CPU | In7, along the top edge and down the phase column | the 2 EPS connectors to the 14 stages' inputs: 3 vias in each input pad, 2 in each input capacitor's |
 | VDDCR_CPU | In5, the middle of the board | 12 chokes, 5 vias each, to the socket's core lands |
 | VDDCR_SOC | B.Cu, above the socket | 2 chokes to the SoC's band of lands |
-| +12V | In5, all of it outside VDDCR_CPU | the ATX connector to each memory slot (2 vias past its end) and each PCI Express slot |
+| +12V | In5, outside VDDCR_CPU and above v = 155 | the ATX connector to each memory slot (2 vias past its end), 4 fan headers and the RGB header |
+| +12V_SLOT | In5, below v = 155 | J40 to each PCI Express slot and SYS_FAN2 |
 | +3V3 | In7, all of it outside +12V_CPU | the ATX connector to each memory slot, each PCI Express slot and each M.2 socket (a via for each group of pins) |
 | +5V | 1 track on In6, 0.6 mm | the ATX connector along the top edge and down the phase column to the 14 stages' driver supply, 25 mA each |
 | GND | In1, In4, In8 and both faces | |
@@ -376,7 +397,8 @@ VDDCR_SOC. A heatsink sits over each group; the left one is one piece with the r
 | Power and reset buttons | (203, 7.5), (217, 7.5) | SW1, SW2, C&K KSC6 | in parallel with the front panel's; 10k to the standby rail |
 | Standby rail | (226, 22) | U6 TI LP5907-3.3 (v0.3: Diodes AP2112K-3.3) | +3V3SB from the 24-pin's +5VSB, alive whenever the supply is plugged in |
 | CPU_FAN, CPU_OPT, PUMP | (174, 26), (187, 26), (200, 26) | J21 to J23, 4-pin fan headers | 12 V, ground, speed sense with 10k to 3.3 V, PWM |
-| Fan controller | (190, 40), turned 180 | U3 EMC2305 | 5 PWM channels with speed sense on SMBus at 0x2C (ADDR_SEL 10k to 3.3 V, Table 5-1); PWM open drain, 5 V tolerant, so the fan's own pull-up sets its level; CLK 10k to ground (the datasheet gives no termination for it unused); all fans to full after 4 s with no host write (section 4.11.1) |
+| Fan controller | (192, 66), turned 90; the buffer at (181, 68) | U3 FAN31790, U7 SN74LVC07A | 5 PWM channels with speed sense on SMBus at 0x20 (ADD0 and ADD1 on ground); each open-drain PWM output drives a buffer of U7, open drain to 5.5 V, so the fan's own pull-up sets the level; strapped at power-up for 25 kHz, 1 s of spin-up, 100 % duty, and all fans to full after 30 s with no host transaction (SLVSIZ2, sections 6.1.7 and 6.1.8) |
+| Slot power | (236, 240.5), bottom edge | J40, EPS 8-pin | +12V_SLOT for the 3 slots and SYS_FAN2 |
 | Board controller | (208, 48), turned 180 | U2 STM32G0B1KBT6 | a USB device of the host, the fan controller's SMBus master, the RGB headers' driver and the status LEDs'; SWD on 4 test pads |
 | Status LEDs | (202 to 211, 34.5) | D1 to D4 | CPU, DRAM, VGA, BOOT, each through 1k from a controller pin |
 | BIOS flash | (177, 46) | U4 W25Q128JVSIQ, 16 MB | CS# held high by 10k, WP# and HOLD# by 47k (the flash drives them in quad mode, 100 uA at the most) |
@@ -416,7 +438,7 @@ The board controller, an STM32G0B1KBT6 in LQFP-32. Each function is ST's, from
 
 Shared resources: the 3 RGB colours on 1 timer (TIM3), so their PWM runs together; 1 interrupt input
 (EXTI5) and no other on line 5; no analog input; the 5 V parts it meets (the ARGB buffer, the fan
-headers) are behind the 74AHCT1G125 and the EMC2305, never on a controller pin.
+headers) are behind the 74AHCT1G125 and the SN74LVC07A, never on a controller pin.
 
 ## Bill of materials
 
@@ -424,8 +446,8 @@ headers) are behind the 74AHCT1G125 and the EMC2305, never on a controller pin.
 |---|---|---|
 | U1 | AMD sTR5 socket (LGA 4844) | Threadripper 7000 and 9000; the footprint's lands from the package size and the land pitch, the housing, frame and cooler holes estimates |
 | J1-J4 | Amphenol DDR516112010E | DDR5 RDIMM, 287 contacts; the only DDR5 socket drawing found is SMT, and its pads route from both rows |
-| J5-J7 | Molex 87715-9306 | PCI Express x16, through hole, the CEM hole pattern; the pad size (1.00 mm) is an estimate |
-| J8, J9 | Foxconn 2E0BC2x-S64BM | M.2 Key M, 6.4 mm, with a 2280 standoff (H10, H11) |
+| J5-J7 | Samtec PCIE-164-02-F-D-TH | PCI Express x16, through hole; 2.4 A a contact (Samtec's catalog, page 1), named for PCI Express 3.0; Samtec's recommended layout is the hole pattern the footprint draws; the pad size (1.00 mm) is an estimate. Molex 87715-9306 until v0.4's third pass, 1.1 A |
+| J8, J9 | ATTEND 123A-42M02 | M.2 Key M, Gen5, 4.2 mm, 1 A a power pin (its drawing, sheet 1), with a 2280 standoff (H10, H11; 2.5 mm high now); Foxconn 2E0BC2x-S64BM until v0.4's third pass, the same land pattern |
 | Q1-Q14 | onsemi NCP303160MNTWG | 60 A smart power stage with current and temperature monitors, 5 x 6 mm PQFN39 (v0.4, third pass): onsemi prints its junction maximum (150 C, table 2, page 4) and its theta J-ambient on a 2S2P board (16 C/W, table 3, page 5), which TI's CSD95490Q5MC (75 A, v0.1 to v0.4's second pass) does not; 60 A is still over the README's 27 A a phase, and VIN is rated to 20 V, past +12V_CPU's 12.6 V |
 | L1-L14 | Coilcraft XAL1010-221MED, 220 nH | 10 x 10 mm choke in KiCad's library; v0.4 draws the value fitted (the XAL1010 has no 150 nH part, v0.3's value) |
 | C100-C113 | 100 nF 0402 | each stage's bootstrap |
@@ -433,12 +455,14 @@ headers) are behind the 74AHCT1G125 and the EMC2305, never on a controller pin.
 | C140-C153 | 22 µF 1206 | each stage's input |
 | J10 | Molex 39281243 (Mini-Fit Jr 5566-24A) | 24-pin ATX; 9.0 A a contact (its part data sheet, page 2) |
 | J11, J12 | Molex 1724470208 (Mini-Fit Jr., vertical, 8 circuits, no pegs) | EPS 8-pin, 2 for 350 W; 9.0 A a contact (its part data sheet, page 2), on KiCad's 5566-08A footprint (the same 4.20 mm grid; Molex's drawing is not kept). Until v0.4's third pass a 5566-08A with no part number: Molex's sheet for 39281083 could not be fetched from this machine |
+| J40 | Molex 1724470208 | the slots' EPS 8-pin (v0.4, fourth pass), as J11 and J12 |
 | J13, J14 | Pulse JK0654219NL | gigabit RJ45 with magnetics and 2 LEDs; KiCad's footprint with its legend cut at the board edge the jack's face stands past |
-| J15-J18 | Molex 48406-0001 | 2 USB 3 Type-A stacked |
+| J15-J18 | Molex 48406-0003 | 2 USB 3 Type-A stacked; KiCad's footprint is named for 48406-0001, the same series (Molex's drawing is not kept) |
 | H1-H9 | ATX mounting holes | 3.96 mm in an 8 mm ground ring |
 | HS1, HS2 | the board's own heatsinks | over the 2 groups of phases; the left one merged with the rear I/O cover |
 | U2 | ST STM32G0B1KBT6 | the board controller (v0.3); "Pin plan" |
-| U3 | Microchip EMC2305-1-AP | 5-channel PWM fan controller with speed sense (v0.3) |
+| U3 | TI FAN31790SZFPR | 6-channel PWM fan controller with speed sense, LGA-28 (v0.4, fourth pass; Microchip's EMC2305, v0.3, has no printed junction limit) |
+| U7 | TI SN74LVC07APWR | 6 open-drain buffers, outputs to 5.5 V: the fans' PWM lines (v0.4, fourth pass) |
 | U4 | Winbond W25Q128JVSIQ | the BIOS flash, 16 MB, SOIC-8 208 mil (v0.3); WP# and HOLD# pulled up by 47k from v0.4 |
 | U5 | 74AHCT1G125 | the ARGB stream to 5 V (v0.3) |
 | U6 | TI LP5907MFX-3.3/NOPB | the 3.3 V standby rail (v0.3); from v0.4 the LP5907 in place of Diodes' AP2112K-3.3, the same SOT-23-5 pins: TI bounds its load transient (SNVS798Q 5.5, page 6), Diodes gives the AP2112's as a typical figure only |
@@ -448,15 +472,15 @@ headers) are behind the 74AHCT1G125 and the EMC2305, never on a controller pin.
 | BT1 | CR2032 in a Keystone 3034 | the CMOS battery (v0.3); the cell fitted is ANSMANN's HyCell CR2032, open circuit 3.0 to 3.4 V new (its specification, page 1), from v0.4 |
 | SW1, SW2 | C&K KSC623GLFG | power and reset (v0.3); gold contacts from v0.4: the pull-up's 0.34 mA is under silver's 1 mA least (C&K KSC catalog, page 1) |
 | J19 | 1 x 4 header, pin 3 left out | ARGB (v0.3) |
-| J20 | Sullins PREC004SAAN-RC | 12 V RGB (v0.3); 3 A a contact (drawing 11635) |
+| J20 | Samtec TSW-104-07-L-S | 12 V RGB (v0.3); 4.3 A a pin with the least of its mates (Samtec's catalog page); Samtec solders it lead-free by a wave only |
 | J21-J23, J25, J34 | 4-pin fan headers | CPU_FAN, CPU_OPT, PUMP, SYS_FAN1, SYS_FAN2 (v0.3) |
-| J24 | 2 x 10 header, 2.0 mm | USB 3 front (v0.3) |
+| J24 | Samtec TMM-110-03-L-D-020 | USB 3 front (v0.3); 2.0 mm, 3.3 A a pin, position 20 left out as the key; no shroud |
 | J31 | Sullins PRPC002SAAN-RC | CLR_CMOS (v0.3) |
 | J32 | Sullins PRPC005DAAN-RC | front panel (v0.3); 3 A a contact (drawing 11636) |
 | J33 | Sullins PRPC005DAAN-RC | USB 2.0 (v0.3) |
 | J35 | Sullins PRPC007DAAN-RC | TPM (v0.3) |
 | J36-J39 | Adam Tech SATA-A-PL-SMT-K | SATA, right angle (v0.3); 1.5 A a contact (Adam Tech's SATA series pages, page 1), in `parts.csv` from v0.4 |
-| R300-R362, C300-C309, TP1-TP4 | 0402 and 0603 passives, test pads | the parts round the above (v0.3) |
+| R300-R367, C300-C310, TP1-TP4 | 0402 and 0603 passives, test pads | the parts round the above (v0.3) |
 
 KiCad's 3D library has no body for the Mini-Fit Jr headers or the stacked USB receptacle;
 `models/make_models.py` draws them with the socket, the slots, the M.2 socket, the power stage and
@@ -479,10 +503,16 @@ before it builds the board; `python3 models/make_models.py` writes the 3D bodies
 
 ## Decisions
 
-- **The air at +50 C, the pack NASA EEE-INST-002** (v0.4). The board stands in a desktop case
-  beside its ATX supply; the hottest air the ATX design guide asks that supply to run in is the
-  hottest the board's parts are held at (Intel 336521 rev 2.1a, section 7.1, page 71). No document
-  the series holds gives a case's inner air lower than that.
+- **The air at +50 C** (v0.4). The board stands in a desktop case beside its ATX supply; the hottest
+  air the ATX design guide asks that supply to run in is the hottest the board's parts are held at
+  (Intel 336521 rev 2.1a, section 7.1, page 71). No document the series holds gives a case's inner
+  air lower than that.
+- **The commercial rating pack** (v0.4, fourth pass). Chosen for what the board is (Specification),
+  before any line was judged under it. It is not looser everywhere: it holds a connector's contact
+  to 0.70 and a coil's heating current to 0.60 of the maker's figure, which NASA's pack does not, and
+  that is what found the RGB header and the slots over their contacts' share.
+- **The slots fed by a connector of their own** (v0.4, fourth pass). The alternative, slots held under
+  the CEM's 75 W, is no x16 slot for a graphics card.
 - **The front panel's LED resistors 1k** (v0.4). The case's LED pins are the user's: a pin shorted
   to ground puts +5V across the resistor. 330 ohm 0402 then takes 1.34 of its rating; 1k takes 0.44
   and still lights a case LED at about 3 mA.
@@ -498,8 +528,8 @@ before it builds the board; `python3 models/make_models.py` writes the 3D bodies
 - **A board controller of the board's own** (v0.3). Desktop boards drive their RGB headers from a
   small controller that the host sees as a USB device; Basalt's also masters the fan controller's
   SMBus and drives the status LEDs, so 1 part answers to the host for all of them.
-- **A fan controller, not a Super I/O** (v0.3). The EMC2305 holds each fan to a speed by itself on
-  SMBus, in 4 x 4 mm; a Super I/O does that and much else on a bus the processor's map does not
+- **A fan controller, not a Super I/O** (v0.3). The controller (an EMC2305 then, a FAN31790 now) holds each fan to a speed by itself on
+  SMBus, in 4 x 4 mm both; a Super I/O does that and much else on a bus the processor's map does not
   name yet.
 - **A 3.3 V standby rail** (v0.3). The power button must work with the board off; its pull-up and the
   battery's backup take +3V3SB from the 24-pin's +5VSB.
@@ -533,59 +563,39 @@ before it builds the board; `python3 models/make_models.py` writes the 3D bodies
 
 ## Open items
 
-What keeps v0.4 RED under the reverse thermal rule after its third pass, each with the document or the
-decision that would settle it. Every line left rests on a document no maker publishes, or one this
-machine could not fetch:
+What keeps v0.4 RED after its fourth pass, each with the document, the decision or the tool change that
+would settle it:
 
-- **U1, the sTR5 socket.** The SIM gate holds a connector only by its maker's contact rating under
-  its exact part number, and `workcenter ratings` asks the socket's facts. No maker publishes an sTR5
-  (or SP6) socket's documents: AMD, Lotes and Foxconn keep them under NDA. Lotes' socket introduction
-  (2023-01-31, marked confidential, on a distributor's site) gives its SP6 socket, LGA 4844 and the
-  same 0.94 x 0.81 mm pitch, 1.4 A max. per pin and -55 to 110 C operating, under no part number, as in
-  development; it is not the maker's public document. Missing: a public sTR5 or SP6 socket data sheet
-  that names its part number, its contact current and its operating temperature. Basalt stays on
-  sTR5: another processor platform is another product, the owner's decision.
-- **Q1 to Q14 and L1 to L14, the phases.** The NCP303160 (third pass) is judged from its maker's
-  figures, but its heat needs the current each phase carries, and that is the processor's: AMD keeps
-  VDDCR_CPU's and VDDCR_SOC's voltages and current limits (TDC, EDC) under NDA, so ratings.json
-  states no load on either rail and the gate's floor for a stage, the power its output gives over its
-  efficiency, cannot be worked; the chokes' heating line asks the same current. The gate's own bound (path b)
-  asks VCC's greatest supply current too, and table 5 prints it only as typical figures (8 mA not
-  switching; figure 13 against the frequency), so no deck and no bound can hold a stage until both are
-  known. Onsemi draws the
-  efficiency and loss curves (figures 8 to 12, page 10) as raster images, so the facts carry no
-  `switching` efficiency read off them by eye. What the sum allows: NASA EEE-INST-002 holds a
-  regulator's junction to 85 C (section M4, table 4, page 10), so at +50 C air a stage may rise 35 C,
-  35 / 16 C/W = 2.19 W at the most on the maker's 2S2P figure. The README's own estimate of a phase,
-  about 27 A (350 W at about 1.1 V over 12 phases, an estimate with no document behind its voltage),
-  sits where figure 8 draws close to 3 W by eye (at VIN 19 V): over 2.19 W. If AMD's figures confirm
-  that load, the phases need more stages (about 18 for VDDCR_CPU at that current), a heat sink with a
-  published Rtheta(SA) and a stage with a published theta J-case, or the owner's choice of another
-  pack for a desktop board.
-- **U3, the EMC2305 fan controller, and the 5 fan PWM nets.** Each fan header's pin 4 is the fan's
-  own pull-up into the controller's open drain: its voltage and current are set by Intel's 4-Wire PWM
-  Controlled Fans specification, which this machine could not fetch (intel.com: HTTP 404; Noctua's
-  white paper that quotes it: HTTP 429; the copies on mikrocontroller.net: HTTP 403). Without it the
-  5 PWM nets have no span (5 ratings lines) and no fan controller's heat can be bounded, whichever part
-  drives them; and DS20006532A gives the EMC2305 thetaJA 40 C/W but no junction temperature. Swapping
-  it now settles nothing while the fans' document is missing; ADI's MAX31790, whose sheet prints both
-  figures, could not be fetched (analog.com: no answer).
-- **Connectors whose maker's document this machine could not fetch, or whose part has no number:**
-  J1 to J4 (Amphenol DDR516112010E: Amphenol's, Mouser's and Farnell's hosts refused or did not
-  answer), J8 and J9 (Foxconn M.2, no part number with a public sheet), J15 to J18 (Molex 48406-0001:
-  Molex's, Arrow's and Farnell's hosts did not answer), J24 (the 2.0 mm USB 3 header, no part number).
-- **The slots' and modules' currents.** What the cards, modules and devices behind J1 to J9, J10's
-  +3.3 V and +12 V pins, J24 and J35 draw is set by the PCI Express CEM, JEDEC's DDR5 RDIMM, the M.2,
-  USB 3 and TPM specifications, none of which the series holds; the ATX guide the series holds
-  (Intel 336521, section 3) gives a card's 75 W from its slot but not its split between 12 V and
-  3.3 V. At 75 W all from +12V at 11.2 V a slot's 5 12 V contacts would carry 1.34 A each, over the
-  87715-9306's 1.1 A a contact, so the split is needed. When the loads are stated, the 24-pin's 2
-  +12 V contacts (9 A each) must carry the 3 slots, the 4 memory slots, 5 fans and both RGB headers
-  together, which may ask for a supplementary slot power connector.
-- **BT1, the CMOS cell's holder.** VBAT_CELL now has its span (third pass), but `workcenter ratings`
-  has no kind for a cell or its holder: facts of kind connector would make the SIM gate ask the
-  Keystone 3034 for a contact current no Keystone document the series found prints, so BT1 stays 1
-  `no facts` line. A tool fault, reported to Via.
+- **U1, the sTR5 socket** (1 SIM line, 1 ratings line). No maker publishes an sTR5 (or SP6) socket's
+  documents: AMD, Lotes and Foxconn keep them under NDA. Lotes' socket introduction (2023-01-31,
+  marked confidential, on a distributor's site) gives its SP6 socket, LGA 4844 and the same 0.94 x
+  0.81 mm pitch, 1.4 A max. per pin and -55 to 110 C operating, under no part number; it is not the
+  maker's public document. Missing: a public sTR5 or SP6 socket data sheet that names its part
+  number, its contact current and its operating temperature.
+- **Q1 to Q14 and L1 to L14, the phases, and J11 and J12, their supply** (44 SIM lines: 1 for each of the 30
+  parts and, under `--strict`, 1 more for each stage). All ask the
+  processor's current. AMD keeps VDDCR_CPU's and VDDCR_SOC's voltages and current limits (TDC, EDC)
+  under NDA. The designer's estimate is about 27 A a phase, 350 W at about 1.1 V over 12 phases; no
+  document stands behind the voltage, so it is stated in no file and judges nothing. What it would
+  mean, if AMD's figures confirmed it: a stage may rise 75 C (125 C, table D1-2, page 40, less the
+  50 C air), 75 / 16 C/W = 4.7 W on onsemi's 2S2P board (NCP303160/D, table 3, page 5), where figure 8
+  draws close to 3 W by eye; the chokes would fail, since the pack allows 0.60 of the XAL1010-221's
+  41.0 A, 24.6 A, so they would need a larger choke or 14 core phases. A stage also asks VCC's
+  greatest supply current, and onsemi's table 5 prints it only as typical figures (8 mA not
+  switching). Missing: AMD's electrical data for the socket, and onsemi's greatest supply current.
+- **J1 to J4, the memory slots** (4 SIM lines, 4 ratings lines). Amphenol's site refuses this machine
+  (HTTP 403) and its distributors' copies did not answer, so no sheet of DDR516112010E is kept.
+  Molex's 2044731134 is a DDR5 RDIMM socket with a sheet that could be fetched (1.0 A a contact), but
+  the sheet has no land pattern, and the slots' 288 pads carry the memory buses. Missing: Amphenol's
+  product specification for the DDR516 series, downloaded by hand.
+- **J10 and J40, the 24-pin and the slots' EPS connector** (2 SIM lines). Every contact is inside its
+  limit in `workcenter ratings`: 5.9 A at the most on the 24-pin and 4.4 A on J40, where 6.3 A is
+  allowed. The SIM gate asks each of a connector's paralleled contacts to state its whole net's
+  current, as if it stood alone, which no connector with 2 or more supply contacts can meet. A tool
+  fault, reported to Via.
+- **BT1, the CMOS cell's holder** (1 ratings line). Its facts would be a connector's, whose contact
+  current Keystone prints nowhere for the 3034. TE's 1775485-2 has a rating (7 A) and no land pattern
+  this machine could fetch. Missing: a CR2032 holder's sheet with both, or a kind of facts for a cell.
 
 Candidates for v0.5, from v0.3's work:
 

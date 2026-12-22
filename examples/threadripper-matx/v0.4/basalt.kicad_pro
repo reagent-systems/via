@@ -113,6 +113,10 @@
       },
       {
         "netclass": "power",
+        "pattern": "+12V_SLOT"
+      },
+      {
+        "netclass": "power",
         "pattern": "+5V"
       },
       {

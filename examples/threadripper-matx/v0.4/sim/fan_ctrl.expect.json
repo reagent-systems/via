@@ -1,0 +1,4 @@
+{
+  "p_u3": {"min": 0.015, "max": 0.025, "source": "U3's heat: 3.465 V x 5 mA = 17.3 mW (TI SLVSIZ2, section 5.5, page 7) and 1.5 mW in the start pins' pull-downs; under 25 mW, which at 2 x 82.2 C/W (section 5.4, page 6, on no named board) rises its junction 4.1 C over the air"},
+  "p_u7": {"min": 0.008, "max": 0.02, "source": "U7's heat: 3.465 V x 2.51 mA = 8.7 mW and 5 fans' 5 mA at 0.115 V, 2.9 mW (TI SCAS595W, section 6.5, page 6); under 20 mW, which at 2 x 160.3 C/W (section 6.4, page 6, on no named board) rises its junction 6.4 C over the air"}
+}
