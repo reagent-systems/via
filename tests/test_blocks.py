@@ -776,7 +776,7 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_4_warnings_name
     # neither judged nor bounded: TLV62569's facts carry no thermal figure (its datasheet is not in the
     # fixtures' library) and the block's lossless deck prints no power of it. Its passives are covered by
     # their ratings lines. The header J2, of KiCad's libraries, carries the load ratings.json states
-    # through its pin 1 with no rated current per contact in any facts (M377): it is held by its contacts
+    # through its pin 1 with no rated current per contact in any facts (M385): it is held by its contacts
     # now, and asked. SIM fails on those 2 lines, the gates stop there, and EXPORT does not run: the
     # honest verdict until the figure, a lossy deck and the header's contact rating are there.
     assert run.returncode == 1, run.stdout + run.stderr
@@ -787,7 +787,7 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_4_warnings_name
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
         "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged"
     )
-    # Since M379 no connector is exempt: the fixture's made-up headers, named by their symbol with no
+    # Since M387 no connector is exempt: the fixture's made-up headers, named by their symbol with no
     # parts.csv row, are asked too (the honest verdict until a header's facts and row are there).
     assert records["sim"]["summary"] == "1 decks, 20 corner runs, 3 failures, 4 warnings"
     assert [f[:72] for f in records["sim"]["details"]["failures"]] == [

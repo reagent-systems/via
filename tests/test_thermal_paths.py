@@ -59,7 +59,7 @@ def finding(status: str, part: str, rule: str, text: str = MADE_UP) -> ratings.F
 
 def tie(b: Board, *nets: str) -> Board:
     """A jumper of KiCad's own libraries on these nets, so each reaches another part (exempt itself; a
-    connector is never exempt, M379)."""
+    connector is never exempt, M387)."""
     pins = {str(i): (n, "", "passive") for i, n in enumerate(nets, start=1)}
     return b.add("J9", "Jumper:Jumper_Tie", pins, footprint="Jumper:X")
 
@@ -635,7 +635,7 @@ def test_a_connector_on_its_own_footprint_with_no_contact_rating_is_asked():
 
 
 def test_a_connector_is_held_only_by_its_own_facts_from_a_document_the_library_keeps():
-    """The final check's finding 2 (M379): no connector is exempt for lacking facts. Its facts must be of
+    """The final check's finding 2 (M387): no connector is exempt for lacking facts. Its facts must be of
     kind connector, name the part number of its parts.csv row, take `contact` from a maker's document the
     library keeps (its SHA256), and every contact a current flows through must be stated and held. Each
     of these taken away asks the part; all of them hold it."""
@@ -687,7 +687,7 @@ def test_a_connector_s_contact_current_is_judged_with_its_derating(tmp_path):
 
 def test_a_connector_s_pins_its_maker_rates_apart_or_together_are_held_each_to_its_own_rating(tmp_path):
     """GCT's USB4115 (drawing rev B, page 1) rates 5.00 A collectively for the VBUS pins, 1.25 A for A5/B5
-    and 0.25 A for each other pin (M381). A pin's stated current is the whole it may carry, so a pin of a
+    and 0.25 A for each other pin (M389). A pin's stated current is the whole it may carry, so a pin of a
     group rated together is held to the group's rating where the group stands on 1 net; on 2 nets no
     pin's share is known, and it is not judged."""
     raw = {
@@ -965,7 +965,7 @@ def test_c_reads_a_pin_of_any_role_that_alone_holds_another_part_s_supply_up(rol
     """Review 2: a module's 3V3 out written as `supply` (or `analog`) fed U2 and took (c). 2 supply pins on
     a net no part's facts hold up: either may feed the other, so it is not judged, and the step names the
     facts to fix, not the part (the final check's finding 5: Lark's flash, fed by its processor's VDD_SPI
-    written as a supply, was told to choose a part with a thermal figure; M382)."""
+    written as a supply, was told to choose a part with a thermal figure; M390)."""
     b, facts = power_out_board(role, fed=False)
     findings = [finding("hold", "U1.1", "supply.range"), finding("hold", "U1.3", "supply.range")]
     out = rule(b, facts, held(findings=findings))
@@ -1088,7 +1088,7 @@ def test_a_kicad_connector_the_project_states_a_current_through_is_held_by_its_c
     out = rule(b, {}, held(amps={"J2.1": 5.0}, findings=[]))
     assert out["asked"]["J2"].startswith("a connector with no facts: no connector is exempt for lacking them")
     assert "J9" in rule(b, {}, held(findings=[]))["exempt"]
-    # 0 A stated is no reason either: a header is held by its own facts or asked (M379)
+    # 0 A stated is no reason either: a header is held by its own facts or asked (M387)
     assert "J2" in rule(b, {}, held(amps={"J2.1": 0.0}, findings=[]))["asked"]
 
 

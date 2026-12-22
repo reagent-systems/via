@@ -55,7 +55,7 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "The template's 3-pin header J1 (KiCad's PinHeader_1x03_P2.54mm_Vertical) is a Sullins PRPC003SAAN-RC, its row in parts.csv: drawing 11635, note 4, current rating 3 amps. The supply on pin 1 from the bench, the output on pin 2 to a load, the ground on pin 3. A connector is held by its own facts, under its parts.csv row's number, from the maker's document kept in library/ (M379)",
+      "note": "The template's 3-pin header J1 (KiCad's PinHeader_1x03_P2.54mm_Vertical) is a Sullins PRPC003SAAN-RC, its row in parts.csv: drawing 11635, note 4, current rating 3 amps. The supply on pin 1 from the bench, the output on pin 2 to a load, the ground on pin 3. A connector is held by its own facts, under its parts.csv row's number, from the maker's document kept in library/ (M387)",
       "pins": [
         {
           "numbers": [

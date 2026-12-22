@@ -1886,7 +1886,7 @@ def library_documents(project: Project) -> frozenset[str]:
     name (a PDF, a maker's page), and each document Via's references index holds by its SHA256, which
     `workcenter references fetch` gets and checks (Via's own fixtures and its template hold none: the
     index's documents stay outside every repository). Any other file of library/ is none: the SHA256 of
-    sources.csv itself, and of a junk file, held a regulator drawn as a header (M388)."""
+    sources.csv itself, and of a junk file, held a regulator drawn as a header (M396)."""
     out = set()
     try:
         index = json.loads(REFERENCES_INDEX.read_text(encoding="utf-8"))

@@ -172,7 +172,7 @@ def test_an_empty_folder_is_answered_at_once_and_starts_no_engine(tmp_path):
 def test_new_writes_the_template_under_the_folders_name_and_the_headers(tmp_path):
     """design.py is the template with 2 lines changed: the name, from the folder's, and a namespace of
     its own. The parts file holds its header and the template's header J1's row, library/sources.csv its
-    header and the row of J1's drawing, which Via's references index holds (M379), and the readers take
+    header and the row of J1's drawing, which Via's references index holds (M387), and the readers take
     them."""
     env, _ = stand_ins(tmp_path)
     board = tmp_path / "my board"

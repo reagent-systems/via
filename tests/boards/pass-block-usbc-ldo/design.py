@@ -2,7 +2,7 @@
 blocks: blocks.usbc's VBUS (4.75 to 5.5 V, USB 2.0's range the block states) into blocks.ldo's 3.3 V at
 0.05 A on J2. J1's VBUS pins are its facts' source, and they alone hold VBUS up; U5's IN, a supply pin of
 an IC whose facts give each pin a role, stands on it. The SIM gate raised KeyError 'outside' on this
-shape (M386): the release candidate's recheck built it, and no fixture had it."""
+shape (M394): the release candidate's recheck built it, and no fixture had it."""
 
 from __future__ import annotations
 

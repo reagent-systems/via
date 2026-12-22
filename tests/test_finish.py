@@ -385,7 +385,7 @@ def test_on_the_real_engines_verify_takes_the_runs_the_gates_of_the_same_finish_
     )
     assert proc.stdout.lstrip().startswith("{"), proc.stdout + proc.stderr
     steps = {s["step"]: s for s in json.loads(proc.stdout)["steps"]}
-    # The fixture's parts.csv names its header (M379), so `finish` prices it with `procure`, which fails:
+    # The fixture's parts.csv names its header (M387), so `finish` prices it with `procure`, which fails:
     # the file holds no price. Every other step is as before.
     assert proc.returncode == 1, steps
     assert {name: s["status"] for name, s in steps.items()} == {
@@ -397,7 +397,7 @@ def test_on_the_real_engines_verify_takes_the_runs_the_gates_of_the_same_finish_
         "verify": "pass",
         "docs": "not set up",
     }
-    # the fixture's ratings.json (M373): `finish` runs no `ratings`, so its record is the gates' 1 warning
+    # the fixture's ratings.json (M381): `finish` runs no `ratings`, so its record is the gates' 1 warning
     assert steps["gates"]["what"].startswith("GREEN with 1 warning: rc_divider")
     assert steps["verify"]["what"].startswith("REQUIREMENTS MET (1 of 1 pass)")
     said = (project / "build" / "finish" / "verify.log").read_text(encoding="utf-8")

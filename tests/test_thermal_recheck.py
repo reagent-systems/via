@@ -1,4 +1,4 @@
-"""The release candidate's recheck (M386 to M389): the SIM gate's crash on a connector's source pin that
+"""The release candidate's recheck (M394 to M397): the SIM gate's crash on a connector's source pin that
 alone feeds an IC whose facts have pins; connector facts that hold a part by a pattern; any file in the
 library taken as a maker's document; facts that leave out a pin of the part's symbol.
 
@@ -39,7 +39,7 @@ HOLD = [finding("hold", "J1.1", "connector.current"), finding("hold", "J1.2", "c
 
 
 def test_a_source_pin_that_alone_feeds_an_ic_with_pins_is_judged_and_raises_nothing():
-    """The recheck's crash (M386): `_drawn` read `outside` from every pin of every part on the net, an
+    """The recheck's crash (M394): `_drawn` read `outside` from every pin of every part on the net, an
     IC's too. The IC's supply pin takes what its facts give (none here): the contact's current holds."""
     out = rule(slot_board(), {"J1": FED, "U2": MCU_G}, held(amps={"J1.1": 0.01}, findings=HOLD))
     assert out["covered"]["J1"].startswith("a connector held by its contacts"), out
@@ -101,7 +101,7 @@ def patterned(match: str, **more) -> ratings.Facts:
 
 
 def test_connector_facts_hold_a_part_only_by_its_exact_number_or_the_document_s_ordering_code():
-    """The recheck's finding 2 (M387): facts that `match` "*" or "TLV*" held a regulator drawn as a header.
+    """The recheck's finding 2 (M395): facts that `match` "*" or "TLV*" held a regulator drawn as a header.
     A pattern holds a connector only when the facts give the document's own ordering code with its page,
     and the pattern keeps every letter the code prints."""
     code = {"code": "_R_C___S__N-RC", "page": 1}  # Sullins drawing 11635, page 1
@@ -139,7 +139,7 @@ def test_an_ordering_code_is_read_with_its_page_and_only_beside_a_pattern(tmp_pa
 
 
 def test_a_maker_s_document_is_a_kept_datasheet_or_page_its_sources_row_holds(tmp_path):
-    """The recheck's finding 3 (M388): the SHA256 of library/sources.csv itself, and of a junk file, held a
+    """The recheck's finding 3 (M396): the SHA256 of library/sources.csv itself, and of a junk file, held a
     connector. A document is a file a datasheet or page row of sources.csv names with its SHA256, of the
     body fetch accepts (a PDF, a kept page), or a document of Via's references index."""
     cli = load_cli()
@@ -193,7 +193,7 @@ def three_pin_part(ref: str, symbol: str) -> ratings.Part:
 
 
 def test_facts_that_leave_out_a_pin_of_the_symbol_are_refused_for_every_kind(tmp_path):
-    """The recheck's finding 4 (M389): a clamp array whose facts left out 1 diode was held while that pin
+    """The recheck's finding 4 (M397): a clamp array whose facts left out 1 diode was held while that pin
     stood over its working voltage. Facts name every pin of the part's symbol, or list it nc with its
     page."""
     part = three_pin_part("U3", "Power_Protection:TPD2E2U06")

@@ -9,7 +9,7 @@ It writes the files `workcenter next` and the commands after it read first:
                          template's header J1 (TEMPLATE_ROWS)
     library/sources.csv  the header `fetch --row` appends to (SOURCES_HEADER), and the row of J1's drawing,
                          whose rated current per contact J1's facts read: Via's references index holds it
-                         by its SHA256 (a connector is held by its own facts, M379)
+                         by its SHA256 (a connector is held by its own facts, M387)
     ratings.json         templates/project/ratings.json: the template's supply and ground, its pack
     library/facts/passives.json
                          templates/project/facts-passives.json: the facts of the template's parts, read

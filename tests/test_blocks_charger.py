@@ -324,7 +324,7 @@ def test_a_reversed_cell_is_refused():
 @needs_libs
 def test_twice_the_current_is_refused_with_equation_8():
     """0.3 A takes 1.8k and reaches 0.331089 A: 0.915744 W, 279.6 C at 40 C with theta_ja taken 2 times,
-    as the SIM gate takes it (review 4 of M373: the block took it once, and passed what the gate failed),
+    as the SIM gate takes it (review 4 of M381: the block took it once, and passed what the gate failed),
     over the limit of 110 C, the ECSS pack's, which the SIM gate holds U1 to. The most at 40 C is
     0.095394 A. 0.15 A, which the block passed at 100.2 C, is refused too."""
     assert refused(amps=0.3) == (
@@ -681,7 +681,7 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     # and the protector U2 are neither judged nor bounded, as CSD17313Q2's and BQ29700's facts carry no
     # thermal figure (their datasheets are not in the fixtures' library) and the deck prints the power of
     # U1 alone. The cell's header J3, of KiCad's libraries, carries the current ratings.json states with no
-    # rated current per contact in its facts, and is held by its contacts (M377). SIM fails on their 4
+    # rated current per contact in its facts, and is held by its contacts (M385). SIM fails on their 4
     # lines, the gates stop there and end RED: the honest verdict until the figures, a deck measure where a
     # bound is over the limit, and the header's contact rating are there.
     assert run.returncode == 1, run.stdout + run.stderr
@@ -689,7 +689,7 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     assert said[-1].startswith("RED"), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
-    # Since M379 no connector is exempt: the fixture's made-up headers, named by their symbol with no
+    # Since M387 no connector is exempt: the fixture's made-up headers, named by their symbol with no
     # parts.csv row, are asked too (the honest verdict until a header's facts and row are there).
     assert [f[:60] for f in records["sim"]["details"]["failures"]] == [
         "thermal: J1 (Connector_Generic:Conn_01x03) is asked (every f",

@@ -229,7 +229,7 @@ date is written `2026-11-17`, a URL whole and a SHA256 as its 64 hex
 digits. Another word in their place is refused: any word but `no` would
 count as a second reading.
 
-Facts name every pin of the part's symbol (M389): an IC's `pins`, a
+Facts name every pin of the part's symbol (M397): an IC's `pins`, a
 diode's and a transistor's units, a relay's coil and contacts, a
 connector's `pins` where it gives any, a shunt's or a trimmer's
 terminals. A pin the datasheet leaves unconnected is listed as

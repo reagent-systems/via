@@ -992,7 +992,7 @@ def test_a_part_with_no_theta_ja_and_no_stated_temperature_says_what_to_state(tm
 def test_the_10_first_junction_rules_of_the_2_packs_were_read_a_second_time():
     """Each limit compared with its page: ECSS tables 6-13 (page 43), 6-14 (44), 6-19 (52), 6-21 (57) and
     6-36 (76); NASA section M4 table 4 (page 10 of 10) and section S1 tables 4 (pages 12 and 13 of 13).
-    NASA's bipolar rule (M398) is read once, and says so rather than taking its document's date."""
+    NASA's bipolar rule (M406) is read once, and says so rather than taking its document's date."""
     rules = ECSS.junction + NASA.junction
     assert len(rules) == 11
     once = [r for r in rules if r.id == "junction.bjt"]
@@ -1131,7 +1131,7 @@ def gate(*args: object) -> tuple[int, dict, str]:
 
 def copy_of(tmp_path: Path, fixture: str, hot: float | None = None) -> Path:
     """A fixture beside the facts library; `hot` sets the hot end of its corners (pass-sim-thermal runs to
-    25 C since M374, its 2s2p figure taken 2 times with no board: a test of a statement at 60 C puts it back
+    25 C since M382, its 2s2p figure taken 2 times with no board: a test of a statement at 60 C puts it back
     there, where the statement, not theta_ja, judges the run)."""
     shutil.copytree(BOARDS / "library", tmp_path / "boards" / "library")
     project = tmp_path / "boards" / "thermal"

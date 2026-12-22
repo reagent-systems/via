@@ -233,7 +233,7 @@ def heater_board(ohms: str) -> Board:
 def tie(board: Board, *nets: str) -> Board:
     """A jumper J99 of KiCad's Jumper libraries, which the rule takes out, on `nets`: a net that reaches
     no other part carries no current, so a test board wires its rails out. A connector would be asked: no
-    connector is exempt (M379)."""
+    connector is exempt (M387)."""
     board.add("J99", "Jumper:Jumper_Tie", {str(i): (n, "", "passive") for i, n in enumerate(nets, 1)},
               footprint="Jumper:Tie")  # fmt: skip
     return board
@@ -253,7 +253,7 @@ def made_up(name: str, raw: dict) -> ratings.Facts:
 
 
 def escape_boards() -> list[tuple[str, Board, dict, list[str]]]:
-    """The boards of the 3 reviews (M370, M371, M372), each with the parts that escaped the recognising
+    """The boards of the 3 reviews (M378, M379, M380), each with the parts that escaped the recognising
     rule at some point: (name, board, facts, the escapes)."""
     out = []
     b = buck_board()
@@ -470,7 +470,7 @@ def test_every_escape_of_the_3_reviews_is_asked_and_fails(case):
 def test_a_mounting_hole_a_test_point_a_fiducial_a_switch_and_a_jumper_are_not_asked_and_a_header_is():
     """Parts whose pins stand on fewer than 2 nets that reach another part (a mounting hole on GND, a test
     point, a fiducial on none) are exempt by nature, and a switch and a jumper on their own footprints. A
-    header is a connector, and no connector is exempt (M379): it is asked until its own facts hold it."""
+    header is a connector, and no connector is exempt (M387): it is asked until its own facts hold it."""
     b = Board()
     b.add("J1", "Connector_Generic:Conn_01x02", {"1": ("+5V", "", "passive"), "2": ("GND", "", "passive")},
           footprint="Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")  # fmt: skip
@@ -534,7 +534,7 @@ def test_a_regulator_drawn_as_a_connector_fails_and_a_footprint_kicad_does_not_s
             "lm1117",
             {"kind": "connector", "mpn": "X", "thermal": {"junction_max": 1, "theta_ja": 1, "page": 1}},
         )
-    # On a header's footprint it is a connector, and no connector is exempt (M379): with no facts (the final
+    # On a header's footprint it is a connector, and no connector is exempt (M387): with no facts (the final
     # check's probe p1d: a TLV75533 named in parts.csv, drawn as a header) or with facts of kind connector
     # that give no rated current per contact, it is asked, on any footprint library.
     b.net.parts["U1"].footprint = "Connector_PinHeader_2.54mm:PinHeader_1x05_P2.54mm_Vertical"
@@ -603,7 +603,7 @@ def test_a_small_ic_with_its_facts_and_figure_is_bounded_with_no_deck_and_with_n
     b = small_board()
     given = held({"+3V3": (3.0, 3.6)})
     out = rule(b, {"U3": AMPLIFIER, "J1": HEADER}, given)
-    # the header's facts are made up and name it by its symbol: no connector is exempt (M379)
+    # the header's facts are made up and name it by its symbol: no connector is exempt (M387)
     assert out["asked"].pop("J1").startswith("a connector whose facts (header.json) name")
     assert out["asked"] == {} and list(out["bounded"]) == ["U3"], out
     record = out["bounded"]["U3"]
@@ -666,7 +666,7 @@ def test_a_made_up_buffer_ic_is_bounded_and_each_thing_its_bound_lacks_is_named(
 
     def lacking(facts: ratings.Facts, given: thermal.Held) -> str:
         found = rule(b, {"U5": facts, "J1": header}, given)
-        assert list(found["asked"]) == ["J1", "U5"], found  # the made-up header is a connector (M379)
+        assert list(found["asked"]) == ["J1", "U5"], found  # the made-up header is a connector (M387)
         return found["asked"]["U5"]
 
     assert lacking(logic, held({"+3V3": (3.0, 3.6)}, ambient=None)).startswith(
@@ -744,7 +744,7 @@ ONE_OHM = made_up("r1", {"kind": "resistor", "mpn": "R-1R", "tolerance": 0.01, "
 
 
 def test_a_current_the_netlist_fixes_is_worked_and_an_understated_one_is_refused_with_the_figure():
-    """The final check's finding 3 (M380): ratings.json stated 1 mA through an AO3400A switching 1 ohm from
+    """The final check's finding 3 (M388): ratings.json stated 1 mA through an AO3400A switching 1 ohm from
     5 V, and its bound passed at 47.5 C. R3 stands between +5V (5 V) and DRN, and Q1's channel between DRN
     and GND (0 V): the chain passes at most (5 - 0) V / (1 ohm x (1 - 1 %)) = 5.0505 A. A stated current
     under it, on the part or on a pin, refuses each part of the chain with the figure; a capacitor on DRN
@@ -831,7 +831,7 @@ def esd_board() -> Board:
 
 
 def test_a_clamp_under_its_working_voltage_is_held_by_its_ambient_and_refused_where_it_conducts():
-    """The final check's finding 4 (M381): TPD2E2U06 prints no junction maximum (SLLSEG9C), so no board of
+    """The final check's finding 4 (M389): TPD2E2U06 prints no junction maximum (SLLSEG9C), so no board of
     the usbc block could pass. Its section 6.5 holds over the operating free-air range: IIO under 10 uA up
     to VRWM 5.5 V, TA to 125 C (6.3), RthetaJA 308.3 C/W (6.4), all page 4. With D+ and D- at 0 to 3.6 V
     its steady heat is at most 2 x 10 uA x 3.6 V = 72 uW, 2 x 308.3 x 72e-6 = 0.044 C over the air: 85 C

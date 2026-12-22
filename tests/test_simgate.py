@@ -519,7 +519,7 @@ def test_a_gate_whose_engine_is_absent_is_never_part_of_a_green_run(tmp_path):
 @needs_kicad
 @needs_ngspice
 def test_the_gates_verdict_line_carries_the_warnings(tmp_path):
-    # The fixture holds a ratings.json (M373): until `workcenter ratings` runs, its record is the 1 warning.
+    # The fixture holds a ratings.json (M381): until `workcenter ratings` runs, its record is the 1 warning.
     code, text = text_of("gates", BOARDS / "pass-rc-divider", "--out", tmp_path / "o")
     assert code == 0 and text.splitlines()[-1].startswith("GREEN with 1 warning: rc_divider  report ")
     # the same board without its corners: still GREEN, and the line says what GREEN leaves open

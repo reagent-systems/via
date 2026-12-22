@@ -75,12 +75,12 @@ What these blocks do not do:
   operating ambient under their working voltage, and its receptacle by its
   contacts (`usbc.md`). A header or any connector of your own is held only
   by its facts under its `parts.csv` row's number, from the maker's
-  document your library keeps (M379): the fixtures' headers are Sullins
+  document your library keeps (M387): the fixtures' headers are Sullins
   PRPC (`tests/boards/library/facts/sullins-prpc.json`), held by the
-  drawing's ordering code (M387). State each contact's current in
+  drawing's ordering code (M395). State each contact's current in
   `ratings.json`: the ntc and swd boards do, and pass `gates --strict`.
 - Bring a block's board to `gates --strict` GREEN by its steps alone
-  (M390): only the ntc and swd blocks' boards do. The others need what
+  (M398): only the ntc and swd blocks' boards do. The others need what
   STATUS.md names for each (a thermal figure in a part's facts, a
   load-step deck, a capacitor deck on a maker's file the library keeps,
   a header's `outside` per board, the switch's ERC item); 2 blocks on 1

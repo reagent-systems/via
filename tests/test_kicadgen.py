@@ -112,7 +112,7 @@ def test_load_footprint_reads_pads_and_courtyard():
 
 
 def rated(project: Path) -> None:
-    """The divider's facts and ratings.json beside a generated project: since M373 the SIM gate's thermal
+    """The divider's facts and ratings.json beside a generated project: since M381 the SIM gate's thermal
     check asks every part it cannot show small, so J1, R1 and R2 take pass-rc-divider's facts (the
     Vishay CRCW0603 figures by symbol and footprint, the header's pins), and VIN its 5 V, the test's own."""
     shutil.copytree(BOARDS / "pass-rc-divider" / "library", project / "library", dirs_exist_ok=True)
@@ -121,7 +121,7 @@ def rated(project: Path) -> None:
         "GND": {"volts": [0, 0], "source": "J1 pin 3"},
     }
     # J1 is a Sullins PRPC003SAAN-RC, its facts' number: a connector is held by its own facts and its
-    # parts.csv row (M379), each contact at most 5 V over R1 at its least, 9.9 kohm
+    # parts.csv row (M387), each contact at most 5 V over R1 at its least, 9.9 kohm
     (project / "parts.csv").write_text(
         "Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks\n"
         "IN,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,1,Sullins,PRPC003SAAN-RC,,,,\n",
@@ -797,7 +797,7 @@ def test_stadium_outline_drops_the_end_lines_and_shared_points():
 @needs_libs
 def test_a_second_part_under_a_reference_the_design_holds_is_refused_on_1_line():
     """2 blocks with their default refs both added U1 and C1, and the design was written with 2 parts
-    under each; only ratings caught it, by a pin on 2 nets (M384). The second `add` is refused."""
+    under each; only ratings caught it, by a pin on 2 nets (M392). The second `add` is refused."""
     d = divider()
     count = len(d.parts)
     with pytest.raises(ValueError) as refused:

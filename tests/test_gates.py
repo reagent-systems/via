@@ -531,7 +531,7 @@ def test_procure_fails_on_a_line_with_no_part_or_no_price(tmp_path):
 def test_procure_without_a_schematic_or_parts_file_skips(tmp_path):
     code, records = run("procure", BOARDS / "fail-sim-spec", "--out", tmp_path / "out")
     assert code == 2 and records[0]["summary"] == "no schematic in project"
-    # a schematic and no parts file (pass-rc-divider names its header in one since M379)
+    # a schematic and no parts file (pass-rc-divider names its header in one since M387)
     code, records = run("procure", BOARDS / "fail-fab-sierra", "--out", tmp_path / "out")
     assert code == 2 and records[0]["summary"].startswith("no parts file")
 

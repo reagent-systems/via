@@ -796,7 +796,7 @@ def is_connector(part: ratings.Part, entry: ratings.Facts | None) -> bool:
 
 
 def ordering_kept(match: str, ordering: dict | None) -> bool:
-    """Whether a `match` pattern is the maker's ordering code its facts give (M387): as long as the code,
+    """Whether a `match` pattern is the maker's ordering code its facts give (M395): as long as the code,
     with no `*` or `[`, and every letter the code prints where it prints it; a blank `_` of the code is a
     place the buyer picks, which the pattern may fix or leave open with `?`. "*" or "TLV*" held a
     regulator drawn as a header."""
@@ -1964,7 +1964,7 @@ def _drawn(net: ratings.Netlist, entries: dict, held: Held, ref: str, number: st
             counted.add(node.ref)
             amps = held.amps[node.ref]
         elif entry is not None and entry.kind == "ic":
-            # an IC's pins carry a role, not an `outside` (M386): a supply pin takes its facts' current,
+            # an IC's pins carry a role, not an `outside` (M394): a supply pin takes its facts' current,
             # and a linear regulator's passes on the loads stated beyond its regulated pins
             amps = _ic_draw(net, entries, held, node, entry, counted)
             if amps is None:
@@ -2030,7 +2030,7 @@ def _ic_draw(
 # parts of the chain holds no other pin that may take a steady current (`_quiet`). A current ratings.json
 # states under that figure for any part of the chain, or any pin of it, is refused with the figure: the
 # bound and the floors read the stated current, and an understated one made a FET switching 1 ohm from 5 V
-# look cool (M380).
+# look cool (M388).
 CHAIN_KINDS = ("link", "fuse", "ferrite", "inductor")
 UNDERSTATED = "the netlist fixes"
 

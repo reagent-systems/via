@@ -469,7 +469,7 @@ def test_gates_with_report_fills_the_report_and_keeps_its_exit_code(tmp_path):
     code, records = run("gates", BOARDS / "pass-rc-divider", "--out", tmp_path / "out", "--report", report)
     assert code == 0 and [r["status"] for r in records] == ["pass"] * 4
     text = report.read_text(encoding="utf-8")
-    # the fixture's ratings.json (M373): until `workcenter ratings` runs, its record is the 1 warning
+    # the fixture's ratings.json (M381): until `workcenter ratings` runs, its record is the 1 warning
     assert "| ERC | pass | 0 errors, 0 warnings |" in text and "GREEN with 1 warning on" in text
     # the fixture's corners: 2 temperatures, 3 parts alone at 4 points each, the 8 combinations of
     # their ends at 3 temperatures, 8 Monte Carlo draws: 2 + 12 + 24 + 8

@@ -732,7 +732,7 @@ def test_the_fixture_is_what_its_design_file_writes_and_passes_ratings_strict(tm
     )
     assert run.returncode == 0, run.stdout + run.stderr
     assert run.stdout.splitlines()[-1].startswith("RATINGS HELD: node "), run.stdout
-    # 9 lines of the block's parts, and 22 contact currents of J1 to J4 (M379)
+    # 9 lines of the block's parts, and 22 contact currents of J1 to J4 (M387)
     assert "0 fail, 0 accepted, 31 hold, 0 not judged" in run.stdout
 
 
@@ -768,7 +768,7 @@ SPANS = {
 def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     """ERC, DRC (0 unconnected: the router finished), SIM and EXPORT pass, and a `ratings` run holds the
     fixture's ratings: the gates read that record. The clamps are held by their operating ambient under
-    their working voltage (M381), J1 and the 3 Sullins headers by their contacts (M379). The fixture is
+    their working voltage (M389), J1 and the 3 Sullins headers by their contacts (M387). The fixture is
     copied beside the fixtures' shared
     library, and the record is written into the copy. The CC deck's worst corners are the hand sums.
 

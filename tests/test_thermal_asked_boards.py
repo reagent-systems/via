@@ -37,7 +37,7 @@ needs_engines = engine(
 )
 # U1 is asked (every fitted part but one the gate shows small, the owner's decision of 2026-12-17), and
 # its bound from its facts lacks the span of +3V3, which its regulated pin drives and ratings.json does not
-# state (M374: a regulated pin's net may stand under its set voltage): not judged by a row, it fails, plain
+# state (M382: a regulated pin's net may stand under its set voltage): not judged by a row, it fails, plain
 # or strict.
 UNPLANNED = (
     "thermal: U1 (TLV75533PDBVR) is asked (every fitted part but one the tool shows small) and is neither "
@@ -47,7 +47,7 @@ POWER_SAID = (
     "; 1 part asked and not bounded: U1, {} of them judged; 0 exempt by nature (fewer than 2 nets, or a "
     "switch or a jumper), 2 passives covered by ratings; 2 connectors held by their contacts: J1, J2"
 )
-# pass-block-ldo's headers J1 and J2 are Sullins PRPC002SAAN-RC, held by their contacts (M379); a line of
+# pass-block-ldo's headers J1 and J2 are Sullins PRPC002SAAN-RC, held by their contacts (M387); a line of
 # J2's, were it asked again, is set aside here.
 HEADER = "thermal: J2 (Connector_Generic:Conn_01x02) is asked"
 
@@ -300,7 +300,7 @@ def test_a_row_for_a_part_marked_not_fitted_is_not_judged_and_deleting_the_file_
     attr = board.index("(attr smd)", at)
     pcb.write_text(board[:attr] + "(attr smd dnp)" + board[attr + len("(attr smd)") :], encoding="utf-8")
     # With U1 not fitted nothing drives +3V3, so ratings holds no capacitor.voltage line of C2: the
-    # thermal check asks C2 (M373), whatever the row.
+    # thermal check asks C2 (M381), whatever the row.
     stray_is_not_judged(tmp_path, project, "U1", asked=("C2", "J2"))
     (project / "sim" / "thermal.json").unlink()
     code, record = sim_loose(project, tmp_path / "deleted")
@@ -316,11 +316,11 @@ def test_pass_sim_bus_in_place_fails_on_its_made_up_regulator_alone(tmp_path):
     made-up regulator (sim/models/fixreg.lib) on KiCad's TLV75533PDBV symbol. With no parts list, U1 had
     no number and the pins of TLV75533PDBVR's entry, which carries a thermal figure, so the gate could not
     tell and failed --strict. Its parts.csv gives U1 the number FIXREG, which no facts entry names: a part
-    with no facts, and the fixture was GREEN under `sim --strict` again until M369."""
+    with no facts, and the fixture was GREEN under `sim --strict` again until M377."""
     code, record = sim(BOARDS / "pass-sim-bus", tmp_path / "out")
     # Since the owner's decision of 2026-12-17 every part the gate cannot show small is asked: U1, with no
     # facts entry for FIXREG (made up, with no datasheet), and R1, R2, C1 and C2, which have no facts in
-    # this fixture, and its headers J1 and J2, connectors with no facts (M379). The fixture fails SIM on
+    # this fixture, and its headers J1 and J2, connectors with no facts (M387). The fixture fails SIM on
     # those 7 lines, and on nothing else.
     assert code == 1 and record["status"] == "fail", record
     assert [f.split(" (every fitted part")[0] for f in record["details"]["failures"]] == [
@@ -347,7 +347,7 @@ def test_pass_legend_dense_in_place_is_what_it_was_before_the_rule(tmp_path):
     parts.csv gives U1 the number FIXTURE-IC-SOIC-8, which no facts entry names, and it skipped again.
     Third review: U1 is drawn with Connector_Generic:Conn_01x08 on KiCad's SOIC-8 package, and a part
     on an IC's package whose symbol says nothing of it may be a regulator: the rule names it, and the
-    gate failed on that 1 line. In the reverse form (M373) nothing is named by its symbol: every part of
+    gate failed on that 1 line. In the reverse form (M381) nothing is named by its symbol: every part of
     this fixture stands on no net that reaches another part, so no current passes it and none is asked;
     the gate skips, as before item 7's rule."""
     code, record = sim(BOARDS / "pass-legend-dense", tmp_path / "out")
@@ -368,7 +368,7 @@ def test_a_board_with_no_deck_still_asks_for_its_charger_s_junction(tmp_path):
     assert code == 1 and record["status"] == "fail"
     # U1, Q1, Q2 and the protector U2 are asked (the owner's decision of 2026-12-17), none bounded: no
     # deck gives U1's power, and Q1's, Q2's and U2's facts carry no thermal figure.
-    # The headers J1 to J3 have no facts of their own and no parts.csv row: no connector is exempt (M379).
+    # The headers J1 to J3 have no facts of their own and no parts.csv row: no connector is exempt (M387).
     assert [f.split(" (every fitted part")[0] for f in record["details"]["failures"]] == [
         "thermal: J1 (Connector_Generic:Conn_01x03) is asked",
         "thermal: J2 (Connector_Generic:Conn_01x02) is asked",

@@ -124,9 +124,9 @@ def test_the_template_generates_routes_and_passes_erc_and_drc(tmp_path):
     )
     assert not re.search(r"^  (part|pull|via|sim|island): ", r.stdout, re.M), r.stdout
     assert (tmp_path / "divider.kicad_sch").is_file() and (tmp_path / "divider.kicad_pcb").is_file()
-    # The design file alone passes ERC and DRC. Since M373 the SIM gate's thermal check asks every fitted
+    # The design file alone passes ERC and DRC. Since M381 the SIM gate's thermal check asks every fitted
     # part it cannot show small: with no facts of its own, R1, R2 and C1 fail SIM, each named, and the
-    # header J1, a connector with no facts (no connector is exempt, M379).
+    # header J1, a connector with no facts (no connector is exempt, M387).
     gates = run("--json", "gates", tmp_path, "--strict")
     assert gates.returncode == 1, gates.stdout + gates.stderr
     records = {record["gate"]: record for record in json.loads(gates.stdout)}
@@ -158,7 +158,7 @@ def test_the_template_generates_routes_and_passes_erc_and_drc(tmp_path):
         "skip",
         "pass",
     ]
-    # its header J1 is a Sullins PRPC003SAAN-RC, its row in parts.csv: held by its contacts (M379)
+    # its header J1 is a Sullins PRPC003SAAN-RC, its row in parts.csv: held by its contacts (M387)
     assert records["sim"]["details"]["thermal"]["board"]["line"].endswith(
         "0 exempt by nature (fewer than 2 nets, or a switch or a jumper), 3 passives covered by ratings; 1 "
         "connector held by their contacts: J1"

@@ -57,7 +57,7 @@ LDO_LINE = (
 )
 
 
-# Since the owner's decision of 2026-12-17 (M373) the SIM gate's thermal check asks every part it cannot
+# Since the owner's decision of 2026-12-17 (M381) the SIM gate's thermal check asks every part it cannot
 # show small. U1 is the fixture's made-up regulator, FIXREG, with no facts entry (it has no datasheet),
 # and R1, R2, C1 and C2 have no facts in this fixture: every SIM run of the board fails on these 5 lines
 # and its headers' (header_line), and a run with no deck names them among its failures too.
@@ -73,7 +73,7 @@ def asked_line(ref: str, number: str = "") -> str:
     )
 
 
-# J1 and J2, headers of KiCad's libraries with no facts: no connector is exempt (M379).
+# J1 and J2, headers of KiCad's libraries with no facts: no connector is exempt (M387).
 def header_line(ref: str) -> str:
     return (
         f"thermal: {ref} (no part number) is asked (every fitted part but one the tool shows small) and is "
@@ -182,7 +182,7 @@ def test_a_bus_with_no_deck_is_a_warning_and_fails_strict(tmp_path):
 
 
 def test_a_board_with_no_deck_at_all_is_not_green_strict(tmp_path):
-    """Without sim/*.cir: SIM fails, plain or strict, on U1, a power part no deck judges (M370): taking
+    """Without sim/*.cir: SIM fails, plain or strict, on U1, a power part no deck judges (M378): taking
     the decks out never turns such a board GREEN. Plain, the 2 decks it asks for are warnings; with
     --strict SIM fails on the 2 lines as well, and the gates are RED."""
     project = board(tmp_path, "i2c_rise", "load_step")

@@ -182,7 +182,7 @@ FOR_ANOTHER_COMMAND = {
 
 
 # The fixtures whose ratings.json and facts let the SIM gate's thermal check cover their passives by their
-# ratings lines (M373): `ratings` judges them whole, RATINGS HELD.
+# ratings lines (M381): `ratings` judges them whole, RATINGS HELD.
 HELD_FOR_SIM = ("pass-rc-divider", "pass-first-design")
 
 
@@ -485,7 +485,7 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     a load stated in ratings.json, has no load-step deck (User round 1, G), the SIM gate's own line: a
     warning of a plain run, a failure of a strict one. Since the owner's decision of 2026-12-16 U1, a
     regulator by its facts' family with no thermal figure, is a power part not judged: with no deck SIM
-    fails on it, plain or strict (M370), so every run here is RED, plain or strict. With the 453k
+    fails on it, plain or strict (M378), so every run here is RED, plain or strict. With the 453k
     resistor's row taken out of parts.csv the ratings run again leaves something not judged: the
     ratings line says so, plain or strict."""
     proj = node(tmp_path / "a")
@@ -530,7 +530,7 @@ def test_the_real_record_names_the_files_its_run_read(tmp_path):
     """F1 and F2 of the review on real runs. `ratings --strict --parts ../parts/catalog.csv` holds the
     fixture; its record names the catalog and the facts. The catalog without its 453k row, then the
     catalog put back as it was, then passives.json taken away: RED, held (a plain run, RED on SIM alone:
-    its parts are asked and none is shown small with no number, M373), RED."""
+    its parts are asked and none is shown small with no number, M381), RED."""
     proj = node(tmp_path / "a")
     shutil.copytree(BOARDS / "library", tmp_path / "a" / "library")
     (tmp_path / "a" / "parts").mkdir()

@@ -1005,7 +1005,7 @@ def test_next_walks_a_failing_project_to_its_corner_and_a_passing_one_to_done(tm
 
 def test_a_finished_board_is_told_what_proves_it_and_given_no_command(tmp_path):
     proj = tmp_path / "divider"
-    # the fixture without the ratings.json and the facts its thermal check reads (M373): no ratings yet
+    # the fixture without the ratings.json and the facts its thermal check reads (M381): no ratings yet
     shutil.copytree(BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build", "library"))
     (proj / "ratings.json").unlink()
     gates = ("erc", "drc", "sim", "export")
@@ -1035,7 +1035,7 @@ def test_a_project_with_a_ratings_file_is_held_to_it_first_and_whole_before_it_i
     """A failure of the schematic comes before the board's gates: a part that changes takes its routes
     with it. What is left not judged comes after them, and the project is not done until it is judged."""
     proj = tmp_path / "divider"
-    # the fixture without the facts its thermal check reads (M373) and its parts file (M379): the records
+    # the fixture without the facts its thermal check reads (M381) and its parts file (M387): the records
     # below read neither
     shutil.copytree(
         BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build", "library", "parts.csv")

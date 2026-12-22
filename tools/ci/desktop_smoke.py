@@ -135,7 +135,7 @@ def steps(repo: Path, wc: str, python: str, work: Path) -> list[Step]:
     env, notes = tests_env(dict(os.environ))
     return [
         Step("doctor", "workcenter doctor", [wc, "doctor"], (0,)),
-        # The fixture's ratings.json (M373): the strict gates are GREEN only on a record that holds them.
+        # The fixture's ratings.json (M381): the strict gates are GREEN only on a record that holds them.
         Step(
             "ratings",
             "ratings HELD on pass-first-design",

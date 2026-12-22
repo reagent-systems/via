@@ -644,7 +644,7 @@ called:
   battery holder libraries, whose symbol is of KiCad's own switch or
   jumper libraries, and whose facts, if any, call it a switch or a link.
   A part on an IC's, a diode's or a transistor's package is never one, by
-  its symbol or its facts. No connector is exempt (M379): a regulator
+  its symbol or its facts. No connector is exempt (M387): a regulator
   drawn with a connector's symbol on a header's footprint, with no facts,
   passed as one.
 - A passive, covered by `workcenter ratings`: a resistor, a capacitor,
@@ -743,7 +743,7 @@ called:
   part's facts hold up (a flash fed by its processor's VDD_SPI written
   as a supply) are not judged: either may feed the other, so write the
   pin that feeds the net by the role its datasheet gives it (regulated,
-  switched or output) in its part's facts (M382). Such a part needs its
+  switched or output) in its part's facts (M390). Such a part needs its
   junction: choose one whose maker prints a thermal figure, or change the
   netlist (an LED's resistor between the pin and the LED, a supply from a
   rail). A part with no facts, or a connector's pin whose facts give no
@@ -752,7 +752,7 @@ called:
   junction, never by (c), but an LED (b) finds no bound for whose maker's
   forward-current curve stands in its facts.
 - (c) for a clamp (a TVS, an ESD array; facts of kind `diode.clamp`),
-  M381: below its working voltage (VRWM) a clamp conducts only its
+  M389: below its working voltage (VRWM) a clamp conducts only its
   reverse current, so its steady heat is at most that current times the
   volts across it, for each of its diodes; surges, which its rating is
   for, are no steady heat. Its facts give `ambient` (the operating
@@ -772,17 +772,17 @@ called:
   is a surge's.
 - A connector held by its contacts, on any footprint (a header, a USB
   receptacle, a DDR5 or PCIe slot, a board-to-board joint), and only so
-  (M379): a part on a symbol of KiCad's connector libraries or a
+  (M387): a part on a symbol of KiCad's connector libraries or a
   footprint of its connector or terminal block libraries, or with facts
   of kind connector, is held only by facts of kind connector that name
   the part number of its `parts.csv` row in `mpn` or `mpns` (a `match`
   pattern holds it only as the maker's ordering code: `ordering`
   {"code", "page"} gives the code as the document prints it, a `_` for
   each place the buyer picks, and the pattern keeps every letter of it,
-  M387: "*" and "TLV*" held a regulator drawn as a header), whose
+  M395: "*" and "TLV*" held a regulator drawn as a header), whose
   `contact`, {"amps", "page"}, the maker's rated current per contact
   (and `derating` where the maker prints one), comes from a maker's
-  document (M388): a PDF or a kept maker's page that a `datasheet` or
+  document (M396): a PDF or a kept maker's page that a `datasheet` or
   `page` row of `library/sources.csv` names with the file's SHA256 as
   `workcenter fetch` keeps it, or a document of Via's references index;
   no other file of `library/` is one, `sources.csv` itself and a junk
@@ -798,14 +798,14 @@ called:
   several. A source pin that alone holds its net up states no less than
   every current `ratings.json` states drawn from that net, an IC's
   supply pin there counted at its facts' `amps` and a linear regulator's
-  with the loads stated beyond its output (M386), and another
+  with the loads stated beyond its output (M394), and another
   connector's pin there must state its own. Facts of a connector, a relay
   or a passive never speak of a part on KiCad's IC, transistor or diode
   symbols. The tool cannot know a part's identity beyond its `parts.csv`
   row: facts copied from another part under the fitted part's number,
   or a rectifier written as a clamp, is the designer's word against the
   part fitted.
-- A current the netlist fixes (M380): a resistor, or resistors in series
+- A current the netlist fixes (M388): a resistor, or resistors in series
   (with links, fuses, ferrites, inductors and a MOSFET's channel, each
   taken as 0 ohm) between 2 nets whose volts `ratings.json` states
   passes at most the greatest volts across over the least resistance its

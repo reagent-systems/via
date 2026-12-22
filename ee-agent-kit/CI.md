@@ -160,7 +160,7 @@ Each leg, in order:
 2. Installs with the installer a person runs: `./install-macos.sh --yes` on macOS, `powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Yes` on Windows. `--yes` and `-Yes` answer the installers' questions. 2 more things differ from a person's run. On macOS the step puts `~/.local/bin` on `PATH` before the installer runs, so the installer finds its folder there and does not write the line into `~/.zprofile`: that branch is not tested. The Windows runner runs elevated, so install.ps1 asks whether to go on as an administrator, and `-Yes` answers it; a person who is not an administrator is not asked. The checkout is GitHub's default on each system: no `core.autocrlf` is changed, so the bytes the Windows leg reads are what a person's Git gives them.
 3. Runs `tools/ci/desktop_smoke.py` with the venv's Python the installer made. Its 9 steps, each with its line `desktop-smoke: [n/9] <step>: ok` or `FAIL (<why>)`:
    1. `workcenter doctor`: exit 0.
-   2. `workcenter ratings` on a copy of `pass-first-design`: exit 0, last line `RATINGS HELD` (M373: the strict gates read its record).
+   2. `workcenter ratings` on a copy of `pass-first-design`: exit 0, last line `RATINGS HELD` (M381: the strict gates read its record).
    3. `workcenter gates --strict` on that copy: exit 0, last line `GREEN`.
    4. `workcenter gates` on a copy of `fail-drc-clearance`: exit 1, last line `RED`, a `clearance` line.
    5. `workcenter gates` on a copy of `fail-sim-spec`: exit 1, last line `RED`, a `vout` line.

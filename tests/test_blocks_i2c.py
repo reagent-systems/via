@@ -704,7 +704,7 @@ def rated_copy(name: str, tmp_path: Path) -> Path:
 @pytest.mark.parametrize("name", FIXTURES)
 def test_each_fixture_is_routed_and_its_gates_are_green(name, tmp_path):
     """ERC and DRC (0 unconnected: the router finished) pass; SIM's deck holds the rise at its corners,
-    equation 5's, under fast mode's 300 ns, and the thermal check fails on U1 alone (M373)."""
+    equation 5's, under fast mode's 300 ns, and the thermal check fails on U1 alone (M381)."""
     proj = rated_copy(name, tmp_path)
     run = subprocess.run(
         [sys.executable, str(CLI), "--json", "gates", str(proj), "--out", str(tmp_path), "--strict"],
@@ -712,7 +712,7 @@ def test_each_fixture_is_routed_and_its_gates_are_green(name, tmp_path):
         text=True,
         check=False,
     )
-    # Since M373 the SIM gate's thermal check asks every part it cannot show small: the bus's U1, a
+    # Since M381 the SIM gate's thermal check asks every part it cannot show small: the bus's U1, a
     # TCA9534 whose facts carry no thermal figure (its datasheet's thermal table is not in the fixtures'
     # library), fails SIM on its 1 line, and EXPORT does not run: the honest verdict until the figure is
     # there. The pull-ups the block adds are covered by their ratings lines.
@@ -720,7 +720,7 @@ def test_each_fixture_is_routed_and_its_gates_are_green(name, tmp_path):
     assert "RATINGS held: build/ratings/report.json says RATINGS HELD" in run.stderr.splitlines(), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim")] == ["pass", "pass", "fail"]
-    # Since M379 no connector is exempt: the fixture's made-up headers, named by their symbol with no
+    # Since M387 no connector is exempt: the fixture's made-up headers, named by their symbol with no
     # parts.csv row, are asked too (the honest verdict until a header's facts and row are there).
     assert [f.split(" (every fitted part")[0] for f in records["sim"]["details"]["failures"]] == [
         "thermal: J1 (Connector_Generic:Conn_01x02) is asked",

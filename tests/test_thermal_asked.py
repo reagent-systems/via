@@ -309,7 +309,7 @@ def test_a_project_with_no_facts_still_reads_its_schematic_for_power_parts(tmp_p
 def test_a_project_with_no_facts_and_a_plan_does_not_say_its_rows_are_not_asked_for(tmp_path, monkeypatch):
     """No library/facts and no schematic beside a plan that names U3: its row is not judged (no facts
     entry names it), so the board's line names it as asked for and not judged, not as "none is asked for"
-    (M362). With a schematic every part is read and asked (the reverse form, M373), so that case is the
+    (M362). With a schematic every part is read and asked (the reverse form, M381), so that case is the
     schematic's read, as the tests above hold."""
     cli = load_cli()
     monkeypatch.setattr(cli, "KICAD_CLI", "no-such-kicad-cli")

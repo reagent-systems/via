@@ -509,7 +509,7 @@ def test_switch_with_no_inrush_leaves_ct_open_and_refuses_a_hot_junction():
     blocks.switch(d, vin=(3.135, 3.465), amps=0.5, ambient=60, nets=("+3V3", "OUT", "ON", "GND"), **common)
     assert "4" not in refs_of(d)["U1"][1] and "C2" not in refs_of(d) and "D1" not in refs_of(d)
     # at 1.0 V the row is 0.39 ohm: 2^2 x 0.39 = 1.56 W; SLVSDW8B names no board for its thetaJA, so the
-    # gate takes it 2 times (review 4 of M373), and so does the block: 85 + 2 x 183 x 1.56 = 656 C
+    # gate takes it 2 times (review 4 of M381), and so does the block: 85 + 2 x 183 x 1.56 = 656 C
     with pytest.raises(
         blocks.Refused, match=r"TJ = 85 C \+ 2 x 183 C/W x 1.56 W = 656 C, theta_ja on no board"
     ):
@@ -950,10 +950,10 @@ def test_each_fixture_is_what_its_design_file_writes_and_its_ratings_are_judged(
 # way to accept 1 ERC item, so the 2 boards with the switch stay RED. The --strict REDs: the shunt's deck
 # has no corners.json and no thermal row for U1, the guard no deck for Q1's junction, the swd board
 # nothing judged by `ratings`, the protector its 2 items not judged (the on-resistance at a run-down
-# cell's gate drive, the trip under the typical); the switch and the display stay RED on ERC. Since M370
+# cell's gate drive, the trip under the typical); the switch and the display stay RED on ERC. Since M378
 # the protector (Q1 and Q2, power parts whose facts carry no thermal figure) and the guard (Q1, a power
 # part with a figure and no deck to give its watts) are RED on SIM plain as well: no deck judges them.
-# Since M373 the SIM gate's thermal check asks every part it cannot show small: the protector's U1 too,
+# Since M381 the SIM gate's thermal check asks every part it cannot show small: the protector's U1 too,
 # the shunt's U1 (its facts' figure, and no ambient in ratings.json to bound it from) and R1 (a 4-pad
 # shunt, no 2-pin passive), the sensor's U1 (no thermal figure in its facts), and the guard's D1, D2 (no
 # figure) and F1 (no current stated for its fuse.current line). Each is RED on SIM, plain.
@@ -967,9 +967,9 @@ GATED = {
     "sensor": ("pass", "RED", 1),
     "display": ("fail", "RED", 1),
 }
-# The parts each RED fixture's SIM asks and no fact holds, in the order its lines come. Since M379 no
+# The parts each RED fixture's SIM asks and no fact holds, in the order its lines come. Since M387 no
 # connector is exempt: the fixtures' made-up headers (named by their symbol, no parts.csv row) and the
-# SWD header whose facts gave no rated current per contact were asked too. Since M390 each header is a
+# SWD header whose facts gave no rated current per contact were asked too. Since M398 each header is a
 # Sullins PRPC with its parts.csv row, the SWD header's facts give Samtec's FTSH rating (samtec-ftsh-smt),
 # and the ntc and swd boards state their contacts' currents: held by their contacts, both are GREEN,
 # --strict too.

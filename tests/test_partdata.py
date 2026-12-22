@@ -680,7 +680,7 @@ def test_ngspice_takes_the_capacitor_at_its_bias_on_the_maker_s_combined_curve(t
 
 
 # The fixture's U1, a TLV62569 with no facts entry, is asked by the SIM gate's thermal check and neither
-# judged nor bounded (M369, M373); so are its other parts with no facts or no ratings line held (the
+# judged nor bounded (M377, M381); so are its other parts with no facts or no ratings line held (the
 # fixture's library holds none of their datasheets): every run of the gate fails on those lines. gate()
 # checks U1's line is there and sets every asked part's line aside, so each test below reads the
 # failures of the makers' data alone; the exit code is then theirs.

@@ -1191,7 +1191,7 @@ OTHER = {
     # `derating`
     # `ordering`: {"code", "page"}, the maker's ordering code as its document prints it (Sullins' drawing
     # 11635 prints `_R_C___S__N-RC`, a blank for each place the buyer picks), the 1 way a `match` pattern
-    # holds a connector (tools/thermal.py, `connector_unheld`, M387)
+    # holds a connector (tools/thermal.py, `connector_unheld`, M395)
     "connector": ((), ("pins", "contact", "derating", "ordering")),
     # a relay: its coil's pins and greatest allowed voltage, its contacts' pairs, current and voltage, and
     # its operating ambient (`ambient`); ratings holds `relay.coil` and `relay.contact`
@@ -1659,7 +1659,7 @@ def _facts(where: str, raw: object) -> Facts:
         nc = _keys(f"{where}: nc", data["nc"], ("numbers", "page"))
         _names(f"{where}: nc: numbers", nc["numbers"])
         _page(f"{where}: nc", nc["page"])
-    if "ordering" in data:  # the document's ordering code a connector's `match` keeps (M387)
+    if "ordering" in data:  # the document's ordering code a connector's `match` keeps (M395)
         if "match" not in data:
             raise Refusal(
                 f"{where}: ordering: the document's ordering code reads a `match`, and the entry names none"
@@ -2061,7 +2061,7 @@ def _held_pins(facts: Facts, part: Part, pins: list[str]) -> list[str]:
 
 def _covered(facts: Facts, part: Part, named: list[str]) -> None:
     """Facts that name each pin of the part's symbol, or list it `nc` with its page: facts that left out
-    1 diode of a clamp array held it while that pin stood over its working voltage (M389)."""
+    1 diode of a clamp array held it while that pin stood over its working voltage (M397)."""
     _held_pins(facts, part, named)
     nc = facts.data.get("nc", {}).get("numbers", [])
     _held_pins(facts, part, nc)

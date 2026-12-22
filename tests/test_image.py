@@ -1271,7 +1271,7 @@ def test_a_user_id_with_no_home_and_no_passwd_line_needs_the_home_the_image_sets
         home = {**path, "HOME": f"{top}/home"}
         gates = as_uid(sys.executable, f"{top}/tools/workcenter", "gates", f"{top}/board", env=home)
         assert gates.returncode == 0, gates.stdout + gates.stderr
-        # the fixture's ratings.json (M373): until `workcenter ratings` runs, its record is 1 warning
+        # the fixture's ratings.json (M381): until `workcenter ratings` runs, its record is 1 warning
         assert b"GREEN with 1 warning: rc_divider" in gates.stdout
         written = [p for p in Path(top, "board", "build").rglob("*")]
         assert written and {p.stat().st_uid for p in written} == {UID}

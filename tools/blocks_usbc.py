@@ -410,7 +410,7 @@ def contact_amps(
     """The current through each wired contact of the receptacle, for ratings.json: the load on each VBUS
     pin and each GND pin and the shell (any 1 of them may carry all of it), the greatest CC voltage over the
     least Rd and a clamp's reverse current on each CC pin, a clamp's reverse current on each D+ and D- pin.
-    A connector is held by its contacts, and every contact a current flows through is stated (M379)."""
+    A connector is held by its contacts, and every contact a current flows through is stated (M387)."""
     leak = clamp.data.get("amps_reverse", {}).get("amps", 0.0)
     leak_said = (
         f"{clamp.data['mpn']}'s reverse current, {ratings.si(leak, 'A')} ({clamp.source}, "

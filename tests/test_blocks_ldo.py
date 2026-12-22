@@ -139,7 +139,7 @@ IN_WHERE = (
 def design(copper_layers: int = 4) -> kicadgen.Design:
     """A bare design. The sums above stand on a board of 4 copper layers, whose 2 inner planes are those of
     the 2s2p board, so each IC's 2s2p theta_ja is taken once, as the SIM gate takes it there; on 2 layers
-    the gate and the block take it 2 times (tools/thermal.py, `ja_margin`, M374)."""
+    the gate and the block take it 2 times (tools/thermal.py, `ja_margin`, M382)."""
     d = kicadgen.Design(
         name="t", namespace=uuid.UUID(int=7), outline=(100.0, 100.0, 135.0, 120.0), sheet="A4"
     )
@@ -718,7 +718,7 @@ def test_each_fixture_is_what_its_design_file_writes_and_passes_ratings_strict(n
 
 @needs_libs
 def test_on_a_board_of_2_layers_the_2s2p_figure_is_taken_2_times_as_the_sim_gate_takes_it():
-    """Review 4 of M373: the block took theta_ja once where the SIM gate takes it 2 times, so it built what
+    """Review 4 of M381: the block took theta_ja once where the SIM gate takes it 2 times, so it built what
     the gate fails. On a design of 2 copper layers, fewer than the 2 inner planes of the 2s2p board, 0.1 A
     passes the SOT-23-5 over at 30 + 2 x 231.1 x 0.20003 = 122.45 C and takes the WSON-6 at 30 + 2 x
     100.2 x 0.20003 = 70.086 C; on 4 layers it takes the SOT-23-5 at 76.227 C."""
@@ -734,7 +734,7 @@ def test_on_a_board_of_2_layers_the_2s2p_figure_is_taken_2_times_as_the_sim_gate
 
 
 # The junction the SIM gate gives U1 at its worst run, 30 C: 30 + 2 x RthetaJA x p_u1, the fixtures' board
-# having 2 copper layers, fewer than the 2 inner planes of the 2s2p board (M374), with p_u1 the deck's
+# having 2 copper layers, fewer than the 2 inner planes of the 2s2p board (M382), with p_u1 the deck's
 # input power less its output power, 5.25 x (IOUT + 40e-6) - 3.2505 x IOUT, its output drawn at the least
 # its accuracy gives. At 0.05 A p_u1 = 0.26271 - 0.162525 = 0.100185 W and 30 + 2 x 231.1 x 0.100185 =
 # 30 + 46.305507 = 76.305507 C; at 0.1 A p_u1 = 0.52521 - 0.32505 = 0.20016 W and 30 + 2 x 100.2 x 0.20016
@@ -767,13 +767,13 @@ NOT_JUDGED = (
     "not judged: C1 and C2 hold their makers' data, and no deck holds a capacitor or an inductor: a deck "
     "runs a board part on it only under the part's reference",
 )
-# simneeds names every current ratings.json states, the headers' contacts too (M379)
+# simneeds names every current ratings.json states, the headers' contacts too (M387)
 SHOWN = {
     "pass-block-ldo": ("TLV75533PDBV", "0.05 A, J2.2 0.05 A, J1.1 0.05004 A, J1.2 0.05004 A"),
     "pass-block-ldo-2x": ("TLV75533PDRV", "0.1 A, J2.2 0.1 A, J1.1 0.10004 A, J1.2 0.10004 A"),
 }
 # The headers J1 and J2 are Sullins PRPC002SAAN-RC (tests/boards/library/facts/sullins-prpc.json): held by
-# their contacts, each pin's stated current under the drawing's 3 A (M379).
+# their contacts, each pin's stated current under the drawing's 3 A (M387).
 
 
 @needs_kicad

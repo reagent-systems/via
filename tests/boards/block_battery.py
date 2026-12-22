@@ -87,7 +87,7 @@ def header(
     d, ref: str, value: str, nets: list[str], at: tuple[float, float], y: float, row: bool = True
 ) -> None:
     """A Sullins PRPC header of len(nets) positions (drawing 11635, tests/boards/library/facts/
-    sullins-prpc.json), its row in parts.csv: a connector is held by its own facts and its row (M379).
+    sullins-prpc.json), its row in parts.csv: a connector is held by its own facts and its row (M387).
     `row=False`: the fixture writes the header's row itself."""
     symbol, footprint = {2: ("Conn_01x02", HEADER_2), 3: ("Conn_01x03", HEADER_3)}[len(nets)]
     d.add(ref, f"Connector_Generic:{symbol}", value, footprint, sch_at=(38.1, y), pcb_at=at,

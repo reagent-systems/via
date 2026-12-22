@@ -907,7 +907,7 @@ def test_a_facts_file_a_block_reads_from_the_library_above_generates_again(tmp_p
     shutil.copytree(BOARDS / "library", boards / "library")
     shutil.copy(BOARDS / "block_ldo.py", boards)
     folder = boards / "pass-block-ldo"
-    # SIM passes since its headers are held by their contacts (M379); the stages pass, then stand unchanged
+    # SIM passes since its headers are held by their contacts (M387); the stages pass, then stand unchanged
     code, first = run_check(folder)
     assert code == 0 and first["sim"] == "pass" and first["drc"] == "pass", first
     code, second = run_check(folder)
@@ -943,7 +943,7 @@ def test_a_changed_row_of_the_parts_file_runs_sim_again(tmp_path):
     """`fail-sim-bias` fails SIM on the maker's curve of the capacitor its parts file names. With the
     row gone the deck passes on the written value; with the row back, SIM runs again and fails. Its
     parts, asked by the SIM gate's thermal check and none shown small in this copy, which has no facts
-    above it (M373), fail SIM on their own lines both times, so the count of SIM's failures tells the 2
+    above it (M381), fail SIM on their own lines both times, so the count of SIM's failures tells the 2
     runs apart: 1 more the second time."""
     folder = tmp_path / "fail-sim-bias"
     shutil.copytree(BOARDS / "fail-sim-bias", folder)

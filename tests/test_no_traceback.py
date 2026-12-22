@@ -1,4 +1,4 @@
-"""No gate ends in a Python traceback, on any board Via holds (M386): `ratings`, `sim` and `gates` run
+"""No gate ends in a Python traceback, on any board Via holds (M394): `ratings`, `sim` and `gates` run
 over every fixture of tests/boards and every project of each example's version in work, and the test
 fails on any run whose output holds a traceback, whatever its verdict.
 

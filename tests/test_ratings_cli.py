@@ -160,7 +160,7 @@ def test_json_output_is_the_record_and_no_other_line(tmp_path):
 
 
 def bare_divider(tmp_path: Path) -> Path:
-    """pass-rc-divider without the ratings.json and the facts its thermal check reads (M373)."""
+    """pass-rc-divider without the ratings.json and the facts its thermal check reads (M381)."""
     project = copy("pass-rc-divider", tmp_path / "bare")
     (project / "ratings.json").unlink()
     shutil.rmtree(project / "library")
@@ -421,7 +421,7 @@ WRONG = {
         put("ratings.json", "parts", "J2", to={"amps": 9, "source": "x"}),
         "ratings.json: parts: J2: amps: J2 is a connector: its load is stated for 1 pin, as J2.1",
     ),
-    # A switched pin's load is read (the SIM gate's thermal bound takes it, review 4 of M373); a
+    # A switched pin's load is read (the SIM gate's thermal bound takes it, review 4 of M381); a
     # feedback pin's is not.
     "a load behind a feedback pin": (
         put("ratings.json", "parts", "U1.5", to={"amps": 9, "source": "x"}),

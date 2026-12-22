@@ -24,7 +24,7 @@ C_0603 = "Capacitor_SMD:C_0603_1608Metric"
 C_0805 = "Capacitor_SMD:C_0805_2012Metric"
 
 # The 2 headers, Sullins PRPC (tests/boards/library/facts/sullins-prpc.json, drawing 11635): a connector
-# is held by its own facts and its parts.csv row (M379).
+# is held by its own facts and its parts.csv row (M387).
 HEADERS = [
     (blocks.Stock("Sullins", "PRPC002SAAN-RC", "5V IN", HEADER_2), 1),
     (blocks.Stock("Sullins", "PRPC002SAAN-RC", "LOAD", HEADER_2), 1),

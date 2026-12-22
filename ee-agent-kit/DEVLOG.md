@@ -56,7 +56,7 @@ hosts that refuse downloads, and the site's example pages.
 
 Evidence: tests/test_ratings.py, test_ratings_edges.py, test_thermal_paths.py, test_thermal_power.py,
 test_simneeds.py, test_sources.py, test_doctools.py, test_kicadgen.py (25 new tests, each failing
-before its change); M391 to M396.
+before its change); M399 to M404.
 
 ## 2026-12-18 — CI's 4 failures on the release: a new KiCad, a number that measured the wrong thing, a test hook's race
 
@@ -127,7 +127,7 @@ the debug header boards; the other 15 still lack thermal figures, decks, or a wa
 behind a header's pin board by board, and the list of what each lacks is in STATUS.md.
 
 Evidence: tests/test_thermal_recheck.py (8 tests, 7 of them failing before the change),
-tests/test_no_traceback.py (failing on f1ac787 on pass-block-usbc-ldo); M386 to M390.
+tests/test_no_traceback.py (failing on f1ac787 on pass-block-usbc-ldo); M394 to M398.
 
 ## 2026-12-18 — The final check's holes in the thermal check, closed
 
@@ -146,7 +146,7 @@ and a design that adds 2 parts under 1 reference is refused. The entry of M350 b
 board; its words were changed to name none.
 
 Evidence: tests/test_thermal_power.py, tests/test_thermal_paths.py and tests/test_kicadgen.py (8 tests
-new, each failing on b8b3a6e); M379 to M385.
+new, each failing on b8b3a6e); M387 to M393.
 
 ## 2026-12-18 — The thermal check's new paths, attacked and closed
 
@@ -161,7 +161,7 @@ rated at; copper with paste or a component's facts is a part; a connector statin
 its contacts, and a lone source states no less than its net draws. The ambient row must name the
 ambient, and the template's facts speak of their own values alone.
 
-Evidence: tests/test_thermal_paths.py (31 tests new or changed, every one failing on c7894e8); M377.
+Evidence: tests/test_thermal_paths.py (31 tests new or changed, every one failing on c7894e8); M385.
 
 ## 2026-12-18 — Honest ways through the thermal check for parts it gave none
 
@@ -178,7 +178,7 @@ pads, a trimmer's ends and wiper, a relay's coil and contacts. The template ship
 first board is GREEN under --strict after the README's steps. The charger and LDO blocks judge their part
 with the gate's own judge. Passives' facts from a series sheet are not done.
 
-Evidence: tests/test_thermal_paths.py (39 tests, every one failing on the commit before); M376.
+Evidence: tests/test_thermal_paths.py (39 tests, every one failing on the commit before); M384.
 
 ## 2026-12-17 — The thermal check turned round: every part is asked
 
@@ -196,7 +196,7 @@ and a ratings.json, so their passives are held and they stay GREEN; the board wo
 smoke run `workcenter ratings` first. Boards whose parts have no facts, the template's first board among
 them, are RED at SIM until their facts are written.
 
-Evidence: tests/test_thermal_power.py (56 tests, 49 of the first 55 failing before the change); M373.
+Evidence: tests/test_thermal_power.py (56 tests, 49 of the first 55 failing before the change); M381.
 
 ## 2026-12-16 — The power-part rule, attacked a third time
 
@@ -210,7 +210,7 @@ schematic the gate cannot read, 2 facts entries for 1 part and a DNP the board d
 
 Evidence: tests/test_thermal_power.py (12 new tests, all failing before the change),
 tests/test_thermal_asked.py and tests/test_thermal_asked_boards.py (4 tests changed to the new failures);
-M372.
+M380.
 
 ## 2026-12-16 — The power-part rule, attacked a second time
 
@@ -223,7 +223,7 @@ that feeds something in any library. A row's measure must be a power, and a regu
 is held to its heat at the greatest input; where that cannot be worked the row fails as not judged.
 
 Evidence: tests/test_thermal_power.py (11 new tests, all failing before the change),
-tests/test_thermal_asked_boards.py (1 engine test, failing before); M371.
+tests/test_thermal_asked_boards.py (1 engine test, failing before); M379.
 
 ## 2026-12-16 — The power-part rule's own ways out, closed
 
@@ -238,7 +238,7 @@ times its stated load. A TVS, a relay's flyback diode and a fuel gauge are no lo
 the 3 runs all 3 boards are RED on SIM alone: main on 8 power parts, round4 on 8, speed on 9, its buck
 and charger over their limits. 8 fixtures with no deck and a power part now fail SIM where it skipped.
 
-Evidence: tests/test_thermal_power.py (11 new tests, 9 of them failed before the change); M370.
+Evidence: tests/test_thermal_power.py (11 new tests, 9 of them failed before the change); M378.
 
 ## 2026-12-16 — A power part with no thermal figure fails the SIM gate
 
@@ -254,7 +254,7 @@ cannot read fail it too. No wattage decides it, as no document Via holds gives o
 runs it names main's U2 and U3 and round4's U2 and U3, with their diodes and protection transistors. 5
 fixtures and 12 example folders changed verdict; none had its datasheet in its library, so none was given
 a figure, and their tests now expect the failure. Evidence: tests/test_thermal_power.py (8 tests, each
-failed before the change); M369.
+failed before the change); M377.
 
 ## 2026-12-16 — Round 4's review: a curve cut short, a line the facts can close, and FILL counted
 
