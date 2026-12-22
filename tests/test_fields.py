@@ -9,6 +9,7 @@ docstring shows the sum. The runs of the solver itself are in tests/test_fields_
 import cmath
 import json
 import math
+import re
 import subprocess
 import sys
 from itertools import pairwise
@@ -414,6 +415,19 @@ def test_the_openems_file_holds_the_model():
     assert '<ProbeBox Name="port_ut1" Type="0" Weight="-1">' in text
     assert '<ProbeBox Name="port_it1" Type="1" Weight="1" NormDir="2">' in text
     assert "port_excite_2" not in text
+
+
+def test_each_polygon_of_a_net_stands_over_the_one_before_it():
+    """openEMS gives a point to the primitive of the highest priority and sorts equals in no kept order
+    once a file holds more than 16: on Wyvern's lane of 18 polygons it left a piece of a net no point of
+    the mesh, and the run had no result (M413). `_own_nodes` counts the later polygon as the one that
+    wins, so the file says so: the priorities of a net's polygons rise in their order."""
+    model = line_model()
+    (metal,) = model["metals"]
+    metal["polygons"] = metal["polygons"] * 20
+    text = fields.OpenEMS.xml(model, driven=1)
+    net = text[text.index('<Metal Name="net_1">') :].split("</Metal>")[0]
+    assert [int(p) for p in re.findall(r'<Polygon Priority="(\d+)"', net)] == list(range(10, 30))
 
 
 def test_the_faults_openems_states_with_exit_0():

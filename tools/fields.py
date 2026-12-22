@@ -656,8 +656,8 @@ def _own_nodes(polygons: list[dict], mesh: dict) -> list[dict]:
     of their net and height holds. openEMS drops a primitive that wins no point of the mesh (`Unused
     primitive`, a fault to the command): on Wyvern's USB 3 pair a piece of /SS_TX1_N 0.0586 mm long
     lay under the octagons at its 2 ends but for its corners, and openEMS stopped warning when the
-    piece or either octagon was taken out, the later winning. Leaving such a polygon out changes no
-    point of the structure."""
+    piece or either octagon was taken out, the later winning: `xml` gives each polygon of a net a
+    priority over the one before. Leaving such a polygon out changes no point of the structure."""
     xs_all, ys_all = mesh["x"], mesh["y"]
     points = [(x, y) for x in xs_all for y in ys_all]
     points += [((a + b) / 2, y) for a, b in pairwise(xs_all) for y in ys_all]
@@ -1505,12 +1505,14 @@ class OpenEMS:
             props.append(metal(f"plane_{p['layer']}", p.get("t_cu", 0.0), _polygon(p["z"], corners)))
         for k, net in enumerate(model["metals"], 1):
             by_t: dict[float, str] = {}
-            for p in net["polygons"]:
+            # A later polygon stands over an earlier one, as `_own_nodes` counts it, by its priority:
+            # among equals openEMS sorts, and over 16 primitives that sort keeps no order (M413).
+            for prio, p in enumerate(net["polygons"], 10):
                 t = p.get("t", 0.0)
                 body = (
-                    _linpoly(min(p["z"], p["z"] + t), abs(t), p["points"])
+                    _linpoly(min(p["z"], p["z"] + t), abs(t), p["points"], prio)
                     if t
-                    else _polygon(p["z"], p["points"])
+                    else _polygon(p["z"], p["points"], prio)
                 )
                 by_t[p.get("t_cu", 0.0)] = by_t.get(p.get("t_cu", 0.0), "") + body
             for i, (t_cu, prims) in enumerate(sorted(by_t.items())):
