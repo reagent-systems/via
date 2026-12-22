@@ -633,6 +633,8 @@ def test_a_voltage_stated_for_a_passive_part_never_stands_under_its_nets(tmp_pat
     dead = line({"LINE": (0.0, 400.0), "GND": (0.0, 0.0)}, 5)
     assert dead.status == "fail" and "400 V on 50 V rated" in dead.text
     assert "which its 2 nets part by 400 V: the 5 V the project states is under that" in dead.text
+    under = line({"LINE": (-400.0, 0.0), "GND": (0.0, 0.0)}, 5)  # a rail under the ground parts them too
+    assert under.status == "fail" and "400 V on 50 V rated" in under.text
     assert "90 V on 50 V rated" in line({"LINE": (0.0, 5.0), "GND": (0.0, 0.0)}, 90).text
     rides = line({"SW": (-1.0, 198.0), "BOOT": (-1.0, 203.5)}, 5.5)
     assert rides.status == "hold" and "5.5 V on 50 V rated" in rides.text
