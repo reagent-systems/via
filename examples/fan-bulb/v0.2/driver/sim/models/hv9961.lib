@@ -3,7 +3,9 @@
 * (library/sources.csv). sim/hv9961_model.cir holds it to the datasheet's rows.
 *
 *   VDD   7.5 V from VIN (p.3).
-*   RT    sits at 1 V; its current sets the off-time, TOFF = RT/25k * 1 us + 0.3 us (Eq. 3-1).
+*   RT    sits at 1 V; its current sets the off-time, TOFF = RT/25k * 1 us + 0.3 us (Eq. 3-1), times
+*         ktoff, 1 as typical: the row Off-time gives 8 to 12 us at 226 kohm and 32 to 48 us at 1 Mohm
+*         (p.4), +-20 % of its typical, which a deck's corners move.
 *   LD    the reference is min(0.185 * V(LD), 0.275 V) (Eq. 3-2, 3-3); the gate stops under 0.15 V
 *         and starts over 0.20 V (p.4): here 0.175 V.
 *   PWMD  over 2.2 V runs, under 0.8 V stops (p.3): here 1.5 V.
@@ -13,7 +15,7 @@
 *         in continuous conduction, whatever its ripple (Section 3.3). The blanking's 250 ns are left
 *         out of that mean: about 2 % low at 2.2 mH and 165 V (sim/hv9961_model.cir).
 * Not modelled: the duty limit of 0.75, the hiccup at 0.44 V, UVLO hysteresis.
-.subckt HV9961 VIN CS GND GATE PWMD VDD LD RT
+.subckt HV9961 VIN CS GND GATE PWMD VDD LD RT PARAMS: ktoff=1
 .param tblank=250n
 BVDD vdi GND V = min(7.5, max(V(VIN,GND) - 0.4, 0))
 RVDD vdi VDD 5
@@ -22,7 +24,7 @@ BRT rtv GND V = 1
 BREF vref GND V = min(V(LD,GND)*0.185, 0.275)
 BEN en GND V = ((V(PWMD,GND) > 1.5) && (V(LD,GND) > 0.175) && (V(VDD,GND) > 6.5)) ? 1 : 0
 * the off timer: 0 to 1 V across TOFF while the gate is off, emptied in 1 ns while it is on
-BTOFF GND ct I = (V(q) < 0.5) ? 1p/(abs(1/(I(VRTM) - 1e-12))*4e-11 + 3e-7) : -V(ct)*1m
+BTOFF GND ct I = (V(q) < 0.5) ? 1p/(ktoff*(abs(1/(I(VRTM) - 1e-12))*4e-11 + 3e-7)) : -V(ct)*1m
 CT ct GND 1p
 RLKCT ct GND 1G
 * the blanking timer

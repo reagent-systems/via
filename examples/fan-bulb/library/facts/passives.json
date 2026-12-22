@@ -603,7 +603,7 @@
         "page": 1
       },
       "source": {
-        "document": "Vishay BCcomponents NFR25, NFR25H fusible non-flammable metal film leaded resistors (vishay/nfr25.pdf)",
+        "document": "Vishay BCcomponents NFR25, NFR25H fusible non-flammable metal film leaded resistors (Via's references index entry vishay-28737, not kept in library/)",
         "revision": "06-Sep-16, document number 28737",
         "url": "https://www.vishay.com/docs/28737/nfr25.pdf",
         "sha256": "fdd3968264f5d452a3b9573da59acda1cbf02c8584b68a8b6d6c4c790870ec47",
@@ -629,14 +629,14 @@
         "page": 5
       },
       "source": {
-        "document": "Vishay BCcomponents VDRS series varistors, standard (vishay/vdrs.pdf)",
+        "document": "Vishay BCcomponents VDRS series varistors, standard (Via's references index entry vishay-29081, not kept in library/)",
         "revision": "18-Oct-2021, document number 29081",
         "url": "https://www.vishay.com/docs/29081/vdrs.pdf",
         "sha256": "2461a34c1e8734b813001e4c3daead563151c0014cdf16c5068129dcabfe2e1a",
         "read": "2026-12-22",
         "second_reader": "no"
       },
-      "note": "29081, page 3: 150 V RMS, 200 V DC at the most, 240 V at 1 mA, VDRS05 (5 mm disc); page 5: maximum dissipation 100 mW (VDRS05), operating -40 to +85 C, full voltage and dissipation to 85 C (derating curve). The continuous current is of the maker's Varistors Introduction, document number 29079 of 04-Sep-13 (vishay/varintro.pdf), page 5, Varistor Curve Definitions, point A: in the normal working zone the current is kept 'between 10 uA to 300 uA' in continuous operation; its greatest is entered at the greatest continuous voltage"
+      "note": "29081, page 3: 150 V RMS, 200 V DC at the most, 240 V at 1 mA, VDRS05 (5 mm disc); page 5: maximum dissipation 100 mW (VDRS05), operating -40 to +85 C, full voltage and dissipation to 85 C (derating curve). The continuous current is of the maker's Varistors Introduction, document number 29079 of 04-Sep-13 (Via's references index entry vishay-29079, not kept in library/), page 5, Varistor Curve Definitions, point A: in the normal working zone the current is kept 'between 10 uA to 300 uA' in continuous operation; its greatest is entered at the greatest continuous voltage"
     },
     {
       "kind": "inductor",

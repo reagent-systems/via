@@ -121,12 +121,12 @@
       "source": "L1's peak in steady state (sim/bus_heat.cir, il1_peak, at every corner)"
     },
     "L2": {
-      "amps": 0.18,
-      "source": "the choke's peak (sim/led_heat.cir, il_peak, at every corner)"
+      "amps": 0.156,
+      "source": "the choke's peak (sim/led_heat.cir, il_peak, which holds it at every corner, U1's off-time at +20 % with them)"
     },
     "L3": {
-      "amps": 0.18,
-      "source": "the choke's peak (sim/led_heat.cir, il_peak, at every corner)"
+      "amps": 0.156,
+      "source": "the choke's peak (sim/led_heat.cir, il_peak, which holds it at every corner, U1's off-time at +20 % with them)"
     },
     "L4": {
       "amps": 0.375,
@@ -170,11 +170,11 @@
     },
     "U1.4": {
       "amps": 0.0014,
-      "source": "GATE into Q1's or Q2's gate: QG, 4.6 nC at 10 V (Infineon IPN60R1K5PFD7S, table 6, page 6), 300 000 times a second (sim/frequency-plan.json)"
+      "source": "GATE into Q1's or Q2's gate: QG, 4.6 nC at 10 V (Infineon IPLK60R1K5PFD7, table 6, page 6), 300 000 times a second (sim/frequency-plan.json)"
     },
     "U2.4": {
       "amps": 0.0014,
-      "source": "GATE into Q1's or Q2's gate: QG, 4.6 nC at 10 V (Infineon IPN60R1K5PFD7S, table 6, page 6), 300 000 times a second (sim/frequency-plan.json)"
+      "source": "GATE into Q1's or Q2's gate: QG, 4.6 nC at 10 V (Infineon IPLK60R1K5PFD7, table 6, page 6), 300 000 times a second (sim/frequency-plan.json)"
     },
     "U1.6": {
       "amps": 0,

@@ -1,6 +1,6 @@
 * Lark: one LED channel at full current, the warm string (U1, Q1, D1, L2, R1, C14).
 * VBUS sits at 165 V, near the bus's peak at 120 V rms (sim/bus_valley.cir). U1 is the project's HV9961
-* model (models/hv9961.lib), Q1 Infineon's IPN60R1K5PFD7S (its L0 model, Infineon's level for whole
+* model (models/hv9961.lib), Q1 Infineon's IPLK60R1K5PFD7 (its L0 model, Infineon's level for whole
 * circuits; the L1 level's package inductances stall ngspice at each turn-off), D1 the ES1J model, 8 of the
 * project's LED9V (light/sim/models, copied). V(LD) is 1.48 V, the most the brain's DIM_W sets (sim/dim_filter.cir); R_CS 3.3
 * ohm gives 0.185 x 1.48 / 3.3 = 83 mA (DS20005588B, Eq. 3-3); U1 feeds from +12V. After 1.2 ms of settling the deck
@@ -10,15 +10,15 @@
 .include "models/led_2835_9v.lib"
 .include "../../../library/infineon/Simulation_model_CoolMOS_PFD7_MOSFET_600V_Spice.lib"
 .include "models/es1j.lib"
-.param vbus=165 vld=1.48 rcs=3.3 lch=1.2m co=470n
+.param vbus=165 vld=1.48 rcs=3.3 lch=2.2m co=470n ktoff=1
 VBUS vbus 0 DC {vbus}
 V12 p12 0 DC 12
-XU1 p12 cs 0 gate pwmd vdd ld rt HV9961
+XU1 p12 cs 0 gate pwmd vdd ld rt HV9961 PARAMS: ktoff={ktoff}
 C5 vdd 0 1u ic=7.5
-R2 rt 0 51k
+R2 rt 0 63.4k
 VPWMD pwmd 0 DC 3.3
 VLD ld 0 DC {vld}
-XQ1 sw gate cs IPN60R1K5PFD7S_L0
+XQ1 sw gate cs IPLK60R1K5PFD7_L0
 R1 cs 0 {rcs}
 XD1 sw vbus ES1J
 L2 k sw {lch} ic=0.08

@@ -224,8 +224,10 @@ def build() -> DriverDesign:
     # each turned so its
     # PWMD, VDD, LD and RT face the axis and the small parts beside them; their chokes L2 and L3
     # stand on the front in the neck's widest part, their leads clear of the capacitors' column.
-    # Values: R_CS 3.3 ohm, 83 mA at V(LD) 1.48 V (Eq. 3-3); R_T 51k, a 2.34 us off-time
-    # (Eq. 3-1: RT/25 + 0.3); L 1.2 mH, 0.15 A of ripple at 74 V, so Q1 turns on near zero current; C_O 0.47 uF 250 V across each string.
+    # Values: R_CS 3.3 ohm, 83 mA at V(LD) 1.48 V (Eq. 3-3); R_T 63.4k, a 2.84 us off-time
+    # (Eq. 3-1: RT/25 + 0.3), +-20 % by the datasheet's own row (page 4); L 2.2 mH, 0.10 A of ripple at 74 V
+    # and 0.14 A at the most, so the choke's current never reaches zero, where a string would lose light, and
+    # Q1 turns on at up to 46 mA; C_O 0.47 uF 250 V across each string.
     for ref_u, ref_q, ref_d, ref_l, ref_rcs, ref_rt, ref_cdd, ref_co, ref_ra, ref_rb, ref_cl, side, s in (
         ("U1", "Q1", "D1", "L2", "R1", "R2", "C5", "C14", "R5", "R6", "C7", "W", -1.0),
         ("U2", "Q2", "D2", "L3", "R3", "R4", "C6", "C15", "R7", "R8", "C8", "C", 1.0),
@@ -237,18 +239,16 @@ def build() -> DriverDesign:
             *((at(-9.2, 36.2), 0.0, B) if s < 0 else (at(8.8, 36.0), 180.0, F)))  # fmt: skip
         d.sim(ref_u, library="sim/models/hv9961.lib", name="HV9961",
               pins={"1": "VIN", "2": "CS", "3": "GND", "4": "GATE", "5": "PWMD", "6": "VDD", "7": "LD", "8": "RT"})  # fmt: skip
-        add(ref_q, "Transistor_FET:BSP89", "IPN60R1K5PFD7S", "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
-            {"1": gate, "2": sw, "3": cs}, at(11.4 * s, 43.4), 0.0 if s < 0 else 180.0, F)  # fmt: skip
-        # Both MOSFETs' pins face out, their tabs in. The tab and the middle pin are both the drain,
-        # 2 pads the router left apart on both channels: joined here across the body, 1.4 mm from
-        # the gate's and the source's pads.
-        xq, yq = at(11.4 * s, 43.4)
-        d.track(sw, [(xq - 3.15, yq), (xq + 3.15, yq)], F, width=0.6)
+        # The same 1.5 ohm, 600 V die as v0.1's SOT-223, in Infineon's ThinPAK 5x6: 80 C/W on its lands
+        # alone, not 160. Its drain faces the choke's switch lead, its source and gate pins the controller;
+        # its symbol is KiCad's of that pin-out.
+        add(ref_q, "Transistor_FET:BSC13DN30NSFD", "IPLK60R1K5PFD7", "Package_TO_SOT_SMD:TDSON-8-1",
+            {"1": cs, "2": cs, "3": cs, "4": gate, "5": sw}, at(11.4 * s, 45.1), 90.0, F)  # fmt: skip
         d.sim(ref_q, library="../../library/infineon/Simulation_model_CoolMOS_PFD7_MOSFET_600V_Spice.lib",
-              name="IPN60R1K5PFD7S_L1", pins={"1": "gate", "2": "drain", "3": "source"})  # fmt: skip
+              name="IPLK60R1K5PFD7_L1", pins={"1": "source", "2": None, "3": None, "4": "gate", "5": "drain"})  # fmt: skip
         add(ref_d, "Diode:US1J", "ES1J", "Diode_SMD:D_SMA", {"1": "VBUS", "2": sw}, at(4.6 * s, 45.0), 90.0, F)
         d.sim(ref_d, library="sim/models/es1j.lib", name="ES1J", pins={"1": "K", "2": "A"})
-        add(ref_l, "Device:L", "1.2m 07HVP", CHOKE, {"1": sw, "2": k}, at(10.2 * s, 51.6), 90.0, F)
+        add(ref_l, "Device:L", "2.2m 07HVP", CHOKE, {"1": sw, "2": k}, at(10.2 * s, 51.6), 90.0, F)
         # its small parts on the back: U2's behind it, U1's under it
         r(ref_rcs, "3.3", cs, "GND", at(13.0 * s, 40.0 if s > 0 else 42.4), 90.0, B, R1206)
         if s > 0:
@@ -256,7 +256,7 @@ def build() -> DriverDesign:
         else:
             spots = [(-6.0, 31.0, 180.0), (-6.0, 32.2, 180.0), (-8.6, 31.0, 0.0), (-8.6, 29.8, 180.0), (-6.0, 29.8, 180.0)]
         (xt, zt_, rt_), (xd, zd, rd), (xa, za, ra), (xb, zb_, rb), (xl, zl, rl) = spots
-        r(ref_rt, "51k", rt, "GND", at(xt, zt_), rt_, B)
+        r(ref_rt, "63.4k", rt, "GND", at(xt, zt_), rt_, B)
         c(ref_cdd, "1u", vdd, at(xd, zd), rd, B)
         r(ref_ra, "12.1k", f"DIM_{side}", ld, at(xa, za), ra, B)
         r(ref_rb, "10k", ld, "GND", at(xb, zb_), rb, B)
@@ -284,7 +284,7 @@ def build() -> DriverDesign:
 
     # Values that carry a rating on the sheet; each simulates as the number.
     for ref, kind, value in (("F1", "R", "r=8.2"), ("C1", "C", "c=100n"), ("C2", "C", "c=3.3u"), ("C3", "C", "c=3.3u"),
-                             ("C4", "C", "c=3.3u"), ("L2", "L", "l=1.2m"), ("L3", "L", "l=1.2m"), ("C14", "C", "c=470n"),
+                             ("C4", "C", "c=3.3u"), ("L2", "L", "l=2.2m"), ("L3", "L", "l=2.2m"), ("C14", "C", "c=470n"),
                              ("C15", "C", "c=470n"), ("C11", "C", "c=10u"), ("C12", "C", "c=10u"), ("C13", "C", "c=10u")):  # fmt: skip
         d.sim(ref, device=kind, params=value)
     d.defined_nets = {
@@ -340,15 +340,20 @@ def hand_routes(d) -> None:
     d.track("VBUS", [(101.75, 117.0), (101.75, 126.25), (102.1, 126.6)], "In2.Cu")
     d.via("VBUS", 102.1, 126.6, **hv)
     d.track("VBUS", [(102.1, 126.6), (104.0, 124.7), (107.5, 124.725)], B)
-    # U1 on the back under Q1: CS from Q1's source to R1 and on to pin 2; GATE from Q1's gate on In2 to pin
+    # Each MOSFET's 3 source pins joined, and its drain to its choke's switch lead and its diode.
+    for side, xq in (("W", 88.6), ("C", 111.4)):
+        d.track(f"CS_{side}", [(xq - 1.905, 117.8), (xq + 0.635, 117.8)], F, width=0.4)
+    d.track("SW_W", [(89.8, 108.4), (89.8, 113.0)], F, width=0.6)
+    d.track("SW_W", [(89.8, 113.0), (95.4, 113.0)], F, width=0.6)
+    d.track("SW_C", [(110.2, 108.4), (110.2, 113.0)], F, width=0.6)
+    d.track("SW_C", [(110.2, 113.0), (104.6, 113.0)], F, width=0.6)
+    # U1 on the back under Q1: CS from Q1's source to R1 and on to pin 2; GATE from Q1's gate to pin
     # 4; +12V from L4's upper end to pin 1.
-    d.track("CS_W", [(85.45, 118.9), (85.45, 120.2)], F)
+    d.track("CS_W", [(86.695, 117.8), (85.45, 119.045), (85.45, 120.2)], F)
     d.via("CS_W", 85.45, 120.2)
     d.track("CS_W", [(85.45, 120.2), (87.0, 119.0625)], B)
     d.track("CS_W", [(87.0, 119.0625), (86.3, 120.6), (86.3, 123.6), (87.135, 124.435), (88.325, 124.435)], B)
-    d.track("GATE_W", [(85.45, 114.3), (85.45, 112.9)], F)
-    d.via("GATE_W", 85.45, 112.9)
-    d.track("GATE_W", [(85.45, 112.9), (88.5, 112.9), (89.9, 114.3), (89.9, 120.5)], "In2.Cu")
+    d.track("GATE_W", [(90.505, 117.8), (90.505, 119.895), (89.9, 120.5)], F)
     d.via("GATE_W", 89.9, 120.5)
     d.track("GATE_W", [(89.9, 120.5), (89.72, 120.5), (88.325, 121.895)], B)
     d.track("+12V", [(91.0, 124.5), (88.6, 126.9)], F)
@@ -380,12 +385,12 @@ def hand_routes(d) -> None:
     # The front's GND pad to the plane, between the bundle and L3's lead: 0.9 mm from the lead.
     d.track("GND", [(109.5, 98.225), (108.65, 101.45)], F)
     d.via("GND", 108.65, 101.45)
-    # U2: GATE straight to Q2's gate; CS from Q2's source out to a via, on the back to R3 and on to U2's
+    # U2: GATE straight to Q2's gate; CS from Q2's source down to a via, on the back to R3 and on to U2's
     # pin 2.
-    d.track("GATE_C", [(111.275, 122.095), (113.3, 122.095), (114.55, 120.85), (114.55, 118.9)], F)
-    d.track("CS_C", [(114.55, 114.3), (116.15, 114.3)], F)
-    d.via("CS_C", 116.15, 114.3)
-    d.track("CS_C", [(116.15, 114.3), (114.3, 116.15), (114.3, 121.463), (113.0, 121.463), (112.85, 124.635)], B)
+    d.track("GATE_C", [(111.275, 122.095), (112.3, 122.095), (113.305, 121.09), (113.305, 117.8)], F)
+    d.track("CS_C", [(110.765, 117.8), (110.765, 119.6)], F)
+    d.via("CS_C", 110.765, 119.6)
+    d.track("CS_C", [(110.765, 119.6), (112.628, 121.463), (113.0, 121.463), (112.85, 124.635)], B)
     d.via("CS_C", 112.85, 124.635)
     d.track("CS_C", [(112.85, 124.635), (111.275, 124.635)], F)
     # U2's VDD, LD and RT pins face the axis, its parts sit above it on the back and L1 below it: each

@@ -22,12 +22,12 @@
       "source": "rail_12v.cir: the +12V stage's freewheeling diode at 198 V of bus"
     },
     "Q1": {
-      "mpn": "IPN60R1K5PFD7S",
+      "mpn": "IPLK60R1K5PFD7",
       "watts": "led_heat.p_q1",
       "source": "led_heat.cir: the drain's and the gate's power at 198 V of bus and the string's full current"
     },
     "Q2": {
-      "mpn": "IPN60R1K5PFD7S",
+      "mpn": "IPLK60R1K5PFD7",
       "watts": "led_heat.p_q1",
       "source": "led_heat.cir: the drain's and the gate's power at 198 V of bus and the string's full current"
     },

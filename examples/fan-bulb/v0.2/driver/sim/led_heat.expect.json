@@ -5,20 +5,24 @@
     "source": "as led_channel's: the string at the most the hardware sets, at 198 V of bus"
   },
   "il_peak": {
-    "max": 0.204,
-    "source": "0.60 of L2's 0.34 A (Fastron 07HVP-122K-51's greatest current, page 1; ratings, inductor.heating)"
+    "max": 0.156,
+    "source": "0.60 of L2's 0.26 A (Fastron 07HVP-222K-51's greatest current, page 1; ratings, inductor.heating)"
+  },
+  "il_min": {
+    "min": 0,
+    "source": "the choke's current never reaches zero, where a string loses light: 83 mA less half the ripple of 77.5 V over 1.2 x 2.84 us in 0.9 x 2.2 mH, 67 mA"
   },
   "i_q1": {
     "max": 0.11,
     "source": "Q1's drain current as ratings.json states it, 0.1 A RMS at the bottom of the bus"
   },
   "p_q1": {
-    "max": 0.171,
-    "source": "Q1's junction at 85 C ambient: 55 C over 2 x 160 C/W, its minimal footprint (Infineon IPN60R1K5PFD7S, table 3, page 4), is 0.172 W to the pack's 140 C"
+    "max": 0.343,
+    "source": "Q1's junction at 85 C ambient: 55 C over 2 x 80 C/W, its minimal footprint (Infineon IPLK60R1K5PFD7, table 3, page 4), is 0.344 W to the pack's 140 C"
   },
   "i_gate": {
     "max": 0.0014,
-    "source": "Q1's QG, 4.6 nC at 10 V (Infineon, table 6, page 6), 300 000 times a second: 1.4 mA"
+    "source": "Q1's QG, 4.6 nC at 10 V (Infineon IPLK60R1K5PFD7, table 6, page 6), 300 000 times a second: 1.4 mA"
   },
   "p_u1": {
     "max": 0.19,
@@ -33,7 +37,7 @@
     "source": "D1's junction at 85 C ambient: 40 C over 2 x 85 C/W (onsemi ES1J/D Rev. 3, page 1) is 0.235 W to the pack's 125 C"
   },
   "f_sw_khz": {
-    "max": 305,
+    "max": 285,
     "source": "the frequency plan's source (sim/frequency-plan.json)"
   }
 }

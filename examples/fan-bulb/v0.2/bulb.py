@@ -340,6 +340,7 @@ HEIGHT = {
     "SOT-23-6": 1.45,  # TI DBV0006A (LMR50410, SLUSDW3A)
     "VSSOP-8_2.3x2mm_P0.5mm": 0.9,  # TI DCU0008A: 0.9 mm max height (SN74LVC3G34 SCES366L)
     "SOT-223-3_TabPin2": 1.8,
+    "TDSON-8-1": 1.1,  # Infineon ThinPAK 5x6 (IPLK60R1K5PFD7 rev 2.0, figure 1, page 12): 1.1 max
     "D_SMA": 2.44,
     "D_SOD-123F": 1.1,
     "Diode_Bridge_Diotec_ABS": 1.55,

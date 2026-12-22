@@ -16,6 +16,18 @@ neck sets what else it joins: Alexa (Zigbee 3.0, to an Echo with a Zigbee hub in
 (voice only), or Apple Home (HomeKit over Thread, to a HomePod or an Apple TV). An ESP32-C6 module
 runs that radio and the light.
 
+**Which rating pack this bulb is held to is the owner's to settle.** `commercial-rome-toolkit-1993-level-iii`
+judges it now, on the owner's word of 2026-12-22, and 2 documents speak against it. The pack's own
+document gives its level, Derating Level III, to a product that scores 6 or less on table D1-1 (Rome
+Laboratory Reliability Engineer's Toolkit, page 37). A sealed bulb is replaced whole, "nonaccessible
+repair, or economically unjustifiable repairs", which scores 3, and each of the 4 other factors scores
+1 at the least: 7, Level II, before the mains is counted. If a bulb that is not isolated from the mains
+is a "potential jeopardization of life of personnel", its safety scores 3 too, and the sum is 9. Via's
+ratings skill ("Which pack") gives NASA's `nasa-eee-inst-002` to a product nobody can repair or whose
+failure can hurt a person. No pack in Via holds Level II. Under NASA's pack no regulating IC of the
+driver could pass: it allows them 85 C, the bulb's own ambient. The question stands under
+[Open items](#open-items), "What waits for the owner".
+
 This folder is a whole project made with Via: `bulb.py` is the housing, each board's
 place in it, the solder joints between the boards and the fit check; each board's `design.py` is its
 schematic and layout; the `.kicad_*` files beside each are what `workcenter design` writes from it.
@@ -25,13 +37,13 @@ Via supplies the tools and the gates.
 |---|---|
 | Bulb | A19, 60 mm across and 108 mm from the base's contact to the dome's tip; E26 base. The boards stand and lie inside the housing's cavities, which `bulb.py` holds as numbers; `fit()` stops a design whose part leaves them or meets another board |
 | Driver (`driver/`) | 45.9 mm wide under the disc, 20.0 mm in the base, 57.8 mm tall with its 2 tongues; 4 layers, 1.6 mm FR-4, In1 a ground plane. The mains, 2 LED drivers, the 12 V supply and the 3.3 V supply; parts on both faces |
-| Rating pack | every board is judged by `commercial-rome-toolkit-1993-level-iii`, since Lark is a household lamp of standard parts that is unscrewed and replaced when it fails, not flight hardware; until 2026-12-22 the default, NASA's EEE-INST-002, judged them |
+| Rating pack | every board is judged by `commercial-rome-toolkit-1993-level-iii`, since Lark is a household lamp of standard parts that is unscrewed and replaced when it fails, not flight hardware; until 2026-12-22 the default, NASA's EEE-INST-002, judged them. The pack's own table D1-1 and Via's ratings skill each give this bulb a stricter level: above, and open for the owner |
 | Light (`light/`) | a 45.2 mm disc, 1 copper layer on 1.0 mm aluminum. 16 LEDs on a ring and the disc's NTC; 3 slots for the tongues |
 | Brain (`brain/`) | 16.0 x 45.5 mm with its 2 tongues; 4 layers, 1.0 mm FR-4, In1 a ground plane. The ESP32-C6 module, the ESP32-S3 and its flash; parts on both faces |
 | Ear (`ear/`) | a 15.0 mm disc; 2 layers, 0.8 mm FR-4. 2 PDM microphones on its underside, their ports through the board |
 | Joints | each standing board's tongue passes a slot in a lying board; a row of pads on the tongue's 2 faces meets a pad beside the slot, and a solder fillet joins each pair across the corner, as LED bulbs join a driver to its LED board. 26 joints; the light disc's copper carries the driver's 8 signals to the brain |
 | Schematics | each board drawn with wires; ERC 0 errors and 0 warnings on all 4 |
-| Gates | the ear and the brain are GREEN with `--strict` (the brain's S3 held to 85 C by its PSRAM's ECC, which the S3's firmware sets; that ESP-IDF project has not been built, as no ESP-IDF is on this machine, so the 85 C rests on its configuration file, its guard and 2 host tests). The light and the driver pass ERC, DRC with the legend and every rating, and fail SIM: the light on its 16 LEDs, the driver on U1, U2 and U3, whose heat its decks work and the gate cannot check (Verification summary). [`docs/gates.md`](docs/gates.md) holds the 2026-12-22 run |
+| Gates | the ear, the brain and the driver are GREEN with `--strict` (the brain's S3 held to 85 C by its PSRAM's ECC, which the S3's firmware sets; that ESP-IDF project has not been built, as no ESP-IDF is on this machine, so the 85 C rests on its configuration file, its guard and 2 host tests). The light passes ERC, DRC with the legend and every rating, and fails SIM on its 16 LEDs (Verification summary). [`docs/gates.md`](docs/gates.md) holds the 2026-12-22 run |
 | Simulation | 26 decks: the driver's 17 (the bus at full power, a surge, the mains side's heat, an LED channel switching, its heat and its greatest step, the dimming filter, the bus sense, the bus's impedance, the 12 V rail at both ends of the bus with its load stepped, the 3.3 V rail's step, U4's and the Hall switches' heat, and 3 fitted models against their datasheets), the light's 2, the brain's 5 (with the buffers' power and the ear's supply), the ear's 2 (the clock buffer's power, MIC_VDD's impedance); each at its corners of temperature and tolerance |
 | Datasheets and models | each part number's datasheet in [`../library/`](../library/) (`library/sources.csv`), the facts `workcenter ratings` reads in `library/facts/`; Infineon's MOSFET model used as published; 4 models fitted here: the HV9961 (Microchip publishes none for SPICE), the MB10S bridge, the ES1J diode and the Bridgelux LED |
 | Firmware | the light's rules: the mode from the slider, the warm and cool mix inside the power budget, low-line and thermal foldback (`firmware/src/light.c`), 6 host tests; the S3's ESP-IDF project (`firmware/s3/`), which sets its PSRAM's ECC and stops a build without it, with 2 host tests (`make -C firmware test`). The radio and voice firmware is not written; nothing has run on a board |
@@ -98,10 +110,11 @@ boards until 2026-12-22; the commercial pack judges them now (Rating pack, below
 
 `commercial-rome-toolkit-1993-level-iii` holds a part to the least level of the Rome Laboratory's
 derating table (April 1993, table D1-2, pages 38 to 43) or, where the table names no figure, to its
-maker's own limit. Its table D1-1 (page 37) gives that level to a proven design of standard parts, easy
-to repair, with a routine safety program; a household lamp is unscrewed and replaced. 1 point of it does
-not fit: the bulb is not isolated from the mains, and the ratings skill keeps NASA's pack for a product
-whose failure can hurt a person. The pack judges how hard parts are run; the mains' safety rests on the
+maker's own limit. Its table D1-1 (page 37) gives that level to a sum of 6 or less over 5 factors:
+a proven design of standard parts, easy to repair, with a routine safety program. The bulb scores 7 at
+the least by the table's own words, and the ratings skill keeps NASA's pack for a product nobody can
+repair or whose failure can hurt a person: the first section says how, and the choice waits for the
+owner (Open items). The pack judges how hard parts are run; the mains' safety rests on the
 spacings, the sealed housing and UL 1993 and UL 8750, which no pack replaces (Regulation and safety).
 The commercial pack is stricter in 5 places here, and each changed a part:
 
@@ -109,7 +122,7 @@ The commercial pack is stricter in 5 places here, and each changed a part:
 |---|---|---|
 | a ceramic capacitor 10 C under its maker's greatest temperature | X5R parts rated to 85 C, at 85 C | X7R and X7S parts rated to 125 C on the brain and the driver; the 47 uF bulk parts, which no maker's file read rates over 105 C in 1206, are 22 uF |
 | an LED at 0.75 of its greatest current | 108 mA on 120 mA, 0.90 | R1 and R3 3.3 ohm: 88.4 mA at the most, 0.74 |
-| a coil at 0.60 of the current that heats it, at its peak | L1 and L4 over it | L1 330 uH SRN6045TA, L4 470 uH SRN8040TA, L2 and L3 1.2 mH 07HVP |
+| a coil at 0.60 of the current that heats it, at its peak | L1 and L4 over it | L1 330 uH SRN6045TA, L4 470 uH SRN8040TA; L2 and L3, 2.2 mH 07HVP, stay under it at 0.156 A of 0.26 A |
 | a ceramic capacitor at 0.60 of its volts | C14 and C15 at 0.78 of 100 V | 470 nF 250 V (KEMET), 0.31 |
 | an electrolytic capacitor at 0.80 of its volts | C2 to C4 at 0.99 with the surge's 396 V taken as steady | the steady bus, 198 V at 140 V rms, is 0.50; `driver/sim/surge.cir` holds the surge |
 
@@ -127,9 +140,13 @@ clamp on the bridge and holds the bus to 262 V and C2 to 394 V, under their 400 
   pulse: 0.375 A at the most in L4.
 - U1 and U2 feed from +12V, not from the bus: each burns 23 mW where it burned about 0.4 W, and its
   junction stands at 90 C, not over 150 C.
-- L2 and L3 are 1.2 mH, so Q1 and Q2 turn on near zero current and D1's and D2's recovery costs them
-  little: 0.11 W each at 198 V, 0.16 W at the worst corner, where 2.2 mH gave 0.25 W. The string's mean
-  current then moves by about 4 % over each 120 Hz valley (131 to 167 V of bus), where 2.2 mH moved it by 2 to 3 %.
+- Each LED channel holds over the HV9961's whole off-time tolerance, +-20 % (DS20005588B, page 4), which
+  no deck ran before 2026-12-22. With 1.2 mH chokes, 51k and a SOT-223 MOSFET a controller at the short
+  end put Q1 at 175 C, past Infineon's own 150 C, and one at the long end cost a string light at a high
+  line. Now L2 and L3 are 2.2 mH again and R2 and R4 63.4k, so the choke's current never reaches zero;
+  Q1 and Q2 are the same die in Infineon's ThinPAK 5x6 (IPLK60R1K5PFD7), 80 C/W on its lands alone where
+  the SOT-223 has 160. They turn on at up to 46 mA and pay for it in the diode's recovery: 0.20 W each at
+  198 V, 0.33 W at the worst corner, 138 C of the pack's 140 and their maker's 150.
 - D1 to D4 are onsemi's ES1J: Diodes' US1J sheet prints no RthetaJA, and Power Integrations asks for
   35 ns or faster over 70 C.
 - F1 is Vishay's NFR25H, 8.2 ohm, 0.5 W, whose 350 V holds the open part to the line; RV1 is Vishay's
@@ -195,7 +212,7 @@ capacitors, Yageo RT0805BRD07120KL, RT0402BRD07100KL and RC0402FR-0715KL, each w
 | ear | held, 0 not judged | GREEN; `workcenter next ear`: nothing left | |
 | brain | held, 0 not judged | GREEN; `workcenter next brain`: nothing left | U2, the ESP32-S3R8, is held at 85 C by Table 1-1's note 3 (page 13): the S3's firmware sets CONFIG_SPIRAM_ECC_ENABLE and a build without it stops (Firmware) |
 | light | held, 0 not judged | RED: SIM, 16 failures | the 16 LEDs: no LED maker read prints a row that names the ambient beside a curve of the current against it for a part that can make the bulb's light, and at an 85 C ambient the disc is past the 85 C where the firmware folds the light back (Datasheets, models and simulation: Light; Open items) |
-| driver | held, 0 not judged | RED: SIM, 3 failures: U1, U2, U3 `not judged` | the gate asks each regulator for the least heat it gives, its output's power times (1 / efficiency - 1). U1 and U2 are controllers whose MOSFET carries the power, and U3's SOURCE pins are at once its reference and its switch node: the facts have no way to state either's output. The decks' own figures are far under the limit: U1 and U2 24 mW, 90 C at 2 x 101 C/W; U3 0.12 W, 109 C at 2 x 100 C/W, of 125 C (Open items) |
+| driver | held, 0 not judged | GREEN; `workcenter next driver`: nothing left | |
 
 No verification package yet (P28). The firmware's 6 host tests pass (`make -C firmware test`).
 The pictures are v0.1's, the driver's old layout among them: `workcenter render ear --strict` stops on 5 parts drawn without a 3D body
@@ -310,8 +327,8 @@ Mains: J1 (the base's eyelet, L) and J2 (its shell, N). F1, an 8.2 ohm fusible r
 inrush and opens on a fault; RV1 (150 V rms) clamps a surge; BR1 rectifies. C2, L1 and C3 with C4
 are a pi filter: 9.9 uF of 400 V electrolytic.
 
-LEDs: 2 average-current bucks, U1 (warm) and U2 (cool), each an HV9961 with an IPN60R1K5PFD7S
-MOSFET, an ES1J diode and a 1.2 mH choke. The strings' anodes sit on the bus (LED_A); each string's
+LEDs: 2 average-current bucks, U1 (warm) and U2 (cool), each an HV9961 with an IPLK60R1K5PFD7
+MOSFET, an ES1J diode and a 2.2 mH choke. The strings' anodes sit on the bus (LED_A); each string's
 cathode returns through its choke to its MOSFET. The current is 0.185 x V(LD) / R_CS (Microchip
 DS20005588B): the brain's 20 kHz PWM on DIM_W and DIM_C, filtered to a steady LD voltage by R5 to R8
 and C7, C8, sets each string's current from 13.5 % to 100 % of 83 mA. LED_EN holds both off until
@@ -422,8 +439,10 @@ not asked. How each board's other parts are held in v0.2:
   50 mA, a tenth of a 2835's power. Nor is a document all that is missing: at an 85 C ambient the disc
   stands over 85 C, where the firmware folds the light back, so 83 mA at 85 C is a point the bulb never
   runs at, and the files have 1 current for every ambient (Open items).
-- Driver: 9 of 13 parts are held by rows of `driver/sim/thermal.json` and D4 by its facts' greatest heat;
-  U1, U2 and U3 have rows and are not judged (Verification summary). Each theta_ja on no JEDEC board is
+- Driver: 12 of 13 parts are held by rows of `driver/sim/thermal.json` and D4 by its facts' greatest heat.
+  U1's and U2's rows are held to the least heat of a controller, its own supply current and its gate's,
+  and U3's to its switch's RDS(on) and its own current (until 2026-12-22 the gate could work neither, and
+  the 3 were not judged). Each theta_ja on no JEDEC board is
   taken 2 times. The worst junctions at 85 C of ambient: Q1 and Q2 138 C of 140, U3 109, BR1 103, U4
   100, D3 96, D4 95, U5 and U6 94, D1 and D2 92, U1 and U2 90 C, each of 125.
 
@@ -480,12 +499,12 @@ U2, the ESP32-S3R8 (Espressif datasheet v2.2, Tables 2-1 and 2-11):
 | C2, C3, C4 | 3.3 uF, 400 V | 8 x 11.5 mm, lying | back | Nichicon ULD2G3R3MPD |
 | L1 | 330 uH | 6 x 6 mm | back | Bourns SRN6045TA-331K |
 | U1, U2 | HV9961LG-G | SOIC-8 | U1 back, U2 front | Microchip |
-| Q1, Q2 | 600 V, 1.5 ohm | SOT-223 | front | Infineon IPN60R1K5PFD7S |
+| Q1, Q2 | 600 V, 1.5 ohm | ThinPAK 5x6 | front | Infineon IPLK60R1K5PFD7, on KiCad's TDSON-8-1 lands: its datasheet draws the package and no land pattern |
 | D1 to D4 | ES1J | SMA | front | onsemi ES1J |
-| L2, L3 | 1.2 mH | 9.5 mm radial | front | Fastron 07HVP-122K-51 |
+| L2, L3 | 2.2 mH | 9.5 mm radial | front | Fastron 07HVP-222K-51 |
 | C14, C15 | 470 nF, 250 V, X7R | 1210 | back | KEMET C1210C474KARACTU |
 | R1, R3 | 3.3 ohm, 1 % | 1206 | back | current sense, Yageo RC1206FR-073R3L |
-| R2, R4 | 51k, 1 % | 0402 | back | off-time |
+| R2, R4 | 63.4k, 1 % | 0402 | back | off-time, 2.84 us |
 | R5, R7 | 12.1k, 1 % | 0402 | back | LD divider |
 | R6, R8 | 10k, 1 % | 0402 | back | LD divider |
 | C5, C6, C7, C8 | 1 uF, 16 V, X7S | 0402 | back | VDD, LD; Murata GRM155C71C105KE11D |
@@ -628,6 +647,17 @@ leaves the microphones' ground rings open) and Tracewright alone on the brain.
 
 ## Open items
 
+What waits for the owner:
+
+- **The rating pack.** `commercial-rome-toolkit-1993-level-iii` judges the bulb. Its own table D1-1 (page
+  37) scores this bulb 7 at the least, Level II, and Via's ratings skill gives NASA's pack to a product
+  nobody can repair or whose failure can hurt a person (first section). 3 ways: keep Level III, with this
+  written down; have Via take a pack of the toolkit's Level II (table D1-2 prints it beside Level III)
+  and judge the 4 boards again; or name NASA's pack, under which the driver's regulating ICs have no room
+  at 85 C of ambient and the bulb needs a cooler place for them. The mains' safety rests on none of them,
+  but on the spacings, the housing and UL 1993 and UL 8750.
+- The LEDs at an 85 C ambient, below: the greatest ambient at which the bulb gives its whole light.
+
 Candidates for v0.3, from v0.2's work:
 
 - U2's firmware: `firmware/s3/` is the configuration and the guard, not the voice front end; it has
@@ -644,18 +674,14 @@ Candidates for v0.3, from v0.2's work:
   state a current that the firmware folds back with it. An LED sheet then still has to name its ambient:
   Cree LED could say what "Operating temperature" of the J Series 2835 is, whose curve against the
   ambient ends at the same 105 C.
-- U1's, U2's and U3's least heat: a limit of Via's thermal check, reported (Verification summary). An
-  LED controller or a high-side buck whose facts could name the part that carries its load would be
-  judged; nothing on the board changes.
 - F1 at switch-on: 19 A at the first instant (`driver/sim/bus_valley.cir`), and no document read here
   gives the energy its 8.2 ohm stands in a pulse: Vishay's 28737 gives fusing times under a steady
   overload alone. A measure for the bench, or a question for Vishay.
-- The light's current moves with the line: 76 mA at 165 V of bus and 74 mA at 198 V in the decks.
-- The LED chokes stand close to the current they lose. With R2 and R4 at 54.9k the current of L2 at its
-  least inductance reached zero each cycle at 198 V and the string fell to 57 mA; 51k (an off-time of
-  2.34 us) holds it over 65 mA at every corner the decks run. The HV9961's own off-time spreads by
-  +-20 % (DS20005588B, page 4), which no corner moves: with a part at the long end, a high line can
-  still take light away. A choke of 1.5 mH that holds its rating is the candidate.
+- The light's current moves with the line: 79 mA at 165 V of bus and 78 mA at 198 V in the decks.
+- Infineon's land pattern for the ThinPAK 5x6: the datasheet of the IPLK60R1K5PFD7 draws the package and
+  no lands. KiCad's TDSON-8-1, Infineon's SuperSO8 of the same outline and pitch, stands under Q1 and Q2;
+  its drain land reaches 0.5 mm past the exposed pad towards the sources, 1.25 mm from them. Infineon's
+  own drawing is to be compared before an order.
 - The microphones' gain: -36 dBFS against the -26 dBFS ESP-SR's guide names; 10 dB of digital gain
   in the PDM path, and a test of the wake word at the distances the owner speaks from.
 - The pictures, drawn again with `workcenter pictures .` where KiCad's 3D library is installed: the

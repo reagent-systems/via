@@ -4,27 +4,29 @@
 * DIM_W and DIM_C make: V(LD) of U1 falls from 1.48 V to 0.2 V and U2's rises, in 1 us and a filter of 1 us, faster than R5 to
 * R8 and C7, C8 let it (sim/dim_filter.cir). Neither string may pass the LED's current. The channels of
 * led_channel.cir at 165 V of bus, each string as 72 V behind 35 ohm: 8 LEDs near 83 mA (light/sim).
+* The step is 10 ns: at 20 ns the solver ran past 1 turn-off in 1 of 206 runs (R2 +0.375 %) and read
+* 116 mA where its neighbours and the same run at 10 ns read 81 mA.
 .include "models/hv9961.lib"
 .include "models/es1j.lib"
 .include "../../../library/infineon/Simulation_model_CoolMOS_PFD7_MOSFET_600V_Spice.lib"
-.param lch=1.2m
+.param lch=2.2m ktoff=1
 VBUS vbus 0 DC 165
 V12 p12 0 DC 12
 VPWMD pwmd 0 DC 3.3
-XU1 p12 cs1 0 g1 pwmd vdd1 ld1 rt1 HV9961
-XU2 p12 cs2 0 g2 pwmd vdd2 ld2 rt2 HV9961
-VLD1 ls1 0 PWL(0 1.48 0.8m 1.48 0.801m 0.21)
-VLD2 ls2 0 PWL(0 0.21 0.8m 0.21 0.801m 1.48)
+XU1 p12 cs1 0 g1 pwmd vdd1 ld1 rt1 HV9961 PARAMS: ktoff={ktoff}
+XU2 p12 cs2 0 g2 pwmd vdd2 ld2 rt2 HV9961 PARAMS: ktoff={ktoff}
+VLD1 ls1 0 PWL(0 1.48 0.4m 1.48 0.401m 0.21)
+VLD2 ls2 0 PWL(0 0.21 0.4m 0.21 0.401m 1.48)
 RLS1 ls1 ld1 1k
 CLS1 ld1 0 1n ic=1.48
 RLS2 ls2 ld2 1k
 CLS2 ld2 0 1n ic=0.21
 C5 vdd1 0 1u ic=7.5
 C6 vdd2 0 1u ic=7.5
-R2 rt1 0 51k
-R4 rt2 0 51k
-XQ1 sw1 g1 cs1 IPN60R1K5PFD7S_L0
-XQ2 sw2 g2 cs2 IPN60R1K5PFD7S_L0
+R2 rt1 0 63.4k
+R4 rt2 0 63.4k
+XQ1 sw1 g1 cs1 IPLK60R1K5PFD7_L0
+XQ2 sw2 g2 cs2 IPLK60R1K5PFD7_L0
 R1 cs1 0 3.3
 R3 cs2 0 3.3
 XD1 sw1 vbus ES1J
@@ -39,11 +41,11 @@ VS2 vbus a2 DC 72
 RS2 a2 k2 35
 .options method=gear reltol=1e-3 vntol=1e-5 abstol=1e-9 chgtol=1e-12 itl4=100
 .control
-tran 20n 1.6m 0 20n uic
-meas tran i_warm max i(vs1) from=0.5m to=1.6m
-meas tran i_cool max i(vs2) from=0.5m to=1.6m
-meas tran i_warm_end avg i(vs1) from=1.4m to=1.6m
-meas tran i_cool_end avg i(vs2) from=1.4m to=1.6m
+tran 10n 1.2m 0 10n uic
+meas tran i_warm max i(vs1) from=0.25m to=1.2m
+meas tran i_cool max i(vs2) from=0.25m to=1.2m
+meas tran i_warm_end avg i(vs1) from=1m to=1.2m
+meas tran i_cool_end avg i(vs2) from=1m to=1.2m
 print i_warm i_cool i_warm_end i_cool_end
 .endc
 .end

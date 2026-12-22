@@ -66,3 +66,7 @@ what each pass found and what it changed, oldest first.
 6. **The light at a high line.** At 198 V, with the choke at its least and 85 C, a string fell to 57 mA against the
    65 mA its deck asks: the choke's current reached zero each cycle. R2 and R4 went from 54.9k to 51k, a
    shorter off-time, and the string holds at every corner; Q1 pays, 138 C of 140 at its worst.
+7. **The controller's own tolerance.** No corner moved the HV9961's off-time, which its datasheet spreads
+   by +-20 % (page 4). A check from outside ran it: 0.28 W and 175 C in Q1 at the short end, 59 mA in a
+   string at the long end. It is a corner of every LED deck now. 2.2 mH and 63.4k keep the choke's current
+   over zero at the long end, and the same die in a ThinPAK 5x6 sheds the short end's 0.33 W at 80 C/W.

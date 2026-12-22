@@ -1,0 +1,92 @@
+{
+  "kind": "transistor.mosfet",
+  "mpn": "IPLK60R1K5PFD7",
+  "source": {
+    "document": "infineon/infineon-iplk60r1k5pfd7-datasheet-en.pdf",
+    "revision": "Rev.2.0,2020-01-22",
+    "url": "https://www.infineon.com/assets/row/public/documents/24/49/infineon-iplk60r1k5pfd7-datasheet-en.pdf",
+    "sha256": "76037578d6e6e2f74a9029bdce76306197e251d56482237cd320dec6e60fa35a",
+    "read": "2026-12-22",
+    "second_reader": "no"
+  },
+  "transistors": [
+    {
+      "gate": "4",
+      "drain": [
+        "5"
+      ],
+      "source": [
+        "1",
+        "2",
+        "3"
+      ]
+    }
+  ],
+  "volts_drain_source": 600,
+  "volts_gate_source": 20,
+  "amps_drain": [
+    [
+      25,
+      3.8
+    ],
+    [
+      100,
+      2.4
+    ]
+  ],
+  "watts": 25,
+  "ohms_on": {
+    "ohms": 1.5,
+    "celsius": 25,
+    "gate_volts": 10,
+    "page": 5
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 80,
+    "page": [
+      3,
+      4
+    ]
+  },
+  "note": "Pages are the datasheet's own. ThinPAK 5x6: pins 1 and 2 source, 3 the Kelvin source (joined to them here), 4 gate, 5 to 8 and the exposed pad drain (page 1; pad 5 of KiCad's land pattern holds all of the drain). Table 2, page 3: ID 3.8 A at TC 25 C and 2.4 A at TC 100 C (a case temperature, written as the 2 points), VGS -20 to 20 V static, Ptot 25 W at TC 25 C, Tj -55 to 150 C; V(BR)DSS 600 V min (table 4, page 5). Table 3, page 4: RthJA 80 C/W on a PCB with the minimal footprint (the maker's board, no JEDEC board named, so no `boards`); 35 typ, 62 max C/W on 6 cm2 of copper; RthJC 5.0 C/W. RDS(on) 1.5 ohm max at VGS 10 V, ID 0.7 A, Tj 25 C (page 5); rds_on_celsius: diagram 8, page 8, whose curve from 25 to 150 C is the one the IPN60R1K5PFD7S's sheet draws (compared side by side), read there at 432 dots an inch.",
+  "rds_on_celsius": {
+    "gate_volts": 10,
+    "share": [
+      [
+        25,
+        1.0
+      ],
+      [
+        50,
+        1.19
+      ],
+      [
+        75,
+        1.41
+      ],
+      [
+        85,
+        1.51
+      ],
+      [
+        100,
+        1.68
+      ],
+      [
+        125,
+        1.99
+      ],
+      [
+        140,
+        2.2
+      ],
+      [
+        150,
+        2.35
+      ]
+    ],
+    "figure": "Diagram 8, drain-source on-state resistance, normalized, ID 0.7 A, VGS 10 V",
+    "page": 8
+  }
+}

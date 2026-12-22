@@ -22,25 +22,34 @@
       62000,
       70000
     ],
+    "ohms_on": {
+      "ohms": 27.6,
+      "page": 14
+    },
+    "node": "S",
     "page": 11
   },
-  "note": "Pages are the datasheet's own. Absolute maximum ratings, page 11, all voltages referenced to SOURCE: DRAIN -0.3 to 725 V (LNK320x); FEEDBACK -0.3 V to 7 V; BYPASS '0.3 V to 7 V', the least printed with its sign lost and read as -0.3 V; operating junction -40 to 150 C. Thermal resistance, page 11, the D package: thetaJA 100 C/W soldered to 0.36 sq. in. of 2 oz copper (note 2), the maker's own pad and no JEDEC board, so no `boards`; thetaJC 30 C/W. Page 11: fOSC 62 to 70 kHz at TJ 25 C; VFB 1.97 to 2.03 V at TJ 25 C only; IS2, the DRAIN supply current switching, 180 uA at the most for the LNK3204. The SOURCE pins are the part's reference and its switch node: in Lark's high-side buck they float on LNK_SW, and the current they pass is in no key of these facts, so sim/rail_12v.cir works U3's heat. RDS(on) 44.2 ohm at the most at 100 C (page 14). BP/M, page 12: VBP(SHUNT) 4.9 to 5.5 V; it stays an output to its capacitor alone.",
+  "note": "Pages are the datasheet's own. Absolute maximum ratings, page 11, all voltages referenced to SOURCE: DRAIN -0.3 to 725 V (LNK320x); FEEDBACK -0.3 V to 7 V; BYPASS '0.3 V to 7 V', the least printed with its sign lost and read as -0.3 V; operating junction -40 to 150 C. Thermal resistance, page 11, the D package: thetaJA 100 C/W soldered to 0.36 sq. in. of 2 oz copper (note 2), the maker's own pad and no JEDEC board, so no `boards`; thetaJC 30 C/W. Page 11: fOSC 62 to 70 kHz at TJ 25 C; VFB 1.97 to 2.03 V at TJ 25 C only; IS2, the DRAIN supply current switching, 180 uA at the most for the LNK3204. The SOURCE pins are the part's reference and its switch node: in Lark's high-side buck they float on LNK_SW (`node`), and sim/rail_12v.cir works U3's heat. RDS(on), page 14, the LNK3204's row at ID 25 mA: 24 ohm typical and 27.6 ohm at the most at TJ 25 C (`ohms_on`, for its least heat), 38 and 44.2 ohm at 100 C. The datasheet prints no efficiency of a buck as a number. BP/M, page 12: VBP(SHUNT) 4.9 to 5.5 V over SOURCE, which its own shunt holds from the drain's current: `regulated`, for its capacitor alone.",
   "pins": [
     {
       "numbers": [
         "1"
       ],
       "name": "BP/M",
-      "role": "output",
+      "role": "regulated",
       "abs": [
         -0.3,
         7
       ],
-      "swing": [
-        "S",
-        "D"
+      "page": [
+        11,
+        12
       ],
-      "page": 11
+      "volts": [
+        4.9,
+        5.5
+      ],
+      "from": "D"
     },
     {
       "numbers": [

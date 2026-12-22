@@ -3,10 +3,10 @@
     {
       "name": "U1 and U2, the LED channels' bucks",
       "hz": [
-        99000,
-        340000
+        80000,
+        285000
       ],
-      "source": "TOFF 2.34 us (R2, R4 51k; DS20005588B Eq. 3-1, 8 to 12 us at 226k, so +-20 %) at a duty of 0.37 to 0.72 over the bus's 104 to 198 V: 1/(TOFF/(1-D)); sim/led_channel.cir reads 239 kHz at 165 V, sim/led_heat.cir 271 kHz at 198 V"
+      "source": "TOFF 2.84 us (R2, R4 63.4k; DS20005588B Eq. 3-1) +-20 % (page 4: 8 to 12 us of 10 at 226k) at a duty of 0.37 to 0.72 over the bus's 104 to 198 V: (1 - D) / TOFF; sim/led_channel.cir and sim/led_heat.cir read it at 165 V and 198 V at every corner"
     },
     {
       "name": "U3, the LinkSwitch-TN2",

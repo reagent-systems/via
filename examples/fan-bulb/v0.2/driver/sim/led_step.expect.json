@@ -9,6 +9,6 @@
   },
   "i_cool_end": {
     "min": 0.065,
-    "source": "0.4 ms after the step the cool string stands at its full current: the least led_heat.cir asks of a string"
+    "source": "0.6 ms after the step the cool string stands at its full current: the least led_heat.cir asks of a string"
   }
 }

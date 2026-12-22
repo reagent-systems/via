@@ -2303,7 +2303,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "Transistor_FET:BSP89"
+		(symbol "Transistor_FET:BSC13DN30NSFD"
 			(pin_names
 				(hide yes)
 			)
@@ -2319,7 +2319,7 @@
 					(justify left)
 				)
 			)
-			(property "Value" "BSP89"
+			(property "Value" "BSC13DN30NSFD"
 				(at 5.08 0 0)
 				(effects
 					(font
@@ -2328,7 +2328,7 @@
 					(justify left)
 				)
 			)
-			(property "Footprint" "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
+			(property "Footprint" "Package_TO_SOT_SMD:TDSON-8-1"
 				(at 5.08 -1.905 0)
 				(hide yes)
 				(effects
@@ -2339,7 +2339,7 @@
 					(justify left)
 				)
 			)
-			(property "Datasheet" "https://www.infineon.com/dgdl/Infineon-BSP89-DS-v02_02-en.pdf?fileId=db3a30433b47825b013b4b8a07f90d55"
+			(property "Datasheet" "https://www.infineon.com/dgdl/Infineon-BSC13DN30NSFD-DS-v02_01-EN.pdf?fileId=5546d46259b0420a0159d5c940fc0d9a"
 				(at 5.08 -3.81 0)
 				(hide yes)
 				(effects
@@ -2349,7 +2349,7 @@
 					(justify left)
 				)
 			)
-			(property "Description" "0.35A Id, 240V Vds, N-Channel Enhancement Mode MOSFET, SOT-223"
+			(property "Description" "16A Id, 300V Vds, OptiMOS N-Channel Power MOSFET, 130mOhm Ron, Qg (typ) 30.0nC, PG-TDSON-8"
 				(at 0 0 0)
 				(hide yes)
 				(effects
@@ -2358,7 +2358,7 @@
 					)
 				)
 			)
-			(property "ki_keywords" "N-Channel MOSFET"
+			(property "ki_keywords" "NexFET Power MOSFET N-MOS"
 				(at 0 0 0)
 				(hide yes)
 				(effects
@@ -2367,7 +2367,7 @@
 					)
 				)
 			)
-			(property "ki_fp_filters" "SOT?223*"
+			(property "ki_fp_filters" "TDSON*"
 				(at 0 0 0)
 				(hide yes)
 				(effects
@@ -2376,7 +2376,7 @@
 					)
 				)
 			)
-			(symbol "BSP89_0_1"
+			(symbol "BSC13DN30NSFD_0_1"
 				(polyline
 					(pts
 						(xy 0.254 1.905)
@@ -2563,11 +2563,11 @@
 					)
 				)
 			)
-			(symbol "BSP89_1_1"
-				(pin input line
-					(at -5.08 0 0)
+			(symbol "BSC13DN30NSFD_1_1"
+				(pin passive line
+					(at 2.54 -5.08 90)
 					(length 2.54)
-					(name "G"
+					(name "S"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2583,9 +2583,10 @@
 					)
 				)
 				(pin passive line
-					(at 2.54 5.08 270)
+					(at 2.54 -5.08 90)
 					(length 2.54)
-					(name "D"
+					(hide yes)
+					(name "S"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -2603,6 +2604,7 @@
 				(pin passive line
 					(at 2.54 -5.08 90)
 					(length 2.54)
+					(hide yes)
 					(name "S"
 						(effects
 							(font
@@ -2611,6 +2613,42 @@
 						)
 					)
 					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "G"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 2.54 5.08 270)
+					(length 2.54)
+					(name "D"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -6131,7 +6169,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Transistor_FET:BSP89")
+		(lib_id "Transistor_FET:BSC13DN30NSFD")
 		(at 73.66 96.52 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -6148,7 +6186,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "IPN60R1K5PFD7S"
+		(property "Value" "IPLK60R1K5PFD7"
 			(at 78.74 96.52 0)
 			(effects
 				(font
@@ -6157,7 +6195,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
+		(property "Footprint" "Package_TO_SOT_SMD:TDSON-8-1"
 			(at 73.66 96.52 0)
 			(effects
 				(font
@@ -6193,7 +6231,7 @@
 				(hide yes)
 			)
 		)
-		(property "Sim.Name" "IPN60R1K5PFD7S_L1"
+		(property "Sim.Name" "IPLK60R1K5PFD7_L1"
 			(at 73.66 96.52 0)
 			(effects
 				(font
@@ -6202,7 +6240,7 @@
 				(hide yes)
 			)
 		)
-		(property "Sim.Pins" "1=gate 2=drain 3=source"
+		(property "Sim.Pins" "1=source 4=gate 5=drain"
 			(at 73.66 96.52 0)
 			(effects
 				(font
@@ -6219,6 +6257,12 @@
 		)
 		(pin "3"
 			(uuid "473893b4-b3fa-5274-9528-784fa33cb39d")
+		)
+		(pin "4"
+			(uuid "71307ef5-8d02-5962-86dc-a012738c1de5")
+		)
+		(pin "5"
+			(uuid "7ffcf782-6c8f-52a9-a51c-6478b0508494")
 		)
 		(instances
 			(project "lark_driver"
@@ -6343,7 +6387,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1.2m 07HVP"
+		(property "Value" "2.2m 07HVP"
 			(at 110.487 97.79 0)
 			(effects
 				(font
@@ -6388,7 +6432,7 @@
 				(hide yes)
 			)
 		)
-		(property "Sim.Params" "l=1.2m"
+		(property "Sim.Params" "l=2.2m"
 			(at 109.22 96.52 0)
 			(effects
 				(font
@@ -6508,7 +6552,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "51k"
+		(property "Value" "63.4k"
 			(at 146.431 97.79 0)
 			(effects
 				(font
@@ -7046,7 +7090,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Transistor_FET:BSP89")
+		(lib_id "Transistor_FET:BSC13DN30NSFD")
 		(at 73.66 152.4 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -7063,7 +7107,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "IPN60R1K5PFD7S"
+		(property "Value" "IPLK60R1K5PFD7"
 			(at 78.74 152.4 0)
 			(effects
 				(font
@@ -7072,7 +7116,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_TO_SOT_SMD:SOT-223-3_TabPin2"
+		(property "Footprint" "Package_TO_SOT_SMD:TDSON-8-1"
 			(at 73.66 152.4 0)
 			(effects
 				(font
@@ -7108,7 +7152,7 @@
 				(hide yes)
 			)
 		)
-		(property "Sim.Name" "IPN60R1K5PFD7S_L1"
+		(property "Sim.Name" "IPLK60R1K5PFD7_L1"
 			(at 73.66 152.4 0)
 			(effects
 				(font
@@ -7117,7 +7161,7 @@
 				(hide yes)
 			)
 		)
-		(property "Sim.Pins" "1=gate 2=drain 3=source"
+		(property "Sim.Pins" "1=source 4=gate 5=drain"
 			(at 73.66 152.4 0)
 			(effects
 				(font
@@ -7134,6 +7178,12 @@
 		)
 		(pin "3"
 			(uuid "9dba01aa-bf61-576e-a054-d467d7b974d9")
+		)
+		(pin "4"
+			(uuid "d4bc010c-a3be-53b8-9b82-c53aafe44875")
+		)
+		(pin "5"
+			(uuid "aadf3b46-8ecb-551f-b5ec-e817072f6937")
 		)
 		(instances
 			(project "lark_driver"
@@ -7258,7 +7308,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1.2m 07HVP"
+		(property "Value" "2.2m 07HVP"
 			(at 110.487 153.67 0)
 			(effects
 				(font
@@ -7303,7 +7353,7 @@
 				(hide yes)
 			)
 		)
-		(property "Sim.Params" "l=1.2m"
+		(property "Sim.Params" "l=2.2m"
 			(at 109.22 152.4 0)
 			(effects
 				(font
@@ -7423,7 +7473,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "51k"
+		(property "Value" "63.4k"
 			(at 146.431 153.67 0)
 			(effects
 				(font

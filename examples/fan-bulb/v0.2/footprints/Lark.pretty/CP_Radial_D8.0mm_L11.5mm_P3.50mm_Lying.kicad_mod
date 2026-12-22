@@ -51,6 +51,17 @@
 		(layer "F.Fab")
 		(uuid "c5fda757-cd1d-52e1-8c77-fced2f96e45c")
 	)
+	(fp_text user "${REFERENCE}"
+		(at 0 7 0)
+		(layer "F.Fab")
+		(uuid "6fd3070d-93b3-5ba9-9479-7a01cae98c41")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
 	(pad "1" thru_hole rect
 		(at -1.75 0)
 		(size 1.6 1.6)

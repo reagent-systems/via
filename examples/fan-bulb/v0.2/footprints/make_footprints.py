@@ -133,6 +133,15 @@ def smd_pad(num: str, x: float, y: float, w: float, h: float, key: str) -> str:
     )
 
 
+def designator(x: float, y: float, key: str) -> str:
+    """The part's designator inside its body on F.Fab, as KiCad's own footprints carry it: the EXPORT gate's
+    assembly drawing prints it."""
+    return (
+        f'\t(fp_text user "${{REFERENCE}}"\n\t\t(at {fmt(x)} {fmt(y)} 0)\n\t\t(layer "F.Fab")\n\t\t(uuid "{uid(key)}")\n'
+        f"\t\t(effects\n\t\t\t(font\n\t\t\t\t(size 1 1)\n\t\t\t\t(thickness 0.15)\n\t\t\t)\n\t\t)\n\t)\n"
+    )
+
+
 def lying_cap(d: float, length: float, pitch: float) -> tuple[str, str]:
     """A radial electrolytic laid on the board: its 2 leads bent 90 degrees into holes `pitch` apart
     on the x axis, the can lying along +y from 1.0 mm past them. The leads are 0.6 mm (Nichicon ULD,
@@ -152,6 +161,7 @@ def lying_cap(d: float, length: float, pitch: float) -> tuple[str, str]:
         + "\t(attr through_hole)\n"
         + rect("F.CrtYd", -d / 2 - 0.25, -1.05, d / 2 + 0.25, y1 + 0.25, f"{name}/court")
         + rect("F.Fab", -d / 2, y0, d / 2, y1, f"{name}/fab")
+        + designator(0.0, (y0 + y1) / 2, f"{name}/fab-ref")
         + "\n".join(body)
         + "\n)\n"
     )
@@ -174,6 +184,7 @@ def lying_varistor() -> tuple[str, str]:
         + "\t(attr through_hole)\n"
         + rect("F.CrtYd", -d / 2 - 0.25, -1.0, d / 2 + 0.25, a + 0.25, f"{name}/court")
         + rect("F.Fab", -d / 2, 1.0, d / 2, a, f"{name}/fab")
+        + designator(0.0, (1.0 + a) / 2, f"{name}/fab-ref")
         + "\n".join(body)
         + "\n)\n"
     )
