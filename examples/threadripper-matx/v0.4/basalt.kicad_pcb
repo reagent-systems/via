@@ -94380,7 +94380,7 @@
 			)
 		)
 	)
-	(gr_text "PCIE1  GEN5 x16"
+	(gr_text "PCIE1  x16"
 		(at 166.5 182.255 0)
 		(layer "F.SilkS")
 		(uuid "1aa002cd-c2f7-5a01-937b-b4935bdff0de")
@@ -94391,7 +94391,7 @@
 			)
 		)
 	)
-	(gr_text "PCIE3  GEN5 x16"
+	(gr_text "PCIE3  x16"
 		(at 166.5 222.895 0)
 		(layer "F.SilkS")
 		(uuid "17a2f22c-d537-5791-91b6-04facd1eb3ee")
@@ -94402,7 +94402,7 @@
 			)
 		)
 	)
-	(gr_text "PCIE4  GEN5 x16"
+	(gr_text "PCIE4  x16"
 		(at 166.5 243.215 0)
 		(layer "F.SilkS")
 		(uuid "dffd6e6b-78ea-52c4-abdd-b07684da32a1")

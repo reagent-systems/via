@@ -3,7 +3,7 @@
 > The current version of the [Basalt prototype series](../README.md), started as a copy of [`../v0.3/`](../v0.3/). The earlier versions are the sibling folders, [`../v0.1/`](../v0.1/) to [`../v0.3/`](../v0.3/).
 
 Basalt is a microATX motherboard for an AMD Threadripper 7000 or 9000 on the sTR5 socket (the TRX50
-platform): 4 DDR5 RDIMM slots, 3 PCI Express 5.0 x16 slots, 2 M.2 sockets, 14 phases of power
+platform): 4 DDR5 RDIMM slots, 3 PCI Express x16 slots, 2 M.2 sockets, 14 phases of power
 stages for a 350 W processor, and the rear I/O, on 244 x 244 mm. No microATX TRX50 board has been
 made; the smallest is ATX.
 
@@ -19,7 +19,7 @@ libraries lack, each written by a script from its maker's drawing.
 | Gates | RED under `--strict`, held to the rating pack `commercial-rome-toolkit-1993-level-iii`, see [`docs/gates.md`](docs/gates.md): ERC 0/0, DRC 0 errors, 0 warnings and 0 unconnected with every legend rule; ratings 0 fail and 6 not judged (the third pass, under NASA's pack: 18); SIM 7 decks, 222 corner runs, 51 failures (63) on 37 parts; EXPORT not run after a red gate. SIM fails on the parts in "Open items": the socket, the phases and their supply, the memory slots, and 2 power connectors whose contacts are inside their limits |
 | Processor | the sTR5 socket's 4844 lands on a 0.94 x 0.81 mm interstitial array; its ground, VDDCR_CPU and VDDCR_SOC lands each with a via; 576 memory lands joined to their slots; the memory bands' other lands ground |
 | Memory | 4 DDR5 RDIMM slots, 1 per channel, each with its 12 V and 3.3 V; the 4 channels' 576 traces drawn by `buses.py`, 144 a layer on F.Cu, In2, In3 and In6, 864 vias |
-| Expansion | 3 PCI Express x16 slots and 2 M.2 sockets with their supplies; the lanes come later |
+| Expansion | 3 PCI Express x16 slots and 2 M.2 sockets with their supplies; the lanes come later. The slots fitted from v0.4's fourth pass are Samtec's for PCI Express 3.0: the platform's 5.0 lanes ask a surface-mount slot (Samtec's PCIE-G5 series, 3.2 A a contact, whose land pattern this machine could not fetch) in the version that draws them, so the legend no longer says GEN5 |
 | Power | the 24-pin ATX, 2 EPS 8-pin connectors for the processor and, from v0.4's fourth pass, a third EPS 8-pin (J40) that alone feeds the 3 PCI Express slots and SYS_FAN2, so the board needs a supply with 3 EPS cables; 14 phases of onsemi NCP303160 (60 A; TI CSD95490Q5MC, 75 A, until the third pass) and 10 x 10 mm chokes: 12 for VDDCR_CPU, 2 for VDDCR_SOC; every supply in a pour or a drawn track; the phases' controller comes later |
 | Rear I/O | 2 gigabit RJ45 jacks with magnetics, 4 stacked pairs of USB 3 Type-A, under a grooved cover; their controllers come later |
 | Ports and headers | 4 SATA ports; 5 fan headers (drawn as 4-pin connectors from v0.4; v0.3 drew them with KiCad's fan symbol) (CPU_FAN, CPU_OPT, PUMP, SYS_FAN1, SYS_FAN2) with PWM and speed sense from a TI FAN31790 through a 5.5 V buffer, SN74LVC07A (a Microchip EMC2305 until v0.4's third pass); an addressable RGB header and a 12 V RGB header driven by the board's own controller (an STM32G0B1); a USB 3 front header, a USB 2.0 header, the front panel header, a TPM header; power and reset buttons; 4 status LEDs; the BIOS flash; the CMOS battery and its clear jumper; a 3.3 V standby rail. What reaches the processor joins it with its slow signals later |

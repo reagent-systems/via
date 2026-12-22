@@ -169,9 +169,9 @@ def legend(d: kicadgen.Design) -> None:
         ("v0.4", (198.0, 140.0), 1.2, 0.2),
     ]
     names = [
-        ("PCIE1  GEN5 x16", (146.5, mech.SLOT_V[1])),
-        ("PCIE3  GEN5 x16", (146.5, mech.SLOT_V[3])),
-        ("PCIE4  GEN5 x16", (146.5, mech.SLOT_V[4])),
+        ("PCIE1  x16", (146.5, mech.SLOT_V[1])),
+        ("PCIE3  x16", (146.5, mech.SLOT_V[3])),
+        ("PCIE4  x16", (146.5, mech.SLOT_V[4])),
         ("M.2_1", (60.0, 196.4)),
         ("M.2_2", (200.0, 200.5)),
         ("ATX 24P", (223.0, 70.0)),
