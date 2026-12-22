@@ -1202,7 +1202,8 @@ PASSIVE = {  # kind -> the keys an entry must hold, and those it may
     # ends (`resistor_pins`). Its power is taken between the 2 force pads or the 2 ends.
     # `fusible`: {"figure", "page"}, a fusible resistor's fusing curve: its steady state is a resistor's, and
     # a note names what is not judged of the fault that opens it
-    "resistor": (("tolerance", "watts", "volts"), ("ohms", "terminals", "wiper", "fusible")),
+    # `derating`: the maker's curve of its power against the ambient: no pack's share stands above it
+    "resistor": (("tolerance", "watts", "volts"), ("ohms", "terminals", "wiper", "fusible", "derating")),
     "capacitor.ceramic": CAPACITOR,
     "capacitor.tantalum": CAPACITOR,
     "capacitor.film": CAPACITOR,
@@ -1938,7 +1939,7 @@ def _facts(where: str, raw: object) -> Facts:
         _text(f"{here}: of", curve["of"])
         _text(f"{here}: figure", curve["figure"])
         _page(here, curve["page"])
-        if "ambient" not in data and kind != "connector":
+        if "ambient" not in data and kind not in ("connector", "resistor"):
             raise Refusal(
                 f"{here}: a derating curve governs an ambient rating, and the facts give no `ambient`"
             )
@@ -1954,7 +1955,12 @@ def _facts(where: str, raw: object) -> Facts:
             _number(f"{here}: points: share", point[1], 0, 1)
         if sorted(set(xs)) != xs:
             raise Refusal(f"{here}: points: the celsius rise from pair to pair")
-        what = {"diode.led": ("amps_forward",), "relay": ("contacts",), "connector": ("contact",)}.get(kind)
+        what = {
+            "diode.led": ("amps_forward",),
+            "relay": ("contacts",),
+            "connector": ("contact",),
+            "resistor": ("watts",),
+        }.get(kind)
         if kind == "ic":
             what = tuple(p["name"] for p in data["pins"] if isinstance(p, dict) and "amps" in p)
         if curve["of"] not in (what or ()):
@@ -2876,8 +2882,17 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                 met.setdefault((ref, rule, piece), []).append(out[-1])
                 break
 
-    def ratio(ref: str, stress: str, label: str, value: float | str, rated: float, unit: str) -> None:
-        """One stress against one rating: a voltage across a part, a power in it."""
+    def ratio(  # noqa: PLR0913
+        ref: str,
+        stress: str,
+        label: str,
+        value: float | str,
+        rated: float,
+        unit: str,
+        maker: tuple[float, str] = (1.0, ""),
+    ) -> None:
+        """One stress against one rating: a voltage across a part, a power in it. `maker` is the share the
+        maker's own curve allows and where it stands: the limit is the least of it and the pack's."""
         if isinstance(value, str):
             out.append(Finding("not judged", ref, stress, f"{label}: {value}"))
             return
@@ -2900,12 +2915,16 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
             text = f"{label}: {si(value, unit)} on {si(rated, unit)} rated: {why}"
             out.append(Finding("not judged", ref, rule, text, source))
             return
+        said = makers(stress, ref)
+        if maker[0] < share:
+            share, said = maker[0], f", by its maker's own curve ({maker[1]})"
+            source = f"{of[ref].source}: the part's own rating"
         holds = value <= rated * share + EPS
         of_it = f"{value / rated:.2f}"
         if not holds and of_it == f"{share:.2f}":  # 0.603 on a limit of 0.60: show which side it is on
             of_it = f"{value / rated:.3f}"
         text = f"{label}: {si(value, unit)} on {si(rated, unit)} rated is {of_it}"
-        judged(ref, rule, holds, f"{text}, the limit is {share:.2f}{makers(stress, ref)}", source)
+        judged(ref, rule, holds, f"{text}, the limit is {share:.2f}{said}", source)
 
     def own(key: str, ref: str, stress: str, label: str, value: float, rated: float, unit: str, page: str):
         """1 stress of a relay's or a connector's against its rating, through the pack as `ratio` takes it;
@@ -3203,7 +3222,13 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
                         share = limit_of("resistor.voltage", ref, data["volts"])[0]
                         if volts > data["volts"] * share + EPS:
                             watts = "its maker prints no tolerance, and its voltage is past its limit"
-                ratio(ref, "resistor.power", f"{label}, {how}", watts, data["watts"], "W")
+                most, where = 1.0, ""
+                if "derating" in data:
+                    share, why = derated(found, project.ambient)
+                    curve = data["derating"]
+                    most, where = share or 0.0, f"{curve['figure']}, {_p(curve['page'])}"
+                    watts = why if share is None else watts
+                ratio(ref, "resistor.power", f"{label}, {how}", watts, data["watts"], "W", (most, where))
             if "fusible" in data:
                 term = data["fusible"]
                 ends = [spans.stress.get(n) for n in (a, b)]

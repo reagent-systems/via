@@ -92,7 +92,8 @@ plastic and commercial. Where the document has a row for such parts the pack hol
 - A resistor's power: the row "Others" of section R2's table 4, 0.5, for a part of no military style.
   Its note 4 takes the 2 temperatures from the maker and puts zero power half-way between them. The
   pack holds them for a chip resistor rated at 70 C that reaches zero power at 155 C: 112.5 C. The pack
-  reads a part of other temperatures the same way.
+  reads a part of other temperatures the same way, and a part whose power falls faster gives its maker's
+  curve as `derating` in its facts: under every pack the limit is the least of the pack's share and the curve's.
 - A diode and a transistor: table 4 of section S1. The section says it does not cover plastic parts,
   and the document has no other row for them.
 - A tantalum capacitor: the row of the solid kind, 0.50 up to 70 C and 0.30 at 110 C, for every
@@ -206,7 +207,7 @@ How the pack reads the document:
   with the 80 in percent of the rated value. The pack takes the report's unit: a part of 70 C and 155 C may
   reach 80 % of 155 C, 124 C, at its body. It rises 85 C at its rated power (its maker's own line from 70 C
   to 155 C), so 42.5 C at half of it: 50 % up to 81.5 C of ambient, then a line to nothing at 124 C. That
-  stays under the maker's line. Read as 80 C, the row would leave a resistor no power above 80 C.
+  stays under the maker's line of such a part; a part that reaches zero power sooner gives its own as `derating`. Read as 80 C, the row would leave a resistor no power above 80 C.
 - **A contact's load.** The table gives 75 % for a resistive or a capacitive load and 40 % for an inductive one.
   A switch's and a relay's facts do not say which load they switch, so the pack holds the least.
 - **Not held**, since the command does not compute the stress: a capacitor's 10 C or 20 C under its greatest

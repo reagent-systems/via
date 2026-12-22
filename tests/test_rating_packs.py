@@ -287,6 +287,46 @@ def test_a_resistor_s_share_falls_so_its_body_stays_at_80_percent_of_its_greates
     assert share <= min(1.0, max(0.0, (155 - ambient) / 85))
 
 
+def hot_resistor(tmp_path, ambient, pack=PACK, volts=5.0, **more):
+    """The power line of a 1 kohm resistor of 0.1 W across `volts`. Its curve is made up for the test: the
+    whole power up to 70 C and none at 100 C, a line that falls faster than a chip resistor's."""
+    net, mpns = circuit(R1=("1k", "R-HOT", {"1": "V5", "2": "GND"}))
+    curve = {"of": "watts", "points": [[70, 1], [100, 0]], "figure": "figure 1", "page": 2, **more}
+    facts = [entry("resistor", "R-HOT", tolerance=0, watts=0.1, volts=50, derating=curve)]
+    asked = project({"V5": (volts, volts), **GND}, ambient=ambient)
+    report = judge(tmp_path, net, mpns, facts, asked, pack)
+    return next(f for f in report.findings if f.part == "R1" and f.rule == "resistor.power")
+
+
+@pytest.mark.parametrize("pack", [PACK, NASA, ECSS], ids=lambda p: p.name)
+def test_no_pack_allows_a_resistor_more_than_its_maker_s_own_curve(tmp_path, pack):
+    """At 97 C the maker allows 3/30 = 0.10 of 0.1 W. 5 V on 1 kohm is 25 mW, 0.25 of it; 3 V is 9 mW,
+    0.09. The least of the pack's share and the maker's is the limit: the 2 are not multiplied."""
+    share = ratings.factor(pack.rule("resistor.power", "resistor"), 97)[0]
+    assert share > 0.10  # the pack alone would allow more than the maker does
+    line = hot_resistor(tmp_path, 97, pack)
+    assert line.status == "fail"
+    assert "is 0.25, the limit is 0.10, by its maker's own curve (figure 1, p 2)" in line.text
+    assert line.source.endswith(": the part's own rating")  # the maker's limit, on its own document
+    assert hot_resistor(tmp_path, 97, pack, volts=3.0).status == "hold"
+
+
+def test_a_resistor_s_curve_above_the_pack_s_share_changes_nothing(tmp_path):
+    line = hot_resistor(tmp_path, 60)
+    assert line.status == "hold" and line.text.endswith("the limit is 0.50")
+
+
+@pytest.mark.parametrize("ambient", [None, 101])
+def test_a_resistor_whose_curve_cannot_be_read_is_not_judged(tmp_path, ambient):
+    line = hot_resistor(tmp_path, ambient)
+    assert line.status == "not judged" and "figure 1, p 2" in line.text
+
+
+def test_a_resistor_s_curve_is_of_its_power(tmp_path):
+    with pytest.raises(ratings.Refusal, match="of: one of watts is asked"):
+        hot_resistor(tmp_path, 60, of="volts")
+
+
 # ---------------------------------------------------------------- never above a maker's own maximum
 
 

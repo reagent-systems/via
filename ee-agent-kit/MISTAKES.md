@@ -2471,3 +2471,9 @@ What happened: a pack's junction limit of 150 C held a part rated 125 C, and a p
 Cost: none on a board: no shipped pack's limit stood above a maker's. The test's default could have hidden a gate that judged nothing.
 Root cause: `limit()` took the pack's terms alone, `find_pack` took a path, and the test's `gate_verdict` had a default for a line it did not know. Now the maker's maximum caps every pack, a project names a pack of Via by its name, and the test fails on a failure that names no part.
 Process: P14
+
+## M411 — 2026-12-22 — A pack's share of a resistor's power stood above the maker's own curve
+What happened: the commercial pack allows a resistor half its power up to 81.5 C and a line from there to nothing at 124 C, drawn for a chip resistor of 70 C and 155 C. A part whose maker's line reaches zero at 100 C may have 0.33 of its power at 90 C, and the pack allowed it 0.40. The facts had no key to say so.
+Cost: none on a board: found on a second reading of the pack before it was pushed.
+Root cause: the check that the pack's line stays under the maker's was made for 1 maker's line alone. Now a resistor's facts take its maker's curve (`derating`), and the limit under every pack is the least of the 2 shares.
+Process: P14

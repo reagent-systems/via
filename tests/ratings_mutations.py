@@ -532,6 +532,10 @@ MUTATIONS = [
     ('FB02 _outputs', 'tools/ratings.py', 'above = divider_output(net, models, ref, number, tuple(pin["volts"]), {floating})', 'above = divider_output(net, models, ref, number, tuple(pin["volts"]), zero)'),
     ('FB03 _judge_ic', 'tools/ratings.py', 'volts, limit = pin["volts"][which], one["plus"]', 'volts, limit = 0.0, one["plus"]'),
     ('FB04 _outputs', 'tools/ratings.py', 'if coil is not None and coil.kind == "inductor" and node.ref not in project.amps:', 'if False:'),
+    ('RC01 judge.ratio', 'tools/ratings.py', '        if maker[0] < share:\n', '        if False:\n'),
+    ('RC02 judge.ratio', 'tools/ratings.py', 'share, said = maker[0], f", by its', 'share, said = maker[0] * share, f", by its'),
+    ('RC03 judge.resistor', 'tools/ratings.py', 'watts = why if share is None else watts', 'pass'),
+    ('RC04 _facts', 'tools/ratings.py', '"resistor": ("watts",),\n        }', '"resistor": ("volts",),\n        }'),
     ('FS01 judge.fusible', 'tools/ratings.py', '            if "fusible" in data:\n', '            if False:\n'),
 ]
 # fmt: on
