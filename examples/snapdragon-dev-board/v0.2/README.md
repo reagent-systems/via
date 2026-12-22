@@ -29,7 +29,7 @@ the `.kicad_*` files beside it are what `workcenter design` writes from it.
 |---|---|
 | Schematic | drawn with wires in blocks, the module's 662 pins in 13 banks named from the OSM standard and Vantron's datasheet; ERC <!-- erc -->0 errors, 0 warnings<!-- /erc -->; no parity warning |
 | Board | 76.2 x 53.34 mm (3.0 x 2.1 in), **6 layers**, 1.6 mm, black mask, white legend, ENIG, made to PCBWay's standard limits (`rules/pcbway-standard.kicad_dru`: 0.1 mm track and gap, 0.15 mm ring, legend 0.8 mm high); 2 rows of 30 pins on the 0.1 in grid, 2.0 in apart; the module, USB-C, the power, the RP2350 and the buttons on the top face, the microSD and the pins' names on the bottom |
-| Gates | <!-- gates -->RED on 2026-12-22 under the commercial pack, `gates --strict`: ERC 0 and 0; DRC 0 errors, 0 warnings, 0 unconnected, 0 parity, legend 0 fail; SIM 12 decks, 570 corner runs, 3 failures (the module's heat, the HD3SS3220's DIR line, the load step of +5V); RATINGS 6 fail, 0 not judged, all on the RP2350's supply and USB pins ("The gates' remaining lines"; `docs/gates.md`)<!-- /gates --> |
+| Gates | <!-- gates -->RED on 2026-12-22 under the commercial pack, `gates --strict`: ERC 0 and 0; DRC 0 errors, 0 warnings, 0 unconnected, 0 parity, legend 0 fail; SIM 12 decks, 570 corner runs, 2 failures (the module's heat, the load step of +5V); RATINGS 2 fail, 0 not judged, both on the RP2350's USB pins ("The gates' remaining lines"; `docs/gates.md`)<!-- /gates --> |
 | USB | the module's SuperSpeed lane through an HD3SS3220 to both sides of the USB-C receptacle, drawn by hand as 90 ohm pairs; CC by the HD3SS3220, which answers a charger with nothing else powered; the USB 2 pair to both rows |
 | Power | 5 V from USB-C (or the 5V pin) to the module's 5.0 V by a TPS552892 buck-boost, 4.85 to 5.18 V at every corner; 3.3 V from that by a TLV62569A buck, 3.18 to 3.45 V at every corner; the module's own 1.8 V on 2 pins |
 | Simulation | 12 decks, each at every corner of its parts' tolerances (`sim/`): the 5.0 V rail inside the module's window, where the converter starts, the USB input's resonance with a cable, the Snapdragon's I2C on the pins, the RP2350's reset and boot lines and U7's and U8's heat, the heat of U3, U4 and U5 at their most, +3V3 when its whole load steps; a frequency plan holds the 4 clocks against the resonance |
@@ -80,7 +80,7 @@ looks like you slapped two board together too. Can it be one board for v0.2?"
 | J1's maker published no current per contact | none asked | J1 is GCT's USB4080-03-A: 5 A over its VBUS contacts together, 6.25 A over its grounds ("USB-C") |
 | The module had no facts, so 57 lines behind it were not judged | none asked | `../library/facts/vantron-vosm6490.json` reads its pins by the pad group Vantron prints each in; the 57 lines are judged ("The gates' remaining lines") |
 | The module's VBUS sense, named "(5V)", stood at VBUS's 5.5 V | none asked | R48 (91k) under R38 keeps it at 4.97 V |
-| What is still red | the owner's to decide (open items, "The gates' remaining lines") | the module's heat, the RP2350's supply and USB pins, the HD3SS3220's DIR line, the load step of +5V |
+| What is still red | the owner's to decide (open items, "The gates' remaining lines") | the module's heat, the RP2350's USB pins, the load step of +5V |
 
 ### Board
 
@@ -556,7 +556,9 @@ its 2 rounds draw 901 segments and 66 vias, 0 unconnected, and the same input gi
   slowing down, through the cable's resonance). It is out of stock at Digi-Key until May 2027.
 - **GCT's receptacle** (v0.2, 2026-12-22). Amphenol's site refuses the tools and no copy of its product
   specification was found; GCT prints each contact's current on the drawing. Its pads stand on Amphenol's
-  pattern, 2.4 mm nearer the edge, so the hand-drawn SuperSpeed lane kept its shape.
+  pattern, 2.4 mm nearer the edge, so the hand-drawn SuperSpeed lane kept its shape and its TX1 pair grew by 2.4 mm.
+  `workcenter fields` holds that pair: it loses 0.31 dB at 10 GHz, of the 8.5 dB USB 3.2 gives a host or a
+  device (Revision 1.1, E.6.4.8, page 536; `tests/test_fields_solver.py` of Via).
 - **PCBWay's limits** (v0.2, 2026-12-20). Sierra Circuits' page names no least text height, so the
   legend could not be judged; PCBWay's standard limits name 0.8 mm and hold every other number the
   board uses (0.127 mm tracks, 0.11 mm gaps, a 0.155 mm ring on 0.2 mm holes). The switch dropped
@@ -617,8 +619,10 @@ its 2 rounds draw 901 segments and 66 vias, 0 unconnected, and the same input gi
 ### The gates' remaining lines (2026-12-22)
 
 `workcenter gates v0.2 --strict` is RED. Under the commercial pack, with the changes above, `workcenter
-ratings v0.2` went from 5 fail and 97 not judged to 6 fail and 0 not judged, and the SIM gate from 49 failures
-to 3: U1, U2, and the deck it asks of U3.
+ratings v0.2` went from 5 fail and 97 not judged to 2 fail and 0 not judged, and the SIM gate from 49 failures
+to 2: U1, and the deck it asks of U3. 5 lines more were Via's own faults and went with their fixes the same
+day: U5's 4 supply pins, failed at the 0 V they stand at while they are off, and U2's DIR line, followed
+through its pull-up into the inductor of the buck that makes +3V3.
 
 - **U1's heat: Vantron prints no thermal resistance.** The datasheet gives a junction limit (+95 C, page 4)
   and an operating ambient (-20 to +60 C, page 2). The gate holds no part by its ambient that regulates a
@@ -633,19 +637,10 @@ to 3: U1, U2, and the deck it asks of U3.
   note: a 1.8 V pin works from 0 V to the module's 1.8 V, stricter than Qualcomm's own range for the same pad
   (-0.3 V to 0.3 V over the supply, table 3-3, page 59). Every line holds. A pin table from Vantron would
   replace the reading.
-- **U5's 4 supply pins (a fault of the tool).** The RP2350 datasheet prints no absolute limit for ADC_AVDD,
-  VREG_AVDD, VREG_VIN and USB_OTP_VDD (Table 1680, page 1336), so their facts give `operating` alone, as the
-  ratings skill says. The tool holds that range against every voltage the net can stand at, its supply off
-  included, and fails each pin at 0 V. While the supply is on, each pin holds its range (`supply.range`).
-  Settles it: a tool change that skips the supply-off span for a supply pin with no absolute limit.
 - **U5's 2 USB pins.** The datasheet prints no limit for USB_DP and USB_DM, only what they drive: up to their
   supply (Table 1684, page 1338). A USB host may drive 3.6 V (USB 2.0, table 7-7), 0.4 V over the least +3V3.
   Settles it: Raspberry Pi's word on the 2 pins' greatest voltage; no part of the board would change it, since
   every USB host may do this to every RP2350.
-- **U2's DIR line (a fault of the tool).** The SIM gate says "its pin DIR on HD_DIR feeds the inductor L3": it
-  walks from the open drain through its 200k pull-up into +3V3 and on into U4's inductor, since it sees a rail
-  held up only by a pin that stands on it, and a buck holds its rail through its inductor. The pin sinks 17 uA.
-  Settles it: a tool change that counts a rail behind a switched pin's inductor as held.
 - **The assembly drawing's names (a fault of the tool), behind the SIM gate.** `workcenter export v0.2` writes every
   output and fails its read-back: "assembly-top.pdf: R20 is drawn; the board places it on the bottom", and 10
   lines like it. The drawing prints each pad's number, the module's pads are named R20, C20, J2 or Y1 by the OSM

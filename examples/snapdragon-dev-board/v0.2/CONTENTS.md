@@ -93,7 +93,7 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 | base | J4 | Molex 1040310811 | [molex/1040310811.pdf](datasheets/molex/1040310811.pdf) |  |
 | base | L1 | Coilcraft XAL6030-222MEC | [coilcraft/xal60xx.pdf](datasheets/coilcraft/xal60xx.pdf) | Document 887 |
 | base | L2 | Abracon AOTA-B201610S3R3-101-T | [abracon/AOTA-B201610S3R3-101-T.pdf](datasheets/abracon/AOTA-B201610S3R3-101-T.pdf) | REVISION A |
-| base | L3 | Coilcraft XAL4020-102MEC | [coilcraft/xal4000.pdf](datasheets/coilcraft/xal4000.pdf) | Document 806-1 |
+| base | L3 | Coilcraft XAL4020-102MEC | none kept: the file (SHA256 b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15) is Via's references index entry coilcraft-806, held outside every repository (rules/references/README.md); L3 of v0.2: 1.0 uH |  |
 | base | R3 | YAGEO RC0402FR-0733RL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R4,R8,R38 | YAGEO RC0402FR-0710KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R5,R9,R12,R44 | YAGEO RC0402FR-071KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
