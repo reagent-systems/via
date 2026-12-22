@@ -1,0 +1,86 @@
+{
+  "kind": "ic",
+  "mpn": "LNK3204D",
+  "family": "regulator.switching",
+  "source": {
+    "document": "Power Integrations LinkSwitch-TN2 family datasheet (power-integrations/linkswitch-tn2_family_datasheet.pdf)",
+    "revision": "Rev. Q 06/23",
+    "url": "https://www.power.com/sites/default/files/documents/linkswitch-tn2_family_datasheet.pdf",
+    "sha256": "2100eedc4ff3ec67c666fc7f4c0fb69410ecc64509d08efa18520170ebbe29c5",
+    "read": "2026-12-22",
+    "second_reader": "no"
+  },
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 100,
+    "theta_jc": 30,
+    "page": 11
+  },
+  "switching": {
+    "topology": "buck",
+    "hertz": [
+      62000,
+      70000
+    ],
+    "page": 11
+  },
+  "note": "Pages are the datasheet's own. Absolute maximum ratings, page 11, all voltages referenced to SOURCE: DRAIN -0.3 to 725 V (LNK320x); FEEDBACK -0.3 V to 7 V; BYPASS '0.3 V to 7 V', the least printed with its sign lost and read as -0.3 V; operating junction -40 to 150 C. Thermal resistance, page 11, the D package: thetaJA 100 C/W soldered to 0.36 sq. in. of 2 oz copper (note 2), the maker's own pad and no JEDEC board, so no `boards`; thetaJC 30 C/W. Page 11: fOSC 62 to 70 kHz at TJ 25 C; VFB 1.97 to 2.03 V at TJ 25 C only; IS2, the DRAIN supply current switching, 180 uA at the most for the LNK3204. The SOURCE pins are the part's reference and its switch node: in Lark's high-side buck they float on LNK_SW, and the current they pass is in no key of these facts, so sim/rail_12v.cir works U3's heat. RDS(on) 44.2 ohm at the most at 100 C (page 14). BP/M, page 12: VBP(SHUNT) 4.9 to 5.5 V; it stays an output to its capacitor alone.",
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "BP/M",
+      "role": "output",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "swing": [
+        "S",
+        "D"
+      ],
+      "page": 11
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "FB",
+      "role": "feedback",
+      "abs": [
+        -0.3,
+        7
+      ],
+      "volts": [
+        1.97,
+        2.03
+      ],
+      "page": 11
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "D",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        725
+      ],
+      "amps": 0.00018,
+      "page": 11
+    },
+    {
+      "numbers": [
+        "5",
+        "6",
+        "7",
+        "8"
+      ],
+      "name": "S",
+      "role": "ground",
+      "page": 11
+    }
+  ]
+}

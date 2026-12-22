@@ -17,9 +17,13 @@
       "L1": 0.1,
       "L2": 0.1,
       "pload": 0.1,
-      "vld": 0.02
+      "vld": 0.02,
+      "rcs": 0.01,
+      "lch": 0.1,
+      "co": 0.1,
+      "l4": 0
     },
-    "source": "Resistors 1 % thick film, ceramics 10 %; C2-C4 ULD +-20 % (Nichicon CAT.8100N); L1 +-10 % (Bourns SDR0604-471KL); L2 +-10 % (Fastron 07HVP-222K: K); pload, the bus's load, +-10 % over the strings' bins; vld, LD's voltage, +-2 % (the brain's 3.3 V and R5, R6)"
+    "source": "Resistors 1 % thick film, ceramics 10 %; C2-C4 ULD +-20 % (Nichicon CAT.8100N); L1 +-10 % (Bourns SRN6045TA-331K); L2 +-10 % (Fastron 07HVP-122K: K), lch and co its value and C14's in the decks; pload, the bus's load, +-10 % over the strings' bins; vld, LD's voltage, +-2 % (the brain's 3.3 V and R5, R6); L4 is written at the end of its +-20 % in rail_12v.cir and moves no further"
   },
   "monte_carlo": {
     "runs": 6,
@@ -43,6 +47,17 @@
     "vbus_sense": {
       "temperature": false,
       "why": "the divider's ratio is set by R13 to R15, 1 % each, which the tolerance corners move; no part of the deck carries a temperature model"
+    },
+    "es1j_model": {
+      "skip": "the model against its datasheet's rows, stated at 25 C"
+    },
+    "heat_u4": {
+      "temperature": false,
+      "why": "U4's loss is worked from its efficiency, a number of the datasheet; no part of the deck carries a temperature model"
+    },
+    "heat_hall": {
+      "temperature": false,
+      "why": "the Hall switches' heat is worked from their greatest supply current over temperature; no part of the deck carries a temperature model"
     }
   }
 }

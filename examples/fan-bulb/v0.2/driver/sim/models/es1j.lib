@@ -1,0 +1,8 @@
+* ES1J, 600 V 1 A super-fast diode (onsemi ES1J/D Rev. 3, August 2024), written for Lark: onsemi
+* publishes no model of it. Fitted to figure 3 (page 2, 25 C): 0.63 V at 0.01 A, 0.83 V at 0.1 A, 1.16 V
+* at 1 A; to figure 5: 11.5 pF at 0.1 V, 7.2 pF at 10 V, 5.0 pF at 100 V; to page 1: 600 V, and a
+* recovery of 35 ns at the most (IF 0.5 A, IR 1.0 A, to 0.25 A). sim/es1j_model.cir holds it to those rows.
+.subckt ES1J A K
+D1 A K DES1J
+.model DES1J D(IS=6.2e-6 N=3.3 RS=0.13 BV=600 IBV=100u CJO=12p VJ=0.7 M=0.176 TT=83n)
+.ends ES1J

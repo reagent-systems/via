@@ -1,0 +1,10 @@
+{
+  "vbus_surge": {
+    "max": 400,
+    "source": "C3 and C4's rated 400 V (Nichicon ULD2G3R3MPD); under the HV9961's and Q1's 470 V and 600 V, U3's 725 V"
+  },
+  "vrect_surge": {
+    "max": 400,
+    "source": "C2's rated 400 V (Nichicon ULD2G3R3MPD); C1's 630 V, BR1's 1000 V"
+  }
+}

@@ -43,5 +43,44 @@
       4
     ]
   },
-  "note": "Pages are the datasheet's own. SOT-223: pin 1 gate, pin 2 drain (and the tab), pin 3 source (page 1). Table 2, page 3: ID 3.6 A at TC 25 C and 2.2 A at TC 100 C (a case temperature, written as the 2 points), VGS -20 to 20 V static, Ptot 6 W at TC 25 C, Tj -40 to 150 C; V(BR)DSS 600 V min (table 4, page 5). Table 3, page 4: RthJA 160 C/W on a PCB with the minimal footprint (the maker's board, no JEDEC board named, so no `boards`); 35 typ, 75 max C/W on 6 cm2 of copper; RthJS 19.73 C/W. RDS(on) 1.5 ohm max at VGS 10 V, ID 0.7 A, Tj 25 C; 2.893 ohm typ at Tj 150 C (page 5); no `rds_on_celsius` read from the curve yet."
+  "note": "Pages are the datasheet's own. SOT-223: pin 1 gate, pin 2 drain (and the tab), pin 3 source (page 1). Table 2, page 3: ID 3.6 A at TC 25 C and 2.2 A at TC 100 C (a case temperature, written as the 2 points), VGS -20 to 20 V static, Ptot 6 W at TC 25 C, Tj -40 to 150 C; V(BR)DSS 600 V min (table 4, page 5). Table 3, page 4: RthJA 160 C/W on a PCB with the minimal footprint (the maker's board, no JEDEC board named, so no `boards`); 35 typ, 75 max C/W on 6 cm2 of copper; RthJS 19.73 C/W. RDS(on) 1.5 ohm max at VGS 10 V, ID 0.7 A, Tj 25 C; 2.893 ohm typ at Tj 150 C (page 5); rds_on_celsius read off diagram 8, page 8, drawn at 432 dots an inch.",
+  "rds_on_celsius": {
+    "gate_volts": 10,
+    "share": [
+      [
+        25,
+        1.0
+      ],
+      [
+        50,
+        1.19
+      ],
+      [
+        75,
+        1.41
+      ],
+      [
+        85,
+        1.51
+      ],
+      [
+        100,
+        1.68
+      ],
+      [
+        125,
+        1.99
+      ],
+      [
+        140,
+        2.2
+      ],
+      [
+        150,
+        2.35
+      ]
+    ],
+    "figure": "Diagram 8, drain-source on-state resistance, normalized, ID 0.7 A, VGS 10 V",
+    "page": 8
+  }
 }

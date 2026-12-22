@@ -14,7 +14,8 @@ For each joint of bulb.JOINTS:
 A solder fillet joins each tongue pad to its disc pad across the corner they make.
 
 And 2 parts KiCad's library draws only another way: CP_Radial_D8.0mm_L11.5mm_P3.50mm_Lying, the
-driver's bulk capacitors laid along the board, and RV_SMD_TDK_CU3225, its SMD varistor.
+driver's bulk capacitors laid along the board, and RV_Radial_D7.0mm_T4.4mm_P5.00mm_Vishay_VDRS05_Lying,
+its varistor laid the same way.
 
 And the ear's microphones (v0.2): Infineon_PG-LLGA-5-4_Port0.66, KiCad's Infineon_PG-LLGA-5-1 (the
 IM69D130's lands, which Infineon draws the same for the IM67D130A, datasheet rev 1.00, figure 8,
@@ -156,21 +157,23 @@ def lying_cap(d: float, length: float, pitch: float) -> tuple[str, str]:
     )
 
 
-def smd_varistor() -> tuple[str, str]:
-    """TDK (EPCOS) CU3225 SMD varistor: body 8.0 x 6.3 x 3.2 mm, 2 pads 2.8 x 3.5 mm, 10.1 mm over
-    both (EPCOS SIOV CU catalog, CU3225 land pattern)."""
-    name = "RV_SMD_TDK_CU3225"
-    pw, ph, over = 2.8, 3.5, 10.1
-    cx = (over - pw) / 2
-    body = [smd_pad("1", -cx, 0.0, pw, ph, f"{name}/1"), smd_pad("2", cx, 0.0, pw, ph, f"{name}/2")]
+def lying_varistor() -> tuple[str, str]:
+    """Vishay VDRS05C150 laid on the board: a 7.0 mm disc, 4.4 mm thick at the most, 9.0 mm from its
+    seating plane to its top (Vishay 29081, page 5: D 7.0, A 9.0, 0.6 mm leads 5 +- 1.0 mm apart; page 3:
+    T 4.4), its 2 leads bent 90 degrees into 0.9 mm holes 5.0 mm apart on the x axis, the disc along +y
+    from 1.0 mm past them."""
+    name = "RV_Radial_D7.0mm_T4.4mm_P5.00mm_Vishay_VDRS05_Lying"
+    d, a, pitch = 7.0, 9.0, 5.0
+    body = [tht_pad("1", -pitch / 2, 0.0, 1.5, 0.9, f"{name}/1"), tht_pad("2", pitch / 2, 0.0, 1.5, 0.9, f"{name}/2")]
     return name, (
         f'(footprint "{name}"\n\t(version 20241229)\n\t(generator "make_footprints")\n\t(layer "F.Cu")\n'
-        f'\t(descr "TDK EPCOS CU3225 SMD varistor, 8.0 x 6.3 x 3.2 mm")\n\t(tags "varistor MOV SMD")\n'
-        + text("Reference", "RV**", -4.0, "F.SilkS", f"{name}/ref")
-        + text("Value", name, 4.0, "F.Fab", f"{name}/value")
-        + "\t(attr smd)\n"
-        + rect("F.CrtYd", -over / 2 - 0.25, -3.4, over / 2 + 0.25, 3.4, f"{name}/court")
-        + rect("F.Fab", -4.0, -3.15, 4.0, 3.15, f"{name}/fab")
+        f'\t(descr "Vishay VDRS05 disc varistor, 7.0 x 9.0 x 4.4 mm, laid on the board, leads bent into 5.0 mm holes")\n'
+        f'\t(tags "varistor MOV radial lying")\n'
+        + text("Reference", "RV**", -2.0, "F.SilkS", f"{name}/ref")
+        + text("Value", name, a + 1.0, "F.Fab", f"{name}/value")
+        + "\t(attr through_hole)\n"
+        + rect("F.CrtYd", -d / 2 - 0.25, -1.0, d / 2 + 0.25, a + 0.25, f"{name}/court")
+        + rect("F.Fab", -d / 2, 1.0, d / 2, a, f"{name}/fab")
         + "\n".join(body)
         + "\n)\n"
     )
@@ -220,7 +223,7 @@ def no_silk(lib: str, base: str) -> tuple[str, str]:
 def main() -> None:
     lib = HERE / "Lark.pretty"
     lib.mkdir(exist_ok=True)
-    made = [lying_cap(8.0, 11.5, 3.5), smd_varistor(), infineon_llga_port(), no_silk("RF_Module", "ESP32-C6-MINI-1"),
+    made = [lying_cap(8.0, 11.5, 3.5), lying_varistor(), infineon_llga_port(), no_silk("RF_Module", "ESP32-C6-MINI-1"),
             no_silk("Inductor_THT", "L_Radial_D9.5mm_P5.00mm_Fastron_07HVP")]
     for j in bulb.JOINTS:
         made += [tongue(j), slot(j)]

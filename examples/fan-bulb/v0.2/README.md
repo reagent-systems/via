@@ -5,7 +5,9 @@
 Lark is an A19 light bulb for a ceiling fan's light kit. It screws into the fan's E26 socket, hangs
 base-up, and takes 120 V mains like any bulb. Its light is 16 LEDs in 2 strings, warm (2700 K) and
 cool (5000 K), each driven with a steady current, so the light shows no 120 Hz ripple and no PWM:
-under a fan's turning blades a ripple shows as a strobe. It is built to be talked to: 2 microphones
+under a fan's turning blades a ripple shows as a strobe. The 2 strings together carry at most 83 mA
+where v0.1's carried 90 mA, so the bulb gives about 8 % less light than v0.1: that holds each LED to
+0.75 of its maker's greatest current. It is built to be talked to: 2 microphones
 at the dome's tip face the room, and an ESP32-S3 with 8 MB of PSRAM runs Espressif's ESP-SR wake
 word and command models inside the bulb (7.5 MB of the PSRAM is theirs: the S3 holds the dome's 85 C
 only with its PSRAM's ECC on, which keeps 1/16 of it, and the ESP-IDF project that sets the ECC has
@@ -22,15 +24,16 @@ Via supplies the tools and the gates.
 | Item | State |
 |---|---|
 | Bulb | A19, 60 mm across and 108 mm from the base's contact to the dome's tip; E26 base. The boards stand and lie inside the housing's cavities, which `bulb.py` holds as numbers; `fit()` stops a design whose part leaves them or meets another board |
-| Driver (`driver/`) | 45.9 mm wide under the disc, 20.0 mm in the base, 57.8 mm tall with its 2 tongues; 4 layers, 1.6 mm FR-4, In1 a ground plane. The mains, 2 LED drivers and the 3.3 V supply; parts on both faces |
+| Driver (`driver/`) | 45.9 mm wide under the disc, 20.0 mm in the base, 57.8 mm tall with its 2 tongues; 4 layers, 1.6 mm FR-4, In1 a ground plane. The mains, 2 LED drivers, the 12 V supply and the 3.3 V supply; parts on both faces |
+| Rating pack | every board is judged by `commercial-rome-toolkit-1993-level-iii`, since Lark is a household lamp of standard parts that is unscrewed and replaced when it fails, not flight hardware; until 2026-12-22 the default, NASA's EEE-INST-002, judged them |
 | Light (`light/`) | a 45.2 mm disc, 1 copper layer on 1.0 mm aluminum. 16 LEDs on a ring and the disc's NTC; 3 slots for the tongues |
 | Brain (`brain/`) | 16.0 x 45.5 mm with its 2 tongues; 4 layers, 1.0 mm FR-4, In1 a ground plane. The ESP32-C6 module, the ESP32-S3 and its flash; parts on both faces |
 | Ear (`ear/`) | a 15.0 mm disc; 2 layers, 0.8 mm FR-4. 2 PDM microphones on its underside, their ports through the board |
 | Joints | each standing board's tongue passes a slot in a lying board; a row of pads on the tongue's 2 faces meets a pad beside the slot, and a solder fillet joins each pair across the corner, as LED bulbs join a driver to its LED board. 26 joints; the light disc's copper carries the driver's 8 signals to the brain |
 | Schematics | each board drawn with wires; ERC 0 errors and 0 warnings on all 4 |
-| Gates | under the thermal rule that asks every fitted part for its heat, the ear and the brain are GREEN with `--strict` (the brain's S3 held to 85 C by its PSRAM's ECC, which the S3's firmware sets; that ESP-IDF project has not been built, as no ESP-IDF is on this machine, so the 85 C rests on its configuration file, its guard and 2 host tests); the light and the driver pass ERC and DRC with the legend and fail SIM on parts no figure holds at the 85 C ambient (Verification summary). [`docs/gates.md`](docs/gates.md) holds the 2026-12-21 run |
-| Simulation | 16 decks: the driver's 7 (the bus at full power, an LED channel switching, the dimming filter, the bus sense, the bus's impedance, and the 2 fitted models against their datasheets), the light's 2, the brain's 5 (with the buffers' power and the ear's supply), the ear's 2 (the clock buffer's power, MIC_VDD's impedance); each at its corners of temperature and tolerance |
-| Datasheets and models | 51 part numbers with their datasheets (35 files) in [`../library/`](../library/) (`library/sources.csv`), the facts `workcenter ratings` reads in `library/facts/`; Infineon's MOSFET model and Diodes' US1J model used as published; 3 models fitted here: the HV9961 (Microchip publishes none for SPICE), the MB10S bridge and the Bridgelux LED |
+| Gates | @GATESROW@ |
+| Simulation | @SIMROW@ |
+| Datasheets and models | each part number's datasheet in [`../library/`](../library/) (`library/sources.csv`), the facts `workcenter ratings` reads in `library/facts/`; Infineon's MOSFET model used as published; 4 models fitted here: the HV9961 (Microchip publishes none for SPICE), the MB10S bridge, the ES1J diode and the Bridgelux LED |
 | Firmware | the light's rules: the mode from the slider, the warm and cool mix inside the power budget, low-line and thermal foldback (`firmware/src/light.c`), 6 host tests; the S3's ESP-IDF project (`firmware/s3/`), which sets its PSRAM's ECC and stops a build without it, with 2 host tests (`make -C firmware test`). The radio and voice firmware is not written; nothing has run on a board |
 | Ambient | 0 C to 85 C round every board: 0 C in an unheated porch fan, 85 C inside a closed fan globe, where the brain's NTC folds the light's current back (Firmware). Each board's `sim/corners.json` runs both ends, and its `ratings.json` states 85 C as `ambient.max` |
 | Verification | no verification package yet (P28): an open item |
@@ -76,18 +79,62 @@ Every layer of each board is in [`docs/layers/`](docs/layers/), and each schemat
 v0.2 answers Via's thermal rule of 2026-12-18, which asks every fitted part for its heat: a
 junction judged against a floor, a bound from its held ratings, its maker's operating ambient for a
 part whose heat its own operation sets, or a passive held by its ratings. v0.1 passed ERC and DRC
-and failed SIM on all 4 boards. The product, its spec and its 0 C to 85 C ambient stay as v0.1 has
-them; the pack stays NASA EEE-INST-002.
+and failed SIM on all 4 boards. The product and its 0 C to 85 C ambient stay as v0.1 has
+them; its light falls by about 8 % (the 83 mA below). NASA's EEE-INST-002, the default pack, judged the
+boards until 2026-12-22; the commercial pack judges them now (Rating pack, below).
 
 | Finding | The owner's answer | What v0.2 does |
 |---|---|---|
 | Knowles prints no operating ambient and no thermal figure for the SPH0641LU4H-1 (rev. B: "Temperature Range -40 to +100 C" among the absolute maximum ratings only) | not asked in this round | the ear's microphones are Infineon IM67D130A, whose functional range prints "Ambient operating temperature, TA, -40 to +105 C" (rev 1.00, table 6, page 10) |
 | A signal that arrives from another board is stated as a fixed span (0 to 3.6 V), while the pin it reaches is limited to its own VDD + 0.3 V: the check holds the 2 at their extremes, which never meet | not asked | a buffer on the receiving board's own rail makes each such signal again: the ear's U1 (the PDM clock), the brain's U5 (HALL_A, HALL_B, PDM_DATA) |
 | The C6 module and the S3 print no thermal figure, so they are held only by their operating ambient, which the rule refuses for a pin that feeds a load on another board (DIM_W, DIM_C, LED_EN, the NTC divider) or a pin that switches (the S3's VDD_SPI feeding the flash) | not asked | the brain's U4 drives DIM_W, DIM_C and LED_EN from the C6; the NTC divider stands whole on the disc; +3V3 drives the S3's VDD_SPI and the flash directly, as Espressif's guidelines allow |
-| v0.1 ran the disc's NTC at 0.19 to 0.28 mA, 6 to 9 times the NCP15WF104F03RC's 0.031 mA maximum operating current (Murata NCP15 spec, page 2) | not asked | R1, 120k, on the disc: at most 30.0 uA; RT1 is now Murata's NCU15WF104F60RC (NCP15 not for new designs); its resistance table is in no maker's file the library keeps, so it is not judged (Open items) |
-| v0.1 put up to 5.0 V on the C6's IO1 when a surge stands on the varistor's 395 V clamp, over its 3.3 V limit at the least VDD | not asked | R15 is 15k: 3.00 V at the clamp; the firmware's constant follows |
+| v0.1 ran the disc's NTC at 0.19 to 0.28 mA, 6 to 9 times the NCP15WF104F03RC's 0.031 mA maximum operating current (Murata NCP15 spec, page 2) | not asked | R1, 120k, on the disc: at most 30.0 uA; RT1 is now Vishay's NTCS0402E3104FXT (NCP15 not for new designs), whose sheet states its power and its resistance at 85 C |
+| v0.1 put up to 5.0 V on the C6's IO1 with the bus at the varistor's clamp, over its 3.3 V limit at the least VDD | not asked | R15 is 15k: 3.04 V at 400 V; the firmware's constant follows |
+| NASA's space derating held a regulating IC's junction to 85 C, the board's own ambient: no LED controller and no regulator could pass, with any part | "Allow commercial pack" (2026-12-22) | every board's `ratings.json` names the commercial pack |
 | The flash stood on VDD_SPI, 14 ohm under +3V3: 2.65 V at +3V3's least and the flash's 25 mA, under its 2.7 V | not asked | the flash stands on +3V3 |
 | The legend was judged against no fab: Lark's rule file named none | not asked | `rules/lark.kicad_dru` names PCBWay's legend limits (0.8 mm high, 0.15 mm stroke) |
+
+### Rating pack
+
+`commercial-rome-toolkit-1993-level-iii` holds a part to the least level of the Rome Laboratory's
+derating table (April 1993, table D1-2, pages 38 to 43) or, where the table names no figure, to its
+maker's own limit. Its table D1-1 (page 37) gives that level to a proven design of standard parts, easy
+to repair, with a routine safety program; a household lamp is unscrewed and replaced. 1 point of it does
+not fit: the bulb is not isolated from the mains, and the ratings skill keeps NASA's pack for a product
+whose failure can hurt a person. The pack judges how hard parts are run; the mains' safety rests on the
+spacings, the sealed housing and UL 1993 and UL 8750, which no pack replaces (Regulation and safety).
+The commercial pack is stricter in 5 places here, and each changed a part:
+
+| The pack's line | Stood | Now |
+|---|---|---|
+| a ceramic capacitor 10 C under its maker's greatest temperature | X5R parts rated to 85 C, at 85 C | X7R and X7S parts rated to 125 C on the brain and the driver; the 47 uF bulk parts, which no maker's file read rates over 105 C in 1206, are 22 uF |
+| an LED at 0.75 of its greatest current | 108 mA on 120 mA, 0.90 | R1 and R3 3.3 ohm: 88.4 mA at the most, 0.74 |
+| a coil at 0.60 of the current that heats it, at its peak | L1 and L4 over it | L1 330 uH SRN6045TA, L4 470 uH SRN8040TA, L2 and L3 1.2 mH 07HVP |
+| a ceramic capacitor at 0.60 of its volts | C14 and C15 at 0.78 of 100 V | 470 nF 250 V (KEMET), 0.31 |
+| an electrolytic capacitor at 0.80 of its volts | C2 to C4 at 0.99 with the surge's 396 V taken as steady | the steady bus, 198 V at 140 V rms, is 0.50; `driver/sim/surge.cir` holds the surge |
+
+The mains nets' spans in each `ratings.json` are now the line's steady ones, at most 198 V. `workcenter
+ratings` judges steady voltages and holds a varistor to its continuous one, so the 396 V of a clamped
+surge, which the 3 files stated before, is no span of theirs: `driver/sim/surge.cir` puts RV1's 400 V
+clamp on the bridge and holds the bus to 262 V and C2 to 394 V, under their 400 V.
+
+### Driver: 12 V first, then 3.3 V
+
+- U3 is an LNK3204D that makes +12V, and U4, an LMR50410 buck on the back, makes +3V3 from it. v0.1
+  asked the LinkSwitch for 3.3 V from up to 198 V. Its least on-time is 650 ns at the most (LNK3205,
+  datasheet page 13): 0.65 us x 66 kHz x 198 V is 8.5 V, so at 3.3 V its choke's current climbed cycle
+  after cycle past L4's rating, and only FB's skipping stopped it. At 12 V the current limit ends each
+  pulse: 0.375 A at the most in L4.
+- U1 and U2 feed from +12V, not from the bus: each burns 23 mW where it burned about 0.4 W, and its
+  junction stands at 90 C, not over 150 C.
+- L2 and L3 are 1.2 mH, so Q1 and Q2 turn on near zero current and D1's and D2's recovery costs them
+  little: 0.08 W each at 198 V, where 2.2 mH gave 0.25 W. The string's mean current then moves by about
+  4 % over each 120 Hz valley (131 to 167 V of bus), where 2.2 mH moved it by 2 to 3 %.
+- D1 to D4 are onsemi's ES1J: Diodes' US1J sheet prints no RthetaJA, and Power Integrations asks for
+  35 ns or faster over 70 C.
+- F1 is Vishay's NFR25H, 8.2 ohm, 0.5 W, whose 350 V holds the open part to the line; RV1 is Vishay's
+  VDRS05C150, laid on the back, whose maker prints its continuous current and its dissipation.
+- U1, C14 and C15 moved to the back; the mains parts' 4 leads pass the board in the base.
 
 ### Board
 
@@ -102,19 +149,23 @@ them; the pack stays NASA EEE-INST-002.
 - Light: R1 (120k, 0.1 %, 0805) from +3V3 to NTC beside the brain slot's +x pads, standing across
   the GND trace as its bridge on a 1-layer board; RT1 beside it to GND; the NTC goes round the slot's
   -y end to the brain's back pads, where v0.1's GND loop went.
-- Driver: R15 15k.
+- Driver: R15 15k; the rest under "Driver: 12 V first, then 3.3 V".
 
 ### Simulation
 
 - Ear: `clock_buffer` gives U1's power for its junction row (`sim/thermal.json`).
 - Brain: `buffers` gives U4's and U5's power; `mic_supply` moved here from the ear with R10 and C18;
   `ntc_divider` reads the disc's new divider and holds RT1 under its 31 uA.
-- Driver: `vbus_sense` holds the pin at 3.05 V at the most at the varistor's clamp.
+- Driver: `vbus_sense` holds the pin at 3.05 V at the most with the bus at 400 V. `rail_12v` and
+  `rail_12v_low` put U3's datasheet as a circuit in its loop at both ends of the bus; `led_heat`,
+  `bus_heat`, `heat_u4` and `heat_hall` give each part's heat for `sim/thermal.json`; `surge` holds the
+  bus while RV1 clamps; `es1j_model` holds the new diode's model to its datasheet.
 
 ### Firmware
 
-`lark_vbus_v()` takes 2 M over 15k; `lark_disc_temp_dc()` takes RT1 under 120k. The host tests
-read the new decks' values.
+`lark_vbus_v()` takes 2 M over 15k; `lark_disc_temp_dc()` takes RT1 (B25/85 4311 K) under 120k;
+`LARK_BUDGET` is the whole of 1 string's 83 mA, where it was 90 % of 100 mA. The host tests read the new
+decks' values.
 
 `firmware/s3/` is the S3's ESP-IDF v6.1.1 project: `sdkconfig.defaults` sets the octal PSRAM and
 CONFIG_SPIRAM_ECC_ENABLE, which ESP-IDF leaves off by default, and `main/lark_s3_psram.h` stops a
@@ -128,20 +179,15 @@ ESP-SR's 16 kHz, and configure the S3's VDD_SPI as an input (ESP32-S3 datasheet,
 
 ### Parts and cost
 
-New parts: Infineon IM67D130A, TI SN74LVC1G34DBVR and SN74LVC3G34DCUR, Yageo RT0805BRD07120KL,
-RT0402BRD07100KL and RC0402FR-0715KL, each with its datasheet in `../library/` and its facts in
+New parts: Infineon IM67D130A, TI SN74LVC1G34DBVR, SN74LVC3G34DCUR and LMR50410XFDBVR, Power
+Integrations LNK3204D, onsemi ES1J, Vishay NFR25H, VDRS05C150 and NTCS0402E3104FXT, Bourns SRN8040TA,
+SRN6045TA and SRN4018, Fastron 07HVP-122K-51, KEMET C1210C474KARAC, 6 of Murata's X7R and X7S
+capacitors, Yageo RT0805BRD07120KL, RT0402BRD07100KL and RC0402FR-0715KL, each with its datasheet in `../library/` and its facts in
 `../library/facts/`. `workcenter costs` has not run for this version.
 
 ### Verification summary
 
-`workcenter gates <board> --strict` on 2026-12-21 ([`docs/gates.md`](docs/gates.md)):
-
-| Board | Ratings | Strict gates | What holds it back |
-|---|---|---|---|
-| ear | 22 hold, 0 not judged | GREEN; `workcenter next ear`: nothing left | |
-| brain | 146 hold, 0 not judged | GREEN; `workcenter next brain`: nothing left | U2, the ESP32-S3R8, is held at 85 C by Table 1-1's note 3 (page 13): the S3's firmware sets CONFIG_SPIRAM_ECC_ENABLE and a build without it stops (Firmware) |
-| light | 18 hold, 1 not judged | RED: SIM, 17 failures: the 16 LEDs and RT1 not held | the 16 LEDs: no LED maker read prints both a row that names the ambient and a curve of the current against it for a part that can make the bulb's light (the search, Datasheets, models and simulation: Light); RT1 (Murata's NCU15WF104F60RC): no facts, as no maker's R-T table for it, or for a current 0402 NTC, could be fetched; R1 is covered (Open items) |
-| driver | 78 hold, 3 fail, 4 not judged | RED: SIM, 25 failures, and `hv9961_model`'s "source stepping failed" | decisive: the HV9961s and the LNK3205, whose junction the pack holds to 85 C at the board's 85 C ambient (no regulating IC can pass there, with any part); RV1 (no varistor kind in Via's facts, and TDK refuses the fetch); F1 (no part number). Behind them: C1, C14 and C15 over their derating once the spans are stated, and the thermal rows of Q1, Q2, BR1, D1 to D4, L1 to L4, U5 and U6 (Datasheets, models and simulation: Driver; Open items) |
+@VERIF@
 
 No verification package yet (P28). The firmware's 6 host tests pass (`make -C firmware test`).
 The pictures are v0.1's: `workcenter render ear --strict` stops on 5 parts drawn without a 3D body
@@ -252,32 +298,32 @@ its front toward +x; the light disc and the ear lie in the XY plane, their front
 
 ### Driver (`driver/`)
 
-Mains: J1 (the base's eyelet, L) and J2 (its shell, N). F1, a 10 ohm fusible resistor, limits the
+Mains: J1 (the base's eyelet, L) and J2 (its shell, N). F1, an 8.2 ohm fusible resistor, limits the
 inrush and opens on a fault; RV1 (150 V rms) clamps a surge; BR1 rectifies. C2, L1 and C3 with C4
 are a pi filter: 9.9 uF of 400 V electrolytic.
 
 LEDs: 2 average-current bucks, U1 (warm) and U2 (cool), each an HV9961 with an IPN60R1K5PFD7S
-MOSFET, a US1J diode and a 2.2 mH choke. The strings' anodes sit on the bus (LED_A); each string's
+MOSFET, an ES1J diode and a 1.2 mH choke. The strings' anodes sit on the bus (LED_A); each string's
 cathode returns through its choke to its MOSFET. The current is 0.185 x V(LD) / R_CS (Microchip
 DS20005588B): the brain's 20 kHz PWM on DIM_W and DIM_C, filtered to a steady LD voltage by R5 to R8
-and C7, C8, sets each string's current from 13.5 % to 100 % of 100 mA. LED_EN holds both off until
-the brain runs.
+and C7, C8, sets each string's current from 13.5 % to 100 % of 83 mA. LED_EN holds both off until
+the brain runs. Both feed from +12V.
 
-3.3 V: U3, a LinkSwitch-TN2 LNK3205 as a high-side buck from the bus straight to 3.3 V for the
-brain and the ear, always on: the bulb listens with the light off.
+12 V: U3, a LinkSwitch-TN2 LNK3204 as a high-side buck from the bus, always on: the bulb listens with
+the light off. 3.3 V: U4, an LMR50410 buck at 700 kHz from +12V, for the brain, the ear and the Hall
+switches.
 
 The mode slider: U5 and U6, DRV5033 Hall switches at the neck's +x edge, 19 mm apart along it,
 under the slider's magnet track.
 
 VBUS_SENSE: 2 M over 15k into the C6's ADC, for the firmware's low-line foldback: 1.47 V at 198 V,
-3.00 V at most at the varistor's 395 V clamp.
+3.04 V with the bus at the varistor's 400 V clamp.
 
 ### Light (`light/`)
 
 16 Bridgelux 2835 LEDs, 9 V each (BXEN-27G-13H-9C, 2700 K, and BXEN-50G-13H-9C, 5000 K), 8 in each
 string. RT1, a 100k NTC, under R1 (120k) from +3V3, reads the disc's temperature for the brain: the
-divider stands whole on the disc, and its 120k keeps RT1 under its 0.031 mA maximum operating
-current. The disc's 6 pad rows (J1 to J6) take the driver's 2 tongues and the brain's tongue; its
+divider stands whole on the disc, and its 120k keeps RT1 at its maker's zero power, under 0.7 mW. The disc's 6 pad rows (J1 to J6) take the driver's 2 tongues and the brain's tongue; its
 tracks carry the 2 strings and the 8 signals between the driver and the brain.
 
 ### Brain (`brain/`)
@@ -318,17 +364,20 @@ see swings to their own supply. MIC_VDD comes filtered from the brain.
 The library is [`../library/`](../library/), listed in `library/sources.csv` with each file's
 revision and SHA256 (`workcenter sources`). The makers' models used as published: Infineon's
 CoolMOS PFD7 models (its L0 level: the L1 level's package inductances stall ngspice at each
-turn-off) and Diodes' US1J. Fitted here, each with its own deck against its datasheet:
+turn-off). Fitted here, each with its own deck against its datasheet:
 
 - `driver/sim/models/hv9961.lib`: the HV9961's average-current loop, off-time timer, blanking and
   VDD regulator, against DS20005588B's rows (VDD 7.5 V, the off-times, the 250 ns blanking, VCST,
   the LD gain). Microchip publishes a SIMetrix/SIMPLIS model only.
 - `driver/sim/models/mb10s.lib`: the bridge's forward drop, against onsemi's MB10S rev. 3.
+- `driver/sim/models/es1j.lib`: the ES1J's forward drop, capacitance and 35 ns recovery, against
+  onsemi's ES1J/D rev. 3.
 - `light/sim/models/led_2835_9v.lib`: 3 dies in series, against Bridgelux DS207's forward voltages
   at 25 C and 85 C. Bridgelux publishes no SPICE model.
 
-Power Integrations publishes no SPICE model for the LNK3205 (PI Expert only), and none of the
-decks puts it in a loop: the 3.3 V rail's decks take its output as a source with its ripple.
+Power Integrations publishes no SPICE model for the LNK3204 (PI Expert only): `rail_12v.cir` and
+`rail_12v_low.cir` write its datasheet's rows as a circuit. +3V3's decks take U4's output as a source
+with its ripple.
 
 Every board has `parts.csv` with each line's part number (no distributor yet) and `ratings.json`.
 The SIM gate's thermal rule asks every fitted part for its heat. Passives and the brain's crystal are
@@ -349,59 +398,21 @@ not asked. How each board's other parts are held in v0.2:
   kept in `../library/espressif/`), `lark_s3_psram.h` stops a build without it, and `make -C
   firmware test` stops on a defaults file without it, so its facts give note 3's 85 C and U2 is held
   by its operating ambient.
-- Light: not held. The LEDs (Bridgelux DS207 rev. G) give R j-sp 12 C/W typ and a 105 C solder
-  point (pages 6, 7), no theta_ja and no curve of the current against the ambient, so neither a junction
-  nor an ambient holds them; and a junction would not: the pack holds a diode's junction to 85 C at
-  the most (NASA EEE-INST-002, section S1, table 4 and its note 1: 125 C - 40 C), which an LED at the
-  board's 85 C ambient meets only with no heat at all. RT1 (Murata NCU15WF104F60RC) is not judged:
-  its spec (JEWB01BR-3800O) gives its 0.031 mA maximum operating current (page 3), which R1 keeps it
-  under (30.0 uA at the most, 3.6 V over R1's least, 119.88k), and no resistance table; the table is
-  in Murata's catalog R44E, which murata.com no longer serves, and a third party's copy is no maker's
-  file, so the library keeps no facts for it. R1 is covered by its power line. `workcenter ratings
-  light`: 18 hold, 1 not judged.
-
-  The swaps looked for on 2026-12-21, none found. An LED is held by its ambient only with a row that
-  names the ambient (or TA) and the maker's curve of its current against that ambient. Of the white
-  mid-power LEDs read: Cree LED's J Series 2835 6 V to 18 V sheet (downloads.cree-led.com) prints
-  the curve, against "Ambient Temperature" for a system Rj-a of 40 and 60 C/W, but its row is
-  "Operating temperature -40 105", which names no ambient; ams OSRAM's DURIS E 2835 sheets draw the
-  permissible current against the solder point (TS); Seoul's 2835 sheets print "Operating
-  Temperature Topr"; Bridgelux's DS207 and DS546 rate the solder point; Samsung's LM28x sheets, whose
-  row reads "Ambient / Operating Temperature Ta", are on a host that now answers with
-  semiconductor.samsung.com's home page; Nichia's 757 specifications are on no maker's host this
-  machine reaches; Vishay's PLCC white LEDs print both (Tamb and "Forward Current vs. Ambient
-  Temperature") at 20 to 50 mA and about 3 V, a tenth of a 2835's power: 8 W of light would take
-  over a hundred of them on a 45 mm disc. A thermistor whose maker's R-T table and ratings can be
-  fetched: Murata's NCU15 spec prints no table and its product page is served by a script; Panasonic's
-  ERTJ sheet prints the table and 66 mW but heads every page "Not recommended for new design";
-  Vishay's NTCS0402E3 sheet sends the table to an online calculator; TDK, Kyocera AVX, Stackpole and
-  Littelfuse refuse the fetch (HTTP 403 or 406). RT1 and the LEDs stay as they are (Open items).
-- Driver: not held. The pack holds a linear, mixed-signal or regulating IC's junction to 85 C at the
-  most (NASA EEE-INST-002, section M4, table 4: 0.7 x 150 C, 85 C and 150 C - 40 C, the least), the
-  same as the board's 85 C ambient: the HV9961s (thetaJA 101 C/W, DS20005588B page 4) and the LNK3205
-  (thetaJA 100 C/W on its own copper, page 11) have no heat to spare at all: the limit is the least of
-  0.7 x 150 = 105 C, 85 C and 150 - 40 = 110 C, so 85 C, and TJ = 85 C + 101 C/W x P (taken 2 times
-  on no named board) is over it for any P above 0. The board's 85 C is no figure to lower for the
-  driver: the bulb hangs base-up, the driver stands in the neck and the base, at the top of a closed
-  globe where its air collects, and the README's own choice puts the ear at the dome's tip as the
-  coolest place; the driver's air is the globe's at the least, plus its own heat. So under
-  NASA EEE-INST-002 no LED controller and no 3.3 V regulator can pass on this board, with any part.
-  US1J (Diodes DS16008) gives R thetaJT only, no theta_ja; the varistor's datasheet (TDK) refused the
-  fetch, and Via's facts have no kind for a varistor; F1 has no part number.
-
-  `ratings.json` now states AC_LF (AC_L through F1, which has no facts to pass it) and VBUS while
-  the mains are on (103.3 V in the valley, `sim/bus_valley.expect.json`, to RV1's 395 V clamp), the
-  volts across C10 (VBP(SHUNT) 5.5 V, LinkSwitch-TN2 page 12) and across C14 and C15 (77.5 V, the
-  highest string), and R9's 216 mA. `workcenter ratings driver` then judges what the missing span
-  hid: 3 fail, 4 not judged (F1, RV1, and U3's FB, whose divider ends on the floating SOURCE of a
-  high-side buck, which ratings reads with no 0 V end). The 3 fails are faults of the design, not of
-  the statements: C1 (630 V) stands RV1's 396 V, 0.63 of its rating, over the pack's 0.60; C14 and
-  C15 (100 V) stand the string's 77.5 V, 0.78. They need a 1 kV 1812 capacitor and 2.2 uF of 130 V
-  or more, whose maker's sheets this machine could not fetch (Murata's per-part pages answer 403;
-  C1's present sheet is a third party's copy), and a 2.2 uF part over 100 V is larger than 1206: a
-  change of the layout (Open items). R13 and R14 are now Yageo HV1206FR-071ML (1,000 V, 1/3 W, HV
-  series V.3, Table 2, page 4): each stands up to 199 V of RV1's clamp, 0.99 of the RC1206's 200 V
-  where the pack allows 0.80; the footprint and the value stay.
+- Light: RT1 (Vishay NTCS0402E3104FXT) and R1 are covered by their ratings lines; the 16 LEDs are not
+  held. Bridgelux DS207 rev. G gives R j-sp 12 C/W typ and a 105 C solder point (pages 6, 7), no
+  theta_ja and no curve of the current against the ambient. No swap found on 2026-12-21 and -22 changes
+  that: the gate holds an LED by its ambient only with a row that names the ambient and the maker's
+  curve of its current against it. Cree LED's J Series 2835 9 V sheet (JSeries-2835-6V-18V-Consolidated)
+  prints the curve against "Ambient Temperature", to 105 C, for a system Rj-a of 40 or 60 C/W, but its
+  row is "Operating temperature -40 105", which names no ambient; ams OSRAM's DURIS E 2835 sheets draw
+  the current against the solder point; Seoul's print "Operating Temperature Topr"; Samsung's LM28x
+  sheets, whose row reads "Ambient / Operating Temperature Ta", are on no host that still serves them;
+  Nichia's 757 is on no maker's host this machine reaches; Vishay's PLCC white LEDs print both at 20 to
+  50 mA, a tenth of a 2835's power. Nor is a document all that is missing: at an 85 C ambient the disc
+  stands over 85 C, where the firmware folds the light back, so 83 mA at 85 C is a point the bulb never
+  runs at, and the files have 1 current for every ambient (Open items).
+- Driver: held, with 13 rows in `driver/sim/thermal.json`; each theta_ja on no JEDEC board is taken 2
+  times. The junctions at 85 C of ambient are in [`docs/gates.md`](docs/gates.md).
 
 ## Pin plan
 
@@ -449,31 +460,34 @@ U2, the ESP32-S3R8 (Espressif datasheet v2.2, Tables 2-1 and 2-11):
 |---|---|---|---|---|
 | **driver** | | | | |
 | J1, J2 | L (eyelet), N (shell) | 2.0 mm pad, 1.0 mm hole | front | the base's leads |
-| F1 | 10 ohm, fusible | MELF 0207 | front | fusible resistor |
-| RV1 | 150 V rms | 8.0 x 6.3 mm | back | TDK B72650M0151K072 (CU3225K150G2) |
+| F1 | 8.2 ohm, 0.5 W, fusible | axial 0207, 7.62 mm pitch | front | Vishay NFR25H0008208JA100 |
+| RV1 | 150 V rms, 200 V DC | 7 mm disc, laid flat | back | Vishay VDRS05C150BSE |
 | BR1 | 1000 V, 0.8 A | TO-269AA | front | onsemi MB10S |
-| C1 | 100 nF, 630 V | 1812 | front | X7R |
+| C1 | 100 nF, 630 V, X7R | 1812 | front | Murata GRM43DR72J104KW01L |
 | C2, C3, C4 | 3.3 uF, 400 V | 8 x 11.5 mm, lying | back | Nichicon ULD2G3R3MPD |
-| L1 | 470 uH | 5.8 mm | back | Bourns SDR0604-471KL |
-| U1, U2 | HV9961LG-G | SOIC-8 | front | Microchip |
+| L1 | 330 uH | 6 x 6 mm | back | Bourns SRN6045TA-331K |
+| U1, U2 | HV9961LG-G | SOIC-8 | U1 back, U2 front | Microchip |
 | Q1, Q2 | 600 V, 1.5 ohm | SOT-223 | front | Infineon IPN60R1K5PFD7S |
-| D1, D2, D4 | US1J | SMA | front | Diodes US1J-13-F |
-| D3 | ES1J | SMA | front | Diodes ES1J-13-F |
-| L2, L3 | 2.2 mH | 9.5 mm radial | front | Fastron 07HVP-222K-51 |
-| C14, C15 | 2.2 uF, 100 V | 1206 | front | X7R |
-| R1, R3 | 2.74 ohm, 1 % | 1206 | back | current sense |
+| D1 to D4 | ES1J | SMA | front | onsemi ES1J |
+| L2, L3 | 1.2 mH | 9.5 mm radial | front | Fastron 07HVP-122K-51 |
+| C14, C15 | 470 nF, 250 V, X7R | 1210 | back | KEMET C1210C474KARACTU |
+| R1, R3 | 3.3 ohm, 1 % | 1206 | back | current sense, Yageo RC1206FR-073R3L |
 | R2, R4 | 54.9k, 1 % | 0402 | back | off-time |
 | R5, R7 | 12.1k, 1 % | 0402 | back | LD divider |
 | R6, R8 | 10k, 1 % | 0402 | back | LD divider |
-| C5, C6, C7, C8 | 1 uF | 0402 | back | VDD, LD |
+| C5, C6, C7, C8 | 1 uF, 16 V, X7S | 0402 | back | VDD, LD; Murata GRM155C71C105KE11D |
 | R9 | 0 ohm | 1206 | front | LED_A to the bus |
-| U3 | LNK3205D | SO-8C | front | Power Integrations |
-| L4 | 150 uH | 5.8 mm | front | Bourns SDR0604-151KL |
-| C10 | 100 nF | 0603 | front | BP |
-| C11 | 10 uF | 0805 | front | feedback |
-| R10, R11 | 1.54k, 2.49k, 1 % | 0402 | front | feedback divider |
-| C12, C13 | 47 uF | 1206 | front | the 3.3 V rail |
-| R12 | 1k | 0603 | front | minimum load |
+| U3 | LNK3204D | SO-8C | front | Power Integrations |
+| L4 | 470 uH | 8 x 8 mm | front | Bourns SRN8040TA-471M |
+| C10, C21 | 100 nF, 100 V, X7R | 0603 | front, back | BP; U4's input; Murata GRM188R72A104KA35D |
+| C11, C12, C13 | 10 uF, 25 V, X7R | 0805 | C13 back | U3's feedback, the 12 V rail, U4's input; Murata GRM21BZ71E106KE15L |
+| R10, R11 | 11.8k, 2.49k, 1 % | 0402 | front | U3's feedback divider |
+| R12 | 3.9k, 1 % | 1206 | front | U3's minimum load, Yageo RC1206FR-073K9L |
+| U4 | LMR50410XFDBVR | SOT-23-6 | back | TI, 3.3 V at 700 kHz |
+| L5 | 10 uH | 4 x 4 mm | back | Bourns SRN4018-100M |
+| R16, R17 | 51k, 22.1k, 1 % | 0402 | back | U4's feedback divider |
+| C20 | 100 nF, 16 V, X7R | 0402 | back | U4's bootstrap, Murata GRM155R71C104KA88D |
+| C19 | 22 uF, 16 V, X7R | 1206 | back | the 3.3 V rail, Murata GRM31CZ71C226ME15L |
 | R13, R14 | 1 M, 1 % | 1206 | back | bus sense, Yageo HV1206FR-071ML (1,000 V) |
 | R15 | 15k, 1 % | 0402 | back | bus sense, Yageo RC0402FR-0715KL |
 | C16 | 10 nF | 0402 | back | bus sense |
@@ -483,7 +497,7 @@ U2, the ESP32-S3R8 (Espressif datasheet v2.2, Tables 2-1 and 2-11):
 | **light** | | | | |
 | D1 to D8 | 2700 K, 9 V | 2835 | front | Bridgelux BXEN-27G-13H-9C |
 | D9 to D16 | 5000 K, 9 V | 2835 | front | Bridgelux BXEN-50G-13H-9C |
-| RT1 | 100k, B 4250 K | 0402 | front | Murata NCU15WF104F60RC |
+| RT1 | 100k, B25/85 4311 K | 0402 | front | Vishay NTCS0402E3104FXT |
 | R1 | 120k, 0.1 % | 0805 | front | the NTC's divider, across the GND trace; Yageo RT0805BRD07120KL |
 | J1 to J6 | slot pads | | front | solder joints to the tongues |
 | **brain** | | | | |
@@ -492,15 +506,15 @@ U2, the ESP32-S3R8 (Espressif datasheet v2.2, Tables 2-1 and 2-11):
 | U3 | W25Q128JVPJQ | WSON-8 6 x 5 mm | back | Winbond |
 | Y1 | 40 MHz, 10 pF | 2016 | front | TXC 8Y-40.000MEHQ-T |
 | C14, C15 | 12 pF, 50 V, C0G | 0402 | front | crystal load, Murata GRM1555C1H120JA01D |
-| C1, C4 | 10 uF, 25 V, X5R | 0603 | back, front | Murata GRM188R61E106KA73D |
-| C3, C5, C9, C11, C13 | 1 uF, 16 V, X5R | 0402 | both | Murata GRM155R61C105KA12D |
+| C1, C4 | 10 uF, 10 V, X7R | 0603 | back, front | Murata GRM188Z71A106KA73D |
+| C3, C5, C9, C11, C13 | 1 uF, 16 V, X7S | 0402 | both | Murata GRM155C71C105KE11D |
 | C2, C6, C7, C8, C12, C16, C19, C20 | 100 nF, 16 V, X7R | 0402 | both | Murata GRM155R71C104KA88D |
 | C10 | 10 nF, 50 V, X7R | 0402 | front | Murata GRM155R71H103KA88D |
-| C17 | 47 uF, 16 V, X5R | 1206 | front | the rail's bulk at the brain, Murata GRM31CR61C476ME44L |
+| C17 | 22 uF, 16 V, X7R | 1206 | front | the rail's bulk at the brain, Murata GRM31CZ71C226ME15L |
 | R1 to R7 | 10k, 0.1 % | 0402 | both | enables, straps, pull-ups; Yageo RT0402BRD0710KL |
 | R9, R11, R12, R14 | 100k, 0.1 % | 0402 | back | PDM_CLK and U4's inputs held low; Yageo RT0402BRD07100KL |
 | R10 | 47 ohm, 1 % | 0402 | back | MIC_VDD's filter, Yageo RC0402FR-0747RL |
-| C18 | 2.2 uF, 16 V, X5R | 0402 | back | MIC_VDD's filter, Murata GRM155R61C225KE11D |
+| C18 | 2.2 uF, 10 V, X7S | 0402 | back | MIC_VDD's filter, Murata GRM155C71A225KE11D |
 | U4, U5 | SN74LVC3G34DCUR | VSSOP-8 2.3 x 2.0 mm | front | TI, 3 buffers each |
 | TP1 to TP10 | test pads | 1.0 mm | back | |
 | J1 to J4 | tongues | | front and back | solder joints to the light disc and the ear |
@@ -520,8 +534,8 @@ U2, the ESP32-S3R8 (Espressif datasheet v2.2, Tables 2-1 and 2-11):
   listing is started.
 - **The switch.** The slider's magnet sits outside the sealed housing and the Hall switches inside:
   no conductive part of the switch reaches the outside.
-- **Standby power.** The bulb listens with the light off. Its logic takes about 0.6 W, about 0.9 W
-  from the mains through the LinkSwitch (the bus deck's share). California's Title 20 holds a
+- **Standby power.** The bulb listens with the light off. Its logic takes about 0.73 W at its greatest, about 1.1 W
+  from the mains through the LinkSwitch and U4 (the bus deck's share). California's Title 20 holds a
   state-regulated LED lamp's standby to 0.2 W: v0.1 does not meet it (Open items).
 - **Radio.** The C6 module carries its own FCC and IC grants (Espressif); the bulb needs its own
   unintentional-radiator testing (FCC Part 15 Subpart B) with its LED drivers running.
@@ -551,6 +565,11 @@ leaves the microphones' ground rings open) and Tracewright alone on the brain.
 
 ## Decisions
 
+- **The commercial rating pack** (v0.2). The owner's decision of 2026-12-22, "Allow commercial pack"; the
+  choice of it for this bulb follows from what the bulb is (Rating pack).
+- **12 V, then 3.3 V** (v0.2). The LinkSwitch's least on-time lets it hold no 3.3 V from a 198 V bus
+  with its choke inside its rating; 12 V also feeds the 2 HV9961s, whose heat falls to 23 mW each. 1
+  small buck, its choke and 6 small parts more. My call.
 - **Infineon IM67D130A for the microphones** (v0.2). Via's thermal rule holds a microphone, which
   prints no thermal figure, only by its maker's operating ambient, and Knowles prints none for the
   SPH0641LU4H-1. Of the PDM microphones read (Infineon IM69D130, IM69D127, IM69D128S, IM70D122,
@@ -566,9 +585,10 @@ leaves the microphones' ground rings open) and Tracewright alone on the brain.
   that so, and each is judged by its junction from its maker's thermal figure. My call.
 - **The NTC's divider on the disc, 120k** (v0.2). Murata rates the NCP15WF104F03RC to 0.031 mA;
   v0.1's 10k ran it at up to 0.28 mA. My call.
-- **RT1 an NCU15WF104F60RC** (v0.2). Distributors list the NCP15WF104F03RC as not for new designs;
-  Murata's NCU15WF104F60RC is the same 0402, 100k +-1 %, B25/50 4250 K +-1 % and 0.031 mA (NCU15
-  spec, page 3), in production. The disc's footprint and the brain's ntc_divider deck stay.
+- **RT1 an NTCS0402E3104FXT** (v0.2). Distributors list the NCP15WF104F03RC as not for new designs, and
+  Murata's NCU15 spec prints no resistance over temperature. Vishay's NTCS0402E3104FXT is the same 0402,
+  100k +-1 %, B25/85 4311 K +-1 %, 70 mW: its B25/85 states its resistance at 85 C, the bulb's greatest
+  ambient. The disc's footprint stays.
 
 - **A magnetic slider, not a DIP switch** (v0.1). The owner asked for a DIP switch on the side. In a
   non-isolated bulb a switch's contacts are at mains potential, and a switch through the housing
@@ -605,34 +625,8 @@ Candidates for v0.3, from v0.2's work:
   no ECC, so a run of v0.1's brain holds its S3 at 85 C where its datasheet gives 65 C. The facts
   cannot name the firmware a figure rests on; for the owner: facts per version, or a condition
   in the facts that the gate checks.
-- RT1's resistance table: Murata's catalog R44E (or the part's own R-T data) kept from a maker's
-  host, then facts for the NCU15WF104F60RC with `ohms_hot` from it.
-
-- The driver and the light do not pass the thermal rule (Verification summary): an owner's decision
-  on the rating pack for a mains lamp, or on the ambient from a measured bulb, settles both. The
-  README's own use case gives the driver no lower air than the globe's (Datasheets, models and
-  simulation: Driver). Under
-  NASA EEE-INST-002 the junction of any linear, mixed-signal or regulating IC is held to 85 C at the
-  most (section M4, table 4), so at an 85 C ambient no LED controller and no 3.3 V regulator can
-  pass: the only way through without that decision is a supply and 2 LED drivers built of no IC.
-  The LEDs need a maker's curve of the current against the ambient whose condition the disc can
-  show (Cree's J Series 2835 9 V curves are for a system Rj-a of 60 or 40 C/W), or a path for an LED
-  held by its solder point's temperature (Bridgelux rates DS207's to 105 C) from a measured disc.
-- The varistor: TDK refuses Via's fetch of the SIOV CU sheet (2 hosts, HTTP 403), so RV1's 395 V
-  clamp, which the mains' spans in the driver's, the light's and the brain's `ratings.json` cite,
-  is read from no kept document. A varistor from a maker whose sheet can be fetched, and a kind for
-  a varistor in Via's facts (none exists: only a diode clamp with a theta_ja), are both needed.
-- The microphones' gain: -36 dBFS against the -26 dBFS ESP-SR's guide names; 10 dB of digital gain
+@OPEN@- The microphones' gain: -36 dBFS against the -26 dBFS ESP-SR's guide names; 10 dB of digital gain
   in the PDM path, and a test of the wake word at the distances the owner speaks from.
-- The driver's 3 ratings fails (C1 at 0.63, C14 and C15 at 0.78) and its 4 not judged (F1, RV1,
-  U3's FB on a floating SOURCE); then the thermal rows its parts still ask for: Q1 and Q2 (a row
-  from `led_channel` and their RDS(on) against the junction), BR1 (its reverse current's unit, which
-  the text of MB10S rev. 3 loses), D3 (its average current), L1 to L4 (their peak currents: L4's is
-  LNK3205's ILIMIT, 502 mA at the most, page 12, over the SDR0604-151KL's 0.40 A Irms), R1 and R3
-  (their RMS current), U5 and U6 (a deck of their power), and its varistor from a maker whose datasheet can be fetched
-  (TDK refused), a part number for F1 whose maker prints its power and its voltage (TT's FMW gives no
-  voltage), and US1J for a diode whose maker prints a theta_ja (Diodes' ES1J, RthetaJA 90 C/W, has no
-  SPICE model the library could fetch).
 - The pictures, drawn again with `workcenter pictures .` where KiCad's 3D library is installed: the
   ear's microphones and buffer and the brain's 2 buffers are new in v0.2.
 

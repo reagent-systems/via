@@ -15,7 +15,7 @@ slot's +y side, where its 2 pads are joined; both cathodes on its -y side.
 (J1-J6) carry the LED strings from the driver and 8 signals between the driver and the brain. RT1,
 a 100k NTC, tells the brain the disc's temperature: R1 (120k) from +3V3 over RT1 to GND, the whole
 divider beside the brain slot's +x pads, R1 standing across the GND trace as its only bridge
-(v0.2: 120k keeps RT1 under its 31 uA maximum operating current, Murata NCU15 spec JEWB01BR-3800O, page 3). Every
+(v0.2: 120k keeps RT1 at zero power, Vishay 29003, page 1). Every
 trace on the disc is drawn here: the LED links on their circles, the 8 signals in 2 nests of 4 round
 the corners the brain's slot shares with the driver's low-voltage slot, the driver's GND outermost,
 and the NTC round the brain slot's -y end to the brain's back pads.
@@ -116,7 +116,7 @@ def build() -> LightDesign:
     # the trace, its pad 2 on NTC below it, 0.25 mm clear of the trace each side.
     d.add("R1", "Device:R", "120k", "Resistor_SMD:R_0805_2012Metric", sch_at=(0, 0),
           pcb_at=bulb.disc_xy(NTC_X, -5.6), pcb_rot=270.0, nets={"1": "+3V3", "2": "NTC"})  # fmt: skip
-    d.add("RT1", "Device:Thermistor_NTC", "100k B4250", "Resistor_SMD:R_0402_1005Metric", sch_at=(0, 0),
+    d.add("RT1", "Device:Thermistor_NTC", "100k B4311", "Resistor_SMD:R_0402_1005Metric", sch_at=(0, 0),
           pcb_at=bulb.disc_xy(NTC_X + 1.9, -6.9), pcb_rot=0.0, nets={"1": "NTC", "2": "GND"})  # fmt: skip
     d.sim("RT1", device="R", params="r=100k")
 

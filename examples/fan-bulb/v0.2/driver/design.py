@@ -5,20 +5,24 @@ The board stands in the bulb's XZ plane from the E26 base up to 1 mm under the l
 in the base and widens with the neck's cone to 45.9 mm under the disc. The tall parts stand on the
 axis, where the cavity is deepest; bulb.fit() holds every part inside the housing.
 
-Mains: J1 (the base's eyelet, L) and J2 (its shell, N). F1, a 10 ohm fusible resistor, limits the
-inrush and opens on a fault; RV1 (150 V rms) clamps a surge at 395 V; BR1 rectifies. C2, L1 and
+Mains: J1 (the base's eyelet, L) and J2 (its shell, N). F1, an 8.2 ohm fusible resistor, limits the
+inrush and opens on a fault; RV1 (150 V rms, 200 V DC) clamps a surge; BR1 rectifies. C2, L1 and
 C3+C4 are a pi filter: 9.9 uF of 400 V electrolytic holds the bus above the LED strings' 77 V
 through each 120 Hz valley down to 108 V rms at full power (sim/bus_valley.cir), so the LEDs see no
 120 Hz ripple: under a ceiling fan's blades a ripple shows as a strobe.
 
 LEDs: 2 average-current bucks, U1 (warm) and U2 (cool), HV9961 each. The strings' anodes sit on
 VBUS (LED_A); each string's cathode returns through its choke (L2, L3) to its MOSFET (Q1, Q2). The
-current is 0.185 x V(LD) / R_CS (Microchip DS20005588B, Eq. 3-3): the brain's 20 kHz PWM on DIM_W
-and DIM_C, filtered to a steady LD voltage by R5-R8 and C7-C8, sets each string's current from
-13.5 % to 100 % with no PWM at the LEDs. LED_EN holds both off until the brain runs.
+current is 0.185 x V(LD) / R_CS (Microchip DS20005588B, Eq. 3-3), 83 mA at the most: the brain's
+20 kHz PWM on DIM_W and DIM_C, filtered to a steady LD voltage by R5-R8 and C7-C8, sets each
+string's current from 13.5 % to 100 % with no PWM at the LEDs. LED_EN holds both off until the brain
+runs. Both controllers feed from +12V, not from VBUS: their internal regulator then drops 5 V, not
+190 V, and gives almost no heat.
 
-3.3 V: U3, a LinkSwitch-TN2 LNK3205 high-side buck, from VBUS straight to +3V3 for the brain (about
-0.5 W, always on: the brain listens with the light off).
++12V: U3, a LinkSwitch-TN2 LNK3204 high-side buck, from VBUS (always on: the brain listens with the
+light off). +3V3: U4, a small LMR50410 buck from +12V, for the brain and the Hall switches. From
+198 V straight to 3.3 V the LinkSwitch's least on-time (594 ns, datasheet page 13) asks 7.7 V at the
+least, so its choke's current would climb with no limit of its own; at 12 V it does not.
 
 The mode slider: U5 and U6, Hall switches at the neck's +x edge, under the slider's magnet track.
 A magnet over U5 is Alexa, over U6 Apple, between them neither: the slider's 3 places.
@@ -49,8 +53,12 @@ C0805 = "Capacitor_SMD:C_0805_2012Metric"
 C1206 = "Capacitor_SMD:C_1206_3216Metric"
 C1812 = "Capacitor_SMD:C_1812_4532Metric"
 CAP_LYING = "Lark:CP_Radial_D8.0mm_L11.5mm_P3.50mm_Lying"
+AXIAL = "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
+C1210 = "Capacitor_SMD:C_1210_3225Metric"
 CHOKE = "Lark:L_Radial_D9.5mm_P5.00mm_Fastron_07HVP_NoSilk"  # KiCad's, its outline off the silkscreen (footprints/make_footprints.py)
-SDR0604 = "Inductor_SMD:L_Bourns_SDR0604"
+SRN8040 = "Inductor_SMD:L_Bourns_SRN8040TA"
+SRN6045 = "Inductor_SMD:L_Bourns_SRN6045TA"
+SRN4018 = "Inductor_SMD:L_Bourns-SRN4018"
 B = "B.Cu"
 F = "F.Cu"
 
@@ -120,9 +128,10 @@ def build() -> DriverDesign:
     d.symbol_dirs = {"Lark": bulb.SYMBOLS}
     d.fab = str(bulb.HERE / "rules" / "lark.kicad_dru")
     # VBUS is drawn as KiCad's HT (high tension), LNK_SW as +VSW (a switched rail). Each comes through
-    # a passive part (L1, U3's own switch), so each gets a PWR_FLAG, as GND (BR1's -) and +3V3 (L4) do.
-    d.power_nets = {"GND": "GND", "+3V3": "+3V3", "VBUS": "HT", "LNK_SW": "+VSW"}
-    d.flagged_nets = ["GND", "+3V3", "VBUS", "LNK_SW"]
+    # a passive part (L1, U3's own switch), so each gets a PWR_FLAG, as GND (BR1's -), +12V (L4) and
+    # +3V3 (L5) do.
+    d.power_nets = {"GND": "GND", "+12V": "+12V", "+3V3": "+3V3", "VBUS": "HT", "LNK_SW": "+VSW"}
+    d.flagged_nets = ["GND", "+12V", "+3V3", "VBUS", "LNK_SW"]
     d.sch_wires = True
     d.check_sim = True
     d.check_pulls = True
@@ -151,22 +160,22 @@ def build() -> DriverDesign:
             {str(i + 1): net for i, net in enumerate(j.nets)}, bulb.tongue_at(j), 0.0, bulb.tongue_layer(j))  # fmt: skip
         d.no_sim(f"J{k + 3}", "solder joints to the light disc")
 
-    # ---- the mains: in the E26 base, surface-mount parts only (a lead through the board would
-    # stand under a part on the other face)
+    # ---- the mains: in the E26 base. F1's and RV1's leads pass the board where no part stands on the
+    # other face: F1's under the varistor's disc, RV1's at the right edge, its disc laid across the back.
     tp = "TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm"
     add("J1", "Connector:TestPoint", "L (eyelet)", tp, {"1": "AC_L"}, at(-6.6, 6.6))
     add("J2", "Connector:TestPoint", "N (shell)", tp, {"1": "AC_N"}, at(6.6, 6.6))
     d.no_sim("J1", "the lamp's lead to the base's eyelet")
     d.no_sim("J2", "the lamp's lead to the base's shell")
-    r("F1", "10 fusible", "AC_L", "AC_LF", at(0.0, 7.0), 0.0, F, "Resistor_SMD:R_MELF_MMB-0207")
-    add("RV1", "Device:Varistor", "CU3225K150G2", "Lark:RV_SMD_TDK_CU3225", {"1": "AC_LF", "2": "AC_N"},
-        at(0.0, 9.4), 0.0, B)  # fmt: skip
+    r("F1", "8.2 fusible", "AC_L", "AC_LF", at(-3.81, 7.0), 0.0, F, AXIAL)
+    add("RV1", "Device:Varistor", "VDRS05C150", "Lark:RV_Radial_D7.0mm_T4.4mm_P5.00mm_Vishay_VDRS05_Lying",
+        {"1": "AC_N", "2": "AC_LF"}, at(7.2, 11.5), 90.0, B)  # fmt: skip
     d.no_sim("RV1", "a varistor: it conducts only in a surge, which the decks do not apply")
     add("BR1", "Diode_Bridge:MB6S", "MB10S", "Package_TO_SOT_SMD:TO-269AA",
-        {"1": "AC_LF", "2": "AC_N", "3": "VRECT", "4": "GND"}, at(0.0, 11.8), 0.0, F)  # fmt: skip
+        {"1": "AC_LF", "2": "AC_N", "3": "VRECT", "4": "GND"}, at(0.0, 11.8), 180.0, F)  # fmt: skip
     d.sim("BR1", library="sim/models/mb10s.lib", name="MB10S", pins={"1": "AC1", "2": "AC2", "3": "P", "4": "N"})
-    c("C1", "100n 630V", "VRECT", at(-6.4, 12.0), 90.0, F, C1812)
-    add("L1", "Device:L", "470u", SDR0604, {"1": "VRECT", "2": "VBUS"}, at(8.0, 33.0), 0.0, B)
+    c("C1", "100n 630V", "VRECT", at(-6.4, 12.0), 270.0, F, C1812)
+    add("L1", "Device:L", "330u", SRN6045, {"1": "VRECT", "2": "VBUS"}, at(7.5, 33.2), 90.0, B)
     # The pi filter's 3 x 3.3 uF 400 V, 105 C, 15000 h (Nichicon ULD2G3R3MPD), all on the back in a
     # column on the axis, where the cavity is deepest, each with its leads at the top of its can (on
     # the back a rotation of 180 lays the can down the board). Nothing on the front stands over a lead.
@@ -174,34 +183,49 @@ def build() -> DriverDesign:
     add("C3", "Device:C_Polarized", "3.3u 400V", CAP_LYING, {"1": "VBUS", "2": "GND"}, at(0.0, 43.0), 180.0, B)
     add("C4", "Device:C_Polarized", "3.3u 400V", CAP_LYING, {"1": "VBUS", "2": "GND"}, at(0.0, 57.4), 180.0, B)
 
-    # ---- 3.3 V: U3, LNK3205 high-side buck. Pins from KiCad's symbol, values from Power
-    # Integrations' LinkSwitch-TN2 datasheet rev. Q: FB 2.00 V, 49 uA; R11 2.49k to S, R10 sets
-    # (3.3 - 2.0) / (2.0 / 2.49k + 49 uA) = 1.53k; C10 0.1 uF, the standard current limit.
-    # The project's symbol (symbols/lnk3205d.csv): KiCad's marks D open-collector, and D is the
+    # ---- +12V: U3, LNK3204 high-side buck. Pins and values from Power Integrations' LinkSwitch-TN2
+    # datasheet rev. Q: FB 2.00 V, 49 uA; R11 2.49k to S, R10 sets (12.0 - 2.0) / (2.0 / 2.49k + 49 uA) =
+    # 11.7k; C10 0.1 uF, the standard current limit; L4 470 uH keeps di/dt near the 415 mA/us its limit
+    # is given at (page 12).
+    # The project's symbol (symbols/lnk3204d.csv): KiCad's marks D open-collector, and D is the
     # part's power input from VBUS.
-    add("U3", "Lark:LNK3205D", "LNK3205D", "Package_SO:PowerIntegrations_SO-8C",
+    add("U3", "Lark:LNK3204D", "LNK3204D", "Package_SO:PowerIntegrations_SO-8C",
         {"1": "LNK_BP", "2": "LNK_FB", "4": "VBUS", "5": "LNK_SW", "6": "LNK_SW", "7": "LNK_SW", "8": "LNK_SW"},
         at(0.0, 18.8), 90.0, F)  # fmt: skip
     d.no_sim("U3", "Power Integrations publishes no SPICE model (PI Expert only)")
     c("C10", "100n", "LNK_BP", at(-3.4, 24.3), 90.0, F, C0603, b="LNK_SW")
-    add("D4", "Diode:US1J", "US1J", "Diode_SMD:D_SMA", {"1": "LNK_FBV", "2": "+3V3"}, at(6.3, 18.8), 90.0, F)
-    d.sim("D4", library="../../library/diodes/US1J.spice.txt", name="DI_US1J", pins={"1": "K", "2": "A"})
-    c("C11", "10u", "LNK_FBV", at(1.6, 24.4), 90.0, F, C0805, b="LNK_SW")
-    r("R10", "1.54k", "LNK_FBV", "LNK_FB", at(-0.2, 24.0), 90.0)
+    # ES1J at all 4 places: 35 ns, which Power Integrations asks of D3 over 70 C (page 6), and a maker's
+    # RthetaJA for the board's heat, which the US1J's sheet lacks.
+    add("D4", "Diode:US1J", "ES1J", "Diode_SMD:D_SMA", {"1": "LNK_FBV", "2": "+12V"}, at(6.3, 18.8), 90.0, F)
+    d.sim("D4", library="sim/models/es1j.lib", name="ES1J", pins={"1": "K", "2": "A"})
+    c("C11", "10u 25V", "LNK_FBV", at(1.6, 24.4), 90.0, F, C0805, b="LNK_SW")
+    r("R10", "11.8k", "LNK_FBV", "LNK_FB", at(-0.2, 24.0), 270.0)
     r("R11", "2.49k", "LNK_FB", "LNK_SW", at(-1.6, 24.0), 90.0)
     add("D3", "Diode:US1J", "ES1J", "Diode_SMD:D_SMA", {"1": "LNK_SW", "2": "GND"}, at(-6.3, 18.8), 90.0, F)
-    d.no_sim("D3", "ES1J: Diodes Inc. publishes no model, and the LinkSwitch it serves has none")
-    add("L4", "Device:L", "150u", SDR0604, {"1": "LNK_SW", "2": "+3V3"}, at(-6.6, 29.4), 0.0, F)
-    c("C12", "47u", "+3V3", at(5.6, 29.0), 90.0, F, C1206)
-    c("C13", "47u", "+3V3", at(-1.0, 33.6), 0.0, F, C1206)
-    r("R12", "1k", "+3V3", "GND", at(8.0, 27.6), 90.0, F, R0603)  # PI's 3 mA minimum load
+    d.sim("D3", library="sim/models/es1j.lib", name="ES1J", pins={"1": "K", "2": "A"})
+    add("L4", "Device:L", "470u", SRN8040, {"1": "LNK_SW", "2": "+12V"}, at(-6.75, 32.85), 90.0, F)
+    c("C12", "10u 25V", "+12V", at(-1.2, 34.0), 90.0, F, C0805)
+    r("R12", "3.9k", "+12V", "GND", at(5.6, 28.0), 90.0, F, R1206)  # PI's 3 mA minimum load (page 6)
 
-    # ---- the LED channels: U1 warm at -x, U2 cool at +x, both on the front, each turned so its
-    # PWMD, VDD, LD and RT face the axis and the small parts behind them (turned the other way, 30
-    # links stayed open, against 20); their chokes L2 and L3
+    # ---- +3V3: U4, LMR50410 (700 kHz, forced PWM) on the back beside L5 (TI SLUSDW3A, table 9-1: 10 uH,
+    # 22 uF, 51k over 22.1k); C13 and C21 at its input, C20 its bootstrap.
+    add("U4", "Regulator_Switching:LMR50410", "LMR50410XF", "Package_TO_SOT_SMD:SOT-23-6",
+        {"1": "BST", "2": "GND", "3": "FB_3V3", "4": "+12V", "5": "+12V", "6": "SW_3V3"}, at(6.4, 25.35), 0.0, B)  # fmt: skip
+    d.no_sim("U4", "its heat and its rail are judged from its datasheet's efficiency (sim/heat_u4.cir)")
+    add("L5", "Device:L", "10u", SRN4018, {"1": "SW_3V3", "2": "+3V3"}, at(6.9, 20.3), 180.0, B)
+    c("C20", "100n", "BST", at(6.3, 23.1), 0.0, B, b="SW_3V3")
+    r("R16", "51k", "+3V3", "FB_3V3", at(5.4, 27.6), 0.0, B)
+    r("R17", "22.1k", "FB_3V3", "GND", at(7.4, 27.6), 0.0, B)
+    c("C13", "10u 25V", "+12V", at(8.6, 25.0), 90.0, F, C0805)
+    c("C21", "100n", "+12V", at(9.2, 25.6), 90.0, B, C0603)
+    c("C19", "22u", "+3V3", at(7.0, 16.9), 0.0, B, C1206)
+
+    # ---- the LED channels: U1 warm at -x on the back, over L4 and under Q1; U2 cool at +x on the front;
+    # each turned so its
+    # PWMD, VDD, LD and RT face the axis and the small parts beside them; their chokes L2 and L3
     # stand on the front in the neck's widest part, their leads clear of the capacitors' column.
-    # Values: R_CS 2.74 ohm, 100 mA at V(LD) 1.48 V (Eq. 3-3); R_T 54.9k, a 2.5 us off-time
-    # (Eq. 3-1: RT/25 + 0.3); L 2.2 mH, 84 mA of ripple at 74 V; C_O 2.2 uF across each string.
+    # Values: R_CS 3.3 ohm, 83 mA at V(LD) 1.48 V (Eq. 3-3); R_T 54.9k, a 2.5 us off-time
+    # (Eq. 3-1: RT/25 + 0.3); L 1.2 mH, 0.15 A of ripple at 74 V, so Q1 turns on near zero current; C_O 0.47 uF 250 V across each string.
     for ref_u, ref_q, ref_d, ref_l, ref_rcs, ref_rt, ref_cdd, ref_co, ref_ra, ref_rb, ref_cl, side, s in (
         ("U1", "Q1", "D1", "L2", "R1", "R2", "C5", "C14", "R5", "R6", "C7", "W", -1.0),
         ("U2", "Q2", "D2", "L3", "R3", "R4", "C6", "C15", "R7", "R8", "C8", "C", 1.0),
@@ -209,8 +233,8 @@ def build() -> DriverDesign:
         k, sw, cs, gate, vdd, rt, ld = (f"LED_K{side}", f"SW_{side}", f"CS_{side}", f"GATE_{side}", f"VDD_{side}",
                                         f"RT_{side}", f"LD_{side}")  # fmt: skip
         add(ref_u, "Driver_LED:HV9961LG-G", "HV9961LG-G", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
-            {"1": "VBUS", "2": cs, "3": "GND", "4": gate, "5": "LED_EN", "6": vdd, "7": ld, "8": rt},
-            at(8.8 * s, 36.0), 0.0 if s < 0 else 180.0, F)  # fmt: skip
+            {"1": "+12V", "2": cs, "3": "GND", "4": gate, "5": "LED_EN", "6": vdd, "7": ld, "8": rt},
+            *((at(-9.2, 36.2), 0.0, B) if s < 0 else (at(8.8, 36.0), 180.0, F)))  # fmt: skip
         d.sim(ref_u, library="sim/models/hv9961.lib", name="HV9961",
               pins={"1": "VIN", "2": "CS", "3": "GND", "4": "GATE", "5": "PWMD", "6": "VDD", "7": "LD", "8": "RT"})  # fmt: skip
         add(ref_q, "Transistor_FET:BSP89", "IPN60R1K5PFD7S", "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
@@ -222,28 +246,32 @@ def build() -> DriverDesign:
         d.track(sw, [(xq - 3.15, yq), (xq + 3.15, yq)], F, width=0.6)
         d.sim(ref_q, library="../../library/infineon/Simulation_model_CoolMOS_PFD7_MOSFET_600V_Spice.lib",
               name="IPN60R1K5PFD7S_L1", pins={"1": "gate", "2": "drain", "3": "source"})  # fmt: skip
-        add(ref_d, "Diode:US1J", "US1J", "Diode_SMD:D_SMA", {"1": "VBUS", "2": sw}, at(4.6 * s, 45.0), 90.0, F)
-        d.sim(ref_d, library="../../library/diodes/US1J.spice.txt", name="DI_US1J", pins={"1": "K", "2": "A"})
-        add(ref_l, "Device:L", "2.2m 07HVP", CHOKE, {"1": sw, "2": k}, at(10.2 * s, 51.6), 90.0, F)
-        # its small parts on the back, behind its controller
-        r(ref_rcs, "2.74", cs, "GND", at(13.0 * s, 40.0), 90.0, B, R1206)
-        x = 6.0 * s
-        z0 = 34.2 if s < 0 else 37.6
-        r(ref_rt, "54.9k", rt, "GND", at(x, z0), 0.0, B)
-        c(ref_cdd, "1u", vdd, at(x, z0 + 1.2), 0.0, B)
-        r(ref_ra, "12.1k", f"DIM_{side}", ld, at(x, z0 + 2.4), 0.0 if s < 0 else 180.0, B)  # LD toward U2's links
-        r(ref_rb, "10k", ld, "GND", at(x, z0 + 3.6), 0.0, B)
-        c(ref_cl, "1u", ld, at(x, z0 + 4.8), 0.0, B)
-        c(ref_co, "2.2u 100V", "LED_A", at(4.0 * s, 51.3), 90.0, F, C1206, b=k)
+        add(ref_d, "Diode:US1J", "ES1J", "Diode_SMD:D_SMA", {"1": "VBUS", "2": sw}, at(4.6 * s, 45.0), 90.0, F)
+        d.sim(ref_d, library="sim/models/es1j.lib", name="ES1J", pins={"1": "K", "2": "A"})
+        add(ref_l, "Device:L", "1.2m 07HVP", CHOKE, {"1": sw, "2": k}, at(10.2 * s, 51.6), 90.0, F)
+        # its small parts on the back: U2's behind it, U1's under it
+        r(ref_rcs, "3.3", cs, "GND", at(13.0 * s, 40.0 if s > 0 else 42.4), 90.0, B, R1206)
+        if s > 0:
+            spots = [(6.0, 37.6 + 1.2 * k, rot) for k, rot in enumerate((0.0, 0.0, 180.0, 0.0, 0.0))]
+        else:
+            spots = [(-6.0, 31.0, 180.0), (-6.0, 32.2, 180.0), (-8.6, 31.0, 0.0), (-8.6, 29.8, 180.0), (-6.0, 29.8, 180.0)]
+        (xt, zt_, rt_), (xd, zd, rd), (xa, za, ra), (xb, zb_, rb), (xl, zl, rl) = spots
+        r(ref_rt, "54.9k", rt, "GND", at(xt, zt_), rt_, B)
+        c(ref_cdd, "1u", vdd, at(xd, zd), rd, B)
+        r(ref_ra, "12.1k", f"DIM_{side}", ld, at(xa, za), ra, B)
+        r(ref_rb, "10k", ld, "GND", at(xb, zb_), rb, B)
+        c(ref_cl, "1u", ld, at(xl, zl), rl, B)
+        # the string's capacitor on the back beside the LED tongue, whose LED_A pads face it
+        c(ref_co, "470n 250V", "LED_A", at(-6.4, 50.1 if s < 0 else 55.32), 270.0 if s < 0 else 90.0, B, C1210, b=k)
     # The strings' anodes are VBUS: the tongue's LED_A pads join it here.
-    r("R9", "0", "VBUS", "LED_A", at(0.0, 50.6), 0.0, F, R1206)
+    r("R9", "0", "VBUS", "LED_A", at(0.0, 50.6), 180.0, F, R1206)
 
     # ---- VBUS for the brain's ADC: 2 M over 15k, 1.47 V at 198 V (140 V rms); at the varistor's
     # 395 V clamp at most 3.00 V, under U1's IO1 limit of VDD + 0.3 V at its least VDD (v0.2)
-    r("R13", "1M", "VBUS", "VS1", at(-6.0, 15.4), 90.0, B, R1206)
-    r("R14", "1M", "VS1", "VBUS_SENSE", at(-6.0, 20.2), 90.0, B, R1206)
-    r("R15", "15k", "VBUS_SENSE", "GND", at(-8.2, 20.2), 90.0, B)
-    c("C16", "10n", "VBUS_SENSE", at(-8.2, 17.6), 90.0, B)
+    r("R13", "1M", "VBUS", "VS1", at(-7.4, 17.0), 90.0, B, R1206)
+    r("R14", "1M", "VS1", "VBUS_SENSE", at(-7.4, 21.8), 90.0, B, R1206)
+    r("R15", "15k", "VBUS_SENSE", "GND", at(-5.4, 23.6), 90.0, B)
+    c("C16", "10n", "VBUS_SENSE", at(-5.4, 26.0), 90.0, B)
 
     # ---- the mode slider's Hall switches at the neck's +x edge, 19 mm apart along it: U6 stands
     # above Q2, whose source and gate reach the back behind it
@@ -255,11 +283,12 @@ def build() -> DriverDesign:
         c(cref, "100n", "+3V3", at(x - 2.2, z), 90.0, layer)
 
     # Values that carry a rating on the sheet; each simulates as the number.
-    for ref, kind, value in (("F1", "R", "r=10"), ("C1", "C", "c=100n"), ("C2", "C", "c=3.3u"), ("C3", "C", "c=3.3u"),
-                             ("C4", "C", "c=3.3u"), ("L2", "L", "l=2.2m"), ("L3", "L", "l=2.2m"), ("C14", "C", "c=2.2u"),
-                             ("C15", "C", "c=2.2u")):  # fmt: skip
+    for ref, kind, value in (("F1", "R", "r=8.2"), ("C1", "C", "c=100n"), ("C2", "C", "c=3.3u"), ("C3", "C", "c=3.3u"),
+                             ("C4", "C", "c=3.3u"), ("L2", "L", "l=1.2m"), ("L3", "L", "l=1.2m"), ("C14", "C", "c=470n"),
+                             ("C15", "C", "c=470n"), ("C11", "C", "c=10u"), ("C12", "C", "c=10u"), ("C13", "C", "c=10u")):  # fmt: skip
         d.sim(ref, device=kind, params=value)
     d.defined_nets = {
+        "BST": "U4's own bootstrap regulator charges C20 to 5 V over its switch pin (LMR50410 datasheet, page 3)",
         "LNK_BP": "U3's own BYPASS regulator charges C10 from the drain, 5.0 V over its source (LinkSwitch-TN2 datasheet)",
         "LED_EN": "each HV9961's PWMD has a 100k pull-down of its own (DS20005588B, p.3): both off until U1 on the brain drives it",
         "DIM_W": "the brain's U1 (IO2, LEDC) drives it; R6 holds LD_W at 0 until then",
@@ -272,8 +301,8 @@ def build() -> DriverDesign:
     for part in d.parts:
         part.hide_ref = True
     # Bodies for the parts KiCad's 3D library has none for (footprints/make_models.py).
-    for ref, body in (("L1", "sdr0604"), ("L4", "sdr0604"), ("C2", "cap_lying_d8_l11.5"), ("C3", "cap_lying_d8_l11.5"),
-                      ("C4", "cap_lying_d8_l11.5"), ("RV1", "cu3225")):  # fmt: skip
+    for ref, body in (("L1", "srn6045ta"), ("L4", "srn8040ta"), ("C2", "cap_lying_d8_l11.5"), ("C3", "cap_lying_d8_l11.5"),
+                      ("C4", "cap_lying_d8_l11.5"), ("RV1", "vdrs05_lying")):  # fmt: skip
         d.model(ref, f"${{KIPRJMOD}}/models/{body}.wrl", replace=True)
     lay_out_schematic(d)
     bulb.fit(d, "driver")
@@ -286,25 +315,56 @@ def hand_routes(d) -> None:
 
     The tongues' pads stand 0.35 mm from the tongue's top edge, under the HV class's 0.8 mm, so the
     router starts no track from an HV tongue pad: the 3 string nets are drawn from the tongue into the
-    board. The LV tongue's 4 back pads go down past C4's and L3's leads together. Each controller's
-    VIN, CS and GATE face out at the cone's edge, where the router found no way: each goes through a
-    via, CS by its sense resistor on the back, VIN on In2 to C3."""
+    board. The LV tongue's 4 back pads go down past C4's and L3's leads together. U2's CS and GATE
+    face out at the cone's edge, where the router found no way: CS goes by its sense resistor on the back."""
     hv = {"size": 0.8, "drill": 0.4}
-    # The HV tongue: LED_KW down to L2; LED_KC down and across on In2 to L3; LED_A's 2 back pads
-    # joined, and down to a via and across on In2 to C14.
+    # The HV tongue: LED_KW down the front to L2's lead, then on the back round L2's switch lead to C14;
+    # LED_KC to a via, on the back to C15 beside it and on In2 to L3; LED_A from its 2 back pads down
+    # between C15 and C4's lead to C15 and C14, and through a via to R9 on the front.
     d.track("LED_KW", [(91.4, 98.225), (91.4, 101.8), (89.8, 103.4)], F)
-    d.track("LED_KC", [(94.4, 98.225), (94.4, 101.0), (95.2, 101.8)], F)
-    d.via("LED_KC", 95.2, 101.8, **hv)
-    d.track("LED_KC", [(95.2, 101.8), (96.2, 104.6), (108.0, 104.6), (110.2, 103.4)], "In2.Cu")
+    d.track("LED_KW", [(89.8, 103.4), (87.4, 105.8), (87.4, 110.4), (88.375, 111.375), (93.6, 111.375)], B)
+    d.track("LED_KC", [(94.4, 98.225), (94.4, 100.3), (93.4, 101.3)], F)
+    d.via("LED_KC", 93.4, 101.3, **hv)
+    d.track("LED_KC", [(93.4, 101.3), (93.6, 103.205)], B)
+    d.track("LED_KC", [(93.4, 101.3), (96.7, 104.6), (108.0, 104.6), (110.2, 103.4)], "In2.Cu")
     d.track("LED_A", [(91.4, 98.225), (94.4, 98.225)], B)
-    d.track("LED_A", [(92.9, 98.225), (92.9, 102.2)], B)
-    d.via("LED_A", 92.9, 102.2, **hv)
-    d.track("LED_A", [(92.9, 102.2), (94.6, 110.5)], "In2.Cu")
-    d.via("LED_A", 94.6, 110.5, **hv)
-    d.track("LED_A", [(94.6, 110.5), (96.0, 110.175)], F)
-    d.track("LED_A", [(94.6, 110.5), (100.2, 110.5), (100.6, 110.9)], "In2.Cu")  # under R9, to R9 and C15
-    d.via("LED_A", 100.6, 110.9, **hv)
-    d.track("LED_A", [(100.6, 110.9), (101.463, 109.4), (102.6, 110.175), (104.0, 110.175)], F)
+    d.track("LED_A", [(94.4, 98.225), (95.2, 99.1), (95.2, 101.6), (96.1, 102.5), (96.1, 105.8), (95.745, 106.155),
+                      (93.6, 106.155), (93.6, 108.425)], B)  # fmt: skip
+    d.track("LED_A", [(93.6, 108.425), (95.6, 108.425), (96.3, 109.125)], B)
+    d.via("LED_A", 96.3, 109.4, **hv)
+    d.track("LED_A", [(96.3, 109.125), (96.3, 109.4)], B)
+    d.track("LED_A", [(96.3, 109.4), (98.537, 109.4)], F)
+    # The mains return from J2 to RV1 beside it, and VBUS from C3's lead on In2 to L1's upper end, between
+    # C12 and U2's links.
+    d.track("AC_N", [(106.6, 153.4), (107.2, 151.0)], F)
+    d.track("VBUS", [(101.75, 117.0), (101.75, 126.25), (102.1, 126.6)], "In2.Cu")
+    d.via("VBUS", 102.1, 126.6, **hv)
+    d.track("VBUS", [(102.1, 126.6), (104.0, 124.7), (107.5, 124.725)], B)
+    # U1 on the back under Q1: CS from Q1's source to R1 and on to pin 2; GATE from Q1's gate on In2 to pin
+    # 4; +12V from L4's upper end to pin 1.
+    d.track("CS_W", [(85.45, 118.9), (85.45, 120.2)], F)
+    d.via("CS_W", 85.45, 120.2)
+    d.track("CS_W", [(85.45, 120.2), (87.0, 119.0625)], B)
+    d.track("CS_W", [(87.0, 119.0625), (86.3, 120.6), (86.3, 123.6), (87.135, 124.435), (88.325, 124.435)], B)
+    d.track("GATE_W", [(85.45, 114.3), (85.45, 112.9)], F)
+    d.via("GATE_W", 85.45, 112.9)
+    d.track("GATE_W", [(85.45, 112.9), (88.5, 112.9), (89.9, 114.3), (89.9, 120.5)], "In2.Cu")
+    d.via("GATE_W", 89.9, 120.5)
+    d.track("GATE_W", [(89.9, 120.5), (89.72, 120.5), (88.325, 121.895)], B)
+    d.track("+12V", [(91.0, 124.5), (88.6, 126.9)], F)
+    d.via("+12V", 88.6, 126.9)
+    d.track("+12V", [(88.6, 126.9), (88.325, 125.705)], B)
+    # +12V round U4: pins 5 and 4, C21 beside them and a via to C13 on the front; and on the front from
+    # U2's pin 1 between C17 and R12 to R12.
+    d.track("+12V", [(107.54, 133.7), (107.54, 134.65), (108.6, 134.65), (109.2, 135.175)], B)
+    d.track("+12V", [(109.2, 135.175), (109.2, 136.3), (108.6, 137.1)], B)
+    d.via("+12V", 108.6, 137.1)
+    d.track("+12V", [(108.6, 137.1), (108.6, 135.95)], F)
+    d.track("+12V", [(111.275, 125.905), (110.43, 126.75), (107.6, 126.75), (107.1, 127.25), (107.1, 132.96), (106.6, 133.46),
+                     (105.6, 133.46)], F)  # fmt: skip
+    # U3's FB from R10 and R11 between its SOURCE pins and under its body.
+    d.track("LNK_FB", [(99.8, 136.51), (98.4, 136.51), (98.73, 136.84), (98.73, 141.9), (99.365, 142.535), (99.365, 143.65)], F,
+            width=0.25)  # fmt: skip
     # DIM_C from the LV tongue: down the front, round C4's VBUS lead, to a via 1.6 mm under LED_KC's
     # In2 track, and on In2 past C15 and under Q2's tab to R7 on the back.
     d.track("DIM_C", [(104.7, 98.225), (104.7, 103.6), (102.4, 105.9), (100.3, 105.9), (100.0, 106.2)], F)
@@ -316,39 +376,18 @@ def hand_routes(d) -> None:
     # tongue to under the capacitors' column, clear of C4's VBUS lead and L3's LED_KC lead.
     for net, x0, x1 in (("LED_EN", 104.7, 104.3), ("HALL_A", 106.3, 105.4), ("HALL_B", 107.9, 106.5),
                         ("VBUS_SENSE", 109.5, 107.6)):  # fmt: skip
-        d.track(net, [(x0, 98.225), (x1, 98.225 + 1.25 * (x0 - x1) + 0.8), (x1, 105.5)], B)
+        d.track(net, [(x0, 98.225), (x1, 98.225 + 1.25 * (x0 - x1) + 0.8), (x1, 104.0 if net == "LED_EN" else 105.5)], B)
     # The front's GND pad to the plane, between the bundle and L3's lead: 0.9 mm from the lead.
     d.track("GND", [(109.5, 98.225), (108.65, 101.45)], F)
     d.via("GND", 108.65, 101.45)
-    # U1: GATE from Q1's gate to a via and on In2 under Q1 and U1 to U1's pin 4; CS from Q1's
-    # source to R1 on the back and on to U1's pin 2; VIN from a via under U1 on In2 to C3's lead.
-    d.track("GATE_W", [(85.45, 114.3), (85.45, 113.0)], F)
-    d.via("GATE_W", 85.45, 113.0)
-    d.track("GATE_W", [(85.45, 113.0), (89.0, 113.0), (89.0, 126.8)], "In2.Cu")  # inside: the cone's edge is near
-    d.via("GATE_W", 89.0, 126.8)
-    d.track("GATE_W", [(89.0, 126.8), (88.725, 125.905)], F)
-    d.track("CS_W", [(85.45, 118.9), (85.45, 120.2)], F)
-    d.via("CS_W", 85.45, 120.2)
-    d.track("CS_W", [(85.45, 120.2), (87.0, 121.463), (87.2, 123.4)], B)
-    d.via("CS_W", 87.2, 123.4)
-    d.track("CS_W", [(87.2, 123.4), (88.725, 123.365)], F)
-    d.track("VBUS", [(88.725, 122.0), (90.2, 122.0), (90.6, 121.6)], F, width=0.3)
-    d.via("VBUS", 90.6, 121.6, **hv)
-    d.track("VBUS", [(90.6, 121.6), (91.2, 121.0), (97.3, 121.0), (101.75, 117.0)], "In2.Cu")
-    d.track("VDD_W", [(93.675, 124.635), (91.9, 124.635)], F)
-    d.via("VDD_W", 91.9, 124.635)
-    d.track("VDD_W", [(91.9, 124.635), (93.52, 124.6)], B)
-    # U2, turned the other way: GATE straight to Q2's gate; CS from Q2's source out to a via, on the
-    # back to R3 and on to U2's pin 2; VIN from a via under U2 on In2 to C3's lead.
+    # U2: GATE straight to Q2's gate; CS from Q2's source out to a via, on the back to R3 and on to U2's
+    # pin 2.
     d.track("GATE_C", [(111.275, 122.095), (113.3, 122.095), (114.55, 120.85), (114.55, 118.9)], F)
     d.track("CS_C", [(114.55, 114.3), (116.15, 114.3)], F)
     d.via("CS_C", 116.15, 114.3)
     d.track("CS_C", [(116.15, 114.3), (114.3, 116.15), (114.3, 121.463), (113.0, 121.463), (112.85, 124.635)], B)
     d.via("CS_C", 112.85, 124.635)
     d.track("CS_C", [(112.85, 124.635), (111.275, 124.635)], F)
-    d.track("VBUS", [(111.275, 126.0), (109.4, 126.0)], F, width=0.3)
-    d.via("VBUS", 109.4, 126.0, **hv)
-    d.track("VBUS", [(109.4, 126.0), (102.4, 126.0), (102.0, 125.6), (102.0, 118.0), (101.75, 117.0)], "In2.Cu")
     # U2's VDD, LD and RT pins face the axis, its parts sit above it on the back and L1 below it: each
     # pin's link runs out on the front, nested, and up to a via beside its part.
     for net, y_pin, x_up, y_via, x_part in (("VDD_C", 123.365, 104.9, 121.2, 105.52), ("LD_C", 124.635, 104.2, 120.0, 105.49),
@@ -436,7 +475,8 @@ def lay_out_schematic(d) -> None:
     rows = [["J1", "F1", "RV1", "J2", "BR1", "C1", "C2", "L1", "C3", "C4", "R9", "R13", "R14", "R15", "C16"],
             ["U1", "Q1", "D1", "L2", "R1", "R2", "C5", "C14", "R5", "R6", "C7", "J3", "J5"],
             ["U2", "Q2", "D2", "L3", "R3", "R4", "C6", "C15", "R7", "R8", "C8", "J4", "J6"],
-            ["U3", "C10", "D4", "C11", "R10", "R11", "D3", "L4", "C12", "C13", "R12", "U5", "C17", "U6", "C18"]]  # fmt: skip
+            ["U3", "C10", "D4", "C11", "R10", "R11", "D3", "L4", "C12", "R12"],
+            ["U4", "C13", "C21", "C20", "L5", "R16", "R17", "C19", "U5", "C17", "U6", "C18"]]  # fmt: skip
     for i, row in enumerate(rows):
         x = 14
         for ref in row:

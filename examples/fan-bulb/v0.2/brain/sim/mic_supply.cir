@@ -1,6 +1,6 @@
-* Lark: the ear's supply, MIC_VDD, filtered on the brain. +3V3 carries the LinkSwitch's ripple: taken
-* as 60 mV peak to peak at 66 kHz (the driver's C12, C13 and L4 against U3's 0.45 A pulses), a
-* triangle on 3.3 V. R10 (47 ohm) and C18 (2.2 uF, 1.5 uF at bias) on the brain, and the ear's 3 x
+* Lark: the ear's supply, MIC_VDD, filtered on the brain. +3V3 is taken to carry 60 mV peak to peak at
+* 66 kHz, the LinkSwitch's rate, a triangle on 3.3 V: a wide margin, since the driver's U4 regulates
+* +3V3 from the LinkSwitch's +12V and leaves its own few mV at 700 kHz. R10 (47 ohm) and C18 (2.2 uF, 1.5 uF at bias) on the brain, and the ear's 3 x
 * 100 n (its C2, C3 and C4) take it down. The ear draws 3.36 mA at most: the 2 IM67D130A's 1300 uA
 * each (Infineon rev 1.00, table 7, page 11) and its U1's 0.76 mA (ear/sim/clock_buffer.cir), here as
 * 3 currents.

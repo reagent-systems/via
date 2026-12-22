@@ -41,11 +41,11 @@ static void test_mix_ends(void)
 {
     unsigned w, c;
     lark_mix(1000, 2700, LARK_BUDGET, &w, &c);
-    CHECK(w == 900 && c == 0); /* all warm, at the budget, not at one string's 100 % */
+    CHECK(w == 1000 && c == 0); /* all warm, at the budget: one string's 100 % */
     lark_mix(1000, 5000, LARK_BUDGET, &w, &c);
-    CHECK(w == 0 && c == 900);
+    CHECK(w == 0 && c == 1000);
     lark_mix(1000, 3500, LARK_BUDGET, &w, &c);
-    CHECK(w + c == 900 && w > 0 && c > 0);
+    CHECK(w + c == 1000 && w > 0 && c > 0);
     lark_mix(0, 3500, LARK_BUDGET, &w, &c);
     CHECK(w == 0 && c == 0);
     /* 10 % of the budget near the cool end: the warm share (4) rounds to 0, the cool share (86)
@@ -76,13 +76,13 @@ static void test_line(void)
 {
     /* VBUS_SENSE: 1.474 V at 198 V (driver/design.py: 2 M over 15k). */
     CHECK(lark_vbus_v(1474) == 198);
-    CHECK(lark_foldback_line(900, 160) == 900);
-    CHECK(lark_foldback_line(900, 110) == 900);
-    CHECK(lark_foldback_line(900, 103) == 450);
-    CHECK(lark_foldback_line(900, 90) == 450);
+    CHECK(lark_foldback_line(1000, 160) == 1000);
+    CHECK(lark_foldback_line(1000, 110) == 1000);
+    CHECK(lark_foldback_line(1000, 103) == 500);
+    CHECK(lark_foldback_line(1000, 90) == 500);
     unsigned prev = 0;
     for (unsigned v = 95; v <= 115; v++) {
-        unsigned b = lark_foldback_line(900, v);
+        unsigned b = lark_foldback_line(1000, v);
         CHECK(b >= prev);
         prev = b;
     }
@@ -90,19 +90,19 @@ static void test_line(void)
 
 static void test_temperature(void)
 {
-    /* The NTC divider's readings (brain/sim/ntc_divider.expect.json): 0.2345 V near 85 C, 0.1295 V
+    /* The NTC divider's readings (brain/sim/ntc_divider.expect.json): 0.227 V near 85 C, 0.124 V
      * near 105 C, 1.5 V at 25 C. */
-    int t85 = lark_disc_temp_dc(235), t105 = lark_disc_temp_dc(130), t25 = lark_disc_temp_dc(1500);
+    int t85 = lark_disc_temp_dc(227), t105 = lark_disc_temp_dc(124), t25 = lark_disc_temp_dc(1500);
     CHECK(abs(t85 - 850) <= 20);
     CHECK(abs(t105 - 1050) <= 20);
     CHECK(abs(t25 - 250) <= 20);
     CHECK(lark_disc_temp_dc(0) > 1100); /* a shorted NTC turns the light off */
-    CHECK(lark_foldback_temp(900, 600) == 900);
-    CHECK(lark_foldback_temp(900, 850) == 900);
-    CHECK(lark_foldback_temp(900, 950) == 540);
-    CHECK(lark_foldback_temp(900, 1050) == 180);
-    CHECK(lark_foldback_temp(900, 1080) == 180);
-    CHECK(lark_foldback_temp(900, 1101) == 0);
+    CHECK(lark_foldback_temp(1000, 600) == 1000);
+    CHECK(lark_foldback_temp(1000, 850) == 1000);
+    CHECK(lark_foldback_temp(1000, 950) == 600);
+    CHECK(lark_foldback_temp(1000, 1050) == 200);
+    CHECK(lark_foldback_temp(1000, 1080) == 200);
+    CHECK(lark_foldback_temp(1000, 1101) == 0);
 }
 
 int main(void)

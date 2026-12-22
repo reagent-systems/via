@@ -1,5 +1,5 @@
 {
-  "pack": "nasa-eee-inst-002",
+  "pack": "commercial-rome-toolkit-1993-level-iii",
   "ambient": {
     "max": 85,
     "source": "the brain in the dome: 0 C to 85 C (sim/corners.json); the ESP32-S3R8 is rated to 85 C (README.md)"
@@ -17,21 +17,21 @@
         3.0,
         3.6
       ],
-      "source": "the driver's LinkSwitch rail: held to the ESP32s' 3.0 to 3.6 V VDD rows (sim/rail_3v3.expect.json; ESP32-S3 datasheet v2.2, table 5-2, page 64); U3's FB pin at 1.97 to 2.03 V and 44 to 54 uA (LinkSwitch-TN2 datasheet rev. Q, page 11) with the driver's R10 1.54k over R11 2.49k at 1 % (driver/design.py) set at most 2.03 + 1.555k x (2.03 / 2.465k + 54 uA) = 3.40 V"
+      "source": "the driver's U4, an LMR50410 set by its R16 51k over R17 22.1k at 1 % and VFB 0.99 to 1.01 V (TI SLUSDW3A, page 5): 3.23 to 3.39 V, stated at the ESP32s' 3.0 to 3.6 V VDD rows, which it must stay in (sim/rail_3v3.expect.json; ESP32-S3 datasheet v2.2, table 5-2, page 64)"
     },
     "VBUS_SENSE": {
       "volts": [
         0,
-        3.0
+        3.04
       ],
-      "source": "the driver's R13 + R14 (2 Meg, 1 %) over R15 (15k, 1 %) from VBUS: under 1.6 V at the top of the line's range, 140 V rms (198 V), and at most 395 V x 15.15k / (1.98 Meg + 15.15k) = 3.00 V when a surge stands on the varistor RV1's 395 V clamp (driver/sim/vbus_sense.expect.json, v_395)"
+      "source": "the driver's R13 + R14 (2 Meg, 1 %) over R15 (15k, 1 %) from VBUS: under 1.6 V at the top of the line's range, 140 V rms (198 V), and at most 400 V x 15.15k / (1.98 Meg + 15.15k) = 3.04 V, were the bus at the varistor RV1's 400 V clamp and C3's and C4's rating (driver/sim/vbus_sense.cir)"
     },
     "NTC": {
       "volts": [
         0,
-        2.72
+        2.75
       ],
-      "source": "the disc's R1 (120k, 0.1 %) from +3V3 over RT1 (100k, B 4250 K, each +-1 %, Murata NCU15WF104F60RC) to GND: at most 3.6 V x 367.5k / (367.5k + 119.88k) = 2.72 V with the disc at 0 C, the coldest the README names, R25 1 % high and B 1 % low (sim/ntc_divider.cir)"
+      "source": "the disc's R1 (120k, 0.1 %) from +3V3 over RT1 (100k, B25/85 4311 K, each +-1 %, Vishay NTCS0402E3104FXT) to GND: at most 3.6 V x 384.4k / (384.4k + 119.88k) = 2.75 V with the disc at 0 C (brain/sim/ntc_divider.cir)"
     },
     "PDM_DATA": {
       "volts": [
@@ -103,8 +103,8 @@
       "source": "SPICS0 (FL_CS) pulled up by R4 (10k, 0.1 %): at most 3.6 V / 9.99k while it selects U3"
     },
     "U1.12": {
-      "amps": 0.00136,
-      "source": "IO0 on NTC, the disc's divider (RT1 to GND under 120k): at most 3.6 V over RT1 at 125 C, 2.66k with R25 1 % low and B 1 % high, were the ADC pin driven high"
+      "amps": 0.00143,
+      "source": "IO0 on NTC, the disc's divider (RT1 to GND under 120k): at most 3.6 V over RT1 at 125 C, 2.53k with R25 1 % low and B 1 % high, were the ADC pin driven high"
     },
     "U2.53": {
       "amps": 0.028,

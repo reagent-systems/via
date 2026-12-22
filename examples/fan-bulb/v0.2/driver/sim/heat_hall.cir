@@ -1,0 +1,13 @@
+* Lark: the Hall switches' heat, U5 and U6 alike (DRV5033AJQDBZ, TI SLIS152G). At +3V3's greatest, 3.6 V,
+* each draws 3.6 mA at the most (ICC at TA 125 C, section 6.5, page 6); with the magnet over it, its
+* output sinks the brain's 10k pull-up through 50 ohm, its greatest RDS(on) (page 6).
+VCC vcc 0 DC 3.6
+ICC vcc 0 DC 3.6m
+RPU vcc out 9.99k
+RDS out 0 50
+.control
+op
+let p_hall = v(vcc) * 3.6m + v(out) * v(out) / 50
+print p_hall
+.endc
+.end

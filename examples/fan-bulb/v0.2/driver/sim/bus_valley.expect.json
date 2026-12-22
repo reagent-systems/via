@@ -9,7 +9,7 @@
   },
   "inrush_a": {
     "max": 25,
-    "source": "MB10S's IFSM, 35 A for a half cycle (onsemi MB10S rev. 3, p.2), less 30 %; F1's 10 ohm sets it"
+    "source": "MB10S's IFSM, 35 A for a half cycle (onsemi MB10S rev. 3, p.2), less 30 %; F1's 8.2 ohm sets it"
   },
   "ic2_rms_ma": {
     "max": 47,

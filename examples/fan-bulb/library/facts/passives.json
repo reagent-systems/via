@@ -31,7 +31,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 16 V, 0.1 uF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered"
+      "note": "Rated value table, page 2: DC 16 V, 0.1 uF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -48,7 +53,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 16 V, 2.2 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered"
+      "note": "Rated value table, page 2: DC 16 V, 2.2 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -65,7 +75,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 25 V, 10 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered"
+      "note": "Rated value table, page 2: DC 25 V, 10 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -82,7 +97,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 16 V, 1 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered"
+      "note": "Rated value table, page 2: DC 16 V, 1 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -99,7 +119,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 50 V, 10000 pF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered"
+      "note": "Rated value table, page 2: DC 50 V, 10000 pF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -116,7 +141,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 50 V, 12 pF +/-5 %, 0 +/-30 ppm/C (C0G), -55 to 125 C"
+      "note": "Rated value table, page 2: DC 50 V, 12 pF +/-5 %, 0 +/-30 ppm/C (C0G), -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -133,7 +163,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 16 V, 47 uF +/-20 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered"
+      "note": "Rated value table, page 2: DC 16 V, 47 uF +/-20 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range",
+        "page": 2
+      }
     },
     {
       "kind": "resistor",
@@ -246,7 +281,12 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "A distributor's copy of Murata's own product sheet (Murata's hosts give 404 and 403). Page 2: 0.10 uF +/-10 %, 630 Vdc, X7R, -55 to 125 C"
+      "note": "A distributor's copy of Murata's own product sheet (Murata's hosts give 404 and 403). Page 2: 0.10 uF +/-10 %, 630 Vdc, X7R, -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -263,7 +303,12 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 100 V, 0.1 uF +/-10 %, X7R, -55 to 125 C"
+      "note": "Rated value table, page 2: DC 100 V, 0.1 uF +/-10 %, X7R, -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -280,7 +325,12 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 25 V, 10 uF +/-10 %, X5R, -55 to 85 C"
+      "note": "Rated value table, page 2: DC 25 V, 10 uF +/-10 %, X5R, -55 to 85 C",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -297,7 +347,12 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "Rated value, page 1: DC 100 V, 2.2 uF +/-10 %, X7R, -55 to 125 C"
+      "note": "Rated value, page 1: DC 100 V, 2.2 uF +/-10 %, X7R, -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 1
+      }
     },
     {
       "kind": "capacitor.electrolytic",
@@ -313,7 +368,12 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "Page 1: category temperature -40 to +105 C, capacitance tolerance +/-20 % at 120 Hz; the dimension table, page 2: 400 V, 3.3 uF, 8 x 11.5, rated ripple 47 mA rms, ULD2G3R3MPD"
+      "note": "Page 1: category temperature -40 to +105 C, capacitance tolerance +/-20 % at 120 Hz; the dimension table, page 2: 400 V, 3.3 uF, 8 x 11.5, rated ripple 47 mA rms, ULD2G3R3MPD",
+      "operating": {
+        "max": 105,
+        "row": "Category Temperature Range",
+        "page": 1
+      }
     },
     {
       "kind": "inductor",
@@ -331,7 +391,12 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "Page 1: 470 uH +/-10 %, RDC 3.30 ohm, Irms 0.21 A (40 C rise), Isat 0.30 A (10 % drop typ.); operating -40 to +125 C"
+      "note": "Page 1: 470 uH +/-10 %, RDC 3.30 ohm, Irms 0.21 A (40 C rise), Isat 0.30 A (10 % drop typ.); operating -40 to +125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temperature",
+        "page": 1
+      }
     },
     {
       "kind": "inductor",
@@ -349,7 +414,12 @@
         "read": "2026-12-18",
         "second_reader": "no"
       },
-      "note": "Page 1: 150 uH +/-10 %, RDC 1.10 ohm, Irms 0.40 A (40 C rise), Isat 0.54 A (10 % drop typ.); operating -40 to +125 C"
+      "note": "Page 1: 150 uH +/-10 %, RDC 1.10 ohm, Irms 0.40 A (40 C rise), Isat 0.54 A (10 % drop typ.); operating -40 to +125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temperature",
+        "page": 1
+      }
     },
     {
       "kind": "inductor",
@@ -384,6 +454,323 @@
         "second_reader": "no"
       },
       "note": "RT0805: 1/8 W and 150 V working voltage, page 5; the B of the part number is 0.1 % and the D 25 ppm/C, page 2"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155C71C105KE11D",
+      "tolerance": 0.1,
+      "volts": 16,
+      "farads": 1e-06,
+      "dielectric": "X7S",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 2
+      },
+      "source": {
+        "document": "Murata GRM155C71C105KE11 reference sheet (murata/GRM155C71C105KE11-01A.pdf)",
+        "revision": "GRM155C71C105KE11-01A",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM155C71C105KE11-01A.pdf",
+        "sha256": "724127f622014bb30bd8dfb6de6d760a0482f41bdd99f1a48cc107cc201bc946",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 16 V, 1 uF +/-10 %, X7S, -55 to 125 C; 0402. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM155C71A225KE11D",
+      "tolerance": 0.1,
+      "volts": 10,
+      "farads": 2.2e-06,
+      "dielectric": "X7S",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 2
+      },
+      "source": {
+        "document": "Murata GRM155C71A225KE11 reference sheet (murata/GRM155C71A225KE11-01A.pdf)",
+        "revision": "GRM155C71A225KE11-01A",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM155C71A225KE11-01A.pdf",
+        "sha256": "5dd2490fd42197523f4f8cda39399524f294cfe975f1c898cae11586290f03c3",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 10 V, 2.2 uF +/-10 %, X7S, -55 to 125 C; 0402. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM188Z71A106KA73D",
+      "tolerance": 0.1,
+      "volts": 10,
+      "farads": 1e-05,
+      "dielectric": "X7R",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 2
+      },
+      "source": {
+        "document": "Murata GRM188Z71A106KA73 reference sheet (murata/GRM188Z71A106KA73-01A.pdf)",
+        "revision": "GRM188Z71A106KA73-01A",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM188Z71A106KA73-01A.pdf",
+        "sha256": "427aa3cb696577c669dbdd0107bf6cba4c272905c0984cc9f05e1fd6235acbe6",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 10 V, 10 uF +/-10 %, X7R, -55 to 125 C; 0603. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM31CZ71C226ME15L",
+      "tolerance": 0.2,
+      "volts": 16,
+      "farads": 2.2e-05,
+      "dielectric": "X7R",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 2
+      },
+      "source": {
+        "document": "Murata GRM31CZ71C226ME15 reference sheet (murata/GRM31CZ71C226ME15-01A.pdf)",
+        "revision": "GRM31CZ71C226ME15-01A",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM31CZ71C226ME15-01A.pdf",
+        "sha256": "bfd15fa34cfce5e3a87a290a96bab360e804f9b5a76e8729354306235b7e1f0a",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 16 V, 22 uF +/-20 %, X7R, -55 to 125 C; 1206. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM21BZ71C106KE15L",
+      "tolerance": 0.1,
+      "volts": 16,
+      "farads": 1e-05,
+      "dielectric": "X7R",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 2
+      },
+      "source": {
+        "document": "Murata GRM21BZ71C106KE15 reference sheet (murata/GRM21BZ71C106KE15-01A.pdf)",
+        "revision": "GRM21BZ71C106KE15-01A",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM21BZ71C106KE15-01A.pdf",
+        "sha256": "8b9004d6d910ce3e56f4ba94e4de0054a95826eb1175e09642881297ae0e06e9",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 16 V, 10 uF +/-10 %, X7R, -55 to 125 C; 0805. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "C1210C474KARACTU",
+      "tolerance": 0.1,
+      "volts": 250,
+      "farads": 4.7e-07,
+      "dielectric": "X7R",
+      "operating": {
+        "max": 125,
+        "row": "operating temperature range",
+        "page": 1
+      },
+      "source": {
+        "document": "KEMET X7R dielectric commercial grade SMD MLCC data sheet (kemet/KEM_C1002_X7R_SMD.pdf)",
+        "revision": "C1002_X7R (2026-09-01)",
+        "url": "https://content.kemet.com/datasheets/KEM_C1002_X7R_SMD.pdf",
+        "sha256": "d8e6ca6631862e31a19b90b6cfe13f1b20153c2efd6c8e30f1a5d5ba147aa908",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Ordering code, page 2: K +/-10 %, A 250 V, R X7R; table 1B, page 7: C1210C, 0.47 uF, voltage code A, 250 V, thickness code FS (2.50 +/-0.30 mm, page 9); page 1: -55 C to +125 C. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "resistor",
+      "mpn": "NFR25H0008208JA100",
+      "tolerance": 0.05,
+      "watts": 0.5,
+      "volts": 350,
+      "fusible": {
+        "figure": "Fusing characteristics, NFR25H",
+        "page": 5
+      },
+      "operating": {
+        "max": 155,
+        "row": "Climatic category (IEC 60068-1) 55/155/56",
+        "page": 1
+      },
+      "source": {
+        "document": "Vishay BCcomponents NFR25, NFR25H fusible non-flammable metal film leaded resistors (vishay/nfr25.pdf)",
+        "revision": "06-Sep-16, document number 28737",
+        "url": "https://www.vishay.com/docs/28737/nfr25.pdf",
+        "sha256": "fdd3968264f5d452a3b9573da59acda1cbf02c8584b68a8b6d6c4c790870ec47",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Page 1: NFR25H, 0.22 ohm to 15 kohm, +/-5 %, rated dissipation P70 0.5 W, operating voltage Umax 350 V DC or RMS; page 3: limiting voltage 350 V, hot spot 155 C; page 4, derating: 100 % to 70 C, zero at 155 C, and fusing means the resistance grows at least 100 times. Part number, page 2: NFR25H, 0 neutral, 0 standard, 8208 is 820 x 0.01 = 8.2 ohm, J 5 %, A1 ammopack of 1000. Body 2.5 mm x 6.5 mm at the most, page 2"
+    },
+    {
+      "kind": "varistor",
+      "mpn": "VDRS05C150BSE",
+      "volts_rms": 150,
+      "volts_dc": 200,
+      "watts": 0.1,
+      "amps_standby": {
+        "amps": 0.0003,
+        "volts": 200,
+        "page": 5
+      },
+      "operating": {
+        "max": 85,
+        "row": "Operating temperature",
+        "page": 5
+      },
+      "source": {
+        "document": "Vishay BCcomponents VDRS series varistors, standard (vishay/vdrs.pdf)",
+        "revision": "18-Oct-2021, document number 29081",
+        "url": "https://www.vishay.com/docs/29081/vdrs.pdf",
+        "sha256": "2461a34c1e8734b813001e4c3daead563151c0014cdf16c5068129dcabfe2e1a",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "29081, page 3: 150 V RMS, 200 V DC at the most, 240 V at 1 mA, VDRS05 (5 mm disc); page 5: maximum dissipation 100 mW (VDRS05), operating -40 to +85 C, full voltage and dissipation to 85 C (derating curve). The continuous current is of the maker's Varistors Introduction, document number 29079 of 04-Sep-13 (vishay/varintro.pdf), page 5, Varistor Curve Definitions, point A: in the normal working zone the current is kept 'between 10 uA to 300 uA' in continuous operation; its greatest is entered at the greatest continuous voltage"
+    },
+    {
+      "kind": "inductor",
+      "mpn": "SRN8040TA-471M",
+      "tolerance": 0.2,
+      "amps_saturation": 0.6,
+      "amps_rms": 0.63,
+      "henries": 0.00047,
+      "ohms_dc": 1.56,
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp.",
+        "page": 1
+      },
+      "source": {
+        "document": "Bourns SRN8040TA series semi-shielded power inductors (bourns/srn8040ta.pdf)",
+        "revision": "REV. 10/25",
+        "url": "https://www.bourns.com/docs/product-datasheets/srn8040ta.pdf",
+        "sha256": "77ebfdb7695a8c99a23e908d096b14199f301de97d99729aed9bfaf0c5b6092f",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Page 1: 470 uH +/-20 %, DCR 1300 mohm +/-20 % (1.56 ohm at the most), Irms 0.63 A typ. for a 40 C rise, Isat 0.60 A typ.; operating -55 to +125 C with its own rise"
+    },
+    {
+      "kind": "inductor",
+      "mpn": "07HVP-122K-51",
+      "tolerance": 0.1,
+      "amps_saturation": 0.55,
+      "amps_rms": 0.34,
+      "henries": 0.0012,
+      "ohms_dc": 2.98,
+      "source": {
+        "document": "Fastron 07 HVP, 07 HVP/T sheet (fastron/07HVP.pdf, a distributor's copy of Fastron's PDF)",
+        "revision": "Revision date: 11 Apr 2016",
+        "url": "https://static.chipdip.ru/lib/525/DOC036525566.pdf",
+        "sha256": "4c37c837597cd0ffa1512b9bbca3798915fa21c0d7c2f08d647cb796409a3e57",
+        "read": "2026-12-18",
+        "second_reader": "no"
+      },
+      "note": "Page 1: 07HVP-122K-51, 1200 uH +/-10 %, DCR 2.98 ohm max, rated DC current IN max 0.34 A, Isat typ 0.55 A (a typical figure: the sheet gives no minimum); for high voltages up to 400 V DC. The sheet prints no operating temperature"
+    },
+    {
+      "kind": "inductor",
+      "mpn": "SRN6045TA-331K",
+      "tolerance": 0.1,
+      "amps_saturation": 0.6,
+      "amps_rms": 0.55,
+      "henries": 0.00033,
+      "ohms_dc": 1.68,
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp.",
+        "page": 1
+      },
+      "source": {
+        "document": "Bourns SRN6045TA series semi-shielded power inductors (bourns/srn6045ta.pdf)",
+        "revision": "REV. 06/24",
+        "url": "https://www.bourns.com/docs/product-datasheets/srn6045ta.pdf",
+        "sha256": "a5144a82a215a9176eef5deb8baa5879f8a261f6cc56027fda4ac47c303905be",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Page 1: 330 uH +/-10 %, DCR 1400 mohm +/-20 % (1.68 ohm at the most), Irms 0.55 A typ. for a 40 C rise, Isat 0.60 A typ.; operating -55 to +125 C with its own rise"
+    },
+    {
+      "kind": "inductor",
+      "mpn": "SRN4018-100M",
+      "tolerance": 0.2,
+      "amps_saturation": 1.4,
+      "amps_rms": 1.3,
+      "henries": 1e-05,
+      "ohms_dc": 0.18,
+      "operating": {
+        "max": 125,
+        "row": "Operating Temperature",
+        "page": 1
+      },
+      "source": {
+        "document": "Bourns SRN4018 series semi-shielded power inductors (bourns/srn4018.pdf)",
+        "revision": "REV. 10/26",
+        "url": "https://www.bourns.com/docs/product-datasheets/srn4018.pdf",
+        "sha256": "8cffe3853192642919e7ffb5e6b09039e2daab067ca60c0084657ef103b7e3b5",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Page 1: 10 uH +/-20 %, RDC 0.180 ohm, Irms 1.3 A, Isat 1.4 A; operating -40 to +125 C with its own rise"
+    },
+    {
+      "kind": "capacitor.ceramic",
+      "mpn": "GRM21BZ71E106KE15L",
+      "tolerance": 0.1,
+      "volts": 25,
+      "farads": 1e-05,
+      "dielectric": "X7R",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range",
+        "page": 2
+      },
+      "source": {
+        "document": "Murata GRM21BZ71E106KE15 reference sheet (murata/GRM21BZ71E106KE15-01A.pdf)",
+        "revision": "GRM21BZ71E106KE15-01A",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM21BZ71E106KE15-01A.pdf",
+        "sha256": "6a7ea3792912e3f19d1d863d18b6bdcfa6a248800a8a9c11bbd88e003f8dca5e",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 25 V, 10 uF +/-10 %, X7R, -55 to 125 C; 0805. The value it keeps under a voltage is not entered"
+    },
+    {
+      "kind": "thermistor",
+      "mpn": "NTCS0402E3104FXT",
+      "tolerance": 0.01,
+      "watts": 0.07,
+      "ohms_hot": {
+        "ohms": 8572,
+        "celsius": 85,
+        "page": 1
+      },
+      "operating": {
+        "max": 150,
+        "row": "Operating temperature range at zero power",
+        "page": 1
+      },
+      "source": {
+        "document": "Vishay BCcomponents NTCS0402E3.....T SMD 0402 glass protected NTC thermistors (vishay/ntcs0402e3t.pdf)",
+        "revision": "Document number 29003, 26-Nov-2025",
+        "url": "https://www.vishay.com/docs/29003/ntcs0402e3t.pdf",
+        "sha256": "e16cf4f2d8fdbd889fe7b4dec64384e9a6b8add36ca000f3e6890b881e45c3cd",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Page 1: 100 kohm, R25 +/-1 % (F), B25/85 4311 K +/-1 % (NTCS0402E3104*XT), maximum power 70 mW at 25 C, dissipation factor about 2.0 mW/K, -55 to +150 C at zero power, which its note 1 puts at 1 % of the maximum power, 0.7 mW. ohms_hot is what its B25/85 states: that constant is defined by the resistance at 25 C and at 85 C, so R(85 C) is R25 x exp(B25/85 x (1/358.15 - 1/298.15)), 8.57 kohm at R25's least and B's greatest. The sheet prints no table for other temperatures: a board hotter than 85 C needs one."
     }
   ]
 }

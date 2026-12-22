@@ -1,7 +1,7 @@
 * Lark: VBUS to the brain's ADC through R13, R14 (1 Meg each, 1206: 200 V each) and R15 (15k),
 * filtered by C16 (10 n). The C6's ADC reads 0 to 2.9 V at its 12 dB attenuation (ESP-IDF, ADC
-* oneshot); its pin takes 3.3 V + 0.3 V at most. A: VBUS from 0 to 400 V (the varistor's clamp is
-* 395 V): the reading at the top of the line's range, 198 V (140 V rms). B: a step from 165 V to 0
+* oneshot); its pin takes 3.3 V + 0.3 V at most. A: VBUS from 0 to 400 V (the varistor's clamp,
+* VDRS05C150 at 5 A): the reading at the top of the line's range, 198 V (140 V rms). B: a step from 165 V to 0
 * (the line switched off by a wall switch or a pull chain): how soon the reading falls past the
 * firmware's 1.0 V, so it saves its state while C3 and C4 still hold the 3.3 V rail up.
 VBA vba 0 DC 0
@@ -17,8 +17,8 @@ C16B sb 0 10n
 dc VBA 0 400 2
 meas dc v_198 find v(sa) at=198
 meas dc v_165 find v(sa) at=165
-meas dc v_395 find v(sa) at=395
-print v_198 v_165 v_395
+meas dc v_400 find v(sa) at=400
+print v_198 v_165 v_400
 tran 1u 3m
 meas tran t_fall when v(sb)=1.0 fall=1
 let t_fall_us = (t_fall - 1m) * 1e6

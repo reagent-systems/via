@@ -1,0 +1,22 @@
+{
+  "i_f1": {
+    "max": 0.146,
+    "source": "F1's half watt at 85 C holds 0.176 W (Vishay 28737, page 1; ratings, resistor.power): the square root of 0.176 W over 8.61 ohm is 143 mA; ratings.json states 0.135 A, the greatest of the corners"
+  },
+  "p_f1": {
+    "max": 0.176,
+    "source": "as i_f1: half of 0.5 W up to 72.5 C, in a line to nothing at 115 C, at 85 C (rules/ratings, resistor.power)"
+  },
+  "i_br1": {
+    "max": 0.5,
+    "source": "MB10S's IF(AV), 0.5 A at TA 50 C on glass-epoxy (onsemi MB10S rev. 3, page 2)"
+  },
+  "il1_peak": {
+    "max": 0.33,
+    "source": "0.60 of L1's 0.55 A Irms (Bourns SRN6045TA-331K, page 1; ratings, inductor.heating), at its peak"
+  },
+  "p_br1": {
+    "max": 0.23,
+    "source": "MB10S's junction at 85 C ambient: 40 C over 2 x 85 C/W (onsemi MB10S rev. 3, page 2) is 0.235 W to the pack's 125 C"
+  }
+}

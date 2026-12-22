@@ -1,12 +1,20 @@
 {
   "sources": [
     {
-      "name": "U3, the driver's LinkSwitch-TN2, on +3V3",
+      "name": "U4, the driver's LMR50410XF, on +3V3",
+      "hz": [
+        600000,
+        800000
+      ],
+      "source": "TI SLUSDW3A, section 7.7, page 6: 600 / 700 / 800 kHz, forced PWM"
+    },
+    {
+      "name": "U3, the driver's LinkSwitch-TN2, through U4",
       "hz": [
         62000,
         70000
       ],
-      "source": "LinkSwitch-TN2 datasheet rev. Q, fOSC 62 / 66 / 70 kHz"
+      "source": "LinkSwitch-TN2 datasheet rev. Q, page 11, fOSC 62 / 66 / 70 kHz: what U4 lets through of +12V's ripple"
     },
     {
       "name": "U1's LEDC, DIM_W and DIM_C",
@@ -37,10 +45,10 @@
   ],
   "resonances": [
     {
-      "name": "+3V3: L4 with the driver's and the brain's capacitors",
+      "name": "+3V3: L5 with the driver's and the brain's capacitors",
       "hz": "rail_3v3.f_peak",
-      "q": 1.0,
-      "source": "sim/rail_3v3.cir measures where; Q = sqrt(L/C)/R = sqrt(150 uH / 95 uF) / (1.1 + 0.2 ohm) = 0.97, taken as 1.0"
+      "q": 2.4,
+      "source": "sim/rail_3v3.cir measures where; Q = sqrt(L/C)/R = sqrt(10 uH / 56 uF) / 0.18 ohm = 2.35, taken as 2.4"
     }
   ],
   "harmonics": 10,

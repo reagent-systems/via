@@ -1,0 +1,19 @@
+* Lark: U4's heat, the LMR50410XF from +12V to +3V3 at the brain's greatest steady current, 0.22 A:
+* the ESP32-S3 with both cores at 240 MHz and its peripherals on, 107.9 mA (ESP32-S3 v2.2, table 5-9), the
+* ESP32-C6 receiving 802.15.4, 73 mA (ESP32-C6-MINI-1 v1.5, table 6-6), the flash's 25 mA, 3.4 mA of the
+* ear, 7.2 mA of the 2 Hall switches and 3 mA of pull-ups. Its loss is worked from its efficiency there,
+* 89.6 % at 12 V in and 3.3 V out in forced PWM (TI SLUSDW3A, figure 7-1, page 7, read off its vector
+* path): the whole converter's loss, L5's share with it, all taken as U4's.
+.param vout=3.31 iout=0.22 eta=0.896
+VOUT out 0 DC {vout}
+VL out load DC 0
+RLOAD load 0 {vout/iout}
+EETA eta 0 VALUE={eta}
+.control
+op
+let p_out = v(out) * i(vl)
+let p_u4 = p_out * (1 / v(eta) - 1)
+let i_12v = p_out / v(eta) / 12
+print p_out p_u4 i_12v
+.endc
+.end

@@ -158,7 +158,7 @@
 		)
 		(embedded_fonts no)
 	)
-	(symbol "LNK3205D"
+	(symbol "LNK3204D"
 		(pin_names
 			(offset 0.762)
 		)
@@ -173,7 +173,7 @@
 				)
 			)
 		)
-		(property "Value" "LNK3205D"
+		(property "Value" "LNK3204D"
 			(at 0 -8.89 0)
 			(effects
 				(font
@@ -208,7 +208,7 @@
 				(hide yes)
 			)
 		)
-		(symbol "LNK3205D_0_1"
+		(symbol "LNK3204D_0_1"
 			(rectangle
 				(start -7.62 5.08)
 				(end 7.62 -5.08)
@@ -221,7 +221,7 @@
 				)
 			)
 		)
-		(symbol "LNK3205D_1_1"
+		(symbol "LNK3204D_1_1"
 			(pin passive line
 				(at -10.16 1.27 0)
 				(length 2.54)

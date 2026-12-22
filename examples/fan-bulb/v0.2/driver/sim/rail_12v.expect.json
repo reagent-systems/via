@@ -1,0 +1,34 @@
+{
+  "v12_min": {
+    "min": 10.8,
+    "source": "the HV9961's 8 V VINDC least (DS20005588B, page 3) and the LMR50410's 4 V, with room; ratings.json states +12V from 10.8 V"
+  },
+  "v12_max": {
+    "max": 13.2,
+    "source": "12 V +10 %, direct feedback's typical regulation (LinkSwitch-TN2 rev. Q, table 2, page 7); 13.2 V is what C11, C12, C13's 25 V x 0.60 and ratings.json hold"
+  },
+  "il4_peak": {
+    "max": 0.39,
+    "source": "U3's current limit at this di/dt, 0.375 A (LinkSwitch-TN2 rev. Q, page 12), and the deck's own turn-off delay"
+  },
+  "i_d3": {
+    "max": 0.085,
+    "source": "D3's mean current as ratings.json states it"
+  },
+  "i_d4": {
+    "max": 0.002,
+    "source": "D4's mean current as ratings.json states it: what R10 and R11 take from C11, 0.85 mA"
+  },
+  "p_u3": {
+    "max": 0.198,
+    "source": "U3's junction at 85 C ambient: 40 C over 2 x 100 C/W (LinkSwitch-TN2 rev. Q, page 11) is 0.2 W to the pack's 125 C"
+  },
+  "p_d3": {
+    "max": 0.23,
+    "source": "D3's junction: 40 C over 2 x 85 C/W (onsemi ES1J/D Rev. 3, page 1)"
+  },
+  "p_d4": {
+    "max": 0.23,
+    "source": "D4's junction: 40 C over 2 x 85 C/W (onsemi ES1J/D Rev. 3, page 1)"
+  }
+}

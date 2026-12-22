@@ -1,0 +1,57 @@
+* Lark: the LED channel's heat and its choke's peak at the top of the line, 198 V of bus (140 V rms),
+* where Q1 switches fastest and stands the most volts. As led_channel.cir: U1 the HV9961 model fed from
+* +12V, Q1 Infineon's IPN60R1K5PFD7S (L0), D1 the ES1J model, L2, R1 and 8 LED9V; V(LD) 1.48 V, the most
+* DIM_W sets. p_q1 is Q1's whole dissipation: its drain current times its drain to source voltage, and
+* its gate's. i_vin is U1's own draw by the maker's equation 3-6 (DS20005588B, page 8): 1 mA and the
+* gate's charge each cycle, which leaves VDD through C5: p_u1 is what U1 burns, +12V times it.
+* i_d1 is D1's mean current and p_d1 its whole dissipation, its recovery with it.
+.include "models/hv9961.lib"
+.include "models/es1j.lib"
+.include "models/led_2835_9v.lib"
+.include "../../../library/infineon/Simulation_model_CoolMOS_PFD7_MOSFET_600V_Spice.lib"
+.param vbus=198 vld=1.48 rcs=3.3 lch=1.2m co=470n v12=13.2
+VBUS vbus 0 DC {vbus}
+V12 p12 0 DC {v12}
+XU1 p12 cs 0 gate pwmd vdd ld rt HV9961
+C5 vdd 0 1u ic=7.5
+R2 rt 0 54.9k
+VPWMD pwmd 0 DC 3.3
+VLD ld 0 DC {vld}
+VG gate g1 DC 0
+VDQ sw d1 DC 0
+XQ1 d1 g1 cs IPN60R1K5PFD7S_L0
+R1 cs 0 {rcs}
+VDD1 sw da DC 0
+XD1 da vbus ES1J
+VL k lk DC 0
+L2 sw lk {lch} ic=-0.08
+C14 vbus k {co} ic=74
+VSTR vbus s0 DC 0
+X1 s0 s1 LED9V
+X2 s1 s2 LED9V
+X3 s2 s3 LED9V
+X4 s3 s4 LED9V
+X5 s4 s5 LED9V
+X6 s5 s6 LED9V
+X7 s6 s7 LED9V
+X8 s7 k LED9V
+.options method=gear reltol=1e-3 vntol=1e-5 abstol=1e-9 chgtol=1e-12 itl4=100
+.control
+tran 20n 1.2m 0 20n uic
+meas tran i_led avg i(vstr) from=0.8m to=1.2m
+meas tran il_peak max i(vl) from=0.8m to=1.2m
+meas tran i_q1 rms i(vdq) from=0.8m to=1.2m
+let pq = v(d1,cs)*i(vdq) + v(g1,cs)*i(vg)
+meas tran p_q1 avg pq from=0.8m to=1.2m
+let igp = (i(vg) + abs(i(vg)))/2
+meas tran i_gate avg igp from=0.8m to=1.2m
+let i_vin = 1m + i_gate
+let p_u1 = v(p12)[0] * i_vin
+meas tran i_d1 avg i(vdd1) from=0.8m to=1.2m
+let pd = v(da,vbus)*i(vdd1)
+meas tran p_d1 avg pd from=0.8m to=1.2m
+meas tran t10 trig v(xu1.q) val=0.5 td=0.8m rise=1 targ v(xu1.q) val=0.5 td=0.8m rise=11
+let f_sw_khz = 10 / t10 / 1000
+print i_led il_peak i_q1 p_q1 i_gate p_u1 i_d1 p_d1 f_sw_khz
+.endc
+.end

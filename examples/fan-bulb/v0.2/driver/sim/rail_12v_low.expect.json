@@ -1,0 +1,10 @@
+{
+  "v12_min": {
+    "min": 10.8,
+    "source": "as rail_12v's: +12V holds at the bus's lowest valley at full power, 110 V, at U3's least current limit"
+  },
+  "v12_max": {
+    "max": 13.2,
+    "source": "as rail_12v's"
+  }
+}

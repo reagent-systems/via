@@ -1,0 +1,28 @@
+* Lark: the bus in a surge that RV1 clamps. RV1 (Vishay VDRS05C150) holds AC_LF at 400 V at 5 A (29081,
+* page 3); that voltage stands behind F1 as a wave of 8 us up and 20 us to its half, on the line's crest
+* at 140 V rms, 198 V, with the bus charged to it. BR1 passes it to C1 and C2, L1 holds it from VBUS. Each
+* bulk capacitor carries 10 ohm here, under its 96 ohm at 120 Hz: a lower one charges further. These volts
+* are a surge's: ratings.json states the steady ones, and this deck holds the surge to each part's maximum.
+.include "models/mb10s.lib"
+VAC aclf 0 PWL(0 198 20u 198 28u 400 40u 299 60u 233 100u 203 200u 198)
+XBR1 aclf 0 vrect gnd1 MB10S
+C1 vrect gnd1 100n ic=197
+C2 vrect c2e 3.3u ic=197
+RC2 c2e gnd1 10
+L1 vrect l1e 330u ic=0.05
+RL1 l1e vbus 1.4
+C3 vbus c3e 3.3u ic=197
+RC3 c3e gnd1 10
+C4 vbus c4e 3.3u ic=197
+RC4 c4e gnd1 10
+ILOAD vbus gnd1 DC 0.05
+.options method=gear reltol=1e-3
+.control
+tran 20n 400u 0 20n uic
+let vb = v(vbus) - v(gnd1)
+let vr = v(vrect) - v(gnd1)
+meas tran vbus_surge max vb from=15u to=400u
+meas tran vrect_surge max vr from=15u to=400u
+print vbus_surge vrect_surge
+.endc
+.end

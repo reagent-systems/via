@@ -78,10 +78,10 @@ int lark_disc_temp_dc(unsigned ntc_mv)
     if (ntc_mv == 0u || ntc_mv >= 3300u) {
         return ntc_mv == 0u ? 2000 : -400; /* a shorted NTC reads hot, an open one cold */
     }
-    /* RT1 from the NTC net to GND under the disc's R1, 120k from +3V3 (v0.2): RT1 within its
-     * 31 uA maximum operating current (Murata NCP15 spec, page 2). */
+    /* RT1 from the NTC net to GND under the disc's R1, 120k from +3V3 (v0.2): RT1 at
+     * zero power (Vishay 29003, page 1: B25/85 4311 K). */
     double r = 120000.0 * ntc_mv / (3300.0 - ntc_mv);
-    double t = 1.0 / (1.0 / 298.15 + log(r / 100000.0) / 4250.0) - 273.15;
+    double t = 1.0 / (1.0 / 298.15 + log(r / 100000.0) / 4311.0) - 273.15;
     return (int)lround(t * 10.0);
 }
 

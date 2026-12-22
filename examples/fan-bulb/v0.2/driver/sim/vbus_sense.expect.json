@@ -1,6 +1,6 @@
 {
   "v_198": {"max": 1.6, "source": "the top of the line's range, 140 V rms, reads inside the ADC's 0 to 2.9 V with room to spare"},
   "v_165": {"min": 1.1, "max": 1.4, "source": "the line's 120 V rms reads near the middle of the range: the firmware's low-line foldback starts at 0.88 V (VBUS 118 V, firmware/src/light.c: 2015 / 15)"},
-  "v_395": {"max": 3.05, "source": "at the varistor's 395 V clamp the pin stands at 2.95 V at the nominal values, 3.00 V at the corners of the 1 % parts: under U1's IO1 limit, VDD + 0.3 V = 3.3 V at its least VDD of 3.0 V (ESP32-C6-MINI-1 v1.5, table 6-3, page 26; brain/ratings.json)"},
+  "v_400": {"max": 3.05, "source": "were the bus at the varistor's 400 V clamp the pin would stand at 2.98 V at the nominal values, 3.04 V at the corners of the 1 % parts: under U1's IO1 limit, VDD + 0.3 V = 3.3 V at its least VDD of 3.0 V (ESP32-C6-MINI-1 v1.5, table 6-3, page 26; brain/ratings.json)"},
   "t_fall_us": {"max": 1000, "source": "the firmware sees the line go within 1 ms; C3 and C4 hold the 3.3 V rail for 30 ms or more after it (README, Power)"}
 }

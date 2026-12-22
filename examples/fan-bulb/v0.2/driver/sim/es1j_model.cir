@@ -1,0 +1,26 @@
+* Lark: the ES1J model (models/es1j.lib) against onsemi ES1J/D Rev. 3 at 25 C: its forward
+* voltage at 1 A and 0.1 A (figure 3, page 2; 1.7 V at the most at 1 A, page 1), and its recovery from 0.5 A
+* forward to 1.0 A reverse, read to 0.25 A (page 1): 35 ns at the most.
+.include "models/es1j.lib"
+I1 0 a1 DC 1
+X1 a1 0 ES1J
+I2 0 a2 DC 0.1
+X2 a2 0 ES1J
+VP p 0 PULSE(26.4 -51 1u 7n 7n 1u 10u)
+RP p pa 50
+VS pa a3 DC 0
+X3 a3 0 ES1J
+.control
+op
+let vf_1a = v(a1)
+let vf_100ma = v(a2)
+print vf_1a vf_100ma
+tran 0.1n 1.3u 0 0.1n
+meas tran i_f find i(vs) at=0.99u
+meas tran i_r min i(vs) from=1u to=1.3u
+meas tran t0 when i(vs)=0 fall=1
+meas tran t1 when i(vs)=-0.25 rise=1
+let trr_ns = (t1 - t0) * 1e9
+print i_f i_r trr_ns
+.endc
+.end

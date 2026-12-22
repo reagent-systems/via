@@ -1,0 +1,6 @@
+{
+  "p_hall": {
+    "max": 0.059,
+    "source": "a DRV5033's junction at 85 C ambient: 40 C over 2 x 333.2 C/W (TI SLIS152G, page 5) is 0.060 W to the pack's 125 C"
+  }
+}

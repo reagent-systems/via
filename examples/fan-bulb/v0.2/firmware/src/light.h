@@ -7,16 +7,15 @@
  * - the mix: a level and a colour temperature into the 2 strings' shares, inside the power budget;
  * - the 2 foldbacks: the bus's valley (low mains) and the light disc's temperature (its NTC).
  *
- * Every share is in permille of one string's full current, 100 mA (driver/design.py: R_CS 2.74
+ * Every share is in permille of one string's full current, 83 mA (driver/design.py: R_CS 3.3
  * ohm at V(LD) 1.48 V). U1's LEDC drives DIM_W and DIM_C at that duty.
  */
 #ifndef LARK_LIGHT_H
 #define LARK_LIGHT_H
 
-/* Warm and cool together draw at most 90 % of one string's full current: 8.3 W from the bus,
- * where the bulk capacitors' ripple stays under their 47 mA rating at every corner
- * (driver/sim/bus_valley.cir). At 100 % a capacitor at +20 % beside 2 at -20 % carries 48.3 mA. */
-#define LARK_BUDGET 900u
+/* Warm and cool together draw at most one string's full current: 7.9 W from the bus, where the bulk
+ * capacitors' ripple stays under their 47 mA rating at every corner (driver/sim/bus_valley.cir). */
+#define LARK_BUDGET 1000u
 /* Below 13.5 % the HV9961's LD is under 0.2 V and the controller stops (DS20005588B): a share
  * between 0 and this is rounded to the nearer of the 2. */
 #define LARK_SHARE_MIN 135u
@@ -49,7 +48,7 @@ unsigned lark_vbus_v(unsigned sense_mv);
 unsigned lark_foldback_line(unsigned budget, unsigned vbus_valley_v);
 
 /* The light disc's temperature in tenths of a degree C from the NTC's millivolts: RT1 100k,
- * B 4250 K, under the disc's R1 120k to 3.3 V (brain/sim/ntc_divider.cir). */
+ * B25/85 4311 K, under the disc's R1 120k to 3.3 V (brain/sim/ntc_divider.cir). */
 int lark_disc_temp_dc(unsigned ntc_mv);
 
 /* The budget at a disc temperature: whole to 85 C, down in a line to a fifth at 105 C, and off

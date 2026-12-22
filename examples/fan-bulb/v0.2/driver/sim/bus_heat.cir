@@ -1,0 +1,35 @@
+* Lark: what the mains side carries at the bottom of the line's full-power range, 108 V rms, where the
+* constant power of the load draws the most current. The circuit and the load of bus_valley.cir (7.9 W
+* from VBUS); F1 at its greatest, 8.61 ohm. i_f1 is F1's RMS current, i_br1 the mean current BR1 gives,
+* il1_peak L1's peak in steady state, p_br1 BR1's whole dissipation: its input power less its output's.
+.include "models/mb10s.lib"
+.param vrms=108 pload=7.9
+VAC ac1 0 SIN(0 {vrms*1.41421} 60 0 0 90)
+RF1 ac1 aclf 8.61
+XBR1 aclf 0 vbp nbus MB10S
+VBP vbp vrect DC 0
+C1 vrect nbus 100n
+C2 vrect c2x 3.3u
+VC2 c2x c2e DC 0
+RC2 c2e nbus 96
+L1 vrect l1e 330u
+RL1 l1e vbus 1.4
+C3 vbus c3x 3.3u
+VC3 c3x c3e DC 0
+RC3 c3e nbus 96
+C4 vbus c4e 3.3u
+RC4 c4e nbus 96
+BLOAD vbus nbus I = {pload} / max(V(vbus, nbus), 30)
+.options method=gear reltol=1e-3
+.control
+tran 5u 300m 0 5u uic
+let ib = abs(i(vbp))
+meas tran i_f1 rms i(vac) from=200m to=300m
+meas tran i_br1 avg i(vbp) from=200m to=300m
+meas tran il1_peak max i(l1) from=200m to=300m
+let pb = -v(aclf)*i(vac) - v(vbp,nbus)*i(vbp)
+meas tran p_br1 avg pb from=200m to=300m
+let p_f1 = i_f1 * i_f1 * 8.61
+print i_f1 p_f1 i_br1 il1_peak p_br1
+.endc
+.end

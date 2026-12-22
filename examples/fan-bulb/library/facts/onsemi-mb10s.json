@@ -29,15 +29,23 @@
   ],
   "volts_reverse": 1000,
   "amps_forward": 0.5,
-  "volts_forward": {
-    "volts": 1.0,
-    "amps": 0.5,
-    "page": 2
-  },
+  "volts_forward": [
+    {
+      "volts": 1.0,
+      "amps": 0.5,
+      "page": 2
+    },
+    {
+      "volts": 0.8,
+      "amps": 0.05,
+      "page": 3,
+      "typical": true
+    }
+  ],
   "thermal": {
     "junction_max": 150,
     "theta_ja": 85,
     "page": 2
   },
-  "note": "MB10S/D Rev. 3, page 2: VRRM 1000 V, IF(AV) 0.5 A at TA 50 C on glass-epoxy PCB, TJ -55 to +150 C, RthetaJA 85 C/W per leg on the board its note 1 names (no JEDEC board, so no `boards`), VF 1.0 V max per diode at IF 0.5 A. Its reverse current row is not entered: its unit does not survive the text. The project's symbol: 1 and 2 the AC pins, 3 +, 4 -."
+  "note": "MB10S/D Rev. 3, page 2: VRRM 1000 V, IF(AV) 0.5 A at TA 50 C on glass-epoxy PCB, TJ -55 to +150 C, RthetaJA 85 C/W per leg on the board its note 1 names (no JEDEC board, so no `boards`), VF 1.0 V max per diode at IF 0.5 A. Reverse current, page 2: 5 uA at 25 C and 0.5 mA at 125 C at 1000 V (the unit read off figure 2's axis, page 3), not entered: a row judges the part. Its typical 0.80 V at 0.05 A is read off figure 5's vector path (page 3, 25 C). The project's symbol: 1 and 2 the AC pins, 3 +, 4 -."
 }

@@ -1,0 +1,167 @@
+{
+  "kind": "ic",
+  "mpn": "LMR50410XFDBVR",
+  "family": "regulator.switching",
+  "thermal": {
+    "junction_max": 150,
+    "theta_ja": 173,
+    "psi_jt": 20,
+    "psi_jb": 30,
+    "theta_jb": 31,
+    "page": [
+      4,
+      5
+    ],
+    "boards": {
+      "theta_ja": "2s2p",
+      "psi_jt": "2s2p",
+      "psi_jb": "2s2p",
+      "theta_jb": "2s2p",
+      "page": 4
+    }
+  },
+  "switching": {
+    "topology": "buck",
+    "hertz": [
+      600000,
+      800000
+    ],
+    "efficiency": 0.896,
+    "page": [
+      6,
+      7
+    ]
+  },
+  "needs": [
+    {
+      "capacitor": {
+        "from": "VIN",
+        "to": "GND",
+        "farads_min": 2.2e-06
+      },
+      "page": 18
+    },
+    {
+      "capacitor": {
+        "from": "CB",
+        "to": "SW",
+        "farads_min": 9e-08
+      },
+      "page": 18
+    }
+  ],
+  "pins": [
+    {
+      "numbers": [
+        "1"
+      ],
+      "name": "CB",
+      "role": "analog",
+      "abs": [
+        {
+          "pin": "SW",
+          "plus": -0.3
+        },
+        {
+          "pin": "SW",
+          "plus": 5.5
+        }
+      ],
+      "page": 4
+    },
+    {
+      "numbers": [
+        "2"
+      ],
+      "name": "GND",
+      "role": "ground",
+      "page": 3
+    },
+    {
+      "numbers": [
+        "3"
+      ],
+      "name": "FB",
+      "role": "feedback",
+      "abs": [
+        -0.3,
+        5.5
+      ],
+      "volts": [
+        0.99,
+        1.01
+      ],
+      "amps": 1.0,
+      "page": [
+        4,
+        5
+      ]
+    },
+    {
+      "numbers": [
+        "4"
+      ],
+      "name": "EN",
+      "role": "input",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VIN",
+          "plus": 0.3
+        }
+      ],
+      "operating": [
+        0,
+        {
+          "pin": "VIN",
+          "plus": 0
+        }
+      ],
+      "page": 4
+    },
+    {
+      "numbers": [
+        "5"
+      ],
+      "name": "VIN",
+      "role": "supply",
+      "abs": [
+        -0.3,
+        38
+      ],
+      "operating": [
+        4,
+        36
+      ],
+      "page": 4
+    },
+    {
+      "numbers": [
+        "6"
+      ],
+      "name": "SW",
+      "role": "switched",
+      "abs": [
+        -0.3,
+        {
+          "pin": "VIN",
+          "plus": 0.3
+        }
+      ],
+      "swing": [
+        "GND",
+        "VIN"
+      ],
+      "page": 4
+    }
+  ],
+  "source": {
+    "document": "TI LMR50410 data sheet (ti/lmr50410.pdf)",
+    "revision": "SLUSDW3A",
+    "url": "https://www.ti.com/lit/ds/symlink/lmr50410.pdf",
+    "sha256": "4770812b189b095fc83fa705cf3e1671edd8b262a1b0c7251a2bdf6b29a446a9",
+    "read": "2026-12-22",
+    "second_reader": "no"
+  },
+  "note": "Pages are the datasheet's own. Section 7.1, page 4: absolute maximum ratings; 7.3: VIN 4 to 36 V, IOUT 1 A; 7.4, pages 4 and 5: RthetaJA 173 C/W, by JESD 51-7 on a 4-layer JEDEC board; 7.5, page 5: VFB 0.99 to 1.01 V; 7.7, page 6: 600 to 800 kHz (the X variant; F is forced PWM, page 3). Efficiency 0.896 at 0.22 A, 12 V in, 3.3 V out, forced PWM: figure 7-1, page 7, read off its vector path (0.84 at 0.1 A, 0.91 at 0.3 A). Its supply current in forced PWM is not printed, so VIN holds no `amps`."
+}

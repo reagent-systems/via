@@ -1,0 +1,14 @@
+{
+  "p_out": {
+    "min": 0.7,
+    "source": "0.22 A at 3.31 V"
+  },
+  "p_u4": {
+    "max": 0.23,
+    "source": "U4's junction at 85 C ambient: 40 C over 173 C/W on the 4-layer JEDEC board (TI SLUSDW3A, page 4) is 0.231 W to the pack's 125 C"
+  },
+  "i_12v": {
+    "max": 0.0745,
+    "source": "the load rail_12v.cir puts on +12V for U4 and the 2 HV9961s"
+  }
+}

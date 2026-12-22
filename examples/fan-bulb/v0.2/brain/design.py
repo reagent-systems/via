@@ -183,7 +183,7 @@ def build() -> BrainDesign:
     r("R6", "10k", "+3V3", "HALL_A", at(5.4, Z0 + 5.1), 90.0, "F.Cu")
     r("R7", "10k", "+3V3", "HALL_B", at(6.6, Z0 + 5.1), 90.0, "F.Cu")
     c("C16", "100n", "NTC", at(6.8, Z0 + 10.1), 90.0, B)
-    c("C17", "47u", "+3V3", at(-4.8, Z0 + 3.1), 0.0, "F.Cu", C1206)  # the rail's bulk, where it arrives (sim/rail_3v3.cir)
+    c("C17", "22u", "+3V3", at(-4.8, Z0 + 3.1), 0.0, "F.Cu", C1206)  # the rail's bulk, where it arrives (sim/rail_3v3.cir)
 
     # ---- U4 and U5: the buffers between the 2 chips and the other boards (SN74LVC3G34, TI SCES366L).
     # Pins (DCU, page 3): 1 1A, 2 3Y, 3 2A, 4 GND, 5 2Y, 6 3A, 7 1Y, 8 VCC. Their inputs take up to

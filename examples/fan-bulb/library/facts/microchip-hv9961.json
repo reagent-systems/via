@@ -13,9 +13,13 @@
   "thermal": {
     "junction_max": 150,
     "theta_ja": 101,
-    "page": 4
+    "page": [
+      4,
+      7
+    ],
+    "junction_operating": 125
   },
-  "note": "Pages are the datasheet's own (DS20005588B-page n). Absolute maximum ratings, page 3: VIN to GND -0.5 to +470 V, VDD to GND +12 V (no least printed: 0 V, the ground, is written), CS, LD, PWMD, Gate, RT to GND -0.3 V to VDD + 0.3 V. Electrical characteristics, page 3: VINDC 8 to 450 V; VDD 7.25 to 7.75 V regulated from VIN; IINSD 1 mA max with PWMD at GND, a shutdown current: the running current, VIN's share of the gate's charge, is not printed as a maximum (Equation 3-6 works it out), so VIN holds no `amps`; PWMD's pull-down 50 to 150 kohm; gate sourcing and sinking 0.165 A min (page 4), no maximum, so no `amps`. Temperature specifications, page 4: TA -40 to +125 C (not entered: the facts of a regulator take no `ambient`), TJ -40 to +150 C; 8-lead SOIC thetaJA 101 C/W typical, on no board the datasheet names. An LED controller whose internal linear regulator takes VIN x IIN, and whose GATE drives a MOSFET: family regulator.switching.",
+  "note": "Pages are the datasheet's own (DS20005588B-page n). Absolute maximum ratings, page 3: VIN to GND -0.5 to +470 V, VDD to GND +12 V (no least printed: 0 V, the ground, is written), CS, LD, PWMD, Gate, RT to GND -0.3 V to VDD + 0.3 V. Electrical characteristics, page 3: VINDC 8 to 450 V; VDD 7.25 to 7.75 V regulated from VIN; IINSD 1 mA max with PWMD at GND, a shutdown current: the running current, VIN's share of the gate's charge, is Equation 3-6's (page 8), 1 mA and QG x fS: VIN's `amps` is its 1 mA, and a board states the gate's QG x fS on GATE; PWMD's pull-down 50 to 150 kohm; gate sourcing and sinking 0.165 A min (page 4), no maximum, so no `amps`. Temperature specifications, page 4: TA -40 to +125 C (not entered: the facts of a regulator take no `ambient`), TJ -40 to +150 C; 8-lead SOIC thetaJA 101 C/W typical, on no board the datasheet names. An LED controller whose internal linear regulator takes VIN x IIN, and whose GATE drives a MOSFET: family regulator.switching. Page 7: maximum working junction temperature 125 C, of the maker's own worked example.",
   "pins": [
     {
       "numbers": [
@@ -31,7 +35,11 @@
         8,
         450
       ],
-      "page": 3
+      "page": [
+        3,
+        8
+      ],
+      "amps": 0.001
     },
     {
       "numbers": [

@@ -329,7 +329,7 @@ HEIGHT = {
     "R_0805_2012Metric": 0.6,  # Yageo RT0805: 0.50 +- 0.10 mm (RT series spec V.17, page 3)
     "C_0603_1608Metric": 0.9,
     "C_0805_2012Metric": 1.35,
-    "C_1210_3225Metric": 2.5,
+    "C_1210_3225Metric": 2.8,  # KEMET C1210C474KARAC: 2.50 +- 0.30 mm (C1002_X7R, page 9)
     "C_1812_4532Metric": 2.0,
     "R_1206_3216Metric": 0.65,
     "R_2512_6332Metric": 0.65,
@@ -337,6 +337,7 @@ HEIGHT = {
     "PowerIntegrations_SO-8C": 1.75,
     "SOT-23": 1.12,
     "SOT-23-5": 1.45,
+    "SOT-23-6": 1.45,  # TI DBV0006A (LMR50410, SLUSDW3A)
     "VSSOP-8_2.3x2mm_P0.5mm": 0.9,  # TI DCU0008A: 0.9 mm max height (SN74LVC3G34 SCES366L)
     "SOT-223-3_TabPin2": 1.8,
     "D_SMA": 2.44,
@@ -355,10 +356,12 @@ HEIGHT = {
     "ESP32-C6-MINI-1_NoSilk": 2.55,
     "TestPoint_Pad_D1.0mm": 0.05,
     "TestPoint_THTPad_D2.0mm_Drill1.0mm": 1.0,  # the lead's solder joint
-    "R_MELF_MMB-0207": 2.2,
-    "RV_SMD_TDK_CU3225": 3.2,  # EPCOS SIOV CU catalog: 8.0 x 6.3 x 3.2 mm
+    "R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal": 2.8,  # Vishay NFR25H: 2.5 mm across at the most, laid on the board
+    "RV_Radial_D7.0mm_T4.4mm_P5.00mm_Vishay_VDRS05_Lying": 4.6,  # Vishay VDRS05C150: 4.4 mm thick (29081, page 3)
     "CP_Radial_D8.0mm_L11.5mm_P3.50mm_Lying": 8.0,  # Nichicon ULD: phi 8 laid on its side
-    "L_Bourns_SDR0604": 4.8,  # Bourns SDR0604: 5.8 mm phi, 4.8 mm max
+    "L_Bourns_SRN8040TA": 4.5,  # Bourns SRN8040TA: 4.2 +- 0.3 mm (REV. 10/25, page 1)
+    "L_Bourns_SRN6045TA": 4.55,  # Bourns SRN6045TA: 4.25 +- 0.3 mm (REV. 06/24, page 1)
+    "L_Bourns-SRN4018": 1.88,  # Bourns SRN4018: 1.88 mm at the most (REV. 10/26, page 1)
     "L_Radial_D9.5mm_P5.00mm_Fastron_07HVP": 12.0,  # Fastron 07HVP: phi 9.5; its height not read (README)
     "L_Radial_D9.5mm_P5.00mm_Fastron_07HVP_NoSilk": 12.0,
     "C_1206_3216Metric": 1.8,

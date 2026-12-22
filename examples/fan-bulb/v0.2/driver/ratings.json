@@ -1,5 +1,5 @@
 {
-  "pack": "nasa-eee-inst-002",
+  "pack": "commercial-rome-toolkit-1993-level-iii",
   "nets": {
     "GND": {
       "volts": [
@@ -11,37 +11,23 @@
     "AC_L": {
       "volts": [
         -1.0,
-        396
+        199
       ],
-      "source": "the line's eyelet, from GND's view: RV1's clamp, 395 V between AC_LF and AC_N in a surge (driver/sim/vbus_sense.cir and README: the varistor's 395 V; TDK's CU3225K150G2 sheet refused the fetch), and the bridge's 1.0 V forward drop at the most (onsemi MB10S rev. 3, page 2, VF at 0.5 A) below GND"
-    },
-    "AC_LF": {
-      "volts": [
-        -1.0,
-        396
-      ],
-      "source": "AC_L through F1, a 10 ohm resistor in series that adds no voltage: the same span as AC_L (RV1 between AC_LF and AC_N clamps it). Stated here because F1 has no part number and no facts, so ratings cannot pass AC_L's span through it (Open items)"
+      "source": "the line's eyelet: the line at its greatest, 140 V rms, 198 V at its crest (README, Regulation and safety; VBUS_SENSE's range), from GND's view, and the bridge's 1.0 V forward drop at the most (onsemi MB10S rev. 3, page 2) below GND. A surge is no steady voltage: sim/surge.cir holds it"
     },
     "VBUS": {
       "volts": [
         103.3,
-        396
+        198
       ],
-      "source": "while the mains are on: at least 103.3 V in each 120 Hz valley at full power (sim/bus_valley.expect.json vbus_min, which the deck holds at every corner), at most RV1's 395 V clamp in a surge through BR1 (AC_L, AC_LF)"
+      "source": "while the mains are on: at least 103.3 V in each 120 Hz valley at full power (sim/bus_valley.expect.json vbus_min, which the deck holds at every corner), at most the crest of 140 V rms, the top of the line's range. A surge is no steady voltage: sim/surge.cir holds it"
     },
     "AC_N": {
       "volts": [
         -1.0,
-        396
+        199
       ],
-      "source": "the line's shell, from GND's view: RV1's clamp, 395 V between AC_LF and AC_N in a surge (driver/sim/vbus_sense.cir and README: the varistor's 395 V; TDK's CU3225K150G2 sheet refused the fetch), and the bridge's 1.0 V forward drop at the most (onsemi MB10S rev. 3, page 2, VF at 0.5 A) below GND"
-    },
-    "+3V3": {
-      "volts": [
-        3.0,
-        3.6
-      ],
-      "source": "U3's rail as the brain states it (brain/ratings.json): the ESP32s' 3.0 to 3.6 V VDD rows; U3's FB at 1.97 to 2.03 V (LinkSwitch-TN2 rev. Q, page 11, at TJ 25 C) over R10 1.54k and R11 2.49k sets 3.23 to 3.40 V"
+      "source": "the line's shell: the line at its greatest, 140 V rms, 198 V at its crest (README, Regulation and safety; VBUS_SENSE's range), from GND's view, and the bridge's 1.0 V forward drop at the most (onsemi MB10S rev. 3, page 2) below GND. A surge is no steady voltage: sim/surge.cir holds it"
     },
     "DIM_W": {
       "volts": [
@@ -77,6 +63,13 @@
         3.6
       ],
       "source": "the brain's R7, 10k to +3V3, into its U5's input; U5 and U6 here sink it (brain/design.py)"
+    },
+    "+12V": {
+      "volts": [
+        10.8,
+        13.2
+      ],
+      "source": "U3's rail behind L4: 12 V +-10 %, direct feedback's typical regulation (LinkSwitch-TN2 rev. Q, table 2, page 7); sim/rail_12v.cir and rail_12v_low.cir hold it there at both ends of the bus"
     }
   },
   "ambient": {
@@ -88,6 +81,10 @@
       "volts": 5.5,
       "source": "BP/M to S, the 2 ends of C10, which float together on LNK_SW: VBP(SHUNT) 5.5 V at the most, the shunt that clamps BP (LinkSwitch-TN2 rev. Q, page 12)"
     },
+    "C11": {
+      "volts": 13.2,
+      "source": "LNK_FBV to LNK_SW, the 2 ends of C11, which ride together on the switch node: U3 holds LNK_FBV at +12V's voltage above its SOURCE, 13.2 V at the most (sim/rail_12v.expect.json, v12_max)"
+    },
     "C14": {
       "volts": 77.5,
       "source": "across its string, LED_A to its cathode net: the highest string, 8 LEDs at the top bin at the coldest corner (light/sim/led_string.expect.json vstr_max); the 2 nets move together on VBUS"
@@ -96,9 +93,105 @@
       "volts": 77.5,
       "source": "across its string, LED_A to its cathode net: the highest string, 8 LEDs at the top bin at the coldest corner (light/sim/led_string.expect.json vstr_max); the 2 nets move together on VBUS"
     },
+    "C20": {
+      "volts": 5.5,
+      "source": "CB to SW, the 2 ends of C20, which ride together on U4's switch node: 5.5 V, CB's absolute maximum over SW (TI SLUSDW3A, page 4)"
+    },
+    "RV1": {
+      "volts_rms": 140,
+      "source": "the line's greatest, 140 V rms (README, Regulation and safety)"
+    },
+    "F1": {
+      "amps": 0.135,
+      "source": "the line's RMS current at 108 V rms and full power (sim/bus_heat.expect.json i_f1, at every corner)"
+    },
+    "BR1": {
+      "amps": 0.07,
+      "source": "the bridge's mean output current at 108 V rms and full power (sim/bus_heat.cir, i_br1, at every corner)"
+    },
+    "L1": {
+      "amps": 0.26,
+      "source": "L1's peak in steady state (sim/bus_heat.cir, il1_peak, at every corner)"
+    },
+    "L2": {
+      "amps": 0.18,
+      "source": "the choke's peak (sim/led_heat.cir, il_peak, at every corner)"
+    },
+    "L3": {
+      "amps": 0.18,
+      "source": "the choke's peak (sim/led_heat.cir, il_peak, at every corner)"
+    },
+    "L4": {
+      "amps": 0.375,
+      "source": "U3's greatest current limit at L4's steepest current: 356 mA at 415 mA/us, raised by the row's own 0.231 mA per mA/us to 495 mA/us, 198 V less 12 V over 376 uH (LinkSwitch-TN2 rev. Q, page 12)"
+    },
+    "Q1": {
+      "amps": 0.09,
+      "source": "the drain's RMS current (sim/led_heat.cir i_q1 at 198 V, and 0.077 A at 104 V, where the duty is greatest)"
+    },
+    "Q2": {
+      "amps": 0.09,
+      "source": "the drain's RMS current (sim/led_heat.cir i_q1 at 198 V, and 0.077 A at 104 V, where the duty is greatest)"
+    },
+    "R1": {
+      "amps": 0.09,
+      "source": "the drain's RMS current (sim/led_heat.cir i_q1 at 198 V, and 0.077 A at 104 V, where the duty is greatest)"
+    },
+    "R3": {
+      "amps": 0.09,
+      "source": "the drain's RMS current (sim/led_heat.cir i_q1 at 198 V, and 0.077 A at 104 V, where the duty is greatest)"
+    },
+    "D1": {
+      "amps": 0.05,
+      "source": "the freewheeling diode's mean current, the string's less Q1's (sim/led_heat.cir, i_d1, at every corner)"
+    },
+    "D2": {
+      "amps": 0.05,
+      "source": "the freewheeling diode's mean current, the string's less Q1's (sim/led_heat.cir, i_d1, at every corner)"
+    },
+    "D3": {
+      "amps": 0.08,
+      "source": "D3's mean current (sim/rail_12v.cir, i_d3, at every corner)"
+    },
+    "D4": {
+      "amps": 0.001,
+      "source": "D4's mean current: what R10 and R11 take from C11 (sim/rail_12v.cir, i_d4)"
+    },
     "R9": {
-      "amps": 0.216,
-      "source": "both strings' anodes through the link: 2 x 0.108 A at the most (sim/led_channel.expect.json i_led max, per string)"
+      "amps": 0.177,
+      "source": "both strings' anodes through the link: 2 x 0.0884 A at the most (sim/led_channel.expect.json i_led max, per string)"
+    },
+    "U1.4": {
+      "amps": 0.0014,
+      "source": "GATE into Q1's or Q2's gate: QG, 4.6 nC at 10 V (Infineon IPN60R1K5PFD7S, table 6, page 6), 300 000 times a second (sim/frequency-plan.json)"
+    },
+    "U2.4": {
+      "amps": 0.0014,
+      "source": "GATE into Q1's or Q2's gate: QG, 4.6 nC at 10 V (Infineon IPN60R1K5PFD7S, table 6, page 6), 300 000 times a second (sim/frequency-plan.json)"
+    },
+    "U1.6": {
+      "amps": 0,
+      "source": "VDD feeds its capacitor alone; the gate's charge is stated on GATE"
+    },
+    "U2.6": {
+      "amps": 0,
+      "source": "VDD feeds its capacitor alone; the gate's charge is stated on GATE"
+    },
+    "U3.1": {
+      "amps": 0,
+      "source": "BP/M feeds its capacitor alone, C10"
+    },
+    "J3.3": {
+      "amps": 0.213,
+      "source": "+3V3 up the tongue to the brain and the ear: the 0.22 A of sim/heat_u4.cir less U5's and U6's 7.2 mA"
+    },
+    "R10": {
+      "amps": 0.00088,
+      "source": "U3 regulates FB at 2.03 V at the most over R11's least, 2.465k, 0.82 mA, and FB takes 54 uA at the most (LinkSwitch-TN2 rev. Q, page 11): R10 carries both"
+    },
+    "R11": {
+      "amps": 0.00083,
+      "source": "U3 regulates FB at 2.03 V at the most (LinkSwitch-TN2 rev. Q, page 11): 2.03 V over R11's least, 2.465k; while U3 does not switch C11 runs down through R10 and R11 in series, at most 13.2 V over 14.1k"
     }
   }
 }

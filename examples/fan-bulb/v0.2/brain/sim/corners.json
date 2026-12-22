@@ -14,12 +14,11 @@
       "RD1": 0.001,
       "r25": 0.01,
       "bntc": 0.01,
-      "C12": 0.2,
-      "C13": 0.2,
       "C17": 0.2,
-      "CMOD": 0.2
+      "CMOD": 0.2,
+      "C19": 0.2
     },
-    "source": "Resistors 1 % (the disc's R1, RD1 in the deck, 0.1 %), ceramics 10 %; the NTC's R25 and B +-1 % (Murata NCU15WF104F60RC); the rail's ceramics +-20 % with their bias; L4 +-20 %"
+    "source": "Resistors 1 % (the disc's R1, RD1 in the deck, 0.1 %), ceramics 10 %; the NTC's R25 and B +-1 % (Vishay NTCS0402E3104FXT); the rail's ceramics +-20 % with their bias; L5 +-20 %"
   },
   "monte_carlo": {
     "runs": 8,
@@ -40,7 +39,7 @@
     },
     "rail_3v3": {
       "temperature": false,
-      "why": "+3V3's impedance is set by L4's inductance and the capacitors' values, which the tolerance corners move; no part of the deck carries a temperature model"
+      "why": "+3V3's impedance is set by L5's inductance and the capacitors' values, which the tolerance corners move; no part of the deck carries a temperature model"
     }
   }
 }

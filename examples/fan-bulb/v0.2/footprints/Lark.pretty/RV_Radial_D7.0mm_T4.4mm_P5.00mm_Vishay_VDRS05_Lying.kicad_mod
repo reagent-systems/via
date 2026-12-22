@@ -1,0 +1,70 @@
+(footprint "RV_Radial_D7.0mm_T4.4mm_P5.00mm_Vishay_VDRS05_Lying"
+	(version 20241229)
+	(generator "make_footprints")
+	(layer "F.Cu")
+	(descr "Vishay VDRS05 disc varistor, 7.0 x 9.0 x 4.4 mm, laid on the board, leads bent into 5.0 mm holes")
+	(tags "varistor MOV radial lying")
+	(property "Reference" "RV**"
+		(at 0 -2 0)
+		(layer "F.SilkS")
+		(hide yes)
+		(uuid "9bd9843c-bb49-5221-89a5-b21814c02e63")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.1)
+			)
+		)
+	)
+	(property "Value" "RV_Radial_D7.0mm_T4.4mm_P5.00mm_Vishay_VDRS05_Lying"
+		(at 0 10 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "004ee9ef-aead-55ef-8c52-4de7fd9913fb")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.1)
+			)
+		)
+	)
+	(attr through_hole)
+	(fp_rect
+		(start -3.75 -1)
+		(end 3.75 9.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "6d53b751-6e22-5494-b98d-27638d5fe7c4")
+	)
+	(fp_rect
+		(start -3.5 1)
+		(end 3.5 9)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "4670e5bd-61f5-5423-add5-2ee8068981b4")
+	)
+	(pad "1" thru_hole circle
+		(at -2.5 0)
+		(size 1.5 1.5)
+		(drill 0.9)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "166d28c4-d6bf-507f-a826-8fb5ca111fe3")
+	)
+	(pad "2" thru_hole circle
+		(at 2.5 0)
+		(size 1.5 1.5)
+		(drill 0.9)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "dbaf6c09-132a-5123-82d0-6448d32e1617")
+	)
+)

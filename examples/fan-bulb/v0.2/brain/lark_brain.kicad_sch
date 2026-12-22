@@ -6877,7 +6877,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "47u"
+		(property "Value" "22u"
 			(at 140.335 236.22 0)
 			(effects
 				(font

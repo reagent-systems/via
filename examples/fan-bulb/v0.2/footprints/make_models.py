@@ -2,7 +2,7 @@
 """Lark's 3D bodies for the parts KiCad's 3D library has none for, as VRML in each board's models/.
 
 KiCad's library names a body for ESP32-C6-MINI-1, LED_PLCC_2835, Knowles_LGA-5_3.5x2.65mm and
-L_Bourns_SDR0604 but holds no file for any of them; the project's own footprints (make_footprints.py)
+the Bourns SRN inductors but holds no file for any of them; the project's own footprints (make_footprints.py)
 name none. Each body here is the part's size from its datasheet, in the footprint's frame (wrlgen:
 X right, Y toward the footprint's top, Z up out of the board), for the renders and the assembly.
 
@@ -26,7 +26,7 @@ FERRITE = (0.16, 0.16, 0.17)
 COPPER = (0.72, 0.45, 0.20)
 SLEEVE = (0.12, 0.20, 0.45)  # Nichicon ULD's sleeve
 CAN_TOP = (0.70, 0.70, 0.72)
-CERAMIC = (0.36, 0.30, 0.24)
+OCHRE = (0.72, 0.50, 0.18)  # Vishay 29081, page 1: an ocher epoxy coat
 SOLDER = (0.80, 0.80, 0.82)
 MODULE_PCB = (0.10, 0.10, 0.12)
 
@@ -59,13 +59,23 @@ def infineon_llga() -> list[w.Mesh]:
     return [base, lid]
 
 
-def sdr0604() -> list[w.Mesh]:
-    """Bourns SDR0604: a drum core 5.8 mm across and 4.5 mm tall on its terminals (datasheet)."""
-    core, wire = w.Mesh(FERRITE), w.Mesh(COPPER)
-    w.cylinder(core, 0.0, 0.0, 0.0, 2.9, 0.6)
-    w.cylinder(wire, 0.0, 0.0, 0.6, 2.6, 3.3)
-    w.cylinder(core, 0.0, 0.0, 3.9, 2.9, 0.6)
-    return [core, wire]
+def srn(length: float, width: float, height: float) -> list[w.Mesh]:
+    """A Bourns SRN semi-shielded inductor: a ferrite block on its 2 terminals along the footprint's x."""
+    body, ends = w.Mesh(FERRITE), w.Mesh(SOLDER)
+    w.box(body, 0.0, 0.0, 0.0, length - 1.0, width, height)
+    for x in (-(length - 0.5) / 2, (length - 0.5) / 2):
+        w.box(ends, x, 0.0, 0.0, 0.5, width * 0.8, 0.3)
+    return [body, ends]
+
+
+def srn8040ta() -> list[w.Mesh]:
+    """Bourns SRN8040TA: 8.0 x 8.0 x 4.2 mm (datasheet REV. 10/25, page 1)."""
+    return srn(8.0, 8.0, 4.2)
+
+
+def srn6045ta() -> list[w.Mesh]:
+    """Bourns SRN6045TA: 6.0 x 6.0 x 4.25 mm (datasheet REV. 06/24, page 1)."""
+    return srn(6.0, 6.0, 4.25)
 
 
 def along_y(m: w.Mesh, r: float, y0: float, y1: float, z: float, n: int = 40) -> None:
@@ -92,22 +102,25 @@ def cap_lying(d: float = 8.0, length: float = 11.5, pitch: float = 3.5) -> list[
     return [can, top, lead]
 
 
-def varistor_cu3225() -> list[w.Mesh]:
-    """TDK (EPCOS) CU3225K150G2: 8.0 x 6.3 x 3.2 mm, a terminal at each end (SIOV CU catalog)."""
-    body, ends = w.Mesh(CERAMIC), w.Mesh(SOLDER)
-    w.box(body, 0.0, 0.0, 0.0, 6.4, 6.3, 3.2)
-    for x in (-3.6, 3.6):
-        w.box(ends, x, 0.0, 0.0, 0.8, 6.3, 3.2)
-    return [body, ends]
+def varistor_vdrs05() -> list[w.Mesh]:
+    """Vishay VDRS05C150 laid on the board (make_footprints.lying_varistor): a 7.0 mm disc 4.4 mm thick,
+    flat on the board along the footprint's +y (wrlgen's -y), its leads bent into the holes."""
+    body, lead = w.Mesh(OCHRE), w.Mesh(SOLDER)
+    w.cylinder(body, 0.0, -5.5, 0.0, 3.5, 4.4)
+    for x in (-2.5, 2.5):
+        w.cylinder(lead, x, 0.0, 0.0, 0.3, 2.2)
+        w.box(lead, x, -1.6, 1.9, 0.6, 3.2, 0.6)
+    return [body, lead]
 
 
 BODIES = {
     "brain/models/esp32_c6_mini_1.wrl": (esp32_c6_mini_1, "ESP32-C6-MINI-1, 13.2 x 16.6 x 2.4 mm"),
     "light/models/led_2835.wrl": (led_2835, "2835 PLCC LED, 3.5 x 2.8 x 0.8 mm"),
     "ear/models/im67d130a.wrl": (infineon_llga, "Infineon IM67D130A, 4 x 3 x 1.3 mm"),
-    "driver/models/sdr0604.wrl": (sdr0604, "Bourns SDR0604, 5.8 x 4.5 mm"),
+    "driver/models/srn8040ta.wrl": (srn8040ta, "Bourns SRN8040TA, 8.0 x 8.0 x 4.2 mm"),
+    "driver/models/srn6045ta.wrl": (srn6045ta, "Bourns SRN6045TA, 6.0 x 6.0 x 4.25 mm"),
     "driver/models/cap_lying_d8_l11.5.wrl": (cap_lying, "Nichicon ULD 8 x 11.5 mm, lying"),
-    "driver/models/cu3225.wrl": (varistor_cu3225, "TDK CU3225K150G2, 8.0 x 6.3 x 3.2 mm"),
+    "driver/models/vdrs05_lying.wrl": (varistor_vdrs05, "Vishay VDRS05C150, lying, 7.0 x 9.0 x 4.4 mm"),
 }
 
 

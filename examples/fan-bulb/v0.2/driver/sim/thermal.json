@@ -1,0 +1,70 @@
+{
+  "pack": "commercial-rome-toolkit-1993-level-iii",
+  "parts": {
+    "BR1": {
+      "mpn": "MB10S",
+      "watts": "bus_heat.p_br1",
+      "source": "bus_heat.cir: the bridge's input power less its output's at 108 V rms and the load's full power, all of it taken as 1 leg's"
+    },
+    "Q1": {
+      "mpn": "IPN60R1K5PFD7S",
+      "watts": "led_heat.p_q1",
+      "source": "led_heat.cir: the drain's and the gate's power at 198 V of bus and the string's full current"
+    },
+    "Q2": {
+      "mpn": "IPN60R1K5PFD7S",
+      "watts": "led_heat.p_q1",
+      "source": "led_heat.cir: the drain's and the gate's power at 198 V of bus and the string's full current"
+    },
+    "D1": {
+      "mpn": "ES1J",
+      "watts": "led_heat.p_d1",
+      "source": "led_heat.cir: the freewheeling diode's voltage times its current, its recovery with it, at 198 V of bus"
+    },
+    "D2": {
+      "mpn": "ES1J",
+      "watts": "led_heat.p_d1",
+      "source": "led_heat.cir: the freewheeling diode's voltage times its current, its recovery with it, at 198 V of bus"
+    },
+    "D3": {
+      "mpn": "ES1J",
+      "watts": "rail_12v.p_d3",
+      "source": "rail_12v.cir: the +12V stage's freewheeling diode at 198 V of bus"
+    },
+    "D4": {
+      "mpn": "ES1J",
+      "watts": "rail_12v.p_d4",
+      "source": "rail_12v.cir: the feedback diode"
+    },
+    "U1": {
+      "mpn": "HV9961LG-G",
+      "watts": "led_heat.p_u1",
+      "source": "led_heat.cir: +12V at its greatest, 13.2 V, times the draw of DS20005588B's equation 3-6 (page 8)"
+    },
+    "U2": {
+      "mpn": "HV9961LG-G",
+      "watts": "led_heat.p_u1",
+      "source": "led_heat.cir: +12V at its greatest, 13.2 V, times the draw of DS20005588B's equation 3-6 (page 8)"
+    },
+    "U3": {
+      "mpn": "LNK3204D",
+      "watts": "rail_12v.p_u3",
+      "source": "rail_12v.cir: the drain's power and its supply's at 198 V of bus, the greatest current limit and RDS(on)"
+    },
+    "U4": {
+      "mpn": "LMR50410XFDBVR",
+      "watts": "heat_u4.p_u4",
+      "source": "heat_u4.cir: the converter's whole loss at the brain's greatest steady current"
+    },
+    "U5": {
+      "mpn": "DRV5033AJQDBZ",
+      "watts": "heat_hall.p_hall",
+      "source": "heat_hall.cir: ICC at its greatest and the output sinking its pull-up"
+    },
+    "U6": {
+      "mpn": "DRV5033AJQDBZ",
+      "watts": "heat_hall.p_hall",
+      "source": "heat_hall.cir: ICC at its greatest and the output sinking its pull-up"
+    }
+  }
+}

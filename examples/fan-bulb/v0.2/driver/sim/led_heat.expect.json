@@ -1,0 +1,39 @@
+{
+  "i_led": {
+    "min": 0.065,
+    "max": 0.0884,
+    "source": "as led_channel's: the string at the most the hardware sets, at 198 V of bus"
+  },
+  "il_peak": {
+    "max": 0.204,
+    "source": "0.60 of L2's 0.34 A (Fastron 07HVP-122K-51's greatest current, page 1; ratings, inductor.heating)"
+  },
+  "i_q1": {
+    "max": 0.11,
+    "source": "Q1's drain current as ratings.json states it, 0.1 A RMS at the bottom of the bus"
+  },
+  "p_q1": {
+    "max": 0.171,
+    "source": "Q1's junction at 85 C ambient: 55 C over 2 x 160 C/W, its minimal footprint (Infineon IPN60R1K5PFD7S, table 3, page 4), is 0.172 W to the pack's 140 C"
+  },
+  "i_gate": {
+    "max": 0.0014,
+    "source": "Q1's QG, 4.6 nC at 10 V (Infineon, table 6, page 6), 300 000 times a second: 1.4 mA"
+  },
+  "p_u1": {
+    "max": 0.19,
+    "source": "U1's junction at 85 C ambient: 40 C over 2 x 101 C/W (DS20005588B, page 4) is 0.198 W to its 125 C working maximum (page 7)"
+  },
+  "i_d1": {
+    "max": 0.06,
+    "source": "D1's mean current as ratings.json states it"
+  },
+  "p_d1": {
+    "max": 0.23,
+    "source": "D1's junction at 85 C ambient: 40 C over 2 x 85 C/W (onsemi ES1J/D Rev. 3, page 1) is 0.235 W to the pack's 125 C"
+  },
+  "f_sw_khz": {
+    "max": 305,
+    "source": "the frequency plan's source (sim/frequency-plan.json)"
+  }
+}

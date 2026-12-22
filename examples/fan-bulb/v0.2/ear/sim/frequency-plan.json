@@ -6,7 +6,7 @@
         62000,
         70000
       ],
-      "source": "LinkSwitch-TN2 datasheet rev. Q, fOSC 62 / 66 / 70 kHz; it reaches the ear through the brain's R13 and C18 (brain/sim/mic_supply.cir)"
+      "source": "LinkSwitch-TN2 datasheet rev. Q, fOSC 62 / 66 / 70 kHz; what the driver's U4 lets through of it reaches the ear through the brain's R10 and C18 (brain/sim/mic_supply.cir)"
     },
     {
       "name": "the PDM clock",

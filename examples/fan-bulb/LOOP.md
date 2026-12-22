@@ -46,3 +46,20 @@ what each pass found and what it changed, oldest first.
    narrow edge. `hand_routes()` draws 94 segments and 23 vias on 20 nets, each from the board's
    pad list (P4 step 7); kicadgen's own via check moved 2 of them. Inside the board the mains nets
    now keep IPC-2221B's 0.2 mm for internal conductors. The route: 0 links open, 0 DRC errors.
+
+## v0.2
+
+1. **The commercial pack, and what it found.** NASA's pack held every regulating IC to 85 C, the
+   board's own ambient. Under the commercial pack the ICs had room, and other parts did not: X5R
+   ceramics at 85 C, the LEDs at 0.90 of their greatest current, 4 coils at their peak, 2 capacitors
+   over 0.60 of their volts. Each is another part or another value.
+2. **3.3 V from 198 V in 1 step.** The +3V3 choke's peak was to be stated, so the LinkSwitch's loop
+   was put in a scratch deck from its datasheet. Its least on-time (650 ns at the most) asks 8.5 V at the least
+   from a 198 V bus: the deck's choke climbed past 1.3 A and +3V3 swung by more than a volt. At 12 V the
+   same deck holds 11.5 to 11.7 V with 0.38 A at the peak. +3V3 is a second, small buck.
+3. **The controllers off the bus.** 2 mA from 198 V is 0.4 W in an SO-8. From +12V it is 23 mW.
+4. **Turn-on at a current.** With 2.2 mH each choke still carried 40 mA when its MOSFET turned on, and
+   the diode's recovery cost 0.2 W at 198 V, over what a SOT-223 sheds here. 1.2 mH brings the current
+   near zero first: 0.08 W.
+5. **The driver laid out again.** U1 to the back under Q1, L4 (8 x 8 mm) in its place on the front, the
+   strings' capacitors on the back beside the LED tongue, U4's buck in the base's right edge.
