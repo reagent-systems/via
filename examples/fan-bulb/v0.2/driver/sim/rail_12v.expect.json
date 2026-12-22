@@ -8,8 +8,8 @@
     "source": "12 V +10 %, direct feedback's typical regulation (LinkSwitch-TN2 rev. Q, table 2, page 7); 13.2 V is what C11, C12, C13's 25 V x 0.60 and ratings.json hold"
   },
   "il4_peak": {
-    "max": 0.4,
-    "source": "U3's current limit at this di/dt, 0.375 A (LinkSwitch-TN2 rev. Q, page 12), which holds its own delay, and 0.013 A of the model's turn-off time on top"
+    "max": 0.39,
+    "source": "U3's current limit at this di/dt, 0.375 A (LinkSwitch-TN2 rev. Q, page 12), and the deck's own turn-off delay"
   },
   "i_d3": {
     "max": 0.085,

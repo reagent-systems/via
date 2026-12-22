@@ -11,7 +11,7 @@
   "f_sw_khz": {
     "min": 150,
     "max": 300,
-    "source": "the frequency plan's source (sim/frequency-plan.json): TOFF 2.5 us (R2 54.9k, Eq. 3-1) at a duty of 0.43 to 0.47"
+    "source": "the frequency plan's source (sim/frequency-plan.json): TOFF 2.34 us (R2 51k, Eq. 3-1) at a duty of 0.43 to 0.47"
   },
   "vds_max": {
     "max": 480,

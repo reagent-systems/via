@@ -3,7 +3,7 @@
 * capacitor carries its 120 Hz ESR (96 ohm, from tan d 0.24, Nichicon CAT.8100N), L1 its DCR (1.4 ohm,
 * Bourns SRN6045TA-331K). A 1 A AC current at VBUS reads the impedance in ohms. The peak is looked
 * for from 5 kHz to 50 kHz, where the pi filter would ring (the sweep's own span; a loop finds where the impedance is highest, which
-* is the span's edge when nothing peaks), under the LinkSwitch's 62 kHz and the LED channels' 110 kHz.
+* is the span's edge when nothing peaks), under the LinkSwitch's 62 kHz and the LED channels' 99 kHz.
 RLK vrect 0 1G
 C2 vrect c2e 3.3u
 RC2 c2e 0 96

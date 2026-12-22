@@ -128,8 +128,8 @@ clamp on the bridge and holds the bus to 262 V and C2 to 394 V, under their 400 
 - U1 and U2 feed from +12V, not from the bus: each burns 23 mW where it burned about 0.4 W, and its
   junction stands at 90 C, not over 150 C.
 - L2 and L3 are 1.2 mH, so Q1 and Q2 turn on near zero current and D1's and D2's recovery costs them
-  little: 0.08 W each at 198 V, 0.13 W at the worst corner, where 2.2 mH gave 0.25 W. The string's mean current then moves by about
-  4 % over each 120 Hz valley (131 to 167 V of bus), where 2.2 mH moved it by 2 to 3 %.
+  little: 0.11 W each at 198 V, 0.16 W at the worst corner, where 2.2 mH gave 0.25 W. The string's mean
+  current then moves by about 4 % over each 120 Hz valley (131 to 167 V of bus), where 2.2 mH moved it by 2 to 3 %.
 - D1 to D4 are onsemi's ES1J: Diodes' US1J sheet prints no RthetaJA, and Power Integrations asks for
   35 ns or faster over 70 C.
 - F1 is Vishay's NFR25H, 8.2 ohm, 0.5 W, whose 350 V holds the open part to the line; RV1 is Vishay's
@@ -384,8 +384,11 @@ turn-off). Fitted here, each with its own deck against its datasheet:
   at 25 C and 85 C. Bridgelux publishes no SPICE model.
 
 Power Integrations publishes no SPICE model for the LNK3204 (PI Expert only): `rail_12v.cir` and
-`rail_12v_low.cir` write its datasheet's rows as a circuit. +3V3's decks take U4's output as a source
-with its ripple.
+`rail_12v_low.cir` take `driver/sim/models/lnk3204.lib`, its datasheet's rows as a circuit. TI's PSpice
+model of the LMR50410XF (SLUM771) stops ngspice 42 on its nested braces, so `load_step_u4.cir` takes
+`driver/sim/models/lmr50410.lib`, an averaged model whose loop is set to the settling TI's sheet asks for
+(SLUSDW3A, page 18): it shows what the capacitors do in that time, and does not prove U4's own loop. The
+brain's +3V3 decks take U4's output as a source with its ripple.
 
 Every board has `parts.csv` with each line's part number (no distributor yet) and `ratings.json`.
 The SIM gate's thermal rule asks every fitted part for its heat. Passives and the brain's crystal are
@@ -419,8 +422,10 @@ not asked. How each board's other parts are held in v0.2:
   50 mA, a tenth of a 2835's power. Nor is a document all that is missing: at an 85 C ambient the disc
   stands over 85 C, where the firmware folds the light back, so 83 mA at 85 C is a point the bulb never
   runs at, and the files have 1 current for every ambient (Open items).
-- Driver: held, with 13 rows in `driver/sim/thermal.json`; each theta_ja on no JEDEC board is taken 2
-  times. The junctions at 85 C of ambient are in [`docs/gates.md`](docs/gates.md).
+- Driver: 9 of 13 parts are held by rows of `driver/sim/thermal.json` and D4 by its facts' greatest heat;
+  U1, U2 and U3 have rows and are not judged (Verification summary). Each theta_ja on no JEDEC board is
+  taken 2 times. The worst junctions at 85 C of ambient: Q1 and Q2 138 C of 140, U3 109, BR1 103, U4
+  100, D3 96, D4 95, U5 and U6 94, D1 and D2 92, U1 and U2 90 C, each of 125.
 
 ## Pin plan
 
@@ -480,7 +485,7 @@ U2, the ESP32-S3R8 (Espressif datasheet v2.2, Tables 2-1 and 2-11):
 | L2, L3 | 1.2 mH | 9.5 mm radial | front | Fastron 07HVP-122K-51 |
 | C14, C15 | 470 nF, 250 V, X7R | 1210 | back | KEMET C1210C474KARACTU |
 | R1, R3 | 3.3 ohm, 1 % | 1206 | back | current sense, Yageo RC1206FR-073R3L |
-| R2, R4 | 54.9k, 1 % | 0402 | back | off-time |
+| R2, R4 | 51k, 1 % | 0402 | back | off-time |
 | R5, R7 | 12.1k, 1 % | 0402 | back | LD divider |
 | R6, R8 | 10k, 1 % | 0402 | back | LD divider |
 | C5, C6, C7, C8 | 1 uF, 16 V, X7S | 0402 | back | VDD, LD; Murata GRM155C71C105KE11D |
@@ -645,8 +650,12 @@ Candidates for v0.3, from v0.2's work:
 - F1 at switch-on: 19 A at the first instant (`driver/sim/bus_valley.cir`), and no document read here
   gives the energy its 8.2 ohm stands in a pulse: Vishay's 28737 gives fusing times under a steady
   overload alone. A measure for the bench, or a question for Vishay.
-- The light's current moves with the line: 76 mA at 165 V of bus and 73 mA at 198 V in the decks, and as
-  little as 57 mA at 198 V with L2 at its least and the disc hot.
+- The light's current moves with the line: 76 mA at 165 V of bus and 74 mA at 198 V in the decks.
+- The LED chokes stand close to the current they lose. With R2 and R4 at 54.9k the current of L2 at its
+  least inductance reached zero each cycle at 198 V and the string fell to 57 mA; 51k (an off-time of
+  2.34 us) holds it over 65 mA at every corner the decks run. The HV9961's own off-time spreads by
+  +-20 % (DS20005588B, page 4), which no corner moves: with a part at the long end, a high line can
+  still take light away. A choke of 1.5 mH that holds its rating is the candidate.
 - The microphones' gain: -36 dBFS against the -26 dBFS ESP-SR's guide names; 10 dB of digital gain
   in the PDM path, and a test of the wake word at the distances the owner speaks from.
 - The pictures, drawn again with `workcenter pictures .` where KiCad's 3D library is installed: the

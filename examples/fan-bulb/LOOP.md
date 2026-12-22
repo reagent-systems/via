@@ -63,3 +63,6 @@ what each pass found and what it changed, oldest first.
    near zero first: 0.08 W.
 5. **The driver laid out again.** U1 to the back under Q1, L4 (8 x 8 mm) in its place on the front, the
    strings' capacitors on the back beside the LED tongue, U4's buck in the base's right edge.
+6. **The light at a high line.** At 198 V, with the choke at its least and 85 C, a string fell to 57 mA against the
+   65 mA its deck asks: the choke's current reached zero each cycle. R2 and R4 went from 54.9k to 51k, a
+   shorter off-time, and the string holds at every corner; Q1 pays, 138 C of 140 at its worst.

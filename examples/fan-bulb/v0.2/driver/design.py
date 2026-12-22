@@ -224,7 +224,7 @@ def build() -> DriverDesign:
     # each turned so its
     # PWMD, VDD, LD and RT face the axis and the small parts beside them; their chokes L2 and L3
     # stand on the front in the neck's widest part, their leads clear of the capacitors' column.
-    # Values: R_CS 3.3 ohm, 83 mA at V(LD) 1.48 V (Eq. 3-3); R_T 54.9k, a 2.5 us off-time
+    # Values: R_CS 3.3 ohm, 83 mA at V(LD) 1.48 V (Eq. 3-3); R_T 51k, a 2.34 us off-time
     # (Eq. 3-1: RT/25 + 0.3); L 1.2 mH, 0.15 A of ripple at 74 V, so Q1 turns on near zero current; C_O 0.47 uF 250 V across each string.
     for ref_u, ref_q, ref_d, ref_l, ref_rcs, ref_rt, ref_cdd, ref_co, ref_ra, ref_rb, ref_cl, side, s in (
         ("U1", "Q1", "D1", "L2", "R1", "R2", "C5", "C14", "R5", "R6", "C7", "W", -1.0),
@@ -256,7 +256,7 @@ def build() -> DriverDesign:
         else:
             spots = [(-6.0, 31.0, 180.0), (-6.0, 32.2, 180.0), (-8.6, 31.0, 0.0), (-8.6, 29.8, 180.0), (-6.0, 29.8, 180.0)]
         (xt, zt_, rt_), (xd, zd, rd), (xa, za, ra), (xb, zb_, rb), (xl, zl, rl) = spots
-        r(ref_rt, "54.9k", rt, "GND", at(xt, zt_), rt_, B)
+        r(ref_rt, "51k", rt, "GND", at(xt, zt_), rt_, B)
         c(ref_cdd, "1u", vdd, at(xd, zd), rd, B)
         r(ref_ra, "12.1k", f"DIM_{side}", ld, at(xa, za), ra, B)
         r(ref_rb, "10k", ld, "GND", at(xb, zb_), rb, B)

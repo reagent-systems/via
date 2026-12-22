@@ -1,7 +1,7 @@
 * deck: load-step U1
 * deck: load-step U2
 * Lark: the 2 LED channels when the brain moves the light from warm to cool at once, the greatest step its
-* DIM_W and DIM_C make: V(LD) of U1 falls from 1.48 V to 0.2 V and U2's rises, in 1 us, faster than R5 to
+* DIM_W and DIM_C make: V(LD) of U1 falls from 1.48 V to 0.2 V and U2's rises, in 1 us and a filter of 1 us, faster than R5 to
 * R8 and C7, C8 let it (sim/dim_filter.cir). Neither string may pass the LED's current. The channels of
 * led_channel.cir at 165 V of bus, each string as 72 V behind 35 ohm: 8 LEDs near 83 mA (light/sim).
 .include "models/hv9961.lib"
@@ -13,12 +13,16 @@ V12 p12 0 DC 12
 VPWMD pwmd 0 DC 3.3
 XU1 p12 cs1 0 g1 pwmd vdd1 ld1 rt1 HV9961
 XU2 p12 cs2 0 g2 pwmd vdd2 ld2 rt2 HV9961
-VLD1 ld1 0 PWL(0 1.48 0.8m 1.48 0.801m 0.21)
-VLD2 ld2 0 PWL(0 0.21 0.8m 0.21 0.801m 1.48)
+VLD1 ls1 0 PWL(0 1.48 0.8m 1.48 0.801m 0.21)
+VLD2 ls2 0 PWL(0 0.21 0.8m 0.21 0.801m 1.48)
+RLS1 ls1 ld1 1k
+CLS1 ld1 0 1n ic=1.48
+RLS2 ls2 ld2 1k
+CLS2 ld2 0 1n ic=0.21
 C5 vdd1 0 1u ic=7.5
 C6 vdd2 0 1u ic=7.5
-R2 rt1 0 54.9k
-R4 rt2 0 54.9k
+R2 rt1 0 51k
+R4 rt2 0 51k
 XQ1 sw1 g1 cs1 IPN60R1K5PFD7S_L0
 XQ2 sw2 g2 cs2 IPN60R1K5PFD7S_L0
 R1 cs1 0 3.3

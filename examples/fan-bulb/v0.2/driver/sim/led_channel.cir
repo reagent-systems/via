@@ -15,7 +15,7 @@ VBUS vbus 0 DC {vbus}
 V12 p12 0 DC 12
 XU1 p12 cs 0 gate pwmd vdd ld rt HV9961
 C5 vdd 0 1u ic=7.5
-R2 rt 0 54.9k
+R2 rt 0 51k
 VPWMD pwmd 0 DC 3.3
 VLD ld 0 DC {vld}
 XQ1 sw gate cs IPN60R1K5PFD7S_L0
