@@ -1144,6 +1144,48 @@ def test_a_connector_s_source_pin_is_held_to_the_currents_its_net_states():
     assert "J1" in out["covered"] and "J2" in out["covered"]
 
 
+def test_contacts_side_by_side_share_a_net_s_current_only_as_their_maker_rates_them():
+    """Basalt's J40: 4 contacts of 1 connector feed a rail, and each was asked to state the whole of it.
+    Molex rates a Mini-Fit Jr. contact by circuit size (PS-5556-001, table 3): with that row in the facts
+    (`loaded`) each contact states its share, the whole over the count. With no such row, or with more
+    contacts than it rates, the share is not the maker's word, and the connector is not judged."""
+    b = Board()
+    b.add(
+        "J1",
+        "Project:EPS",
+        {n: ("+12V", "", "passive") for n in "1234"} | {"5": ("GND", "", "passive")},
+        footprint="Project:EPS",
+    )
+    b.add(
+        "J2",
+        "Connector_Generic:Conn_01x02",
+        {"1": ("+12V", "", "passive"), "2": ("GND", "", "passive")},
+        footprint="Connector_PinHeader_2.54mm:X",
+    )
+    row = {"amps": 6.0, "contacts": 8, "row": "18 AWG, 7 - 10", "page": 8}
+
+    def said(each: float, loaded: dict | None = row) -> dict:
+        contact = {"amps": 9.0, "page": 2, **({"loaded": loaded} if loaded else {})}
+        j1 = fact(
+            "EPS-8",
+            "connector",
+            contact=contact,
+            pins=[{"numbers": list("1234"), "outside": "source"}, {"numbers": ["5"], "outside": "nothing"}],
+        )
+        facts = {"J1": j1, "J2": fact("HDR-2", "connector", contact={"amps": 20, "page": 1}, pins=LOAD_PINS)}
+        amps = {f"J1.{n}": each for n in "1234"} | {"J1.5": 0.0, "J2.1": 16.0}
+        hold = [finding("hold", key, "connector.current") for key in amps]
+        return rule(b, facts, held(amps=amps, findings=hold))
+
+    assert "J1" in said(4.0)["covered"]
+    low = said(3.9)["asked"]["J1"]
+    assert "its pins 1, 2, 3, 4 hold +12V up side by side" in low and "4 A each, over the 3.9 A" in low
+    for loaded in (None, {**row, "contacts": 3}):
+        why = said(4.0, loaded)["asked"]["J1"]
+        assert "not judged: its pins 1, 2, 3, 4" in why and "write `loaded` into" in why
+    assert "J1" in said(16.0, None)["covered"]  # each states the whole: no share is claimed
+
+
 def test_a_symbol_entry_that_lists_its_values_speaks_of_those_values_alone(tmp_path):
     """Review 2, a7: the template's Device:R entry took a 0.01 ohm part as a 10k CRCW."""
     raw = {

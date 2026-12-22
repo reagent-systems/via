@@ -630,7 +630,7 @@ Which path a part takes (each named below):
 | Fewer than 2 nets that reach another part; a switch or jumper of KiCad's own libraries | exempt | nothing to hold |
 | Copper the board marks out of the BOM and the placement files, no 3D body, copper pads alone with no paste, no facts but a test point's, a mechanical part's or a connector's, no symbol of KiCad's but its mechanical, connector, jumper or net tie libraries | not asked | the EXPORT gate's BOM and placement file both leave it out |
 | A resistor (2 pins, a 4-pad shunt's `terminals`, a trimmer's `wiper`), capacitor, inductor, ferrite, fuse, link, switch, crystal, varistor; each element of a part of several (`SL/X`) | covered | its ratings line holds |
-| A connector (KiCad's connector symbols or footprints, or facts of kind connector), on any footprint | covered, or asked | its own facts under its `parts.csv` row's number, `contact` from the maker's document its library keeps, and ratings holding each stated contact current (`connector.current`); a source pin that alone feeds its net states no less than the net's stated loads |
+| A connector (KiCad's connector symbols or footprints, or facts of kind connector), on any footprint | covered, or asked | its own facts under its `parts.csv` row's number, `contact` from the maker's document its library keeps, and ratings holding each stated contact current (`connector.current`); a source pin that alone feeds its net states no less than the net's stated loads, and source pins side by side each their share, where `contact` gives the maker's `loaded` rating |
 | A regulator, charger, load switch, driver, amplifier that drives a load, any transistor, rectifier; a part on KiCad's driver, transistor, regulator or power symbols; any part whose facts give `thermal` | (a) or (b) | a row of `sim/thermal.json`, or the tool's bound |
 | An IC that regulates, switches and feeds no power (a module, a memory, a sensor, a microphone, a display), a relay, an LED at a current its curve rates (an LED with `thermal` too, where (b) finds no bound), a clamp (a TVS, an ESD array) whose nets stay under its working voltage | (c) | its facts' `ambient` (a row that names the ambient, the free air or the environment), and ratings holding every line of it; a clamp's reverse current and `theta_ja` too |
 | Anything else | fails | its line names the step |
@@ -802,7 +802,12 @@ called:
   every current `ratings.json` states drawn from that net, an IC's
   supply pin there counted at its facts' `amps` and a linear regulator's
   with the loads stated beyond its output (M394), and another
-  connector's pin there must state its own. Facts of a connector, a relay
+  connector's pin there must state its own. Several source pins of 1
+  connector on the net each state the whole over their count, only where
+  the facts' `contact` gives `loaded`, the maker's rating of each contact
+  with that many carrying at once; ratings then holds each to it. With no
+  such rating the share is not the maker's word, and the connector is not
+  judged (M414). Facts of a connector, a relay
   or a passive never speak of a part on KiCad's IC, transistor or diode
   symbols. The tool cannot know a part's identity beyond its `parts.csv`
   row: facts copied from another part under the fitted part's number,
@@ -889,7 +894,14 @@ voltage, and state the cell's span from that threshold; a switcher's,
 of any topology, the power its output gives its stated loads times (1 /
 the `efficiency` of its facts' `switching` term - 1), the efficiency
 the greatest the datasheet gives at the load (TI SLVA477C, section 2:
-its input power is its output power over its efficiency), a current a
+its input power is its output power over its efficiency); a buck's whose
+datasheet prints no efficiency and whose facts give `ohms_on` in that
+term, that RDS(on) times its load squared times its output's volts over
+its greatest input, and its own supply current times that input (its
+switching losses left out); a controller's whose MOSFET stands outside
+it, its own supply current times its greatest input and the gate's
+stated current times the drop to the pin it regulates (the MOSFET, the
+rectifier and the choke are parts of their own); a current a
 connector's source pin feeds in (a cell's discharge) and a load past a
 rectifier's cathode counted as no load of its output; a regulator's
 input `ratings.json` does not state stands where ratings holds it (the

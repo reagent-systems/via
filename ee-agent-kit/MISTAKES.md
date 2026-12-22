@@ -2483,3 +2483,33 @@ What happened: a review of the commercial pack found bad boards that passed. A f
 Cost: none on a board: no board had changed to the pack.
 Root cause: the pack was tested rule by rule, against its table; no test asked, for each kind of part and each rating its facts hold, whether a part past it fails under every pack. Now an open part's voltage, a part's greatest temperature and its maker's curve are each judged under every pack, a stated voltage never stands under its nets', a rule is found by its stress and not by its id, and what the facts leave out is a not-judged line or a note.
 Process: P14
+
+## M413 — 2026-12-22 — The field solver gave no result on a lane of more than 16 pieces of copper
+What happened: `workcenter fields` on Wyvern's re-laid USB 3 pair ended with `Unused primitive (type: Polygon) detected in property: net_1!` on both ports; taking out any 1 of 8 of the net's 9 polygons cleared it. The board was re-laid without this check being run, and its README said the lane "kept its shape".
+Cost: the pair's insertion loss held by nothing, and a red test in the full gate.
+Root cause: every polygon had priority 10. The command leaves out a polygon the later ones cover, on the rule that the later wins; openEMS sorts primitives of equal priority, and over 16 of them its sort keeps no order. Now each polygon of a net has a priority over the one before, so the file states the rule the command counts by.
+Process: P14
+
+## M414 — 2026-12-22 — A contact among 24 was held to the rating of a contact alone
+What happened: Basalt's 24-pin and slots' EPS connector were rated 9.0 A a contact from Molex's part data sheet, whose row says "maximum per contact". Molex's product specification PS-5556-001 (table 3, page 8) rates the same series by circuit size: 6 A at 18 AWG with 24 circuits. ratings called 5.9 A a hold. The SIM gate failed the same connectors for a wrong reason: it asked each of 4 contacts side by side to state the whole net's current.
+Cost: 11 contacts of 1 board read as held that their maker's own table fails, and 2 lines no honest entry could clear.
+Root cause: the facts had no key for a rating with several contacts carrying, and the gate's rule was written for a contact that feeds its net alone. Now `contact.loaded` holds the maker's rating by contacts carrying at once; it holds each contact once 2 carry, and contacts side by side share a net's current only under it.
+Process: P14
+
+## M415 — 2026-12-22 — The SIM gate named no step for a controller with an outside MOSFET, and followed a pull-up into a buck
+What happened: Lark's HV9961 and LNK3204 were not judged for want of an efficiency: one passes no converter power, and the other's datasheet prints none and calls its switched pins its ground. Wyvern's mux failed because its open drain is pulled up to a rail a buck makes: the gate walked through the pull-up and the buck's inductor and said the pin feeds that inductor.
+Cost: 4 lines on 2 boards that no change of the board could clear.
+Root cause: the least heat of a switching regulator knew 1 form, and a rail was held up only by a pin that stands on it. Now a controller's least heat is its own current's, a buck's may be worked from its switch's RDS(on), and a buck's switched pin holds up the net behind its inductor (a boost's does not).
+Process: P14
+
+## M416 — 2026-12-22 — A voltage stated for a capacitor, a resistor or a thermistor hid the one its nets put across it
+What happened: M412's check of a stated voltage covered varistors, fuses and switches. A capacitor stated at 5.5 V between 2 nets the board parts by 186 V held. A stick's potentiometers were left out of the pack's row Variable, and the line said so and held.
+Cost: no part was past its rating. 1 capacitor's line was wrong for another reason: the LNK3204's facts let its BYPASS pin swing to the drain, and they give its 4.9 to 5.5 V over SOURCE now. Rosetta's 4 potentiometers fail the row they were left out of.
+Root cause: the check was written where the review had found the fault, not in the 1 place every stated voltage passes. Now each kind takes the same function, and an element whose maker prints no temperature of its own is held at the whole part's.
+Process: P14
+
+## M417 — 2026-12-22 — A controller's printed off-time tolerance stood in the README and in no corner
+What happened: Lark's LED decks took the HV9961's typical off-time. Its datasheet gives 8, 10 and 12 us for 1 resistor (DS20005588B, page 4). An outside check ran the short end: Q1 gave 0.28 W and stood at 175 C, past its maker's 150 C, on a board reported at 138 C of 140. The README named the spread under its open items, and only for the light it can cost at the long end. The same day Rosetta's heat deck was found to use the greatest efficiency its makers print, which gives the least heat, and to leave out what the charger's battery switch drops.
+Cost: 2 MOSFETs past their maker's limit on a board with 0 failures in that line; 2 ICs of another board shown 28 and 44 C too cool.
+Root cause: `sim/corners.json` moves what the schematic holds, resistors, capacitors and coils, and nothing asks which rows of the ICs' own datasheets carry a least and a greatest. Now each LED deck moves the off-time (`ktoff`) with the other tolerances; the MOSFETs, chokes and timing resistors were changed until the worst corner holds; Rosetta's deck takes the least efficiency and the drop, and its firmware lowers the system's least voltage.
+Process: P28

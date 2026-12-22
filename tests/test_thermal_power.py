@@ -1178,6 +1178,101 @@ def test_a_regulator_s_least_heat_is_worked_at_its_greatest_input_and_one_it_can
     assert floor["U1"][0] == pytest.approx(3.2 * 0.5 * (1 / 0.9 - 1)) and unworked == {}
 
 
+def outside_board() -> tuple[Board, dict]:
+    """A controller U1 on +12V whose GATE drives Q1's gate through R1; Q1 stands on its CS pin."""
+    b = Board()
+    b.add("U1", "Project:HV", {
+        "1": ("+12V", "VIN", "power_in"), "3": ("GND", "GND", "power_in"), "4": ("GATE", "GATE", "output"),
+        "2": ("CS", "CS", "input"), "6": ("VDD", "VDD", "power_out"),
+    })  # fmt: skip
+    b.add("R1", "Device:R", {"1": ("GATE", "", "passive"), "2": ("G1", "", "passive")}, "10")
+    b.add("Q1", "Transistor_FET:X", {
+        "1": ("G1", "G", "input"), "2": ("SW", "D", "passive"), "3": ("CS", "S", "passive"),
+    })  # fmt: skip
+    fet = made_up("fet", {
+        "kind": "transistor.mosfet", "mpn": "FET-1", "volts_drain_source": 600, "volts_gate_source": 20,
+        "transistors": [{"gate": "1", "drain": "2", "source": "3"}],
+    })  # fmt: skip
+    controller = ic_facts("HV-1", "regulator.switching", [
+        pin("1", "VIN", "supply", amps=0.001), pin("2", "CS", "input"), pin("3", "GND", "ground"),
+        pin("4", "GATE", "output"), pin("6", "VDD", "regulated", volts=[7.25, 7.75], **{"from": "VIN"}),
+    ])  # fmt: skip
+    return b, {"U1": controller, "Q1": fet}
+
+
+def test_a_controller_s_least_heat_is_its_own_current_s_and_not_the_converter_s():
+    """Lark's HV9961: an efficiency would charge it with the loss of a MOSFET, a diode and a choke outside
+    it. 13.2 V x 1 mA, its own current, and (13.2 V less VDD's least 7.25 V) x the gate's 1.4 mA: 21.5 mW."""
+    b, facts = outside_board()
+    entries, volts = entries_of(b, facts), {"+12V": (10.8, 13.2)}
+    floor, unworked = thermal.floors(b.net, entries, volts, {"U1.4": 0.0014}, power={"U1": ""})
+    assert unworked == {} and floor["U1"][0] == pytest.approx(0.0132 + (13.2 - 7.25) * 0.0014)
+    assert "the converter's power passes Q1, a power part of its own" in floor["U1"][1]
+    low = thermal.under_floor("U1", {"worst": {"watts": 0.012}}, floor["U1"], "led.p_u1")
+    assert low.startswith("thermal: U1: led.p_u1 gives at most 0.012 W")
+    # with no gate current stated its own current alone; with no input or no current stated, not worked
+    assert thermal.floors(b.net, entries, volts, {}, {"U1": ""})[0]["U1"][0] == pytest.approx(0.0132)
+    assert "states no volts on +12V" in thermal.floors(b.net, entries, {}, {}, {"U1": ""})[1]["U1"]
+    bare = json.loads(json.dumps(facts["U1"].data))
+    del bare["pins"][0]["amps"]
+    entries["U1"] = ("HV-1", ratings.Facts("hv.json", "ic", bare))
+    assert "write `amps` into that pin" in thermal.floors(b.net, entries, volts, {}, {"U1": ""})[1]["U1"]
+
+
+def high_side_board(topology: str = "buck") -> tuple[Board, dict]:
+    """A high-side buck U3 whose SOURCE pin, its ground, is the node of L4, which feeds +12V."""
+    b = Board()
+    b.add("U3", "Project:LNK", {"4": ("VBUS", "D", "power_in"), "5": ("SW", "S", "power_in")})
+    b.add("L4", "Device:L", {"1": ("SW", "", "passive"), "2": ("+12V", "", "passive")}, "470u")
+    b.add("J2", "Connector_Generic:Conn_01x02", {"1": ("+12V", "", "passive"), "2": ("GND", "", "passive")})
+    coil = made_up("coil", {"kind": "inductor", "mpn": "L-1", "tolerance": 0.2, "amps_saturation": 1})
+    term = {"topology": topology, "hertz": [62000, 70000], "page": 1, "node": "S",
+            "ohms_on": {"ohms": 27.6, "page": 1}}  # fmt: skip
+    lnk = made_up("LNK-1", {"kind": "ic", "mpn": "LNK-1", "family": "regulator.switching", "switching": term,
+        "pins": [pin("4", "D", "supply", abs=[-0.3, 725], amps=0.00018, page=1),
+                 pin("5", "S", "ground", page=1)]})  # fmt: skip
+    return b, {"U3": lnk, "L4": coil}
+
+
+def test_a_high_side_buck_s_least_heat_is_its_switch_s_and_its_own_current_s():
+    """Lark's LNK3204, whose datasheet prints no efficiency and whose SOURCE pins are its ground: at 198 V
+    in and 0.1 A at 10.8 V out its input gives at least 1.08 W / 198 V = 5.45 mA, and 27.6 ohm x 0.1 A x
+    5.45 mA = 15.1 mW; 198 V x 0.18 mA = 35.6 mW beside it."""
+    b, facts = high_side_board()
+    volts = {"VBUS": (103.3, 198.0), "+12V": (10.8, 13.2)}
+    floor, unworked = thermal.floors(b.net, entries_of(b, facts), volts, {"J2.1": 0.1}, {"U3": ""})
+    assert unworked == {}
+    assert floor["U3"][0] == pytest.approx(27.6 * 0.1 * 1.08 / 198 + 198 * 0.00018)
+    assert "its switching losses are left out" in floor["U3"][1]
+    _, unworked = thermal.floors(b.net, entries_of(b, facts), volts, {}, {"U3": ""})
+    assert "states no load" in unworked["U3"]
+    # a boost's switch carries more than its load: the buck's product is no bound of it
+    b, facts = high_side_board("boost")
+    _, unworked = thermal.floors(b.net, entries_of(b, facts), volts, {"J2.1": 0.1}, {"U3": ""})
+    assert unworked["U3"].startswith("its least heat needs its efficiency") and "`ohms_on`" in unworked["U3"]
+
+
+def test_an_open_drain_pulled_up_to_a_buck_s_rail_feeds_no_inductor():
+    """Wyvern's U2: its DIR output's pull-up stands on +3V3, and the buck that makes +3V3 stands behind
+    L3. The rail is the buck's, held up as by a regulated pin, so DIR's current ends there. The inductor
+    of a boost stands on its input, which the boost does not hold up: that one is still followed."""
+    pull = made_up("pull", {"kind": "resistor", "mpn": "R-1", "tolerance": 0.01, "watts": 0.1, "volts": 50})
+    b, facts = high_side_board()
+    b.add("R9", "Device:R", {"1": ("DIR", "", "passive"), "2": ("+12V", "", "passive")}, "200k")
+    b.add("U2", "Project:MUX", {"1": ("DIR", "DIR", "output")})
+    entries = entries_of(b, {**facts, "R9": pull})
+    assert thermal._power_fed(b.net, entries, "DIR", "U2") == ("", "")
+    assert thermal._sourced(b.net, entries, "+12V", "U2") == "U3 pin 5 behind L4"
+    assert thermal._sourced(b.net, entries, "+12V", "U3") == ""
+    b, facts = high_side_board("boost")
+    b.add("R9", "Device:R", {"1": ("DIR", "", "passive"), "2": ("+12V", "", "passive")}, "200k")
+    b.add("U2", "Project:MUX", {"1": ("DIR", "DIR", "output")})
+    assert thermal._power_fed(b.net, entries_of(b, {**facts, "R9": pull}), "DIR", "U2") == (
+        "the inductor L4",
+        "",
+    )
+
+
 def test_a_row_s_measure_must_be_a_power_the_deck_computes():
     """Second review, finding 2 (a, b): a back-feed current in A and a constant were taken as a part's
     watts. A measure is a power when what defines it multiplies a voltage or a current (a drop times a

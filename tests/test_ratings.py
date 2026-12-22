@@ -3918,6 +3918,24 @@ def test_a_least_limit_the_maker_does_not_print_is_held_at_the_part_s_ground(tmp
         ratings._facts("x.json", changed(MCU_FACTS, "pins", 2, "abs", to=[-0.3, None]))
 
 
+def test_a_supply_pin_with_no_absolute_limit_may_stand_at_0_volts_while_it_is_off(tmp_path):
+    """Wyvern's RP2350A: IOVDD's maker prints its working range alone, 1.62 V up. With every source off the
+    pin stands at 0 V, and the command failed it there: `0 V can stand on it, its limit is 1.62 V`. The
+    range's low end holds while the supply is on (supply.range); its high end holds always."""
+    chip = changed(changed(MCU_FACTS, "pins", 0, "abs", drop=True), "pins", 0, "operating", to=[3.0, 3.6])
+    net, mpns = circuit(U1=("MCU", "MCU-1", MCU_PINS))
+
+    def lines(rail):
+        report = ratings.judge(net, mpns, library(tmp_path, chip), project({"V33": rail, **GND}), NASA)
+        return {f.rule: f for f in report.findings if f.part == "U1.1"}
+
+    held = lines((3.0, 3.3))
+    assert held["pin.voltage"].status == held["supply.range"].status == "hold"
+    assert "3.3 V can stand on it, its limit is 3.6 V" in held["pin.voltage"].text
+    assert lines((3.0, 3.7))["pin.voltage"].status == "fail"
+    assert lines((2.9, 3.3))["supply.range"].status == "fail"
+
+
 def test_a_pin_whose_maker_prints_no_absolute_limit_is_held_to_its_working_range(tmp_path):
     """A designer's report: the RP2350A's datasheet gives absolute limits for some pins and only working
     ranges for others (ADC_AVDD, VREG_VIN), and the facts refused a pin with no `abs` while the skill

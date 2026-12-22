@@ -4330,9 +4330,12 @@ def file_sha256(path: Path) -> str:
 
 
 def normalized(text: str) -> str:
-    """For finding a printed revision in extracted text: dashes, spaces and case made alike."""
+    """For finding a printed revision in extracted text: dashes, spaces and case made alike, and the
+    control characters some PDFs put for a gap (Infineon's `Rev.\\x032.0,\\x03\\x032019-09-27`) left out, as
+    a reader copies the text."""
     for dash in "‐‑‒–—−":
         text = text.replace(dash, "-")
+    text = re.sub(r"[\x00-\x08\x0e-\x1f\x7f-\x84\x86-\x9f]", "", text)
     return re.sub(r"\s+", " ", text).casefold()
 
 

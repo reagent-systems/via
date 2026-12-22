@@ -1596,6 +1596,11 @@ circuits it touches. The `verification` skill is the how-to.
      reference: name each part the corners should move as the board does
      (R34, not R34A). A deck that needs 2 copies of a part is 2 decks;
      read the deck's "varied" list in the gate's JSON once (M164).
+   - Each row of an IC's datasheet with a least and a greatest that a deck
+     models at its typical (a controller's off-time, an oscillator, a
+     reference) is a `.param` of the deck, and a corner of
+     `sim/corners.json` with the row's page. A heat deck takes the end that
+     gives the most heat, so an efficiency at its least (M417).
    - A measurement behind a series part (a fuse, a shunt, a switch, a
      track) lists every current through that part, in both directions: the
      charge current, each rail's load, each load's edge. Each takes its

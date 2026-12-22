@@ -223,8 +223,9 @@ How the pack reads the document:
   of the rated value: 124 C for that part. The pack holds neither 80 C nor 124 C. Read as 80 C, the row would
   leave a resistor no power above 80 C.
 - **A joystick's potentiometers.** Its maker prints the greatest temperature of the whole stick and none of a
-  potentiometer alone. The stick is held to its maker's own limit, and its line says that the row Variable's 35 C
-  is not held. An element whose facts give its own `operating` is held to the row.
+  potentiometer alone. The element is held to the row Variable at the whole stick's figure, since no more than
+  that is known of it: a stick of 70 C holds up to 35 C of ambient. An element whose facts give its own
+  `operating` is held by that one. Until 2026-12-22 the row was left out there, and the line said so.
 - **A contact's load.** The table gives 75 % for a resistive or a capacitive load and 40 % for an inductive one.
   A switch's and a relay's facts do not say which load they switch, so the pack holds the least.
 - **Not held**, since the command does not compute the stress: every power dissipation of a transistor or a

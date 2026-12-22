@@ -715,7 +715,9 @@ file's SHA256, or a document Via's references index holds by its SHA256,
 when ratings holds each pin's stated current (`connector.current`, at the
 part's own rating where the pack names no line), every pin that carries a
 current is stated, and a source pin that alone feeds its net states no
-less than the net's stated loads, an IC's supply pin there counted at its
+less than the net's stated loads (source pins of 1 connector side by side
+each state their share, only where the facts hold the maker's rating with
+that many contacts carrying at once, `loaded`; else the whole), an IC's supply pin there counted at its
 facts' `amps` and a linear regulator's with the loads beyond its output;
 else it fails. Facts of every kind name every pin of the part's symbol, or
 list it `nc` with its page; `workcenter ratings` refuses facts that leave
@@ -745,6 +747,10 @@ controller: its stated drive current), a charger's its greatest input
 less the least volts `ratings.json` states on the cell, times the charge
 current it states on its regulated pin, a switcher's of any topology its
 output's stated power times (1 / the efficiency its facts give - 1), a
+buck's whose facts give its switch's `ohms_on` and no efficiency that
+resistance times its load squared times its output's volts over its
+input's, with its own supply current, a controller's whose MOSFET stands
+outside it its own supply current times its input, a
 MOSFET's its stated current squared times its facts' greatest RDS(on)
 (`ohms_on`) risen by `rds_on_celsius` at its row's junction, a
 rectifier's or an LED's its stated current times its greatest forward

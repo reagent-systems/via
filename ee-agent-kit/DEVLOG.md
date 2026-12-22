@@ -39,6 +39,24 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-22 — An outside check of the example boards, and what it found answered
+
+A reader who had built none of it checked the 7 example series after the commercial pack came. 2 tests had gone
+red. The library held 4 documents the references index names, so they went out again. The field solver gave no
+result on Wyvern's new USB 3 lane: Via had never told openEMS which of 2 overlapping pieces of copper wins, and
+past 16 pieces its answer changed. The lane itself loses 0.31 dB of the 8.5 dB USB 3.2 allows.
+
+The worst finding was on the bulb. Its LED controller's off-time spreads by 20 % by its own datasheet, and no deck
+ran that. At the short end the MOSFETs passed the 150 C their maker allows. Now every LED deck runs it, the
+chokes are 2.2 mH, and the same MOSFET die sits in a package that sheds heat 2 times as well.
+
+The tools changed in 6 places: the least heat of a controller and of a high-side buck, a rail a buck makes, contacts side
+by side in a connector, the potentiometers inside a joystick, a voltage stated for a capacitor, and a supply pin
+that is off. Not every change helped a board. Rosetta's 4 stick potentiometers and 22 contacts of Basalt's power
+connectors fail now, and they were called held before. Each README says what would settle them.
+
+Evidence: branch next/examples; M413 to M417; `make mutate-ratings`.
+
 ## 2026-12-22 — A rating pack for commercial products
 
 The owner allowed a commercial rating pack. Until now every board was held to a space standard, NASA's or

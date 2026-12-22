@@ -212,6 +212,15 @@ def test_sources_passes_a_library_that_holds_what_its_rows_say(tmp_path):
     assert code == 1  # a warning fails a strict run
 
 
+def test_a_revision_a_pdf_prints_with_control_characters_for_gaps_is_found():
+    """Infineon's IPN60R1K5PFD7S: pdftotext gives `Rev.\\x032.0,\\x03\\x032019-09-27`, and a reader copies
+    `Rev.2.0,2019-09-27`. The command called it another revision."""
+    cli = load_cli()
+    text = cli.normalized("Final Data Sheet 1 Rev.\x032.0,\x03\x032019-09-27\n600V")
+    assert cli.normalized("Rev.2.0,2019-09-27") in text
+    assert cli.normalized("Rev.2.1,2019-09-27") not in text
+
+
 @needs_kicad
 @needs_ngspice
 def test_sources_names_each_way_a_library_drifts_from_its_rows(tmp_path):

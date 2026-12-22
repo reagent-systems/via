@@ -124,19 +124,22 @@ def test_each_element_of_a_joystick_is_held_by_its_own_rating(tmp_path):
     assert {f.part for f in report.findings if f.rule == "pin.voltage"} >= {"U1.3", "U1.4", "U1.5"}
 
 
-def test_a_joystick_s_line_names_the_margin_its_maker_s_page_gives_no_figure_for(tmp_path):
-    """The table's row Variable asks 35 C under the potentiometer's own greatest temperature. ALPS prints the
-    stick's, 70 C, and none of a potentiometer alone: the stick is held at 70 C, and the line says it. An
-    element whose own temperature the facts give is held to the row."""
-    report = stick(tmp_path, pack=PACK, rail=(3.0, 3.6))
-    line = of(report, "SL")["assembly.operating"]
-    assert line.status == "hold"
-    assert "the pack's 35 C under the greatest temperature of a variable resistor" in line.text
-    assert "is not held for SL/X" in line.text and "page 42" in line.text
+def test_a_joystick_s_potentiometer_is_held_to_the_pack_s_variable_row(tmp_path):
+    """The table's row Variable asks 35 C under the greatest temperature. ALPS prints the stick's, 70 C, and
+    none of a potentiometer alone: no more than that is known of the element, so 35 C is its limit, and 40 C
+    fails. An element whose own temperature the facts give is held by that one."""
+    lines = of(stick(tmp_path, pack=PACK), "SL/X")["resistor.variable.temperature"]
+    assert lines.status == "fail" and "the limit is 35 C" in lines.text
+    assert "the whole part's, and its maker prints none of this element" in lines.text
+    cooler = stick(tmp_path, pack=PACK, ambient=35.0)
+    assert {of(cooler, f"SL/{n}")["resistor.variable.temperature"].status for n in "XY"} == {"hold"}
+    assert of(cooler, "SL")["assembly.operating"].status == "hold"
     own = copy.deepcopy(STICK["elements"])
-    own[0]["operating"] = {"max": 70, "row": "Operating temperature", "page": 1}
+    own[0]["operating"] = {"max": 85, "row": "Operating temperature", "page": 1}
     line = of(stick(tmp_path, pack=PACK, elements=own), "SL/X")["resistor.variable.temperature"]
-    assert line.status == "fail" and "the limit is 35 C" in line.text
+    assert line.status == "hold" and "the limit is 50 C" in line.text
+    # a pack with no such row holds the stick at its maker's 70 C alone
+    assert not any("temperature" in rule for rule in of(stick(tmp_path), "SL/X"))
 
 
 @pytest.mark.parametrize(
@@ -601,3 +604,106 @@ def test_the_joystick_s_numbers_are_those_of_the_kept_page():
     for text in ("0.0125W", "50mA 12V DC", "5V DC", "10k"):
         assert text in page
     assert PACKS.is_dir()
+
+
+# ---------------------------------------------------------------- a voltage stated for a passive part
+
+CAP = {"tolerance": 0.1, "volts": 50, "farads": 1e-7, "dielectric": "X7R"}
+PULL = {"tolerance": 0.01, "volts": 50, "watts": 0.5}
+NTC = {"volts": 50, "watts": 0.1, "ohms_hot": {"ohms": 1e6, "celsius": 85, "page": 1}}
+
+
+@pytest.mark.parametrize(
+    ("kind", "data", "value"),
+    [("capacitor.ceramic", CAP, "100n"), ("resistor", PULL, "1M"), ("thermistor", NTC, "100k")],
+)
+def test_a_voltage_stated_for_a_passive_part_never_stands_under_its_nets(tmp_path, kind, data, value):
+    """LINE reaches 400 V and GND stands at 0 V: 400 V stand across the part, whatever its own entry says.
+    Over what the nets give, the stated voltage stands. Of 2 nets that move together, as a bootstrap
+    capacitor's do, the spans leave the timing open: the stated voltage stands there, and the line names
+    what the spans alone would give."""
+
+    def line(nets, across):
+        net, mpns = circuit(X1=(value, "PART-1", dict(zip("12", nets, strict=True))))
+        asked = project(nets, volts={"X1": across}, ambient=40)
+        lib = library(tmp_path, entry(kind, "PART-1", **data))
+        lines = of(ratings.judge(net, mpns, lib, asked, NASA), "X1")
+        return next(f for rule, f in lines.items() if rule.endswith("voltage"))
+
+    dead = line({"LINE": (0.0, 400.0), "GND": (0.0, 0.0)}, 5)
+    assert dead.status == "fail" and "400 V on 50 V rated" in dead.text
+    assert "which its 2 nets part by 400 V: the 5 V the project states is under that" in dead.text
+    assert "90 V on 50 V rated" in line({"LINE": (0.0, 5.0), "GND": (0.0, 0.0)}, 90).text
+    rides = line({"SW": (-1.0, 198.0), "BOOT": (-1.0, 203.5)}, 5.5)
+    assert rides.status == "hold" and "5.5 V on 50 V rated" in rides.text
+    if kind != "resistor":  # a resistor's nets are solved with the drop stated across it
+        assert "its 2 nets alone could part by 204 V" in rides.text
+
+
+def test_a_net_no_source_holds_is_not_taken_to_stay_inside_its_span(tmp_path):
+    """Lark's C14 stands across an LED string: LINE is its anode, and K, its cathode, is pulled down by a
+    transistor alone, so the command works -1 V to 0 V for it. The string on the other board lifts K, and
+    nothing here says so: 198 V across the capacitor is no fact, and the stated 77.5 V stands. A net a
+    transistor lifts to a held rail does reach it: there the stated voltage is too low."""
+
+    def line(above, drain, source):
+        net, mpns = circuit(
+            C1=("470n", "CAP-1", {"1": above, "2": "K" if above == "LINE" else "GND"}),
+            Q1=("Q", "FET-1", {"1": "G", "2": drain, "3": source}),
+        )
+        fet = entry("transistor.mosfet", "FET-1", volts_drain_source=600, volts_gate_source=20,
+                    transistors=[{"gate": "1", "drain": "2", "source": "3"}])  # fmt: skip
+        cap = entry("capacitor.ceramic", "CAP-1", **{**CAP, "volts": 250})
+        nets = {"LINE": (100.0, 198.0), "LOW": (-1.0, 0.0), "G": (0.0, 10.0), "GND": (0.0, 0.0)}
+        asked = project({n: v for n, v in nets.items() if n in net.nets}, volts={"C1": 77.5}, ambient=40)
+        lines = of(ratings.judge(net, mpns, library(tmp_path, cap, fet), asked, NASA), "C1")
+        return next(f for rule, f in lines.items() if rule.endswith("voltage"))
+
+    lifted = line("K", "LINE", "K")
+    assert lifted.status == "fail" and "part by 198 V" in lifted.text
+    across = line("LINE", "K", "LOW")
+    assert across.status == "hold" and "77.5 V on 250 V rated" in across.text
+    assert "its 2 nets alone could part by 199 V" in across.text
+
+
+# ---------------------------------------------------------------- contacts that carry at once
+
+PLUG = {
+    "contact": {
+        "amps": 9.0, "page": 2, "loaded": {"amps": 6.0, "contacts": 4, "row": "18 AWG, 4 - 6", "page": 8},
+    },
+    "pins": [{"numbers": ["1", "2", "3", "4", "5"], "outside": "load"}],
+}  # fmt: skip
+
+
+def plug(tmp_path, amps, facts=PLUG):
+    net, mpns = circuit(
+        J1=("Conn", "PLUG-5", dict.fromkeys("12345", "V12")), C1=("1u", "C", {"1": "V12", "2": "GND"})
+    )
+    lib = library(tmp_path, entry("connector", "PLUG-5", **facts))
+    return ratings.judge(net, mpns, lib, project({"V12": (11.4, 12.6), **GND}, ambient=40, amps=amps), PACK)
+
+
+def test_a_contact_is_held_to_its_rating_with_as_many_contacts_carrying(tmp_path):
+    """Made up on Molex's form: 9 A for 1 contact, 6 A with up to 4 carrying at once. The pack takes 0.70:
+    6.3 A alone, 4.2 A beside others. A contact at 0 A carries nothing; past 4 the maker rates none."""
+    alone = of(plug(tmp_path, {"J1.1": 6.0, "J1.2": 0.0}), "J1.1")["connector.current"]
+    assert alone.status == "hold" and "rated 9 A" in alone.text
+    beside = plug(tmp_path, {"J1.1": 4.3, "J1.2": 4.1})
+    assert of(beside, "J1.1")["connector.current"].status == "fail"
+    assert of(beside, "J1.2")["connector.current"].status == "hold"
+    said = of(beside, "J1.1")["connector.current"].text
+    assert "rated 6 A with up to 4 contacts carrying at once (18 AWG, 4 - 6)" in said
+    many = of(plug(tmp_path, {f"J1.{n}": 1.0 for n in "12345"}), "J1.1")["connector.current"]
+    assert many.status == "not judged" and "4 contacts carrying at once, and 5 do" in many.text
+
+
+@pytest.mark.parametrize(
+    ("loaded", "said"),
+    [({"amps": 9.5}, "over the 9 A of 1 contact"), ({"contacts": 1}, "2 or more, is asked")],
+)
+def test_a_loaded_rating_that_says_nothing_is_refused(tmp_path, loaded, said):
+    facts = copy.deepcopy(PLUG)
+    facts["contact"]["loaded"].update(loaded)
+    with pytest.raises(ratings.Refusal, match=said):
+        plug(tmp_path, {"J1.1": 1.0}, facts)

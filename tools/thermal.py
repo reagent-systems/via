@@ -1523,12 +1523,17 @@ def takes_current(net: ratings.Netlist, entries: dict, name: str, ref: str) -> s
 
 def _sourced(net: ratings.Netlist, entries: dict, name: str, ref: str) -> str:
     """Another part that may hold a net up, as `U2 pin 3`: a connector's pin with a source outside, an
-    IC's regulated, switched or driving pin, a transistor's channel, a rectifier; "" for none."""
+    IC's regulated, switched or driving pin, a buck's switched pin behind its inductor, a transistor's
+    channel, a rectifier; "" for none."""
     for node in _other_nodes(net, name, ref):
         entry = entries.get(node.ref, ("", None))[1]
         if entry is None:
             continue
         at = f"{node.ref} pin {node.pin}"
+        if entry.kind == "inductor":
+            buck = _bucked(net, entries, name, node.ref, ref)
+            if buck:
+                return buck
         if entry.kind == "connector" and node.pin in [
             n for p in entry.data.get("pins", []) if p["outside"] == "source" for n in p["numbers"]
         ]:
@@ -1540,6 +1545,32 @@ def _sourced(net: ratings.Netlist, entries: dict, name: str, ref: str) -> str:
         if entry.kind == "diode.rectifier":
             return at
     return ""
+
+
+def _bucked(net: ratings.Netlist, entries: dict, name: str, coil: str, ref: str) -> str:
+    """The switched pin of a buck regulator, not `ref`, at the other end of an inductor on a net, as `U4
+    pin 4 behind L3`: the net is that buck's output, held up as by a regulated pin. "" for any other: a
+    boost's inductor stands on its input, which it does not hold up."""
+    for far in {n for n in net.parts[coil].pins.values() if n != name}:
+        for node in _other_nodes(net, far, ref):
+            entry = entries.get(node.ref, ("", None))[1]
+            if (
+                entry is not None
+                and entry.kind == "ic"
+                and entry.data.get("switching", {}).get("topology") == "buck"
+                and node.pin in _switched(entry)
+            ):
+                return f"{node.ref} pin {node.pin} behind {coil}"
+    return ""
+
+
+def _switched(entry: ratings.Facts) -> list[str]:
+    """The pins a switching regulator's inductor stands on: its switched pins, or the pin its facts'
+    `switching` term names as its `node` (a high-side switch's SOURCE pins, which are its ground too)."""
+    node = entry.data.get("switching", {}).get("node")
+    return [
+        n for p in entry.data["pins"] if p["role"] == "switched" or p["name"] == node for n in p["numbers"]
+    ]
 
 
 def _held_up(net: ratings.Netlist, entries: dict, name: str, ref: str, seen: frozenset = frozenset()) -> str:
@@ -1983,7 +2014,9 @@ def _drawn(net: ratings.Netlist, entries: dict, held: Held, ref: str, number: st
     holds its net up, every current ratings.json states on the net and past what a current passes whole
     leaves through it (Kirchhoff's current law), so its stated current is no less than their sum, an IC's
     supply pin there counted by `_ic_draw`; a pin of another connector there that takes a current nothing
-    states is not known."""
+    states is not known. Several source pins of 1 connector on the net share it, each no less than the sum
+    over their count, only where the maker rates its contacts with that many carrying at once (`loaded` of
+    the facts' `contact`): ratings holds each to that rating. Without it each states the whole."""
     name = net.parts[ref].pins[number]
     if _sourced(net, entries, name, ref):
         return ""  # another part holds the net up too: the share of each is not read here
@@ -2027,6 +2060,36 @@ def _drawn(net: ratings.Netlist, entries: dict, held: Held, ref: str, number: st
         drawn += amps
         said.append(f"{node.ref} pin {node.pin} {ratings.si(amps, 'A')}")
     stated = held.amps[f"{ref}.{number}"]
+    mine = entries[ref][1].data
+    beside = [
+        n
+        for p in mine["pins"]
+        if p["outside"] == "source"
+        for n in p["numbers"]
+        if net.parts[ref].pins.get(n) == name and f"{ref}.{n}" in held.amps
+    ]
+    if drawn > stated + ratings.EPS and len(beside) > 1:
+        beside.sort(key=ratings._natural)
+        pins = f"its pins {', '.join(beside)} hold {name} up side by side"
+        of_net = f"ratings.json states {ratings.si(drawn, 'A')} drawn from it ({', '.join(said)})"
+        loaded = mine["contact"].get("loaded")
+        if loaded is None or loaded["contacts"] < len(beside):
+            rated = (
+                f"rates it with {loaded['contacts']}" if loaded else "does not rate its contacts with several"
+            )
+            return (
+                f"not judged: {pins}, and {of_net}: a share of it for each is the maker's to allow, and by "
+                f"its facts ({entries[ref][1].where}) the maker {rated} carrying at once: write `loaded` "
+                "into their `contact`, the row that gives the rated current with that many contacts "
+                f"carrying, with its page, or state the whole through each (parts.{ref}.{number}.amps)"
+            )
+        if stated < drawn / len(beside) - ratings.EPS:
+            return (
+                f"{pins}, and {of_net}: {ratings.si(drawn / len(beside), 'A')} each, over the "
+                f"{ratings.si(stated, 'A')} it states through pin {number}: state "
+                f"parts.{ref}.{number}.amps as its share of what the net draws"
+            )
+        return ""
     if drawn > stated + ratings.EPS:
         return (
             f"its pin {number} alone holds {name} up, and ratings.json states {ratings.si(drawn, 'A')} drawn "
@@ -2458,7 +2521,9 @@ def floors(
     current is still the whole (the loads beyond the cell are not its charge current). A switching
     regulator: (1 - its efficiency, from the `switching` term of its facts) times the power its output
     gives its stated loads at their nets' least volts, over that efficiency (TI SLVA477C, section 2: its
-    input power is its output power over its efficiency, so its loss is Pout x (1 / eta - 1)). A
+    input power is its output power over its efficiency, so its loss is Pout x (1 / eta - 1)); a buck
+    whose datasheet prints none, from its switch's RDS(on) (`_switch_floor`); a controller whose MOSFET
+    stands outside it, from its own supply current (`_controller_floor`). A
     charger's cell stands at the least volts ratings.json states on its net: its fast charge starts there
     (a charger's precharge threshold is under it), with the whole charge current. A linear controller
     whose regulated pin drives a transistor's base or gate carries the drive current alone, the one
@@ -2491,17 +2556,29 @@ def floors(
         if not kind:
             continue
         pins = entry.data["pins"]
+        gates = _drives(net, entries, part, entry) if kind == "switching" and not _switched(entry) else []
+        if gates:
+            floor, why = _controller_floor(ref, part, entry, gates, fed, amps)
+            if floor:
+                out[ref] = floor
+            else:
+                unworked[ref] = why
+            continue
         if kind == "switching":
             term = entry.data.get("switching") or {}
-            eta = term.get("efficiency")
-            if not isinstance(eta, (int, float)) or not 0 < eta < 1:
+            eta, on = term.get("efficiency"), term.get("ohms_on")
+            on = on if term.get("topology") == "buck" else None
+            if on is None and (not isinstance(eta, (int, float)) or not 0 < eta < 1):
                 unworked[ref] = (
                     "its least heat needs its efficiency, a number only its datasheet gives, and its facts' "
                     "`switching` term states none: write `efficiency` into it (the greatest the datasheet's "
-                    "efficiency graph gives at the load, with its page)"
+                    "efficiency graph gives at the load, with its page), or, for a buck whose datasheet "
+                    "prints none, `ohms_on` (its own switch's RDS(on), with its page)"
                 )
                 continue
-            outputs = [p for p in pins if p["role"] in ("regulated", "switched")]
+            outputs = [
+                p for p in pins if p["role"] == "regulated" or set(p["numbers"]) & set(_switched(entry))
+            ]
             loads = [
                 (where, a)
                 for p in outputs
@@ -2515,6 +2592,13 @@ def floors(
                     "its least heat needs the power its output gives, and ratings.json states no load "
                     "with the volts of its net beyond its output"
                 )
+                continue
+            if eta is None:
+                floor, why = _switch_floor(part, entry, loads, volts, fed)
+                if floor:
+                    out[ref] = floor
+                else:
+                    unworked[ref] = why
                 continue
             out[ref] = (
                 given * (1 / eta - 1),
@@ -2643,6 +2727,83 @@ def floors(
         if ref not in out and why:
             unworked[ref] = why
     return out, unworked
+
+
+def _drives(net: ratings.Netlist, entries: dict, part: ratings.Part, entry: ratings.Facts) -> list[tuple]:
+    """The transistors a controller switches: [(its output pin's number, the part whose gate it feeds,
+    straight or through a resistor)]."""
+    out = []
+    for pin in entry.data["pins"]:
+        for number in pin["numbers"] if pin["role"] == "output" else []:
+            here = part.pins.get(number)
+            nets = [here] + [
+                far
+                for node in _other_nodes(net, here, part.ref)
+                if _series(net.parts[node.ref], entries.get(node.ref, ("", None))[1])
+                for far in net.parts[node.ref].pins.values()
+                if far != here
+            ]
+            for node in (n for name in nets for n in _other_nodes(net, name, part.ref)):
+                other = entries.get(node.ref, ("", None))[1]
+                if other is not None and other.kind == "transistor.mosfet" and _gate(node, other):
+                    out.append((number, node.ref))
+    return out
+
+
+def _controller_floor(
+    ref: str, part: ratings.Part, entry: ratings.Facts, gates: list[tuple], fed: dict, amps: dict
+) -> tuple[tuple | None, str]:
+    """The least heat of a controller whose MOSFET stands outside it: its own supply current, which runs to
+    the ground inside it, times its greatest supply, and the gate's current ratings.json states times the
+    drop from that supply to the pin it regulates for its driver. The converter's losses are its
+    MOSFET's, its rectifier's and its inductor's, each a part of its own; the driver's share of the gate's
+    charge is left out, as the gate's own resistance takes some of it."""
+    supply = next((p for p in entry.data["pins"] if p["role"] == "supply"), None)
+    feed = part.pins.get(supply["numbers"][0]) if supply else None
+    if feed not in fed:
+        return None, f"ratings.json states no volts on {feed}, its input"
+    own = supply.get("amps", 0.0)
+    if own <= 0:
+        return None, (
+            f"its least heat needs its own supply current, a number only its datasheet gives, and its facts "
+            f"state none on {supply['name']}: write `amps` into that pin, with its page"
+        )
+    outside = ", ".join(sorted({other for _, other in gates}, key=_by_ref))
+    top = fed[feed][1]
+    watts, said = top * own, f"{top:g} V on {feed}, its greatest, x {own:g} A, its own supply current"
+    vdd = next((p for p in entry.data["pins"] if p["role"] == "regulated" and "volts" in p), None)
+    drive = sum(amps.get(f"{ref}.{n}", 0.0) for n in {number for number, _ in gates})
+    if vdd is not None and drive > 0 and top > vdd["volts"][0]:
+        watts += (top - vdd["volts"][0]) * drive
+        said += (
+            f", and ({top:g} V less {vdd['volts'][0]:g} V, the least its facts give {vdd['name']}) x "
+            f"{drive:g} A, the gate's current ratings.json states"
+        )
+    return (watts, f"{said}: the converter's power passes {outside}, a power part of its own"), ""
+
+
+def _switch_floor(
+    part: ratings.Part, entry: ratings.Facts, loads: list[tuple], volts: dict, fed: dict
+) -> tuple[tuple | None, str]:
+    """The least heat of a buck whose datasheet prints no efficiency, from its own switch's RDS(on)
+    (`ohms_on`): that times the square of its load times its output's volts over its input's, and its own
+    supply current times its greatest input. The switch passes the input's current, no less than the
+    load's power over the input's volts, in pulses whose mean is no less than the load, so the square of
+    its RMS current is no less than the product of the 2. Its switching losses are left out."""
+    supply = next((p for p in entry.data["pins"] if p["role"] == "supply"), None)
+    feed = part.pins.get(supply["numbers"][0]) if supply else None
+    if feed not in fed or fed[feed][1] <= 0:
+        return None, f"ratings.json states no volts on {feed}, its input"
+    top, on = fed[feed][1], entry.data["switching"]["ohms_on"]["ohms"]
+    load = sum(a for w, a in loads if w in volts and volts[w][0] > 0)
+    power = sum(volts[w][0] * a for w, a in loads if w in volts and volts[w][0] > 0)
+    own = supply.get("amps", 0.0)
+    return (
+        on * load * power / top + top * own,
+        f"{on:g} ohm, its switch's RDS(on) by its facts, x {load:g} A, the load ratings.json and the facts "
+        f"state, x {power / top:.3g} A, the least its input gives for it at {top:g} V on {feed}, its "
+        f"greatest, and {top:g} V x {own:g} A, its own supply current; its switching losses are left out",
+    ), ""
 
 
 def _channel_floor(
