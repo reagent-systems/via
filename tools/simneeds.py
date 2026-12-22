@@ -250,6 +250,75 @@ def stated_loads(ratings: Path) -> list[str]:
     return out
 
 
+def entries_of(netlist, mpns: dict[str, str], facts: list) -> dict:
+    """Each part's facts entry, as `ratings.facts_of` chooses it; None with none, or with 2 that speak of it
+    equally."""
+    import ratings
+
+    out = {}
+    for ref, part in netlist.parts.items():
+        try:
+            out[ref] = ratings.facts_of(facts, part, mpns.get(ref, ""))
+        except ratings.Refusal:
+            out[ref] = None
+    return out
+
+
+# The pin roles whose net a regulator gives its current to, or sets: where its loads stand.
+OUTPUT_ROLES = ("regulated", "switched", "feedback", "output", "io", "open_drain")
+
+
+def on_input(netlist, entries: dict, ref: str, key: str) -> bool:
+    """Whether the part or pin `key` of a current ratings.json states stands on the input of regulator
+    `ref`, and nowhere its output reaches: a link from the regulator's own supply to another load is no
+    load of the regulator (the fan-bulb driver's R9 on VBUS). Only the regulator's facts can say so: with
+    none, every stated current is its load. Its output reaches a net through every part that can pass a
+    current (a coil, a diode, a transistor, by its gate too: a driver's own output is its transistor's; a
+    resistor, a part with no facts), and stops at its own supply and at ground. A high-side buck's
+    SOURCE pin, a ground pin on a net that is no ground, is its output."""
+    import ratings
+
+    found = entries.get(ref)
+    load, _, pin = key.partition(".")
+    if found is None or found.kind != "ic" or load not in netlist.parts or load == ref:
+        return False
+
+    def ground(net: str) -> bool:
+        return bool(GROUND_RE.fullmatch(net.rsplit("/", 1)[-1]))
+
+    part = netlist.parts[ref]
+    nets: dict[str, set[str]] = {role: set() for role in ("supply", "ground", *OUTPUT_ROLES)}
+    for one in found.data["pins"]:
+        nets.setdefault(one["role"], set()).update(part.pins[n] for n in one["numbers"] if n in part.pins)
+    # the supply's node: the nets a fuse, a ferrite or a link joins to it, but for the load's own part
+    others = {r: f for r, f in entries.items() if f is not None and r != load}
+    joined = ratings._joined(netlist, others)
+    supply = {joined[n] for n in nets["supply"]}
+    stack = [n for role in OUTPUT_ROLES for n in nets[role]] + [n for n in nets["ground"] if not ground(n)]
+    reached: set[str] = set()
+    while stack:
+        net = stack.pop()
+        if net in reached or joined[net] in supply or ground(net):
+            continue
+        reached.add(net)
+        for node in netlist.nets[net]:
+            entry = entries.get(node.ref)
+            kind = entry.kind.partition(".")[0] if entry is not None else ""
+            if node.ref == ref or kind in (
+                "ic",
+                "connector",
+                "capacitor",
+                "testpoint",
+                "mechanical",
+                "crystal",
+            ):
+                continue
+            stack += list(netlist.parts[node.ref].pins.values())
+    stands = netlist.parts[load].pins
+    mine = {stands[pin]} if pin in stands else set(stands.values())
+    return any(joined[n] in supply for n in mine) and not mine & reached
+
+
 def regulators_of(netlist, mpns: dict[str, str], facts: list) -> set[str]:
     """The parts whose facts entry, as `ratings.facts_of` chooses it, is of a regulator's family
     (regulator.linear, regulator.switching): a regulator whatever symbol draws it. An entry that 2 facts
@@ -267,10 +336,17 @@ def regulators_of(netlist, mpns: dict[str, str], facts: list) -> set[str]:
     return out
 
 
-def needs(netlist, loads: list[str], decks: dict[str, str], regulators: set[str] | None = None) -> list[Need]:
+def needs(
+    netlist,
+    loads: list[str],
+    decks: dict[str, str],
+    regulators: set[str] | None = None,
+    entries: dict | None = None,
+) -> list[Need]:
     """The circuits of `netlist` (ratings.Netlist) that no deck of `decks` ({name: text}) answers.
     `loads` are the loads ratings.json states (`stated_loads`); `regulators` the parts whose facts make
-    them regulators (`regulators_of`), asked as a part of KiCad's regulator libraries is."""
+    them regulators (`regulators_of`), asked as a part of KiCad's regulator libraries is; `entries` each
+    part's facts (`entries_of`), by which a load on a regulator's input is none of its own."""
     regulators = regulators or set()
     done = answered(decks)
     out: list[Need] = []
@@ -333,12 +409,17 @@ def needs(netlist, loads: list[str], decks: dict[str, str], regulators: set[str]
             drawn = part.symbol.split(":", 1)[0] in REGULATOR_LIBS
             if not (drawn or ref in regulators) or ref in done["load-step"]:
                 continue
+            feeds = [
+                load for load in loads if not on_input(netlist, entries or {}, ref, load.split(" ", 1)[0])
+            ]
+            if not feeds:
+                continue
             out.append(
                 Need(
                     "load-step",
                     (ref,),
                     f"not judged: {ref} ({part.symbol}) feeds the loads ratings.json states "
-                    f"({', '.join(loads)}) and no deck says `* deck: load-step {ref}`: its output under a "
+                    f"({', '.join(feeds)}) and no deck says `* deck: load-step {ref}`: its output under a "
                     "load step is held to nothing (its datasheet's load transient); copy "
                     "templates/project/sim/load_step.cir",
                 )

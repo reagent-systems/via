@@ -470,15 +470,17 @@ def deck_needs(project: Project, out: Path, decks: list[Path]) -> tuple[list[str
         return [], [f"not judged: the decks the schematic asks for: no netlist ({err.strip()[-200:]})"]
     loads = simneeds.stated_loads(project.dir / "ratings.json")
     texts = {d.stem: d.read_text(encoding="utf-8", errors="replace") for d in decks}
-    regulators = set()
+    regulators, entries = set(), {}
     if regulating:
         listed = project.dir / "parts.csv"
         try:
             rows = rt.parts_rows([listed], sys.modules[__name__]) if listed.is_file() else []
-            regulators = simneeds.regulators_of(net, rt.part_numbers(net, rows), facts)
+            numbers = rt.part_numbers(net, rows)
+            regulators = simneeds.regulators_of(net, numbers, facts)
+            entries = simneeds.entries_of(net, numbers, facts)
         except (ValueError, OSError) as exc:
             return [], [f"not judged: the decks the schematic asks for: parts.csv: {exc}"]
-    found = simneeds.needs(net, loads, texts, regulators)
+    found = simneeds.needs(net, loads, texts, regulators, entries)
     return [n.line for n in found if n.failed], [n.line for n in found if not n.failed]
 
 
@@ -1439,7 +1441,11 @@ def sim_gate(
         warned += heat_unjudged
     elif board is not None:
         # No file is no junction judged: the record and the printed result say so.
+        # The board's other parts are held by ratings.json's pack: the record names it.
         heated = {"pack": None, "parts": {}, "not_judged": [], "unplanned": th.NO_PLAN}
+        line = ratings().pack_line_of(project.dir, SRC_DIR / "rules" / "ratings")
+        if line:
+            heated["pack_line"] = line
     if heated is not None:
         heated["board"] = board
         heated["not_judged"] = heated["not_judged"] + board_unjudged
@@ -1554,13 +1560,21 @@ def sim_thermal(
     one the file names. A part whose deck this run left out (`--deck`) is not judged, and says so; so
     is a part whose deck's corners `unrun` names, with the reason, at those corners."""
     th, rt = thermal(), ratings()
+    named = rt.named_pack(project.dir)
+    if named is not None and named[0] != heat.pack:
+        return (
+            None,
+            [
+                f"thermal: sim/{th.PLAN_FILE} names the rating pack {heat.pack} and ratings.json "
+                f"{named[0]}: 1 "
+                "board is judged by 1 pack: name the same pack in both files"
+            ],
+            [],
+        )
     try:
         library = rt.find_facts(project.dir)
         facts = rt.read_facts(library) if library else []
-        pack = rt.read_pack(
-            rt.find_pack(heat.pack, project.dir, SRC_DIR / "rules" / "ratings"),
-            own="" if (SRC_DIR / "rules" / "ratings" / f"{heat.pack}.json").is_file() else heat.pack,
-        )
+        pack = rt.read_pack(rt.find_pack(heat.pack, SRC_DIR / "rules" / "ratings"))
     except rt.Refusal as exc:
         message = str(exc).replace("ratings.json: pack:", f"{th.PLAN_FILE}: pack:")
         return None, [message if message.startswith(th.PLAN_FILE) else f"{th.PLAN_FILE}: {message}"], []
@@ -1572,7 +1586,8 @@ def sim_thermal(
     unjudged = judged["not_judged"] + [
         f"thermal: {p.ref} ({p.mpn}) not judged: its deck {p.deck} was not run (--deck)" for p in left
     ]
-    record = {"pack": pack.name, "parts": judged["parts"], "not_judged": unjudged}
+    line = rt.pack_line(pack)
+    record = {"pack": pack.name, "pack_line": line, "parts": judged["parts"], "not_judged": unjudged}
     return record, judged["failures"], unjudged
 
 
@@ -1635,6 +1650,12 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     unfitted, unfitted_problems = unfitted_copper(project, folder, net)
     placed = board_dnp(project, net.absent) + board_only(project, net, unfitted)
     entries, maybe, unread, refused = {}, {}, [], []
+    whole = (net, mpns, facts)  # as the schematic has it: what `ratings` judges
+    # a part of several elements is asked by each of them, as `workcenter ratings` holds it
+    try:
+        net, mpns, facts = rt.expanded(net, mpns, facts)
+    except rt.Refusal as exc:
+        return {"line": None, "failures": [th.UNREAD_BOARD.format(why=str(exc))]}, []
     for ref, part in net.parts.items():
         try:
             entries[ref] = (mpns.get(ref, ""), rt.facts_of(facts, part, mpns.get(ref, "")))
@@ -1650,7 +1671,7 @@ def thermal_board(project: Project, folder: Path, named: dict[str, str] | None) 
     symbols, footprints = Path(dirs["symbols"]), Path(dirs["footprints"])
     kicad_symbols = frozenset(p.stem for p in symbols.glob("*.kicad_sym")) if symbols.is_dir() else None
     kicad_footprints = frozenset(p.stem for p in footprints.glob("*.pretty")) if footprints.is_dir() else None
-    held = thermal_held(project, net, mpns, facts, loads)
+    held = thermal_held(project, *whole, loads)
     accepted, accept_problems = th.read_accepted(project.dir / "sim")
     rule = th.asked_parts(net, entries, held, kicad_footprints, kicad_symbols, unfitted)
     power = rule["asked"]
@@ -1841,8 +1862,7 @@ def thermal_held(project: Project, net, mpns: dict[str, str], facts: list, loads
         try:
             stated = rt.read_project(path, net)
             packs = SRC_DIR / "rules" / "ratings"
-            found = rt.find_pack(stated.pack, project.dir, packs)
-            pack = rt.read_pack(found, "" if found.resolve().parent == packs.resolve() else stated.pack)
+            pack = rt.read_pack(rt.find_pack(stated.pack, packs))
             report = rt.judge(net, mpns, facts, stated, pack)
             findings = report.findings
             # each net where ratings holds it (a regulator's output by its facts): the floors read a
@@ -8023,6 +8043,10 @@ def cmd_gates(args) -> int:
         stocked.expired,
     )
     named = hostos.shell_word(str(args.project))
+    # The pack that judged the board, on a line of its own: printed, in the report and in each record.
+    pack = rated.pack
+    for result in results if pack else []:
+        result.details["rating_pack"] = pack
     emit(results, args, out)
     timings.note(result=said)
     if not args.json:
@@ -8030,7 +8054,8 @@ def cmd_gates(args) -> int:
         for result in results:
             if result.gate == "sim":
                 for line in thermal().lines(result.details):
-                    print(line)
+                    if line != pack:  # printed above the verdict
+                        print(line)
     if args.report:
         # The one file a gate run writes outside `out`: named by the user, only between its markers.
         with timings.stage("report"):
@@ -8041,6 +8066,7 @@ def cmd_gates(args) -> int:
                 sys.modules[__name__],
                 verdict=said,
                 ratings=rated.line(named),
+                pack=pack,
             )
         if not args.json:
             print(f"wrote {', '.join(blocks)} into {args.report}")
@@ -8048,7 +8074,7 @@ def cmd_gates(args) -> int:
     # With --json, stdout holds the gates' records alone, and the 2 lines go to stderr.
     last = (rated.line(named), f"{said}: {project.name}  report {out / 'gates.json'}")
     # A project with no stock.json gets no line for it: the line above the verdict stays the ratings'.
-    for line in ((stocked.line(named),) if stocked.asked else ()) + last:
+    for line in ((pack,) if pack else ()) + ((stocked.line(named),) if stocked.asked else ()) + last:
         print(line, file=sys.stderr if args.json else sys.stdout)
     return code
 

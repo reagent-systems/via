@@ -314,26 +314,20 @@ def test_a_project_parts_csv_new_since_a_run_without_one_is_seen(tmp_path, capsy
     assert lines[-2] == f"RATINGS not held: parts.csv is new since the last run (workcenter ratings {proj})"
 
 
-def test_a_project_pack_is_watched(tmp_path, capsys):
-    """F2 of the review: ratings.json names a pack of the project's own, mine.json, changed after the
-    run."""
+def test_the_pack_a_project_names_is_watched(tmp_path, capsys):
+    """F2 of the review: the pack of the run's record is read like any file of it, and a record of the pack
+    as it was before a change is not held."""
     proj = node(tmp_path)
-    shutil.copy(PACK, proj / "mine.json")
-    stated = json.loads((proj / "ratings.json").read_text(encoding="utf-8"))
-    (proj / "ratings.json").write_text(json.dumps({**stated, "pack": "mine.json"}), encoding="utf-8")
-    files = [proj / "node.kicad_sch", proj / "ratings.json", proj / "parts.csv", proj / "mine.json"]
-    inputs = {
-        "parts": ["parts.csv"],
-        "files": {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in files},
-    }
+    inputs = read_by_run(proj)
+    name = next(rel for rel in inputs["files"] if rel.endswith("nasa-eee-inst-002.json"))
     rated(proj, "RATINGS HELD", inputs=inputs)
     code, lines = gates(proj, capsys, strict=True)
     assert code == 0 and lines[-2].startswith("RATINGS held:"), lines
-    with (proj / "mine.json").open("a", encoding="utf-8") as fh:
-        fh.write("\n")
+    inputs["files"][name] = "0" * 64
+    rated(proj, "RATINGS HELD", inputs=inputs)
     code, lines = gates(proj, capsys, strict=True)
     assert code == 1
-    assert lines[-2] == f"RATINGS not held: mine.json changed after the last run (workcenter ratings {proj})"
+    assert lines[-2] == f"RATINGS not held: {name} changed after the last run (workcenter ratings {proj})"
 
 
 def test_a_held_record_that_names_no_file_it_read_is_not_held(tmp_path, capsys):

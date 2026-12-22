@@ -576,7 +576,9 @@ schematic whose sheets name SDA, SCL or a regulator library, and prints 1
 `not judged:` line for each I2C line with a resistor to a rail, and each
 part of `Regulator_Linear` or `Regulator_Switching` on a board whose
 `ratings.json` states a load, that no deck answers with a
-`* deck: i2c-rise <nets>` or `* deck: load-step <ref>` line. The line is a
+`* deck: i2c-rise <nets>` or `* deck: load-step <ref>` line. A current stated
+on a regulator's input, which its output does not reach by its facts, is no load
+of it. The line is a
 warning, and a failure with `--strict`. A deck that says it answers is held
 to the schematic: an I2C deck runs each pull-up by its reference at the
 schematic's value, or one of the same value; a load-step deck runs the
@@ -1041,8 +1043,15 @@ folder above it, and works out the voltage span of every net from the nets
 Then it holds every stress to a limit: a pin's voltage to its absolute
 maximum; a supply pin to its working range; a capacitor's, a resistor's, a
 diode's and a transistor's voltage and a resistor's power to the share of
-the rating that the rule pack allows (`rules/ratings/nasa-eee-inst-002.json`,
-`ecss-q-st-30-11c-rev2.json`, or a pack of the project's own); a
+the rating that the rule pack allows. `ratings.json` names the pack, 1 of
+`rules/ratings/` by its name: `nasa-eee-inst-002` (space flight, the default),
+`ecss-q-st-30-11c-rev2`, or `commercial-rome-toolkit-1993-level-iii` (a
+commercial product; what its document does not name stands at the maker's own
+limit, and the line says so). A path, a pack file of a project and an unknown
+name are refused. `sim/thermal.json` names the same pack, or the SIM gate
+fails. `ratings`, `sim`, `gates` (its report and its JSON) and `next` print
+`rating pack <name>: <document>` on a line of its own, and a ratings record made
+under another pack is not held; a
 regulator's load to what it gives; an output a divider sets to that
 divider's sum; a buck converter's inductor to its peak current; and the
 capacitors and the inductor a datasheet asks for to what stands in the
@@ -1442,7 +1451,7 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
 - Optional: `sim/<deck>.cir` with `sim/<deck>.expect.json` for the SIM gate; `sim/models/` for the project's own fitted models; a deck that answers a circuit the schematic implies says so on a line of its own, `* deck: i2c-rise <nets>` or `* deck: load-step <ref>`
 - With decks: `sim/corners.json`, the temperature range and the parts' tolerances every bound must hold over (start from `templates/project/corners.json`); the gate warns without it
 - With decks that drive periodic sources: `sim/frequency-plan.json`, the sources and the measured resonances (start from `templates/project/frequency-plan.json`); the gate warns without it
-- With parts that dissipate power: `sim/thermal.json`, the rating pack and, for each part, its number and the deck measure that prints its power; the part's facts give `thermal` (the `simulate` skill, "A part's temperature")
+- With parts that dissipate power: `sim/thermal.json`, the rating pack (the one `ratings.json` names) and, for each part, its number and the deck measure that prints its power; the part's facts give `thermal` (the `simulate` skill, "A part's temperature")
 - Optional: `verification/` for `workcenter verify` (P28)
 - Optional: `stock.json` beside the schematic, written by `workcenter
   stock` and kept with the project: each source's answer and the verdicts;

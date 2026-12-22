@@ -767,10 +767,11 @@ NOT_JUDGED = (
     "not judged: C1 and C2 hold their makers' data, and no deck holds a capacitor or an inductor: a deck "
     "runs a board part on it only under the part's reference",
 )
-# simneeds names every current ratings.json states, the headers' contacts too (M387)
+# simneeds names every current ratings.json states, the headers' contacts too (M387), but J1.1's: it stands on
+# U1's input
 SHOWN = {
-    "pass-block-ldo": ("TLV75533PDBV", "0.05 A, J2.2 0.05 A, J1.1 0.05004 A, J1.2 0.05004 A"),
-    "pass-block-ldo-2x": ("TLV75533PDRV", "0.1 A, J2.2 0.1 A, J1.1 0.10004 A, J1.2 0.10004 A"),
+    "pass-block-ldo": ("TLV75533PDBV", "0.05 A, J2.2 0.05 A, J1.2 0.05004 A"),
+    "pass-block-ldo-2x": ("TLV75533PDRV", "0.1 A, J2.2 0.1 A, J1.2 0.10004 A"),
 }
 # The headers J1 and J2 are Sullins PRPC002SAAN-RC (tests/boards/library/facts/sullins-prpc.json): held by
 # their contacts, each pin's stated current under the drawing's 3 A (M387).

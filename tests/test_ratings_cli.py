@@ -234,7 +234,7 @@ def test_a_file_the_command_does_not_take_fails_the_run_with_its_place(tmp_path)
     (project / "ratings.json").write_text(json.dumps({**stated, "speed": 1}), encoding="utf-8")
     code, text = say("ratings", project)
     assert code == 1, text
-    keys = "pack, nets, ambient, parts, accepted, not_judged"
+    keys = "nets, pack, ambient, parts, accepted, not_judged"
     assert f"- ratings.json: `speed` is no key here; the keys are {keys}" in text
     # the record holds the refusal too: `workcenter next` reads it there
     record = json.loads((project / "build" / "ratings" / "report.json").read_text(encoding="utf-8"))
@@ -244,7 +244,8 @@ def test_a_file_the_command_does_not_take_fails_the_run_with_its_place(tmp_path)
     code, text = say("ratings", project)
     assert code == 1, text
     assert (
-        "- ratings.json: pack: `mil-hdbk` is no pack; Via holds ecss-q-st-30-11c-rev2, nasa-eee-inst-002"
+        "- ratings.json: pack: `mil-hdbk` is no pack; Via holds commercial-rome-toolkit-1993-level-iii, "
+        "ecss-q-st-30-11c-rev2, nasa-eee-inst-002, and takes no pack file of a project"
     ) in text
 
 
@@ -292,8 +293,15 @@ def accepts(why: str, day: str) -> dict:
     return {"part": "U1", "rule": "output.current.linear", "why": why, "by": by}
 
 
+NO_PACK = (
+    "ratings.json: pack: `house.json` is no pack; Via holds commercial-rome-toolkit-1993-level-iii, "
+    "ecss-q-st-30-11c-rev2, nasa-eee-inst-002, and takes no pack file of a project"
+)
+
+
 def own_pack(change):
-    """A change that gives the project a pack of its own, house.json: the NASA pack with 1 change."""
+    """A change that gives the project a pack of its own, house.json: the NASA pack with 1 change. No
+    project's pack is taken, whatever it holds; tests/test_ratings.py holds what a pack is refused for."""
 
     def write(project: Path) -> None:
         data = json.loads((ROOT / "rules" / "ratings" / "nasa-eee-inst-002.json").read_text(encoding="utf-8"))
@@ -358,7 +366,7 @@ WRONG = {
     ),
     "a pack's rule id is a list": (
         own_pack(lambda pack: pack["rules"][0].update(id=["x"])),
-        "house.json: rule 1: id: text is asked, and there is none",
+        NO_PACK,
     ),
     "a parts row of 3 fields": (
         lambda project: (project / "parts.csv").write_text(
@@ -406,11 +414,11 @@ WRONG = {
     ),
     "a pack whose share rises with temperature": (
         own_pack(lambda pack: pack["rules"][3].update(above=RISES)),
-        "house.json: rule 4: above: `falls_to` is above `max`",
+        NO_PACK,
     ),
     "a pack whose document is a word": (
         own_pack(lambda pack: pack["document"].update(url="x", sha256="x", read="x", second_reader="x")),
-        "house.json: document: url: a whole URL is asked, as https://example.com/file.pdf",
+        NO_PACK,
     ),
     # a number for a part the command reads none for: U2 is a buffer, J2 a header, U1.3 the switched pin
     "a current through an IC": (
@@ -450,34 +458,24 @@ def test_a_wrong_file_is_refused_with_its_place_and_leaves_its_record(case, tmp_
 
 
 @pytest.mark.engine
-def test_a_pack_of_the_project_s_own_is_named_by_its_file_and_as_the_project_s_own(tmp_path):
-    """house.json is the NASA pack cut down to its 2 rules of a rail's load, with NASA's name left
-    inside. It holds what NASA's pack holds on this board, and it would hold a capacitor NASA's fails.
-    The first line, the record and the page say which file judged."""
+def test_a_pack_of_the_project_s_own_judges_nothing_and_holds_nothing(tmp_path):
+    """house.json is the NASA pack cut down to its 2 rules of a rail's load, with NASA's name left inside: it
+    would hold a capacitor NASA's fails. A strict run and a plain one refuse it, and so do the path of a pack
+    of Via and a folder above it."""
     project = node(tmp_path)
     own_pack(lambda pack: pack.update(rules=[r for r in pack["rules"] if r["stress"] == "rail.load"]))(
         project
     )
-    code, text = say("ratings", project, "--strict")
-    assert code == 0, text
-    first = text.splitlines()[0]
-    assert first.startswith("PASS   ratings    0 fail, 0 accepted, ")
-    assert " hold, 0 not judged; pack house.json (the project's own)" in first
-    assert "nasa-eee-inst-002" not in first
-    folder = project / "build" / "ratings"
-    record = json.loads((folder / "report.json").read_text(encoding="utf-8"))
-    assert record["details"]["pack"] == "house.json (the project's own)"
-    page = (folder / "report.md").read_text(encoding="utf-8").splitlines()
-    assert " hold, 0 not judged; pack house.json (the project's own)" in page[2]
-    # a pack of Via is Via's by whatever path the project names its file
+    for flags in ([], ["--strict"]):
+        code, text = say("ratings", project, *flags)
+        assert code == 1 and NO_PACK in text and "RATINGS HELD" not in text, text
+    record = json.loads((project / "build" / "ratings" / "report.json").read_text(encoding="utf-8"))
+    assert record["status"] == "fail" and "pack" not in record["details"]
     packs = ROOT / "rules" / "ratings"
-    rewrite(
-        project / "ratings.json", lambda stated: stated.update(pack=str(packs / "nasa-eee-inst-002.json"))
-    )
-    code, text = say("ratings", project, "--strict")
-    first = text.splitlines()[0]
-    assert code == 0 and " hold, 0 not judged; pack nasa-eee-inst-002" in first, text
-    assert "the project's own" not in first
+    for name in (str(packs / "nasa-eee-inst-002.json"), "nasa-eee-inst-002.json"):
+        rewrite(project / "ratings.json", lambda stated, name=name: stated.update(pack=name))
+        code, text = say("ratings", project)
+        assert code == 1 and f"pack: `{name}` is no pack" in text, text
 
 
 @pytest.mark.engine
@@ -493,7 +491,7 @@ def test_a_run_that_judged_nothing_leaves_its_own_page_and_none_of_an_earlier_ru
     rewrite(project / "ratings.json", lambda stated: stated.update(speed=1))
     code, text = say("ratings", project)
     assert code == 1 and text.startswith(REFUSED), text
-    keys = "pack, nets, ambient, parts, accepted, not_judged"
+    keys = "nets, pack, ambient, parts, accepted, not_judged"
     line = f"ratings.json: `speed` is no key here; the keys are {keys}"
     assert (folder / "report.md").read_text(encoding="utf-8") == (
         f"# Ratings\n\nratings: a file is not as the command reads it\n\nNothing was judged.\n\n- {line}\n"

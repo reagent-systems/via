@@ -2939,7 +2939,7 @@ STATED = {
         (changed(STATED, "nets", drop=True), "ratings.json: `nets` is missing"),
         (
             changed(STATED, "speed", to=1),
-            "ratings.json: `speed` is no key here; the keys are pack, nets, ambient, parts, accepted, "
+            "ratings.json: `speed` is no key here; the keys are nets, pack, ambient, parts, accepted, "
             "not_judged",
         ),
         (
@@ -3180,10 +3180,11 @@ def test_a_shipped_pack_loads_and_each_of_its_limits_names_a_table_and_a_page(na
     assert pack.name == name
     assert re.fullmatch(r"[0-9a-f]{64}", pack.document["sha256"])
     assert pack.document["url"].startswith("https://")
-    # 2 currents have no row in either pack and are held to the part's own rating; a fuse's has a row
+    # every other stress has no row in either pack and is held to the part's own rating; a fuse's has a row
     # for 1 style of fuse in each (tests/test_ratings_fuse.py)
-    no_row = {"ferrite.current", "switch.current"}
-    assert {rule.stress for rule in pack.rules} == set(ratings.STRESSES) - no_row
+    rows = {"capacitor.voltage", "resistor.voltage", "resistor.power", "diode.reverse"}
+    rows |= {"diode.forward_current", "mosfet.drain_source", "mosfet.gate_source", "mosfet.drain_current"}
+    assert {rule.stress for rule in pack.rules} == rows | {"fuse.current", "rail.load"}
     for rule in pack.rules:
         if not rule.grants:  # a clause that grants no share and asks for a justification: no table
             assert rule.where.startswith("clause ") and "page" in rule.where, rule.id
@@ -3695,50 +3696,6 @@ def test_an_entry_with_fill_is_refused_at_its_first_fill_and_by_the_pin_s_name()
         ratings._facts("mcu.json", entry_)
     # a text that holds the word among others is no placeholder
     assert ratings._unfilled({"note": "FILL the tank"}) is None
-
-
-def test_a_pack_is_found_by_its_name_or_by_a_path_from_the_project(tmp_path):
-    assert ratings.find_pack("nasa-eee-inst-002", tmp_path, PACKS) == PACKS / "nasa-eee-inst-002.json"
-    (tmp_path / "house.json").write_text("{}", encoding="utf-8")
-    assert ratings.find_pack("house.json", tmp_path, PACKS) == tmp_path / "house.json"
-    with pytest.raises(ratings.Refusal) as caught:
-        ratings.find_pack("mil-hdbk", tmp_path, PACKS)
-    assert str(caught.value) == (
-        "ratings.json: pack: `mil-hdbk` is no pack; Via holds ecss-q-st-30-11c-rev2, nasa-eee-inst-002"
-    )
-    # a pack of Via goes by its name alone: a path out of the packs' folder names none
-    assert (PACKS / ".." / "ratings" / "nasa-eee-inst-002.json").is_file()
-    with pytest.raises(ratings.Refusal, match=r"`\.\./ratings/nasa-eee-inst-002` is no pack"):
-        ratings.find_pack("../ratings/nasa-eee-inst-002", tmp_path, PACKS)
-
-
-def test_a_pack_of_the_project_s_own_goes_by_its_path_and_says_whose_it_is(tmp_path):
-    """A copy of the NASA pack cut down to its 2 rules of a rail's load keeps the name `nasa-eee-inst-002`
-    inside. 5.5 V on a 6.3 V ceramic capacitor is 0.87, over NASA's 0.60; the copy has no rule for it
-    and holds it at the part's own rating. The first line and the page name the file that judged."""
-    data = json.loads((PACKS / "nasa-eee-inst-002.json").read_text(encoding="utf-8"))
-    data["rules"] = [rule for rule in data["rules"] if rule["stress"] == "rail.load"]
-    (tmp_path / "house.json").write_text(json.dumps(data), encoding="utf-8")
-    assert data["pack"] == "nasa-eee-inst-002"
-    assert ratings.read_pack(tmp_path / "house.json").name == "nasa-eee-inst-002"
-    own = ratings.read_pack(tmp_path / "house.json", own="house.json")
-    assert own.name == "house.json (the project's own)"
-    (tmp_path / "facts").mkdir()
-    net, mpns = circuit(C1=("10u", "C-6V3", {"1": "V5", "2": "GND"}))
-    facts = library(tmp_path / "facts", ceramic("C-6V3", 6.3))
-    report = ratings.judge(net, mpns, facts, project({"V5": (4.75, 5.5), **GND}), own)
-    assert found(report, "hold") == [
-        "hold C1 10u between V5 and GND: 5.5 V on 6.3 V rated is 0.87, the limit is 1.00 "
-        "[DS-1, rev A: the part's own rating]"
-    ]
-    head = "ratings: 0 fail, 0 accepted, 1 hold, 0 not judged; pack house.json (the project's own)"
-    assert ratings.lines(report)[0] == head
-    assert ratings.markdown(report).splitlines()[2] == head
-    shipped = ratings.judge(net, mpns, facts, project({"V5": (4.75, 5.5), **GND}), NASA)
-    assert (
-        ratings.lines(shipped)[0]
-        == "ratings: 1 fail, 0 accepted, 0 hold, 0 not judged; pack nasa-eee-inst-002"
-    )
 
 
 def test_the_facts_are_the_nearest_library_at_or_above_a_folder(tmp_path):

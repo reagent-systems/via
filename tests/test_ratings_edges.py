@@ -1551,8 +1551,10 @@ def test_the_packs_a_refusal_names_stand_in_order_whatever_order_the_folder_give
     for name in ("b", "a", "c"):
         (tmp_path / f"{name}.json").write_text("{}", encoding="utf-8")
     with pytest.raises(ratings.Refusal) as caught:
-        ratings.find_pack("mil-hdbk", tmp_path, Backwards(tmp_path))
-    assert str(caught.value) == "ratings.json: pack: `mil-hdbk` is no pack; Via holds a, b, c"
+        ratings.find_pack("mil-hdbk", Backwards(tmp_path))
+    assert str(caught.value) == (
+        "ratings.json: pack: `mil-hdbk` is no pack; Via holds a, b, c, and takes no pack file of a project"
+    )
 
 
 def test_a_row_with_no_footprint_or_no_number_names_no_part():

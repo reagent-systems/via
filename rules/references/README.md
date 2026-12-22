@@ -80,6 +80,11 @@ An entry is 1 of 3 sorts:
 | `ti-slvsdw8b` | datasheet | SLVSDW8B (TPS22917, the switch block) | September 2017, revised December 2021 |
 | `ti-snosd82d` | datasheet | SNOSD82D (TMP117, the sensor block) | June 2018, revised September 2022 |
 | `ti-slva139` | application note | SLVA139 (reverse current and battery protection) | June 2003 |
+| `rome-toolkit-1993` | report | Rome Laboratory Reliability Engineer's Toolkit (the commercial rating pack) | April 1993 |
+| `rl-tr-92-11` | report | RL-TR-92-11, Advanced Technology Component Derating | February 1992 |
+| `vishay-29081` | datasheet | 29081 (VDRS varistors) | 18-Oct-2021 |
+| `vishay-29079` | application note | 29079 (Varistors Introduction) | 04-Sep-13 |
+| `vishay-28737` | datasheet | 28737 (NFR25, NFR25H fusible resistors) | 06-Sep-16 |
 | `vishay-28747` | datasheet | 28747 (MFU thin film chip fuses) | 11-Mar-13 |
 | `vishay-28372` | datasheet | 28372 (the values of E3 to E192) | 22-Aug-12 |
 | `vishay-29056` | datasheet | 29056 (NTCS0603E3 NTC thermistors) | 29-Sep-2026 |

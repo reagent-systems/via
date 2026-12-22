@@ -78,7 +78,7 @@ netlist and asks for 2 kinds of deck:
 | Kind | The schematic holds | Template |
 |---|---|---|
 | `i2c-rise` | A net named SDA or SCL (a word of the net's name or of a pin's name on it: `I2C1_SDA`, `PB1/SDA`, `SCL2`) with a 2-pin resistor to a rail. A resistor is a `Device:R` symbol (`R_Small`, `R_US`, ...) or a reference `R<n>`. A rail is a net with a power pin on it that is no ground pin, or a name like `+3V3`, `VCC`, `VDD_IO`, `3V3`. A net named GND, VSS, VEE, 0V or COM, or one whose power pins are all ground pins, is ground: a resistor to it pulls down. | `templates/project/sim/i2c_rise.cir` |
-| `load-step` | A part of KiCad's `Regulator_Linear` or `Regulator_Switching` library, or a part whose facts are of family `regulator.linear` or `regulator.switching` (a regulator drawn with a project's own symbol), on a board whose `ratings.json` states a load: a part or pin under `parts` with `amps` above 0. | `templates/project/sim/load_step.cir` |
+| `load-step` | A part of KiCad's `Regulator_Linear` or `Regulator_Switching` library, or a part whose facts are of family `regulator.linear` or `regulator.switching` (a regulator drawn with a project's own symbol), on a board whose `ratings.json` states a load: a part or pin under `parts` with `amps` above 0. A current stated on the regulator's own input net, which its output does not reach by its facts, is no load of it. | `templates/project/sim/load_step.cir` |
 
 The gate reads the root sheet and every sheet it names, in a subfolder or
 not.
@@ -569,7 +569,10 @@ gets no bound: the package's traceability table says FAIL.
 A part that dissipates power heats its junction above the ambient. The
 gate computes the junction at every run it judged, the deck as written
 and each corner, and holds it to the derated limit of the project's
-rating pack. The sum is TJ = TA + RthetaJA x power (TI SPRA953D, section
+rating pack, never above the maker's own maximum (`junction_max`, or
+`junction_operating`, the recommended operating junction, where the facts
+give it). The line `rating pack ...` names the pack and its document. The
+sum is TJ = TA + RthetaJA x power (TI SPRA953D, section
 1.1, equation 1, page 2). TA is the run's temperature: the deck's own, or
 the corner's. `tests/boards/fail-sim-thermal` is a worked example.
 
@@ -626,7 +629,7 @@ Which path a part takes (each named below):
 |---|---|---|
 | Fewer than 2 nets that reach another part; a switch or jumper of KiCad's own libraries | exempt | nothing to hold |
 | Copper the board marks out of the BOM and the placement files, no 3D body, copper pads alone with no paste, no facts but a test point's, a mechanical part's or a connector's, no symbol of KiCad's but its mechanical, connector, jumper or net tie libraries | not asked | the EXPORT gate's BOM and placement file both leave it out |
-| A resistor (2 pins, a 4-pad shunt's `terminals`, a trimmer's `wiper`), capacitor, inductor, ferrite, fuse, link, switch, crystal | covered | its ratings line holds |
+| A resistor (2 pins, a 4-pad shunt's `terminals`, a trimmer's `wiper`), capacitor, inductor, ferrite, fuse, link, switch, crystal, varistor; each element of a part of several (`SL/X`) | covered | its ratings line holds |
 | A connector (KiCad's connector symbols or footprints, or facts of kind connector), on any footprint | covered, or asked | its own facts under its `parts.csv` row's number, `contact` from the maker's document its library keeps, and ratings holding each stated contact current (`connector.current`); a source pin that alone feeds its net states no less than the net's stated loads |
 | A regulator, charger, load switch, driver, amplifier that drives a load, any transistor, rectifier; a part on KiCad's driver, transistor, regulator or power symbols; any part whose facts give `thermal` | (a) or (b) | a row of `sim/thermal.json`, or the tool's bound |
 | An IC that regulates, switches and feeds no power (a module, a memory, a sensor, a microphone, a display), a relay, an LED at a current its curve rates (an LED with `thermal` too, where (b) finds no bound), a clamp (a TVS, an ESD array) whose nets stay under its working voltage | (c) | its facts' `ambient` (a row that names the ambient, the free air or the environment), and ratings holding every line of it; a clamp's reverse current and `theta_ja` too |
@@ -941,7 +944,9 @@ gives the figure; say so to the owner.
    print p_u1
    ```
 3. Name the part in `sim/thermal.json`, with the pack the project holds
-   its parts to (`rules/ratings/`, or a path from the project's folder):
+   its parts to, by its name in `rules/ratings/` (the ratings skill, "Which
+   pack"). It is the pack `ratings.json` names, or its default: with 2
+   packs the gate fails and judges no junction:
    ```json
    {"pack": "ecss-q-st-30-11c-rev2",
     "parts": {"U1": {"mpn": "TLV75533PDBVR", "watts": "ldo.p_u1",

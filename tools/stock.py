@@ -868,23 +868,20 @@ def sha256(path: Path) -> str:
 def input_files(ratings, cli, project_dir: Path, parts: list[Path], alternates: bool) -> dict[str, Path]:
     """The files a snapshot is of, each by its path from the project's folder: the schematics and the
     parts files, and for a snapshot that names an alternate what its approval read: ratings.json, the
-    pack it names (`pack:<name>` for one of Via's) and every facts file."""
+    pack it names (`pack:<name>`) and every facts file."""
     files = sorted(project_dir.glob("*.kicad_sch")) + list(parts)
     shipped: dict[str, Path] = {}
     stated = project_dir / "ratings.json"
     if alternates and stated.is_file():
         files.append(stated)
+        named = ratings.named_pack(project_dir)
         try:
-            name = json.loads(stated.read_text(encoding="utf-8")).get("pack")
-            packs = cli.SRC_DIR / "rules" / "ratings"
-            found = ratings.find_pack(name, project_dir, packs)
-            # A pack of Via lies in the install, at another path from each checkout of the project: it
-            # goes by its name, and its bytes are held all the same.
-            if found.parent == packs:
+            # A pack lies in the install, at another path from each checkout of the project: it goes by
+            # its name, and its bytes are held all the same.
+            if named is not None:
+                found = ratings.find_pack(named[0], cli.SRC_DIR / "rules" / "ratings")
                 shipped[f"pack:{found.stem}"] = found
-            else:
-                files.append(found)
-        except (OSError, ValueError, AttributeError, TypeError):
+        except ValueError:  # `ratings` refuses the name
             pass
         library = ratings.find_facts(project_dir)
         files += sorted(library.glob("*.json")) if library else []
@@ -1003,9 +1000,7 @@ def collect(cli, project, folder: Path, parts: list[Path], boards: int, assemble
     stated = project.dir / "ratings.json"
     if named and stated.is_file():
         asked = ratings.read_project(stated, net)
-        packs = cli.SRC_DIR / "rules" / "ratings"
-        found = ratings.find_pack(asked.pack, project.dir, packs)
-        pack = ratings.read_pack(found, "" if found.resolve().parent == packs.resolve() else asked.pack)
+        pack = ratings.read_pack(ratings.find_pack(asked.pack, cli.SRC_DIR / "rules" / "ratings"))
         library = ratings.find_facts(project.dir)
         facts = ratings.read_facts(library) if library else []
     written = []

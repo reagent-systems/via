@@ -62,24 +62,23 @@ def _span(u: str, name: str, value, unit: str) -> tuple[float, float]:
     return float(value[0]), float(value[1])
 
 
-def _pack(u: str, pack: str, facts: Path):
+def _pack(u: str, pack: str):
     try:
-        path = ratings.find_pack(pack, Path(facts).parent.parent, PACKS)
-        return ratings.read_pack(path, own="" if path.parent == PACKS else pack)
+        return ratings.read_pack(ratings.find_pack(pack, PACKS))
     except ratings.Refusal as exc:
         raise blocks.Refused(f"charger {u}: {exc}") from None
 
 
-def _limit(u: str, chip: dict, chip_facts, pack: str, facts: Path) -> tuple[float, str]:
+def _limit(u: str, chip: dict, chip_facts, pack: str) -> tuple[float, str]:
     """The junction's limit: the least of the datasheet's recommended TJ and the rating pack's derated
     limit on the facts' junction_max, the limit the SIM gate's thermal check holds the part to."""
     own = chip["junction"]["value"]
-    found = _pack(u, pack, facts)
+    found = _pack(u, pack)
     rated = chip_facts.data["thermal"].get("junction_max")
     rule = thermal.rule_for(found, thermal.kind_of(chip_facts))
     if rule is None or rated is None:
         return own, f"the limit is {_g(own)} C: {pack} gives none for {thermal.kind_of(chip_facts)}"
-    most, how = thermal.limit(rule, rated)
+    most, how = thermal.limit(rule, rated, chip_facts.data["thermal"].get("junction_operating"))
     pages = ratings._p(chip_facts.data["thermal"]["page"])
     return min(own, most), (
         f"the limit is the least of {_g(own)} C and {pack}'s {how} ({rule.where}), on a junction rated "
@@ -292,7 +291,7 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
     # design of fewer than 2 inner copper layers (tools/thermal.py, `ja_margin`)
     margin, margin_why = thermal.ja_margin(chip_facts.data["thermal"], blocks.inner_layers(d))
     theta = margin * chip_facts.data["thermal"]["theta_ja"]
-    limit, limit_where = _limit(u, chip, chip_facts, pack, facts)
+    limit, limit_where = _limit(u, chip, chip_facts, pack)
     hot = amb_high
     watts = (vin_high - vbat) * i_high + vin_high * icc  # equation 8, and the supply's own current
     tj = hot + theta * watts
@@ -316,7 +315,7 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
         )
     # The SIM gate's own judgement of the same heat: a current it would fail is refused here.
     gate = thermal.block_judge(
-        u, ic, chip_facts, _pack(u, pack, facts), watts, [amb_low, hot], blocks.inner_layers(d)
+        u, ic, chip_facts, _pack(u, pack), watts, [amb_low, hot], blocks.inner_layers(d)
     )
     if gate:
         raise blocks.Refused(f"charger {u}: the SIM gate would not hold it: {gate[0]} [{heat_where}]")

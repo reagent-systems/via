@@ -671,11 +671,12 @@ def cmd_costs(args, cli) -> int:
 
 
 def gates_report(
-    report: Path, project, results: list, cli, verdict: str | None = None, ratings: str = ""
+    report: Path, project, results: list, cli, verdict: str | None = None, ratings: str = "", pack: str = ""
 ) -> list[str]:
     """Write or refresh the project's gates table and deck list in a Markdown report, between markers
     named after the project; prose outside the markers is left as it is. Returns the blocks written.
-    `verdict` and `ratings` are the last 2 lines `gates` printed, when it names them."""
+    `verdict` and `ratings` are the last 2 lines `gates` printed, when it names them, and `pack` the line
+    that names the rating pack that judged the board."""
     ran = {r.gate: r for r in results}
     verdict = verdict or cli.gates_verdict(results)[0]
     kicad = cli.tool_version([cli.KICAD_CLI, "version"]) or "absent"
@@ -688,7 +689,7 @@ def gates_report(
                 [gate.upper(), r.status if r else "not run", r.summary if r else "an earlier gate was red"]
             )
         )
-    rows += [""] + ([ratings, ""] if ratings else [])
+    rows += [""] + ([pack, ""] if pack else []) + ([ratings, ""] if ratings else [])
     rows += [
         f"{verdict} on {clock.today().isoformat()}: "
         f"`workcenter gates` with KiCad {kicad}, ngspice {ngspice}.",
@@ -745,7 +746,7 @@ def gates_report(
         if details.get("thermal"):
             import thermal
 
-            held_on = thermal.lines(details)
+            held_on = [line for line in thermal.lines(details) if line != pack]
         if held_on:
             lines += [""] + [f"- {line}" for line in held_on]
         blocks[f"decks {project.name}"] = "\n".join(lines)

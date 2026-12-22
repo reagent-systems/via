@@ -242,12 +242,13 @@ def _check_ic(chip, f, vin, vout, amps, ambient, pack, note, eq, inner=None):  #
     kind = thermal.kind_of(f)
     rule = thermal.rule_for(pack, kind)
     if rule is None:
+        rated = min(rated, term.get("junction_operating", rated))
         limit, said = (
             rated,
             f"{rated:g} C, the part's own rating: {pack.name} has no junction rule for {kind}",
         )
     else:
-        limit, how = thermal.limit(rule, rated)
+        limit, how = thermal.limit(rule, rated, term.get("junction_operating"))
         said = f"{how} ({pack.name}, {rule.where})"
     junction = ambient_max + theta * watts
     tj_where = (
@@ -403,7 +404,7 @@ def ldo(  # noqa: PLR0913
         )
     held = {c["mpn"]: c for c in data["ics"]}
     found = ratings.read_facts(Path(facts))
-    the_pack = ratings.read_pack(PACKS / f"{pack}.json")
+    the_pack = ratings.read_pack(ratings.find_pack(pack, PACKS))
     sums: list[str] = []
     misses: list[str] = []
     taken = None

@@ -37,6 +37,7 @@ PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
 PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.09s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
 thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (4 parts); 0 exempt by nature (fewer than 2 nets, or a switch or a jumper), 3 passives covered by ratings; 1 connector held by their contacts: J1
+rating pack nasa-eee-inst-002: NASA Goddard Space Flight Center, EEE-INST-002 (NASA/TP-2003-212242), May 2003, with Addendum 1 of April 2008, https://nepp.nasa.gov/docuploads/FFB52B88-36AE-4378-A05B2C084B5EE2CC/EEE-INST-002_add1.pdf
 RATINGS not held: no build/ratings/report.json yet (workcenter ratings tests/boards/pass-first-design)
 GREEN with 1 warning: divider  report /home/user/via/tests/boards/pass-first-design/build/gates.json
 

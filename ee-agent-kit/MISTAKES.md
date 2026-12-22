@@ -2453,3 +2453,21 @@ What happened: an independent check of the redo found Signet v0.6's README and g
 Cost: 3 boards reported as holding what they did not; 1 health-gate test red.
 Root cause: each board's verdict and README were written at the end of its own run and not read again after the tool changes and part swaps that followed; a facts figure was taken from where it could be read rather than from a maker's file the library keeps. Now each is fixed at its cause: the rail has its load-step deck, the index's file is not kept, the S3's ambient is the 65 C that holds without ECC, the NCU15 facts are gone until a maker's table is kept, and Wyvern holds PCBWay's inner-layer row by its own rules; every README and gates report was rewritten from a fresh run.
 Process: P14
+
+## M408 — 2026-12-22 — A current on a regulator's input was asked for as a load on its output
+What happened: Lark's driver states 0.216 A through R9, a link from VBUS to the LEDs. The SIM gate asked for a load-step deck of U3, the 3.3 V buck that VBUS feeds, and named R9 as its load.
+Cost: a not-judged line no deck could answer, which fails `--strict`.
+Root cause: simneeds took every current `ratings.json` states as a load of every regulator. Now a current that stands on the regulator's supply, and that its output does not reach through the board's parts, is none of its loads; only the regulator's facts can say so. U1 and U2, which set the LEDs' current through their transistors, are still asked for R9.
+Process: P14
+
+## M409 — 2026-12-22 — A divider on a floating source pin was not read
+What happened: the LNK3205's FB pin is measured from its SOURCE pins, which stand on the net it switches, and its divider ends there. ratings said `2 resistors to another net and 0 to a net at 0 V`, and could not hold the FB pin to its limits.
+Cost: 2 not-judged lines on Lark's driver.
+Root cause: a divider's bottom was looked for at the board's 0 V alone. Now a divider that ends on the part's own ground pin is read above that pin, and nothing is counted as a rail from it.
+Process: P14
+
+## M410 — 2026-12-22 — A rating pack could hold a part past its maker's maximum, and a test read a refusal as held
+What happened: a pack's junction limit of 150 C held a part rated 125 C, and a project could name a pack file of its own that held its board to nothing. When such packs were refused, the generated-case test of the thermal rule read the refused runs as `HELD`: a line that named no part fell to its default.
+Cost: none on a board: no shipped pack's limit stood above a maker's. The test's default could have hidden a gate that judged nothing.
+Root cause: `limit()` took the pack's terms alone, `find_pack` took a path, and the test's `gate_verdict` had a default for a line it did not know. Now the maker's maximum caps every pack, a project names a pack of Via by its name, and the test fails on a failure that names no part.
+Process: P14

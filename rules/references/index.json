@@ -15,6 +15,7 @@
     {"pattern": "\\bRFC ?\\d{3,5}\\b", "family": "the IETF's RFCs"},
     {"pattern": "\\bECSS-[EQMU]-(?:ST|HB|TM)-\\d{2}(?:-\\d{2})?C\\b", "family": "ECSS standards"},
     {"pattern": "\\bEEE-INST-\\d{3}\\b", "family": "NASA's EEE parts instructions"},
+    {"pattern": "\\bRL-TR-\\d{2}-\\d+\\b", "family": "Rome Laboratory's technical reports"},
     {"pattern": "\\bJESD\\d+[A-Z]?(?:-\\d+)?\\b", "family": "JEDEC standards"},
     {"pattern": "\\bJ-STD-\\d{3}[A-Z]?\\b", "family": "IPC/JEDEC joint standards"},
     {"pattern": "\\bIPC-(?:[A-Z]{1,3}-)?\\d{3,4}[A-Z]?\\b", "family": "IPC standards and test methods (IPC-2221B, IPC-TM-650, IPC-A-610)"},
@@ -974,6 +975,76 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "rome-toolkit-1993",
+      "kind": "report",
+      "issuer": "Rome Laboratory, Systems Reliability Division, U.S. Air Force Materiel Command",
+      "number": "Rome Laboratory Reliability Engineer's Toolkit",
+      "names": [
+        "Rome Laboratory Reliability Engineer's Toolkit"
+      ],
+      "title": "Rome Laboratory Reliability Engineer's Toolkit: An Application Oriented Guide for the Practicing Reliability Engineer",
+      "revision": "April 1993",
+      "url": "https://reliabilityanalytics.com/Rome_Laboratory_Reliability_Engineers_Toolkit.pdf",
+      "sha256": "55f0ac221a5be8c93c71f89bab4cea307ab7dbdda41da75bcb6ca0543d057f2a",
+      "read": "2026-12-22"
+    },
+    {
+      "id": "rl-tr-92-11",
+      "kind": "report",
+      "issuer": "Rome Laboratory, U.S. Air Force Systems Command",
+      "number": "RL-TR-92-11 (AD-A253 334)",
+      "names": [
+        "RL-TR-92-11"
+      ],
+      "title": "Advanced Technology Component Derating",
+      "revision": "Final Technical Report, February 1992",
+      "url": "https://archive.org/download/DTIC_ADA253334/DTIC_ADA253334.pdf",
+      "sha256": "c915056ed2a0cd1c58f927456a938c06128139358ee1798c1d7f3db5978d5844",
+      "read": "2026-12-22"
+    },
+    {
+      "id": "vishay-29081",
+      "kind": "datasheet",
+      "maker": "Vishay",
+      "number": "29081 (VDRS Series)",
+      "names": [
+        "Vishay 29081"
+      ],
+      "title": "VDR Metal Oxide Varistors Standard, VDRS Series",
+      "revision": "18-Oct-2021",
+      "url": "https://www.vishay.com/docs/29081/vdrs.pdf",
+      "sha256": "2461a34c1e8734b813001e4c3daead563151c0014cdf16c5068129dcabfe2e1a",
+      "read": "2026-12-22"
+    },
+    {
+      "id": "vishay-29079",
+      "kind": "application note",
+      "maker": "Vishay",
+      "number": "29079",
+      "names": [
+        "Vishay 29079"
+      ],
+      "title": "Varistors Introduction",
+      "revision": "04-Sep-13",
+      "url": "https://www.vishay.com/docs/29079/varintro.pdf",
+      "sha256": "e01cc28308c46962aa8fe19e6b6a60cf656ca650cd2b860ba0335bf5a737842c",
+      "read": "2026-12-22"
+    },
+    {
+      "id": "vishay-28737",
+      "kind": "datasheet",
+      "maker": "Vishay",
+      "number": "28737 (NFR25, NFR25H)",
+      "names": [
+        "Vishay 28737"
+      ],
+      "title": "Fusible, Non-Flammable Metal Film Leaded Resistors, NFR25, NFR25H",
+      "revision": "06-Sep-16",
+      "url": "https://www.vishay.com/docs/28737/nfr25.pdf",
+      "sha256": "fdd3968264f5d452a3b9573da59acda1cbf02c8584b68a8b6d6c4c790870ec47",
+      "read": "2026-12-22"
     }
   ]
 }

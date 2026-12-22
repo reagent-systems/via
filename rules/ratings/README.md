@@ -2,17 +2,17 @@
 
 A pack is 1 derating standard as data for `workcenter ratings`: the share of a part's rating that each
 stress may reach, with the clause, the table and the page the number stands on. A project names its
-pack in `ratings.json`. No limit stands in the command's code, and a pack is never edited to pass.
+pack in `ratings.json`, by its name; one that names none is held to `nasa-eee-inst-002`. No limit stands in the command's code, and a pack is never edited to pass.
 
 | File | Document | Revision | Read | Second reader |
 |---|---|---|---|---|
 | `nasa-eee-inst-002.json` | NASA Goddard, EEE-INST-002 (NASA/TP-2003-212242), "Instructions for EEE Parts Selection, Screening, Qualification, and Derating" | May 2003, with Addendum 1 of April 2008 | 2026-11-17 | 2026-11-17 |
 | `ecss-q-st-30-11c-rev2.json` | ECSS-Q-ST-30-11C Rev.2, "Space product assurance - Derating - EEE components" | 23 June 2021 | 2026-11-17 | 2026-11-17 |
+| `commercial-rome-toolkit-1993-level-iii.json` | Rome Laboratory Reliability Engineer's Toolkit, table D1-2, Derating Level III | April 1993 | 2026-12-22 | no |
 
-Both documents are free to download, and both are written for space flight hardware: NASA's for
-parts on its Goddard flight projects, ECSS's for parts approved for space. Via ships them
-because every limit in them is public and stands in a table. A product on the ground may hold them, or
-a pack of its own. Each pack's `document` holds the URL and the SHA256 of the file that was read.
+Each document is free to download. NASA's is written for parts on its Goddard flight projects, ECSS's for
+parts approved for space. The toolkit is an engineer's guide of the U.S. Air Force's laboratory; its
+least level is the one the commercial pack holds ("The commercial pack", below). Each pack's `document` holds the URL and the SHA256 of the file that was read.
 
 ## What a pack holds
 
@@ -27,7 +27,8 @@ a pack of its own. Each pack's `document` holds the URL and the SHA256 of the fi
 }
 ```
 
-`stress` is 1 of the 12 the command computes: `capacitor.voltage`, `resistor.voltage`, `resistor.power`,
+`stress` is 1 of the 29 the command computes (`STRESSES` in `tools/ratings.py`). The first 12 are
+`capacitor.voltage`, `resistor.voltage`, `resistor.power`,
 `diode.reverse`, `diode.forward_current`, `mosfet.drain_source`, `mosfet.gate_source`,
 `mosfet.drain_current`, `fuse.current`, `ferrite.current`, `switch.current` and `rail.load` (a
 regulator's output current). The current of a diode, a transistor, a fuse, a ferrite and a switch is
@@ -72,7 +73,14 @@ A document that grants a kind no share, and asks the user to justify one, is a r
 `"no_share": true` and no `above`. A part of that kind fails over its own rating; under it, the line
 says the document grants no share for the kind, and is not judged.
 
-A rule holds 1 of `max`, `by_rating` and `no_share`.
+A stress the document names no figure for may stand in the pack all the same, as a rule with
+`"maker_limit": true` and no `above`. The part is then held at its maker's own limit, and its line says
+`held at the maker's own limit; this pack adds no derating`. Its `where` names the pages that have no row
+for it.
+
+A rule holds 1 of `max`, `by_rating`, `no_share` and `maker_limit`. No share is above 1.
+
+A pack may hold `basis`: for whom it is, and which level or column of its document it takes.
 
 ## How each pack reads its document
 
@@ -83,8 +91,8 @@ plastic and commercial. Where the document has a row for such parts the pack hol
   mixed-signal part and 0.8 for a digital one. Section M3, for hermetic parts, has 0.8 for both.
 - A resistor's power: the row "Others" of section R2's table 4, 0.5, for a part of no military style.
   Its note 4 takes the 2 temperatures from the maker and puts zero power half-way between them. The
-  pack holds them for a chip resistor rated at 70 C that reaches zero power at 155 C: 112.5 C. A
-  part with other temperatures needs a pack of the project's own.
+  pack holds them for a chip resistor rated at 70 C that reaches zero power at 155 C: 112.5 C. The pack
+  reads a part of other temperatures the same way.
 - A diode and a transistor: table 4 of section S1. The section says it does not cover plastic parts,
   and the document has no other row for them.
 - A tantalum capacitor: the row of the solid kind, 0.50 up to 70 C and 0.30 at 110 C, for every
@@ -121,6 +129,11 @@ facts: the absolute maximum rating, which ECSS names Tjmax (clause 3.3, page 14)
 3 at least. A part whose kind has no junction rule is held to its own `junction_max`, and its line says
 so.
 
+No limit stands above the maker's own. Facts may give `junction_operating`, the greatest junction of the
+recommended operating conditions, beside `junction_max`: the part is held to the least of the rule, that
+figure and `junction_max`. A rule of a temperature alone (the commercial pack's) on facts with no
+`junction_operating` says that they give none.
+
 A junction rule may carry `second_reader`: the date a second reader compared each of its numbers with
 its page, or `no`. A rule without it takes the document's `second_reader`. Each of the 10 rules below
 carries 2026-11-18: its limits, clause, table and page were compared with ECSS-Q-ST-30-11C Rev.2
@@ -150,22 +163,71 @@ How each pack reads its document:
 - NASA's table of diodes has a junction row without note 1 for a bidirectional suppressor. The pack
   holds every `diode` to note 1 all the same, since a clamp's facts do not say which kind it is.
 - Each ECSS table allows 125 C as an exception when the maker's Tjmax is 150 C or more and ESCC
-  evaluation reports are at hand. The pack does not hold the exception: a project with the reports
-  writes a pack of its own.
+  evaluation reports are at hand. The pack does not hold the exception.
 - The plastic parts of NASA's section M4 are Via's parts, as for a regulator's output
   current. Section M3, for hermetic parts, has 0.8 and 0.75 with note 2: 110 C or 40 C under.
 
+## The commercial pack
+
+`commercial-rome-toolkit-1993-level-iii` is for a commercial product: parts used inside their makers' ratings, with a stated margin.
+The document does not use the word commercial. Its table D1-1 (page 37) scores a product on 5 factors
+from 1 to 3, and a sum of 6 or less asks for Derating Level III, the least of 3: a proven design of standard
+parts, easily and economically repaired, with a routine safety program. A product whose failure can hurt a
+person, or that nobody can repair, scores higher: hold it to `nasa-eee-inst-002`.
+
+Every family, and which of 2 kinds its rule is:
+
+| Family | Limit | Where in table D1-2 |
+|---|---|---|
+| Ceramic, film capacitor | 60 % of the voltage | page 38 |
+| Tantalum capacitor (solid) | 60 % of the voltage, up to 85 C | page 38 |
+| Aluminum electrolytic capacitor | 80 % of the voltage | page 38 |
+| Resistor | 50 % of the power, 75 % of the voltage | page 42, Thick/Thin Film; its temperature below |
+| Thermistor | 50 % of the power | page 42 |
+| Rectifier, switching or Schottky diode | 70 % of the reverse voltage, 75 % of the forward current | page 39 |
+| LED | 75 % of the forward current | page 39 |
+| MOSFET | 75 % of VDS | page 42 |
+| Bipolar transistor | 80 % of VCE, 70 % of IC | page 42 |
+| Inductor | 60 % of the rated (heating) current | page 39, Coils |
+| Fuse | 50 % of the current | page 41 |
+| Connector | 70 % of the contact's current | page 38 |
+| Switch, relay contact | 40 % of the current | pages 43 and 42, the inductive load's row |
+| A regulator's or an IC's output current | 80 % | page 40 |
+| Junction: IC and diode, MOSFET, bipolar | 125 C, 140 C, 135 C | pages 40 and 39, 42, 42 |
+| A MOSFET's gate voltage and drain current; an inductor's saturation current; a clamp's working voltage; an LED's reverse voltage; a switch's and an open contact's voltage; a relay's coil; a thermistor's voltage and current; a trimmer's wiper; a varistor; a ferrite; a 0 ohm link | the maker's own limit, no added derating | no row |
+
+An IC's pins are held as under every pack: its supply to the recommended operating range, each pin to its
+absolute maximum.
+
+How the pack reads the document:
+
+- **A resistor's temperature.** The toolkit prints "Max Operating Temp 80 C" for a thick or thin film resistor.
+  RL-TR-92-11 (Rome Laboratory, February 1992), table 9-2, page 133, prints the same row, 50 % and 75 %,
+  with the 80 in percent of the rated value. The pack takes the report's unit: a part of 70 C and 155 C may
+  reach 80 % of 155 C, 124 C, at its body. It rises 85 C at its rated power (its maker's own line from 70 C
+  to 155 C), so 42.5 C at half of it: 50 % up to 81.5 C of ambient, then a line to nothing at 124 C. That
+  stays under the maker's line. Read as 80 C, the row would leave a resistor no power above 80 C.
+- **A contact's load.** The table gives 75 % for a resistive or a capacitive load and 40 % for an inductive one.
+  A switch's and a relay's facts do not say which load they switch, so the pack holds the least.
+- **Not held**, since the command does not compute the stress: a capacitor's 10 C or 20 C under its greatest
+  temperature, every power dissipation of a transistor or a diode, a connector's voltage and insert
+  temperature, a coil's insulation and hot spot, an IC's supply of +/-5 %, input voltage, frequency and
+  fan-out, a relay's temperature.
+- The table's text limits its microcircuit rows to 60,000 gates and 10,000 transistors, the parts of 1993. The
+  pack holds a larger part to the same 125 C, or to its maker's own maximum where that is lower.
+
 ## What the packs leave out
 
-Limits the 2 documents state and the command does not compute, among others: every power
+Limits the 2 space documents state and the command does not compute, among others: every power
 dissipation, a diode's surge current, a zener's and a suppressor's power, a
 connector's voltage and current, a switch's voltage, a tantalum capacitor's surge current, reverse
 voltage and ripple, the insulation voltage of an inductor, and a regulator's input less its output.
 Both documents derate the sum of a capacitor's steady voltage and its ripple; the command judges
 the steady voltage.
 
-2 stresses the command computes have no rule in either pack: the current through a ferrite and a
-switch. Each is held to the part's own rating.
+NASA's and ECSS's packs have no rule for the other stresses the command computes: the current through a
+ferrite, a link and a switch, an inductor, a bipolar transistor, a thermistor, a varistor, a clamp's working
+voltage, a relay and a connector. Each is held to the part's own rating.
 
 ## A fuse
 
@@ -207,20 +269,21 @@ to its absolute maximum.
 NASA's note 2 on resistors also caps the voltage at the square root of the derated power times the
 resistance, which the command covers by judging the power.
 
-## A pack of a project's own
+## A project has no pack of its own
 
-A project may name a file of its own as `pack`, by a path from its folder: a customer's derating
-table, or a company's. It has the same keys, and each rule its `where`. The command refuses a pack with
-an unknown stress, a rule with no `where`, a share that rises with the temperature (`falls_to` above
-`max`), or a document with no URL, SHA256 and date read. A URL is written whole, as
-`https://example.com/file.pdf`, a SHA256 as 64 hex digits and a date as `2026-11-17`; `second_reader`
-is `no` or the date. A date still to come is refused: no one has read on it yet. A reader writes the day
-of their own zone, which is at most 1 day ahead of UTC (UTC+14), so the date is compared in UTC: it is
-refused when it is after the machine's day in UTC plus 1 (`tools/clock.py`, `wall_utc_today`, the run's
-1 reading of the machine's clock, whatever `SOURCE_DATE_EPOCH` pins).
+A project names 1 pack, by its file's name here without `.json`. A path, a file in the project and an unknown
+name are refused, and so is a pack for 1 part or 1 net: a pack a project writes could hold its board to
+nothing. `ratings.json` and `sim/thermal.json` name the same pack, or the SIM gate fails and judges no
+junction. A new pack is a change of Via, with its document in `rules/references/index.json`.
 
-A run that such a file judged says so. The first line, `report.md` and `report.json` name the pack
-by the path `ratings.json` gives, with `(the project's own)` after it:
-`pack house.json (the project's own)`. The name inside the file is not printed, so a copy of a shipped
-pack with rules taken out does not pass for the shipped pack. A file of `rules/ratings/` is
-Via's pack by whatever path a project names it.
+`ratings`, `sim`, `gates`, `next`, the gates report and each JSON record name the pack that judged the board on
+a line of its own, with its document: `rating pack nasa-eee-inst-002: NASA Goddard ...`. A ratings record made under
+another pack than the one the project names now is not held.
+
+The reader refuses a pack with an unknown stress, a rule with no `where`, a share above 1, a share that rises
+with the temperature (`falls_to` above `max`), or a document with no URL, SHA256 and date read. A URL is
+written whole, as `https://example.com/file.pdf`, a SHA256 as 64 hex digits and a date as `2026-11-17`;
+`second_reader` is `no` or the date. A date still to come is refused: no one has read on it yet. A reader
+writes the day of their own zone, which is at most 1 day ahead of UTC (UTC+14), so the date is compared in
+UTC: it is refused when it is after the machine's day in UTC plus 1 (`tools/clock.py`, `wall_utc_today`, the
+run's 1 reading of the machine's clock, whatever `SOURCE_DATE_EPOCH` pins).

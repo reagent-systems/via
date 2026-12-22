@@ -1,0 +1,288 @@
+{
+  "pack": "commercial-rome-toolkit-1993-level-iii",
+  "basis": "For a commercial product. The document does not use the word: its Derating Level III is the least of its 3 (table D1-1, page 37: a score of 6 or less, a proven design of standard parts, easily and economically repaired, with a routine safety program). A rule with a share holds that level. A rule with `maker_limit` holds the part at its maker's own limit, since the table names no figure, and adds no derating. No limit stands above a maker's own maximum.",
+  "document": {
+    "issuer": "Rome Laboratory, Systems Reliability Division, U.S. Air Force Materiel Command",
+    "number": "Rome Laboratory Reliability Engineer's Toolkit",
+    "title": "Rome Laboratory Reliability Engineer's Toolkit: An Application Oriented Guide for the Practicing Reliability Engineer",
+    "revision": "April 1993",
+    "url": "https://reliabilityanalytics.com/Rome_Laboratory_Reliability_Engineers_Toolkit.pdf",
+    "sha256": "55f0ac221a5be8c93c71f89bab4cea307ab7dbdda41da75bcb6ca0543d057f2a",
+    "read": "2026-12-22",
+    "second_reader": "no"
+  },
+  "rules": [
+    {
+      "id": "capacitor.ceramic.voltage",
+      "stress": "capacitor.voltage",
+      "kinds": ["capacitor.ceramic"],
+      "max": 0.60,
+      "where": "table D1-2, page 38, Derating Level III, the row Capacitors, Ceramic: DC Voltage"
+    },
+    {
+      "id": "capacitor.film.voltage",
+      "stress": "capacitor.voltage",
+      "kinds": ["capacitor.film"],
+      "max": 0.60,
+      "where": "table D1-2, page 38, Derating Level III, the row Capacitors, Film, Mica, Glass: DC Voltage"
+    },
+    {
+      "id": "capacitor.tantalum.voltage",
+      "stress": "capacitor.voltage",
+      "kinds": ["capacitor.tantalum"],
+      "max": 0.60,
+      "above": {"temperature": "ambient", "celsius": 25, "falls_to": 0.6, "at": 85},
+      "where": "table D1-2, page 38, Derating Level III, the row Capacitors, Solid Tantalum: DC Voltage 60 %, Max Operating Temp 85 C, past which nothing is allowed"
+    },
+    {
+      "id": "capacitor.electrolytic.voltage",
+      "stress": "capacitor.voltage",
+      "kinds": ["capacitor.electrolytic"],
+      "max": 0.80,
+      "where": "table D1-2, page 38, Derating Level III, the row Capacitors, Electrolytic Aluminum: DC Voltage"
+    },
+    {
+      "id": "resistor.power",
+      "stress": "resistor.power",
+      "kinds": ["resistor"],
+      "max": 0.50,
+      "above": {"temperature": "ambient", "celsius": 81.5, "falls_to": 0.0, "at": 124},
+      "where": "table D1-2, page 42, Derating Level III, the row Resistors, Thick/Thin Film: Power 50 %; its temperature is RL-TR-92-11's, table 9-2, page 133, 80 percent of the rated value: for a part rated at 70 C that reaches zero power at 155 C, a body of 124 C, met at half power up to 81.5 C and with no power at 124 C"
+    },
+    {
+      "id": "resistor.voltage",
+      "stress": "resistor.voltage",
+      "kinds": ["resistor"],
+      "max": 0.75,
+      "where": "table D1-2, page 42, Derating Level III, the row Resistors, Thick/Thin Film: Voltage"
+    },
+    {
+      "id": "resistor.wiper",
+      "stress": "resistor.wiper",
+      "kinds": ["resistor"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no wiper's current of a variable resistor"
+    },
+    {
+      "id": "thermistor.power",
+      "stress": "thermistor.power",
+      "kinds": ["thermistor"],
+      "max": 0.50,
+      "where": "table D1-2, page 42, Derating Level III, the row Resistors, Thermistor: Power Dissipation"
+    },
+    {
+      "id": "thermistor.voltage",
+      "stress": "thermistor.voltage",
+      "kinds": ["thermistor"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no voltage of a thermistor"
+    },
+    {
+      "id": "thermistor.current",
+      "stress": "thermistor.current",
+      "kinds": ["thermistor"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no current of a thermistor"
+    },
+    {
+      "id": "varistor.voltage",
+      "stress": "varistor.voltage",
+      "kinds": ["varistor"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no varistor"
+    },
+    {
+      "id": "varistor.power",
+      "stress": "varistor.power",
+      "kinds": ["varistor"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no varistor"
+    },
+    {
+      "id": "diode.reverse",
+      "stress": "diode.reverse",
+      "kinds": ["diode.rectifier"],
+      "max": 0.70,
+      "where": "table D1-2, page 39, Derating Level III, the row Diodes, Power Rectifier: Reverse Voltage, as Schottky (page 39) and Signal/Switch (page 38)"
+    },
+    {
+      "id": "diode.forward_current",
+      "stress": "diode.forward_current",
+      "kinds": ["diode.rectifier"],
+      "max": 0.75,
+      "where": "table D1-2, page 39, Derating Level III, the row Diodes, Power Rectifier: Forward Current, as Signal/Switch (page 38)"
+    },
+    {
+      "id": "led.forward_current",
+      "stress": "diode.forward_current",
+      "kinds": ["diode.led"],
+      "max": 0.75,
+      "where": "table D1-2, page 39, Derating Level III, the row Diodes, Light Emitting Diode: Average Forward Current"
+    },
+    {
+      "id": "led.reverse",
+      "stress": "diode.reverse",
+      "kinds": ["diode.led"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no reverse voltage of a light emitting diode"
+    },
+    {
+      "id": "clamp.standoff",
+      "stress": "diode.standoff",
+      "kinds": ["diode.clamp"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no working voltage of a transient suppressor"
+    },
+    {
+      "id": "mosfet.drain_source",
+      "stress": "mosfet.drain_source",
+      "kinds": ["transistor.mosfet"],
+      "max": 0.75,
+      "where": "table D1-2, page 42, Derating Level III, the row Transistors (Power), Silicon MOSFET: Breakdown Voltage"
+    },
+    {
+      "id": "mosfet.gate_source",
+      "stress": "mosfet.gate_source",
+      "kinds": ["transistor.mosfet"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no gate voltage of a MOSFET"
+    },
+    {
+      "id": "mosfet.drain_current",
+      "stress": "mosfet.drain_current",
+      "kinds": ["transistor.mosfet"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no drain current of a MOSFET"
+    },
+    {
+      "id": "bjt.collector_emitter",
+      "stress": "bjt.collector_emitter",
+      "kinds": ["transistor.bjt"],
+      "max": 0.80,
+      "where": "table D1-2, page 42, Derating Level III, the row Transistors (Power), Silicon Bipolar: Vce, Collector-Emitter Voltage"
+    },
+    {
+      "id": "bjt.collector_current",
+      "stress": "bjt.collector_current",
+      "kinds": ["transistor.bjt"],
+      "max": 0.70,
+      "where": "table D1-2, page 42, Derating Level III, the row Transistors (Power), Silicon Bipolar: Ic, Collector Current"
+    },
+    {
+      "id": "fuse.current",
+      "stress": "fuse.current",
+      "kinds": ["fuse"],
+      "max": 0.50,
+      "where": "table D1-2, page 41, Derating Level III, the row Miscellaneous, Fuses: Current"
+    },
+    {
+      "id": "ferrite.current",
+      "stress": "ferrite.current",
+      "kinds": ["ferrite"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no ferrite bead"
+    },
+    {
+      "id": "link.current",
+      "stress": "link.current",
+      "kinds": ["link"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no 0 ohm link"
+    },
+    {
+      "id": "switch.current",
+      "stress": "switch.current",
+      "kinds": ["switch"],
+      "max": 0.40,
+      "where": "table D1-2, page 43, Derating Level III, the row Switches: Inductive Load Current, the least of its 3 loads (75 % for a resistive or a capacitive one), since the facts do not say which load a contact switches"
+    },
+    {
+      "id": "switch.voltage",
+      "stress": "switch.voltage",
+      "kinds": ["switch"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no voltage of a switch"
+    },
+    {
+      "id": "inductor.heating",
+      "stress": "inductor.heating",
+      "kinds": ["inductor"],
+      "max": 0.60,
+      "where": "table D1-2, page 39, Derating Level III, the row Inductors, Coils: Operating Current, of the rated current that heats it"
+    },
+    {
+      "id": "inductor.current",
+      "stress": "inductor.current",
+      "kinds": ["inductor"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no saturation current of a coil"
+    },
+    {
+      "id": "connector.current",
+      "stress": "connector.current",
+      "kinds": ["connector"],
+      "max": 0.70,
+      "where": "table D1-2, page 38, Derating Level III, the row Connectors: Current"
+    },
+    {
+      "id": "relay.contact_current",
+      "stress": "relay.contact_current",
+      "kinds": ["relay"],
+      "max": 0.40,
+      "where": "table D1-2, page 42, Derating Level III, the row Relays: Inductive Load Current, the least of its 3 loads (75 % for a resistive or a capacitive one), since the facts do not say which load a contact switches"
+    },
+    {
+      "id": "relay.contact",
+      "stress": "relay.contact",
+      "kinds": ["relay"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no voltage of a relay's open contact"
+    },
+    {
+      "id": "relay.coil",
+      "stress": "relay.coil",
+      "kinds": ["relay"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no coil voltage of a relay"
+    },
+    {
+      "id": "output.current",
+      "stress": "rail.load",
+      "kinds": ["ic"],
+      "max": 0.80,
+      "where": "table D1-2, page 40, Derating Level III, the row Microcircuits, MOS Linear, MOS Digital, Bipolar Linear and Bipolar Digital: Output Current, 80 % in each"
+    },
+    {
+      "id": "junction.ic",
+      "stress": "junction.temperature",
+      "kinds": ["ic"],
+      "celsius": 125,
+      "where": "table D1-2, page 40, Derating Level III, the row Microcircuits: Max Junction Temp, 125 C in each row of page 40 and of the memories and microprocessors of page 41, and its text: 125 C or the supplier's maximum",
+      "second_reader": "no"
+    },
+    {
+      "id": "junction.diode",
+      "stress": "junction.temperature",
+      "kinds": ["diode"],
+      "celsius": 125,
+      "where": "table D1-2, page 39, Derating Level III, the row Diodes: Max Junction Temp, 125 C in each row of pages 38 and 39",
+      "second_reader": "no"
+    },
+    {
+      "id": "junction.mosfet",
+      "stress": "junction.temperature",
+      "kinds": ["transistor.mosfet"],
+      "celsius": 140,
+      "where": "table D1-2, page 42, Derating Level III, the row Transistors (Power), Silicon MOSFET: Max Junction Temp",
+      "second_reader": "no"
+    },
+    {
+      "id": "junction.bjt",
+      "stress": "junction.temperature",
+      "kinds": ["transistor.bjt"],
+      "celsius": 135,
+      "where": "table D1-2, page 42, Derating Level III, the row Transistors (Power), Silicon Bipolar: Max Junction Temp",
+      "second_reader": "no"
+    }
+  ]
+}

@@ -265,10 +265,10 @@ def test_a_row_with_no_above_of_its_own_takes_the_rule_s(tmp_path):
 @pytest.mark.parametrize(
     ("rule", "message"),
     [
-        ({**RULE}, "x.json: rule 1: `max`, `by_rating` or `no_share` is asked"),
+        ({**RULE}, "x.json: rule 1: `max`, `by_rating`, `no_share` or `maker_limit` is asked"),
         (
             {**RULE, "max": 0.5, "by_rating": [{"rated": [1], "max": 0.5}]},
-            "x.json: rule 1: `max`, `by_rating` and `no_share`: a rule holds 1 of them",
+            "x.json: rule 1: `max`, `by_rating`, `no_share` and `maker_limit`: a rule holds 1 of them",
         ),
         ({**RULE, "by_rating": []}, "x.json: rule 1: by_rating: a list of shares is asked"),
         ({**RULE, "by_rating": [{"rated": [], "max": 0.5}]}, "x.json: rule 1: by_rating 1: rated: a list"),
@@ -309,7 +309,7 @@ def test_a_row_with_no_above_of_its_own_takes_the_rule_s(tmp_path):
         ),
         (
             {**RULE, "no_share": True, "max": 0.5},
-            "x.json: rule 1: `max`, `by_rating` and `no_share`: a rule holds 1 of them",
+            "x.json: rule 1: `max`, `by_rating`, `no_share` and `maker_limit`: a rule holds 1 of them",
         ),
     ],
 )

@@ -24,6 +24,7 @@ The model's rules, each from its place in TI SPRA953D (the copy rules/references
 - Section 4, figure 4-1, page 10: heat flows from the junction through the case and board to the air;
   RthetaJB is a first-pass estimation only.
 - Section 5.1, equation 9, page 11: TJ = T(PCB) + psiJB x power.
+- No pack's limit stands above the maker's own junction_max: the lower of the 2 holds the part.
 What makes a part held, not held or failed under `--strict` is the simulate skill's (`A part's
 temperature`, steps 1 to 4).
 """
@@ -162,7 +163,7 @@ def judge_part(term: dict | None, stated: dict | None, runs: list, narrower: boo
             reasons.append("stated with no 2s2p theta_ja to bound it")
         elif any(r["junction"] < r["ambient"] + term["theta_ja"] * r["watts"] for r in stated_rows):
             reasons.append("stated junction under the 2s2p best case")
-    if any(r["junction"] > limit for r in rows):
+    if any(r["junction"] > min(limit, term["junction_max"]) for r in rows):
         return "FAIL", reasons, rows
     return ("NJ" if reasons else "HELD"), reasons, rows
 
@@ -355,7 +356,7 @@ def write_case(case: dict, folder: Path, base_facts: dict) -> None:
         if part["term"] is not None:
             facts["thermal"] = part["term"]
         (folder / "library" / "facts" / f"{part['mpn'].lower()}.json").write_text(json.dumps(facts))
-    plan = {"pack": f"../packs/limit-{case['limit']}.json", "parts": {}}
+    plan = {"pack": f"limit-{case['limit']}", "parts": {}}
     for part in case["parts"]:
         entry = {"mpn": part["mpn"], "watts": f"ldo.p_{part['ref'].lower()}", "source": "input less output"}
         if part["stated"]:
@@ -373,6 +374,8 @@ def gate_verdict(cli: types.ModuleType, case: dict, folder: Path) -> dict[str, s
     unrun = {"ldo": "the deck's own block leaves a temperature of the file out"} if case["narrower"] else {}
     project = cli.Project(folder, folder.name, None, None, None)
     _, failures, not_judged = cli.sim_thermal(project, plan, {"ldo": runs_of(case)}, unrun)
+    # a refusal of the whole run names no part: read as held, it would hide behind the default below
+    assert all(line.startswith("thermal: ") for line in failures), failures
     statuses = {}
     for part in case["parts"]:
         tag = (f"thermal: {part['ref']} (", f"thermal: {part['ref']}:")
@@ -404,12 +407,15 @@ def write_packs(folder: Path) -> None:
         (folder / f"limit-{limit}.json").write_text(json.dumps(pack))
 
 
-def test_the_gate_agrees_with_the_model_on_generated_cases(tmp_path):
+def test_the_gate_agrees_with_the_model_on_generated_cases(tmp_path, monkeypatch):
     """Every generated case through `sim_thermal` and through the model: each part held, failed, not
     judged or refused alike. A part the gate holds that the model fails is a false pass."""
     cli = load_cli()
     base_facts = json.loads((ROOT / "tests" / "boards" / "library" / "facts" / "ti-tlv755p.json").read_text())
     write_packs(tmp_path / "packs")
+    # the made-up packs stand where Via's do: a project names no pack file of its own
+    find = cli.ratings().find_pack
+    monkeypatch.setattr(cli.ratings(), "find_pack", lambda name, packs: find(name, tmp_path / "packs"))
     rnd = random.Random(SEED)
     disagree = []
     for number in range(CASES):

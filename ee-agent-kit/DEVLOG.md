@@ -39,6 +39,26 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-22 — A rating pack for commercial products
+
+The owner allowed a commercial rating pack. Until now every board was held to a space standard, NASA's or
+ECSS's. NASA's holds a regulator's junction at 85 C, so parts used inside their makers' ratings failed on
+consumer boards. We looked for a free document with a table for less critical equipment. The Navy's and the
+Defense Department's library sites refused Via's name, so their documents were not read. The Rome Laboratory's
+Reliability Engineer's Toolkit of April 1993 has the table: 3 levels, and the least is for proven, easily
+repaired designs of standard parts. The new pack holds that level: 125 C for an IC's junction, 60 % of a ceramic
+capacitor's voltage, 50 % of a resistor's power. Where the table has no row, a part stands at its maker's own
+limit and its line says that nothing is added. The pack is not looser
+everywhere. On copies of 2 boards, Lark's driver has 3 failures under NASA's pack and 6 under this one (the 3
+electrolytic capacitors at 99 % of their voltage), and Rosetta has 0 and 4 (2 coils over 60 % and 2 battery
+contacts over 70 % of their rated current): the toolkit gives those parts a share, and NASA's pack here has none.
+
+A project names its pack in its own file, 1 for the whole board, and every output names it. A project can no
+longer write a pack of its own. NASA's stays the default, and no example board changed its pack. We also taught
+the tools a joystick, a varistor and a fusible resistor, and fixed 2 readings of a regulator's input.
+
+Evidence: branch next/examples; tests/test_rating_packs.py, tests/test_ratings_elements.py; M408, M409, M410.
+
 ## 2026-12-22 — The example boards' branch brought up to main, and 31 mistakes given new numbers
 
 The branch that holds the new thermal rule and the redone example boards took in main's last work: the

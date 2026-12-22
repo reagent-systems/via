@@ -411,9 +411,15 @@ def rule_for(pack: ratings.Pack, kind: str) -> ratings.JunctionRule | None:
     return pack.junction_rule(kind)
 
 
-def limit(rule: ratings.JunctionRule, junction_max: float) -> tuple[float, str]:
+def limit(
+    rule: ratings.JunctionRule, junction_max: float, operating: float | None = None
+) -> tuple[float, str]:
     """The derated limit of a junction rated `junction_max`, and how it was found: the least of the
-    terms the rule names."""
+    terms the rule names, and never above the maker's own greatest: `junction_max`, or `operating`, the
+    recommended operating junction, where the facts give one. A rule that names a temperature alone takes
+    nothing from the maker's figure, so facts that give no operating junction are named in the line."""
+    own = junction_max if operating is None else min(junction_max, operating)
+    bare = rule.share is None and rule.below is None
     terms = []
     if rule.celsius is not None:
         terms.append((rule.celsius, f"{rule.celsius:g} C"))
@@ -422,8 +428,12 @@ def limit(rule: ratings.JunctionRule, junction_max: float) -> tuple[float, str]:
     if rule.below is not None:
         terms.append((junction_max - rule.below, f"{junction_max:g} C - {rule.below:g} C"))
     value = min(t[0] for t in terms)
+    if value > own + ratings.EPS:
+        return own, f"{own:g} C, the maker's own greatest, under {value:g} C"
     if len(terms) == 1:
-        return value, f"{value:g} C"
+        missing = bare and operating is None
+        said = ", and its facts give no recommended operating junction (`junction_operating`)"
+        return value, f"{value:g} C" + (said if missing else "")
     names = [t[1] for t in terms]
     return value, f"{value:g} C, the least of {', '.join(names[:-1])} and {names[-1]}"
 
@@ -686,7 +696,10 @@ PASSIVE_LINES = {
     # a thermistor at the least resistance its maker's table gives at the board's ambient (ratings)
     "thermistor": ("thermistor.current", "thermistor.power"),
     "crystal": (),
+    # a varistor's heat is its leakage's while it stands inside its continuous voltage: both lines hold it
+    "varistor": ("varistor.power", "varistor.voltage"),
 }
+EVERY_LINE = ("varistor",)  # the kinds that every line above holds, where 1 of them holds another
 JUDGED = ("hold", "accepted")  # the statuses of a ratings line that holds: a `fail` holds nothing
 ASKED = "every fitted part but one the tool shows small"
 # The roles of an IC's pin through which ratings takes no steady current (tools/ratings.py, NO_CURRENT),
@@ -851,9 +864,12 @@ def connector_unheld(ref: str, mpn: str, entry: ratings.Facts | None, held: Held
 def passive_kind(part: ratings.Part, entry: ratings.Facts | None) -> str:
     """The passive kind of a part (a key of PASSIVE_LINES), or "": by its facts, on 2 pins (a crystal on
     a footprint of KiCad's Crystal library) and no package of an IC, a diode or a transistor."""
-    if entry is None or PACKAGE_FOOTPRINT_RE.fullmatch(part.footprint):
+    if entry is None:
         return ""
     kind = entry.kind.partition(".")[0]
+    own = kind == "varistor" and _fp_library(part) == "Varistor"  # KiCad's library of a varistor's body
+    if PACKAGE_FOOTPRINT_RE.fullmatch(part.footprint) and not own:
+        return ""
     if kind not in PASSIVE_LINES:
         return ""
     if kind == "crystal":
@@ -889,6 +905,19 @@ def covered(ref: str, kind: str, entry: ratings.Facts, held: Held) -> tuple[bool
         # a line ratings fails holds nothing: the part is over its rating, which the thermal rule does not
         # pass as covered
         return False, f"ratings fails its {lines[0]} line: {failed[0].text}"
+    whole, _, element = ref.partition("/")  # an element of a part of several: the air round the part
+    air = [f for f in held.findings if element and f.part == whole and f.rule == "assembly.operating"]
+    if element and not any(f.status in JUDGED for f in air):
+        said = air[0].text if air else "ratings wrote no assembly.operating line of it"
+        return False, f"ratings does not hold the operating temperature of {whole}: {said}"
+    if kind in EVERY_LINE:
+        stresses = {
+            s: {s} | {r.id for r in (held.pack.rules if held.pack else ()) if r.stress == s} for s in lines
+        }
+        missing = [s for s, names in stresses.items() if not any(f.rule in names for f in worked)]
+        if missing:
+            why = next((f.text for f in mine if f.status not in JUDGED), "ratings wrote no such line of it")
+            return False, f"ratings does not hold its {missing[0]} line: {why}"
     if worked:
         said = f"ratings holds its {lines[0]} line ({worked[0].status})"
         if kind == "capacitor":
@@ -1346,9 +1375,10 @@ def bound(
     rule = held.pack.junction_rule(kind_of(entry)) if held.pack is not None else None
     rated = term["junction_max"]
     if rule is None:
+        rated = min(rated, term.get("junction_operating", rated))
         most, said = rated, f"{rated:g} C, the part's own rating"
     else:
-        most, said = limit(rule, rated)
+        most, said = limit(rule, rated, term.get("junction_operating"))
         said = f"{said} ({held.pack.name}, {rule.where})"
     margin, _ = ja_margin(term, held.inner)
     junction = ambient + margin * term["theta_ja"] * watts
@@ -3236,12 +3266,13 @@ def judge(
         kind = kind_of(entry)
         rule = rule_for(pack, kind)
         if rule is None:
+            rated = min(rated, term.get("junction_operating", rated))
             most, said = (
                 rated,
                 f"{rated:g} C, the part's own rating: {pack.name} has no junction rule for {kind}",
             )
         else:
-            most, how = limit(rule, rated)
+            most, how = limit(rule, rated, term.get("junction_operating"))
             said = f"{how} ({pack.name}, {rule.where})"
         measure = f"{part.deck}.{part.measure}"
         missing = [label for label, _, measures in ran if part.measure not in measures]
@@ -3540,6 +3571,8 @@ def lines(details: dict) -> list[str]:
     print them, and `gates --report` writes them, where a reviewer decides a board is done."""
     said = []
     board = (details.get("thermal") or {}).get("board") or {}
+    if (details.get("thermal") or {}).get("pack_line"):  # the pack that judged, on a line of its own
+        said.append(details["thermal"]["pack_line"])
     for record in [*(board.get("bounded") or {}).values(), *(board.get("ambient") or {}).values()]:
         said.append(record["line"])
     said += list((((details.get("thermal") or {}).get("board") or {}).get("accepted") or {}).values())

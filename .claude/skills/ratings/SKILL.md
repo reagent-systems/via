@@ -40,7 +40,8 @@ parts, each entry read from its datasheet.
 ## Steps
 
 1. Run `workcenter ratings <project> --init`. It writes `ratings.json` with
-   the pack `nasa-eee-inst-002` and no net.
+   the pack `nasa-eee-inst-002` and no net. Choose the pack ("Which pack",
+   below) with the owner, and name the same one in `sim/thermal.json`.
 2. State each net a source off the board holds, under `nets`: the net's
    name as the schematic has it, `volts` as `[least, greatest]`, and
    `source`, the document or the requirement the 2 numbers come from.
@@ -112,7 +113,8 @@ parts, each entry read from its datasheet.
    `sources not read a second time`.
 6. Run the command again. A `fail` line is a fault of the design: fit a
    part with a higher rating, add the capacitor, lower the load, divide
-   the signal. Never change a fact, a net's voltage or a pack to pass.
+   the signal. Never change a fact, a net's voltage or a pack to pass: the
+   pack says what the product is, and only the owner changes it.
    2 kinds of `fail` line are checked before the design is changed:
    - `the 2 number the pins differently`: hold the facts and the symbol to
      the datasheet's package drawing, and correct the one that is wrong.
@@ -151,6 +153,27 @@ the file, the place in it and the fault, and exits 1. It prints no
 verdict, and `build/ratings/report.md` says that nothing was judged.
 Correct the file at that place and run again.
 
+## Which pack
+
+1 pack judges the whole board. The product decides which:
+
+| `pack` | For | What it holds a part to |
+|---|---|---|
+| `nasa-eee-inst-002` (the default) | Flight hardware, or a product nobody can repair or whose failure can hurt a person | NASA's share of each rating (a capacitor's voltage 0.60, a resistor's power 0.50); a regulator's or an analog IC's junction at 85 C, a digital one's at 95 C, or 0.7 and 0.8 of its maker's maximum, the least |
+| `ecss-q-st-30-11c-rev2` | Hardware an ECSS contract covers | ECSS's share of each rating (a capacitor's voltage 0.60, a resistor's power 0.50); a junction at 110 C, or 40 C under its maker's maximum |
+| `commercial-rome-toolkit-1993-level-iii` | A commercial product: a proven design of standard parts, easy to repair, with a routine safety program | The least level of the Rome Laboratory's table: 0.40 to 0.80 of each rating the table names; an IC's junction at 125 C or its maker's maximum. What the table does not name stands at the maker's own limit, and its line says that no derating is added |
+
+`rules/ratings/README.md` has each family's limit, its document and its page.
+The commercial pack is not looser everywhere: it holds a resistor's voltage
+to 0.75 where NASA's has 0.80, and an electrolytic capacitor, a coil, a
+connector and a switch to a share where NASA's pack has none. A board that
+holds under NASA's pack can fail under it on those parts.
+
+A change of the pack is a change of the project's file, in a commit of its
+own that says why. Every output names the pack and its document on a line of
+its own (`rating pack ...`), and a record made under another pack is not
+held.
+
 ## ratings.json
 
 ```json
@@ -171,10 +194,11 @@ Correct the file at that place and run again.
 }
 ```
 
-- `pack`: `nasa-eee-inst-002` or `ecss-q-st-30-11c-rev2`, or the path of
-  a pack of your own from the project's folder. A run that a pack of
-  your own judged says so in its first line:
-  `pack house.json (the project's own)`.
+- `pack`: the name of a pack of `rules/ratings/`, without `.json` ("Which
+  pack"). Without the key the board is held to `nasa-eee-inst-002`, and the
+  line that names the pack says `the default`. A path, a file of the
+  project's own and an unknown name are refused; no part and no net names a
+  pack of its own.
 - `nets`: each net with its source off the board, at `volts`, or as
   `follows` a net: a signal that swings from 0 V to the rail its source
   stands on (a line from another board's driver on a shared rail, a
@@ -197,7 +221,11 @@ Correct the file at that place and run again.
   switch, the average for a diode and the peak for an inductor: each
   rating is held to that one. `REF` with `volts` is the greatest voltage
   across a capacitor or a resistor whose 2 nets move together: a
-  bootstrap capacitor, a capacitor across a cell.
+  bootstrap capacitor, a capacitor across a cell. `REF` with `volts_rms` is
+  the RMS voltage of a sinusoidal line across a varistor.
+- The current of a part of several elements is stated on a pin: a switch's
+  on the first pin its element names (`SL.a`), a wiper's on the wiper
+  (`SL.A2`).
 - The command refuses a number in `parts` that it would hold to nothing,
   once the part has facts. `REF` with `amps` is refused for an IC, a
   capacitor, a clamp diode, a link, a test point, a mechanical part and
@@ -239,7 +267,7 @@ diodes was held while that pin stood over its working voltage.
 
 | `kind` | Keys | Keys it may hold |
 |---|---|---|
-| `resistor` | `tolerance` (0.01 for 1 %), `watts`, `volts` | `ohms`; `terminals`: a 4-pad (Kelvin) shunt's `{"force": [2 pins], "sense": [2 pins], "page"}`, its power taken between the force pads; `wiper`: a 3-pin trimmer's `{"pin", "ends": [2 pins], "amps": the wiper's rated current, "page"}`, its power taken across the ends and its wiper's stated current (`parts.<ref>.<wiper>.amps`) held to `amps` (`resistor.wiper`) |
+| `resistor` | `tolerance` (0.01 for 1 %), `watts`, `volts` | `ohms`; `terminals`: a 4-pad (Kelvin) shunt's `{"force": [2 pins], "sense": [2 pins], "page"}`, its power taken between the force pads; `wiper`: a 3-pin trimmer's `{"pin", "ends": [2 pins], "amps": the wiper's rated current, "page"}`, its power taken across the ends and its wiper's stated current (`parts.<ref>.<wiper>.amps`) held to `amps` (`resistor.wiper`); `fusible`: `{"figure", "page"}`, a fusible resistor's fusing curve: it is held as a resistor, never as a fuse, and a note says that the overload that opens it is not judged and what it can stand once open |
 | `capacitor.ceramic`, `.tantalum`, `.film`, `.electrolytic` | | `volts`, `tolerance`, `farads`, `dielectric`, `kept`: pairs `[volts, share of the value kept]` from the DC bias curve; `kept_celsius`: pairs `[celsius, share against 25 C]`, which the SIM gate alone reads |
 | `inductor` | `tolerance`, `amps_saturation` | `henries`, `amps_rms`, `kept`: pairs `[amps, share of the value kept]`, which the SIM gate alone reads; `ohms_dc`: the DC resistance at the most, which a buck block's dropout sum reads |
 | `diode.rectifier` (rectifier, switching, Schottky) | `diodes`: `[{"anode": "2", "cathode": "1"}]`, `volts_reverse` | `amps_forward`: held to the current the project states for the part; `volts_forward`: `{"volts": the MAX, "amps": the IF it is given at, "page"}`, or a list of such rows at several currents, a row read off the maker's forward curve marked `"typical": true`: the SIM gate's least heat reads the row at the greatest current no greater than the stated one (a typical row serves), its bound the greatest value at the least current no less; `amps_reverse`, as a clamp's; `thermal` |
@@ -248,11 +276,13 @@ diodes was held while that pin stood over its working voltage.
 | `transistor.mosfet` | `transistors`: `[{"gate": "1", "drain": "3", "source": "2"}]`, `volts_drain_source`, `volts_gate_source` | `amps_drain`: a number, or pairs `[celsius, amps]` when the datasheet states it at 2 temperatures; held to the current the project states. `watts`; `ohms_on`: `{"ohms": the RDS(on) MAX, "celsius": 25, "gate_volts", "page"}`, which the SIM gate's thermal check holds a MOSFET's row to |
 | `transistor.bjt` | `transistors`: `[{"base": "1", "collector": "2", "emitter": "3"}]`, `volts_collector_emitter` (VCEO), held against the part's own rating | `amps_collector`: held to the current the project states, against the part's own rating. `watts`; `volts_saturation`: `{"volts": the VCE(sat) MAX, "amps": the IC it is given at, "page"}`, which the SIM gate holds a bipolar's row to; `thermal` |
 | `connector` | | `pins`: `[{"numbers": ["1"], "outside": "source"}]`, with `source`, `load` or `nothing`; `contact`: `{"amps": the maker's rated current per contact, "page"}`, each pin's current `parts.<ref>.<pin>.amps` states held to it (`connector.current`), with `groups`: `[{"numbers", "amps", "together"}]` for pins the maker rates apart (`together`: pins in parallel rated as 1, as "5.00A collectively for VBUS pins"); `derating` (of `contact`). `ordering`: `{"code", "page"}`, the maker's ordering code as its document prints it (`_R_C___S__N-RC`), beside a `match` that keeps its every letter. Write the entry under the part number of its `parts.csv` row (`mpn`, `mpns`, or a `match` with its `ordering`), from a maker's document: a PDF or a kept page a `datasheet` or `page` row of `library/sources.csv` names with its SHA256, or a document of Via's references index (`source.sha256`): the SIM gate holds a connector by nothing else |
-| `relay` | `coil`: `{"pins": [2 pins], "volts_max": the greatest coil voltage, "celsius": the temperature the maker rates it at, "page"}`, with `derating`: `{"points": [[celsius, share of volts_max]], "figure", "page"}`, the maker's curve of the greatest coil voltage against the ambient, read with `workcenter curve`; `contacts`: `{"pairs": [[common, contact]], "amps", "volts", "page"}` | `ambient`, `derating` (of `contacts`). ratings holds `relay.coil` (the volts across the coil, against `volts_max` at an ambient up to `celsius`, past it on the coil's curve, and not judged with none) and `relay.contact` (the volts across each open contact, and the current `parts.<ref>.<common>.amps` states through it). A pack that names no line of either, or of `connector.current`, holds it at 1.00 of the part's own rating, and the line says so |
+| `relay` | `coil`: `{"pins": [2 pins], "volts_max": the greatest coil voltage, "celsius": the temperature the maker rates it at, "page"}`, with `derating`: `{"points": [[celsius, share of volts_max]], "figure", "page"}`, the maker's curve of the greatest coil voltage against the ambient, read with `workcenter curve`; `contacts`: `{"pairs": [[common, contact]], "amps", "volts", "page"}` | `ambient`, `derating` (of `contacts`). ratings holds `relay.coil` (the volts across the coil, against `volts_max` at an ambient up to `celsius`, past it on the coil's curve, and not judged with none) and `relay.contact` (the volts across each open contact, and the current `parts.<ref>.<common>.amps` states through it). A pack that names a share of a contact's current holds that current under `relay.contact_current`. A pack that names no line of either, or of `connector.current`, holds it at 1.00 of the part's own rating, and the line says so |
 | `fuse.cartridge`, `fuse.cermet` (metal film on ceramic), `fuse` (any other style) | `amps`: the rated current, held to the current the project states for the part | `volts` |
 | `ferrite`, `switch` | | `amps`: held to the current the project states. `volts`. A switch of more than 2 pins (a rotary switch) names the pin pairs its contacts join, `"pairs": [["1", "2"], ["1", "3"]]`, and its other pins in `nc` |
 | `thermistor` | `ohms_hot`: `{"ohms": the least resistance its maker's table gives at the board's greatest ambient, "celsius": that row's temperature, "page"}`; `watts` or `amps` (its greatest operating current) | `volts`, `tolerance`. ratings holds `thermistor.voltage`, and its current (the voltage across it over `ohms_hot`) against `amps`, its power against `watts` (`thermistor.current`, `thermistor.power`); an ambient over the row's temperature is not judged |
 | `link` (a 0 ohm part) | | `amps`: its rated current, held to the current the project states |
+| `varistor` | `watts`: its rated average dissipation; `amps_standby`: `{"amps": the greatest leakage, "volts": the voltage it is given at, "page"}`, with `celsius` where the maker prints one; `volts_rms`, `volts_dc` or both: its maximum continuous voltage | ratings holds `varistor.voltage`: the greatest voltage between its nets against `volts_dc` (else `volts_rms` x 1.414), or the `volts_rms` `ratings.json` states against `volts_rms`; and `varistor.power`: that voltage times the leakage, which grows steeply with voltage and temperature, so a voltage over the leakage's own, or an ambient over its own, is not judged |
+| `assembly`: several elements in 1 body, a joystick | `elements`: 2 or more of `{"name", "kind", "pins", ...}`, `kind` `resistor` (a potentiometer: `ohms`, `watts`, `volts`, `wiper`; its `tolerance` only if the maker prints one) or `switch` (`amps` and `volts`); `operating`: `{"max", "row", "page"}`, the greatest operating temperature | Each element is held as a part of its kind and named `SL/X`; the SIM gate asks each. Every pin stands in 1 element or in `nc`. With no tolerance printed, an element's power is worked at the printed ohms, and only while its voltage holds |
 | `testpoint`, `mechanical` | | |
 | `ic` | `family`: `digital`, `linear`, `regulator.linear` or `regulator.switching`; `pins` | `needs`, `switching`, `thermal`; `ambient`: `{"max", "row", "page"}`, the datasheet's operating ambient maximum and the row's name as printed (refused for a regulator's family, for a storage, junction, case, board, die or channel temperature, and for a row that names none of the ambient, the free air (TA) or the environment: an "Environmental Condition, Temperature, Operating" row is the air round the part); `derating`: `{"of": a pin's name with `amps`, "points": [[celsius, share]], "figure", "page"}`, the maker's curve read with `workcenter curve`. The SIM gate's path (c) reads both (the `simulate` skill) |
 
@@ -415,7 +445,11 @@ rating.
 - An output a divider sets is the reference times (1 + top / bottom), at
   the 4 corners of the reference and the tolerances. The top resistor ends
   on the output and the bottom one on a net at 0 V, or on one a link joins
-  to it. Any other divider is not judged. The report's notes hold the sum.
+  to it. A high-side buck's divider may end on the part's own ground pin on
+  the net it switches (LNK3205's S): its output and its feedback pin are
+  then read above that pin. State the rail behind its inductor in `nets`,
+  and the inductor's peak current under `parts`. Any other divider is not
+  judged. The report's notes hold the sum.
 - A rail is the nets a current reaches without passing a resistor. A diode
   is passed from its anode to its cathode only. The rail's load is the
   `amps` of each supply pin on it, each current `ratings.json` states for

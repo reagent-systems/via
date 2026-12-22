@@ -585,6 +585,7 @@ class Step:
     read: str = ""
     done_when: str = ""
     done: bool = False  # nothing is left to do
+    pack: str = ""  # the line that names the rating pack that judges the board, and its document
 
 
 def hint(gate: str, line: str) -> tuple[str, str]:
@@ -667,6 +668,7 @@ class Ratings:
     held: bool
     why: str
     rerun: bool = False  # no record of a run on the files there now: a fresh `ratings` run is the step
+    pack: str = ""  # the line that names the pack ratings.json names, and its document (ratings.pack_line)
 
     def line(self, project: str) -> str:
         """The line `gates` prints above its verdict."""
@@ -743,6 +745,13 @@ def ratings_stale(cli, project, inputs: dict) -> str:
 
 
 def ratings_state(cli, project) -> Ratings:
+    """The state of a project's ratings (`_ratings_state`), with the line that names its pack."""
+    state = _ratings_state(cli, project)
+    state.pack = cli.ratings().pack_line_of(project.dir, SRC_DIR / "rules" / "ratings")
+    return state
+
+
+def _ratings_state(cli, project) -> Ratings:
     """Held: build/ratings/report.json says exactly RATINGS HELD and the files that run read are the
     files there now (ratings_stale). A record of other files, a record that names no file it read, and
     a file that is no record of a run are not held."""
@@ -755,6 +764,11 @@ def ratings_state(cli, project) -> Ratings:
     rated = ratings_record(cli, project)
     if isinstance(rated, str):
         return Ratings(True, False, rated, rerun=True)
+    # a record another pack made says nothing of the board under this one
+    named, by = cli.ratings().named_pack(project.dir), rated.details.get("pack")
+    if named is not None and by is not None and by != named[0]:
+        why = f"the last run judged by the pack {by}, and ratings.json names {named[0]}"
+        return Ratings(True, False, why, rerun=True)
     inputs = rated.details.get("inputs")
     stale = ratings_stale(cli, project, inputs) if inputs else ""
     if stale:
@@ -1193,6 +1207,8 @@ def next_step(cli, target: str, run_check=True) -> Step:
 
 def cmd_next(args, cli) -> int:
     step = next_step(cli, args.project, run_check=not args.trust_design)
+    # the pack that judges the board, whatever the step is: a change of it is a change of what "held" means
+    step.pack = cli.ratings().pack_line_of(Path(args.project).resolve(), SRC_DIR / "rules" / "ratings")
     if args.json:
         print(json.dumps(step.__dict__, indent=2))
     else:
@@ -1202,6 +1218,7 @@ def cmd_next(args, cli) -> int:
             ("WHY", step.why),
             ("READ", step.read),
             ("DONE WHEN", step.done_when),
+            ("PACK", step.pack),
         ):
             if value:
                 print(f"{label:10} {value}")
