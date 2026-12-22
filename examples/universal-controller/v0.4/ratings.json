@@ -80,7 +80,7 @@
         2.9,
         4.42
       ],
-      "source": "the BQ25895's system rail (TI SLUSC88C): with VBUS in, VSYS(MIN) 3.50 V to VSYS(MAX) 4.42 V (section 7.5, page 7); on the cell alone, the cell through R14 (10 mOhm) and the BATFET (19 mOhm at most, page 8): 3.0 V less 29 mOhm x 3.25 A, 2.9 V"
+      "source": "the BQ25895's system rail (TI SLUSC88C): with VBUS in, from SYS_MIN, which the firmware sets at 3.0 V (REG03, page 35), to VSYS(MAX) 4.42 V (section 7.5, page 7); on the cell alone, the cell through R14 (10 mOhm) and the BATFET (19 mOhm at most, page 8): 3.0 V less 29 mOhm x 3.25 A, 2.9 V"
     },
     "SWCLK": {
       "volts": [

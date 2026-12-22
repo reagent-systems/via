@@ -4,11 +4,16 @@
 * it draws or passes, so the deck prints volts times amps. Every figure is its maker's, with its page:
 *   U11 BQ25895: its input is capped by R12 on ILIM, IINMAX = KILIM / RILIM, KILIM 390 A x ohm at
 *       most (SLUSC88C, page 9), R12 270 ohm - 1 %: 1.459 A at VBUS's 5.5 V; its heat is the input
-*       power's share the converter loses, 1 - 0.93 (93 % charge efficiency at 2 A, page 1, the
-*       greatest it prints). On the cell alone its BATFET passes the system's 2.06 A (ratings.json,
-*       R14) through 19 mOhm at most (RON(BATFET), page 8): the greater of the 2 is its heat.
-*   U12 TPS63000: +3V3's loads, 0.60 A at 3.56 V (over its greatest, 3.50 V) (the sum below), over 96 % (page 1, the greatest
-*       it prints), less what it gives.
+*       power's share the converter loses, 1 - 0.91: the least charge efficiency TI prints at 5 V (91 %
+*       at 3 A, page 1; figure 7-1, page 12, ends there at 91.2 %, and the cap lets 2.4 A through at most,
+*       where it reads 92.3 %). Beside it, at the start of the fast charge, its BATFET drops the system's
+*       least voltage to the cell's at the whole charge current (LDO mode, section 8.2.6.1, page 19):
+*       SYS_MIN 3.0 V (firmware/src/charger.c, REG03) and 150 mV typical (page 7), less the cell's 2.97 V
+*       (ratings.json, BATT+), x 1.536 A. On the cell alone the BATFET passes the system's 2.06 A
+*       (ratings.json, R14) through 19 mOhm at most (RON(BATFET), page 8): the greater of the 2 is its heat.
+*   U12 TPS63000: +3V3's loads, 0.60 A at 3.56 V (over its greatest, 3.50 V) (the sum below), over 82 %, less what it
+*       gives: figure 3 (page 12, 3.3 V out) at 0.735 A reads 83 % at 2.4 V in, the least of its 3 curves
+*       there, and 94 % at 3.6 V. VSYS stands at 2.9 V at the least, so the curve under it bounds the part.
 *   U6 DRV8833: each bridge chops at VTRIP 240 mV at most (SLVSAR1E, page 7) over R50 or R51,
 *       0.68 ohm - 1 %: 0.357 A; both bridges through HS + LS at 85 C and VM 2.7 V, 350 + 300 mOhm
 *       at most (page 6), and VM's 3 mA (page 6) at VSYS's 4.42 V.
@@ -30,7 +35,7 @@
 .temp 40
 VBUS vbus 0 DC 5.5
 VSYS vsys 0 DC 4.42
-VCELL vcell 0 DC 3.0
+VCELL vcell 0 DC 2.97
 V3V3 v3v3 0 DC 3.56
 * U11: its input current at the ILIM cap, and the BATFET's 2.06 A
 I11 vbus 0 DC {390/(270*0.99)}
@@ -48,13 +53,14 @@ I1 v3v3 0 DC 0.15
 .control
 op
 let p11_in = v(vbus) * (-i(VBUS))
-let p_u11_conv = v(vbus) * 390 / (270 * 0.99) * (1 - 0.93)
+let p_u11_conv = v(vbus) * 390 / (270 * 0.99) * (1 - 0.91)
 let p_u11_fet = 2.06 * 2.06 * 0.019
-let p_u11 = p_u11_conv
-if p_u11_fet > p_u11_conv
+let p_u11_ldo = (3.0 + 0.15 - v(vcell)) * 1.536
+let p_u11 = p_u11_conv + p_u11_ldo
+if p_u11_fet > p_u11
   let p_u11 = p_u11_fet
 end
-let p_u12 = v(v3v3) * 0.735 * (1 / 0.96 - 1)
+let p_u12 = v(v3v3) * 0.735 * (1 / 0.82 - 1)
 let i_bridge = 0.24 / (0.68 * 0.99)
 let p_u6 = 2 * i_bridge * i_bridge * (0.35 + 0.30) + v(vsys) * 3m
 let p_u13 = 0.5 * 0.5 * 0.154 + v(vbus) * 90u

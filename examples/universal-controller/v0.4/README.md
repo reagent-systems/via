@@ -55,7 +55,8 @@ form, not TI's.
 | The light rings, D2-D22 and their drivers | 21 Worldsemi WS2812B-2020 on VSYS, in 1 chain from U14 (74AHCT1G125), a 100 nF capacitor at each knob LED and 1 for 2 stick LEDs (C42-C46, C55-C62) | 21 Vishay VLMRGB1500 (1 x 1 mm, common anode) on VSYS, each colour sunk by 1 output of a TI TLC5947: U14 the knob's 5, U18 the left ring's 8, U19 the right ring's 8; R74-R76 (10k) set 4.9 mA an output; C41-C43 on the drivers' VCC; R49 (10k to +3V3) holds the latch line high in reset | The WS2812B-2020's VDD works from 3.7 to 5.3 V, and VSYS falls to 2.9 V on the cell alone: 21 LEDs out of their supply range. Worldsemi prints no thermal figure and no ambient ("Operation junction temperature, Topt"), and no addressable LED found prints an ambient by name. Vishay prints Tamb -40 to 85 C and a derating curve (document 80510, pages 2 and 4); TI prints the TLC5947's RthetaJA (SBVS114B, page 5); a sink takes the LED's drop at any VSYS. The 3 drivers are 1 chain on the ADC's SPI lines, latched by GPIO15 (v0.3's LED_DATA, now LED_LAT). |
 | The buck-boost, U12 | TPS63001 (fixed 3.3 V), 1.5 uH (Coilcraft LPS4018) | TPS63000 with R72 (1M) and R73 (169k), 2.2 uH (Coilcraft XAL4020) | TI prints no accuracy of the TPS63001's output; the TPS63000's feedback is 495 to 505 mV (SLVS520C, page 5). +3V3 is 3.42 to 3.50 V with R72 and R73 of 0.1 % (the row below), so a USB line's 3.6 V stays within IOVDD + 0.3 V of the RP2040. 2.2 uH is TI's typical application's. L2 peaks at 1.07 A, and the pack holds a coil to 0.60 of the current that heats it (table D1-2, page 39): the LPS4018 of 2.2 uH, 1.5 A, was over, the XAL4020, 4.0 A, is not. |
 | The motor driver, U6 | DRV8833PW (TSSOP) | DRV8833PWP (PowerPAD) | 2 stalled motors heat it by 0.32 W at v0.3's chop limit, 0.18 W at v0.4's; the PW's RthetaJA is 103.1 C/W, the PWP's 40.5 (SLVSAR1E, page 5). |
-| The charger, U11 | 2.96 A in (R12 120 ohm), 2.5 A of charge | 1.46 A in (R12 270 ohm), 1.536 A of charge | The BQ25895's RthetaJA, 31.8 C/W on no named board (taken 2 times), allows 0.71 W at 40 C; 1.46 A in at 93 % is 0.56 W (`sim/heat.cir`). |
+| The charger, U11 | 2.96 A in (R12 120 ohm), 2.5 A of charge | 1.46 A in (R12 270 ohm), 1.536 A of charge | The BQ25895's RthetaJA, 31.8 C/W on no named board (taken 2 times), allows 1.34 W to the pack's 125 C at 40 C; 1.46 A in at 91 %, the least efficiency TI prints at 5 V, is 0.72 W, and the BATFET adds 0.28 W while the cell is at its least (`sim/heat.cir`). |
+| The system's least voltage on USB, set in U11 | 3.5 V, the chip's default | 3.0 V (`firmware/src/charger.c`, REG03) | While the cell stands under it, U11's BATFET drops the difference at the whole 1.536 A of charge: 1 W more in the chip from 3.65 V to a cell at 2.97 V, which the SIM gate's rule puts at 152 C; 0.28 W from 3.15 V, 104 C. |
 | C6, on REGN | 4.7 uF 10 V 0603 | 4.7 uF 25 V 0805 | REGN reaches 6.4 V (SLUSC88C, page 10): 0.64 of 10 V, over the pack's 0.60. |
 | The motors' chop limit, R50 and R51 | 0.5 ohm: 0.40 A typical, 0.485 A at most | 0.68 ohm: 0.29 A typical, 0.357 A at most | On the cell alone the system took up to 2.26 A, 0.75 of the 3 A J9's contacts are rated at; the pack holds a contact to 0.70 (table D1-2, page 38). With 0.68 ohm it takes 2.01 A, 0.67. |
 | The fuel gauge, U17, and its sense resistor R14 | TI BQ27441-G1, R14 in the cell's return | ST STC3115 (DFN10, `footprints/make_footprints.py` from ST's figure 20), R14 in the cell's return; R53 (10k) holds BATD/CD low, R77 (10k) pulls RSTIO up, C52 1 uF on VCC | TI prints neither the BQ27441's junction limit nor its supply current's maximum (SLUSBH1C, 8.1 and 8.5, pages 5 and 6), and its VDD is a regulator's output, so the SIM gate could neither bound it nor hold it by its ambient; the other TI gauges print the same tables, and ADI's (LTC2942, MAX17048) were not to be had (analog.com closed the connection). ST prints the STC3115's operating free-air range, -40 to 85 C, and ICC 100 uA at most, with no regulator inside (DocID023755 Rev 9, tables 3 and 4, pages 6 and 7). It counts through a sense resistor between its GND and CG, in the cell's return (figure 4, page 10): 2.01 A in R14 makes 20 mV, inside CG's +-40 mV. |
@@ -122,7 +123,7 @@ and the bodies in `models/`.
 | A ring of light round a stick whose body is a rectangle | Each ring is 8 VLMRGB1500s on a 15 mm circle, the first at 22.5 degrees, so each LED sits between the stick's 4 directions, where the stick's 20 x 23 mm body leaves room. The right stick moved 3 mm down from v0.2's place so its ring clears Home and Capture. Each ring has its own TLC5947 on the back beside it (U18 left, U19 right, U14 the knob's); the 3 share ADC_MOSI and ADC_SCK with the MCP3208, which ignores them while ADC_CS is high, and 1 pulse on LED_LAT latches all 63 colours at once (XLAT) and restarts the PWM (BLANK). |
 | A screen in a board with no spare face | DS1's module lies under the dip with its 4 pins in a column at its right end. Its I2C shares I2C0 with the IMU, the charger and the gauge: 0x3C, 0x68, 0x6A and 0x70. The BMI160's SDO goes to GND through R52 for 0x68. |
 | Turbo that a console sees | The firmware's `turbo.c` repeats a held button at 5, 8, 10 or 20 presses a second. Every console polls its controller at least every 8 ms; the fastest press is 25 ms down and 25 ms up, so each one is seen. The timing is fixed and regular, so the same hold gives the same presses every time. |
-| Charging from USB-C at only 5 V, cool enough | U11 (BQ25895) takes up to 1.45 A (the firmware's IINLIM), capped at 1.46 A by R12 (270 ohms on ILIM, KILIM's greatest over R12's least), and its input current optimizer finds what the source can give without its voltage sagging. 1.46 A at 93 % is 0.56 W of heat, under the 0.71 W its RthetaJA allows at 40 C. Its high-voltage modes (HVDCP and MaxCharge) stay off: VBUS also feeds the auth donor on J2, which takes 5 V only. D+ and D- are not wired to the charger, and the firmware clears both enables at boot. |
+| Charging from USB-C at only 5 V, cool enough | U11 (BQ25895) takes up to 1.45 A (the firmware's IINLIM), capped at 1.46 A by R12 (270 ohms on ILIM, KILIM's greatest over R12's least), and its input current optimizer finds what the source can give without its voltage sagging. 1.46 A at 91 % is 0.72 W of heat, and its BATFET's drop to a cell at 2.97 V 0.28 W more: 1.00 W of the 1.34 W its RthetaJA allows at 40 C to the pack's 125 C. Its high-voltage modes (HVDCP and MaxCharge) stay off: VBUS also feeds the auth donor on J2, which takes 5 V only. D+ and D- are not wired to the charger, and the firmware clears both enables at boot. |
 | A cell that may be flat | U11's power path holds VSYS at 3.5 V or more from VBUS whatever the cell does, so the RP2040 starts on the cable alone and enumerates on J1 as a wired controller while the cell charges. |
 | 3.3 V from a cell that ends below 3.3 V | U12 (TPS63000, set to 3.46 V by R72 and R73) bucks or boosts as the cell needs, from 4.42 V down to the cell's end. v0.2's linear regulator dropped out near the end of the cell. |
 | Knowing the charge | U17 (ST STC3115) counts the current through R14 (10 milliohms, in the cell's return, between the cell's negative and GND), measures the cell's voltage on its VIN, and reports the charge in percent over I2C (ST's OptimGauge: the voltage and the count together). J9 brings the cell's thermistor to U11's TS pin, so the charger stops outside 0-60 C. |
@@ -199,7 +200,7 @@ board, which opens at 3.0 V or above, and a 10k NTC, B 3435 (a 103AT), on a 3-wi
 |---|---|
 | `src/mode.c` | The knob: an ADC reading to a console, and when to drop off the bus and come back. v0.1's, unchanged. |
 | `src/turbo.c` | Turbo: whether a held button reads pressed at a given millisecond, in each pattern. The back buttons step a button's pattern (TURBO_A held) and its rate (TURBO_B held). |
-| `src/charger.c` | The BQ25895's setup at boot: the watchdog off (else it goes back to its defaults, HVDCP on, 40 s after the last write), HVDCP and MaxCharge off, the input current optimizer on, 1.45 A asked for at the input and 1.536 A of charge. Its comments name each field's place in TI's register map. |
+| `src/charger.c` | The BQ25895's setup at boot: the watchdog off (else it goes back to its defaults, HVDCP on, 40 s after the last write), HVDCP and MaxCharge off, the input current optimizer on, 1.45 A asked for at the input, 3.0 V the system's least voltage and 1.536 A of charge. Its comments name each field's place in TI's register map. |
 
 The turbo patterns:
 
@@ -245,7 +246,7 @@ The SIM gate asks a load-step deck of each regulator. Neither runs on its maker'
   2.01 A on the cell at its least, 2.97 V, and holds it over the DRV8833's 2.7 V.
 
 <!-- gates:begin -->
-`workcenter gates . --strict` prints **RED** (2026-12-22), on 1 line, DS1's; EXPORT does not run after a
+`workcenter gates . --strict` prints **RED** (2026-12-22), on 5 lines, DS1's and the 4 of the sticks' potentiometers; EXPORT does not run after a
 failed SIM. Run alone, `workcenter export .` passes: 8 of 8 outputs, 4 files read back.
 [`docs/gates.md`](docs/gates.md) holds the tables the command wrote.
 
@@ -253,17 +254,16 @@ failed SIM. Run alone, `workcenter export .` passes: 8 of 8 outputs, 4 files rea
 |---|---|
 | ERC | PASS, 0 errors, 0 warnings |
 | DRC | PASS, 0 errors, 0 warnings, 0 unconnected, 0 parity; legend 0 fail, 0 not judged |
-| SIM | FAIL: 11 decks, 608 corner runs, 1 failure: DS1 (the screen), the line of "What keeps v0.4 from GREEN" |
-| RATINGS | `workcenter ratings . --strict`: RATINGS HELD, 0 fail, 0 accepted, 828 hold, 0 not judged |
+| SIM | FAIL: 11 decks, 608 corner runs, 5 failures: DS1 (the screen) and SL/X, SL/Y, SR/X, SR/Y (the sticks), the lines of "What keeps v0.4 from GREEN" |
+| RATINGS | `workcenter ratings . --strict`: RATINGS NOT HELD, 4 fail (the sticks' potentiometers), 0 accepted, 828 hold, 0 not judged |
 
 Both judge the board by the rating pack `commercial-rome-toolkit-1993-level-iii` (Rome Laboratory Reliability
 Engineer's Toolkit, April 1993, table D1-2, Derating Level III), which holds an IC's junction to 125 C.
 
-What the SIM gate holds: U1 91.3 C, U6 54.5 C, U11 75.7 C, U12 50.2 C, U13 57.5 C, U14 64.5 C, U18 and
+What the SIM gate holds: U1 91.3 C, U6 54.5 C, U11 103.5 C, U12 93.8 C, U13 57.5 C, U14 64.5 C, U18 and
 U19 72.9 C by `sim/heat.cir` at 40 C; U15 and U16 bounded at 46.0 C by their facts; the 21 LEDs
 (D2-D22), U2, U3, U4, U5, U7, U8 and U17 by their makers' operating ambient, the LEDs' 5.5 mA under the
-16.2 mA their curve keeps at 40 C; the passives and the sticks (SL and SR, each potentiometer and the
-push switch by its own rating on ALPS's page) by their ratings lines; the 6 connectors by their contact
+16.2 mA their curve keeps at 40 C; the passives and the sticks' push switches by their ratings lines; the 6 connectors by their contact
 ratings; the switches and holes exempt. Each RthetaJA is taken 2 times: no maker names its JEDEC board.
 The load steps: VSYS 2.93 V at its least on the cell (`sim/load_step_u11.cir`), +3V3 3.34 V to 3.58 V
 (`sim/load_step_u12.cir`).
@@ -324,9 +324,17 @@ The rest is v0.2's (its README's "Parts and why").
     [HCMS-29xx](https://docs.broadcom.com/doc/HCMS-29xx-Series-High-Performance-CMOS-5-x-7-Alphanumeric-Displays) ("Free Air Operating Temperature Range") shows characters, no picture. 1 of 2 settles
     it: a statement from Midas (or another maker of a 0.91 in I2C module) that its operating temperature
     is the ambient's, or the owner's `accepted` entry for DS1 in `sim/thermal.json`.
+  - **The sticks' potentiometers, SL and SR: 4 lines.** The pack holds a variable resistor 35 C under its
+    greatest temperature (table D1-2, page 42, the row Resistors, Variable). ALPS rates the whole stick
+    to 70 C and prints no more for its potentiometers, so 35 C is the limit, and Rosetta's rooms reach
+    40 C. Until 2026-12-22 the command left the row out for a part of a stick and said so. The current,
+    the voltage and the power of each hold (0.10 of its watts at most). No stick with a maker's document
+    that rates it to 75 C was found: 1 of 3 settles it: such a stick, a Hall stick with a maker's data
+    sheet (it has no potentiometer), or a greatest ambient of 35 C, which is the owner's to set.
 - **The light rings at the cell's end.** A blue or green chip drops up to 3.2 V at 5 mA (Vishay 80510,
   page 2) and the TLC5947 sinks its current only with some volts left across it: with VSYS near its
-  least, 2.9 V on a nearly flat cell, those colours dim or go out. On USB, VSYS is 3.5 V or more.
+  least, 2.9 V on a nearly flat cell, those colours dim or go out. On USB, VSYS follows the cell above 3.0 V
+  and stands at 3.15 V under it (REG03), so the rings dim there too while a flat cell charges.
   The firmware can read VSYS (the ADC's channel 7) and say so; it does not yet.
 - **The buck-boost's feedforward capacitor.** TI recommends one across R72 (2.2 us / R1, 2.2 pF,
   SLVS520C, section 8.2.2.1); v0.4 fits none.

@@ -1,13 +1,13 @@
 {
   "p_u11": {
-    "min": 0.5,
-    "max": 0.707,
-    "source": "U11's junction budget, 85 C, nasa-eee-inst-002's limit, which the board's design keeps though its pack allows 125 C: (85 C, less 40 C, the ambient) over 2 x 31.8 C/W (RthetaJA on no named board, taken 2 times): 0.707 W; at least the converter's loss at the ILIM cap, 0.56 W"
+    "min": 0.72,
+    "max": 1.336,
+    "source": "U11's junction budget, 125 C, its pack's limit (table D1-2): (125 C, less 40 C, the ambient) over 2 x 31.8 C/W (RthetaJA on no named board, taken 2 times): 1.336 W; at least the converter's loss at the ILIM cap, 0.72 W. Until 2026-12-22 the deck took the greatest efficiency TI prints and left out the BATFET's drop, and held 0.56 W to nasa-eee-inst-002's 85 C, 0.707 W; at its worst heat U11 does not keep that margin"
   },
   "p_u12": {
-    "min": 0.05,
-    "max": 0.48,
-    "source": "U12's junction budget, 85 C, nasa-eee-inst-002's limit, which the board's design keeps though its pack allows 125 C: (85 C - 40 C) over 2 x 46.8 C/W: 0.48 W; at least +3V3's 2.62 W over 96 %, less what it gives"
+    "min": 0.5,
+    "max": 0.908,
+    "source": "U12's junction budget, 125 C, its pack's limit (table D1-2): (125 C - 40 C) over 2 x 46.8 C/W: 0.908 W; at least +3V3's 2.62 W over 83 %, less what it gives. Until 2026-12-22 the deck took the greatest efficiency TI prints, 96 %, and held 0.11 W to nasa-eee-inst-002's 85 C, 0.48 W; at its worst heat U12 does not keep that margin"
   },
   "p_u6": {
     "min": 0.16,

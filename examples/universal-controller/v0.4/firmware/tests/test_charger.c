@@ -47,6 +47,12 @@ int main(void)
     /* the register asks no more than R12 lets through at its least, 390 A x ohm / 267.3 ohm */
     CHECK(charger_iinlim_ma((uint8_t)r00) * 2673u <= 3900000u);
 
+    int r03 = value_of(0x03);
+    CHECK(charger_sysmin_mv((uint8_t)r03) == 3000); /* the BATFET drops 0.18 V at the most, not 0.68 V */
+    CHECK(BIT(r03, 4) == 1);                        /* CHG_CONFIG: the charge stays on */
+    CHECK(BIT(r03, 5) == 0);                        /* OTG_CONFIG: no boost */
+    CHECK(BIT(r03, 7) == 0);                        /* no load on the cell */
+
     int r04 = value_of(0x04);
     CHECK(BIT(r04, 7) == 0); /* no pump-express */
     CHECK(charger_ichg_ma((uint8_t)r04) == 1536);

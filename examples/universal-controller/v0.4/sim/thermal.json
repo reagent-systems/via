@@ -4,12 +4,12 @@
     "U11": {
       "mpn": "BQ25895RTWR",
       "watts": "heat.p_u11",
-      "source": "heat.cir: the converter's loss at its input's ILIM cap, 5.5 V x 1.459 A x (1 - 0.93), or the BATFET's 2.06 A through 19 mOhm on the cell alone, the greater"
+      "source": "heat.cir: the converter's loss at its input's ILIM cap, 5.5 V x 1.459 A x (1 - 0.91), with the BATFET's drop at the start of the fast charge, 0.18 V x 1.536 A; or the BATFET's 2.06 A through 19 mOhm on the cell alone, the greater"
     },
     "U12": {
       "mpn": "TPS63000DRCR",
       "watts": "heat.p_u12",
-      "source": "heat.cir: +3V3's 0.735 A at 3.56 V (over its greatest, 3.50 V) over 96 %, less what it gives"
+      "source": "heat.cir: +3V3's 0.735 A at 3.56 V (over its greatest, 3.50 V) over 82 %, less what it gives"
     },
     "U6": {
       "mpn": "DRV8833PWPR",
