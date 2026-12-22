@@ -530,8 +530,7 @@ to fetch them into `KICAD10_3DMODEL_DIR`).
   The radio's tile takes 15.6 mm; the other 5 share the rest (until v0.4: a ring of 5 equal tiles
   and a wider one does not close).
 - **Solder joints, not a flex** (v0.1). Via makes rigid boards; 8 plated pads a side and
-  a fillet each hold the tiles and carry the signals, as Last Hit's display board stands on its
-  base. A rigid-flex ring is the production answer, and out of reach of these tools.
+  a fillet each hold the tiles and carry the signals. A rigid-flex ring is the production answer, and out of reach of these tools.
 - **The STM32WB5MMG** (v0.1). The only BLE module in KiCad's library with its antenna inside and a
   hardware touch controller, and ST publishes its pin functions as data. Nordic's documents and
   ST's datasheet site refused this session, so the module's supply and RF hookup follow its symbol

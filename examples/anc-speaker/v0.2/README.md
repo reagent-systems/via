@@ -128,7 +128,7 @@ No package yet (Open items).
 
 | Finding | The owner's answer | What v0.1 does |
 |---|---|---|
-| The owner's request of 2026-11-11: a noise cancelling speaker that uses a microphone to play the inverse wave, as an example of what people make with Via; a compact board that looks great | The example in its own folder, iterated until it is gorgeous, merged to `main`; laid out like the owner's Last Hit series | This folder: a feedback loop on a ring that sits on the face of a 40 mm driver, the mic on the cone's axis, music through the loop, the back drawn as the idea itself |
+| The owner's request of 2026-11-11: a noise cancelling speaker that uses a microphone to play the inverse wave, as an example of what people make with Via; a compact board that looks great | The example in its own folder, iterated until it is gorgeous, merged to `main` | This folder: a feedback loop on a ring that sits on the face of a 40 mm driver, the mic on the cone's axis, music through the loop, the back drawn as the idea itself |
 
 ### Board
 
