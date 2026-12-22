@@ -80,23 +80,25 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 | base | C12-C19,C22,C24,C32,C37-C39,C45-C48 | Murata GRM155R71C104KA88D | [murata/GRM155R71C104KA88-01A.pdf](datasheets/murata/GRM155R71C104KA88-01A.pdf) | GRM155R71C104KA88-01A |
 | base | C20,C21 | Murata GRM1555C1H150JA01D | [murata/GRM1555C1H150JA01-01A.pdf](datasheets/murata/GRM1555C1H150JA01-01A.pdf) | GRM1555C1H150JA01-01A |
 | base | C23 | Murata GRM188R61A475KE15D | [murata/GRM188R61A475KE15-01.pdf](datasheets/murata/GRM188R61A475KE15-01.pdf) | GRM188R61A475KE15-01 |
-| base | C30,C31 | Murata GRM21BR61C106KE15L | [murata/C02E.pdf](datasheets/murata/C02E.pdf) | C02E.pdf Jan. 18,2021 |
-| base | C33-C36,C42,C50,C51 | Murata GRM21BR61A226ME51L | [murata/C02E.pdf](datasheets/murata/C02E.pdf) | C02E.pdf Jan. 18,2021 |
+| base | C30,C31,C43 | Murata GRM21BR61C106KE15L | [murata/C02E.pdf](datasheets/murata/C02E.pdf) | C02E.pdf Jan. 18,2021 |
+| base | C33-C36,C42,C44,C50-C52 | Murata GRM21BR61A226ME51L | [murata/C02E.pdf](datasheets/murata/C02E.pdf) | C02E.pdf Jan. 18,2021 |
 | base | C41 | Murata GRM155R71H103KA88D | [murata/GRM155R71H103KA88-01A.pdf](datasheets/murata/GRM155R71H103KA88-01A.pdf) | GRM155R71H103KA88-01A |
-| base | C43,C44,C49 | Murata GRM155R61A105KE15D | [murata/GRM155R61A105KE15-01A.pdf](datasheets/murata/GRM155R61A105KE15-01A.pdf) | GRM155R61A105KE15-01A |
+| base | C49 | Murata GRM155R61A105KE15D | [murata/GRM155R61A105KE15-01A.pdf](datasheets/murata/GRM155R61A105KE15-01A.pdf) | GRM155R61A105KE15-01A |
+| base | C53 | Murata GRM1555C1H100JA01D | [murata/GRM1555C1H100JA01-01A.pdf](datasheets/murata/GRM1555C1H100JA01-01A.pdf) | GRM1555C1H100JA01-01A |
 | base | D1 | Vishay VLMS1300-GS08 | [vishay/vlmo1300.pdf](datasheets/vishay/vlmo1300.pdf) | Rev. 1.6 |
 | base | D2 | Vishay VLMG1300-GS08 | [vishay/vlmo1300.pdf](datasheets/vishay/vlmo1300.pdf) | Rev. 1.6 |
 | base | D3 | Vishay VLMB1300-GS08 | [vishay/vlmo1300.pdf](datasheets/vishay/vlmo1300.pdf) | Rev. 1.6 |
-| base | J1 | Amphenol ICC 12401610E4#2A | [amphenol/usb-type-c-cut-sheet.pdf](datasheets/amphenol/usb-type-c-cut-sheet.pdf) |  |
+| base | J1 | GCT USB4080-03-A | [gct/usb4080.pdf](datasheets/gct/usb4080.pdf) | A4 |
 | base | J2,J3 | Sullins PRPC030SAAN-RC | none kept: the file (SHA256 41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a) is Via's references index entry sullins-11635, held outside every repository (rules/references/README.md); drawing 11635, REV E (the revision table's last row, ECO 2828); the 1 x 30 headers; 0.3 MB |  |
 | base | J4 | Molex 1040310811 | [molex/1040310811.pdf](datasheets/molex/1040310811.pdf) |  |
 | base | L1 | Coilcraft XAL6030-222MEC | [coilcraft/xal60xx.pdf](datasheets/coilcraft/xal60xx.pdf) | Document 887 |
 | base | L2 | Abracon AOTA-B201610S3R3-101-T | [abracon/AOTA-B201610S3R3-101-T.pdf](datasheets/abracon/AOTA-B201610S3R3-101-T.pdf) | REVISION A |
+| base | L3 | Coilcraft XAL4020-102MEC | [coilcraft/xal4000.pdf](datasheets/coilcraft/xal4000.pdf) | Document 806-1 |
 | base | R3 | YAGEO RC0402FR-0733RL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R4,R8,R38 | YAGEO RC0402FR-0710KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R5,R9,R12,R44 | YAGEO RC0402FR-071KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R6,R7 | YAGEO RC0402FR-0727RL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
-| base | R10,R11,R30,R34 | YAGEO RC0402FR-07100KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R10,R11,R30,R34,R47 | YAGEO RC0402FR-07100KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R18-R21 | YAGEO RC0402FR-0747KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R31 | YAGEO RC0402FR-0731K6L | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R32,R39 | YAGEO RC0402FR-074K7L | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
@@ -106,6 +108,8 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 | base | R37 | YAGEO RC0402FR-07200KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R40-R43 | YAGEO RC0402FR-072K2L | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | R45 | Panasonic ERJ-2BQFR33X | [panasonic/AOA0000C313.pdf](datasheets/panasonic/AOA0000C313.pdf) | 10-May-24 |
+| base | R46 | YAGEO RC0402FR-07453KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
+| base | R48 | YAGEO RC0402FR-0791KL | [yageo/PYU-RC_GROUP_51_ROHS_L.pdf](datasheets/yageo/PYU-RC_GROUP_51_ROHS_L.pdf) | V.14 |
 | base | SW1 | C&K KMR221GLFS | [ck/KMR2.pdf](datasheets/ck/KMR2.pdf) | 8 jun 16 |
 | base | SW2 | C&K KMR221GLFS | [ck/KMR2.pdf](datasheets/ck/KMR2.pdf) | 8 jun 16 |
 | base | SW3 | C&K KMR221GLFS | [ck/KMR2.pdf](datasheets/ck/KMR2.pdf) | 8 jun 16 |
@@ -114,7 +118,7 @@ Each part's datasheet as its maker publishes it, copied from [`../library/`](../
 | base | U1 | Vantron VOSM6490 | [vantron/VOSM_6490_System_on_Module_Datasheet_V1_5.pdf](datasheets/vantron/VOSM_6490_System_on_Module_Datasheet_V1_5.pdf) | V1.5 |
 | base | U2 | Texas Instruments HD3SS3220RNHR | [ti/hd3ss3220.pdf](datasheets/ti/hd3ss3220.pdf) | SLLSES1E |
 | base | U3 | Texas Instruments TPS552892RYQR | [ti/tps552892.pdf](datasheets/ti/tps552892.pdf) | SLVSH28A |
-| base | U4 | Diodes AP2112K-3.3TRG1 | [diodes/AP2112.pdf](datasheets/diodes/AP2112.pdf) | DS39724 Rev. 2 - 2 |
+| base | U4 | Texas Instruments TLV62569ADRLR | [ti/tlv62569a.pdf](datasheets/ti/tlv62569a.pdf) | SLVSE95B |
 | base | U5 | Raspberry Pi RP2350A | [raspberrypi/rp2350-datasheet.pdf](datasheets/raspberrypi/rp2350-datasheet.pdf) | f6dffdf503a8 |
 | base | U6 | Winbond W25Q128JVPIQ | [winbond/W25Q128JV_RevM.pdf](datasheets/winbond/W25Q128JV_RevM.pdf) | Revision M |
 | base | U7,U8 | Texas Instruments SN74LVC1G07DCKR | [ti/sn74lvc1g07.pdf](datasheets/ti/sn74lvc1g07.pdf) | SCES296AG |

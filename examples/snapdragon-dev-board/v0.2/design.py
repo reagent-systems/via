@@ -803,7 +803,7 @@ def build() -> kicadgen.Design:
     c("C41", "10n", "BB_COMP_RC", (112.9, 149.4), 90)
     # fSW = 1000 / (0.05 x 26.1k + 35) MHz = 746 kHz (datasheet, equation 3).
     r("R33", "26.1k", "GND", "BB_FSW", (109.1, 141.7), 0)  # FSW's end east, toward U3's pin 6
-    # EN/UVLO: on above 1.23 V x (1 + 100k/51k) = 3.64 V of VBUS, 3.51 to 3.78 V over VUVLO's spread
+    # EN/UVLO: on above 1.23 V x (1 + 100k/51k) = 3.64 V of VBUS, 3.50 to 3.79 V over VUVLO's spread
     # and the resistors' 1 %
     # (sim/vbus_uvlo_low.cir, vbus_uvlo_high.cir).
     r("R34", "100k", "VBUS", "BB_EN", (119.0, 140.2), 0)
@@ -963,7 +963,7 @@ def build() -> kicadgen.Design:
         "SD_CLK": "the QCS6490 drives SDC2_CLK; the card's supply (VREG_L9C) is off whenever the SoC is",
         "SD_CMD": "the module's own pull-up on SDC2_CMD (PU 10K, VOSM6490 pin table)",
         "SD_DET_N": "the module's own pull-up on SD_CARD_DET_N (PU 10K)",
-        "BB_EN": "R34 and R35 from VBUS: on from 3.51 to 3.78 V up (sim/vbus_uvlo_low.cir, vbus_uvlo_high.cir)",
+        "BB_EN": "R34 and R35 from VBUS: on from 3.50 to 3.79 V up (sim/vbus_uvlo_low.cir, vbus_uvlo_high.cir)",
         "SOM_RTC": "the pin for a 3 V coin cell; the module's RTC runs from its own supply without one",
         "HD_VBUS_DET": "R36 (910k) from VBUS, as TI's HD3SS3220 design asks",
     }

@@ -17,7 +17,7 @@ what each gate held the board to.
 
 rating pack commercial-rome-toolkit-1993-level-iii: Rome Laboratory, Systems Reliability Division, U.S. Air Force Materiel Command, Rome Laboratory Reliability Engineer's Toolkit, April 1993, https://reliabilityanalytics.com/Rome_Laboratory_Reliability_Engineers_Toolkit.pdf
 
-RATINGS not held: wyvern.kicad_sch changed after the last run (workcenter ratings .)
+RATINGS not held: 6 fail (workcenter ratings .)
 
 RED on 2026-12-22: `workcenter gates` with KiCad 10.0.8, ngspice 42.
 <!-- /workcenter gates wyvern -->
@@ -51,7 +51,7 @@ the datasheets each deck names.
 - thermal U6: held by its operating ambient: the board's greatest ambient 40 C (the greatest ambient ratings.json states) is at or under 85 C (Ambient Temperature, Operating TA, Industrial, winbond/W25Q128JV_RevM.pdf, Revision M, p 61); ratings holds every line of it: 8 lines; read once: the facts winbond-w25q128jvpiq.json
 - thermal U9: held by its operating ambient: the board's greatest ambient 40 C (the greatest ambient ratings.json states) is at or under 125 C (TA, Operating Free Air Temperature (6.3, Recommended Operating Conditions), TI TPD2E2U06 datasheet (Via's references index entry ti-sllseg9c, not kept in library/), SLLSEG9C, p 4); ratings holds every line of it: its steady heat is its reverse current, at most 10 uA at 5.5 V (p 4) times 3.6 V and 3.6 V across its 2 diodes, 72 uW, which lifts its junction 2 x 308.3 C/W x 72 uW = 0.044 C over the air (RthetaJA, Junction-to-ambient thermal resistance, DCK (6.4, Thermal Information), p 4); read once: the facts ti-tpd2e2u06.json
 - thermal: 5 parts of the board carry a thermal figure in their facts: U3, U4, U5, U7, U8; sim/thermal.json names 5 of them; 7 parts asked and not bounded: U1, U2, U3, U4, U5, U7, U8, 5 of them judged; 5 held by their operating ambient: D1, D2, D3, U6, U9; 5 exempt by nature (fewer than 2 nets, or a switch or a jumper), 77 passives covered by ratings; 2 copper and no fitted part, not asked: TP1, TP2; 4 connectors held by their contacts: J1, J2, J3, J4
-- thermal U3: junction 107.57 C as written (27 C), 120.57 C at its worst of 35 runs (40 C); limit 125 C; theta_ja 43.4 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2); read once: the facts ti-tps552892.json, commercial-rome-toolkit-1993-level-iii rule junction.ic
+- thermal U3: junction 107.71 C as written (27 C), 120.71 C at its worst of 35 runs (40 C); limit 125 C; theta_ja 43.4 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2); read once: the facts ti-tps552892.json, commercial-rome-toolkit-1993-level-iii rule junction.ic
 - thermal U4: junction 85.024 C as written (27 C), 98.024 C at its worst of 35 runs (40 C); limit 125 C; theta_ja 142.8 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2); read once: the facts ti-tlv62569a.json, commercial-rome-toolkit-1993-level-iii rule junction.ic
 - thermal U5: junction 96.365 C as written (27 C), 109.36 C at its worst of 34 runs (40 C); limit 125 C, and its facts give no recommended operating junction (`junction_operating`); theta_ja 40.542 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2); read once: the facts raspberrypi-rp2350a.json, commercial-rome-toolkit-1993-level-iii rule junction.ic
 - thermal U7: junction 27.03 C as written (27 C), 40.031 C at its worst of 71 runs (40 C, R8 -1 %, R4 -1 %, R9 -1 %); limit 125 C, and its facts give no recommended operating junction (`junction_operating`); theta_ja 371 C/W: its facts name no JEDEC board it was measured on, so the junction takes it 2 times: SPRA953D gives as much as a 50 % RthetaJA variation between the 1s and 2s2p boards, the 2s2p figure half the 1s one at that shift (section 1.2, figure 1-1, page 3: SOIC 8 Cu, 216 and 108 C/W); a board unlike the test board changes it (SPRA953D, section 1.1, page 2); read once: the facts ti-sn74lvc1g07.json, commercial-rome-toolkit-1993-level-iii rule junction.ic
@@ -60,9 +60,9 @@ the datasheets each deck names.
 
 - `sys_rail_low`, `sys_rail_high`: the TPS552892's feedback divider, R30 over R31, holds +5V inside
   the module's 4.8 to 5.2 V (VOSM6490 datasheet) at the reference's and the FB pin's limits
-  (SLVSH28A, 6.5): 4.86 to 5.17 V.
-- `vbus_uvlo_low`, `vbus_uvlo_high`: R34 over R35 on EN/UVLO start the converter between 3.51 and
-  3.78 V of VBUS, inside the 3.0 to 4.0 V the decks hold: above the converter's own 3.0 V floor
+  (SLVSH28A, 6.5): 4.85 to 5.18 V.
+- `vbus_uvlo_low`, `vbus_uvlo_high`: R34 over R35 on EN/UVLO start the converter between 3.50 and
+  3.79 V of VBUS, inside the 3.0 to 4.0 V the decks hold: above the converter's own 3.0 V floor
   (SLVSH28A, 6.3), below the 4.0 V the board must start from (a USB-C source's 4.75 V less the drop
   of a cable carrying 3 A).
 - `vbus_pdn`: the USB input's peak impedance with a USB-C cable of 0.5 to 1.5 m, C30, C31 and the

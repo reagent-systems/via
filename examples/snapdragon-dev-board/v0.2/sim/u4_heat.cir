@@ -4,7 +4,7 @@
 * VCC33 0.9 mA; the 3V3 pins 150 mA; D1 3.5 mA, R37, R4 and R8 0.7 mA, R46 with R47 6 uA: 506 mA, taken as 530 mA.
 * Efficiency: 95.9 % at 0.52 A, figure 12 (page 11, 3.3 V out, 5 V in; library/facts/ti-tlv62569a.json says how it
 * was read). The figure is typical at 25 C, so the deck takes 90 %: the heat of a part 2.4 times as lossy.
-VIN in 0 DC 5.17
+VIN in 0 DC 5.18
 VOUT out 0 DC 3.45
 ILOAD out 0 DC 0.53
 BIN in 0 I = V(out) * 0.53 / (0.90 * V(in))

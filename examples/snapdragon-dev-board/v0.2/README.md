@@ -31,7 +31,7 @@ the `.kicad_*` files beside it are what `workcenter design` writes from it.
 | Board | 76.2 x 53.34 mm (3.0 x 2.1 in), **6 layers**, 1.6 mm, black mask, white legend, ENIG, made to PCBWay's standard limits (`rules/pcbway-standard.kicad_dru`: 0.1 mm track and gap, 0.15 mm ring, legend 0.8 mm high); 2 rows of 30 pins on the 0.1 in grid, 2.0 in apart; the module, USB-C, the power, the RP2350 and the buttons on the top face, the microSD and the pins' names on the bottom |
 | Gates | <!-- gates -->RED on 2026-12-22 under the commercial pack, `gates --strict`: ERC 0 and 0; DRC 0 errors, 0 warnings, 0 unconnected, 0 parity, legend 0 fail; SIM 12 decks, 570 corner runs, 3 failures (the module's heat, the HD3SS3220's DIR line, the load step of +5V); RATINGS 6 fail, 0 not judged, all on the RP2350's supply and USB pins ("The gates' remaining lines"; `docs/gates.md`)<!-- /gates --> |
 | USB | the module's SuperSpeed lane through an HD3SS3220 to both sides of the USB-C receptacle, drawn by hand as 90 ohm pairs; CC by the HD3SS3220, which answers a charger with nothing else powered; the USB 2 pair to both rows |
-| Power | 5 V from USB-C (or the 5V pin) to the module's 5.0 V by a TPS552892 buck-boost, 4.86 to 5.17 V at every corner; 3.3 V from that by a TLV62569A buck, 3.18 to 3.45 V at every corner; the module's own 1.8 V on 2 pins |
+| Power | 5 V from USB-C (or the 5V pin) to the module's 5.0 V by a TPS552892 buck-boost, 4.85 to 5.18 V at every corner; 3.3 V from that by a TLV62569A buck, 3.18 to 3.45 V at every corner; the module's own 1.8 V on 2 pins |
 | Simulation | 12 decks, each at every corner of its parts' tolerances (`sim/`): the 5.0 V rail inside the module's window, where the converter starts, the USB input's resonance with a cable, the Snapdragon's I2C on the pins, the RP2350's reset and boot lines and U7's and U8's heat, the heat of U3, U4 and U5 at their most, +3V3 when its whole load steps; a frequency plan holds the 4 clocks against the resonance |
 | Parts and cost | an orderable part for every line (`../parts/catalog.csv`); the board's parts $34.72 for 1, $26.25 each for 10, with 5 lines not priced and each reason named; 9 lines out of stock at Digi-Key (U4, the TLV62569A, until May 2027, and U9, the TPD2E2U06, until June 2027) when read, most with a restock date; the module is sold by quote and not priced |
 | Firmware | none yet |
@@ -69,7 +69,7 @@ looks like you slapped two board together too. Can it be one board for v0.2?"
 | Finding | The owner's answer | What v0.2 does |
 |---|---|---|
 | v0.1 is 2 boards: the Open-Q 845 module stands 3 mm over the carrier on 3 sockets, 300 contacts to buy, align and mate | chose "Flat QCS6490 module" (2026-11-12): one flat board, about 53 x 76 mm, a 45 mm QCS6490 module soldered straight on, no sockets and no second board; 5 V in, 3.3 V pins along both long edges, USB-C at one end | the VOSM6490 sits on its 662-pad LGA, reflowed with every other part; the board is 76.2 x 53.34 mm ("The Snapdragon module") |
-| Power: v0.1's module wanted 3.45 to 4.75 V from USB's 5 V through a buck whose input stood 0.13 ohm from oscillating with a long cable; this module wants 4.8 to 5.2 V, which a cable carrying 3 A does not deliver | part of the same answer: 5 V in | a TPS552892 buck-boost makes 5.0 V from any VBUS between 3.8 and 5.5 V (4.86 to 5.17 V at every corner), and a damper holds the cable's resonance at 0.51 ohm at worst against the converter's 1.33 ohm ("Power") |
+| Power: v0.1's module wanted 3.45 to 4.75 V from USB's 5 V through a buck whose input stood 0.13 ohm from oscillating with a long cable; this module wants 4.8 to 5.2 V, which a cable carrying 3 A does not deliver | part of the same answer: 5 V in | a TPS552892 buck-boost makes 5.0 V from any VBUS between 3.8 and 5.5 V (4.85 to 5.18 V at every corner), and a damper holds the cable's resonance at 0.51 ohm at worst against the converter's 1.33 ohm ("Power") |
 | Data: v0.1 relied on the module's own Type-C controller and lane order, which its maker documents only in a carrier guide behind a registration | part of the same answer | an HD3SS3220 owns the plug: CC, orientation and the SuperSpeed lane, and it answers a charger before anything is powered; every module pad the board uses is named from Vantron's public pin tables ("USB-C") |
 | Supply: Digi-Key lists the Open-Q 845 uSOM as obsolete | part of the same answer | the VOSM6490 carries the QCS6490 on SGET's open OSM standard, so its land pattern is public and other makers' OSM-L modules share it |
 | The gates' new rules (2026-12-20): `workcenter ratings` failed U9, the USBLC6-2SC6, whose VBUS clamp stands off 5.25 V where VBUS reaches 5.5 V | none asked: a gate fix of the version in work (PROCESSES.md P22, step 2) | U9 is TI's TPD2E2U06 on D+ and D- alone: 5.5 V standoff over D+ and D-'s 3.6 V, its leakage and RthetaJA printed ("USB-C") |
@@ -98,8 +98,8 @@ and the lines that hold the 5 V plane together from the converter to the module<
 
 ### Simulation
 
-12 decks, run at every corner (`workcenter sim .`): the module's 5.0 V at 4.86 to 5.17 V against
-its 4.8 to 5.2 V; where the buck-boost starts, 3.51 to 3.78 V of VBUS; the USB input's peak
+12 decks, run at every corner (`workcenter sim .`): the module's 5.0 V at 4.85 to 5.18 V against
+its 4.8 to 5.2 V; where the buck-boost starts, 3.50 to 3.79 V of VBUS; the USB input's peak
 impedance with a cable, 0.26 ohm at 37 kHz and 0.51 ohm at the worst corner against 1.33 ohm; the
 Snapdragon's I2C on the pins, the RP2350's reset and boot lines; +3V3 through a step of its whole load; the
 heat of U3, U4, U5, U7 and U8. A frequency plan holds the buck-boost, the buck, the RP2350's regulator and
@@ -192,8 +192,8 @@ LGA pad draws its solder away.
 
 | Rail | From | To | Set by |
 |---|---|---|---|
-| VBUS | USB-C or the 5V pin | U3, U2's VBUS_DET, the module's VBUS sense, U9 | a 5 V, 3 A Type-C supply; the board starts from 3.51 to 3.78 V (R34 100k over R35 51k on U3's EN/UVLO) |
-| +5V | U3 TPS552892, L1 2.2 uH | the module's 17 VCC_IN_5V pads, U2, U4 | R30 100k over R31 31.6k: 1.2 V x 4.16 = 5.00 V nominal; 4.86 to 5.17 V at every corner (`sim/`) |
+| VBUS | USB-C or the 5V pin | U3, U2's VBUS_DET, the module's VBUS sense, U9 | a 5 V, 3 A Type-C supply; the board starts from 3.50 to 3.79 V (R34 100k over R35 51k on U3's EN/UVLO) |
+| +5V | U3 TPS552892, L1 2.2 uH | the module's 17 VCC_IN_5V pads, U2, U4 | R30 100k over R31 31.6k: 1.2 V x 4.16 = 5.00 V nominal; 4.85 to 5.18 V at every corner (`sim/`) |
 | +3V3 | U4 TLV62569A, L3 1 uH | the RP2350, its flash, U2's VCC33, the 3V3 pins | R46 453k over R47 100k: 0.6 V x 5.53 = 3.32 V nominal; 3.18 to 3.45 V at every corner (`sim/load_step_u4.cir`) |
 | +1V1 | the RP2350's own regulator, L2 3.3 uH | the RP2350's core | Raspberry Pi's layout and parts (Hardware design with RP2350, 2.1) |
 | +1V8 | the module's VCC_OUT_IO | the 1V8 pins, U7, U8, the I2C pull-ups | the module; under 100 mA |
@@ -368,14 +368,14 @@ board's 1 % resistors, C30, C31 and C42 at 50 % either way and a cable from 0.5 
 
 | Deck | What it proves | Result |
 |---|---|---|
-| `sys_rail_low.cir` | +5V with U3's reference at 1.188 V and FB's 100 nA out of the pin | 4.94 V; 4.86 V at the lowest corner, in 4.8 to 5.2 V |
-| `sys_rail_high.cir` | the same at 1.212 V and 0.4 uA into the pin | 5.09 V; 5.17 V at the highest corner, in 4.8 to 5.2 V |
-| `vbus_uvlo_low.cir` | where U3 starts, VUVLO at 1.20 V | 3.55 V of VBUS; 3.51 V at the lowest corner (3.0 V at least) |
-| `vbus_uvlo_high.cir` | the same at 1.26 V | 3.73 V; 3.78 V at the highest corner (4.0 V at most) |
+| `sys_rail_low.cir` | +5V with U3's reference at 1.188 V and FB's 100 nA out of the pin | 4.94 V; 4.85 V at the lowest corner, in 4.8 to 5.2 V |
+| `sys_rail_high.cir` | the same at 1.212 V and 0.4 uA into the pin | 5.09 V; 5.18 V at the highest corner, in 4.8 to 5.2 V |
+| `vbus_uvlo_low.cir` | where U3 starts, VUVLO at 1.20 V | 3.55 V of VBUS; 3.50 V at the lowest corner (3.0 V at least) |
+| `vbus_uvlo_high.cir` | the same at 1.26 V | 3.73 V; 3.79 V at the highest corner (4.0 V at most) |
 | `vbus_pdn.cir` | the USB input's impedance: a cable with C30, C31 and the damper | a peak of 0.26 ohm at 37 kHz, Q 1.4; 0.51 ohm at the worst corner, under U3's 1.33 ohm |
 | `som_i2c.cir` | the Snapdragon's I2C on the pins, 2.2k on the board and 2.2k on the module, 100 pF | rise 93 ns (300 ns allowed); low 0.25 V at 1.4 mA |
 | `mcu_control.cir` | RUN and QSPI_SS pulled by U7, U8 and BOOT, at +3V3's 3.45 V; each buffer's heat | RUN 50 mV; QSPI_SS 0.44 V by U8, 0.40 V by BOOT (0.8 V allowed); U7's and U8's junctions 40.03 C at 40 C, under 125 C |
-| `u3_heat.cir` | U3's heat at the module's 3 A and U4's input, 5.17 V and Figure 6-1's 94.94 % | 0.93 W; its junction 121 C at 40 C, under the 125 C of the pack and of TI's operating range |
+| `u3_heat.cir` | U3's heat at the module's 3 A and U4's input, 5.18 V and Figure 6-1's 94.94 % | 0.93 W; its junction 121 C at 40 C, under the 125 C of the pack and of TI's operating range |
 | `u4_heat.cir` | U4's heat at +3V3's 0.53 A, at 90 % where figure 12 gives 95.9 % | 0.20 W; its junction 98 C at 40 C, under 125 C |
 | `u5_heat.cir` | the RP2350's heat with every supply and pin at its limit at once | 0.86 W; its junction 109 C at 40 C, under 125 C |
 | `load_step_u4.cir` | +3V3 when its whole 0.53 A steps on and off at 1 A/us | 44 mV each way; 3.14 V at the lowest corner (3.135 V at least), 3.49 V at the highest (3.6 V at most) |
@@ -646,10 +646,15 @@ to 3: U1, U2, and the deck it asks of U3.
   walks from the open drain through its 200k pull-up into +3V3 and on into U4's inductor, since it sees a rail
   held up only by a pin that stands on it, and a buck holds its rail through its inductor. The pin sinks 17 uA.
   Settles it: a tool change that counts a rail behind a switched pin's inductor as held.
+- **The assembly drawing's names (a fault of the tool), behind the SIM gate.** `workcenter export v0.2` writes every
+  output and fails its read-back: "assembly-top.pdf: R20 is drawn; the board places it on the bottom", and 10
+  lines like it. The drawing prints each pad's number, the module's pads are named R20, C20, J2 or Y1 by the OSM
+  standard, and the check takes them for designators. Settles it: a tool change that leaves pad numbers out of
+  the words it reads.
 - **The load step of +5V.** The gate asks for a deck of U3. TI publishes no model of the TPS552892, and Vantron
   does not say how fast or how far the module's current moves. By U3's 10 kHz crossover and about 70 uF left of
-  its output capacitors at 5 V, 1 A of step moves +5V by about 0.2 V, and the module's window leaves 0.06 V
-  under the lowest corner. If the module steps by more than 0.3 A faster than U3's loop, the board needs more
+  its output capacitors at 5 V, 1 A of step moves +5V by about 0.2 V, and the module's window leaves 0.05 V
+  under the lowest corner. If the module steps by more than 0.2 A faster than U3's loop, the board needs more
   capacitance on +5V. Settles it: the module's load step, from Vantron's carrier guide or a measurement on its
   evaluation board.
 
