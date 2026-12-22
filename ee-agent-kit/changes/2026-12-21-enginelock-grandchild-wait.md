@@ -1,0 +1,2 @@
+### Fixed
+- `tests/test_enginelock.py`'s test of a holder's grandchild waits on the grandchild's chain of 2 shells and its Pythons step by step: each process leaves a mark, the wait gives up 5 s after the last mark, a run of the holder's tree that queues or a stranger that starts first fails it at once, and a failure prints the marks, each run's stderr and lock notices, the tickets and `enginelock.py state`. Main's Windows run failed it with 1 bare 5 s wait while the lock had judged the grandchild right (M376).

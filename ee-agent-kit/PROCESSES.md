@@ -1133,7 +1133,14 @@ charger, or any other load from a battery.
    depends on who reaps orphans, so the wait for each child is also
    tested where the test is the only parent. A loop that signals or polls
    a process has a deadline and fails with a message that names what it
-   waited for (M288).
+   waited for (M288). A wait for a chain of processes that start one
+   after another (a shell that starts a shell that starts a run) is not
+   1 deadline for the whole chain: each process leaves a mark, the
+   deadline runs from the last mark, and a failure prints the marks with
+   the time each came, each run's stderr and notices, and the lock's or
+   the tool's own state, so the next red run says whether the chain
+   stalled or the tool judged it wrong. A wrong judgement that leaves a
+   trace (a waiting line) fails at once (M376).
 
 Done when: the host tests cover steps 1, 2, 3 and 5, the mutation run
 catches every mutation after the last firmware change, and the cut-off
