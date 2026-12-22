@@ -49,6 +49,13 @@ def text(kind: str, value: str, x: float, y: float, layer: str, hide: bool = Fal
             + f'\t\t(uuid "{uid(kind)}")\n\t\t(effects\n\t\t\t(font\n\t\t\t\t(size 1 1)\n\t\t\t\t(thickness 0.15)\n\t\t\t)\n\t\t)\n\t)\n')
 
 
+def fab_reference(size: float, thickness: float, key: str) -> str:
+    """The part's designator inside its body on F.Fab, as KiCad's own footprints carry it: the EXPORT
+    gate's assembly drawing prints it."""
+    return (f'\t(fp_text user "${{REFERENCE}}"\n\t\t(at 0 0 0)\n\t\t(layer "F.Fab")\n\t\t(uuid "{uid(key)}")\n'
+            f'\t\t(effects\n\t\t\t(font\n\t\t\t\t(size {size} {size})\n\t\t\t\t(thickness {thickness})\n\t\t\t)\n\t\t)\n\t)\n')
+
+
 def rect(x1, y1, x2, y2, layer, width, key):
     return (f'\t(fp_rect\n\t\t(start {x1} {y1})\n\t\t(end {x2} {y2})\n\t\t(stroke\n\t\t\t(width {width})\n'
             f'\t\t\t(type solid)\n\t\t)\n\t\t(fill no)\n\t\t(layer "{layer}")\n\t\t(uuid "{uid(key)}")\n\t)\n')
@@ -73,6 +80,7 @@ def thumbstick() -> None:
     out.append(text("Reference", "REF**", 0, -11.6, "F.SilkS"))
     out.append(text("Value", name, 0, 12.6, "F.Fab"))
     out.append("\t(attr through_hole)\n")
+    out.append(fab_reference(1, 0.15, "fab-ref"))
     # The body, 18.2 x 21.7 (catalog), and its courtyard round every pad.
     out.append(rect(-9.1, -10.2, 10.1, 11.5, "F.Fab", 0.1, "fab"))
     out.append(rect(-9.6, -10.7, 10.6, 12.0, "F.CrtYd", 0.05, "crtyd"))
@@ -105,6 +113,7 @@ def vlmrgb1500() -> None:
     out.append(text("Reference", "REF**", 0, -1.6, "F.SilkS"))
     out.append(text("Value", name, 0, 1.6, "F.Fab"))
     out.append("\t(attr smd)\n")
+    out.append(fab_reference(0.35, 0.05, "led-fab-ref"))
     out.append(rect(-0.5, -0.5, 0.5, 0.5, "F.Fab", 0.05, "led-fab"))
     out.append(rect(-0.85, -0.85, 0.85, 0.85, "F.CrtYd", 0.05, "led-crtyd"))
     for n, x, y in (("1", 0.425, -0.425), ("2", 0.425, 0.425), ("3", -0.425, 0.425), ("4", -0.425, -0.425)):
@@ -124,6 +133,7 @@ def st_dfn10() -> None:
     out.append(text("Reference", "REF**", 0, -2.6, "F.SilkS"))
     out.append(text("Value", name, 0, 2.6, "F.Fab"))
     out.append("\t(attr smd)\n")
+    out.append(fab_reference(0.6, 0.09, "dfn-fab-ref"))
     out.append(rect(-1.0, -1.5, 1.0, 1.5, "F.Fab", 0.1, "dfn-fab"))
     out.append(rect(-1.6, -1.75, 1.6, 1.75, "F.CrtYd", 0.05, "dfn-crtyd"))
     out.append(circle(-1.75, -1.45, 0.1, "F.SilkS", 0.2, "dfn-pin1"))

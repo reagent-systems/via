@@ -1,5 +1,5 @@
 {
-  "pack": "nasa-eee-inst-002",
+  "pack": "commercial-rome-toolkit-1993-level-iii",
   "ambient": {
     "max": 40,
     "source": "the designer's decision of 2026-12-20 in README.md, What it must do: Rosetta is a game controller played and charged indoors, in rooms from 0 to 40 C"
@@ -66,14 +66,14 @@
         2.97,
         4.42
       ],
-      "source": "the cell on J9 (README.md, What plugs in: a 1S Li-ion cell whose own protection opens at 3.0 V or above, the designer's decision of 2026-12-20), its positive terminal on the charger's BAT; v0.4 puts R14 in the cell's return, so BAT stands the cell less R14's drop: 3.0 V less 2.6 A x 10.1 mOhm (10 mOhm + 1 %), 2.97 V; at the most, the charger's VSYS(MAX) 4.42 V with the cell at 4.35 V (TI SLUSC88C, section 7.5, page 7), the most it holds BAT and the cell to"
+      "source": "the cell on J9 (README.md, What plugs in: a 1S Li-ion cell whose own protection opens at 3.0 V or above, the designer's decision of 2026-12-20), its positive terminal on the charger's BAT; v0.4 puts R14 in the cell's return, so BAT stands the cell less R14's drop: 3.0 V less 2.01 A x 10.1 mOhm (10 mOhm + 1 %), 2.98 V, stated as 2.97 V; at the most, the charger's VSYS(MAX) 4.42 V with the cell at 4.35 V (TI SLUSC88C, section 7.5, page 7), the most it holds BAT and the cell to"
     },
     "CELL_N": {
       "volts": [
-        -0.0229,
-        0.0229
+        -0.0203,
+        0.0203
       ],
-      "source": "the cell's negative terminal on J9 pin 3, 1 resistor from GND: R14 (10 mOhm + 1 %) carries the cell's current either way, at most the 2.26 A of the system's loads on the cell alone (the sum under parts.R14; charging, 1.536 A), so CELL_N stands within 2.26 A x 10.1 mOhm, 22.9 mV, of GND: below it on discharge, above it on charge"
+      "source": "the cell's negative terminal on J9 pin 3, 1 resistor from GND: R14 (10 mOhm + 1 %) carries the cell's current either way, at most the 2.01 A of the system's loads on the cell alone (the sum under parts.R14; charging, 1.536 A), so CELL_N stands within 2.01 A x 10.1 mOhm, 20.3 mV, of GND: below it on discharge, above it on charge"
     },
     "VSYS": {
       "volts": [
@@ -585,30 +585,6 @@
         4.42
       ],
       "source": "an LED's cathode on a TLC5947 output, a constant-current sink (TI SBVS114B, pin functions, page 3): the sink holds no voltage; the net stands between 0 V, the sink at its lowest, and VSYS's greatest, 4.42 V, with the LED off (ratings.json's VSYS)"
-    },
-    "STICK_LX": {
-      "follows": "+3V3",
-      "source": "SL's X potentiometer's wiper (A2), between its ends on +3V3 and GND (A1 and A3): a 10 kOhm potentiometer, taper B, 5 V DC at most (ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)); the wiper stands between 0 V and +3V3. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SL"
-    },
-    "STICK_LY": {
-      "follows": "+3V3",
-      "source": "SL's Y potentiometer's wiper (B2), between its ends on +3V3 and GND (B1 and B3): a 10 kOhm potentiometer, taper B, 5 V DC at most (ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)); the wiper stands between 0 V and +3V3. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SL"
-    },
-    "BTN_L3": {
-      "follows": "+3V3",
-      "source": "SL's centre push (pins a and d, 50 mA 12 V DC at most, ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)) pulls BTN_L3 to GND, and R61 (10k) pulls it up to +3V3 while it is open. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SL"
-    },
-    "STICK_RX": {
-      "follows": "+3V3",
-      "source": "SR's X potentiometer's wiper (A2), between its ends on +3V3 and GND (A1 and A3): a 10 kOhm potentiometer, taper B, 5 V DC at most (ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)); the wiper stands between 0 V and +3V3. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SR"
-    },
-    "STICK_RY": {
-      "follows": "+3V3",
-      "source": "SR's Y potentiometer's wiper (B2), between its ends on +3V3 and GND (B1 and B3): a 10 kOhm potentiometer, taper B, 5 V DC at most (ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)); the wiper stands between 0 V and +3V3. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SR"
-    },
-    "BTN_R3": {
-      "follows": "+3V3",
-      "source": "SR's centre push (pins a and d, 50 mA 12 V DC at most, ALPS Alpine's RKJXV122400R product page (library/alps/rkjxv122400r-page.html, Basic information)) pulls BTN_R3 to GND, and R69 (10k) pulls it up to +3V3 while it is open. Stated because the facts format holds no part of 2 potentiometers and a switch in 1 body, so ratings cannot read SR"
     }
   },
   "parts": {
@@ -673,12 +649,12 @@
       "source": "the donor's Rd on its CC pin against R5 or R6 (56k 1 % to VBUS_HOST): 5.5 V over 55.4 kohm, 99 uA at the most"
     },
     "R14": {
-      "amps": 2.6,
-      "source": "the cell's current: charging, at most the charge current the firmware sets, 1.536 A (firmware/src/charger.c, ICHG 24); on the cell alone, the system's loads: +3V3's 0.735 A at 3.56 V (over its greatest, 3.50 V) through U12 (96 %) from 2.9 V, 0.94 A, the 21 LEDs' 63 colours at 5.5 mA (the TLC5947s' outputs), 0.35 A, the 2 motors at their chop current, 2 x 0.24 V / 0.495 ohm, 0.97 A, and U6's 3 mA: 2.26 A, stated as 2.6 A"
+      "amps": 2.06,
+      "source": "the cell's current: charging, at most the charge current the firmware sets, 1.536 A (firmware/src/charger.c, ICHG 24); on the cell alone, the system's loads: +3V3's 0.735 A at 3.56 V (over its greatest, 3.50 V) through U12 (96 %) from 2.9 V, 0.940 A, the 21 LEDs' 63 colours at 5.5 mA (the TLC5947s' outputs), 0.347 A, the 2 motors at their chop current, 2 x 0.24 V / 0.6732 ohm, 0.713 A, and U6's 3 mA: 2.01 A. It is stated at 2.06 A, over the 2.05 A that CELL_N's 20.3 mV (2.01 A x 10.1 mOhm) makes in R14 at its least, 9.9 mOhm"
     },
     "L1": {
-      "amps": 5.5,
-      "source": "the BQ25895's switch output: ISYS 5 A at the most (SLUSC88C, 7.3, page 6) and half its ripple, (5.5 V - 3.5 V) x 3.5 V / (5.5 V x 1 uH x 1.32 MHz) / 2, 0.48 A"
+      "amps": 3.5,
+      "source": "the BQ25895's inductor at its peak, from the power its input may take: R12 caps it at 1.459 A (390 A x ohm over 270 ohm - 1 %, SLUSC88C, page 9), at VBUS's 5.5 V 8.02 W; all of it, with no loss, at VSYS's least, 2.9 V, is 2.77 A on average; and half the ripple at 0.8 uH (1 uH - 20 %) and 1.32 MHz, (5.5 V - 2.9 V) x 2.9 V / (5.5 V x 0.8 uH x 1.32 MHz) / 2, 0.65 A: 3.42 A, stated as 3.5 A. Its boost mode is off: the OTG pin, 8, is on GND (page 4)"
     },
     "J1.A1": {
       "amps": 1.96,
@@ -713,27 +689,27 @@
       "source": "the donor's 0.5 A back through J2's ground pins, stated per pin as the group's whole"
     },
     "J7.1": {
-      "amps": 0.485,
-      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.5 ohm - 1 % (R50, R51): 0.485 A"
+      "amps": 0.357,
+      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.68 ohm - 1 % (R50, R51): 0.357 A"
     },
     "J7.2": {
-      "amps": 0.485,
-      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.5 ohm - 1 % (R50, R51): 0.485 A"
+      "amps": 0.357,
+      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.68 ohm - 1 % (R50, R51): 0.357 A"
     },
     "J8.1": {
-      "amps": 0.485,
-      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.5 ohm - 1 % (R50, R51): 0.485 A"
+      "amps": 0.357,
+      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.68 ohm - 1 % (R50, R51): 0.357 A"
     },
     "J8.2": {
-      "amps": 0.485,
-      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.5 ohm - 1 % (R50, R51): 0.485 A"
+      "amps": 0.357,
+      "source": "the motor's current at most: the DRV8833 chops its bridge at VTRIP, 240 mV at most (SLVSAR1E, page 7), over 0.68 ohm - 1 % (R50, R51): 0.357 A"
     },
     "J9.1": {
-      "amps": 2.6,
+      "amps": 2.06,
       "source": "the cell's current, R14's (ratings.json)"
     },
     "J9.3": {
-      "amps": 2.6,
+      "amps": 2.06,
       "source": "the cell's current back to its negative, R14's (ratings.json)"
     },
     "J9.2": {
@@ -947,6 +923,14 @@
     "D22": {
       "amps": 0.0055,
       "source": "each of its 3 colours' current, set by its driver's output: the TLC5947's output current at its most: IOUT = 41 x VIREF / RIREF (TI SBVS114B, equation 2, page 6), VIREF 1.24 V at most (6.6, page 6) over RIREF 10k - 1 % (R74 to R76), 5.135 mA, and its device-to-device error, 7 % at most (6.6, page 6): 5.5 mA"
+    },
+    "SL.a": {
+      "amps": 0.00036,
+      "source": "the push switch closed: BTN_L3's pull-up, 10k - 1 %, from 3.56 V, over +3V3's greatest (3.50 V): 0.36 mA"
+    },
+    "SR.a": {
+      "amps": 0.00036,
+      "source": "the push switch closed: BTN_R3's pull-up, 10k - 1 %, from 3.56 V, over +3V3's greatest (3.50 V): 0.36 mA"
     }
   },
   "accepted": []

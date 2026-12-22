@@ -326,7 +326,7 @@ def build() -> kicadgen.Design:
         # 0.25 mm and 0.45 mm vias: the rails enter the RP2040's 0.4 mm pins (0.3 mm and 0.6 mm vias
         # left 3 of its supply pins open on every route). Under 300 mA on any branch.
         "rail": {"width": 0.25, "clearance": 0.15, "via": 0.45, "via_drill": 0.2, "nets": ["+3V3", "+1V1"]},
-        # 0.3 mm: a motor draws 400 mA at most (R50, R51), about 70 mV over the 100 mm run to J7.
+        # 0.3 mm: a motor draws 357 mA at most (R50, R51), about 60 mV over the 100 mm run to J7.
         # 0.15 mm: the rings' cathodes, 5.5 mA each, out of the LEDs' 0.45 mm pads 0.40 mm apart.
         "led": {"width": 0.15, "clearance": 0.15, "via": 0.45, "via_drill": 0.2,
                 "nets": [f"{p}{k}_{c}" for p, n in (("LK", 5), ("LL", 8), ("LR", 8)) for k in range(n) for c in "RGB"]},
@@ -385,7 +385,8 @@ def build() -> kicadgen.Design:
     # ---- power, in the left grip: cell, charger with power path, fuel gauge, 3.3 V buck-boost ---
     # The cell: a 1-cell Li-ion pack with its 10k NTC (103AT) on a 3-way JST PH, on the back.
     # v0.4: a JST XH header (3 A a contact, JST's XH page) in place of v0.3's PH (2 A): the cell carries
-    # the whole system on its own, up to 2.6 A (ratings.json, R14).
+    # the whole system on its own, up to 2.01 A, stated as 2.06 A (ratings.json, R14): 0.69 of the contact's rating, under
+    # the commercial pack's 0.70. The motors' chop limit (R50, R51) is what keeps it there.
     add("J9", "Connector_Generic_MountingPin:Conn_01x03_MountingPin", "BATTERY",
         "Connector_JST:JST_XH_S3B-XH-SM4-TB_1x03-1MP_P2.50mm_Horizontal", (104.5, 150.0),
         {"1": "BAT", "2": "TS", "3": "CELL_N", "MP": "GND"}, 0, B)  # fmt: skip
@@ -417,7 +418,7 @@ def build() -> kicadgen.Design:
     # the SIM gate could neither bound it nor hold it by its ambient (its VDD is a regulator's output).
     # ST prints its operating free-air range (table 3, page 6) and no internal regulator. It counts
     # charge through R14 (10 mOhm) in the cell's return, as ST's application schematic draws Rcg
-    # (figure 4, page 10): CG on the cell's side (CELL_N), GND on the board's; 2.6 A makes 26 mV, inside
+    # (figure 4, page 10): CG on the cell's side (CELL_N), GND on the board's; 2.01 A makes 20 mV, inside
     # CG's +-40 mV (table 4, page 7). VCC and VIN on the cell's positive terminal (BAT); C52 is the
     # 1 uF of table 6. BATD/CD to GND through R53: the cell is screwed in, so it reads "present"
     # (below 1.61 V); 10k, not table 6's 1k, keeps the pin's charge-inhibit drive to 0.45 mA, under the
@@ -440,13 +441,14 @@ def build() -> kicadgen.Design:
     # within IOVDD + 0.3 V of the RP2040's pins; the greatest leaves the 79 mV a load step lifts it by
     # (sim/load_step_u12.cir) under the ESP32's 3.6 V. With 1 % resistors, 3.37 V to 3.55 V, the step
     # took it to 3.63 V. L2: 2.2 uH, the inductance of TI's typical application (page 1),
-    # in Coilcraft's LPS4018: v0.3's 1.5 uH is no part of that series.
+    # in Coilcraft's XAL4020 (4.0 A rms): the LPS4018's 1.5 A left U12's 1.07 A peak over the commercial
+    # pack's 0.60 of it.
     add("U12", "Regulator_Switching:TPS63000", "TPS63000", "Package_SON:Texas_DRC0010J_ThermalVias", (116.0, 166.0),
         {"1": "+3V3", "2": "BB_L2", "3": "GND", "4": "BB_L1", "5": "VSYS", "6": "VSYS", "7": "GND", "8": "VSYS",
          "9": "GND", "10": "BB_FB", "11": "GND"}, 0, B)  # fmt: skip
     r("R72", "1M", "+3V3", "BB_FB", (122.0, 165.5), 90, layer="F.Cu", fp="Resistor_SMD:R_0805_2012Metric")  # on the front, behind L2
     r("R73", "169k", "BB_FB", "GND", (124.4, 165.5), 90, layer="F.Cu")
-    add("L2", "Device:L", "2.2u", "Inductor_SMD:L_Coilcraft_LPS4018", (122.0, 166.0), {"1": "BB_L1", "2": "BB_L2"}, 90, B)
+    add("L2", "Device:L", "2.2u", "Inductor_SMD:L_Coilcraft_XAL4020-XXX", (122.0, 166.0), {"1": "BB_L1", "2": "BB_L2"}, 90, B)
     c("C47", "10u", "VSYS", (112.0, 166.0), 90, fp=C0805)
     c("C48", "10u", "+3V3", (127.0, 165.0), 90, fp=C0805)
     c("C49", "10u", "+3V3", (129.4, 165.0), 90, fp=C0805)
@@ -596,9 +598,11 @@ def build() -> kicadgen.Design:
     c("C30", "10n", "VCP", (U6[0] + 5.0, U6[1] + 2.0), 90, b="VSYS")
     r("R23", "100k", "MOT_SLEEP", "GND", (U6[0] + 5.0, U6[1] - 2.0), 90)
     r("R24", "10k", "FAULT_N", "+3V3", (U6[0] + 7.4, U6[1] - 2.0), 90)
-    # Each bridge's current through 0.5 ohm: the DRV8833 chops at 200 mV, 400 mA, a stalled motor's.
-    r("R50", "0.5", "ISEN_A", "GND", (U6[0] - 1.2, U6[1] + 5.5), 90)
-    r("R51", "0.5", "ISEN_B", "GND", (U6[0] + 1.2, U6[1] + 5.5), 90)
+    # Each bridge's current through 0.68 ohm: the DRV8833 chops at 200 mV, 294 mA, a stalled motor's
+    # (240 mV over 0.68 ohm - 1 %, 357 mA, at the most). v0.3's 0.5 ohm let the 2 motors take the cell's
+    # current over 0.70 of J9's contacts' 3 A.
+    r("R50", "0.68", "ISEN_A", "GND", (U6[0] - 1.2, U6[1] + 5.5), 90)
+    r("R51", "0.68", "ISEN_B", "GND", (U6[0] + 1.2, U6[1] + 5.5), 90)
     for jref, at, side in (("J7", (98.0, 146.0), "L"), ("J8", (222.0, 146.0), "R")):
         add(jref, "Connector_Generic_MountingPin:Conn_01x02_MountingPin", f"RUMBLE_{side}", SH2, at,
             {"1": f"MOT_{side}+", "2": f"MOT_{side}-", "MP": "GND"}, 0)  # fmt: skip
@@ -756,7 +760,6 @@ def build() -> kicadgen.Design:
     # 3D bodies for the parts KiCad's 3D library has none for (models/make_models.py).
     d.model("SW1", "${KIPRJMOD}/models/nr01.wrl", replace=True)
     d.model("DS1", "${KIPRJMOD}/models/oled_091.wrl", replace=True)
-    d.model("L2", "${KIPRJMOD}/models/lps4018.wrl", replace=True)
     d.model("U12", "${KIPRJMOD}/models/son10_drc.wrl", replace=True)
 
     # Pulls the board does not hold itself, each with what holds it.

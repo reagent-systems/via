@@ -6,6 +6,7 @@
       "volts": 25,
       "tolerance": 0.1,
       "dielectric": "X5R",
+      "operating": {"max": 85, "row": "operating temperature range", "page": 1},
       "source": {
         "document": "KEMET X5R Dielectric, 4 - 100 VDC (Commercial Grade), C1006_X5R (kemet/KEM_C1006_X5R_SMD.pdf)",
         "revision": "C1006_X5R (2026-09-07)",
@@ -22,6 +23,7 @@
       "volts": 25,
       "tolerance": 0.1,
       "dielectric": "X5R",
+      "operating": {"max": 85, "row": "operating temperature range", "page": 1},
       "source": {
         "document": "KEMET X5R Dielectric, 4 - 100 VDC (Commercial Grade), C1006_X5R (kemet/KEM_C1006_X5R_SMD.pdf)",
         "revision": "C1006_X5R (2026-09-07)",
@@ -38,6 +40,7 @@
       "volts": 10,
       "tolerance": 0.1,
       "dielectric": "X5R",
+      "operating": {"max": 85, "row": "operating temperature range", "page": 1},
       "source": {
         "document": "KEMET X5R Dielectric, 4 - 100 VDC (Commercial Grade), C1006_X5R (kemet/KEM_C1006_X5R_SMD.pdf)",
         "revision": "C1006_X5R (2026-09-07)",
@@ -54,6 +57,7 @@
       "volts": 16,
       "tolerance": 0.1,
       "dielectric": "X5R",
+      "operating": {"max": 85, "row": "operating temperature range", "page": 1},
       "source": {
         "document": "KEMET X5R Dielectric, 4 - 100 VDC (Commercial Grade), C1006_X5R (kemet/KEM_C1006_X5R_SMD.pdf)",
         "revision": "C1006_X5R (2026-09-07)",
@@ -70,6 +74,7 @@
       "volts": 25,
       "tolerance": 0.1,
       "dielectric": "X7R",
+      "operating": {"max": 125, "row": "operating temperature range", "page": 1},
       "source": {
         "document": "KEMET X7R Dielectric, 6.3 - 250 VDC (Commercial Grade), C1002_X7R (kemet/KEM_C1002_X7R_SMD.pdf)",
         "revision": "C1002_X7R (2026-09-01)",
@@ -86,6 +91,7 @@
       "volts": 25,
       "tolerance": 0.1,
       "dielectric": "X7R",
+      "operating": {"max": 125, "row": "operating temperature range", "page": 1},
       "source": {
         "document": "KEMET X7R Dielectric, 6.3 - 250 VDC (Commercial Grade), C1002_X7R (kemet/KEM_C1002_X7R_SMD.pdf)",
         "revision": "C1002_X7R (2026-09-01)",
@@ -102,6 +108,7 @@
       "volts": 50,
       "tolerance": 0.1,
       "dielectric": "X7R",
+      "operating": {"max": 125, "row": "operating temperature range", "page": 1},
       "source": {
         "document": "KEMET X7R Dielectric, 6.3 - 250 VDC (Commercial Grade), C1002_X7R (kemet/KEM_C1002_X7R_SMD.pdf)",
         "revision": "C1002_X7R (2026-09-01)",
@@ -118,6 +125,7 @@
       "volts": 16,
       "tolerance": 0.1,
       "dielectric": "X7R",
+      "operating": {"max": 125, "row": "operating temperature range", "page": 1},
       "source": {
         "document": "KEMET X7R Dielectric, 6.3 - 250 VDC (Commercial Grade), C1002_X7R (kemet/KEM_C1002_X7R_SMD.pdf)",
         "revision": "C1002_X7R (2026-09-01)",
@@ -134,6 +142,7 @@
       "volts": 50,
       "tolerance": 0.05,
       "dielectric": "C0G",
+      "operating": {"max": 125, "row": "operating temperature range", "page": 1},
       "source": {
         "document": "KEMET C0G Dielectric, 10 - 250 VDC (Commercial Grade), C1003_C0G (kemet/KEM_C1003_C0G_SMD.pdf)",
         "revision": "C1003_C0G, 2/20/2025",
@@ -194,6 +203,22 @@
     },
     {
       "kind": "resistor",
+      "mpn": "UCR03EVPFLR680",
+      "tolerance": 0.01,
+      "watts": 0.5,
+      "volts": 0.5831,
+      "source": {
+        "document": "ROHM UCRC, UCR series lineup (rohm/ucr-e.pdf)",
+        "revision": "2026.10 - Rev.005",
+        "url": "https://fscdn.rohm.com/en/products/databook/datasheet/passive/resistor/chip_resistor/ucr-e.pdf",
+        "sha256": "77e433ce988e6eb91b5cd881f11b007fcc021cc2708e35306aad10c64aacbaa4",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "UCR03 (0603), F = 1 %, special code L for 100 mohm to 910 mohm, R680 = 0.68 ohm (E24); rated power 0.5 W at a rated ambient of 70 C (UCR series products list, page 2; composition of part number, page 3). Rated voltage sqrt(rated power x nominal resistance) (page 2): sqrt(0.5 W x 0.68 ohm) = 0.5831 V. Pages are the PDF's."
+    },
+    {
+      "kind": "resistor",
       "mpn": "UCR10CEWPFUR010",
       "tolerance": 0.01,
       "watts": 1,
@@ -217,7 +242,7 @@
       "amps_rms": 6.7,
       "ohms_dc": 0.0146,
       "source": {
-        "document": "Coilcraft XAL4000 series, document 806-1 (Via's references index entry coilcraft-806, not kept in library/)",
+        "document": "Coilcraft XAL4000 series, document 806-1 (coilcraft/xal4000.pdf)",
         "revision": "Document 806-1, revised 02/25/26",
         "url": "https://www.coilcraft.com/pdfs/xal4000.pdf",
         "sha256": "b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15",
@@ -225,6 +250,24 @@
         "second_reader": "no"
       },
       "note": "Page 1: XAL4020-102ME_ 1.0 uH +/-20 %, DCR 13.25 typical and 14.60 mohm max, Isat 8.7 A (a 30 % drop, typical, 25 C), Irms 6.7 A for a 20 C rise and 9.6 A for 40 C; the 20 C figure is entered. C = 7 inch reel."
+    },
+    {
+      "kind": "inductor",
+      "mpn": "XAL4020-222MEC",
+      "henries": 2.2e-06,
+      "tolerance": 0.2,
+      "amps_saturation": 5.6,
+      "amps_rms": 4.0,
+      "ohms_dc": 0.0387,
+      "source": {
+        "document": "Coilcraft XAL4000 series, document 806-1 (coilcraft/xal4000.pdf)",
+        "revision": "Document 806-1, revised 02/25/26",
+        "url": "https://www.coilcraft.com/pdfs/xal4000.pdf",
+        "sha256": "b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Page 1: XAL4020-222ME_ 2.2 uH +/-20 %, DCR 35.20 typical and 38.70 mohm max, Isat 5.6 A (a 30 % drop, typical, 25 C), Irms 4.0 A for a 20 C rise and 5.5 A for 40 C; the 20 C figure is entered. C = 7 inch reel."
     },
     {
       "kind": "inductor",
@@ -348,6 +391,7 @@
       "volts": 25,
       "tolerance": 0.1,
       "dielectric": "X5R",
+      "operating": {"max": 85, "row": "operating temperature range", "page": 1},
       "source": {
         "document": "KEMET X5R Dielectric, 4 - 100 VDC (Commercial Grade), C1006_X5R (kemet/KEM_C1006_X5R_SMD.pdf)",
         "revision": "C1006_X5R (2026-09-07)",

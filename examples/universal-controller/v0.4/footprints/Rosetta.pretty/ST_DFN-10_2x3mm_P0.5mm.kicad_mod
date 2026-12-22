@@ -27,6 +27,17 @@
 		)
 	)
 	(attr smd)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(uuid "c573c76f-e121-59e3-ba82-675d68c8cdb5")
+		(effects
+			(font
+				(size 0.6 0.6)
+				(thickness 0.09)
+			)
+		)
+	)
 	(fp_rect
 		(start -1.0 -1.5)
 		(end 1.0 1.5)

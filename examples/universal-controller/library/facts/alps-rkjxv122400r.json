@@ -1,0 +1,26 @@
+{
+  "kind": "assembly",
+  "mpn": "RKJXV122400R",
+  "source": {
+    "document": "ALPS Alpine, RKJXV122400R Product information (alps/rkjxv122400r-page.html)",
+    "revision": "none printed; as served on 2026-12-21",
+    "url": "https://tech.alpsalpine.com/e/products/detail/RKJXV122400R/",
+    "sha256": "b1d1d64e62734d83037f09f3ef25de8e4c725c651f0d63d37949307c8922cbf1",
+    "read": "2026-12-22",
+    "second_reader": "no"
+  },
+  "note": "The document is 1 web page, so every page is 1. Basic information, Potentiometer part: maximum operating voltage 5 V DC, total resistance 10 kohm; Center push part: ratings (max.) 50 mA 12 V DC. Specifications: operating temperature range -10 to +70 C; rated power 0.0125 W. Measurement and Test Methods: the rated power holds at an ambient up to 50 C, and falls from 50 to 70 C on a curve the page draws as a picture that is not kept, so these facts do not serve a board over 50 C. No tolerance of the total resistance and no wiper current is printed; the page asks for an A/D input of more than 1 Mohm on the output. The names X and Y are the schematic's. The switch's lugs b and c are soldered and joined to nothing on the board.",
+  "elements": [
+    {
+      "name": "X", "kind": "resistor", "pins": ["A1", "A2", "A3"], "ohms": 10000, "watts": 0.0125, "volts": 5,
+      "wiper": {"pin": "A2", "ends": ["A1", "A3"], "page": 1}
+    },
+    {
+      "name": "Y", "kind": "resistor", "pins": ["B1", "B2", "B3"], "ohms": 10000, "watts": 0.0125, "volts": 5,
+      "wiper": {"pin": "B2", "ends": ["B1", "B3"], "page": 1}
+    },
+    {"name": "push", "kind": "switch", "pins": ["a", "d"], "amps": 0.05, "volts": 12}
+  ],
+  "nc": {"numbers": ["MP", "b", "c"], "page": 1},
+  "operating": {"max": 70, "row": "Operating temperature range", "page": 1}
+}

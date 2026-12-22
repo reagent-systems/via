@@ -1,8 +1,8 @@
 * deck: load-step U11
 * Rosetta: VSYS on the cell alone, or on the cable with a load past the input's 1.46 A, when its load
-* steps from 50 mA to the system's 2.26 A at 1 ms and back at 2 ms, each step in 10 us. 2.26 A is
+* steps from 50 mA to the system's 2.01 A at 1 ms and back at 2 ms, each step in 10 us. 2.01 A is
 * the sum ratings.json states under R14: +3V3's 0.735 A at 3.56 V through U12 (96 %) from 2.9 V,
-* 0.94 A; the 21 LEDs' 63 colours at 5.5 mA, 0.35 A; the 2 motors at their chop current, 0.97 A; U6's
+* 0.94 A; the 21 LEDs' 63 colours at 5.5 mA, 0.35 A; the 2 motors at their chop current, 0.71 A; U6's
 * 3 mA. U11 is the fitted BQ25895 (models/bq25895_fit.lib): SYS on BAT through its BATFET. BAT is
 * the cell at its least, 2.97 V (ratings.json), with C9 (10u) and C52 (1u) on it; on VSYS the board's
 * C7, C8, C28, C47 (10u), C50 (100n) and C30 (10n).
@@ -17,7 +17,7 @@ C28 out 0 10u
 C47 out 0 10u
 C50 out 0 100n
 C30 out 0 10n
-ILOAD out 0 PWL(0 0.05 1m 0.05 1.01m 2.26 2m 2.26 2.01m 0.05 3m 0.05)
+ILOAD out 0 PWL(0 0.05 1m 0.05 1.01m 2.01 2m 2.01 2.01m 0.05 3m 0.05)
 .tran 1u 3m
 .control
 run

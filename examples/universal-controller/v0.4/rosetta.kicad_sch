@@ -13085,7 +13085,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Inductor_SMD:L_Coilcraft_LPS4018"
+		(property "Footprint" "Inductor_SMD:L_Coilcraft_XAL4020-XXX"
 			(at 55.88 325.12 0)
 			(effects
 				(font
@@ -17930,7 +17930,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "0.5"
+		(property "Value" "0.68"
 			(at 636.651 240.03 0)
 			(effects
 				(font
@@ -17999,7 +17999,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "0.5"
+		(property "Value" "0.68"
 			(at 662.051 240.03 0)
 			(effects
 				(font

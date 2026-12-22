@@ -89,3 +89,4 @@ RKJXV122400R,page,https://tech.alpsalpine.com/e/products/detail/RKJXV122400R/,al
 TNPW08051M00BEEA,datasheet,https://www.vishay.com/doc?28758,vishay/tnpwe3.pdf,,10-Apr-2026,2026-04-10,,,6f0508c568cb355aaf2accdd33fe3a780d3ea5ef207c4c9a71839a8acadc33a5,2026-12-21,
 TNPW0603169KBEEA,datasheet,https://www.vishay.com/doc?28758,vishay/tnpwe3.pdf,,10-Apr-2026,2026-04-10,,,6f0508c568cb355aaf2accdd33fe3a780d3ea5ef207c4c9a71839a8acadc33a5,2026-12-21,
 STC3115IQT,spice,,,,,,,,,2026-12-21,"no model kept: ST publishes none, and no deck of the board runs this part's behaviour; it is held by its data sheet's operating free-air range"
+XAL4020-222MEC,datasheet,https://www.coilcraft.com/pdfs/xal4000.pdf,coilcraft/xal4000.pdf,,Document 806-1,2026-02-25,,,b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15,2026-12-22,L2 of v0.4: 2.2 uH; the same series sheet as L1's XAL4020-102MEC

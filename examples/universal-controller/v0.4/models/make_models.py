@@ -57,13 +57,6 @@ def oled() -> None:
     write_wrl(HERE / "oled_091.wrl", [header, board, glass, area], "ER-OLEDM0.91-1 OLED module")
 
 
-def lps4018() -> None:
-    """Coilcraft LPS4018: a 3.9 x 3.9 x 1.7 mm shielded inductor."""
-    body = Mesh(DARK)
-    box(body, 0.0, 0.0, 0.0, 3.9, 3.9, 1.7)
-    write_wrl(HERE / "lps4018.wrl", [body], "Coilcraft LPS4018")
-
-
 def son10() -> None:
     """TI DRC0010J: a 3 x 3 x 0.9 mm SON-10, its pin-1 dot."""
     body, dot = Mesh(DARK), Mesh(GREY)
@@ -100,6 +93,5 @@ if __name__ == "__main__":
     jst_ph_sm()
     ws2812_2020()
     oled()
-    lps4018()
     son10()
     print(f"wrote 7 bodies into {HERE}, with {wrlgen.__name__}")

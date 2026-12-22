@@ -1,10 +1,10 @@
 {
-  "pack": "nasa-eee-inst-002",
+  "pack": "commercial-rome-toolkit-1993-level-iii",
   "parts": {
     "U11": {
       "mpn": "BQ25895RTWR",
       "watts": "heat.p_u11",
-      "source": "heat.cir: the converter's loss at its input's ILIM cap, 5.5 V x 1.459 A x (1 - 0.93), or the BATFET's 2.6 A through 19 mOhm on the cell alone, the greater"
+      "source": "heat.cir: the converter's loss at its input's ILIM cap, 5.5 V x 1.459 A x (1 - 0.93), or the BATFET's 2.06 A through 19 mOhm on the cell alone, the greater"
     },
     "U12": {
       "mpn": "TPS63000DRCR",
@@ -14,7 +14,7 @@
     "U6": {
       "mpn": "DRV8833PWPR",
       "watts": "heat.p_u6",
-      "source": "heat.cir: both bridges at their chop current, 0.485 A, through HS + LS 650 mOhm at most, and VM's 3 mA at 4.42 V"
+      "source": "heat.cir: both bridges at their chop current, 0.357 A, through HS + LS 650 mOhm at most, and VM's 3 mA at 4.42 V"
     },
     "U13": {
       "mpn": "TPS2051CDBVR",

@@ -5,12 +5,12 @@
 *   U11 BQ25895: its input is capped by R12 on ILIM, IINMAX = KILIM / RILIM, KILIM 390 A x ohm at
 *       most (SLUSC88C, page 9), R12 270 ohm - 1 %: 1.459 A at VBUS's 5.5 V; its heat is the input
 *       power's share the converter loses, 1 - 0.93 (93 % charge efficiency at 2 A, page 1, the
-*       greatest it prints). On the cell alone its BATFET passes the system's 2.6 A (ratings.json,
+*       greatest it prints). On the cell alone its BATFET passes the system's 2.06 A (ratings.json,
 *       R14) through 19 mOhm at most (RON(BATFET), page 8): the greater of the 2 is its heat.
 *   U12 TPS63000: +3V3's loads, 0.60 A at 3.56 V (over its greatest, 3.50 V) (the sum below), over 96 % (page 1, the greatest
 *       it prints), less what it gives.
 *   U6 DRV8833: each bridge chops at VTRIP 240 mV at most (SLVSAR1E, page 7) over R50 or R51,
-*       0.5 ohm - 1 %: 0.485 A; both bridges through HS + LS at 85 C and VM 2.7 V, 350 + 300 mOhm
+*       0.68 ohm - 1 %: 0.357 A; both bridges through HS + LS at 85 C and VM 2.7 V, 350 + 300 mOhm
 *       at most (page 6), and VM's 3 mA (page 6) at VSYS's 4.42 V.
 *   U13 TPS2051C: the donor's 0.5 A (USB 2.0, a high-power device's 5 unit loads) through RDS(on)
 *       154 mOhm at most (SLVSAU6I, page 8), and IN's 90 uA at 5.5 V.
@@ -32,14 +32,14 @@ VBUS vbus 0 DC 5.5
 VSYS vsys 0 DC 4.42
 VCELL vcell 0 DC 3.0
 V3V3 v3v3 0 DC 3.56
-* U11: its input current at the ILIM cap, and the BATFET's 2.6 A
+* U11: its input current at the ILIM cap, and the BATFET's 2.06 A
 I11 vbus 0 DC {390/(270*0.99)}
-I11B vcell 0 DC 2.6
+I11B vcell 0 DC 2.06
 * U12: +3V3's load
 I12 v3v3 0 DC 0.735
 * U6: 2 bridges at their chop current, VM's own current
 I6 vsys 0 DC 3m
-I6A vsys 0 DC {0.24/(0.5*0.99)}
+I6A vsys 0 DC {0.24/(0.68*0.99)}
 * U13: the donor's current, IN's own
 I13 vbus 0 DC 0.5
 I13Q vbus 0 DC 90u
@@ -49,13 +49,13 @@ I1 v3v3 0 DC 0.15
 op
 let p11_in = v(vbus) * (-i(VBUS))
 let p_u11_conv = v(vbus) * 390 / (270 * 0.99) * (1 - 0.93)
-let p_u11_fet = 2.6 * 2.6 * 0.019
+let p_u11_fet = 2.06 * 2.06 * 0.019
 let p_u11 = p_u11_conv
 if p_u11_fet > p_u11_conv
   let p_u11 = p_u11_fet
 end
 let p_u12 = v(v3v3) * 0.735 * (1 / 0.96 - 1)
-let i_bridge = 0.24 / (0.5 * 0.99)
+let i_bridge = 0.24 / (0.68 * 0.99)
 let p_u6 = 2 * i_bridge * i_bridge * (0.35 + 0.30) + v(vsys) * 3m
 let p_u13 = 0.5 * 0.5 * 0.154 + v(vbus) * 90u
 let p_u1 = v(v3v3) * 0.15
