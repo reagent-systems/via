@@ -63,3 +63,4 @@ FAN31790SZFPR,datasheet,https://www.ti.com/lit/ds/symlink/fan31790.pdf,ti/fan317
 SN74LVC07APWR,datasheet,https://www.ti.com/lit/ds/symlink/sn74lvc07a.pdf,ti/sn74lvc07a.pdf,,SCAS595W,,,,0eb2d382ae27dd9de07d458d58a0eaa4e7b4e8726ee3ad55edaf34de08f4b56e,2026-12-22,
 FAN31790SZFPR,spice,,,,,,,,,2026-12-22,"no model kept: sim/fan_ctrl.cir takes its supply and open drains from SLVSIZ2"
 SN74LVC07APWR,spice,,,,,,,,,2026-12-22,"no model kept: sim/fan_ctrl.cir takes its supply and outputs from SCAS595W"
+PS-5556-001,datasheet,https://docs.rs-online.com/92a8/A700000008643125.pdf,molex/PS-5556-001-001.pdf,,696583,2022-02,,,3878e493e9824e06bc4e5d70a1b9c929fea7f4697e130d6e1369cf3f14d41a16,2026-12-22,"Mini-Fit Jr. product specification, revision H: the current of a contact by circuit size (table 3, sheet 8), for 39281243 and 1724470208; a distributor's copy, Molex's site closed the connection"

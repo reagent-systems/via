@@ -16,7 +16,7 @@ libraries lack, each written by a script from its maker's drawing.
 |---|---|
 | Schematic | 1 A0 sheet drawn with wires, the processor as banks; the 576 bus nets as labels at both ends; ERC 0 errors, 0 warnings; no parity warning |
 | Board | 244 x 244 mm (9.6 x 9.6 in), microATX; 10 layers, 1.6 mm; black mask, white legend, immersion silver; 185 parts, 680 nets, 5237 vias, 6148 track segments |
-| Gates | RED under `--strict`, held to the rating pack `commercial-rome-toolkit-1993-level-iii`, see [`docs/gates.md`](docs/gates.md): ERC 0/0, DRC 0 errors, 0 warnings and 0 unconnected with every legend rule; ratings 0 fail and 6 not judged (the third pass, under NASA's pack: 18); SIM 7 decks, 222 corner runs, 51 failures (63) on 37 parts; EXPORT not run after a red gate. SIM fails on the parts in "Open items": the socket, the phases and their supply, the memory slots, and 2 power connectors whose contacts are inside their limits |
+| Gates | RED under `--strict`, held to the rating pack `commercial-rome-toolkit-1993-level-iii`, see [`docs/gates.md`](docs/gates.md): ERC 0/0, DRC 0 errors, 0 warnings and 0 unconnected with every legend rule; ratings 22 fail, all on the contacts of the 24-pin and the slots' EPS connector, and 6 not judged (the third pass, under NASA's pack: 18); SIM 7 decks, 222 corner runs, 51 failures (63) on 37 parts; EXPORT not run after a red gate. SIM fails on the parts in "Open items": the socket, the phases and their supply, the memory slots, and 2 power connectors whose contacts carry more than their maker allows with the others carrying too |
 | Processor | the sTR5 socket's 4844 lands on a 0.94 x 0.81 mm interstitial array; its ground, VDDCR_CPU and VDDCR_SOC lands each with a via; 576 memory lands joined to their slots; the memory bands' other lands ground |
 | Memory | 4 DDR5 RDIMM slots, 1 per channel, each with its 12 V and 3.3 V; the 4 channels' 576 traces drawn by `buses.py`, 144 a layer on F.Cu, In2, In3 and In6, 864 vias |
 | Expansion | 3 PCI Express x16 slots and 2 M.2 sockets with their supplies; the lanes come later. The slots fitted from v0.4's fourth pass are Samtec's for PCI Express 3.0: the platform's 5.0 lanes ask a surface-mount slot (Samtec's PCIE-G5 series, 3.2 A a contact, whose land pattern this machine could not fetch) in the version that draws them, so the legend no longer says GEN5 |
@@ -271,11 +271,11 @@ What the board's parts are held to (`ratings.json`, `sim/corners.json`):
 | 12 V RGB header | 1 A for each colour, 3 A through the common anode | Basalt's own rating (v0.4): the AO3400A's heat at 1 A (`sim/rgb_switch.cir`) and 0.70 of the header's 4.3 A contact, 3.01 A (Samtec TSW catalog page) |
 | Fan headers | 1 A from +12V to each of the 5; pin 4 takes a fan whose own pull-up stands at 5.25 V and gives 5 mA at the most | Basalt's own rating (v0.4): the current under 0.70 of the KK 254 header's 2.50 A at its least wire (Molex PS-47053-001, section 4.2, sheet 2), a fan that draws more needs its own supply; the PWM input as ebm-papst prints it for its 8412 N/2GHP (section 3.1, page 5). Sanyo Denki's 9RA fans give 1.0 mA. A fan whose PWM input is pulled up to 12 V (Same Sky's CFM-120 series) must not be plugged in |
 | PCI Express slots | 75 W each: 5.5 A from +12V_SLOT, 3.0 A from +3V3 and 0.375 A of standby | PCI Express CEM 4.0, Table 5, page 42 (the PCI-SIG's document, read and not kept) |
-| J40, the slots' supply | 17.5 A: the 3 slots and SYS_FAN2 | the ATX guide supports 24 to 32 A on a 2x4 connector (Intel 336521 rev 2.1a, page 20) |
+| J40, the slots' supply | 17.5 A: the 3 slots and SYS_FAN2 | the ATX guide supports 24 to 32 A on a 2x4 connector (Intel 336521 rev 2.1a, page 20); the pack allows 16.8 A, 0.70 of the 6 A a contact Molex's table gives at 18 AWG with 7 to 10 circuits carrying (Open items) |
 | Memory slots | 1.2 A from +12V to each | Basalt's own rating (v0.4): the most Micron prints for its 64 GB DDR5 RDIMM is 0.993 A (MTC40F2046S1RC, page 6); a larger module that draws more does not fit the 24-pin's share |
 | M.2 sockets | 3 A from +3V3 to each | Basalt's own rating (v0.4): 0.33 A in each of 9 contacts rated 1 A |
 | TPM header | 0.25 A from +3V3 | Basalt's own rating (v0.4) |
-| 24-pin budgets | +12V 11.8 A over 2 contacts, +3V3 18 A over 4, +5V 5 A over 5 | the loads above and in `ratings.json`; a contact may carry 6.3 A, 0.70 of 9.0 A |
+| 24-pin budgets | +12V 11.8 A over 2 contacts, +3V3 18 A over 4, +5V 5 A over 5 | the loads above and in `ratings.json`; a contact may carry 4.2 A, 0.70 of the 6 A Molex allows at 18 AWG with 24 circuits carrying (PS-5556-001 rev. H, table 3, sheet 8), so 3 of these budgets are over it (Open items) |
 | Front USB 3 ports | 900 mA to each of J24's 2 ports | USB 3.2 rev 1.1, section 11.4.1, page 495, and page 49 (Via's references index, usb-32) |
 | ARGB header | 1.5 A from +5V | Basalt's own rating (v0.4): half the header's 3 A contact (Sullins drawing 11635); a strip that draws more needs its own supply |
 | Front panel LEDs | 1k from +5V: 5.3 mA into a shorted pin, 27.8 mW in the 0402 resistor | v0.4, Decisions |
@@ -453,7 +453,7 @@ headers) are behind the 74AHCT1G125 and the SN74LVC07A, never on a controller pi
 | C100-C113 | 100 nF 0402 | each stage's bootstrap |
 | C120-C133 | 1 µF 0402 | each stage's driver supply |
 | C140-C153 | 22 µF 1206 | each stage's input |
-| J10 | Molex 39281243 (Mini-Fit Jr 5566-24A) | 24-pin ATX; 9.0 A a contact (its part data sheet, page 2) |
+| J10 | Molex 39281243 (Mini-Fit Jr 5566-24A) | 24-pin ATX; 9.0 A for 1 contact (its part data sheet, page 2), 6 A with 24 carrying (PS-5556-001, table 3) |
 | J11, J12 | Molex 1724470208 (Mini-Fit Jr., vertical, 8 circuits, no pegs) | EPS 8-pin, 2 for 350 W; 9.0 A a contact (its part data sheet, page 2), on KiCad's 5566-08A footprint (the same 4.20 mm grid; Molex's drawing is not kept). Until v0.4's third pass a 5566-08A with no part number: Molex's sheet for 39281083 could not be fetched from this machine |
 | J40 | Molex 1724470208 | the slots' EPS 8-pin (v0.4, fourth pass), as J11 and J12 |
 | J13, J14 | Pulse JK0654219NL | gigabit RJ45 with magnetics and 2 LEDs; KiCad's footprint with its legend cut at the board edge the jack's face stands past |
@@ -588,11 +588,18 @@ would settle it:
   Molex's 2044731134 is a DDR5 RDIMM socket with a sheet that could be fetched (1.0 A a contact), but
   the sheet has no land pattern, and the slots' 288 pads carry the memory buses. Missing: Amphenol's
   product specification for the DDR516 series, downloaded by hand.
-- **J10 and J40, the 24-pin and the slots' EPS connector** (2 SIM lines). Every contact is inside its
-  limit in `workcenter ratings`: 5.9 A at the most on the 24-pin and 4.4 A on J40, where 6.3 A is
-  allowed. The SIM gate asks each of a connector's paralleled contacts to state its whole net's
-  current, as if it stood alone, which no connector with 2 or more supply contacts can meet. A tool
-  fault, reported to Via.
+- **J10 and J40, the 24-pin and the slots' EPS connector** (22 ratings lines, 2 SIM lines). Until
+  2026-12-22 each contact was held to the 9.0 A of Molex's part data sheet, which is 1 contact's. Molex's
+  product specification rates the series by circuit size (PS-5556-001 rev. H, table 3, sheet 8): at 18 AWG,
+  6 A a contact with 24 circuits (the brass column: Intel's guide asks an HCS terminal there, page 55)
+  and 6 A with 8 (the phosphor bronze column, the least, since the guide names no terminal for this
+  plug). The pack allows 0.70 of it, 4.2 A. Over it: the 24-pin's +12V at 5.9 A in each of 2 contacts,
+  its +3V3 at 4.5 A in each of 4, its returns at 4.4 A in each of 8, and J40's 8 contacts at 4.4 A. No
+  other header of that pin-out has more contacts, so the loads decide. 3 ways, and the choice is the
+  owner's: a 12 V input of its own for the memory, the fans and the RGB header, with its own area on In5;
+  smaller ratings of Basalt's own, for example 1.0 A a memory slot, 0.7 A a fan and 0.5 A an RGB
+  colour (8.3 A on +12V), 2.4 A an M.2 socket (16.8 A on +3V3) and 0.7 A less from J40; or a supply
+  whose terminals and wire Molex rates higher, named in this README as a requirement.
 - **BT1, the CMOS cell's holder** (1 ratings line). Its facts would be a connector's, whose contact
   current Keystone prints nowhere for the 3034. TE's 1775485-2 has a rating (7 A) and no land pattern
   this machine could fetch. Missing: a CR2032 holder's sheet with both, or a kind of facts for a cell.

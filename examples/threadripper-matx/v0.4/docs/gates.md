@@ -18,7 +18,7 @@ pass, SIM fails on the parts README.md's "Open items" names, and EXPORT is not r
 
 rating pack commercial-rome-toolkit-1993-level-iii: Rome Laboratory, Systems Reliability Division, U.S. Air Force Materiel Command, Rome Laboratory Reliability Engineer's Toolkit, April 1993, https://reliabilityanalytics.com/Rome_Laboratory_Reliability_Engineers_Toolkit.pdf
 
-RATINGS not held: 6 not judged (workcenter ratings .)
+RATINGS not held: 22 fail, 6 not judged (workcenter ratings .)
 
 RED on 2026-12-22: `workcenter gates` with KiCad 10.0.8, ngspice 42.
 <!-- /workcenter gates basalt -->

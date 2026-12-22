@@ -3,7 +3,13 @@
   "mpn": "39281243",
   "contact": {
     "amps": 9.0,
-    "page": 2
+    "page": 2,
+    "loaded": {
+      "amps": 6.0,
+      "contacts": 24,
+      "row": "Molex product specification PS-5556-001 rev. H, 2022/02/21, Mini-Fit Jr. (molex/PS-5556-001-001.pdf), table 3, sheet 8: 18 AWG, 12 - 24 circuits, brass",
+      "page": 8
+    }
   },
   "source": {
     "document": "Molex part data sheet 39281243, Mini-Fit Jr. vertical header, 24 circuits (molex/39281243.pdf)",
@@ -13,7 +19,7 @@
     "read": "2026-12-20",
     "second_reader": "no"
   },
-  "note": "Page 1: part number 39281243, engineering number 5566-24A (KiCad's Molex_Mini-Fit_Jr_5566-24A_2x12_P4.20mm_Vertical), status Active. Page 2, Electrical: current, maximum per contact, 9.0 A; voltage 600 V. The 24-pin ATX plug's far end is the power supply (Intel 336521 rev 2.1a, the 24-pin's pin assignment): +3.3 V on 1, 2, 12, 13; +5 V on 4, 6, 21, 22, 23; +12 V on 10, 11; +5VSB on 9; ground on 3, 5, 7, 15, 17, 18, 19, 24, each the supply's: `source`. 8 PWR_OK, 14 -12 V, 16 PS_ON# and 20 (no connection) are not joined on this board: `nothing`",
+  "note": "Page 1: part number 39281243, engineering number 5566-24A (KiCad's Molex_Mini-Fit_Jr_5566-24A_2x12_P4.20mm_Vertical), status Active. Page 2, Electrical: current, maximum per contact, 9.0 A; voltage 600 V. The 24-pin ATX plug's far end is the power supply (Intel 336521 rev 2.1a, the 24-pin's pin assignment): +3.3 V on 1, 2, 12, 13; +5 V on 4, 6, 21, 22, 23; +12 V on 10, 11; +5VSB on 9; ground on 3, 5, 7, 15, 17, 18, 19, 24, each the supply's: `source`. 8 PWR_OK, 14 -12 V, 16 PS_ON# and 20 (no connection) are not joined on this board: `nothing`. The current with the other circuits carrying: Molex product specification PS-5556-001 rev. H, 2022/02/21, Mini-Fit Jr. (molex/PS-5556-001-001.pdf), table 3, sheet 8, series 5566 and 172447, falls with the circuit size, on a 30 C rise: Intel's guide asks 18 AWG and Molex's 44476-1112 (HCS) terminal or its equivalent in this plug (336521 rev 2.1a, 5.2.2.1, page 55), an alloy the table does not list and Molex makes for more current than the standard terminal: the brass column's 6 A is entered (phosphor bronze: 5 A)",
   "pins": [
     {
       "numbers": [
