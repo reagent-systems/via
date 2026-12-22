@@ -995,9 +995,9 @@ def test_a_stated_current_that_the_facts_rate_no_current_for_is_not_judged(tmp_p
     net, mpns = circuit(**IN_A_ROW)
     facts = library(
         tmp_path,
-        entry("fuse", "F-1", amps=2.0),
+        entry("fuse", "F-1", amps=2.0, volts=16),
         entry("ferrite", "FB-1"),
-        entry("switch", "SW-1"),
+        entry("switch", "SW-1", volts=16),
         ceramic("C-16V", 16),
     )
     nets = {"V5": (4.5, 5.5), **GND}
@@ -4019,7 +4019,10 @@ def test_a_switch_of_more_than_2_pins_names_the_pairs_its_contacts_join(tmp_path
         "1": "TAP", "2": "T1", "3": "T2", "4": "T3", "5": "T4", "6": "T5", "7": "GND",
     }))  # fmt: skip
     report = ratings.judge(net, mpns, library(tmp_path, rotary), project(GND, amps={"SW1": 0.002}), NASA)
-    assert [(f.status, f.rule) for f in report.findings if f.part == "SW1"] == [("hold", "switch.current")]
+    assert [(f.status, f.rule) for f in report.findings if f.part == "SW1"] == [
+        *[("not judged", "switch.voltage")] * 5,  # nothing here drives the common or a position
+        ("hold", "switch.current"),
+    ]
     with pytest.raises(ratings.Refusal, match="pairs: a list of pin pairs is asked"):
         ratings._facts("x.json", entry("switch", "ROT-1", pairs=[["1"]]))
     two = entry("switch", "ROT-1", amps=0.1)

@@ -34,7 +34,7 @@ from test_thermal import ECSS, thermal
 CITES = {
     "rome-toolkit-1993": "table D1-1, page 37; table D1-2, pages 38 to 43",
     "rl-tr-92-11": (
-        "table 9-2, page 133: a chip resistor's greatest temperature is 80 percent of its rated value"
+        "table 9-2, page 133: the 80 of a chip resistor's greatest temperature is percent of its rated value"
     ),
 }
 
@@ -111,6 +111,7 @@ HELD = {
     "resistor.voltage": ["resistor"],
     "resistor.power": ["resistor"],
     "resistor.wiper": ["resistor"],
+    "resistor.open": ["resistor"],
     "thermistor.voltage": ["thermistor"],
     "thermistor.current": ["thermistor"],
     "thermistor.power": ["thermistor"],
@@ -125,6 +126,8 @@ HELD = {
     "bjt.collector_emitter": ["transistor.bjt"],
     "bjt.collector_current": ["transistor.bjt"],
     "fuse.current": ["fuse", "fuse.cartridge", "fuse.cermet"],
+    "fuse.voltage": ["fuse", "fuse.cartridge", "fuse.cermet"],
+    "part.temperature": [*ratings.WARM, ratings.VARIABLE],
     "ferrite.current": ["ferrite"],
     "link.current": ["link"],
     "switch.current": ["switch"],
@@ -147,7 +150,7 @@ def test_the_commercial_pack_says_of_every_stress_which_of_the_2_it_is():
         for kind in kinds:
             rule = PACK.rule(stress, kind)
             assert rule is not None, (stress, kind)
-            assert rule.maker is (rule.max == 1.0), (stress, kind)
+            assert rule.maker is (rule.max == 1.0 and not rule.below), (stress, kind)
             assert not rule.maker or "names no" in rule.where, (stress, kind)
     for kind in thermal.THERMAL_KINDS:
         for one in [f"ic.{f}" for f in ratings.FAMILIES] if kind == "ic" else [kind]:
@@ -267,22 +270,39 @@ def test_a_contact_s_current_and_its_open_voltage_are_2_lines_of_the_pack(tmp_pa
 def test_a_tantalum_capacitor_past_the_table_s_greatest_temperature_has_no_share_left(tmp_path):
     """The table's row of a solid tantalum: 60 % of the voltage, and 85 C at the most."""
     net, mpns = circuit(C1=("10u", "T-25V", {"1": "V5", "2": "GND"}))
-    facts = [entry("capacitor.tantalum", "T-25V", tolerance=0.1, volts=25)]
+    warm = {"max": 125, "row": "Operating temperature", "page": 1}
+    facts = [entry("capacitor.tantalum", "T-25V", tolerance=0.1, volts=25, operating=warm)]
     for ambient, status in ((85, "hold"), (86, "fail")):
         report = judge(tmp_path, net, mpns, facts, project(RAIL, ambient=ambient))
-        assert [f.status for f in report.findings] == [status], ambient
+        assert [f.status for f in report.findings] == [status, "hold"], ambient
 
 
 @pytest.mark.parametrize(
-    ("ambient", "share"), [(25, 0.50), (81.5, 0.50), (102.75, 0.25), (124, 0.0), (125, 0.0)]
+    ("kind", "below", "page"),
+    [
+        ("capacitor.ceramic", 10, 38),
+        ("capacitor.film", 10, 38),
+        ("capacitor.electrolytic", 20, 38),
+        ("resistor.variable", 35, 42),
+        ("thermistor", 20, 42),
+    ],
 )
-def test_a_resistor_s_share_falls_so_its_body_stays_at_80_percent_of_its_greatest_temperature(ambient, share):
-    """RL-TR-92-11, table 9-2, page 133: a chip resistor at 50 % of its power and at 80 % of its greatest
-    temperature. A maker's part of 70 C and 155 C rises 155 - 70 = 85 C at its rated power, so 42.5 C
-    at half of it: 80 % of 155 C is 124 C, reached at 124 - 42.5 = 81.5 C of ambient, and at 124 C with
-    no power at all."""
+def test_a_margin_under_the_greatest_temperature_is_level_iii_of_the_table(kind, below, page):
+    rule = PACK.rule("part.temperature", kind)
+    assert rule.below == below
+    assert f"page {page}" in rule.where and "Temp from Max Limit" in rule.where
+
+
+@pytest.mark.parametrize(
+    ("ambient", "share"), [(25, 0.50), (72.5, 0.50), (93.75, 0.25), (115, 0.0), (116, 0.0)]
+)
+def test_a_resistor_s_share_falls_so_its_body_stays_40_c_under_its_greatest_temperature(ambient, share):
+    """The toolkit's page 42, the row Film: 50 % of the power, 40 C from the maximum limit. A maker's part of
+    70 C and 155 C rises 155 - 70 = 85 C at its rated power, so 42.5 C at half of it: 155 - 40 = 115 C is
+    reached at 72.5 C of ambient, and at 115 C with no power at all."""
     rule = PACK.rule("resistor.power", "resistor")
     assert ratings.factor(rule, ambient)[0] == pytest.approx(share, abs=1e-12)
+    assert "Film" in rule.where and "page 42" in rule.where
     # never over the maker's own curve, a line from 1 at 70 C to 0 at 155 C
     assert share <= min(1.0, max(0.0, (155 - ambient) / 85))
 
@@ -325,6 +345,176 @@ def test_a_resistor_whose_curve_cannot_be_read_is_not_judged(tmp_path, ambient):
 def test_a_resistor_s_curve_is_of_its_power(tmp_path):
     with pytest.raises(ratings.Refusal, match="of: one of watts is asked"):
         hot_resistor(tmp_path, 60, of="volts")
+
+
+# ---------------------------------------------------------------- a part's own greatest temperature
+
+
+def capacitor(tmp_path, kind, ambient, pack=PACK, volts=5.0, **more):
+    """The lines of a 10 V capacitor from V5 to ground, at the board's greatest ambient."""
+    net, mpns = circuit(C1=("10u", "C-10V", {"1": "V5", "2": "GND"}))
+    facts = [entry(kind, "C-10V", tolerance=0.1, volts=10, **more)]
+    asked = project({"V5": (volts, volts), **GND}, ambient=ambient)
+    report = judge(tmp_path, net, mpns, facts, asked, pack)
+    return report, {f.rule.rpartition(".")[2]: f for f in report.findings}
+
+
+@pytest.mark.parametrize(
+    ("kind", "most"), [("capacitor.ceramic", 75), ("capacitor.film", 75), ("capacitor.electrolytic", 65)]
+)
+def test_a_capacitor_past_the_table_s_margin_under_its_greatest_temperature_fails(tmp_path, kind, most):
+    """Page 38: 10 C under the maximum limit for a ceramic and a film part, 20 C for an electrolytic one; the
+    part here is rated to 85 C."""
+    warm = {"max": 85, "row": "Category temperature range", "page": 3}
+    for ambient, status in ((most, "hold"), (most + 1, "fail"), (200, "fail")):
+        line = capacitor(tmp_path, kind, ambient, operating=warm)[1]["temperature"]
+        assert line.status == status, (ambient, line.text)
+        assert f"the limit is {most} C" in line.text and "table D1-2, page 38" in line.source
+    # with no rule of its own in the pack, the maker's limit alone holds it
+    for ambient, status in ((85, "hold"), (86, "fail")):
+        line = capacitor(tmp_path, kind, ambient, NASA, operating=warm)[1]["temperature"]
+        assert line.status == status and line.source == "DS-1, rev A, p 3"
+
+
+@pytest.mark.parametrize("ambient", [60, None])
+def test_a_capacitor_whose_facts_give_no_greatest_temperature_is_not_judged_by_the_table(tmp_path, ambient):
+    report, lines = capacitor(tmp_path, "capacitor.ceramic", ambient)
+    assert lines["temperature"].status == "not judged" and "write `operating`" in lines["temperature"].text
+    assert ratings.verdict(report, strict=True) == ("RATINGS HELD, 1 NOT JUDGED", 1)
+    # a pack that names no such margin says that the ambient is held to nothing
+    report, lines = capacitor(tmp_path, "capacitor.ceramic", ambient, NASA)
+    assert "temperature" not in lines
+    said = [n for n in report.notes if n.startswith("C1: their facts give no greatest temperature")]
+    assert len(said) == (ambient is not None)
+
+
+@pytest.mark.parametrize(
+    "kind", ["capacitor.ceramic", "capacitor.film", "capacitor.tantalum", "capacitor.electrolytic"]
+)
+@pytest.mark.parametrize("pack", [PACK, NASA, ECSS], ids=lambda p: p.name)
+def test_a_capacitor_is_held_to_its_maker_s_curve_of_its_voltage(tmp_path, kind, pack):
+    """At 85 C the curve here allows 0.30 of 10 V, under every pack's share: 4 V fails."""
+    curve = {"of": "volts", "points": [[65, 1], [85, 0.3]], "figure": "figure 2", "page": 4}
+    line = capacitor(tmp_path, kind, 85, pack, 4.0, derating=curve)[1]["voltage"]
+    assert (
+        line.status == "fail" and "the limit is 0.30, by its maker's own curve (figure 2, p 4)" in line.text
+    )
+    assert capacitor(tmp_path, kind, 86, pack, 4.0, derating=curve)[1]["voltage"].status == "not judged"
+    with pytest.raises(ratings.Refusal, match="of: one of volts is asked"):
+        capacitor(tmp_path, kind, 60, pack, derating={**curve, "of": "farads"})
+
+
+@pytest.mark.parametrize("row", ["Storage temperature", "Soldering temperature", "Tstg"])
+def test_a_greatest_temperature_is_no_storage_and_no_soldering_row(tmp_path, row):
+    with pytest.raises(ratings.Refusal, match="operating: row: .* is a storage or a soldering temperature"):
+        capacitor(tmp_path, "capacitor.ceramic", 60, operating={"max": 150, "row": row, "page": 1})
+
+
+def trimmer(tmp_path, ambient, **more):
+    net, mpns = circuit(RV1=("10k", "POT-1", {"1": "V5", "2": "GND", "3": "GND"}))
+    wiper = {"pin": "2", "ends": ["1", "3"], "page": 1}
+    facts = [entry("resistor", "POT-1", tolerance=0.1, watts=0.2, volts=50, wiper=wiper, **more)]
+    report = judge(tmp_path, net, mpns, facts, project(RAIL, ambient=ambient))
+    return {f.rule: f for f in report.findings if f.part == "RV1"}
+
+
+def test_a_trimmer_is_held_to_the_row_of_a_variable_resistor(tmp_path):
+    """Page 42, Variable: 50 % of the power, 35 C under the maximum limit. A part of 125 C stops at 90 C."""
+    warm = {"max": 125, "row": "Operating temperature range", "page": 1}
+    for ambient, status in ((90, "hold"), (91, "fail")):
+        lines = trimmer(tmp_path, ambient, operating=warm)
+        assert lines["resistor.variable.temperature"].status == status
+        assert "the row Resistors, Variable" in lines["resistor.variable.power"].source
+    assert trimmer(tmp_path, 75)["resistor.variable.temperature"].status == "not judged"
+
+
+def test_a_resistor_past_the_pack_s_knee_with_no_curve_of_its_maker_s_is_named(tmp_path):
+    net, mpns = circuit(R1=("1k", "R-1", {"1": "V5", "2": "GND"}))
+    facts = [entry("resistor", "R-1", tolerance=0.01, watts=0.5, volts=50)]
+    for ambient, count in ((72, 0), (73, 1)):
+        notes = judge(tmp_path, net, mpns, facts, project(RAIL, ambient=ambient)).notes
+        assert len([n for n in notes if n.startswith("R1: its facts give no `derating`")]) == count
+
+
+# ---------------------------------------------------------------- an LED's curve, and an open part's voltage
+
+
+@pytest.mark.parametrize("pack", [PACK, NASA, ECSS], ids=lambda p: p.name)
+def test_an_led_is_held_to_its_maker_s_curve(tmp_path, pack):
+    """At 90 C its curve allows 0.13 of 30 mA, 4 mA: 22 mA fails under every pack."""
+    net, mpns = circuit(D1=("LED", "LED-1", {"1": "GND", "2": "V5"}))
+    curve = {"of": "amps_forward", "points": [[25, 1], [100, 0]], "figure": "figure 3", "page": 2}
+    led = entry(
+        "diode.led", "LED-1", diodes=[{"anode": "2", "cathode": "1"}], amps_forward=0.03, derating=curve,
+        ambient={"max": 100, "row": "Operating ambient temperature", "page": 1},
+    )  # fmt: skip
+    for amps, status in ((0.022, "fail"), (0.003, "hold")):
+        report = judge(tmp_path, net, mpns, [led], project(RAIL, amps={"D1": amps}, ambient=90), pack)
+        line = next(f for f in report.findings if f.part == "D1" and f.rule.endswith("forward_current"))
+        assert line.status == status and "the limit is 0.13, by its maker's own curve" in line.text
+
+
+def opened(tmp_path, kind, volts, pack=PACK, stated=(0.0, 60.0), rms=None, **rating):
+    """S1 from LINE to OUT, where 1 capacitor stands: nothing but S1 feeds OUT."""
+    net, mpns = circuit(
+        S1=("S", "S-1", {"1": "LINE", "2": "OUT"}), C1=("1u", "C-1K", {"1": "OUT", "2": "GND"})
+    )
+    rating = rating or {"volts": volts}
+    asked = project({"LINE": stated, **GND}, amps={"S1": 0.1})
+    asked.rms.update({"S1": rms} if rms else {})
+    lib = library(tmp_path, entry(kind, "S-1", amps=1, **rating), ceramic("C-1K", 1000))
+    ratings.check_stated(asked, net, mpns, lib)
+    report = ratings.judge(net, mpns, lib, asked, pack)
+    return next(f for f in report.findings if f.part == "S1" and f.rule.endswith(".voltage"))
+
+
+@pytest.mark.parametrize("pack", [PACK, NASA, ECSS], ids=lambda p: p.name)
+@pytest.mark.parametrize("kind", ["fuse", "fuse.cartridge", "fuse.cermet", "switch"])
+def test_a_fuse_and_a_switch_stand_their_line_open(tmp_path, kind, pack):
+    """60 V on a part of 32 V fails and on one of 63 V holds: the net behind it is dead once it is open."""
+    line = opened(tmp_path, kind, 32, pack)
+    assert line.status == "fail" and "60 V on 32 V rated is 1.88, the limit is 1.00" in line.text
+    # a negative supply stands across it as a positive one does
+    assert "60 V on 32 V rated" in opened(tmp_path, kind, 32, pack, stated=(-60.0, 0.0)).text
+    held = opened(tmp_path, kind, 63, pack)
+    assert held.status == "hold" and (OWN in held.text) is (pack is PACK)
+
+
+@pytest.mark.parametrize("kind", ["fuse", "switch"])
+def test_a_fuse_or_a_switch_on_a_sinusoidal_line_is_held_to_its_rms_rating(tmp_path, kind):
+    """230 V RMS has a crest of 325 V: over 250 V as a direct voltage, under it as an RMS one."""
+    line, swing = {"volts_rms": 250}, (-325.0, 325.0)
+    assert opened(tmp_path, kind, 0, stated=swing, rms=230, **line).status == "hold"
+    assert opened(tmp_path, kind, 0, stated=(-368.0, 368.0), rms=260, **line).status == "fail"
+    assert opened(tmp_path, kind, 250, stated=swing).status == "fail"
+    assert opened(tmp_path, kind, 250, stated=swing, rms=230).status == "not judged"  # no RMS rating given
+    assert opened(tmp_path, kind, 0, stated=(-600.0, 600.0), rms=230, **line).status == "fail"
+
+
+def test_a_fuse_with_no_voltage_rating_is_not_judged(tmp_path):
+    net, mpns = circuit(F1=("F", "F-1", {"1": "V5", "2": "GND"}))
+    report = judge(tmp_path, net, mpns, [entry("fuse", "F-1", amps=1)], project(RAIL))
+    assert found(report, "not judged") == [
+        "not judged F1 F open between V5 and GND: its facts hold no voltage rating"
+    ]
+
+
+def test_a_switch_between_2_supplies_of_opposite_sign_stands_both(tmp_path):
+    net, mpns = circuit(S1=("S", "S-1", {"1": "P", "2": "N"}))
+    facts = [entry("switch", "S-1", amps=1, volts=20)]
+    report = judge(tmp_path, net, mpns, facts, project({"P": (12.0, 12.0), "N": (-12.0, -12.0)}))
+    assert "24 V on 20 V rated is 1.20" in found(report, "fail")[0]
+
+
+def test_a_drain_current_rated_at_1_temperature_is_named(tmp_path):
+    net, mpns = circuit(Q1=("FET", "Q-1", {"1": "G", "2": "GND", "3": "V5"}))
+    fet = {"transistors": [{"gate": "1", "drain": "3", "source": "2"}], "volts_drain_source": 20,
+           "volts_gate_source": 8}  # fmt: skip
+    asked = project({**RAIL, "G": (0.0, 3.3)}, amps={"Q1": 1}, ambient=60)
+    for amps, count in ((4, 1), ([[25, 4], [70, 3]], 0)):
+        facts = [entry("transistor.mosfet", "Q-1", amps_drain=amps, **fet)]
+        notes = judge(tmp_path, net, mpns, facts, asked).notes
+        assert len([n for n in notes if n.startswith("Q1: its drain current is rated at 1 temp")]) == count
 
 
 # ---------------------------------------------------------------- never above a maker's own maximum
@@ -377,6 +567,24 @@ def test_a_pack_with_a_share_above_the_part_s_rating_is_refused(tmp_path, share)
         ratings.read_pack(tmp_path / "p.json")
 
 
+@pytest.mark.parametrize(
+    ("change", "said"),
+    [
+        ({"max": 0.5}, "`max` is no key here"),
+        ({"maker_limit": True}, "`below_rating` and `maker_limit`: a rule holds 1 of them"),
+        ({"below_rating": 0}, "below_rating: 0 is not above 0"),
+        ({"below_rating": -5}, "below_rating: -5 is not above 0"),
+        ({"stress": "capacitor.voltage"}, "`below_rating` is no key here"),
+    ],
+)
+def test_a_rule_of_a_temperature_takes_a_margin_and_no_share(tmp_path, change, said):
+    data = json.loads((PACKS / f"{NAME}.json").read_text(encoding="utf-8"))
+    rule = next(r for r in data["rules"] if r["stress"] == "part.temperature")
+    (tmp_path / "p.json").write_text(json.dumps({**data, "rules": [{**rule, **change}]}), encoding="utf-8")
+    with pytest.raises(ratings.Refusal, match=said):
+        ratings.read_pack(tmp_path / "p.json")
+
+
 def test_a_rule_that_holds_the_maker_s_own_limit_takes_no_share_beside_it(tmp_path):
     data = json.loads((PACKS / f"{NAME}.json").read_text(encoding="utf-8"))
     rule = next(r for r in data["rules"] if "maker_limit" in r)
@@ -416,6 +624,16 @@ def test_the_pack_s_line_names_it_and_its_document(tmp_path):
     line = ratings.pack_line_of(tmp_path, PACKS)
     assert line.startswith(f"rating pack {NAME}: Rome Laboratory") and PACK.document["url"] in line
     (tmp_path / "ratings.json").unlink()
+    assert ratings.pack_line_of(tmp_path, PACKS) == ""
+
+
+def test_with_no_ratings_json_the_pack_of_the_junctions_is_the_one_named(tmp_path):
+    (tmp_path / "sim").mkdir()
+    for text, count in ((json.dumps({"pack": NAME}), 1), ("{}", 0), ("[]", 0), ("{", 0)):
+        (tmp_path / "sim" / "thermal.json").write_text(text, encoding="utf-8")
+        assert ratings.pack_line_of(tmp_path, PACKS).count(f"rating pack {NAME}: ") == count, text
+    (tmp_path / "sim" / "thermal.json").write_text(json.dumps({"pack": NAME}), encoding="utf-8")
+    (tmp_path / "ratings.json").write_text("{", encoding="utf-8")  # a file that is no JSON names none
     assert ratings.pack_line_of(tmp_path, PACKS) == ""
 
 
@@ -504,6 +722,7 @@ def test_sim_names_the_pack_that_judged_the_junctions_on_a_line_of_its_own(tmp_p
     assert line.startswith("rating pack ecss-q-st-30-11c-rev2: European Cooperation")
     record = json.loads(say("sim", folder, "--json")[1])
     assert record[0]["details"]["thermal"]["pack_line"] == line
+    assert json.loads(say("next", folder, "--json")[1])["pack"] == line
 
 
 @pytest.mark.engine

@@ -2477,3 +2477,9 @@ What happened: the commercial pack allows a resistor half its power up to 81.5 C
 Cost: none on a board: found on a second reading of the pack before it was pushed.
 Root cause: the check that the pack's line stays under the maker's was made for 1 maker's line alone. Now a resistor's facts take its maker's curve (`derating`), and the limit under every pack is the least of the 2 shares.
 Process: P14
+
+## M412 — 2026-12-22 — Figures the facts and the pack held were compared with nothing, and no line said so
+What happened: a review of the commercial pack found bad boards that passed. A fuse rated 32 V stood on a 60 V line and a 12 V switch on 24 V: the pack had a rule for the switch's voltage, and no code computed it for an ordinary switch. A ceramic capacitor held at 200 C and a varistor of 85 C too. `volts_rms: 10` on a varistor hid the 400 V its 2 nets stated. An LED's own curve was not read by its ratings line. In the other direction, the SIM gate looked for the rule id `diode.forward_current`, which the new pack names `led.forward_current`, and failed a good LED.
+Cost: none on a board: no board had changed to the pack.
+Root cause: the pack was tested rule by rule, against its table; no test asked, for each kind of part and each rating its facts hold, whether a part past it fails under every pack. Now an open part's voltage, a part's greatest temperature and its maker's curve are each judged under every pack, a stated voltage never stands under its nets', a rule is found by its stress and not by its id, and what the facts leave out is a not-judged line or a note.
+Process: P14

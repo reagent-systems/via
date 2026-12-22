@@ -51,12 +51,13 @@ def fused(tmp_path, kind: str, rated: float, amps: float, pack, ambient: float |
         F1=("F", "F-1", {"1": "V5", "2": "VF"}),
         C1=("100n", "C-16V", {"1": "VF", "2": "GND"}),
     )
-    facts = library(tmp_path, entry(kind, "F-1", amps=rated), ceramic("C-16V", 16))
+    facts = library(tmp_path, entry(kind, "F-1", amps=rated, volts=32), ceramic("C-16V", 16))
     return ratings.judge(net, mpns, facts, project(NETS, amps={"F1": amps}, ambient=ambient), pack)
 
 
 def fuse_lines(report) -> list[str]:
-    return [f.line for f in report.findings if f.part == "F1"]
+    """The lines of F1's current: the voltage it stands once open is a line of its own."""
+    return [f.line for f in report.findings if f.part == "F1" and f.rule != "fuse.voltage"]
 
 
 def test_a_cartridge_fuse_of_2_a_is_held_to_half_its_rating(tmp_path):

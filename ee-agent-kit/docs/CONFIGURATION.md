@@ -444,7 +444,7 @@ How to use it:
 | `pack` | name | `nasa-eee-inst-002` | The rule pack: a file of `rules/ratings/` without `.json` (`nasa-eee-inst-002`, `ecss-q-st-30-11c-rev2`, `commercial-rome-toolkit-1993-level-iii`). A path and a project's own file are refused. |
 | `nets` | object | none (required) | Each net a source off the board holds: `{"volts": [least, greatest], "source": "..."}` under the net's name, with or without its sheet's slash; 1 net named both ways is refused. `[0, 0]` is the reference. |
 | `ambient` | object | none | `{"max": C, "source": "..."}`: the highest air temperature. A limit that falls with temperature is judged there, and the SIM gate bounds a part's junction from it (with `sim/corners.json`'s greatest temperature, the greater of the 2); with none, no part is bounded. |
-| `parts` | object | none | What the board cannot say of a part: `REF.PIN` with `amps` for the load behind a connector's pin, `REF` with `amps` for the current through a part (RMS for a resistor, a transistor, a fuse, a ferrite and a switch, the average for a diode, the peak for an inductor), `REF` with `volts` for the greatest voltage across a capacitor or a resistor whose 2 nets move together, `REF` with `volts_rms` for the RMS voltage of a sinusoidal line across a varistor; each with a `source`. A number the command would hold to nothing is refused once the part has facts: the `ratings` skill lists them. `REF` or `REF.PIN` with `watts`: the heat a part gives off, W, split over its pads by copper area, or on 1 pad (`U1.2`), the heat that leaves by that pad; not both for 1 part. `workcenter copper` reads it; `ratings` does not judge it. A 2-pin resistor with `amps` (on the part or on a pin) and a numeric Value gives I^2 R itself. |
+| `parts` | object | none | What the board cannot say of a part: `REF.PIN` with `amps` for the load behind a connector's pin, `REF` with `amps` for the current through a part (RMS for a resistor, a transistor, a fuse, a ferrite and a switch, the average for a diode, the peak for an inductor), `REF` with `volts` for the greatest voltage across a capacitor or a resistor whose 2 nets move together, `REF` with `volts_rms` for the RMS voltage of a sinusoidal line across a varistor, an open fuse or an open switch (a voltage stated for one never stands under what its 2 nets' own volts put across it); each with a `source`. A number the command would hold to nothing is refused once the part has facts: the `ratings` skill lists them. `REF` or `REF.PIN` with `watts`: the heat a part gives off, W, split over its pads by copper area, or on 1 pad (`U1.2`), the heat that leaves by that pad; not both for 1 part. `workcenter copper` reads it; `ratings` does not judge it. A 2-pin resistor with `amps` (on the part or on a pin) and a numeric Value gives I^2 R itself. |
 | `accepted` | list | none | Failures the owner takes on: `{"part", "rule", "why", "by"}`, `by` as `the owner's decision of YYYY-MM-DD`. An entry accepts 1 failure: where 2 of 1 part stand under 1 rule, `line` holds words of the line the entry means. An entry nothing fails under fails the run. |
 | `not_judged` | object | none | Items a block or the designer could not judge: under each item's name, `{"parts": [...], "why": "...", "source": "..."}`, `parts` a list of parts of the schematic. Each is printed as `not judged <name>: <why>`; `--strict` fails on it. The charger block writes it. |
 
@@ -587,13 +587,15 @@ maximum; a row that names a storage, junction, case, board, die or
 channel temperature, or names neither the ambient nor the free air, is
 refused, and so is an `ambient` on a regulator's family. `derating`: `{"of": what
 it derates (an IC's pin name with `amps`, an LED's `amps_forward`, a
-relay's `contacts`, a connector's `contact`), "points": [[celsius,
+relay's `contacts`, a connector's `contact`, a resistor's `watts`, a capacitor's
+or a varistor's `volts`), "points": [[celsius,
 share]], "figure", "page"}`, read with `workcenter curve`; it governs
 where given. A connector's `contact`: `{"amps", "page"}`. A relay:
 `coil` `{"pins", "volts_max", "celsius", "page"}` (with `derating`
 `{"points", "figure", "page"}`, the greatest coil voltage against the
 ambient past `celsius`) and `contacts` `{"pairs", "amps", "volts",
-"page"}`. An entry by `symbol` may list the `values` it speaks of. A resistor's `terminals` (a 4-pad shunt) or
+"page"}`. A passive part takes `operating`, `{"max", "row", "page"}`, the
+greatest temperature its maker rates it at (a varistor must). An entry by `symbol` may list the `values` it speaks of. A resistor's `terminals` (a 4-pad shunt) or
 `wiper` (a 3-pin trimmer), as the ratings skill says.
 
 A part's facts take `thermal` on an `ic`, a diode, an LED, a MOSFET or a bipolar:

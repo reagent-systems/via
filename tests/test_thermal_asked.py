@@ -553,6 +553,28 @@ def test_a_run_equation_5_judged_names_theta_jc_and_keeps_what_theta_ja_gave_bes
     assert worst["beside"] == {"figure": "theta_ja", "equation": "1", "junction": pytest.approx(124.968745)}
 
 
+def test_the_printed_line_says_that_the_facts_give_no_recommended_operating_junction(tmp_path):
+    """The commercial pack's rule is 125 C alone: a maker's recommended maximum under it is asked, and the
+    line `sim` and `gates` print says that the facts leave it out."""
+    pack = ratings.read_pack(ROOT / "rules" / "ratings" / "commercial-rome-toolkit-1993-level-iii.json")
+    plan = plan_of(tmp_path, {"U1": U1})
+    runs = {"ldo": [("as written", 25.0, {"p_u1": 0.17295})]}
+    said = "limit 125 C, and its facts give no recommended operating junction (`junction_operating`)"
+    assert said in thermal.lines({"thermal": thermal.judge(plan, runs, FACTS_LIST, pack)})[0]
+    assert (
+        "junction_operating" not in thermal.lines({"thermal": thermal.judge(plan, runs, FACTS_LIST, ECSS)})[0]
+    )
+    given = [
+        ratings.Facts(
+            f.where, f.kind, {**f.data, "thermal": {**f.data["thermal"], "junction_operating": 125}}
+        )
+        if "thermal" in f.data
+        else f
+        for f in FACTS_LIST
+    ]
+    assert "junction_operating" not in thermal.lines({"thermal": thermal.judge(plan, runs, given, pack)})[0]
+
+
 def test_a_run_equation_5_judged_over_a_stated_case_starts_from_the_ambient(tmp_path):
     """A case 0.001 C above the air at 85 C on a sink of theta_sa 30 C/W: equation 4 gives 85.001 + 118.4
     x 0.17295 = 105.47828 C, equation 5 gives 85 + 148.9 x 0.17295 = 110.752255 C. The row names

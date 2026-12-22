@@ -789,7 +789,7 @@ RATINGS = {
     "shunt": ("RATINGS HELD, 3 NOT JUDGED", 8, 3),
     "switch": ("RATINGS HELD, 1 NOT JUDGED", 11, 1),
     "ntc": ("RATINGS HELD", 8, 0),
-    "guard": ("RATINGS HELD", 6, 0),
+    "guard": ("RATINGS HELD", 7, 0),  # with what its fuse stands once it has opened
     "swd": ("RATINGS HELD", 6, 0),
     "sensor": ("RATINGS HELD", 14, 0),
     "display": ("RATINGS HELD, 1 NOT JUDGED", 11, 1),

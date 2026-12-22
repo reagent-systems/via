@@ -60,7 +60,9 @@ parts, each entry read from its datasheet.
    | `accepts a failure of ..., and <part> is not judged now` | Give the part what its own `not judged` line asks for. The acceptance then meets its failure again. |
    | `no source holds <net>` | Nothing the command knows drives the net. State it in `nets`, or correct the facts of the part that drives it. For the net behind a sense resistor, state the resistor's current under `parts`: the net then follows the resistor's other net. |
    | `has no data on the value it keeps` | Add `kept` to the capacitor's facts from its maker's DC bias curve, or fit a part that has one. |
-   | `its facts hold no voltage rating` or `has no tolerance in its facts` | Add `volts` or `tolerance` to the capacitor's facts from its datasheet. With no datasheet in `library/`, get it first (the `simulate` skill, "A part's file and its row"). |
+   | `its facts hold no voltage rating` or `has no tolerance in its facts` | Add `volts` or `tolerance` to the part's facts from its datasheet (a capacitor's, a fuse's, a switch's). With no datasheet in `library/`, get it first (the `simulate` skill, "A part's file and its row"). |
+   | `the pack holds it 10 C under its maker's greatest temperature, and its facts give none` | Add `operating`, `{"max", "row", "page"}`, from the operating or category temperature row of its datasheet: never a storage row, which is refused. |
+   | `the 10 V RMS the project states is under that` | The entry in `parts` says less than the 2 nets' own volts put across the part, and the line is judged at theirs. Correct the entry, or the net's `volts` where they are wrong. |
    | `its facts hold no current rating` | `ratings.json` states a current through the part. Add the rating to its facts from its datasheet: `amps_forward` for a diode, `amps_drain` for a transistor, `amps` for a ferrite or a switch. |
 
 4. Write 1 part's facts. `workcenter ratings <project> --facts-skeleton U1
@@ -222,7 +224,9 @@ held.
   rating is held to that one. `REF` with `volts` is the greatest voltage
   across a capacitor or a resistor whose 2 nets move together: a
   bootstrap capacitor, a capacitor across a cell. `REF` with `volts_rms` is
-  the RMS voltage of a sinusoidal line across a varistor.
+  the RMS voltage of a sinusoidal line across a varistor, an open fuse or
+  an open switch, held to their `volts_rms`. A voltage stated for them
+  never stands under what their nets' own `volts` put between them.
 - The current of a part of several elements is stated on a pin: a switch's
   on the first pin its element names (`SL.a`), a wiper's on the wiper
   (`SL.A2`).
@@ -235,7 +239,8 @@ held.
   `output`, `io` or `open_drain` pin. A connector's pin its facts call a
   `source` keeps its source when its current is stated: the current is
   what its contact carries. `REF` with
-  `volts` is refused for any part but a capacitor and a resistor. 1
+  `volts` is refused for any part but a capacitor, a resistor, a
+  thermistor and a varistor. 1
   current is taken and held to nothing yet: the one behind an `output`,
   `io` or `open_drain` pin of an IC. A note of the report names it.
 
@@ -267,8 +272,8 @@ diodes was held while that pin stood over its working voltage.
 
 | `kind` | Keys | Keys it may hold |
 |---|---|---|
-| `resistor` | `tolerance` (0.01 for 1 %), `watts`, `volts` | `ohms`; `terminals`: a 4-pad (Kelvin) shunt's `{"force": [2 pins], "sense": [2 pins], "page"}`, its power taken between the force pads; `wiper`: a 3-pin trimmer's `{"pin", "ends": [2 pins], "amps": the wiper's rated current, "page"}`, its power taken across the ends and its wiper's stated current (`parts.<ref>.<wiper>.amps`) held to `amps` (`resistor.wiper`); `fusible`: `{"figure", "page"}`, a fusible resistor's fusing curve: it is held as a resistor, never as a fuse, and a note says that the overload that opens it is not judged and what it can stand once open; `derating`: `{"of": "watts", "points": [[celsius, share of watts]], "figure", "page"}`, the maker's curve of its power against the ambient (`workcenter curve`): write it for a part that reaches zero power under 155 C, a potentiometer for one. The limit is the least of the pack's share and the curve's, and past the curve's end the power is not judged |
-| `capacitor.ceramic`, `.tantalum`, `.film`, `.electrolytic` | | `volts`, `tolerance`, `farads`, `dielectric`, `kept`: pairs `[volts, share of the value kept]` from the DC bias curve; `kept_celsius`: pairs `[celsius, share against 25 C]`, which the SIM gate alone reads |
+| `resistor` | `tolerance` (0.01 for 1 %), `watts`, `volts` | `ohms`; `terminals`: a 4-pad (Kelvin) shunt's `{"force": [2 pins], "sense": [2 pins], "page"}`, its power taken between the force pads; `wiper`: a 3-pin trimmer's `{"pin", "ends": [2 pins], "amps": the wiper's rated current, "page"}`, its power taken across the ends and its wiper's stated current (`parts.<ref>.<wiper>.amps`) held to `amps` (`resistor.wiper`); `fusible`: `{"figure", "page"}`, a fusible resistor's fusing curve: it is held as a resistor, never as a fuse, and once it has opened to its `volts` against its line (`resistor.open`); a note says that the overload that opens it is not judged; `derating`: `{"of": "watts", "points": [[celsius, share of watts]], "figure", "page"}`, the maker's curve of its power against the ambient (`workcenter curve`): write it for a part that reaches zero power under 155 C, a potentiometer for one. The limit is the least of the pack's share and the curve's, and past the curve's end the power is not judged |
+| `capacitor.ceramic`, `.tantalum`, `.film`, `.electrolytic` | | `volts`, `tolerance`, `farads`, `dielectric`, `kept`: pairs `[volts, share of the value kept]` from the DC bias curve; `kept_celsius`: pairs `[celsius, share against 25 C]`, which the SIM gate alone reads; `derating` (of `volts`): the maker's curve of its voltage against the ambient, which no pack's share stands above; `operating` |
 | `inductor` | `tolerance`, `amps_saturation` | `henries`, `amps_rms`, `kept`: pairs `[amps, share of the value kept]`, which the SIM gate alone reads; `ohms_dc`: the DC resistance at the most, which a buck block's dropout sum reads |
 | `diode.rectifier` (rectifier, switching, Schottky) | `diodes`: `[{"anode": "2", "cathode": "1"}]`, `volts_reverse` | `amps_forward`: held to the current the project states for the part; `volts_forward`: `{"volts": the MAX, "amps": the IF it is given at, "page"}`, or a list of such rows at several currents, a row read off the maker's forward curve marked `"typical": true`: the SIM gate's least heat reads the row at the greatest current no greater than the stated one (a typical row serves), its bound the greatest value at the least current no less; `amps_reverse`, as a clamp's; `thermal` |
 | `diode.clamp` (zener, TVS) | `diodes`, `volts_standoff` | `amps_reverse`: `{"amps": the MAX leakage, "volts": the VR it is given at, "celsius", "page"}`, which the SIM gate's bound reads; `thermal`; for a clamp whose maker prints no junction maximum, `ambient` (the operating free-air row) and `theta_ja`: `{"value", "row", "page"}`, which hold it by its ambient while its nets stay under its working voltage (the simulate skill, (c) for a clamp) |
@@ -277,11 +282,11 @@ diodes was held while that pin stood over its working voltage.
 | `transistor.bjt` | `transistors`: `[{"base": "1", "collector": "2", "emitter": "3"}]`, `volts_collector_emitter` (VCEO), held against the part's own rating | `amps_collector`: held to the current the project states, against the part's own rating. `watts`; `volts_saturation`: `{"volts": the VCE(sat) MAX, "amps": the IC it is given at, "page"}`, which the SIM gate holds a bipolar's row to; `thermal` |
 | `connector` | | `pins`: `[{"numbers": ["1"], "outside": "source"}]`, with `source`, `load` or `nothing`; `contact`: `{"amps": the maker's rated current per contact, "page"}`, each pin's current `parts.<ref>.<pin>.amps` states held to it (`connector.current`), with `groups`: `[{"numbers", "amps", "together"}]` for pins the maker rates apart (`together`: pins in parallel rated as 1, as "5.00A collectively for VBUS pins"); `derating` (of `contact`). `ordering`: `{"code", "page"}`, the maker's ordering code as its document prints it (`_R_C___S__N-RC`), beside a `match` that keeps its every letter. Write the entry under the part number of its `parts.csv` row (`mpn`, `mpns`, or a `match` with its `ordering`), from a maker's document: a PDF or a kept page a `datasheet` or `page` row of `library/sources.csv` names with its SHA256, or a document of Via's references index (`source.sha256`): the SIM gate holds a connector by nothing else |
 | `relay` | `coil`: `{"pins": [2 pins], "volts_max": the greatest coil voltage, "celsius": the temperature the maker rates it at, "page"}`, with `derating`: `{"points": [[celsius, share of volts_max]], "figure", "page"}`, the maker's curve of the greatest coil voltage against the ambient, read with `workcenter curve`; `contacts`: `{"pairs": [[common, contact]], "amps", "volts", "page"}` | `ambient`, `derating` (of `contacts`). ratings holds `relay.coil` (the volts across the coil, against `volts_max` at an ambient up to `celsius`, past it on the coil's curve, and not judged with none) and `relay.contact` (the volts across each open contact, and the current `parts.<ref>.<common>.amps` states through it). A pack that names a share of a contact's current holds that current under `relay.contact_current`. A pack that names no line of either, or of `connector.current`, holds it at 1.00 of the part's own rating, and the line says so |
-| `fuse.cartridge`, `fuse.cermet` (metal film on ceramic), `fuse` (any other style) | `amps`: the rated current, held to the current the project states for the part | `volts` |
-| `ferrite`, `switch` | | `amps`: held to the current the project states. `volts`. A switch of more than 2 pins (a rotary switch) names the pin pairs its contacts join, `"pairs": [["1", "2"], ["1", "3"]]`, and its other pins in `nc` |
+| `fuse.cartridge`, `fuse.cermet` (metal film on ceramic), `fuse` (any other style) | `amps`: the rated current, held to the current the project states for the part | `volts`: its rated voltage, held to its line, which it stands once it has opened (`fuse.voltage`); `volts_rms`: its rating on a sinusoidal line. With neither it is not judged |
+| `ferrite`, `switch` | | `amps`: held to the current the project states. `volts` (or `volts_rms`): a switch stands it open (`switch.voltage`), and with neither it is not judged. A switch of more than 2 pins (a rotary switch) names the pin pairs its contacts join, `"pairs": [["1", "2"], ["1", "3"]]`, and its other pins in `nc` |
 | `thermistor` | `ohms_hot`: `{"ohms": the least resistance its maker's table gives at the board's greatest ambient, "celsius": that row's temperature, "page"}`; `watts` or `amps` (its greatest operating current) | `volts`, `tolerance`. ratings holds `thermistor.voltage`, and its current (the voltage across it over `ohms_hot`) against `amps`, its power against `watts` (`thermistor.current`, `thermistor.power`); an ambient over the row's temperature is not judged |
 | `link` (a 0 ohm part) | | `amps`: its rated current, held to the current the project states |
-| `varistor` | `watts`: its rated average dissipation; `amps_standby`: `{"amps": the greatest leakage, "volts": the voltage it is given at, "page"}`, with `celsius` where the maker prints one; `volts_rms`, `volts_dc` or both: its maximum continuous voltage | ratings holds `varistor.voltage`: the greatest voltage between its nets against `volts_dc` (else `volts_rms` x 1.414), or the `volts_rms` `ratings.json` states against `volts_rms`; and `varistor.power`: that voltage times the leakage, which grows steeply with voltage and temperature, so a voltage over the leakage's own, or an ambient over its own, is not judged |
+| `varistor` | `watts`: its rated average dissipation; `amps_standby`: `{"amps": the greatest leakage, "volts": the voltage it is given at, "page"}`, with `celsius` where the maker prints one; `volts_rms`, `volts_dc` or both: its maximum continuous voltage; `operating` | `derating` (of `volts`): its maker's curve of its voltage and its dissipation. ratings holds `varistor.voltage`: the greatest voltage between its nets against `volts_dc` (else `volts_rms` x 1.414), or the `volts_rms` `ratings.json` states against `volts_rms`; and `varistor.power`: that voltage times the leakage, which grows steeply with voltage and temperature, so a voltage over the leakage's own, or an ambient over its own, is not judged |
 | `assembly`: several elements in 1 body, a joystick | `elements`: 2 or more of `{"name", "kind", "pins", ...}`, `kind` `resistor` (a potentiometer: `ohms`, `watts`, `volts`, `wiper`; its `tolerance` only if the maker prints one) or `switch` (`amps` and `volts`); `operating`: `{"max", "row", "page"}`, the greatest operating temperature | Each element is held as a part of its kind and named `SL/X`; the SIM gate asks each. Every pin stands in 1 element or in `nc`. With no tolerance printed, an element's power is worked at the printed ohms, and only while its voltage holds |
 | `testpoint`, `mechanical` | | |
 | `ic` | `family`: `digital`, `linear`, `regulator.linear` or `regulator.switching`; `pins` | `needs`, `switching`, `thermal`; `ambient`: `{"max", "row", "page"}`, the datasheet's operating ambient maximum and the row's name as printed (refused for a regulator's family, for a storage, junction, case, board, die or channel temperature, and for a row that names none of the ambient, the free air (TA) or the environment: an "Environmental Condition, Temperature, Operating" row is the air round the part); `derating`: `{"of": a pin's name with `amps`, "points": [[celsius, share]], "figure", "page"}`, the maker's curve read with `workcenter curve`. The SIM gate's path (c) reads both (the `simulate` skill) |
@@ -373,8 +378,16 @@ name share an entry, as `"numbers": ["2", "5"]`.
   command works out a buck's inductor, and reads every topology's
   `efficiency` (a load's power through it, and the SIM gate's least heat).
 
-Recorded and held to nothing yet: `volts` of a fuse, a ferrite and a
-switch; `amps` of an `output`, `io` and `open_drain` pin; `watts` of a
+`operating`, `{"max", "row", "page"}`, is the greatest temperature the maker rates a
+part at, for a resistor, a capacitor, an inductor, a ferrite, a fuse, a
+link, a switch, a thermistor and a varistor. The board's greatest ambient
+is held to it (`part.temperature`), less the margin the pack names. The
+commercial pack names one for a ceramic, a film and an electrolytic
+capacitor, a trimmer and a thermistor: without `operating` those are not
+judged. Any other part without it stands in a note of the report, since
+its ratings are then taken as printed at any ambient.
+
+Recorded and held to nothing yet: `volts` of a ferrite; `amps` of an `output`, `io` and `open_drain` pin; `watts` of a
 transistor; a capacitor's `dielectric`. A connector's facts take no
 rating.
 

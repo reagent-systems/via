@@ -411,6 +411,10 @@ def rule_for(pack: ratings.Pack, kind: str) -> ratings.JunctionRule | None:
     return pack.junction_rule(kind)
 
 
+# What a limit says where the facts leave out the one figure that could stand under a rule's bare temperature.
+UNSAID_OPERATING = ", and its facts give no recommended operating junction (`junction_operating`)"
+
+
 def limit(
     rule: ratings.JunctionRule, junction_max: float, operating: float | None = None
 ) -> tuple[float, str]:
@@ -431,9 +435,7 @@ def limit(
     if value > own + ratings.EPS:
         return own, f"{own:g} C, the maker's own greatest, under {value:g} C"
     if len(terms) == 1:
-        missing = bare and operating is None
-        said = ", and its facts give no recommended operating junction (`junction_operating`)"
-        return value, f"{value:g} C" + (said if missing else "")
+        return value, f"{value:g} C" + (UNSAID_OPERATING if bare and operating is None else "")
     names = [t[1] for t in terms]
     return value, f"{value:g} C, the least of {', '.join(names[:-1])} and {names[-1]}"
 
@@ -696,8 +698,9 @@ PASSIVE_LINES = {
     # a thermistor at the least resistance its maker's table gives at the board's ambient (ratings)
     "thermistor": ("thermistor.current", "thermistor.power"),
     "crystal": (),
-    # a varistor's heat is its leakage's while it stands inside its continuous voltage: both lines hold it
-    "varistor": ("varistor.power", "varistor.voltage"),
+    # a varistor's heat is its leakage's while it stands inside its continuous voltage, at a temperature its
+    # maker rates it at: the 3 lines hold it
+    "varistor": ("varistor.power", "varistor.voltage", ratings.WARMTH),
 }
 EVERY_LINE = ("varistor",)  # the kinds that every line above holds, where 1 of them holds another
 JUDGED = ("hold", "accepted")  # the statuses of a ratings line that holds: a `fail` holds nothing
@@ -900,11 +903,12 @@ def covered(ref: str, kind: str, entry: ratings.Facts, held: Held) -> tuple[bool
     if "wiper" in entry.data:  # a trimmer's wiper line is its own: held, or the part is not covered
         mine += [f for f in held.findings if f.part == f"{ref}.{entry.data['wiper']['pin']}"]
     worked = [f for f in mine if f.status in JUDGED]
-    failed = [f for f in mine if f.status == "fail"]
+    # a line ratings fails holds nothing: the part is over a rating (its power, its voltage, its greatest
+    # temperature), which the thermal rule does not pass as covered
+    failed = [f for f in [*mine, *(f for f in held.findings if f.part == ref)] if f.status == "fail"]
     if failed:
-        # a line ratings fails holds nothing: the part is over its rating, which the thermal rule does not
-        # pass as covered
-        return False, f"ratings fails its {lines[0]} line: {failed[0].text}"
+        line = lines[0] if failed[0] in mine else failed[0].rule
+        return False, f"ratings fails its {line} line: {failed[0].text}"
     whole, _, element = ref.partition("/")  # an element of a part of several: the air round the part
     air = [f for f in held.findings if element and f.part == whole and f.rule == "assembly.operating"]
     if element and not any(f.status in JUDGED for f in air):
@@ -1813,7 +1817,8 @@ def ambient_held(
                 why=f"it carries {ratings.si(amps, 'A')} (ratings.json), over the {ratings.si(most, 'A')} "
                 f"its curve rates at the ambient: {how}"
             )
-        if not any(f.rule == "diode.forward_current" and f.status in JUDGED for f in mine):
+        line = _line_of(ref, ("diode.forward_current",), held)
+        if line is None or line.status not in JUDGED:
             return None, UNHELD_C.format(why="ratings holds no forward current line of it")
         held_said.append(f"{ratings.si(amps, 'A')} of {ratings.si(most, 'A')} ({how})")
     elif kind == "diode.clamp":
@@ -3602,6 +3607,7 @@ def lines(details: dict) -> list[str]:
                 else ""
             )
             + f"; limit {part['limit']:g} C"
+            + (UNSAID_OPERATING if UNSAID_OPERATING in part["limit_source"] else "")
             + (
                 f"; where a stated temperature judged, theta_ja {gives['theta_ja']:g} C/W "
                 + (

@@ -1047,7 +1047,9 @@ the rating that the rule pack allows. `ratings.json` names the pack, 1 of
 `rules/ratings/` by its name: `nasa-eee-inst-002` (space flight, the default),
 `ecss-q-st-30-11c-rev2`, or `commercial-rome-toolkit-1993-level-iii` (a
 commercial product; what its document does not name stands at the maker's own
-limit, and the line says so). A path, a pack file of a project and an unknown
+limit, and the line says so). Under every pack a part's own curve and its own greatest
+temperature (`derating`, `operating` in its facts) hold it, and an opened fuse, an open switch
+and an opened fusible resistor stand their line within their rated voltage. A path, a pack file of a project and an unknown
 name are refused. `sim/thermal.json` names the same pack, or the SIM gate
 fails. `ratings`, `sim`, `gates` (its report and its JSON) and `next` print
 `rating pack <name>: <document>` on a line of its own, and a ratings record made

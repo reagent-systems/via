@@ -57,7 +57,12 @@ A project names its pack in its own file, 1 for the whole board, and every outpu
 longer write a pack of its own. NASA's stays the default, and no example board changed its pack. We also taught
 the tools a joystick, a varistor and a fusible resistor, and fixed 2 readings of a regulator's input.
 
-Evidence: branch next/examples; tests/test_rating_packs.py, tests/test_ratings_elements.py; M408, M409, M410, M411.
+A second reader then attacked the pack. A 32 V fuse on 60 V passed, a capacitor held at any temperature, and a
+varistor's own entry could hide 400 V. Each of these now fails or is named. The resistor's temperature came
+from another report; it now comes from the pack's own document.
+
+Evidence: branch next/examples; tests/test_rating_packs.py, tests/test_ratings_elements.py; M408, M409, M410, M411,
+M412.
 
 ## 2026-12-22 — The example boards' branch brought up to main, and 31 mistakes given new numbers
 

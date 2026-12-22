@@ -369,6 +369,13 @@ def test_an_led_is_held_by_its_ambient_only_at_a_current_its_curve_allows():
     assert "D1" in out["ambient"]
     out = rule(b, {"D1": led}, held(amps={"D1": 0.015}, findings=hold))
     assert "over the 10 mA its curve rates at the ambient" in out["asked"]["D1"]
+    # each pack names the line by its own rule (`led.forward_current` in the commercial one)
+    for path in sorted((ROOT / "rules" / "ratings").glob("*.json")):
+        pack = ratings.read_pack(path)
+        name = named.id if (named := pack.rule("diode.forward_current", "diode.led")) else hold[0].rule
+        for status, where in (("hold", "ambient"), ("not judged", "asked")):
+            mine = held(amps={"D1": 0.005}, findings=[finding(status, "D1", name)], pack=pack)
+            assert "D1" in rule(b, {"D1": led}, mine)[where], (pack.name, status)
     bare = fact(
         "LED-1", "diode.led", diodes=[{"anode": "2", "cathode": "1"}], amps_forward=0.02, ambient=AMBIENT
     )

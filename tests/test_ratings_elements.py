@@ -124,6 +124,21 @@ def test_each_element_of_a_joystick_is_held_by_its_own_rating(tmp_path):
     assert {f.part for f in report.findings if f.rule == "pin.voltage"} >= {"U1.3", "U1.4", "U1.5"}
 
 
+def test_a_joystick_s_line_names_the_margin_its_maker_s_page_gives_no_figure_for(tmp_path):
+    """The table's row Variable asks 35 C under the potentiometer's own greatest temperature. ALPS prints the
+    stick's, 70 C, and none of a potentiometer alone: the stick is held at 70 C, and the line says it. An
+    element whose own temperature the facts give is held to the row."""
+    report = stick(tmp_path, pack=PACK, rail=(3.0, 3.6))
+    line = of(report, "SL")["assembly.operating"]
+    assert line.status == "hold"
+    assert "the pack's 35 C under the greatest temperature of a variable resistor" in line.text
+    assert "is not held for SL/X" in line.text and "page 42" in line.text
+    own = copy.deepcopy(STICK["elements"])
+    own[0]["operating"] = {"max": 70, "row": "Operating temperature", "page": 1}
+    line = of(stick(tmp_path, pack=PACK, elements=own), "SL/X")["resistor.variable.temperature"]
+    assert line.status == "fail" and "the limit is 35 C" in line.text
+
+
 @pytest.mark.parametrize(
     ("more", "part", "rule"),
     [
@@ -220,12 +235,15 @@ def test_the_thermal_rule_holds_a_joystick_by_its_elements_lines(tmp_path):
 
 # ---------------------------------------------------------------- a varistor
 
-VDR = {"volts_rms": 60, "volts_dc": 85, "watts": 0.25, "amps_standby": {"amps": 5e-4, "volts": 85, "page": 4}}
+VDR = {
+    "volts_rms": 60, "volts_dc": 85, "watts": 0.25, "amps_standby": {"amps": 5e-4, "volts": 85, "page": 4},
+    "operating": {"max": 85, "row": "Operating temperature", "page": 5},
+}  # fmt: skip
 
 
 def varistor(tmp_path, volts=(0.0, 50.0), pack=NASA, facts=VDR, **more):
     net, mpns = circuit(RV1=("VDR", "VDRS07H060", {"1": "LINE", "2": "GND"}))
-    asked = project({"LINE": volts, **GND}, volts=more.get("across", {}), ambient=more.get("ambient"))
+    asked = project({"LINE": volts, **GND}, volts=more.get("across", {}), ambient=more.get("ambient", 40))
     asked.rms.update(more.get("rms", {}))
     lib = library(tmp_path, entry("varistor", "VDRS07H060", **facts))
     ratings.check_stated(asked, net, mpns, lib)
@@ -251,14 +269,56 @@ def test_a_varistor_past_its_continuous_voltage_fails_and_its_heat_is_not_worked
 
 def test_a_varistor_across_a_sinusoidal_line_is_held_to_its_rms_rating(tmp_path):
     """58 V RMS on 60 V; its crest, 82 V, is under the 85 V its leakage is given at. 61 V RMS fails."""
-    span = (-120.0, 120.0)
+    span = (-82.0, 82.0)
     lines = varistor(tmp_path, volts=span, rms={"RV1": 58})
     assert "58 V RMS" in lines["varistor.voltage"].text and lines["varistor.voltage"].status == "hold"
     # its standby heat at the crest, 82 V x 0.5 mA
     assert lines["varistor.power"].status == "hold" and "41 mW on 250 mW" in lines["varistor.power"].text
     assert varistor(tmp_path, volts=span, rms={"RV1": 61})["varistor.voltage"].status == "fail"
     # with nothing stated, its nets' extremes are what stands across it
-    assert varistor(tmp_path, volts=span)["varistor.voltage"].status == "fail"
+    assert varistor(tmp_path, volts=(-86.0, 86.0))["varistor.voltage"].status == "fail"
+
+
+@pytest.mark.parametrize("more", [{"rms": {"RV1": 10}}, {"across": {"RV1": 5}}])
+def test_a_voltage_stated_for_a_varistor_never_stands_under_the_one_its_nets_put_across_it(tmp_path, more):
+    """LINE reaches 400 V and GND stands at 0 V: 400 V stand across it, whatever its own entry says. 10 V
+    RMS has a crest of 14 V."""
+    line = varistor(tmp_path, volts=(0.0, 400.0), **more)["varistor.voltage"]
+    assert line.status == "fail" and "400 V on 85 V rated" in line.text
+    assert "the project states is under that" in line.text
+    # a stated voltage over the nets' own is taken: the greater of the 2 stands
+    assert varistor(tmp_path, volts=(0.0, 5.0), across={"RV1": 90})["varistor.voltage"].status == "fail"
+
+
+def test_a_stated_voltage_between_2_nets_that_both_swing_names_what_they_could_part_by(tmp_path):
+    """2 lines of 1 supply, each from -60 V to 60 V: 120 V if they swung apart. Their own spans leave the
+    timing open, so the stated voltage stands, and the line says what the spans alone would give."""
+    net, mpns = circuit(RV1=("VDR", "VDRS07H060", {"1": "L", "2": "N"}))
+    asked = project({"L": (-60.0, 60.0), "N": (-60.0, 60.0)}, ambient=40)
+    asked.rms["RV1"] = 42
+    report = ratings.judge(net, mpns, library(tmp_path, entry("varistor", "VDRS07H060", **VDR)), asked, NASA)
+    line = of(report, "RV1")["varistor.voltage"]
+    assert line.status == "hold" and "(its 2 nets alone could part by 120 V)" in line.text
+
+
+@pytest.mark.parametrize("pack", [NASA, PACK], ids=lambda p: p.name)
+def test_a_varistor_past_its_maker_s_temperature_fails(tmp_path, pack):
+    """Vishay 29081, page 5: operating temperature -40 to +85 C, and a curve of the voltage and the
+    dissipation from 100 % at 85 C to none at 125 C."""
+    assert varistor(tmp_path, pack=pack, ambient=85)["part.temperature"].status == "hold"
+    line = varistor(tmp_path, pack=pack, ambient=86)["part.temperature"]
+    assert line.status == "fail" and "it is rated up to 85 C (Operating temperature)" in line.text
+    assert varistor(tmp_path, pack=pack, ambient=None)["part.temperature"].status == "not judged"
+    curve = {"of": "volts", "points": [[85, 1], [125, 0]], "figure": "Derating curve", "page": 5}
+    hot = varistor(tmp_path, pack=pack, ambient=105, facts={**VDR, "derating": curve})
+    # half of 85 V is 42.5 V, under the 50 V that stand across it; half of 0.25 W is over its 25 mW
+    assert "50 V on 85 V rated is 0.59, the limit is 0.50, by its maker's own curve" in (
+        hot["varistor.voltage"].text
+    )
+    assert hot["varistor.voltage"].status == "fail" and hot["varistor.power"].status == "hold"
+    assert "the limit is 0.50" in hot["varistor.power"].text
+    with pytest.raises(ratings.Refusal, match="`operating` is missing"):
+        varistor(tmp_path, facts={k: v for k, v in VDR.items() if k != "operating"})
 
 
 def test_a_varistor_with_an_rms_rating_alone_takes_a_crest_of_it(tmp_path):
@@ -284,11 +344,11 @@ def test_an_rms_voltage_is_stated_for_a_varistor_alone(tmp_path):
     net, mpns = circuit(C1=("1u", "C-25V", {"1": "LINE", "2": "GND"}))
     asked = project({"LINE": (0.0, 5.0), **GND})
     asked.rms["C1"] = 5.0
-    with pytest.raises(ratings.Refusal, match="volts_rms: C1 is of kind capacitor.ceramic"):
+    with pytest.raises(ratings.Refusal, match="volts_rms: C1 is of kind capacitor.ceramic: the line"):
         ratings.check_stated(asked, net, mpns, library(tmp_path, ceramic("C-25V", 25)))
 
 
-def test_the_thermal_rule_covers_a_varistor_only_with_both_its_lines(tmp_path):
+def test_the_thermal_rule_covers_a_varistor_only_with_its_3_lines(tmp_path):
     net, mpns = circuit(
         RV1=("VDR", "VDRS07H060", {"1": "LINE", "2": "GND"}), R9=("0", "", {"1": "LINE", "2": "GND"})
     )
@@ -297,8 +357,8 @@ def test_the_thermal_rule_covers_a_varistor_only_with_both_its_lines(tmp_path):
         "Varistor:RV_Disc_D7mm_W3.4mm_P5mm",
     )
     (fact,) = library(tmp_path, entry("varistor", "VDRS07H060", **VDR))
-    for volts, where in ((50.0, "covered"), (90.0, "asked")):
-        findings = list(varistor(tmp_path, volts=(0.0, volts)).values())
+    for volts, ambient, where in ((50.0, 40, "covered"), (90.0, 40, "asked"), (50.0, 120, "asked")):
+        findings = list(varistor(tmp_path, volts=(0.0, volts), ambient=ambient).values())
         held = thermal.Held({}, {}, (40.0, "stated"), NASA, findings)
         assert "RV1" in thermal.asked_parts(net, {"RV1": ("VDRS07H060", fact)}, held, None, None)[where]
         lone = thermal.Held(
@@ -312,7 +372,7 @@ def test_the_thermal_rule_covers_a_varistor_only_with_both_its_lines(tmp_path):
 
 def test_a_fusible_resistor_is_held_as_a_resistor_and_never_as_a_fuse(tmp_path):
     """10 ohm, 5 %, 0.2 A: 0.42 W on 0.5 W is 0.84, over 50 % of its power. The report names what its
-    fusing is held to: nothing, and its limiting voltage once it is open."""
+    fusing is held to: nothing."""
     net, mpns = circuit(
         F1=("10", "NFR25H", {"1": "LINE", "2": "OUT"}), C1=("1u", "C-400V", {"1": "OUT", "2": "GND"})
     )
@@ -331,7 +391,27 @@ def test_a_fusible_resistor_is_held_as_a_resistor_and_never_as_a_fuse(tmp_path):
         assert lines["resistor.power"].status == status and "fuse.current" not in lines
         (note,) = [n for n in report.notes if n.startswith("F1: a fusible resistor")]
         assert "page 4" in note or "p 4" in note
-        assert "187 V" in note and "350 V" in note
+        assert "the overload that opens it is not judged" in note
+        assert "187 V on 350 V rated is 0.53" in lines["resistor.open"].text
+
+
+@pytest.mark.parametrize("pack", [NASA, PACK], ids=lambda p: p.name)
+def test_a_fusible_resistor_over_its_voltage_rating_once_open_fails(tmp_path, pack):
+    """Vishay 28737, page 1: 350 V at the most. In its steady state it stands 1 V; once it has opened its
+    cold side is at 0 V and the 400 V line stands across it."""
+    net, mpns = circuit(
+        F1=("10", "NFR25H", {"1": "LINE", "2": "OUT"}), C1=("1u", "C-400V", {"1": "OUT", "2": "GND"})
+    )
+    term = {"figure": "Fusing Characteristics", "page": 4}
+    nfr = entry("resistor", "NFR25H", tolerance=0.05, watts=0.5, volts=350, fusible=term)
+    lib = library(tmp_path, nfr, ceramic("C-400V", 1000))
+    report = ratings.judge(net, mpns, lib, project({"LINE": (0.0, 400.0), **GND}, amps={"F1": 0.1}), pack)
+    lines = of(report, "F1")
+    assert lines["resistor.voltage"].status == "hold"
+    assert lines["resistor.open"].status == "fail"
+    assert "400 V on 350 V rated is 1.14, the limit is 1.00" in lines["resistor.open"].text
+    alone = ratings.judge(net, mpns, lib, project(GND, amps={"F1": 0.1}), pack)
+    assert of(alone, "F1")["resistor.open"].status == "not judged"
 
 
 # ---------------------------------------------------------------- a high-side buck's floating divider

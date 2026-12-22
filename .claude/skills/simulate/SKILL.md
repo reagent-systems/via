@@ -571,7 +571,7 @@ gate computes the junction at every run it judged, the deck as written
 and each corner, and holds it to the derated limit of the project's
 rating pack, never above the maker's own maximum (`junction_max`, or
 `junction_operating`, the recommended operating junction, where the facts
-give it). The line `rating pack ...` names the pack and its document. The
+give it: where they do not, the printed line says so). The line `rating pack ...` names the pack and its document. The
 sum is TJ = TA + RthetaJA x power (TI SPRA953D, section
 1.1, equation 1, page 2). TA is the run's temperature: the deck's own, or
 the corner's. `tests/boards/fail-sim-thermal` is a worked example.

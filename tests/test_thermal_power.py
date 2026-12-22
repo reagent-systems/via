@@ -1056,8 +1056,8 @@ def test_ratings_holds_an_inductor_s_heating_at_its_stated_current_and_takes_the
     b.add("D1", "Device:LED", {"1": ("GND", "K", "passive"), "2": ("+3V3", "A", "passive")})
     skeleton = ratings.skeleton(b.net, "U1", "MCU-X")
     assert skeleton["thermal"] == {
-        "junction_max": "FILL", "theta_ja": "FILL", "boards": {"theta_ja": "FILL", "page": "FILL"},
-        "page": "FILL",
+        "junction_max": "FILL", "junction_operating": "FILL", "theta_ja": "FILL",
+        "boards": {"theta_ja": "FILL", "page": "FILL"}, "page": "FILL",
     }  # fmt: skip
     diode = ratings.skeleton(b.net, "D1", "LED")
     assert (

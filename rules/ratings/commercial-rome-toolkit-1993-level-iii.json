@@ -1,6 +1,6 @@
 {
   "pack": "commercial-rome-toolkit-1993-level-iii",
-  "basis": "For a commercial product. The document does not use the word: its Derating Level III is the least of its 3 (table D1-1, page 37: a score of 6 or less, a proven design of standard parts, easily and economically repaired, with a routine safety program). A rule with a share holds that level. A rule with `maker_limit` holds the part at its maker's own limit, since the table names no figure, and adds no derating. No limit stands above a maker's own maximum.",
+  "basis": "For a commercial product. The document does not use the word: its Derating Level III is the least of its 3 (table D1-1, page 37: a score of 6 or less, a proven design of standard parts, easily and economically repaired, with a routine safety program). A rule with a share, a temperature or a margin under one holds that level. A rule with `maker_limit` holds the part at its maker's own limit, since the table names no figure, and adds no derating. No limit stands above a maker's own maximum.",
   "document": {
     "issuer": "Rome Laboratory, Systems Reliability Division, U.S. Air Force Materiel Command",
     "number": "Rome Laboratory Reliability Engineer's Toolkit",
@@ -42,12 +42,19 @@
       "where": "table D1-2, page 38, Derating Level III, the row Capacitors, Electrolytic Aluminum: DC Voltage"
     },
     {
+      "id": "resistor.variable.power",
+      "stress": "resistor.power",
+      "kinds": ["resistor.variable"],
+      "max": 0.50,
+      "where": "table D1-2, page 42, Derating Level III, the row Resistors, Variable: Power Dissipation; its temperature is the rule resistor.variable.temperature"
+    },
+    {
       "id": "resistor.power",
       "stress": "resistor.power",
       "kinds": ["resistor"],
       "max": 0.50,
-      "above": {"temperature": "ambient", "celsius": 81.5, "falls_to": 0.0, "at": 124},
-      "where": "table D1-2, page 42, Derating Level III, the row Resistors, Thick/Thin Film: Power 50 %; its temperature is RL-TR-92-11's, table 9-2, page 133, 80 percent of the rated value: for a part rated at 70 C that reaches zero power at 155 C, a body of 124 C, met at half power up to 81.5 C and with no power at 124 C"
+      "above": {"temperature": "ambient", "celsius": 72.5, "falls_to": 0.0, "at": 115},
+      "where": "table D1-2, page 42, Derating Level III, the rows Resistors, Film: Power Dissipation, and Thick/Thin Film: Power, 50 % in each; its temperature is the row Film's, 40 C from the maximum limit: for a part rated at 70 C that reaches zero power at 155 C, a body of 115 C, met at half power up to 72.5 C and with no power at 115 C; the row Thick/Thin Film's Max Operating Temp of 80 C is not held, since RL-TR-92-11, table 9-2, page 133, prints that 80 as percent of the rated value"
     },
     {
       "id": "resistor.voltage",
@@ -55,6 +62,13 @@
       "kinds": ["resistor"],
       "max": 0.75,
       "where": "table D1-2, page 42, Derating Level III, the row Resistors, Thick/Thin Film: Voltage"
+    },
+    {
+      "id": "resistor.open",
+      "stress": "resistor.open",
+      "kinds": ["resistor"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no fusible resistor's voltage once it has opened"
     },
     {
       "id": "resistor.wiper",
@@ -204,6 +218,13 @@
       "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no voltage of a switch"
     },
     {
+      "id": "fuse.voltage",
+      "stress": "fuse.voltage",
+      "kinds": ["fuse"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no voltage of a fuse"
+    },
+    {
       "id": "inductor.heating",
       "stress": "inductor.heating",
       "kinds": ["inductor"],
@@ -244,6 +265,48 @@
       "kinds": ["relay"],
       "maker_limit": true,
       "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no coil voltage of a relay"
+    },
+    {
+      "id": "capacitor.ceramic.temperature",
+      "stress": "part.temperature",
+      "kinds": ["capacitor.ceramic"],
+      "below_rating": 10,
+      "where": "table D1-2, page 38, Derating Level III, the row Capacitors, Ceramic: Temp from Max Limit"
+    },
+    {
+      "id": "capacitor.film.temperature",
+      "stress": "part.temperature",
+      "kinds": ["capacitor.film"],
+      "below_rating": 10,
+      "where": "table D1-2, page 38, Derating Level III, the row Capacitors, Film, Mica, Glass: Temp from Max Limit"
+    },
+    {
+      "id": "capacitor.electrolytic.temperature",
+      "stress": "part.temperature",
+      "kinds": ["capacitor.electrolytic"],
+      "below_rating": 20,
+      "where": "table D1-2, page 38, Derating Level III, the row Capacitors, Electrolytic Aluminum: Temp from Max Limit"
+    },
+    {
+      "id": "resistor.variable.temperature",
+      "stress": "part.temperature",
+      "kinds": ["resistor.variable"],
+      "below_rating": 35,
+      "where": "table D1-2, page 42, Derating Level III, the row Resistors, Variable: Temp from Max Limit"
+    },
+    {
+      "id": "thermistor.temperature",
+      "stress": "part.temperature",
+      "kinds": ["thermistor"],
+      "below_rating": 20,
+      "where": "table D1-2, page 42, Derating Level III, the row Resistors, Thermistor: Temp from Max Limit"
+    },
+    {
+      "id": "part.temperature",
+      "stress": "part.temperature",
+      "kinds": ["capacitor.tantalum", "resistor", "inductor", "ferrite", "fuse", "link", "switch", "varistor"],
+      "maker_limit": true,
+      "where": "held at the maker's own limit, no derating added: table D1-2, pages 38 to 43, names no margin under it for these kinds (a solid tantalum capacitor's 85 C and a film resistor's 40 C stand in capacitor.tantalum.voltage and resistor.power)"
     },
     {
       "id": "output.current",

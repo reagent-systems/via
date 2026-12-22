@@ -27,7 +27,7 @@ least level is the one the commercial pack holds ("The commercial pack", below).
 }
 ```
 
-`stress` is 1 of the 29 the command computes (`STRESSES` in `tools/ratings.py`). The first 12 are
+`stress` is 1 of the 32 the command computes (`STRESSES` in `tools/ratings.py`). The first 12 are
 `capacitor.voltage`, `resistor.voltage`, `resistor.power`,
 `diode.reverse`, `diode.forward_current`, `mosfet.drain_source`, `mosfet.gate_source`,
 `mosfet.drain_current`, `fuse.current`, `ferrite.current`, `switch.current` and `rail.load` (a
@@ -79,6 +79,15 @@ A stress the document names no figure for may stand in the pack all the same, as
 for it.
 
 A rule holds 1 of `max`, `by_rating`, `no_share` and `maker_limit`. No share is above 1.
+
+A rule of stress `part.temperature` holds no share. It holds `below_rating`, how many C under the greatest
+temperature its maker rates the part at (`operating` in the facts) the board's greatest ambient may stand, or
+`maker_limit`. The part's own heating above the ambient is not counted. Under a rule with a margin, a part whose
+facts give no `operating` is not judged; a pack with no margin for it holds it to `operating` where the facts
+give it, and the report's notes name the parts whose facts do not.
+
+A resistor whose facts name a `wiper` is of the kind `resistor.variable`: a rule for it stands before the
+rule for `resistor`.
 
 A pack may hold `basis`: for whom it is, and which level or column of its document it takes.
 
@@ -133,7 +142,7 @@ so.
 No limit stands above the maker's own. Facts may give `junction_operating`, the greatest junction of the
 recommended operating conditions, beside `junction_max`: the part is held to the least of the rule, that
 figure and `junction_max`. A rule of a temperature alone (the commercial pack's) on facts with no
-`junction_operating` says that they give none.
+`junction_operating` says that they give none, in the line `sim` and `gates` print.
 
 A junction rule may carry `second_reader`: the date a second reader compared each of its numbers with
 its page, or `no`. A rule without it takes the document's `second_reader`. Each of the 10 rules below
@@ -180,11 +189,12 @@ Every family, and which of 2 kinds its rule is:
 
 | Family | Limit | Where in table D1-2 |
 |---|---|---|
-| Ceramic, film capacitor | 60 % of the voltage | page 38 |
+| Ceramic, film capacitor | 60 % of the voltage; 10 C under the greatest temperature | page 38 |
 | Tantalum capacitor (solid) | 60 % of the voltage, up to 85 C | page 38 |
-| Aluminum electrolytic capacitor | 80 % of the voltage | page 38 |
-| Resistor | 50 % of the power, 75 % of the voltage | page 42, Thick/Thin Film; its temperature below |
-| Thermistor | 50 % of the power | page 42 |
+| Aluminum electrolytic capacitor | 80 % of the voltage; 20 C under the greatest temperature | page 38 |
+| Resistor | 50 % of the power, 75 % of the voltage; its body 40 C under its greatest temperature | page 42, Film and Thick/Thin Film; its temperature below |
+| Variable resistor (`wiper`) | 50 % of the power, 75 % of the voltage; 35 C under the greatest temperature | page 42, Variable; the voltage from Thick/Thin Film, since Variable names none |
+| Thermistor | 50 % of the power; 20 C under the greatest temperature | page 42 |
 | Rectifier, switching or Schottky diode | 70 % of the reverse voltage, 75 % of the forward current | page 39 |
 | LED | 75 % of the forward current | page 39 |
 | MOSFET | 75 % of VDS | page 42 |
@@ -195,25 +205,37 @@ Every family, and which of 2 kinds its rule is:
 | Switch, relay contact | 40 % of the current | pages 43 and 42, the inductive load's row |
 | A regulator's or an IC's output current | 80 % | page 40 |
 | Junction: IC and diode, MOSFET, bipolar | 125 C, 140 C, 135 C | pages 40 and 39, 42, 42 |
-| A MOSFET's gate voltage and drain current; an inductor's saturation current; a clamp's working voltage; an LED's reverse voltage; a switch's and an open contact's voltage; a relay's coil; a thermistor's voltage and current; a trimmer's wiper; a varistor; a ferrite; a 0 ohm link | the maker's own limit, no added derating | no row |
+| A MOSFET's gate voltage and drain current; an inductor's saturation current; a clamp's working voltage; an LED's reverse voltage; an open switch's, an opened fuse's and an open contact's voltage; a fusible resistor's voltage once it has opened; a relay's coil; a thermistor's voltage and current; a trimmer's wiper; a varistor; a ferrite; a 0 ohm link; the greatest temperature of any part above with no margin named | the maker's own limit, no added derating | no row |
 
 An IC's pins are held as under every pack: its supply to the recommended operating range, each pin to its
 absolute maximum.
 
 How the pack reads the document:
 
-- **A resistor's temperature.** The toolkit prints "Max Operating Temp 80 C" for a thick or thin film resistor.
-  RL-TR-92-11 (Rome Laboratory, February 1992), table 9-2, page 133, prints the same row, 50 % and 75 %,
-  with the 80 in percent of the rated value. The pack takes the report's unit: a part of 70 C and 155 C may
-  reach 80 % of 155 C, 124 C, at its body. It rises 85 C at its rated power (its maker's own line from 70 C
-  to 155 C), so 42.5 C at half of it: 50 % up to 81.5 C of ambient, then a line to nothing at 124 C. That
-  stays under the maker's line of such a part; a part that reaches zero power sooner gives its own as `derating`. Read as 80 C, the row would leave a resistor no power above 80 C.
+- **A resistor's temperature.** The facts do not say whether a fixed resistor is a chip or a leaded film part, so
+  the pack takes the row Film's figure for both: 40 C under the maximum limit. A part of 70 C and 155 C may reach
+  115 C at its body. It rises 85 C at its rated power (its maker's own line from 70 C to 155 C), so 42.5 C at half
+  of it: 50 % up to 72.5 C of ambient, then a line to nothing at 115 C. That stays under the maker's line of such a
+  part; a part that reaches zero power sooner gives its own as `derating`, and past 72.5 C the notes name each
+  part whose facts give none.
+  **The page prints more for a chip part.** The row Thick/Thin Film has "Max Operating Temp 80 C". RL-TR-92-11
+  (Rome Laboratory, February 1992), table 9-2, page 133, prints the same row, 50 and 75, with the 80 in percent
+  of the rated value: 124 C for that part. The pack holds neither 80 C nor 124 C. Read as 80 C, the row would
+  leave a resistor no power above 80 C.
+- **A joystick's potentiometers.** Its maker prints the greatest temperature of the whole stick and none of a
+  potentiometer alone. The stick is held to its maker's own limit, and its line says that the row Variable's 35 C
+  is not held. An element whose facts give its own `operating` is held to the row.
 - **A contact's load.** The table gives 75 % for a resistive or a capacitive load and 40 % for an inductive one.
   A switch's and a relay's facts do not say which load they switch, so the pack holds the least.
-- **Not held**, since the command does not compute the stress: a capacitor's 10 C or 20 C under its greatest
-  temperature, every power dissipation of a transistor or a diode, a connector's voltage and insert
-  temperature, a coil's insulation and hot spot, an IC's supply of +/-5 %, input voltage, frequency and
-  fan-out, a relay's temperature.
+- **Not held**, since the command does not compute the stress: every power dissipation of a transistor or a
+  diode (pages 38, 39 and 42), a transient suppressor's average current (75 %, page 39), a bipolar transistor's
+  breakdown voltage (90 %, page 42: its facts give VCEO alone, held at 80 %), a connector's voltage and insert
+  temperature (page 38), a coil's insulation and hot spot (page 39), an IC's supply of +/-5 %, input voltage,
+  frequency and fan-out (page 40), a relay's temperature (20 C under its limit, page 42), and the contact power
+  of a relay and a switch (50 %, pages 42 and 43). A contact at 40 % of its current and at or under its rated
+  voltage stays under half of the product of its 2 ratings; a maker that rates less power than that product is
+  not held to it. The rows of a wirewound and a composition resistor (page 42) are not held apart: such a part is
+  held as a film one.
 - The table's text limits its microcircuit rows to 60,000 gates and 10,000 transistors, the parts of 1993. The
   pack holds a larger part to the same 125 C, or to its maker's own maximum where that is lower.
 
@@ -221,13 +243,13 @@ How the pack reads the document:
 
 Limits the 2 space documents state and the command does not compute, among others: every power
 dissipation, a diode's surge current, a zener's and a suppressor's power, a
-connector's voltage and current, a switch's voltage, a tantalum capacitor's surge current, reverse
+connector's voltage and current, a derated share of a switch's voltage, a tantalum capacitor's surge current, reverse
 voltage and ripple, the insulation voltage of an inductor, and a regulator's input less its output.
 Both documents derate the sum of a capacitor's steady voltage and its ripple; the command judges
 the steady voltage.
 
 NASA's and ECSS's packs have no rule for the other stresses the command computes: the current through a
-ferrite, a link and a switch, an inductor, a bipolar transistor, a thermistor, a varistor, a clamp's working
+ferrite, a link and a switch, an open fuse's and an open switch's voltage, a part's greatest temperature, an inductor, a bipolar transistor, a thermistor, a varistor, a clamp's working
 voltage, a relay and a connector. Each is held to the part's own rating.
 
 ## A fuse
@@ -253,7 +275,7 @@ A fuse's facts name its style by its kind. Each pack holds the fuses its documen
   other reading, 0.2 % of the derated current, falls slower: the pack holds the lower limit. The
   temperature is the fuse body's: the command judges it at the ambient, and the report's notes say so.
 - Not held from NASA's section F3: note 5, which asks a fuse rated 125 V to stand 50 V or less (the
-  command reads no voltage across a fuse yet); the column Remarks, the project office's approval of a
+  command holds an opened fuse to its own rated voltage); the column Remarks, the project office's approval of a
   fuse of 1/2 A or less in flight; note 6, the pulses a fuse withstands.
 - ECSS's table 6-17 is a figure with no numbers in the text: 65 % up to a case of 85 C, in a line to
   50 % at 110 C, and nothing past 110 C. The pack holds it as the other `above` rules, with `case`.
@@ -278,7 +300,7 @@ nothing. `ratings.json` and `sim/thermal.json` name the same pack, or the SIM ga
 junction. A new pack is a change of Via, with its document in `rules/references/index.json`.
 
 `ratings`, `sim`, `gates`, `next`, the gates report and each JSON record name the pack that judged the board on
-a line of its own, with its document: `rating pack nasa-eee-inst-002: NASA Goddard ...`. A ratings record made under
+a line of its own, with its document: `rating pack nasa-eee-inst-002: NASA Goddard ...`. With no `ratings.json` it is the pack `sim/thermal.json` names. A ratings record made under
 another pack than the one the project names now is not held.
 
 The reader refuses a pack with an unknown stress, a rule with no `where`, a share above 1, a share that rises

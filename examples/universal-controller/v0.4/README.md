@@ -244,7 +244,7 @@ The SIM gate asks a load-step deck of each regulator. Neither runs on its maker'
 | ERC | PASS, 0 errors, 0 warnings |
 | DRC | PASS, 0 errors, 0 warnings, 0 unconnected, 0 parity; legend 0 fail, 0 not judged |
 | SIM | FAIL: 11 decks, 608 corner runs, 4 failures: SL, SR and U4 (the sticks, a tool fault) and DS1 (the screen, a product decision), the lines of "What keeps v0.4 from GREEN" |
-| RATINGS | `workcenter ratings .`: 0 fail, 740 hold, 2 not judged (SL and SR: no facts for RKJXV122400R) |
+| RATINGS | `workcenter ratings .`: 0 fail, 764 hold, 2 not judged (SL and SR: no facts for RKJXV122400R) |
 
 What the SIM gate holds: U1 91.3 C (limit 95 C), U6 65.8 C, U11 75.7 C, U12 50.2 C, U13 57.5 C,
 U14 64.5 C, U18 and U19 72.9 C by `sim/heat.cir` at 40 C; U15 and U16 bounded at 46.0 C by their
