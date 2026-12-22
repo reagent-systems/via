@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import kicadgen
+import routers
 from kicadgen import Q, atoms, child, children, fmt, num, parse, quote
 
 # The inverse of kicadgen.Design._FLIP_LAYERS: a back footprint's layers as its library names them.
@@ -553,44 +554,159 @@ def _before_path(build_dir: Path, name: str) -> Path:
     return path
 
 
+class Worse(NotWritten):
+    """The route left more connections open than the board file held: the board is not written."""
+
+    def __init__(self, text: str, counts: dict):
+        super().__init__(text)
+        self.counts = counts
+
+
+def _open_count(text: str, pcb: Path, folder: Path) -> int | None:
+    """KiCad's count of the open connections of a board whose text is `text`, written into `folder` with
+    the project file beside `pcb` (its rules); None when no kicad-cli can count them, or the project
+    file tells its DRC to list none (unconnected_ignored)."""
+    if unconnected_ignored(pcb):
+        return None
+    folder.mkdir(parents=True, exist_ok=True)
+    board = folder / pcb.name
+    board.write_text(text, encoding="utf-8")
+    pro = pcb.with_suffix(".kicad_pro")
+    if pro.is_file():
+        (folder / pro.name).write_bytes(pro.read_bytes())
+    try:
+        return kicadgen.open_connections(kicadgen.drc_report(board))[0]
+    except (FileNotFoundError, RuntimeError):
+        return None
+
+
 def apply(
     pcb: Path,
     build_dir: Path,
     passes: int = 60,
     threads: int = 0,
     timeout: int = 900,
-    router: str = "freerouting",
+    router: str = routers.DEFAULT,
+    said: dict | None = None,
 ) -> dict:
     """Route the board file `pcb` in place: read it, run the router through `kicadgen.route()` (which
     writes the DSN, the session and the log in `build_dir`), add the router's copper to the board's own
-    text (the person's tracks and vias stay as they are written). The board before the route is kept as
+    text (the person's tracks and vias stay as they are written). `router` is 1 router's name, or `auto`
+    (the default, as `design --route` takes it): FreeRouting first and the board router after it where
+    KiCad counts a connection left open, the board router first on a dense board and FreeRouting only
+    where it fails (routers.auto_choice);
+    of 2 routes the one with fewer open connections is written. `said["router"]` is set to the line that
+    says which router ran and why.
+
+    A route that leaves more connections open than the board held (KiCad's counts of both, the board's
+    own rules beside each) is not written: Worse names both counts, and the route's board is kept as
+    `build_dir/<name>.attempt.kicad_pcb`. The counts are made only where the route took copper out of the
+    board (write_board cut a hand track): a route that adds copper and keeps every node the board held
+    opens no connection the board had joined, so it is never worse. The board before the route is kept as
     `build_dir/<name>.before.kicad_pcb`, or `.before-2`, ... when an earlier run's copy is there. A link
     is written through to the file it names, and the file keeps its mode. Returns route()'s summary with
-    "notes", the lines of what was not handed to the router, and "before". A router that fails or is
-    absent raises, and the board file is not touched; a board that is read-only, open in KiCad, changed
-    while the router ran, or that cannot be written raises NotWritten, and the file is as it was."""
+    "notes", the lines of what was not handed to the router, "before", "router" and the 2 counts. A
+    router that fails or is absent raises, and the board file is not touched; a board that is read-only,
+    open in KiCad, changed while the router ran, or that cannot be written raises NotWritten, and the
+    file is as it was."""
+    said = said if said is not None else {}
     pcb = Path(pcb)
+    build_dir = Path(build_dir)
     target = pcb.resolve()
     _check_writable(pcb, target)
     raw = target.read_bytes()
     text = raw.decode("utf-8")
-    d, notes = read_board(pcb)
-    hand_s, hand_v = list(d.segments), list(d.vias)
-    summary = kicadgen.route(
-        d, Path(build_dir), passes=passes, threads=threads, timeout=timeout, router=router
-    )
-    segments, vias = _router_copper(d, hand_s, hand_v)
-    d.segments, d.vias = hand_s + segments, hand_v + vias
-    removed: list[str] = []
-    routed = write_board(text, d, removed)
+
+    def attempt(name: str) -> dict:
+        """1 route with the router `name`, from the board as the person drew it: its text, not written."""
+        d, notes = read_board(pcb)
+        hand_s, hand_v = list(d.segments), list(d.vias)
+        summary = kicadgen.route(d, build_dir, passes=passes, threads=threads, timeout=timeout, router=name)
+        segments, vias = _router_copper(d, hand_s, hand_v)
+        d.segments, d.vias = hand_s + segments, hand_v + vias
+        removed: list[str] = []
+        routed = write_board(text, d, removed)
+        return {
+            "summary": summary,
+            "segments": segments,
+            "vias": vias,
+            "notes": notes + removed,
+            "removed": removed,
+            "text": routed,
+            "name": d.name,
+            "router": name,
+        }
+
+    def left(got: dict) -> int | None:
+        """KiCad's count of what a route left open, made once; the router's own where KiCad made none."""
+        if "open" not in got:
+            got["open"] = _open_count(got["text"], pcb, build_dir / "count" / got["router"])
+        return got["open"] if got["open"] is not None else got["summary"].get("unrouted")
+
+    if router == routers.AUTO:
+        d, _ = read_board(pcb)
+        # The board's own connections: a net with a track on it still asks its other connections of the
+        # router here, so the tracks of a board routed in part take nothing off (0 on such a board before).
+        d.segments, d.vias = [], []
+        first, second, why = routers.auto_choice(d.route_load())
+        said["router"] = f"auto took {why}"
+        try:
+            got = attempt(first)
+        except kicadgen.RouteRefused:
+            raise
+        except RuntimeError as exc:
+            if not second:
+                said["router"] = f"auto took {why}; it failed"
+                raise
+            got, why = None, f"{why}; it failed ({exc})"
+        # Counted only where a second router could take over: KiCad's DRC of the first route's board.
+        # After a board router that routed, FreeRouting does not run: it is only its fallback.
+        fallback_only = first in routers.BOARD_ROUTERS
+        first_left = left(got) if got is not None and second and not fallback_only else None
+        if second and (got is None or first_left):
+            if got is not None:
+                why = f"{why}; it left {first_left} connection(s) open"
+            try:
+                other = attempt(second)
+                failed = ""
+            except RuntimeError as exc:
+                if got is None:
+                    said["router"] = f"auto took {why}; then {routers.find(second).label}, which failed"
+                    raise
+                other, failed = None, str(exc)
+            label = routers.find(second).label
+            if other is None:
+                why = f"{why}; {label} failed ({failed}): the first route stands"
+            elif got is not None and first_left is not None and (left(other) or 0) >= first_left:
+                why = f"{why}; {label} left {left(other)} open, no better: the first route stands"
+            else:
+                why, got = f"{why}; then {label}", other
+        said["router"] = f"auto took {why}"
+    else:
+        said["router"] = routers.named(router)
+        got = attempt(router)
+    name = got["name"]
+    after = before_open = None
+    if got["removed"]:
+        after = left(got)
+        before_open = _open_count(text, pcb, build_dir / "count" / "before") if after else 0
+    if after is not None and before_open is not None and after > before_open:
+        kept = build_dir / f"{name}.attempt.kicad_pcb"
+        kept.write_text(got["text"], encoding="utf-8")
+        counts = {"before": before_open, "after": after, "attempt": str(kept)}
+        raise Worse(
+            f"not written: the route left {after} connection(s) open where {pcb.name} held "
+            f"{before_open}; {pcb.name} is as it was, and the route's board is {kept}",
+            counts,
+        )
     fresh = target.with_name(target.name + ".routing")
-    before = _before_path(Path(build_dir), d.name)
+    before = _before_path(build_dir, name)
     try:
         _check_writable(pcb, target)
         if target.read_bytes() != raw:
             raise NotWritten(f"{pcb.name} changed while the router ran; nothing written")
         before.write_text(text, encoding="utf-8")
-        fresh.write_text(routed, encoding="utf-8")
+        fresh.write_text(got["text"], encoding="utf-8")
         os.chmod(fresh, stat.S_IMODE(target.stat().st_mode))
         fresh.replace(target)
     except OSError as exc:
@@ -600,10 +716,13 @@ def apply(
         fresh.unlink(missing_ok=True)
         raise
     return {
-        **summary,
-        "segments": len(segments),
-        "vias": len(vias),
-        "notes": notes + removed,
+        **got["summary"],
+        "segments": len(got["segments"]),
+        "vias": len(got["vias"]),
+        "notes": got["notes"],
         "board": str(pcb),
         "before": str(before),
+        "router_line": said["router"],
+        "open_before": before_open,
+        "open_after": after,
     }

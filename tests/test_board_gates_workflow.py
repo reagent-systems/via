@@ -172,7 +172,7 @@ def test_the_install_path_runs_the_archive_step_then_install_sh_with_cis_2_bound
     and the archive step's first run, CI run 44444183056, installed in 1 min 29 s (ee-agent-kit/CI.md,
     "Toolchain step"). The 2 bounds are CI's: 120 s for each index update and 570 s for the download.
     REQUIRE_FREEROUTING is not set: the 4 gates route nothing, so a blocked FreeRouting download does
-    not turn a board red."""
+    not turn a board red; for the same reason INSTALL_TRACEWRIGHT=0 leaves out Tracewright and its Rust."""
     archive, install = step_named("Ask Ubuntu's own archive"), step_named("Install the workcenter")
     for step in (archive, install):
         assert step["working-directory"] == ".via"
@@ -181,7 +181,9 @@ def test_the_install_path_runs_the_archive_step_then_install_sh_with_cis_2_bound
     bounds = dict(re.findall(r"\b(APT_(?:UPDATE|DOWNLOAD)_TIMEOUT)=(\S+)", install["run"]))
     assert bounds == dict(re.findall(r"\b(APT_(?:UPDATE|DOWNLOAD)_TIMEOUT)=(\S+)", ci_install_line()))
     assert bounds == {"APT_UPDATE_TIMEOUT": "120", "APT_DOWNLOAD_TIMEOUT": "570"}
-    assert install["run"].strip() == f"sudo env APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 {INSTALL}"
+    assert install["run"].strip() == (
+        f"sudo env APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 INSTALL_TRACEWRIGHT=0 {INSTALL}"
+    )
 
 
 def test_the_jobs_limit_holds_the_worst_apt_step_and_leaves_the_gates_their_time():
@@ -813,7 +815,7 @@ def test_the_whole_job_falls_back_to_install_sh_when_the_image_is_refused(tmp_pa
     assert calls == [
         f"docker pull ghcr.io/reagent-systems/via:{tag}",
         ARCHIVE,
-        f"sudo env APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 {INSTALL}",
+        f"sudo env APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 INSTALL_TRACEWRIGHT=0 {INSTALL}",
         "python3 .via/tools/workcenter gates .",
     ]
     denied = f"\nWhere: install.sh: the registry gave no ghcr.io/reagent-systems/via:{tag}: denied.\n"

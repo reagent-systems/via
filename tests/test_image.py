@@ -77,7 +77,8 @@ def test_the_image_starts_from_ubuntu_24_04_alone():
 
 
 def test_the_toolchain_is_install_sh_and_node_for_the_tests_and_the_apt_lists_go_in_the_same_layer():
-    """1 RUN runs install.sh as CI does (REQUIRE_FREEROUTING=1), then installs Ubuntu's own `nodejs`
+    """1 RUN runs install.sh as CI does (REQUIRE_FREEROUTING=1, REQUIRE_TRACEWRIGHT=1: Tracewright is
+    the board router of `--router auto`, every command's default), then installs Ubuntu's own `nodejs`
     with the index install.sh fetched; the apt lists and caches they made are removed in that RUN, so no
     layer keeps them. node is for Via's own tests (tests/test_forms.py, tests/test_lead.py, and
     tests/test_ci_nightly_issue.py),
@@ -86,8 +87,11 @@ def test_the_toolchain_is_install_sh_and_node_for_the_tests_and_the_apt_lists_go
     installing = [r for r in runs() if "./install.sh" in r]
     assert len(installing) == 1
     (run,) = installing
-    # As CI does, with the 2 bounds the build is given (none unless the image workflow passes them).
-    assert re.match(r"REQUIRE_FREEROUTING=1 (APT_\w+_TIMEOUT=\"\$APT_\w+_TIMEOUT\" )*\./install\.sh ", run)
+    # As CI does, with the bounds the build is given (none unless the image workflow passes them).
+    bound = r"(APT_\w+|TRACEWRIGHT)_TIMEOUT"
+    assert re.match(
+        rf"REQUIRE_FREEROUTING=1 REQUIRE_TRACEWRIGHT=1 ({bound}=\"\${bound}\" )*\./install\.sh ", run
+    )
     node = "apt-get install -y --no-install-recommends nodejs"
     parts = [part.strip() for part in run.split("&&")]
     assert parts[1:] == [node, "apt-get clean", "rm -rf /var/lib/apt/lists/* /root/.cache"]
@@ -124,19 +128,21 @@ def test_every_test_that_asks_for_node_finds_it_in_the_image():
 
 
 def test_the_install_line_hands_install_sh_the_2_bounds_of_build_arguments_that_default_to_none():
-    """The image workflow passes CI's 2 bounds as build arguments; the Dockerfile declares them with
-    empty defaults before the install's RUN and hands them to install.sh there, so a person's own
-    `docker build .` has no bound (install.sh reads an empty value as none)."""
+    """The image workflow passes CI's bounds as build arguments (the apt step's and the Tracewright
+    step's); the Dockerfile declares them with empty defaults before the install's RUN and hands them to
+    install.sh there, so a person's own `docker build .` has no bound (install.sh reads an empty value as
+    none)."""
     words = dockerfile()
     install = next(i for i, (w, a) in enumerate(words) if w == "RUN" and "./install.sh" in a)
-    for name in ("APT_UPDATE_TIMEOUT", "APT_DOWNLOAD_TIMEOUT", "APT_OTHER_TIMEOUT"):
+    for name in ("APT_UPDATE_TIMEOUT", "APT_DOWNLOAD_TIMEOUT", "APT_OTHER_TIMEOUT", "TRACEWRIGHT_TIMEOUT"):
         declared = [i for i, (w, a) in enumerate(words) if w == "ARG" and a.split("=")[0] == name]
         assert len(declared) == 1 and declared[0] < install, name
         assert words[declared[0]][1] == f"{name}=", name
         assert f'{name}="${name}"' in words[install][1], name
     assert words[install][1].startswith(
-        'REQUIRE_FREEROUTING=1 APT_UPDATE_TIMEOUT="$APT_UPDATE_TIMEOUT" '
-        'APT_DOWNLOAD_TIMEOUT="$APT_DOWNLOAD_TIMEOUT" APT_OTHER_TIMEOUT="$APT_OTHER_TIMEOUT" ./install.sh'
+        'REQUIRE_FREEROUTING=1 REQUIRE_TRACEWRIGHT=1 APT_UPDATE_TIMEOUT="$APT_UPDATE_TIMEOUT" '
+        'APT_DOWNLOAD_TIMEOUT="$APT_DOWNLOAD_TIMEOUT" APT_OTHER_TIMEOUT="$APT_OTHER_TIMEOUT" '
+        'TRACEWRIGHT_TIMEOUT="$TRACEWRIGHT_TIMEOUT" ./install.sh'
     )
 
 
@@ -551,6 +557,7 @@ def doctor(**over) -> dict:
         "python": {"required": True, "ok": True, "version": "3.12.3"},
         "java": {"required": False, "ok": True, "version": "21.0.9"},
         "freerouting": {"required": False, "ok": True, "path": "/x/freerouting.jar"},
+        "tracewright": {"required": False, "ok": True, "version": "0.1.1"},
         "venv": {"required": False, "ok": True},
         "requirements": {"required": False, "ok": True},
         "xvfb": {"required": False, "ok": True},
@@ -597,6 +604,15 @@ def test_an_image_without_node_is_refused_on_both_machines():
         assert image.judge_doctor(bare, machine) == ["node: not ok in the image"]
 
 
+def test_an_image_without_tracewright_is_refused_on_both_machines():
+    """Tracewright is the board router of `--router auto`, every command's default, and install.sh
+    builds it on either machine (REQUIRE_TRACEWRIGHT=1 in the image's build): an image without it is not
+    recorded, whatever doctor's status says."""
+    bare = doctor(tracewright=False)
+    for machine in ("x86_64", "aarch64"):
+        assert image.judge_doctor(bare, machine) == ["tracewright: not ok in the image"]
+
+
 def test_the_record_holds_the_tag_the_versions_and_the_files_and_refuses_another_tag(tmp_path):
     src = tmp_path / "src"
     src.mkdir()
@@ -618,6 +634,7 @@ def test_the_record_holds_the_tag_the_versions_and_the_files_and_refuses_another
         "freerouting": "1.9.0",
         "openems": "v0.0.35",
         "node": "18.19.1",
+        "tracewright": "0.1.1",
     }
     assert record["files"]["requirements.txt"] == hashlib.sha256(b"c\n").hexdigest()
     assert json.loads(out.read_text(encoding="utf-8")) == record
@@ -784,17 +801,20 @@ def test_the_image_workflow_tags_by_content_main_a_release_and_the_day_and_summa
     ):
         assert tag in publish, tag
     assert "GITHUB_STEP_SUMMARY" in build and "GITHUB_STEP_SUMMARY" in publish
-    # The build arguments that name the build, and CI's 2 bounds of install.sh's apt step (a person's
-    # own `docker build .` passes none: no bound); the toolchain is the Dockerfile's text alone.
+    # The build arguments that name the build, CI's bounds of install.sh's apt step and its Tracewright
+    # step (a person's own `docker build .` passes none: no bound); the toolchain is the Dockerfile's text
+    # alone.
     assert set(re.findall(r"--build-arg (\w+)=", build)) == {
         "TOOLCHAIN_TAG",
         "WORKCENTER_REVISION",
         "APT_UPDATE_TIMEOUT",
         "APT_DOWNLOAD_TIMEOUT",
         "APT_OTHER_TIMEOUT",
+        "TRACEWRIGHT_TIMEOUT",
     }
     args = "--build-arg APT_UPDATE_TIMEOUT=120 --build-arg APT_DOWNLOAD_TIMEOUT=570 "
     assert f"{args}--build-arg APT_OTHER_TIMEOUT=300" in build
+    assert "--build-arg TRACEWRIGHT_TIMEOUT=300" in build
 
 
 def step_named(job: dict, start: str) -> dict:
@@ -973,9 +993,9 @@ def test_the_full_job_decides_its_path_then_runs_the_same_make_verify_on_either(
     # APT_SLOW_PASS_COMMAND (tests/test_ci_apt_archive.py and tests/test_install_apt.py hold it), and
     # apt's per-file bounds, which the mirror list sets to 0 retries and 15 s.
     bounded = (
-        "sudo env REQUIRE_FREEROUTING=1 APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 "
-        'APT_OTHER_TIMEOUT=300 APT_FILE_RETRIES="$retries" APT_FILE_TIMEOUT="$seconds" '
-        'APT_SLOW_PASS_COMMAND="$slow" ./install.sh'
+        "sudo env REQUIRE_FREEROUTING=1 REQUIRE_TRACEWRIGHT=1 APT_UPDATE_TIMEOUT=120 "
+        "APT_DOWNLOAD_TIMEOUT=570 APT_OTHER_TIMEOUT=300 TRACEWRIGHT_TIMEOUT=300 "
+        'APT_FILE_RETRIES="$retries" APT_FILE_TIMEOUT="$seconds" APT_SLOW_PASS_COMMAND="$slow" ./install.sh'
     )
     assert [s["run"].strip().splitlines()[-1] for s in install][1:] == [bounded, "make verify"]
     assert "tools/ci/apt_archive.sh" in install[0]["run"]

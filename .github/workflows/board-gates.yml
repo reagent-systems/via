@@ -60,7 +60,7 @@ jobs:
   gates:
     name: gates ${{ matrix.project }}
     runs-on: ubuntu-24.04
-    # The nightly run's 45 minutes: the 2 bounds this job sets hold the apt step's key, update and main
+    # 45 minutes, the nightly run's limit until 2026-12-21: the 2 bounds this job sets hold the apt step's key, update and main
     # download to 88 + 3 x 120 + 2 x 20 + 570 = 1058 s, and the steps around it took 64 s; 1578 s are
     # left for the checkouts, the pull and the gates. It sets no APT_OTHER_TIMEOUT, so the openEMS step's
     # download has no bound here (ee-agent-kit/CI.md, "Toolchain step": 300 s in ci.yml). That is not a
@@ -134,7 +134,7 @@ jobs:
       - name: Install the workcenter toolchain (install.sh, with CI's 2 apt bounds)
         if: steps.where.outputs.where == 'install'
         working-directory: .via
-        run: sudo env APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 ./install.sh
+        run: sudo env APT_UPDATE_TIMEOUT=120 APT_DOWNLOAD_TIMEOUT=570 INSTALL_TRACEWRIGHT=0 ./install.sh
       - name: workcenter gates
         env:
           WHERE: ${{ steps.where.outputs.where }}

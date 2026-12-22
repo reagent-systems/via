@@ -546,7 +546,9 @@ ROUTERS = {
         dialog=False,
     ),
 }
-DEFAULT = "freerouting"
+# The DSN router: the one `--router auto` runs first on a board below AUTO_CONNECTIONS, and the 1 router
+# `kicadgen.route()` runs when its caller names none. No command takes it unless it is named.
+FREEROUTING = "freerouting"
 
 
 @dataclass(frozen=True)
@@ -720,22 +722,57 @@ BOARD_ROUTERS = {
 # line is drawn at 60, between the 33 FreeRouting finished and the 72 it did not.
 AUTO = "auto"
 AUTO_CONNECTIONS = 60
+# The router of every command that routes when none is named (`design --route`, `check`, `autoroute
+# --apply`, the route step of `next`): the owner's decision of 2026-12-21, after a plain `check` wrote
+# FreeRouting's route with 7 connections open over a board Tracewright had routed. `--router freerouting`,
+# `freerouting2` and `tracewright` each name exactly 1 router.
+DEFAULT = AUTO
+# The choices of a command's --router, in the order its help names them.
+CHOICES = (AUTO, *ROUTERS, *BOARD_ROUTERS)
+# The checkout this file is part of: the installer that adds Tracewright lies at its root.
+SRC = Path(__file__).resolve().parents[1]
+
+
+def tracewright_install() -> str:
+    """The command that installs Tracewright on this system: install.sh's Tracewright step alone on
+    Linux, the whole installer elsewhere (install-macos.sh and install.ps1 keep each step already done,
+    and their Tracewright step builds the pinned commit)."""
+    if sys.platform.startswith("linux"):
+        return f"{hostos.installer_command(SRC)} --tracewright"
+    return hostos.installer_command(SRC)
+
+
+def named(name: str) -> str:
+    """The line that says which router a route named on the command line ran with, and why."""
+    return f"{find(name).label}, named by --router {name}"
 
 
 def auto_choice(connections: int, order: bool = False, seed: bool = False) -> tuple[str, str, str]:
     """`--router auto` for a board that asks that many connections of the router: the router that
-    runs first, the one that runs after it when the first leaves connections open or fails ("" for
-    none), and the reason as the output prints it."""
-    fr, board = ROUTERS[DEFAULT], BOARD_ROUTERS["tracewright"]
+    runs first, the one that runs after it ("" for none), and the reason as the output prints it. After
+    FreeRouting the board router runs when FreeRouting failed or left connections open; on a dense board
+    the board router runs first and FreeRouting only when it failed, so a board router that is present
+    but broken still leaves FreeRouting's route, as before auto was the default."""
+    fr, board = ROUTERS[FREEROUTING], BOARD_ROUTERS["tracewright"]
     load = f"{connections} connections to make"
     if order or seed:
         return fr.name, "", f"{fr.label}: --order and --seed are a DSN router's"
     if board.absent():
-        return fr.name, "", f"{fr.label}: {board.label} is not installed ({load})"
+        # Never a failure for this alone: the route is FreeRouting's, as it was before auto was the default.
+        return (
+            fr.name,
+            "",
+            f"{fr.label} alone: {board.label} is not installed ({load}); "
+            f"`{tracewright_install()}` installs it",
+        )
     if fr.absent():
         return board.name, "", f"{board.label}: {fr.label} cannot run here ({load})"
     if connections >= AUTO_CONNECTIONS:
-        return board.name, "", f"{board.label}: a dense board ({load}; dense from {AUTO_CONNECTIONS})"
+        return (
+            board.name,
+            fr.name,
+            f"{board.label}: a dense board ({load}; dense from {AUTO_CONNECTIONS}), {fr.label} if it fails",
+        )
     return fr.name, board.name, f"{fr.label} first: {load}, below the {AUTO_CONNECTIONS} of a dense board"
 
 

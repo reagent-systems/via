@@ -125,6 +125,10 @@ def standin(tmp_path: Path, java_version: str = "21.0.13", **plan) -> dict[str, 
     jar.write_text(json.dumps(plan), encoding="utf-8")
     env = dict(os.environ, JAVA=str(java), FREEROUTING_JAR=str(jar), DISPLAY=":0")
     env.update(FREEROUTING2_JAVA=str(java), FREEROUTING2_JAR=str(jar), STANDIN_JAVA_VERSION=java_version)
+    # No Tracewright, whatever the machine holds: a route with the default router, auto, runs this
+    # stand-in alone, as FreeRouting ran before auto was the default. tests/test_boardrouter.py's
+    # `tracewright()` puts its stand-in there.
+    env["TRACEWRIGHT"] = str(tmp_path / "no-tracewright")
     return env
 
 
@@ -148,12 +152,15 @@ def design_file(tmp_path: Path, **kw) -> Path:
     return path
 
 
-def route(tmp_path: Path, env: dict, *extra: object, design: Path | None = None) -> tuple[int, str]:
+def route(
+    tmp_path: Path, env: dict, *extra: object, design: Path | None = None, json_out: bool = False
+) -> tuple[int, str]:
     design = design or design_file(tmp_path)
     proc = subprocess.run(
         [
             sys.executable,
             str(CLI),
+            *(["--json"] if json_out else []),
             "design",
             str(design),
             "--route",
@@ -399,16 +406,16 @@ def test_the_default_routers_command_line_is_the_one_before_the_interface(
     else:
         monkeypatch.delenv("DISPLAY", raising=False)
     monkeypatch.setattr(routers.shutil, "which", lambda name: f"/usr/bin/{name}")
-    got = routers.get(routers.DEFAULT).command(dsn, ses, 60, threads, tmp_path)
-    assert routers.DEFAULT == "freerouting"
+    got = routers.get(routers.FREEROUTING).command(dsn, ses, 60, threads, tmp_path)
+    assert (routers.DEFAULT, routers.FREEROUTING) == ("auto", "freerouting")
     assert got == old_command("java", jar, dsn, ses, 60, threads, display)
 
 
 @routes
 def test_the_default_route_hands_the_router_the_command_line_of_before(tmp_path):
-    """The same through `workcenter design --route` with no --router: the stand-in records, after
-    `java`, exactly its settings folder, -jar, -de, -do, -mp 60, -dct 0 and the words that fix its
-    choices, the DSN and the session in build/route."""
+    """The same through `workcenter design --route` with no --router (auto, which without Tracewright
+    runs FreeRouting alone): the stand-in records, after `java`, exactly its settings folder, -jar, -de,
+    -do, -mp 60, -dct 0 and the words that fix its choices, the DSN and the session in build/route."""
     env = standin(tmp_path, ses=session(["A", "B", "C"]))
     assert route(tmp_path, env)[0] == 0
     [call] = calls(tmp_path)
@@ -603,6 +610,200 @@ def test_the_drc_decides_what_stayed_open(tmp_path):
     assert gate[0]["details"]["counts"]["unconnected_items"]["error"] == 2, gate
 
 
+# ------------------------------------------------------------------ the default router, a board never worse
+
+
+def install_line() -> str:
+    return f"`{routers.tracewright_install()}` installs it"
+
+
+@routes
+def test_rule_21_the_default_router_is_auto_and_without_tracewright_is_freeroutings_route(tmp_path):
+    """Rule 21. No --router is `auto` (the owner's decision of 2026-12-21). Without Tracewright it is
+    FreeRouting's route alone, byte for byte the board `--router freerouting` writes, and 1 line says
+    which router ran, why, and the command that installs Tracewright: never a failure for that alone."""
+    env = standin(tmp_path, ses=session(["A", "B", "C"]))
+    code, text = route(tmp_path / "auto", env)
+    assert code == 0, text
+    assert (
+        "  router: auto took FreeRouting 1.9.0 alone: Tracewright is not installed (3 connections to "
+        f"make); {install_line()}"
+    ) in text
+    code, named = route(tmp_path / "named", env, "--router", "freerouting")
+    assert code == 0, named
+    assert "  router: FreeRouting 1.9.0, named by --router freerouting" in named
+    assert len(calls(tmp_path)) == 2
+    assert routed_line(text) == routed_line(named).replace(f"{tmp_path / 'named'}", f"{tmp_path / 'auto'}")
+    boards = [(tmp_path / f / "out" / "rows.kicad_pcb").read_bytes() for f in ("auto", "named")]
+    assert boards[0] == boards[1]
+
+
+@routes
+def test_rule_21_the_router_line_is_in_the_json_and_the_timing_log_also_of_a_failed_route(tmp_path):
+    """Rule 21. The line that says which router ran and why is the JSON's route.chosen and the timing
+    log's `router`, for a route that failed too."""
+    log = tmp_path / "timings.jsonl"
+    env = dict(standin(tmp_path, ses=session(["A", "B", "C"])), WORKCENTER_TIMINGS=str(log))
+    code, text = route(tmp_path, env, json_out=True)
+    assert code == 0, text
+    chosen = json.loads(text[text.index("{") :])["route"]["chosen"]
+    assert chosen.startswith("auto took FreeRouting 1.9.0 alone: Tracewright is not installed")
+    assert json.loads(log.read_text(encoding="utf-8").splitlines()[-1])["router"] == chosen
+    env = dict(standin(tmp_path, ses=None, exit=1), WORKCENTER_TIMINGS=str(log))
+    code, text = route(tmp_path, env, "--router", "freerouting")
+    assert code == 1, text
+    assert "  router: FreeRouting 1.9.0, named by --router freerouting" in text
+    assert "  route failed: FreeRouting exited 1" in text
+    line = json.loads(log.read_text(encoding="utf-8").splitlines()[-1])
+    assert line["router"] == "FreeRouting 1.9.0, named by --router freerouting"
+
+
+@routes
+def test_rule_21_a_route_that_leaves_more_open_than_the_board_held_is_not_kept(tmp_path):
+    """Rule 21 (M369). The board holds A, B and C routed (0 open). A second route joins A alone: KiCad
+    counts 2 open. The command fails and names both counts; the board file is byte for byte the one
+    before; the route's board is kept in build/route/rejected/ for a look."""
+    env = standin(tmp_path, ses=session(["A", "B", "C"]))
+    assert route(tmp_path, env)[0] == 0
+    board = tmp_path / "out" / "rows.kicad_pcb"
+    before = board.read_bytes()
+    env = standin(tmp_path, ses=session(["A"]))
+    code, text = route(tmp_path, env)
+    assert code == 1, text
+    rejected = tmp_path / "out" / "build" / "route" / "rejected" / "rows.kicad_pcb"
+    assert (
+        f"  route: not kept: it left 2 unconnected and 0 DRC error(s) where rows.kicad_pcb held 0 and 0; "
+        f"the board is as it was, and the route's board is {rejected}"
+    ) in text
+    assert (
+        "design rows red: 2 unconnected, the route left 2 unconnected and 0 DRC error(s) where the board "
+        "held 0 and 0. The board is the one before this route; the other files are written for inspection "
+        "only."
+    ) in text
+    # The open connections named are the rejected board's, and so is the board to inspect them on.
+    assert f"  inspect: workcenter inspect net {rejected} " in text
+    assert board.read_bytes() == before
+    assert len(kicadgen.board_copper(rejected)["segments"]) == 1
+
+
+@routes
+def test_rule_21_a_route_with_no_more_open_than_the_board_held_is_written(tmp_path):
+    """Rule 21. The board holds 1 open (A and B routed); a route that joins A and C leaves 1 open too: it
+    is written, with its own verdict (1 unconnected, exit 1), and it says what it was compared with."""
+    env = standin(tmp_path, ses=session(["A", "B"]))
+    assert route(tmp_path, env)[0] == 1
+    env = standin(tmp_path, ses=session(["A", "C"]))
+    code, text = route(tmp_path, env, json_out=True)
+    assert code == 1, text
+    said = json.loads(text[text.index("{") :])["route"]
+    assert said["before"] == "the board before held 1 unconnected and 0 DRC error(s)" and "worse" not in said
+    nets = {s[0] for s in kicadgen.board_copper(tmp_path / "out" / "rows.kicad_pcb")["segments"]}
+    assert nets == {"/A", "/C"}
+
+
+@routes
+def test_rule_21_the_first_route_of_a_new_board_is_written_whatever_it_left_open(tmp_path):
+    """Rule 21. No board before the route: nothing to compare, and the route's board is written with its
+    own verdict, as before."""
+    env = standin(tmp_path, ses=session(["A"]))
+    code, text = route(tmp_path, env, json_out=True)
+    assert code == 1, text
+    said = json.loads(text[text.index("{") :])["route"]
+    assert said["before"] == "no board before this route: nothing to compare" and "worse" not in said
+    assert len(kicadgen.board_copper(tmp_path / "out" / "rows.kicad_pcb")["segments"]) == 1
+
+
+@routes
+def test_rule_21_a_route_of_other_parts_is_written_and_says_it_was_not_compared(tmp_path):
+    """Rule 21. The design moved R6 by 2 mm since the board was routed to 0 open: the old route does not
+    apply to the new places (kicadgen.board_parts differ), so a route that leaves C open is written, and
+    1 line says why the counts were not compared."""
+    env = standin(tmp_path, ses=session(["A", "B", "C"]))
+    assert route(tmp_path, env)[0] == 0
+    moved = tmp_path / "rows" / "design.py"
+    moved.write_text(
+        moved.read_text(encoding="utf-8").replace(
+            "    return board(**{})\n",
+            "    d = board()\n    r6 = next(p for p in d.parts if p.ref == 'R6')\n"
+            "    r6.pcb_at = (r6.pcb_at[0] + 2.0, r6.pcb_at[1])\n    return d\n",
+        ),
+        encoding="utf-8",
+    )
+    code, text = route(tmp_path, env, design=moved)
+    assert code == 1, text
+    assert (
+        "  route: not compared: the parts are not those of the board before (R6 moved), so its route "
+        "does not apply to them"
+    ) in text
+    assert "not kept" not in text
+
+
+def changed_design(tmp_path: Path, change: str) -> Path:
+    """The rows design file with `change`, a line of Python run on `d = board()`, before it returns d."""
+    path = tmp_path / "rows" / "design.py"
+    path.write_text(
+        path.read_text(encoding="utf-8").replace(
+            "    return board(**{})\n", f"    d = board()\n    {change}\n    return d\n"
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+@routes
+@pytest.mark.parametrize(
+    "change, said",
+    [
+        ("d.clearance = 0.25", "rows.kicad_pro changed since"),
+        (
+            "d.outline = (100.0, 100.0, 131.0, 125.0)",
+            "the board's outline, pours, rule areas or setup changed",
+        ),
+    ],
+)
+def test_rule_21_a_board_of_an_older_design_is_not_compared_and_not_put_back(tmp_path, change, said):
+    """Rule 21 (M370). The board holds A, B and C routed (0 open); then the design changes its rules or
+    its outline and no part. The board before was made under the old design: its count says nothing of
+    the new one, and put back it stood beside the new project file and broke its rules 63 times on a
+    real board. Now a route that leaves 2 open is written, its project file beside it, and 1 line says
+    why the counts were not compared."""
+    env = standin(tmp_path, ses=session(["A", "B", "C"]))
+    assert route(tmp_path, env)[0] == 0
+    design = changed_design(tmp_path, change)
+    code, text = route(tmp_path, standin(tmp_path, ses=session(["A"])), design=design)
+    assert code == 1, text
+    assert "  route: not compared: the board before was made from another design (" in text
+    assert said in text and "not kept" not in text
+    out = tmp_path / "out"
+    assert len(kicadgen.board_copper(out / "rows.kicad_pcb")["segments"]) == 1
+    if "clearance" in change:
+        project = json.loads((out / "rows.kicad_pro").read_text(encoding="utf-8"))
+        assert project["net_settings"]["classes"][0]["clearance"] == 0.25
+
+
+@routes
+def test_rule_21_a_route_with_as_many_open_and_more_drc_errors_is_not_kept(tmp_path):
+    """Rule 21. The board holds A, B and C routed: 0 open, 0 DRC errors. A second route joins all 3 too,
+    and draws a stub of A onto R3's pad of B: 0 open, but a short and its clearance errors. 0 open was
+    taken as never worse whatever the DRC said; now the board with fewer errors stays, as auto chooses
+    between 2 routes."""
+    env = standin(tmp_path, ses=session(["A", "B", "C"]))
+    assert route(tmp_path, env)[0] == 0
+    board_file = tmp_path / "out" / "rows.kicad_pcb"
+    before = board_file.read_bytes()
+    d = board()
+    x, y = d.pad_at("R1", "2")
+    bx, by = d.pad_at("R3", "2")
+    stub = f"(wire (path F.Cu 2500 {round(x * 1e4)} {round(-y * 1e4)} {round(bx * 1e4)} {round(-by * 1e4)}))"
+    ses = session(["A", "B", "C"]).replace('(net "/A" ', f'(net "/A" {stub} ', 1)
+    assert stub in ses
+    code, text = route(tmp_path, standin(tmp_path, ses=ses))
+    assert code == 1, text
+    assert "  route: not kept: it left 0 unconnected and " in text
+    assert " DRC error(s) where rows.kicad_pcb held 0 and 0; the board is as it was" in text
+    assert board_file.read_bytes() == before
+
+
 # ------------------------------------------------------------------ the second router
 
 
@@ -710,13 +911,13 @@ def test_the_routers_files_point_at_item_5_by_its_roadmap_title():
 
 
 def test_every_rule_around_a_route_has_its_test_here():
-    """The autoroute skill's "The rules around a route" numbers 20 rules; each must be held by a test
+    """The autoroute skill's "The rules around a route" numbers 21 rules; each must be held by a test
     of this file whose docstring starts `Rule N.`. A rule dropped from the tests, or added to the skill
     without a test, fails here (the owner's word of 2026-11-17: the rules around FreeRouting are kept)."""
     skill = (ROOT / ".claude" / "skills" / "autoroute" / "SKILL.md").read_text(encoding="utf-8")
     section = skill.split("## The rules around a route", 1)[1].split("\n## ", 1)[0]
     rules = {int(n) for n in re.findall(r"^(\d+)\. ", section, re.M)}
-    assert rules == set(range(1, 21))
+    assert rules == set(range(1, 22))
     held = set()
     for name, test in globals().items():
         if name.startswith("test_") and callable(test):

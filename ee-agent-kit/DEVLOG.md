@@ -39,6 +39,74 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-22 — The example boards' branch brought up to main, and 31 mistakes given new numbers
+
+The branch that holds the new thermal rule and the redone example boards took in main's last work: the
+router that picks itself, the guard that keeps no worse route, Tracewright in every installer, 1 lookup
+for KiCad's command. Both sides had written mistakes M369 and up with different meanings, so this
+branch's 31 moved up by 8 before the merge: its M369 to M399 are M377 to M407 now, and every place that
+names one moved with it. Messages of the branch's older commits still say the old numbers. The desktop
+check now has 12 steps, as each side had added steps of its own: ratings from here, Tracewright and 2
+routes from main.
+
+Evidence: branch next/examples; tests/test_ci_desktop.py, tests/test_new.py.
+
+## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
+
+Main's Windows run failed 1 test of the engine lock: a run started 2 shells deep inside the lock's holder
+did not start within 5 s. The question was whether the lock had taken it for a stranger and made it wait.
+The run's kept files answer no: that run never wrote a waiting line, it started before the stranger, and
+it started about 9 s after it was let go, once the test had already given up. On Windows the lock does not
+read the tree of programs at all; it compares 1 variable the run inherits. On Linux we made the lock lose
+the run's ancestry, and made the shells drop the variable: each time the run said it was waiting at once,
+which the Windows run never did. Making the shells only slow gave the same files as the Windows run. The
+test now has each program on the way leave a mark, waits 5 s from the last mark rather than 5 s in all,
+fails at once if a run of the holder waits or the stranger goes first, and prints the marks, every
+program's messages and the lock's own state when it fails, so the next failure explains itself.
+
+Evidence: branch fix/enginelock-grandchild; tests/test_enginelock.py; M376.
+
+## 2026-12-21 — A route on a Mac or a Windows PC was never counted: kicad-cli was looked for on PATH alone
+
+CI's Mac and Windows runs of the router change failed 2 steps: `design --route` said kicad-cli was not
+installed, while the same run's doctor found it and the gates ran it. KiCad's installers put kicad-cli
+inside KiCad's own folder, not on `PATH`. Doctor and the gates look there; the code that counts a
+route's open connections, fills its pours and checks the board before it asked `PATH` alone. The same
+code is on main; main's run had no route step to show it. Now every tool asks the 1 lookup doctor uses,
+and a test fails on a tool that looks an engine up by its bare name. Without kicad-cli at all, a new
+route is no longer written over the board before as if it were no worse: the old board stays, the new
+one is kept for a look, and the command says nothing was compared and exits 2, as the gates do for a
+missing engine.
+
+Evidence: branch router/auto-default; tests/test_engine_lookup.py; M374, M375.
+
+## 2026-12-21 — `auto` is the default router, every installer builds Tracewright, and no route writes over a better board
+
+A designer routed a board with `--router auto`, then ran a plain `workcenter check`. That routed with
+FreeRouting alone, which left 7 connections open, and wrote its board over the good one. The owner's
+answer: "make auto the default and add tracewright to the installers". Now every command that routes
+takes `auto` unless told otherwise: FreeRouting first, Tracewright when FreeRouting leaves something
+open, Tracewright first on a dense board and FreeRouting only where it fails, and 1 line says which
+ran and why. Without Tracewright it
+routes with FreeRouting alone, as before, and names the command that installs it. A route that leaves
+the board it would write over worse, more open connections or as many and more DRC errors, is not
+kept: the old board stays, the new one is kept beside the build for a look, and the command says both
+counts. Only a board of the same design is compared: a board made under rules or an outline the design
+has since changed is no measure of the route. Tracewright's own
+project publishes no checksums and its binaries are of an older commit, so each installer builds the
+commit Via's tests ran on, from source, and checks its id: on Linux with Ubuntu's own Rust, on a Mac
+and on Windows with Rust's pinned archives. On this machine install.sh built it in 81 s; a Mac and a
+Windows PC have not run it yet, and CI's first run of it is the pull request. 2 reviews of the change
+found it wanting where it mattered: `autoroute --apply` crashed whenever Tracewright ran, the guard
+kept an old board that broke the design's new rules, a broken Tracewright left a dense board unrouted,
+and on a Mac the Rust step could not install under the default folder, whose name holds a space. Each
+is fixed with a test that failed first; a failed Rust download now costs Tracewright alone on every
+system.
+
+Evidence: branch router/auto-default; tests/test_routers.py (rule 21), tests/test_boardroute.py,
+tests/test_boardrouter.py, tests/test_install_apt.py, tests/test_install_macos.py,
+tests/test_install_windows.py; M369 to M373.
+
 ## 2026-12-20 — The example boards redone under the new thermal rule, and the tool faults they found
 
 7 designers redid Via's example boards so every fitted part shows its heat, and reported 35 faults in

@@ -136,8 +136,8 @@ def test_an_empty_folder_is_told_new_then_the_design_then_the_route(tmp_path):
     assert (code, step["next"]) == (1, "Generate the KiCad project from its design file.")
     # The design file by the system's separator in both steps (run 46089464718, Windows: this step
     # wrote `{board}/design.py` and the route step `{board}\design.py`).
-    # `--router auto` follows where doctor's tracewright row is ok (guide.route_flags), as in test_guide.
-    assert step["run"] == f"workcenter design {board / 'design.py'} --route{guide.route_flags()}"
+    # No --router: auto is the command's default, as in test_guide.
+    assert step["run"] == f"workcenter design {board / 'design.py'} --route"
     # the user generates without --route. `new` wrote the template's ratings.json and its parts' facts,
     # so the ratings come before the route: a part that changes takes its routes with it
     made = workcenter("design", str(board / "design.py"), env=env)
@@ -146,6 +146,16 @@ def test_an_empty_folder_is_told_new_then_the_design_then_the_route(tmp_path):
     assert (code, step["next"]) == (1, "Hold the schematic to its parts' ratings.")
     assert step["run"] == f"workcenter ratings {board}"
     assert step["done_when"] == "the last line starts with RATINGS HELD"
+    # `ratings` runs an engine and `stock` asks the suppliers, so the test takes the files that ask for
+    # them away: the route comes before the gates
+    (board / "ratings.json").unlink()
+    (board / "parts.csv").unlink()
+    code, step = ask(board, env)
+    assert (code, step["next"]) == (1, "Route the board before the gates: nets on it have no copper yet.")
+    assert step["run"] == f"workcenter design {board / 'design.py'} --route"
+    # 9 pads on 3 nets with no copper are 9 - 3 = 6 connections, KiCad DRC's count (test_route_open.py)
+    assert step["why"] == "9 pads on 3 nets have no track, via or pour, 6 unconnected: /OUT, GND, VCC"
+    assert "prints `route: 0 unconnected`" in step["done_when"]
     assert not log.exists(), log.read_text(encoding="utf-8")
 
 

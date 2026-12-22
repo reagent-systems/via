@@ -3,7 +3,8 @@
 Every test runs real processes against a lock folder of its own (`WORKCENTER_LOCK_DIR`). The engine is a
 stand-in that writes `start <tag>` to a log, waits until the file `release-<tag>` exists, then writes
 `end <tag>`: a test lets each run go by making its file. No test sleeps longer than 0.8 s; a wait for a
-state polls and gives up after 5 s.
+state polls and gives up after 5 s, and a wait for a chain of processes gives up 5 s after the last of
+them left its mark (`until_moving`).
 
 The counts the tests expect are worked out by hand:
 
@@ -19,6 +20,7 @@ The counts the tests expect are worked out by hand:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -400,6 +402,29 @@ def until(what: str, check, timeout: float = 5.0) -> None:
         time.sleep(0.02)
 
 
+def until_moving(what: str, check, steps, evidence, timeout: float = 5.0) -> None:
+    """Wait for `check` while a chain of processes moves: `steps()` (their marks, the log) changes at
+    each process that starts, and each change starts the 5 s again. It fails when nothing moved for 5 s,
+    with the times each step was seen and `evidence()`. A chain is as slow as the machine; a stall, or a
+    run the lock queued, moves nothing."""
+    start = time.monotonic()
+    seen, times = steps(), []
+    end = start + timeout
+    while not check():
+        now = steps()
+        if now != seen:
+            seen = now
+            times.append(time.monotonic() - start)
+            end = time.monotonic() + timeout
+        elif time.monotonic() > end:
+            at = ", ".join(f"{t:.2f} s" for t in times) or "none"
+            raise AssertionError(
+                f"waited {timeout} s with no step for {what} ({time.monotonic() - start:.1f} s in all;"
+                f" steps seen at {at})\n{evidence()}"
+            )
+        time.sleep(0.02)
+
+
 def needs_proc(why: str):
     """Skip a test that rests on /proc where it lists no process (macOS, an empty /proc in a container);
     `why` says what the lock does there instead, and which test holds that."""
@@ -613,25 +638,81 @@ def test_the_waiting_line_names_the_holder_and_the_count(bench):
 
 def test_a_child_and_a_grandchild_of_the_holder_run_at_once(bench):
     """A holds and starts its own long command (`hold` again) as a child, and through a shell as a
-    grandchild; both run while A holds. B, a stranger, still waits."""
+    grandchild; both run while A holds. B, a stranger, still waits.
+
+    After the child ends, 2 shells and the grandchild's 2 Pythons start one after the other; on Windows
+    (Git's sh, a venv launcher in front of each Python) main's run on ce4499e saw none of it in 5 s, and
+    the grandchild started 4 s after the teardown, unqueued (M376). So each process of that chain leaves
+    a mark (its name, pid, parent's pid and `WORKCENTER_LOCK_TICKET`, the lock's whole view of it where
+    there is no /proc), and the wait fails only when no mark came for 5 s. A run of A's tree that queues
+    writes its waiting line to the notice file (`WORKCENTER_LOCK_LOG`): the lock took it for a stranger,
+    and the test fails at once, as it does when B starts first."""
+    marks, notices = bench.tmp / "marks", bench.tmp / "notices"
     child = [PY, str(LOCK), "hold", "--what", "child", "--", PY, str(bench.engine), "C", str(bench.tmp)]
     # Quoted for sh: on macOS the venv's Python is under "Application Support" (run 46067841222).
     grand = shlex.join(
         [PY, str(LOCK), "hold", "--what", "grandchild", "--", PY, str(bench.engine), "G", str(bench.tmp)]
     )
-    inner = f"sh -c {shlex.quote(grand)}"
+
+    def mark(name: str) -> str:
+        # printf, since dash's echo reads the `\a` of `D:\a\...` as an escape; `marks` is in the cwd.
+        return f'printf \'%s %s %s %s\\n\' {name} "$$" "$PPID" "$WORKCENTER_LOCK_TICKET" >> marks'
+
+    inner = f"{mark('sh2')}; {grand}"
+    outer = f"{mark('sh1')}; sh -c {shlex.quote(inner)}"
     script = (
-        "import subprocess, sys; "
+        "import os, subprocess, sys; "
+        f"os.chdir({str(bench.tmp)!r}); "
         f"subprocess.run({child!r}, check=True); "
-        f"subprocess.run(['sh', '-c', {inner!r}], check=True)"
+        "open('marks', 'a').write(' '.join(['python', str(os.getpid()), str(os.getppid()),"
+        " os.environ.get('WORKCENTER_LOCK_TICKET', '')]) + chr(10)); "
+        f"subprocess.run(['sh', '-c', {outer!r}], check=True)"
     )
     cmd = [PY, str(LOCK), "hold", "--what", "engine A", "--", PY, "-c", script]
-    bench.start(cmd, "A")
+    bench.start(cmd, "A", WORKCENTER_LOCK_LOG=str(notices))
     until("the child to start", lambda: started(bench, "C"))
     bench.hold("B")
     until("B's ticket", lambda: len(bench.tickets()) == 2)
+
+    def text(path: Path) -> str:
+        return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+    def evidence() -> str:
+        held = {}
+        for name in bench.tickets():
+            with contextlib.suppress(OSError):
+                held[name] = (bench.dir / name).read_text(encoding="utf-8")
+        state = subprocess.run(
+            [PY, str(LOCK), "state", "--json"], env=bench.env(), capture_output=True, text=True, timeout=30
+        )
+        # Each mark's parent is the mark before it: the chain the lock reads where there is a /proc.
+        return "\n".join(
+            [
+                f"log: {bench.log()}",
+                f"marks (process, pid, parent, WORKCENTER_LOCK_TICKET): {text(marks)!r}",
+                f"the notice file of A's tree: {text(notices)!r}",
+                f"stderr of A's tree: {bench.err('A')!r}",
+                f"stderr of B: {bench.err('B')!r}",
+                f"tickets: {held}",
+                f"enginelock.py state: {state.stdout.strip() or state.stderr.strip()}",
+            ]
+        )
+
+    def grandchild_started() -> bool:
+        if "waiting" in text(notices):
+            raise AssertionError(f"the lock queued a run of A's tree as a stranger\n{evidence()}")
+        if started(bench, "B"):
+            raise AssertionError(f"B, a stranger, started before the grandchild\n{evidence()}")
+        return started(bench, "G")
+
     bench.release("C")
-    until("the grandchild to start", lambda: started(bench, "G"))
+    until_moving(
+        "the grandchild to start",
+        grandchild_started,
+        lambda: (tuple(bench.log()), text(marks)),
+        evidence,
+    )
+    assert [line.split()[0] for line in text(marks).splitlines()] == ["python", "sh1", "sh2"]
     assert not started(bench, "B")
     bench.release("G")
     until("B to start", lambda: started(bench, "B"))

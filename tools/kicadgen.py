@@ -3572,7 +3572,9 @@ class Design:
             number = str(p[1])
             net = part.nets.get(number)
             tail: Node = []
-            pin = next((pp for pp in part.symbol.pins if pp.number == number), None)
+            # A part read from a board file (boardroute.read_board) has no symbol, so no pin type.
+            pins = part.symbol.pins if part.symbol else ()
+            pin = next((pp for pp in pins if pp.number == number), None)
             if net is not None:
                 pcb_net = self.pcb_net_name(net)
                 tail.append(["net", str(net_ids[pcb_net]), Q(pcb_net)])
@@ -5165,16 +5167,18 @@ def _via_blocker(
     return _kicadchild().via_blocker(pcbnew, _blocker_data(design, boxes), pieces, net, r, rest, reach)
 
 
-def fill_zones(pcb: Path, kicad_cli: str = "kicad-cli") -> dict:
+def fill_zones(pcb: Path, kicad_cli: str | None = None) -> dict:
     """Fill the board's zones in place with KiCad (headless) and save it in KiCad's own format. Returns
     the DRC report of the filled board."""
     return drc_report(pcb, kicad_cli, fill=True)
 
 
-def drc_report(pcb: Path, kicad_cli: str = "kicad-cli", fill: bool = False) -> dict:
+def drc_report(pcb: Path, kicad_cli: str | None = None, fill: bool = False) -> dict:
     """KiCad's DRC of a board as its JSON report; with `fill`, after it fills the zones and saves the
-    board."""
-    exe = shutil.which(kicad_cli)
+    board. The kicad-cli is the one doctor and the gates run (hostos.kicad_cli: PATH, then where KiCad's
+    installer puts it, or the file KICAD_CLI names), or `kicad_cli` when given; never `kicad-cli` on
+    PATH alone, which found none on macOS and Windows (M374)."""
+    exe = hostos.found_program([kicad_cli]) if kicad_cli else hostos.kicad_cli()
     if exe is None:
         raise FileNotFoundError("kicad-cli is needed to fill zones" if fill else "kicad-cli")
     with tempfile.TemporaryDirectory() as tmp:
@@ -5439,6 +5443,75 @@ def board_copper(path: Path) -> dict:
     }
 
 
+def board_parts(text: str) -> dict[str, tuple]:
+    """What a route of a board holds to, from a .kicad_pcb's text: each footprint by its reference, with
+    its library name, its place (x, y, angle, to 0.1 um), its side, and its pads' nets by pad number.
+    2 boards whose parts are equal by this are 1 placement: a track of one lands on the same pads of the
+    other, so their counts of open connections can be compared. Takes the numbered nets kicadgen writes
+    and the named nets KiCad 10 saves."""
+    root = parse(text)
+    names = {str(a[0]): str(a[1]) for a in (atoms(n) for n in children(root, "net")) if len(a) >= 2}
+
+    def net_of(node: Node) -> str:
+        found = atoms(child(node, "net") or ["net"])
+        if not found:
+            return ""
+        last = found[-1]
+        return str(last) if isinstance(last, Q) else names.get(str(last), str(last))
+
+    parts: dict[str, tuple] = {}
+    for fp in children(root, "footprint"):
+        ref = next(
+            (str(atoms(p)[1]) for p in children(fp, "property") if atoms(p)[:1] == ["Reference"]),
+            "",
+        )
+        at = [round(num(a), 4) for a in atoms(child(fp, "at") or ["at"])]
+        side = atoms(child(fp, "layer") or ["layer"])
+        pads = sorted((str(atoms(p)[0]), net_of(p)) for p in children(fp, "pad") if atoms(p))
+        lib = atoms(fp)[0] if atoms(fp) else ""
+        parts[ref] = (str(lib), tuple(at + [0.0] * (3 - len(at))), str(side[0]) if side else "", tuple(pads))
+    return parts
+
+
+def parts_changed(before: dict[str, tuple], after: dict[str, tuple]) -> str:
+    """How 2 boards' parts (board_parts) differ, in a few words; "" when they are 1 placement."""
+    gone, new = sorted(set(before) - set(after)), sorted(set(after) - set(before))
+    moved = sorted(r for r in set(before) & set(after) if before[r][:3] != after[r][:3])
+    rewired = sorted(r for r in set(before) & set(after) if before[r][3] != after[r][3])
+    said = []
+    for words, refs in (
+        ("left out", gone),
+        ("added", new),
+        ("moved", moved),
+        ("with other pad nets", rewired),
+    ):
+        if refs:
+            shown = ", ".join(refs[:4]) + (f" and {len(refs) - 4} more" if len(refs) > 4 else "")
+            said.append(f"{shown} {words}")
+    return "; ".join(said)
+
+
+# What a route of 1 design changes in its board: the copper a router draws and the fill of each pour.
+ROUTE_COPPER = ("segment", "arc", "via")
+ROUTE_FILL = ("filled_polygon", "fill_segments", "filled_areas_thickness")
+
+
+def board_frame(text: str) -> str:
+    """A .kicad_pcb's text without what a route changes (ROUTE_COPPER at the top, ROUTE_FILL in each
+    pour): its outline, parts, pours as drawn, rule areas, texts and setup. 2 boards of 1 design and 1
+    project file have 1 frame, whatever routed them; a board made from an older design (an outline, a
+    pour, a rule area or a board setting changed since) has another."""
+    root = parse(text)
+    kept: Node = [root[0]]
+    for item in root[1:]:
+        if isinstance(item, list) and item and item[0] in ROUTE_COPPER:
+            continue
+        if isinstance(item, list) and item and item[0] == "zone":
+            item = [c for c in item if not (isinstance(c, list) and c and c[0] in ROUTE_FILL)]
+        kept.append(item)
+    return dumps(kept)
+
+
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import routers  # noqa: E402  (tools/routers.py: the routers behind route())
@@ -5504,7 +5577,7 @@ def route(
     seed: dict | None = None,
     threads: int = 0,
     order: bool = False,
-    router: str = routers.DEFAULT,
+    router: str = routers.FREEROUTING,
     reuse: bool = False,
 ) -> dict:
     """Export the DSN, run the router, merge the session into the design. Returns a summary.
@@ -5512,7 +5585,9 @@ def route(
     `build_dir`/sessions/ under the hash of what the router was handed, the newest SESSIONS_KEPT of
     them, and reads the kept one in place of a run with the same input: the summary's `reused` says
     whether every run of this route was read so.
-    `router` names 1 of `routers.ROUTERS` (FreeRouting 1.9.0 by default); `jar` and `java`, when given,
+    `router` names 1 router, of `routers.ROUTERS` or `routers.BOARD_ROUTERS` (FreeRouting 1.9.0 when the
+    caller names none: `--router auto`, every command's default, is `workcenter design`'s choice between
+    2 runs of this function); `jar` and `java`, when given,
     replace its own. `threads` above 0 is the router's `-mt`. `order` routes the stages of
     `Design.route_stages()` one after the other, a router run each, and lists them in the summary's
     "stages"; it takes no seed.

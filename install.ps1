@@ -5,16 +5,18 @@ Installs Via on Windows 10 or 11 (x64) for the user who runs it, with no adminis
 
 .DESCRIPTION
 Every version, address and SHA256 comes from toolchain\desktop.json: each tool's "windows_x64"
-entry (with the tool's "version" where the entry names none) and "freerouting".
+entry (with the tool's "version" where the entry names none), "freerouting" and "tracewright".
 Steps, in order; each is kept when a run before this one finished it:
   1. KiCad 10.0 (an existing KiCad 10 is kept), else winget --scope user at the pinned version.
   2. Python 3.12, else winget --scope user at the pinned version.
   3. Java 21: the Temurin JRE zip under the root (winget's Temurin packages install for all users).
   4. ngspice: the official Windows build (console program ngspice_con.exe), unpacked with 7zr.exe.
   5. FreeRouting: the same jar install.sh installs on Linux.
-  6. A venv under the root with requirements.txt.
-  7. workcenter.cmd on this user's PATH.
-  8. workcenter doctor.
+  6. Tracewright, the board router of --router auto: the commit install.sh builds, built with Rust for
+     the GNU target from its 4 pinned archives (no Visual Studio), with git, which it needs on PATH.
+  7. A venv under the root with requirements.txt.
+  8. workcenter.cmd on this user's PATH.
+  9. workcenter doctor.
 Without winget, KiCad's and Python's own installers are downloaded and checked by their SHA256.
 It asks before KiCad's and Python's installers. KiCad's may ask Windows for an administrator once,
 for Microsoft's Visual C++ runtime. It never restarts the computer: when an installer asks for a
@@ -32,6 +34,9 @@ Answers yes to each question. For CI and for a coding agent the person has said 
 .PARAMETER DryRun
 Prints every step and runs none: nothing is installed, downloaded or written. -WhatIf does the same.
 
+.PARAMETER NoTracewright
+Leaves out Tracewright and the Rust that builds it; workcenter doctor then says it was left out.
+
 .EXAMPLE
 powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -DryRun
 .EXAMPLE
@@ -42,7 +47,8 @@ param(
     [string]$Root = '',
     [string]$Downloads = '',
     [switch]$Yes,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$NoTracewright
 )
 
 Set-StrictMode -Version 3.0
@@ -54,6 +60,9 @@ $ProgressPreference = 'SilentlyContinue'
 $script:DryRun = [bool]$DryRun -or [bool]$WhatIfPreference
 $script:Python = ''
 $script:Shim = ''
+$script:SkipTracewright = [bool]$NoTracewright
+# Set only while Install-Rust runs: a stop there costs Tracewright alone (Stop-Install).
+$script:SoftStop = $false
 
 # --- Printing and asking
 
@@ -69,6 +78,9 @@ function Write-Note {
 
 function Stop-Install {
     param([string]$Text, [int]$Code = 1)
+    # Inside Install-Rust a stop costs Tracewright alone: it is thrown to Install-Tracewright, which says so
+    # and goes on. Everywhere else it ends the install.
+    if ($script:SoftStop) { throw $Text }
     Write-Host "install.ps1: $Text" -ForegroundColor Red
     exit $Code
 }
@@ -196,6 +208,16 @@ function Copy-File {
     Copy-Item -LiteralPath $From -Destination $To -Force
 }
 
+function Copy-Folder {
+    # Merges the files of a folder into another with robocopy, which every Windows 10 and 11 has: folders
+    # in both are merged, files in both are replaced. Its exit codes 0 to 7 say it copied.
+    param([string]$From, [string]$To)
+    Write-Step "copy the files of $From into $To"
+    if ($script:DryRun) { return }
+    & robocopy $From $To /E /NFL /NDL /NJH /NJS /NP | Out-Host
+    if ($LASTEXITCODE -ge 8) { Stop-Install "robocopy could not copy $From into $To (exit $LASTEXITCODE)." }
+}
+
 function Write-TextFile {
     # UTF-8 without a byte order mark: Windows PowerShell 5.1's Set-Content would write one.
     param([string]$Path, [string]$Text)
@@ -245,6 +267,10 @@ function Get-WindowsPin {
         $view[$name] = $entry
     }
     $view['freerouting'] = $All.freerouting
+    $rust = $All.rust.windows_x64
+    $rust | Add-Member -NotePropertyName 'version' -NotePropertyValue $All.rust.version
+    $view['rust'] = $rust
+    $view['tracewright'] = $All.tracewright
     return [pscustomobject]$view
 }
 
@@ -424,6 +450,150 @@ function Install-FreeRouting {
     Copy-File $file $jar
 }
 
+function Install-Rust {
+    # Rust for the GNU target from its 4 archives: rustc, cargo, the standard library and rust-mingw, whose
+    # own linker (lib\rustlib\<target>\bin\self-contained) needs no Visual Studio. Each is checked by its
+    # SHA256; each archive's component folders (its `components` file names them) are merged under Dest,
+    # as the archive's own install.sh would on Linux. A folder whose stamp names the 4 is kept.
+    param([string]$Dest)
+    $parts = @($Pins.rust.rustc, $Pins.rust.cargo, $Pins.rust.rust_std, $Pins.rust.rust_mingw)
+    $stamp = ($parts | ForEach-Object { $_.sha256 }) -join ' '
+    if (Test-Stamp $Dest $stamp) {
+        Write-Note "Rust $($Pins.rust.version) for $($Pins.rust.target): kept $Dest"
+        return
+    }
+    $work = "$Dest.new"
+    Clear-Folder $work
+    Clear-Folder $Dest
+    New-Folder $work
+    New-Folder $Dest
+    # Windows' own tar (bsdtar, in every Windows 10 since 1803), never another tar on PATH: GNU tar, as Git
+    # for Windows' usr\bin holds it, reads `C:\...` as a remote host's file.
+    $tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+    foreach ($pin in $parts) {
+        $archive = Get-Pinned $pin
+        $code = Invoke-Tool "unpack Rust's $([IO.Path]::GetFileName($archive))" $tar @('-xzf', $archive, '-C', $work)
+        if ($code -ne 0) { Stop-Install "tar could not unpack $archive (exit $code)." }
+    }
+    if ($script:DryRun) {
+        Write-Step "copy the folder of each component the 4 archives name into $Dest"
+    } else {
+        foreach ($top in @(Get-ChildItem -LiteralPath $work -Directory)) {
+            foreach ($component in [IO.File]::ReadAllLines((Join-Path $top.FullName 'components'))) {
+                if ($component.Trim()) { Copy-Folder (Join-Path $top.FullName $component.Trim()) $Dest }
+            }
+        }
+    }
+    Clear-Folder $work
+    Write-TextFile (Join-Path $Dest 'via-sha256.txt') $stamp
+}
+
+function Skip-Tracewright {
+    # A Tracewright step that failed: the install goes on, and doctor's tracewright row says absent. No
+    # program of an earlier build stays (doctor would call it ok and auto would run it), and no build folder.
+    param([string]$Why)
+    $dest = Join-Path $Root 'tracewright'
+    foreach ($gone in @('bin', 'src', 'target', 'cargo-home')) { Clear-Folder (Join-Path $dest $gone) }
+    Write-Host "install.ps1: Tracewright: $Why. --router auto routes with FreeRouting alone until install.ps1 builds it." -ForegroundColor Yellow
+}
+
+function Install-Tracewright {
+    # The board router of --router auto, built from the commit install.sh builds with cargo build
+    # --release --locked: git checks the commit out by its id and the step checks the id; Cargo.lock
+    # pins each crate by its SHA256. The program goes where tools/routers.py looks.
+    $dest = Join-Path $Root 'tracewright'
+    $exe = Join-Path $dest 'bin\tracewright.exe'
+    $commit = $Pins.tracewright.commit
+    $want = "$commit rust-$($Pins.rust.version)"
+    if ($script:SkipTracewright) {
+        New-Folder $dest
+        Write-TextFile (Join-Path $dest 'skipped') "-NoTracewright: install.ps1 was told to leave Tracewright out`n"
+        Write-Note 'Tracewright: left out (-NoTracewright); --router auto routes with FreeRouting alone'
+        return
+    }
+    $skipped = Join-Path $dest 'skipped'
+    if (Test-Path -LiteralPath $skipped -PathType Leaf) { Clear-Folder $dest }
+    if ((Test-Path -LiteralPath $exe -PathType Leaf) -and (Test-Stamp $dest $want)) {
+        Write-Note "Tracewright $($Pins.tracewright.version): kept $exe, built from $commit"
+        return
+    }
+    if (-not (Get-ToolOutput 'git' @('--version')) -and -not $script:DryRun) {
+        Skip-Tracewright 'no git on PATH to fetch its source: install Git for Windows (winget install --exact --id Git.Git), then run install.ps1 again'
+        return
+    }
+    # A build of another commit or Rust goes before this one is made: if this one fails, none is left.
+    Clear-Folder (Join-Path $dest 'bin')
+    $rust = Join-Path $Root "rust-$($Pins.rust.version)"
+    # A download, a checksum, an unpack or a copy of Rust that fails costs Tracewright alone (a stop
+    # throws while SoftStop is set, and so does Invoke-WebRequest under $ErrorActionPreference = 'Stop').
+    $script:SoftStop = $true
+    try {
+        Install-Rust $rust
+    } catch {
+        $script:SoftStop = $false
+        Clear-Folder "$rust.new"
+        Clear-Folder $rust
+        Skip-Tracewright "Rust $($Pins.rust.version) from its pinned archives did not install ($($_.Exception.Message))"
+        return
+    } finally {
+        $script:SoftStop = $false
+    }
+    $src = Join-Path $dest 'src'
+    $target = Join-Path $dest 'target'
+    $cargoHome = Join-Path $dest 'cargo-home'
+    Clear-Folder $src
+    Clear-Folder $target
+    New-Folder $src
+    Write-Note "Tracewright $($Pins.tracewright.version) ($($Pins.tracewright.license)): $($Pins.tracewright.repo) at $commit"
+    $code = Invoke-Tool 'git init' 'git' @('-C', $src, 'init', '-q')
+    if ($code -eq 0) {
+        $code = Invoke-Tool 'git fetch of the pinned commit' 'git' @('-C', $src, 'fetch', '-q', '--depth', '1', $Pins.tracewright.repo, $commit)
+    }
+    if ($code -eq 0) { $code = Invoke-Tool 'git checkout' 'git' @('-C', $src, 'checkout', '-q', '--detach', 'FETCH_HEAD') }
+    if ($code -ne 0) {
+        Skip-Tracewright "the fetch of $($Pins.tracewright.repo) at $commit failed (exit $code)"
+        return
+    }
+    if (-not $script:DryRun) {
+        $have = Get-ToolOutput 'git' @('-C', $src, 'rev-parse', 'HEAD')
+        if ($have -ne $commit) {
+            Skip-Tracewright "the checkout is $have, not $commit"
+            return
+        }
+    }
+    # Its own cargo home under the root, and the linker of rust-mingw whatever gcc stands on PATH.
+    $env:CARGO_HOME = $cargoHome
+    $env:RUSTC = Join-Path $rust 'bin\rustc.exe'
+    $env:RUSTFLAGS = '-Clink-self-contained=yes'
+    try {
+        $code = Invoke-Tool "cargo build for $($Pins.rust.target)" (Join-Path $rust 'bin\cargo.exe') @(
+            'build', '--release', '--locked', '--quiet', '--bin', 'tracewright',
+            '--manifest-path', (Join-Path $src 'Cargo.toml'), '--target-dir', $target)
+    } finally {
+        $env:CARGO_HOME = $null
+        $env:RUSTC = $null
+        $env:RUSTFLAGS = $null
+    }
+    if ($code -ne 0) {
+        Skip-Tracewright "cargo build of $commit failed (exit $code)"
+        return
+    }
+    New-Folder (Join-Path $dest 'bin')
+    Copy-File (Join-Path $target 'release\tracewright.exe') $exe
+    Copy-File (Join-Path $src 'LICENSE') (Join-Path $dest 'LICENSE')
+    Clear-Folder $src
+    Clear-Folder $target
+    Clear-Folder $cargoHome
+    if (-not $script:DryRun) {
+        $said = Get-ToolOutput $exe @('--version')
+        if ($said -ne "tracewright $($Pins.tracewright.version)") {
+            Skip-Tracewright "$exe --version printed '$said', not tracewright $($Pins.tracewright.version)"
+            return
+        }
+    }
+    Write-TextFile (Join-Path $dest 'via-sha256.txt') $want
+}
+
 function Install-Venv {
     $series = Get-Series $Pins.python.version
     $venv = Join-Path $Root 'venv'
@@ -490,6 +660,7 @@ Install-Python
 Install-Java
 Install-Ngspice
 Install-FreeRouting
+Install-Tracewright
 Install-Venv
 Add-Shim
 Invoke-Doctor

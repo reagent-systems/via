@@ -110,7 +110,11 @@ the step is done. Run it whenever the next step is not plain.
    doctor`'s `3dmodels` row says when the 3D library holds no body.
 8. A generated design (`design.py`, see `board-design`) is fixed in the
    Python and regenerated with `workcenter design design.py --route`,
-   never by editing the `.kicad_*` files.
+   never by editing the `.kicad_*` files. Its router is `auto` (the
+   `router:` line says which ran), and a route that leaves the board worse
+   (more connections open, or as many and more DRC errors) is not written
+   over it (M369): an
+   `unconnected_items` failure is answered in the design, then routed again.
 
 ## The loop
 

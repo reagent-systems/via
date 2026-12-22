@@ -283,6 +283,7 @@ def folder(tmp_path: Path, answers: dict | None = None, xawt: bool = True) -> di
         "JVM_DIR": str(tmp_path / "jvm"),
         "CA_BUNDLE": str(tmp_path / "ca-certificates.crt"),
         "APT_ARCHIVES": str(tmp_path / "archives"),
+        "TRACEWRIGHT_RUST_BIN": str(tmp_path / "rust" / "bin"),
     }
 
 
@@ -305,8 +306,10 @@ def run(
     env: dict | None = None,
     body: str = "step_apt",
     xawt: bool = True,
+    expect: set | None = STEP,
 ):
-    """Source install.sh and run `body` with the stand-ins; return (exit code, stdout, stderr, calls)."""
+    """Source install.sh and run `body` with the stand-ins; return (exit code, stdout, stderr, calls).
+    `expect`: the programs `body` may call (the apt step's by default)."""
     full_env = {**folder(tmp_path, answers, xawt=xawt), **(env or {})}
     proc = subprocess.run(
         [BASH, "-c", script(INSTALL, body)],
@@ -317,7 +320,7 @@ def run(
         timeout=60,
         check=False,
     )
-    return proc.returncode, proc.stdout, proc.stderr, calls_of(tmp_path)
+    return proc.returncode, proc.stdout, proc.stderr, calls_of(tmp_path, expect)
 
 
 def of(calls: list[str], name: str) -> list[str]:
@@ -3254,8 +3257,9 @@ def test_sourcing_the_script_leaves_the_callers_shell_options(tmp_path):
 
 def test_main_runs_every_step_in_order_and_hands_over_to_the_doctor(tmp_path):
     """main() as it runs: each step replaced by 1 that logs its name, the root check by `true` in a copy.
-    The 7 steps run in their order, the first step (step_boot, a bare Ubuntu's tools) before the apt
-    step, and the run ends with `workcenter doctor` and its exit code."""
+    The 8 steps run in their order, the first step (step_boot, a bare Ubuntu's tools) before the apt
+    step, Tracewright's after the venv's (its Rust comes in the apt step), and the run ends with
+    `workcenter doctor` and its exit code."""
     text = INSTALL.read_text(encoding="utf-8")
     root_check = '[[ "$EUID" -eq 0 ]] || die "run as root (sudo ./install.sh)"'
     assert text.count(root_check) == 1
@@ -3269,6 +3273,7 @@ def test_main_runs_every_step_in_order_and_hands_over_to_the_doctor(tmp_path):
         "step_java",
         "step_openems",
         "step_python",
+        "step_tracewright",
         "step_link",
     ]
     others = ["step_java25", "step_freerouting2", "step_chip"]
@@ -3331,6 +3336,8 @@ DEFAULT_LINES = [
     'CA_BUNDLE="${CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}"',
     # apt's archives folder (Dir::Cache::Archives), which the watch of a download only reads.
     'APT_ARCHIVES="${APT_ARCHIVES:-/var/cache/apt/archives}"',
+    # Where Ubuntu's rustc-1.85 and cargo-1.85 put their programs, which the Tracewright step runs.
+    'TRACEWRIGHT_RUST_BIN="${TRACEWRIGHT_RUST_BIN:-/usr/lib/rust-${TRACEWRIGHT_RUST}/bin}"',
 ]
 READ_ONLY = {"/dev/null", "/var/lib/dpkg/status"}
 PATH_IN_CODE = re.compile(r"(?<![\w:/.$}~\]])/[A-Za-z0-9_.][A-Za-z0-9_.+-]*(?:/[A-Za-z0-9_.+-]+)*/?")
@@ -3351,8 +3358,8 @@ def literal_paths(text: str) -> list[tuple[str, str]]:
 # must start with 1 of these, or be /dev/null. A program called by a path (not by its name on the closed
 # PATH) passes no fence either: its path must start with 1 of these too. Each assignment of a local of
 # BUILT is held to the same rule, so that the name cannot carry another path.
-MOVED = {"WC_ROOT", "KICAD_KEYRING", "KICAD_SOURCES", "WORKCENTER_LINK", "JVM_DIR"}
-BUILT = {"dir", "root", "venv", "env", "stamp", "deb", "jar", "tgz", "kit", "errors", "shown", "py"}
+MOVED = {"WC_ROOT", "KICAD_KEYRING", "KICAD_SOURCES", "WORKCENTER_LINK", "JVM_DIR", "TRACEWRIGHT_RUST_BIN"}
+BUILT = {"dir", "root", "venv", "env", "stamp", "deb", "jar", "tgz", "kit", "errors", "shown", "py", "rust"}
 # The download's 2 files of its own: what the watch saw of a pass, and every pass's progress lines.
 BUILT |= {"watch", "passlog"}
 INSIDE = re.compile(r'^"?\$\{?(' + "|".join(sorted(MOVED | BUILT)) + r")\b")
@@ -3623,7 +3630,7 @@ def ci_bounds(path: Path = WORKFLOW, job: str = "full") -> tuple[dict, int]:
     steps = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"][job]
     runs = [s.get("run", "") for s in steps["steps"]]
     (install,) = [r for r in runs if "./install.sh" in r or "docker build" in r]
-    bounds = dict(re.findall(r"\b(APT_(?:UPDATE|DOWNLOAD|OTHER)_TIMEOUT)=(\S+)", install))
+    bounds = dict(re.findall(r"\b(APT_(?:UPDATE|DOWNLOAD|OTHER)_TIMEOUT|TRACEWRIGHT_TIMEOUT)=(\S+)", install))
     return bounds, int(steps["timeout-minutes"]) * 60
 
 
@@ -3657,31 +3664,33 @@ MEASURED = {
 
 @pytest.mark.parametrize("name", list(INSTALLING))
 def test_the_worst_case_of_the_apt_step_fits_the_jobs_limit(name):
-    """Each workflow that runs install.sh sets CI's 3 bounds, and its own job's limit is read from it
-    (ci.yml 45 minutes, nightly.yml 45, image.yml 60), so a change of either without the other fails
-    here. The steps no bound holds take 805 s (MEASURED, job 135593285528). The key fetch runs on every
-    fresh runner: each of its 2 addresses is tried while curl's retry timer is below KICAD_KEY_TIMEOUT
-    (--retry-max-time), each try lasts at most KICAD_KEY_TIMEOUT (--max-time), and with --retry 3 curl
-    waits 1, 2, then 4 s (curl 8.5.0's manual): at most 20 + 4 + 20 = 44 s an address, 88 s for both.
-    Then 3 tries of the update and 2 waits, the main download, and the openEMS step's download (385 s in
-    that run, with no bound): 88 + 3 x 120 + 2 x 20 + 570 + 300 = 1358 s, 2163 s with the 805: over
-    `full`'s 30 minutes of 2026-11-18 (1800 s). The boot step's update (the apt step's 3
-    tries and 2 waits) and download run only on a bare Ubuntu, the image's base (GitHub's runner has
-    every tool: the passing run printed no `boot:` line): they count for image.yml, 3 x 120 + 2 x 20 +
-    300 = 700 s more, 2863 s of its 3600. The nightly run and
-    the image build are held to the same 805 s; neither has a passing run of its own measured (the image
-    build runs no `make verify`, but builds, checks and pushes).
+    """Each workflow that runs install.sh sets CI's 3 bounds and the Tracewright step's, and its own job's
+    limit is read from it (ci.yml 50 minutes, nightly.yml 50, image.yml 60), so a change of either
+    without the other fails here. The steps no bound holds take 805 s (MEASURED, job 135593285528). The
+    key fetch runs on every fresh runner: each of its 2 addresses is tried while curl's retry timer is
+    below KICAD_KEY_TIMEOUT (--retry-max-time), each try lasts at most KICAD_KEY_TIMEOUT (--max-time),
+    and with --retry 3 curl waits 1, 2, then 4 s (curl 8.5.0's manual): at most 20 + 4 + 20 = 44 s an
+    address, 88 s for both. Then 3 tries of the update and 2 waits, the main download, and the openEMS
+    step's download (385 s in that run, with no bound): 88 + 3 x 120 + 2 x 20 + 570 + 300 = 1358 s,
+    2163 s with the 805: over `full`'s 30 minutes of 2026-11-18 (1800 s). The boot step's update (the
+    apt step's 3 tries and 2 waits) and download run only on a bare Ubuntu, the image's base (GitHub's
+    runner has every tool: the passing run printed no `boot:` line): they count for image.yml, 3 x 120
+    + 2 x 20 + 300 = 700 s more. The nightly run and the image build are held to the same 805 s; neither
+    has a passing run of its own measured (the image build runs no `make verify`, but builds, checks and
+    pushes).
     ci.yml and nightly.yml also keep apt's package files between runs (tools/ci/apt_cache.sh): the
     restore (2 min), the copy into apt's folder (1 min), the check that keeps them (1 min) and the save
-    (2 min) each have a bound, 360 s more: 2523 s, within `full`'s 45 minutes (2700 s) and the nightly
-    run's 45. The key step reads 1 file and has no bound."""
+    (2 min) each have a bound, 360 s more: 2523 s. The Tracewright step's fetch and cargo build
+    (TRACEWRIGHT_TIMEOUT, 300 s; its Rust comes in the main download) adds 300 s: 2823 s, within `full`'s
+    50 minutes (3000 s) and the nightly run's 50, 177 s left as before it; 3163 s of the image build's
+    3600. The key step reads 1 file and has no bound."""
     bounds, limit = ci_bounds(*INSTALLING[name])
-    assert bounds == {**CI, "APT_OTHER_TIMEOUT": "300"}
+    assert bounds == {**CI, "APT_OTHER_TIMEOUT": "300", "TRACEWRIGHT_TIMEOUT": "300"}
     tries, wait = assigned("KICAD_INDEX_TRIES"), assigned("KICAD_INDEX_WAIT")
     update, download = int(bounds["APT_UPDATE_TIMEOUT"]), int(bounds["APT_DOWNLOAD_TIMEOUT"])
-    other = int(bounds["APT_OTHER_TIMEOUT"])
+    other, tracewright = int(bounds["APT_OTHER_TIMEOUT"]), int(bounds["TRACEWRIGHT_TIMEOUT"])
     key = 2 * (2 * assigned("KICAD_KEY_TIMEOUT", env=False) + 4)
-    worst = key + tries * update + (tries - 1) * wait + download + other
+    worst = key + tries * update + (tries - 1) * wait + download + other + tracewright
     if name == "image.yml":
         worst += tries * update + (tries - 1) * wait + other
     else:
@@ -3690,9 +3699,9 @@ def test_the_worst_case_of_the_apt_step_fits_the_jobs_limit(name):
     assert sum(MEASURED.values()) == 805
     assert worst + sum(MEASURED.values()) <= limit, (worst, limit)
     if name in ("ci.yml", "nightly.yml"):
-        assert (worst + sum(MEASURED.values()), limit) == (2523, 2700)
+        assert (worst + sum(MEASURED.values()), limit) == (2823, 3000)
     if name == "image.yml":
-        assert (worst + sum(MEASURED.values()), limit) == (2863, 3600)
+        assert (worst + sum(MEASURED.values()), limit) == (3163, 3600)
 
 
 def cache_bounds(path: Path, job: str) -> int:
@@ -3708,8 +3717,9 @@ def cache_bounds(path: Path, job: str) -> int:
 
 
 def test_no_text_keeps_a_figure_of_the_former_arithmetic():
-    """The worst case is 2523 s of `full`'s 2700 (above, with the package cache's 360 s): 177 s are left,
-    not 8 nor 237, and the bounded part of the apt step is 1358 s, not 1058. CI passes 0 retries and 15 s
+    """The worst case is 2823 s of `full`'s 3000 (above, with the package cache's 360 s and the Tracewright
+    step's 300 s): 177 s are left, not 8 nor 237, and the bounded part of the apt step is 1358 s, not
+    1058. The worst case of 2026-11-19, 2523 s of 2700, is gone from every text. CI passes 0 retries and 15 s
     per file where it keeps the mirror list, so no text may say that install.sh's 3 and 60 s win in CI's
     download."""
     texts = {
@@ -3727,10 +3737,12 @@ def test_no_text_keeps_a_figure_of_the_former_arithmetic():
         "2163 s of",
         "237 s",
         "timeout-minutes: 40",
+        "2523 s",
+        "2700 s",
     )
     found = [(name, x) for name, text in texts.items() for x in stale if x in " ".join(text.split())]
     assert found == []
-    assert "2523 s" in " ".join(texts["install.sh"].split())
+    assert "2823 s" in " ".join(texts["install.sh"].split())
     gates = (ROOT / ".github" / "workflows" / "board-gates.yml").read_text(encoding="utf-8")
     assert "worst case is 1058 s" not in " ".join(gates.split())
 
@@ -3777,3 +3789,193 @@ def test_each_mutation_of_the_list_changes_1_place_of_the_script():
         assert old != new, name
     assert "tests/test_install_apt.py" in found["TEST"]
     assert f"--deselect tests/test_install_apt.py::{ANCHORS}" in found["TEST"]
+
+
+# ---- Tracewright: built from its pinned commit by every installer (the owner's decision of 2026-12-21)
+
+TRACEWRIGHT_COMMIT = "46d59d813b38a78e7d9b3274b8f43710b816f3bd"
+# A stand-in git: init, fetch and checkout pass; rev-parse prints the id the test gives in GIT_HEAD.
+GIT = 'case "$*" in *rev-parse*) echo "$GIT_HEAD" ;; esac; exit 0'
+# A stand-in cargo at TRACEWRIGHT_RUST_BIN: it writes its environment and the folder it runs in, and
+# builds a program that prints the version the test gives, under the --target-dir it was given. As the
+# real checkout and build leave them, the source holds a LICENSE and the cargo home a crate's license.
+CARGO = """#!/bin/bash
+[[ "$1" == --version ]] && { echo 'cargo 1.85.1 (d73d2caf9 2024-12-31)'; exit 0; }
+printf 'CARGO_HOME=%s RUSTC=%s\\n' "$CARGO_HOME" "$RUSTC" >> "$STUB_DIR/cargo-env"
+printf '%s\\n' "$PWD" >> "$STUB_DIR/cargo-cwd"
+while (( $# )); do
+  [[ "$1" == --target-dir ]] && target="$2"
+  [[ "$1" == --manifest-path ]] && echo 'MIT License' > "${2%/*}/LICENSE"
+  shift
+done
+crate="$CARGO_HOME/registry/src/index.crates.io-1949cf8c6b5b557f/serde-1.0.219"
+mkdir -p "$crate" && echo 'serde: MIT' > "$crate/LICENSE-MIT"
+echo 'serde: Apache-2.0' > "$crate/LICENSE-APACHE"
+mkdir -p "$target/release"
+printf '#!/bin/bash\\necho "%s"\\n' "$BUILT_SAYS" > "$target/release/tracewright"
+chmod 0755 "$target/release/tracewright"
+"""
+
+
+def rust_folder(tmp_path: Path) -> None:
+    """Ubuntu's rustc-1.85 and cargo-1.85 as the apt step leaves them, at TRACEWRIGHT_RUST_BIN."""
+    bin_ = tmp_path / "rust" / "bin"
+    bin_.mkdir(parents=True)
+    (bin_ / "cargo").write_text(CARGO, encoding="utf-8")
+    (bin_ / "rustc").write_text("#!/bin/bash\necho 'rustc 1.85.1 (4eb161250 2025-03-15)'\n", encoding="utf-8")
+    for name in ("cargo", "rustc"):
+        (bin_ / name).chmod(0o755)
+
+
+# The programs the Tracewright step may call by name: git, the fenced writers and `timeout`; cargo and
+# rustc it calls by their paths under TRACEWRIGHT_RUST_BIN. chmod is the stand-in cargo's own.
+TRACEWRIGHT_STEP = {"git", "timeout", "mkdir", "rm", "install", "chmod"}
+
+
+def tracewright_run(tmp_path: Path, head: str = TRACEWRIGHT_COMMIT, twice: bool = False, **env: str):
+    """The Tracewright step with its stand-ins; `twice`: run it again after the first run's NEXT."""
+    rust_folder(tmp_path)
+    full = {"GIT_HEAD": head, "BUILT_SAYS": "tracewright 0.1.1", **env}
+    body = "step_tracewright; echo NEXT" + ("; step_tracewright" if twice else "")
+    return run(tmp_path, {"git": GIT}, env=full, body=body, expect=TRACEWRIGHT_STEP)
+
+
+def test_the_tracewright_step_builds_the_pinned_commit_and_checks_its_id(tmp_path):
+    """git fetches the commit by its id and the step checks the id it checked out; cargo builds with
+    --release --locked, with a cargo home of its own under the root and Rust 1.85's rustc, each within
+    what is left of TRACEWRIGHT_TIMEOUT; the program goes where tools/routers.py looks, the build's
+    folders go, and the record names the commit and the Rust. A second run builds nothing."""
+    code, out, err, calls = tracewright_run(tmp_path, twice=True, TRACEWRIGHT_TIMEOUT="300")
+    assert code == 0, err
+    root = tmp_path / "root" / "tracewright"
+    git = of(calls, "git")
+    repo = "https://github.com/Huckcity/tracewright"
+    assert git == [
+        f"git -C {root}/src init -q",
+        f"git -C {root}/src fetch -q --depth 1 {repo} {TRACEWRIGHT_COMMIT}",
+        f"git -C {root}/src checkout -q --detach FETCH_HEAD",
+        f"git -C {root}/src rev-parse HEAD",
+    ]
+    timed = of(calls, "timeout")
+    assert len(timed) == 2 and all(re.match(r"timeout (300|29\d) ", t) for t in timed), timed
+    assert f"{tmp_path}/rust/bin/cargo build --release --locked --quiet --bin tracewright" in timed[1]
+    assert (tmp_path / "cargo-env").read_text(encoding="utf-8") == (
+        f"CARGO_HOME={root}/cargo-home RUSTC={tmp_path}/rust/bin/rustc\n"
+    )
+    assert (root / ".built").read_text(encoding="utf-8") == f"{TRACEWRIGHT_COMMIT} rust-1.85\n"
+    # cargo runs in the source, so no .cargo/config.toml above the folder install.sh started in is read.
+    assert (tmp_path / "cargo-cwd").read_text(encoding="utf-8") == f"{root}/src\n"
+    # The program keeps its license and the license files of the crates built into it (the image hands
+    # out copies of it); the build's folders go.
+    assert sorted(p.name for p in root.iterdir()) == [".built", "LICENSE", "bin", "licenses"]
+    assert (root / "LICENSE").read_text(encoding="utf-8") == "MIT License\n"
+    assert sorted(p.name for p in (root / "licenses" / "serde-1.0.219").iterdir()) == [
+        "LICENSE-APACHE",
+        "LICENSE-MIT",
+    ]
+    lines = out.splitlines()
+    assert lines[lines.index("NEXT") - 1] == (
+        f"[install] tracewright: tracewright 0.1.1 at {root}/bin/tracewright, built from 46d59d8 with "
+        "rustc 1.85.1 (4eb161250 2025-03-15)"
+    )
+    # The second run: the record names this commit and this Rust, so nothing is fetched or built.
+    assert (
+        lines[-1] == f"[install] tracewright: tracewright 0.1.1 at {root}/bin/tracewright, built from 46d59d8"
+    )
+
+
+@pytest.mark.parametrize("required", ["0", "1"])
+def test_a_checkout_of_another_commit_installs_no_tracewright(tmp_path, required):
+    """The fetched commit is not the pinned one: nothing is built or installed. A warning that says what
+    `--router auto` does without it on a person's computer, a stop with REQUIRE_TRACEWRIGHT=1 (CI, the
+    image)."""
+    code, out, err, calls = tracewright_run(tmp_path, head="0" * 40, REQUIRE_TRACEWRIGHT=required)
+    said = f"tracewright: the checkout is {'0' * 40}, not {TRACEWRIGHT_COMMIT}"
+    if required == "0":
+        assert code == 0 and out.splitlines()[-1] == "NEXT", err
+        assert err.splitlines()[-1] == (
+            f"[install] WARN: {said}; `--router auto` routes with FreeRouting alone until "
+            "`sudo ./install.sh --tracewright` succeeds"
+        )
+    else:
+        assert code == 1 and "NEXT" not in out
+        assert err.splitlines()[-1] == f"[install] ERROR: {said} and REQUIRE_TRACEWRIGHT=1"
+    assert not (tmp_path / "cargo-env").exists()
+    assert not (tmp_path / "root" / "tracewright" / "bin").exists()
+
+
+def test_a_build_that_says_another_version_is_no_tracewright(tmp_path):
+    """A program that does not say `tracewright 0.1.1` is not recorded as built, and is not left where
+    doctor would call it ok and auto would run it."""
+    code, out, err, calls = tracewright_run(tmp_path, BUILT_SAYS="tracewright 0.2.0")
+    assert code == 0, err
+    assert "--version said 'tracewright 0.2.0', not tracewright 0.1.1" in err.splitlines()[-1]
+    assert not (tmp_path / "root" / "tracewright" / ".built").exists()
+    assert not (tmp_path / "root" / "tracewright" / "bin" / "tracewright").exists()
+
+
+def test_a_failed_rebuild_leaves_no_program_of_the_earlier_build(tmp_path):
+    """The record names another commit (a pin changed); this build fails at the checkout. The earlier
+    build's program went before the build, so none is left for doctor to call ok, and no cargo home."""
+    root = tmp_path / "root" / "tracewright"
+    (root / "bin").mkdir(parents=True)
+    (root / "bin" / "tracewright").write_text("#!/bin/bash\necho tracewright 0.1.0\n", encoding="utf-8")
+    (root / "bin" / "tracewright").chmod(0o755)
+    (root / ".built").write_text("1a8aa53 rust-1.85\n", encoding="utf-8")
+    (root / "cargo-home").mkdir()
+    code, out, err, calls = tracewright_run(tmp_path, head="0" * 40)
+    assert code == 0 and out.splitlines()[-1] == "NEXT", err
+    assert sorted(p.name for p in root.iterdir()) == ["bin"]
+    assert list((root / "bin").iterdir()) == []
+
+
+def test_without_rust_from_the_apt_step_the_step_installs_it_and_warns_when_it_cannot(tmp_path):
+    """Without REQUIRE_TRACEWRIGHT the apt step does not download Rust: a source without rustc-1.85 must
+    not stop it. The Tracewright step installs it; where apt cannot, it warns and the install goes on."""
+    rust = tmp_path / "no-rust"
+    code, out, err, calls = run(
+        tmp_path,
+        {"git": GIT, "apt-get": "echo 'E: Unable to locate package rustc-1.85' >&2; exit 100"},
+        env={"TRACEWRIGHT_RUST_BIN": str(rust)},
+        body="step_tracewright; echo NEXT",
+        expect=TRACEWRIGHT_STEP | {"apt-get", "grep", "sed"},
+    )
+    assert code == 0 and out.splitlines()[-1] == "NEXT", err
+    assert installs(calls) == ["apt-get install -y --no-install-recommends rustc-1.85 cargo-1.85"], calls
+    assert err.splitlines()[-1].startswith(f"[install] WARN: tracewright: no Rust 1.85 at {rust} ")
+    assert of(calls, "git") == []
+
+
+def test_left_out_tracewright_is_recorded_for_doctor_and_nothing_is_fetched(tmp_path):
+    """INSTALL_TRACEWRIGHT=0 (`--no-tracewright`): no git and no cargo run; the step writes the record
+    doctor reads to call the absent router advisory, not degraded."""
+    code, out, err, calls = tracewright_run(tmp_path, INSTALL_TRACEWRIGHT="0")
+    assert code == 0, err
+    assert of(calls, "git") == [] and not (tmp_path / "cargo-env").exists()
+    skipped = tmp_path / "root" / "tracewright" / "skipped"
+    assert skipped.read_text(encoding="utf-8").startswith("INSTALL_TRACEWRIGHT=0: install.sh was told")
+
+
+def test_a_tracewright_bound_that_is_no_whole_number_stops_before_the_fetch(tmp_path):
+    code, out, err, calls = tracewright_run(tmp_path, TRACEWRIGHT_TIMEOUT="5m")
+    assert code == 1 and of(calls, "git") == []
+    assert (
+        err.splitlines()[-1]
+        == "[install] ERROR: tracewright: TRACEWRIGHT_TIMEOUT=5m is no whole number of seconds"
+    )
+
+
+@pytest.mark.parametrize("wanted, required", [("1", "1"), ("1", "0"), ("0", "1"), ("0", "0")])
+def test_the_apt_step_downloads_rust_for_tracewright_only_where_it_is_required(tmp_path, wanted, required):
+    """Where Tracewright is required (CI, the image), Rust 1.85 comes in the apt step's own download,
+    within its bound, never in a download of its own. Where it is not, the apt step leaves it out: a
+    source without the packages would stop the whole step, and the Tracewright step installs them."""
+    code, out, err, calls = run(
+        tmp_path, env={"INSTALL_TRACEWRIGHT": wanted, "REQUIRE_TRACEWRIGHT": required}
+    )
+    assert code == 0, err
+    download, install = installs(calls)
+    for line in (download, install):
+        assert line.endswith(
+            " rustc-1.85 cargo-1.85 kicad kicad-symbols kicad-footprints kicad-templates"
+        ) == (wanted == required == "1"), line

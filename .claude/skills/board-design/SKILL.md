@@ -420,6 +420,13 @@ stock; do not write the block's parts by hand to get round it.
    skill, "Stock before routing"). Take a part the assembler has first.
    Change a line it calls short now, or name an approved alternate.
 5. **Route.** `workcenter design design.py --route --passes 60`. The
+   router is `auto` when none is named: FreeRouting first, Tracewright
+   after it left a connection open, Tracewright first from 60 connections
+   to make and FreeRouting only where it fails; the `router:` line says
+   which ran and why. A route that leaves the board of the same design it
+   would write over worse (more connections open, or as many and more DRC
+   errors) is not kept: `route: not kept: ...` names both counts, the board stays, and the
+   route's board is in `build/route/rejected/` (M369). The
    command prints what the router did, a `stitch:` line for each via it
    dropped through a pour's island with the pads that island holds, and
    which ground pads ended up on an island; `workcenter drc .` lists what
@@ -443,9 +450,9 @@ stock; do not write the block's parts by hand to get round it.
    each layer's hole clearance (Sierra's 13 mil on the inner layers, M79).
    FreeRouting stops early when it decides a connection cannot be made;
    more passes do not help. On a dense board (60 connections or more to
-   make, or connections FreeRouting left open) route with `--router auto`
-   where `workcenter doctor` shows `tracewright ok`: it runs Tracewright
-   on a copy of the board and says which router ran and why. A
+   make, or connections FreeRouting left open) the default router runs
+   Tracewright where `workcenter doctor` shows `tracewright ok` (every
+   installer builds it): it routes a copy of the board. A
    `router rule:` line then names a rule the router's own copper broke
    (a rule of the fab's rule file, which it does not read): that is the
    router's limit, so raise the named nets' class clearance to the rule's
@@ -528,9 +535,10 @@ After the first route, work in this order: `check`, `check`, `check`,
    the place. Fix the first one in `design.py` and run it again.
 3. A stage whose files did not change is not run again, so a run after a
    small edit is short. `workcenter check design.py --force` runs every
-   stage. `--router auto` routes as `design --route --router auto` does
-   (a board placed by rules too); a route by another router, or another
-   version of it, runs again.
+   stage. Its router is `design --route`'s default, `auto` (a board placed
+   by rules too); `--router freerouting` or `tracewright` names 1. A route
+   by another router, or another version of it, runs again, and a route
+   that leaves the board worse than it was is not kept.
 4. `check` is no gate. It runs no corner, no frequency plan and no
    export, and it prints no verdict. When no stage fails, run
    `workcenter gates . --strict`. A red gate sends you back to step 1.

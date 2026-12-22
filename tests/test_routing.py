@@ -309,18 +309,30 @@ def bus_design(r5_at: tuple[float, float]) -> str:
 def test_design_route_with_a_seed_keeps_the_paths_that_still_fit(tmp_path):
     """Route the bus, move R5 onto the top line's track, route again from the old board: the line
     under R5 is dropped from the seed and rerouted, the other five come back as they were, and every
-    net connects."""
+    net connects. A seed is FreeRouting's: both routes name it, since `auto`, the default, hands no
+    router a seed where Tracewright is installed."""
     first, second = tmp_path / "v1", tmp_path / "v2"
     for folder, at in ((first, (115.0, 104.45)), (second, (115.0, 106.0))):
         folder.mkdir()
         (folder / "design.py").write_text(bus_design(at), encoding="utf-8")
-    code, summary = run_cli("design", first / "design.py", "--route", "--passes", "10")
+    code, summary = run_cli(
+        "design", first / "design.py", "--route", "--passes", "10", "--router", "freerouting"
+    )
     assert code == 0, summary
     old = kicadgen.board_copper(first / "bus.kicad_pcb")
     lines = {s[0]: s for s in old["segments"] if s[0].startswith("/S")}
     assert sorted(lines) == [f"/S{i}" for i in range(6)], old["segments"]
+    seed_board = first / "bus.kicad_pcb"
     code, summary = run_cli(
-        "design", second / "design.py", "--route", "--passes", "10", "--seed", first / "bus.kicad_pcb"
+        "design",
+        second / "design.py",
+        "--route",
+        "--passes",
+        "10",
+        "--router",
+        "freerouting",
+        "--seed",
+        seed_board,
     )
     assert code == 0, summary
     seed = summary["seed"]

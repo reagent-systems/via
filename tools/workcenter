@@ -45,15 +45,12 @@ import timings  # noqa: E402
 
 
 def find_program(candidates: list[str]) -> str:
-    """The first of `candidates` that is there, as its whole path: a name on PATH, then each path. The
-    whole path holds on Windows, where shutil.which adds the .exe the name lacks. With none there, the
-    first, which the gates then name as missing. 1 candidate (Linux's, or 1 named by its variable) is
-    kept as written, found or not."""
+    """The first of `candidates` that is there, as its whole path: a name on PATH, then each path, by
+    hostos.found_program, the 1 lookup every tool asks (M374). The whole path holds on Windows, where
+    shutil.which adds the .exe the name lacks. With none there, the first, which the gates then name as
+    missing. 1 candidate (Linux's, or 1 named by its variable) is kept as written, found or not."""
     if len(candidates) > 1:
-        for candidate in candidates:
-            found = shutil.which(candidate)
-            if found:
-                return found
+        return hostos.found_program(candidates) or candidates[0]
     return candidates[0]
 
 
@@ -3158,17 +3155,31 @@ def gate_autoroute(
     threads: int = 0,
     timeout: int = 600,
     apply: bool = False,
+    router: str = "auto",
 ) -> Result:
     if not project.pcb:
         return Result("autoroute", "skip", "no board in project")
     if apply:
-        return autoroute_apply(project, out, dsn, passes, threads, timeout)
+        return autoroute_apply(project, out, dsn, passes, threads, timeout, router)
+    if router not in (routers().AUTO, routers().FREEROUTING):
+        return Result(
+            "autoroute",
+            "error",
+            f"--router {router} takes effect with --apply: a Specctra DSN exported from KiCad is routed by "
+            "FreeRouting 1.9.0",
+        )
+    # The line that says which router runs and why, in every result of this mode.
+    chosen = (
+        routers().named(router)
+        if router != routers().AUTO
+        else "auto took FreeRouting 1.9.0: a Specctra DSN exported from KiCad is FreeRouting's to route"
+    )
     if not FREEROUTING_JAR.is_file():
         return Result(
             "autoroute",
             "skip",
             f"engine missing: {FREEROUTING_JAR}",
-            {"engine_missing": str(FREEROUTING_JAR)},
+            {"engine_missing": str(FREEROUTING_JAR), "router": chosen},
         )
     # kicad-cli 10 has no Specctra export. The DSN comes from KiCad
     # (File > Export > Specctra DSN) next to the board, or from --dsn.
@@ -3206,43 +3217,77 @@ def gate_autoroute(
         return Result(
             "autoroute",
             "fail",
-            f"FreeRouting exited {proc.returncode}",
-            {"stderr": (proc.stderr or proc.stdout)[-1500:]},
+            f"FreeRouting exited {proc.returncode} (router: {chosen})",
+            {"stderr": (proc.stderr or proc.stdout)[-1500:], "router": chosen},
         )
     return Result(
         "autoroute",
         "pass",
-        f"session file written: {ses.name}",
+        f"session file written: {ses.name} (router: {chosen})",
         {
             "note": "import the .ses into the board with KiCad (File > Import > Specctra Session), "
-            "then run drc"
+            "then run drc",
+            "router": chosen,
         },
         [str(dsn_path), str(ses)],
     )
 
 
 def autoroute_apply(
-    project: Project, out: Path, dsn: str | None, passes: int, threads: int, timeout: int
+    project: Project,
+    out: Path,
+    dsn: str | None,
+    passes: int,
+    threads: int,
+    timeout: int,
+    router: str = "auto",
 ) -> Result:
     """`autoroute --apply` (ROADMAP item 15): tools/boardroute.py reads the board file into kicadgen's
-    DSN writer, FreeRouting routes it, the copper goes back into the board file, and the DRC gate judges
-    the written board. Pass only with nothing open by the router's count and a clean DRC with 0
-    unconnected items."""
+    DSN writer, the router routes it (`--router auto` by default, as `design --route`), the copper goes
+    back into the board file, and the DRC gate judges the written board. A route that leaves more
+    connections open than the board held is not written (boardroute.Worse). Pass only with nothing open
+    by the router's count and a clean DRC with 0 unconnected items."""
     if dsn:
         return Result("autoroute", "error", "--apply writes the DSN from the board itself; it takes no --dsn")
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import boardroute
 
+    said = {"router": routers().named(router) if router != routers().AUTO else "auto"}
     try:
-        route = boardroute.apply(project.pcb, out / "route", passes=passes, threads=threads, timeout=timeout)
+        route = boardroute.apply(
+            project.pcb,
+            out / "route",
+            passes=passes,
+            threads=threads,
+            timeout=timeout,
+            router=router,
+            said=said,
+        )
+    except boardroute.Worse as exc:  # more connections open than the board held: not written
+        return Result(
+            "autoroute",
+            "fail",
+            f"{exc} (router: {said['router']})",
+            {"router": said["router"], "worse": exc.counts},
+        )
     except boardroute.NotWritten as exc:  # read-only, open in KiCad, changed meanwhile, or the write failed
-        return Result("autoroute", "error", str(exc))
+        return Result("autoroute", "error", str(exc), {"router": said["router"]})
     except FileNotFoundError as exc:
-        return Result("autoroute", "skip", f"engine missing: {exc}", {"engine_missing": str(exc)})
+        return Result(
+            "autoroute",
+            "skip",
+            f"engine missing: {exc} (router: {said['router']})",
+            {"engine_missing": str(exc), "router": said["router"]},
+        )
     except ValueError as exc:
         return Result("autoroute", "error", f"{project.pcb.name} not read: {exc}")
     except RuntimeError as exc:  # the router failed, wrote no session, or ran past the time limit
-        return Result("autoroute", "fail", f"route failed: {exc}; {project.pcb.name} is as it was")
+        return Result(
+            "autoroute",
+            "fail",
+            f"route failed: {exc}; {project.pcb.name} is as it was (router: {said['router']})",
+            {"router": said["router"]},
+        )
     drc = gate_drc(project, out)
     counts = drc.details.get("counts", {})
     unconnected = sum(counts.get("unconnected_items", {}).values())
@@ -3261,9 +3306,11 @@ def autoroute_apply(
     return Result(
         "autoroute",
         "fail" if red else ("skip" if blind else "pass"),
-        f"routed {route['segments']} segments and {route['vias']} vias into {project.pcb.name}; "
-        f"DRC: {drc.summary}" + (f"; open connections not judged: {blind}" if blind else ""),
+        f"routed {route['segments']} segments and {route['vias']} vias into {project.pcb.name} "
+        f"(router: {said['router']}); DRC: {drc.summary}"
+        + (f"; open connections not judged: {blind}" if blind else ""),
         {
+            "router": said["router"],
             "route": route,
             "drc": {
                 "status": drc.status,
@@ -3275,7 +3322,13 @@ def autoroute_apply(
             "failures": failures,
             "warnings": route["notes"] + list(drc.details.get("warnings", [])),
         },
-        [route["dsn"], route["ses"], route["log"], str(project.pcb), *drc.artifacts],
+        # A DSN route hands a DSN and a session; a board router its copy of the board and the routed board.
+        [
+            *(route[k] for k in ("dsn", "ses", "board_in", "board_out") if route.get(k)),
+            route["log"],
+            str(project.pcb),
+            *drc.artifacts,
+        ],
     )
 
 
@@ -5354,6 +5407,153 @@ def cmd_curve(args) -> int:
 OPEN_NETS_SHOWN = 12
 
 
+# The files of a project a route is judged under, beside its board: its rules (the project file, the
+# fab's rule file) and the schematic the board's parts come from.
+ROUTE_PROJECT_FILES = (".kicad_pro", ".kicad_dru", ".kicad_sch")
+
+
+def board_before(pcb: Path, keep: Path) -> dict | None:
+    """The board a route is about to write over, before the route: its text, the bytes of each of its
+    project's ROUTE_PROJECT_FILES (None for one that is not there), and a copy in `keep` with the project
+    file and the rule file beside it, for a DRC of it after the route (never_worse). None when there is
+    none: the first route of a new board."""
+    if not pcb.is_file():
+        return None
+    shutil.rmtree(keep, ignore_errors=True)
+    keep.mkdir(parents=True)
+    raw = pcb.read_bytes()
+    (keep / pcb.name).write_bytes(raw)
+    files = {}
+    for ext in ROUTE_PROJECT_FILES:
+        f = pcb.with_suffix(ext)
+        files[ext] = f.read_bytes() if f.is_file() else None
+        if files[ext] is not None and ext != ".kicad_sch":
+            (keep / f.name).write_bytes(files[ext])
+    return {"board": pcb, "raw": raw, "copy": keep / pcb.name, "files": files}
+
+
+def never_worse(design, route: dict, held: dict | None, out_dir: Path) -> bool:
+    """Whether the route left a board worse than the one it wrote over, and so was not kept: more
+    connections open, or as many and more DRC errors (the order auto chooses between 2 routes by). The
+    board file is written back as it was, the route's board is kept in build/route/rejected/ with its
+    project file, route["board"] names that board, and route["worse"] names both counts and both files.
+
+    Only a board of the same design is compared: the project file, the rule file and the schematic as
+    they were, and the board's frame (kicadgen.board_frame: its outline, parts, pours, rule areas and
+    setup) as the route's. A board made from an older design does not hold to the design's rules now,
+    so its counts say nothing of the route; it is not compared and not put back (M370). A route of the
+    same design that no kicad-cli could count is not judged: it is put back as a worse one is, and
+    route["not_judged"] says why, so the command exits 2 and claims nothing (M374). route["before"]
+    says what was compared. A route that failed after a round wrote the board leaves the board and its
+    project files as they were (M369)."""
+    import kicadgen
+
+    if held is None:
+        route["before"] = "no board before this route: nothing to compare"
+        return False
+    pcb: Path = held["board"]
+    now = pcb.read_bytes() if pcb.is_file() else b""
+    if now == held["raw"]:
+        route["before"] = f"{pcb.name} is as it was"
+        return False
+    rejected = out_dir / "build" / "route" / "rejected"
+
+    def put_back() -> Path:
+        """The route's board and project file into `rejected`; the board and every project file the route
+        is judged under back as they were."""
+        shutil.rmtree(rejected, ignore_errors=True)
+        rejected.mkdir(parents=True)
+        attempt = rejected / pcb.name
+        attempt.write_bytes(now)
+        for ext in (".kicad_pro", ".kicad_dru"):
+            f = pcb.with_suffix(ext)
+            if f.is_file():
+                shutil.copyfile(f, rejected / f.name)
+        for f, raw in [(pcb, held["raw"])] + [(pcb.with_suffix(e), r) for e, r in held["files"].items()]:
+            if raw is None:
+                f.unlink(missing_ok=True)
+                continue
+            if f.is_file() and f.read_bytes() == raw:
+                continue
+            fresh = f.with_name(f.name + ".restoring")
+            fresh.write_bytes(raw)
+            fresh.replace(f)
+        route["board"] = str(attempt)
+        return attempt
+
+    if any(k in route for k in ("failed", "refused", "skip")):
+        attempt = put_back()
+        route["before"] = (
+            f"the route did not finish: {pcb.name} and its project files are written back as they were; "
+            f"its board is {attempt}"
+        )
+        return False
+    after = route.get("unconnected")
+    after_errors = sum((route.get("errors") or {}).values())
+    if after == 0 and after_errors == 0:
+        route["before"] = "0 unconnected and 0 DRC errors: no board holds fewer"
+        return False
+    changed = kicadgen.parts_changed(
+        kicadgen.board_parts(held["raw"].decode("utf-8", "replace")),
+        kicadgen.board_parts(now.decode("utf-8", "replace")),
+    )
+    if changed:
+        route["before"] = (
+            f"not compared: the parts are not those of the board before ({changed}), so its route does "
+            "not apply to them"
+        )
+        return False
+    other = [
+        pcb.with_suffix(ext).name
+        for ext, raw in held["files"].items()
+        if (pcb.with_suffix(ext).read_bytes() if pcb.with_suffix(ext).is_file() else None) != raw
+    ]
+    try:
+        frame_changed = kicadgen.board_frame(held["raw"].decode("utf-8")) != kicadgen.board_frame(
+            now.decode("utf-8")
+        )
+    except (UnicodeDecodeError, ValueError):
+        frame_changed = True
+    if other or frame_changed:
+        what = ", ".join(other) if other else "the board's outline, pours, rule areas or setup"
+        route["before"] = (
+            f"not compared: the board before was made from another design ({what} changed since), so its "
+            "counts are not under the design's rules"
+        )
+        return False
+    if after is None:
+        # No kicad-cli (routed() counts with the same lookup, so only an absent one leaves no count):
+        # neither board can be counted, so the route is not judged no worse. As every absent engine in
+        # Via, it is not judged (exit 2) and claims nothing: the board before stays (M374).
+        attempt = put_back()
+        route["not_judged"] = "kicad-cli is not installed: the route's open connections are not counted"
+        route["before"] = (
+            "not compared: kicad-cli is not installed, so neither the route's open connections nor the "
+            f"board before's are counted; {pcb.name} is as it was, and the route's board is {attempt}"
+        )
+        return False
+    try:
+        report = kicadgen.drc_report(held["copy"])
+    except (FileNotFoundError, RuntimeError) as exc:
+        route["before"] = f"not compared: KiCad did not count the board before ({exc})"
+        return False
+    before, _ = kicadgen.open_connections(report)
+    before_errors = sum(kicadgen.drc_errors(report).values())
+    route["before"] = f"the board before held {before} unconnected and {before_errors} DRC error(s)"
+    if (after, after_errors) <= (before, before_errors):
+        return False
+    attempt = put_back()
+    route["worse"] = {
+        "before": before,
+        "after": after,
+        "before_errors": before_errors,
+        "after_errors": after_errors,
+        "board": str(pcb),
+        "attempt": str(attempt),
+    }
+    return True
+
+
 def cmd_design(args) -> int:
     """Build a kicadgen design file into a KiCad project, routing it when asked."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
@@ -5537,6 +5737,11 @@ def cmd_design(args) -> int:
                 sum((route.get("errors") or {}).values()),
             )
 
+        # The line that says which router ran and why: printed, in the JSON and in the timing log, for
+        # every route, also one that was skipped, refused or failed. Auto's grows as its routes end.
+        chosen = [routers().named(args.router)] if args.router != routers().AUTO else []
+        # The board the project holds before this command, kept to compare with the route's (never_worse).
+        held = board_before(out_dir / f"{design.name}.kicad_pcb", out_dir / "build" / "route" / "before")
         try:
             if args.router != routers().AUTO:
                 if routed(args.router) != EXIT_PASS:
@@ -5544,11 +5749,12 @@ def cmd_design(args) -> int:
             else:
                 # The router by the board: FreeRouting first on a board that asks fewer connections than
                 # routers.AUTO_CONNECTIONS, and the board router after it left connections open; the
-                # board router alone from that count. Where both ran, the board with fewer open
-                # connections stays, then the one with fewer DRC errors.
+                # board router first from that count, and FreeRouting only where it failed. Where both
+                # ran, the board with fewer open connections stays, then the one with fewer DRC errors.
                 first, second, why = routers().auto_choice(
                     design.route_load(), order=args.order, seed=copper is not None
                 )
+                chosen.append(f"auto took {why}")
                 try:
                     verdict = routed(first)
                 except kicadgen.RouteRefused:
@@ -5557,10 +5763,14 @@ def cmd_design(args) -> int:
                     raise
                 except RuntimeError as exc:
                     if not second:
+                        chosen[:] = [f"auto took {why}; it failed"]
                         raise
                     verdict, why = None, f"{why}; it failed ({exc})"
                 tried = None
-                if second and (verdict is None or score(summary["route"])[0]):
+                # After a board router that routed, FreeRouting does not run: it is only its fallback.
+                if second and (
+                    verdict is None or (first not in routers().BOARD_ROUTERS and score(summary["route"])[0])
+                ):
                     if verdict is not None:
                         left = score(summary["route"])[0]
                         why = f"{why}; it left {left} connection(s) open"
@@ -5603,6 +5813,7 @@ def cmd_design(args) -> int:
                     else:
                         why = f"{why}; then {routers().find(second).label}"
                 summary["route"]["auto"] = why
+                chosen[:] = [f"auto took {why}"]
                 if verdict != EXIT_PASS:
                     code = EXIT_FAIL
         except FileNotFoundError as exc:
@@ -5623,6 +5834,14 @@ def cmd_design(args) -> int:
             summary["route"] = {"failed": str(exc)}
             summary.setdefault("files", [])  # a round before the failed one may have written them
             code = EXIT_FAIL
+        summary.setdefault("route", {})["chosen"] = chosen[0] if chosen else "auto: no router ran"
+        # A route that leaves the board of the same design it writes over worse fails, and that board
+        # stays (PROCESSES.md P4, M369, M371).
+        worse = never_worse(design, summary["route"], held, out_dir)
+        if worse:
+            code = EXIT_FAIL
+        elif summary["route"].get("not_judged") and code == EXIT_PASS:
+            code = EXIT_SKIP
     if "files" not in summary:
         with timings.stage("write"):
             summary["files"] = [str(p) for p in design.write(out_dir)]
@@ -5658,6 +5877,12 @@ def cmd_design(args) -> int:
         red.append("the route failed")
     if summary.get("route", {}).get("refused"):
         red.append("the route is refused")
+    if summary.get("route", {}).get("worse"):
+        w = summary["route"]["worse"]
+        red.append(
+            f"the route left {w['after']} unconnected and {w['after_errors']} DRC error(s) where the board "
+            f"held {w['before']} and {w['before_errors']}"
+        )
     if code == EXIT_FAIL:
         summary["red"] = red
     # The run's line in the timing log: what it came to and each reason, for `timings --session`.
@@ -5671,6 +5896,7 @@ def cmd_design(args) -> int:
     timings.note(
         result="; ".join(red) if code == EXIT_FAIL else "skipped" if code == EXIT_SKIP else "written",
         why=said or (red if code == EXIT_FAIL else []),
+        router=route_said.get("chosen"),
     )
     if args.json:
         print(json.dumps(summary, indent=2))
@@ -5685,6 +5911,8 @@ def cmd_design(args) -> int:
             for problem in pl["problems"]:
                 print(f"  place: {problem}")
         r = summary.get("route")
+        if r and r.get("chosen"):
+            print(f"  router: {r['chosen']}")
         if r and "skip" in r:
             print(f"  route skipped: {r['skip']}")
         elif r and "refused" in r:
@@ -5696,8 +5924,6 @@ def cmd_design(args) -> int:
             unrouted = "DRC decides" if r["unrouted"] is None else f"{r['unrouted']} unrouted"
             rounds = f"{summary.get('rounds', 1)} round(s)"
             native = r.get("router") in routers().BOARD_ROUTERS
-            if r.get("auto"):
-                print(f"  router: auto took {r['auto']}")
             if native:
                 engine = routers().find(r["router"])
                 print(
@@ -5789,6 +6015,19 @@ def cmd_design(args) -> int:
                         f"({b['rule']}) on {nets}: {cause}. It is the router's limit, not the "
                         'placement\'s; draw a net by hand only in a hand class (route="hand")'
                     )
+        if r and r.get("worse"):
+            w = r["worse"]
+            print(
+                f"  route: not kept: it left {w['after']} unconnected and {w['after_errors']} DRC error(s) "
+                f"where {Path(w['board']).name} held {w['before']} and {w['before_errors']}; the board is as "
+                f"it was, and the route's board is {w['attempt']}"
+            )
+        elif (
+            r
+            and isinstance(r.get("before"), str)
+            and r["before"].startswith(("not compared", "the route did"))
+        ):
+            print(f"  route: {r['before']}")
         if summary.get("seed_unused"):
             print(f"  seed: not used: {summary['seed_unused']}")
         s = summary.get("seed")
@@ -5824,10 +6063,20 @@ def cmd_design(args) -> int:
             print(f"  wrote {f}")
         if code == EXIT_FAIL and not summary["files"]:
             print(f"design {design.name} red: {', '.join(red)}. Nothing is written.")
+        elif code == EXIT_FAIL and summary.get("route", {}).get("worse"):
+            print(
+                f"design {design.name} red: {', '.join(red)}. The board is the one before this route; the "
+                "other files are written for inspection only."
+            )
         elif code == EXIT_FAIL:
             print(
                 f"design {design.name} red: {', '.join(red)}. The files are written for inspection only; "
                 "a CI regenerate check fails on this exit code (1)."
+            )
+        elif code == EXIT_SKIP and summary.get("route", {}).get("not_judged"):
+            print(
+                f"design {design.name} not judged: {summary['route']['not_judged']}. The board is the one "
+                "before this route; the other files are written for inspection only."
             )
     return code
 
@@ -6846,19 +7095,27 @@ def freerouting2_row() -> dict:
 
 
 def tracewright_row() -> dict:
-    """Doctor's row for Tracewright, the board router of `design --route --router tracewright`: ok when
-    its program is there and states a version. Advisory: Via installs it on no system yet and fetches
-    it never, so its absence degrades nothing; `--router auto` then routes with FreeRouting alone."""
+    """Doctor's row for Tracewright, the board router of `--router auto` (every command's default) and
+    of `--router tracewright`: ok when its program is there and states a version. Every installer puts it
+    there (install.sh, install-macos.sh and install.ps1 build the commit they pin), so an absent one
+    degrades Via, as an absent FreeRouting does: auto then routes with FreeRouting alone. Advisory only
+    where the installer was told to leave it out (--no-tracewright, -NoTracewright), which it records in
+    <root>/tracewright/skipped. Absent, the line names the command that installs it."""
     r = routers().BOARD_ROUTERS["tracewright"]
     why = r.absent()
     version = "" if why else r.version()
-    row = {"required": False, "advisory": True, "ok": bool(version), "path": str(r.exe())}
+    row = {"required": False, "ok": bool(version), "path": str(r.exe())}
     if version:
         row["version"] = version
         row["line"] = f"{version} at {r.exe()}"
-    else:
-        row["why"] = why or f"{r.exe()} --version names no version"
-        row["line"] = f"none: {row['why']}"
+        return row
+    row["why"] = why or f"{r.exe()} --version names no version"
+    skipped = WC_ROOT / "tracewright" / "skipped"
+    if skipped.is_file() and not os.environ.get(r.exe_env):
+        row["advisory"] = True
+        row["why"] += f"; the installer was told to leave it out ({skipped})"
+    row["install"] = routers().tracewright_install()
+    row["line"] = f"none: {row['why']}; `{row['install']}` installs it"
     return row
 
 
@@ -7538,7 +7795,7 @@ def cmd_doctor(args) -> int:
         # The second router installs on request (install.sh --freerouting2): where it never was, its row
         # is advisory; where its folder is and it cannot run, Via is degraded.
         "freerouting2": freerouting2_row(),
-        # A board router, for dense boards: advisory, since no installer puts it there yet.
+        # The board router of `--router auto`: every installer puts it there, so absent it degrades.
         "tracewright": tracewright_row(),
         "venv": {
             "required": False,
@@ -7973,12 +8230,23 @@ def command(argv: list[str] | None = None) -> int:
         help="also write the gates table and the deck list into FILE (docs/gates.md) between "
         "<!-- workcenter gates NAME --> and <!-- workcenter decks NAME --> markers; prose stays",
     )
-    p = add_project_cmd("autoroute", "run FreeRouting on the project's Specctra DSN, write a .ses")
+    p = add_project_cmd(
+        "autoroute",
+        "route the board: with --apply in its own .kicad_pcb (--router auto), else FreeRouting on a "
+        "Specctra DSN exported from KiCad, into a .ses",
+    )
     p.add_argument("--dsn", help="Specctra DSN exported from KiCad (default <project>/<name>.dsn)")
     p.add_argument(
         "--apply",
         action="store_true",
-        help="read the .kicad_pcb itself, route it, write the copper into the board file, run DRC",
+        help="read the .kicad_pcb itself, route it, write the copper into the board file, run DRC; a "
+        "route that leaves more connections open than the board held is not written",
+    )
+    p.add_argument(
+        "--router",
+        choices=routers().CHOICES,
+        default=routers().DEFAULT,
+        help="with --apply: the router, as `design --route --router` takes it (default auto)",
     )
     p.add_argument("--passes", type=int, default=20)
     p.add_argument("--threads", type=int, default=0)
@@ -8149,11 +8417,16 @@ def command(argv: list[str] | None = None) -> int:
     )
     p.add_argument("--work", help="keep the copies here (default: a temporary folder, removed after)")
     p = sub.add_parser(
-        "design", help="build a kicadgen design.py into a KiCad project; --route runs FreeRouting"
+        "design", help="build a kicadgen design.py into a KiCad project; --route routes it (--router auto)"
     )
     p.add_argument("design", help="path to a design file exposing build() -> kicadgen.Design")
     p.add_argument("--out", help="output directory (default: the design file's directory)")
-    p.add_argument("--route", action="store_true", help="export DSN, run FreeRouting, merge the session")
+    p.add_argument(
+        "--route",
+        action="store_true",
+        help="route the board with --router and merge its copper; a route that leaves the board it would "
+        "write over worse (more connections open, or as many and more DRC errors) is not kept",
+    )
     p.add_argument("--passes", type=int, default=60)
     p.add_argument(
         "--timeout",
@@ -8165,10 +8438,13 @@ def command(argv: list[str] | None = None) -> int:
     p.add_argument("--threads", type=int, default=0, help="FreeRouting's threads, -mt (default: its own)")
     p.add_argument(
         "--router",
-        choices=(*routers().ROUTERS, *routers().BOARD_ROUTERS, routers().AUTO),
+        choices=routers().CHOICES,
         default=routers().DEFAULT,
-        help="with --route: the router (default freerouting, FreeRouting 1.9.0; freerouting2 is 2.6.0; "
-        "tracewright reads the board itself and finishes dense boards; auto picks by the board and says why)",
+        help="with --route: the router (default auto: FreeRouting 1.9.0 first and Tracewright after it "
+        "left connections open, Tracewright first on a dense board and FreeRouting only where it fails, "
+        "FreeRouting alone where Tracewright "
+        "is not installed, and 1 line says which and why; freerouting is FreeRouting 1.9.0, freerouting2 "
+        "2.6.0, tracewright reads the board itself)",
     )
     p.add_argument(
         "--order",
@@ -8441,6 +8717,7 @@ def dispatch(parser: argparse.ArgumentParser, args) -> int:
             threads=args.threads,
             timeout=args.timeout,
             apply=args.apply,
+            router=args.router,
         )
     fn = {"erc": gate_erc, "drc": gate_drc, "sim": gate_sim, "export": gate_export}[args.command]
     kwargs = {"strict": args.strict}

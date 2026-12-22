@@ -181,8 +181,10 @@ def decide(
 def judge_doctor(payload: dict, machine: str) -> list[str]:
     """What keeps an image from being published: a doctor that fails, and each engine the image is for
     that doctor does not find. openEMS is asked of the amd64 image alone: install.sh fetches Debian's
-    amd64 packages of it. node is asked of both: doctor's row is advisory (a board needs none), but CI
-    runs Via's own tests in the image, and 3 of their files run node."""
+    amd64 packages of it. Tracewright is asked of both: install.sh builds it on either machine, and it
+    is the board router of `--router auto`, every command's default. node is asked of both: doctor's
+    row is advisory (a board needs none), but CI runs Via's own tests in the image, and 3 of their
+    files run node."""
     problems = [f"doctor: {payload.get('status')}"] if payload.get("status") == "fail" else []
     # `requirements`: the venv holds requirements.txt's pins, the file whose sum is in the tag.
     wanted = [
@@ -191,6 +193,7 @@ def judge_doctor(payload: dict, machine: str) -> list[str]:
         "python",
         "java",
         "freerouting",
+        "tracewright",
         "venv",
         "requirements",
         "xvfb",
@@ -215,6 +218,7 @@ def versions(payload: dict) -> dict[str, str]:
         "python": checks.get("python", {}).get("version") or "",
         "freerouting": found.group(1) if found else "",
         "openems": checks.get("openems", {}).get("version") or "",
+        "tracewright": checks.get("tracewright", {}).get("version") or "",
         "node": checks.get("node", {}).get("version") or "",
     }
 

@@ -59,9 +59,10 @@ jobs:
           docker build --progress plain \
             --build-arg TOOLCHAIN_TAG="$TAG" --build-arg WORKCENTER_REVISION="$GITHUB_SHA" \
             --build-arg APT_UPDATE_TIMEOUT=120 --build-arg APT_DOWNLOAD_TIMEOUT=570 --build-arg APT_OTHER_TIMEOUT=300 \
+            --build-arg TRACEWRIGHT_TIMEOUT=300 \
             --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
-            --label org.opencontainers.image.description="Via: KiCad 10, ngspice, FreeRouting, openEMS" \
+            --label org.opencontainers.image.description="Via: KiCad 10, ngspice, FreeRouting, Tracewright, openEMS" \
             -t "$IMAGE:$TAG-$ARCH" .
       - name: The tools' versions, read from the image
         env:

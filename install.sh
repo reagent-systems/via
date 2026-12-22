@@ -8,6 +8,9 @@
 #   sudo ./install.sh --openems  install or update the field solver (openEMS) only
 #   sudo ./install.sh --freerouting2  install or update the second router (FreeRouting 2.5.0
 #                                     and the Java 25 it needs) only
+#   sudo ./install.sh --tracewright   install or update the board router (Tracewright, built from
+#                                     its pinned commit with Ubuntu's Rust 1.85) only
+#   sudo ./install.sh --no-tracewright  install every engine but Tracewright (INSTALL_TRACEWRIGHT=0)
 #
 # Every step skips work that is already done, so the script is safe to
 # run again. A required step that fails exits non-zero, so a cloud
@@ -26,6 +29,12 @@
 #                         Java 25, 125 MB under WORKCENTER_ROOT (default 0: the default
 #                         router is FreeRouting 1.9.0)
 #   REQUIRE_FREEROUTING2  1 makes a failed second-router step fatal (default 0: warn)
+#   INSTALL_TRACEWRIGHT   0 leaves out Tracewright, the board router of `--router auto`, and Rust,
+#                         which builds it (default 1); doctor's row then says it was left out
+#   REQUIRE_TRACEWRIGHT   1 makes a failed Tracewright step fatal (default 0: warn; `--router auto`
+#                         routes with FreeRouting alone)
+#   TRACEWRIGHT_TIMEOUT   seconds the fetch of Tracewright's source and crates and its build may take
+#                         together (default empty: no bound; CI sets 300)
 #   SKIP_APT              1 skips the apt step (for images that ship KiCad 10)
 #   KICAD_INDEX_TRIES     tries to fetch the index of KiCad 10's package source (default 3)
 #   KICAD_INDEX_WAIT      seconds between 2 tries (default 20)
@@ -48,8 +57,8 @@
 #                         a mode of tools/ci/apt_archive.sh that puts the slow host last); and between 2
 #                         tries of the update after a try APT_UPDATE_TIMEOUT ended, with the hosts of the
 #                         mirror lists whose sources had not answered
-#   KICAD_KEYRING, KICAD_SOURCES, WORKCENTER_LINK, OS_RELEASE, JVM_DIR, CA_BUNDLE, APT_ARCHIVES
-#                         the paths outside WORKCENTER_ROOT the script writes or reads (defaults
+#   KICAD_KEYRING, KICAD_SOURCES, WORKCENTER_LINK, OS_RELEASE, JVM_DIR, CA_BUNDLE, APT_ARCHIVES,
+#   TRACEWRIGHT_RUST_BIN  the paths outside WORKCENTER_ROOT the script writes or reads (defaults
 #                         below); the tests point them into a folder of their own
 #   INSTALL_CHIP          1 also installs the chip engines and the sky130A
 #                         process kit, 1.9 GB under WORKCENTER_ROOT/chip
@@ -102,11 +111,13 @@ CA_BUNDLE="${CA_BUNDLE:-/etc/ssl/certs/ca-certificates.crt}"
 # makes progress finishes. apt ends a stall itself: a server silent for APT_FILE_TIMEOUT s is given up,
 # and tried APT_FILE_RETRIES times more. The progress lines show that the run is alive.
 # CI sets the bounds, in the install step of .github/workflows/ci.yml: APT_UPDATE_TIMEOUT=120,
-# APT_DOWNLOAD_TIMEOUT=570 and APT_OTHER_TIMEOUT=300 (below). Its `full` job has 2700 s (45 minutes),
+# APT_DOWNLOAD_TIMEOUT=570 and APT_OTHER_TIMEOUT=300 (below). Its `full` job has 3000 s (50 minutes),
 # and a stall must end with apt's line, not at the job's limit with none. The passing run of job
 # 135593285528 used 805 s outside the bounds, 725 s of them for `make verify`. The key fetch takes at
 # most 88 s (KICAD_KEY_TIMEOUT below); 88 + 3 x 120 + 2 x 20 + 570 + 300 = 1358 s, 2163 s in all;
-# the steps that keep apt's package files add 360 s: 2523 s, 177 s left (ee-agent-kit/CI.md, "Toolchain step"; test_the_worst_case_of_the_apt_step_fits_the_jobs_limit).
+# the steps that keep apt's package files add 360 s, and the Tracewright step's TRACEWRIGHT_TIMEOUT=300
+# (its fetch and cargo build) 300 s: 2823 s, 177 s left (ee-agent-kit/CI.md, "Toolchain step";
+# test_the_worst_case_of_the_apt_step_fits_the_jobs_limit).
 # The slowest update seen took 48 s (job 134906707485); the slowest download 218 s for 281.1 MB (job
 # 134889089620).
 # Either bound is a whole number of seconds; empty, the default, means no bound.
@@ -194,6 +205,31 @@ FREEROUTING2_URL="https://github.com/freerouting/freerouting/releases/download/v
 JAVA25_VERSION="25.0.5+8"
 JAVA25_SHA256="6fac98f0c8202efc3135a9e9e42aa61963ec42d1c5cbb40caf231e7b14a24ef6"
 JAVA25_URL="https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5%2B8/OpenJDK25U-jre_x64_linux_hotspot_25.0.5_8.tar.gz"
+
+# Tracewright, the board router of `--router auto` (every command's default since 2026-12-21) and of
+# `--router tracewright`: MIT, github.com/Huckcity/tracewright (ee-agent-kit/docs/ENGINES.md; the step keeps
+# its LICENSE and each crate's license files beside the program). Its project
+# publishes binaries for its tags, built with an unpinned Rust (`dtolnay/rust-toolchain@stable`, no
+# --locked) and with no checksum published; the newest tag, v0.1.1 (1a8aa53), is 8 commits before the
+# commit every Tracewright test of Via ran on, 46d59d8 (`git ls-remote --tags`, `git log`, read
+# 2026-12-21; the release assets could not be fetched from the machine that wrote this). So the step
+# builds that commit with `cargo build --release --locked`: git fetches it by its id and the step checks
+# the id it checked out; Cargo.lock pins each of its 18 crates by version and SHA256, and cargo checks
+# each download against it. Rust is Ubuntu's own: rustc-1.85 and cargo-1.85 (1.85.1, noble-updates
+# universe, 111 MB), signed as every package of the apt step. With REQUIRE_TRACEWRIGHT=1 (CI, the image)
+# the apt step downloads them with the rest, within its bound; otherwise the Tracewright step installs
+# them itself, so a machine whose sources lack them loses Tracewright alone, never the apt step.
+INSTALL_TRACEWRIGHT="${INSTALL_TRACEWRIGHT:-1}"
+REQUIRE_TRACEWRIGHT="${REQUIRE_TRACEWRIGHT:-0}"
+TRACEWRIGHT_TIMEOUT="${TRACEWRIGHT_TIMEOUT:-}"
+TRACEWRIGHT_VERSION="0.1.1"
+TRACEWRIGHT_REPO="${TRACEWRIGHT_REPO:-https://github.com/Huckcity/tracewright}"
+TRACEWRIGHT_COMMIT="46d59d813b38a78e7d9b3274b8f43710b816f3bd"
+TRACEWRIGHT_RUST="1.85"
+TRACEWRIGHT_PACKAGES=(rustc-1.85 cargo-1.85)
+# Where those packages put cargo and rustc (/usr/bin/cargo-1.85 is a wrapper of these); a test points it
+# into its own folder.
+TRACEWRIGHT_RUST_BIN="${TRACEWRIGHT_RUST_BIN:-/usr/lib/rust-${TRACEWRIGHT_RUST}/bin}"
 
 # openEMS, the field solver of `workcenter fields`. Ubuntu 24.04 has no openems package; Debian 12's
 # build runs on Ubuntu 24.04's libraries. Its 4 packages are unpacked under WC_ROOT/openems, each
@@ -1039,6 +1075,12 @@ step_apt() {
   # 2.8.3's de.po, "  Candidate: " is "  Installationskandidat: " and "Get:" is "Holen:". Only here.
   local -x LC_ALL=C
   local packages=("${BASE_PACKAGES[@]}") rc seen
+  # Rust for the Tracewright step, within the bound of this download rather than a download of its own,
+  # where Tracewright is required. Where it is not, a source without these packages must not stop this
+  # step: the Tracewright step installs them and warns when it cannot (tracewright_rust).
+  if [[ "$INSTALL_TRACEWRIGHT" == "1" && "$REQUIRE_TRACEWRIGHT" == "1" ]]; then
+    packages+=("${TRACEWRIGHT_PACKAGES[@]}")
+  fi
   if kicad10_present; then
     log "apt: KiCad 10 present ($(kicad-cli version)); PPA step skipped"
     log "apt: update"
@@ -1400,6 +1442,142 @@ step_freerouting2() {
   log "freerouting2: ${jar}, run by ${WC_ROOT}/java25/bin/java"
 }
 
+# Nothing of a failed build stays: no program of an earlier build (doctor would call it ok and auto would
+# run it), no source, no build folder, no cargo home.
+tracewright_fail() {
+  local dir="${WC_ROOT}/tracewright"
+  rm -rf "${dir}/bin/tracewright" "${dir}/.built" "${dir}/src" "${dir}/target" "${dir}/cargo-home"
+  if [[ "$REQUIRE_TRACEWRIGHT" == "1" ]]; then
+    die "tracewright: $* and REQUIRE_TRACEWRIGHT=1"
+  fi
+  warn "tracewright: $*; \`--router auto\` routes with FreeRouting alone until \`sudo ./install.sh --tracewright\` succeeds"
+}
+
+# The seconds left of TRACEWRIGHT_TIMEOUT for the next command of the step, as `timeout` takes them; empty
+# when there is no bound. 1 at least: a bound that has run out still ends the command at once.
+tracewright_left() {
+  local deadline="$1"
+  if [[ -z "$deadline" ]]; then
+    return 0
+  fi
+  if ((deadline - SECONDS > 1)); then
+    printf '%s' "$((deadline - SECONDS))"
+  else
+    printf '1'
+  fi
+}
+
+# Runs a command of the Tracewright step within what is left of its bound, when it has one.
+tracewright_run() {
+  local left
+  left="$(tracewright_left "$1")"
+  shift
+  if [[ -n "$left" ]]; then
+    timeout "$left" "$@"
+  else
+    "$@"
+  fi
+}
+
+step_tracewright() {
+  local dir="${WC_ROOT}/tracewright" rust="$TRACEWRIGHT_RUST_BIN" want have said deadline=""
+  local src="${dir}/src"
+  want="${TRACEWRIGHT_COMMIT} rust-${TRACEWRIGHT_RUST}"
+  if [[ "$INSTALL_TRACEWRIGHT" != "1" ]]; then
+    mkdir -p "$dir"
+    echo "INSTALL_TRACEWRIGHT=${INSTALL_TRACEWRIGHT}: install.sh was told to leave Tracewright out" > "${dir}/skipped"
+    log "tracewright: left out (INSTALL_TRACEWRIGHT=${INSTALL_TRACEWRIGHT}); \`--router auto\` routes with FreeRouting alone"
+    return 0
+  fi
+  rm -f "${dir}/skipped"
+  if [[ -x "${dir}/bin/tracewright" && "$(cat "${dir}/.built" 2>/dev/null)" == "$want" ]]; then
+    log "tracewright: $("${dir}/bin/tracewright" --version 2>&1 | head -n 1) at ${dir}/bin/tracewright, built from ${TRACEWRIGHT_COMMIT:0:7}"
+    return 0
+  fi
+  # A build of another commit or Rust goes before this one is made: if this one fails, none is left.
+  rm -rf "${dir}/bin/tracewright" "${dir}/.built"
+  tracewright_rust
+  if [[ ! -x "${rust}/cargo" || ! -x "${rust}/rustc" ]]; then
+    tracewright_fail "no Rust ${TRACEWRIGHT_RUST} at ${rust} (the apt step installs ${TRACEWRIGHT_PACKAGES[*]})"
+    return 0
+  fi
+  if [[ -n "$TRACEWRIGHT_TIMEOUT" ]]; then
+    [[ "$TRACEWRIGHT_TIMEOUT" =~ ^[1-9][0-9]*$ ]] || die "tracewright: TRACEWRIGHT_TIMEOUT=${TRACEWRIGHT_TIMEOUT} is no whole number of seconds"
+    deadline=$((SECONDS + TRACEWRIGHT_TIMEOUT))
+  fi
+  rm -rf "$src" "${dir}/target" "${dir}/LICENSE" "${dir}/licenses"
+  mkdir -p "$src"
+  log "tracewright: fetching ${TRACEWRIGHT_REPO} at ${TRACEWRIGHT_COMMIT}"
+  if ! git -C "$src" init -q || ! tracewright_run "$deadline" git -C "$src" fetch -q --depth 1 "$TRACEWRIGHT_REPO" "$TRACEWRIGHT_COMMIT" \
+    || ! git -C "$src" checkout -q --detach FETCH_HEAD; then
+    tracewright_fail "the fetch of ${TRACEWRIGHT_REPO} at ${TRACEWRIGHT_COMMIT:0:7} failed"
+    return 0
+  fi
+  have="$(git -C "$src" rev-parse HEAD)"
+  if [[ "$have" != "$TRACEWRIGHT_COMMIT" ]]; then
+    tracewright_fail "the checkout is ${have}, not ${TRACEWRIGHT_COMMIT}"
+    return 0
+  fi
+  log "tracewright: building ${have:0:7} with $("${rust}/cargo" --version) (cargo build --release --locked)"
+  # Its own cargo home under the root, so no crate of the user's ~/.cargo is read and nothing is written
+  # there. Cargo also reads .cargo/config.toml in each folder above the one it runs in: it runs in the
+  # source, under the root, not in the folder install.sh was started from (a checkout under /root reads
+  # /root/.cargo). --locked holds every crate to its SHA256 in Cargo.lock whatever a setting says.
+  if ! (cd "$src" && PATH="${rust}:${PATH}" CARGO_HOME="${dir}/cargo-home" RUSTC="${rust}/rustc" \
+    tracewright_run "$deadline" "${rust}/cargo" build --release --locked --quiet --bin tracewright \
+    --manifest-path "${src}/Cargo.toml" --target-dir "${dir}/target"); then
+    tracewright_fail "cargo build of ${TRACEWRIGHT_COMMIT:0:7} failed or ran past TRACEWRIGHT_TIMEOUT (${TRACEWRIGHT_TIMEOUT:-none} s)"
+    return 0
+  fi
+  install -D -m 0755 "${dir}/target/release/tracewright" "${dir}/bin/tracewright"
+  # The licenses go with the program (the image hands out copies of it): Tracewright's own, and those of
+  # the crates linked into it, as each crate's folder holds them.
+  tracewright_licenses
+  # The build's folders go: the image keeps the program and its licenses alone.
+  rm -rf "$src" "${dir}/target" "${dir}/cargo-home"
+  said="$("${dir}/bin/tracewright" --version 2>&1 | head -n 1 || true)"
+  if [[ "$said" != "tracewright ${TRACEWRIGHT_VERSION}" ]]; then
+    tracewright_fail "${dir}/bin/tracewright --version said '${said}', not tracewright ${TRACEWRIGHT_VERSION}"
+    return 0
+  fi
+  echo "$want" > "${dir}/.built"
+  log "tracewright: ${said} at ${dir}/bin/tracewright, built from ${TRACEWRIGHT_COMMIT:0:7} with $("${rust}/rustc" --version)"
+}
+
+# Tracewright's license and the license files of each crate cargo built into it, into
+# tracewright/LICENSE and tracewright/licenses/<crate>-<version>/ under the root.
+tracewright_licenses() {
+  local dir="${WC_ROOT}/tracewright" crate f
+  local src="${dir}/src"
+  if [[ -f "${src}/LICENSE" ]]; then
+    install -D -m 0644 "${src}/LICENSE" "${dir}/LICENSE"
+  fi
+  for crate in "${dir}/cargo-home/registry/src"/*/*/; do
+    [[ -d "$crate" ]] || continue
+    for f in "$crate"LICENSE* "$crate"COPYING* "$crate"NOTICE*; do
+      [[ -f "$f" ]] || continue
+      install -D -m 0644 "$f" "${dir}/licenses/$(basename "$crate")/$(basename "$f")"
+    done
+  done
+}
+
+# Rust for the Tracewright step from apt, where the apt step did not install it (it does only with
+# REQUIRE_TRACEWRIGHT=1): a failure here is the Tracewright step's warning, not a stop.
+tracewright_rust() {
+  if [[ -x "${TRACEWRIGHT_RUST_BIN}/cargo" || "$SKIP_APT" == "1" ]]; then
+    return 0
+  fi
+  log "tracewright: apt-get install ${TRACEWRIGHT_PACKAGES[*]}"
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${TRACEWRIGHT_PACKAGES[@]}" \
+    | grep --line-buffered -E '^(Get:[0-9]+|Setting up) ' | sed -u 's/^/[apt] /' || true
+}
+
+# `--tracewright`: the step alone, with its Rust from apt when the apt step did not put it there.
+tracewright_alone() {
+  INSTALL_TRACEWRIGHT=1
+  step_tracewright
+}
+
 step_python() {
   local venv="${WC_ROOT}/venv"
   if [[ ! -x "${venv}/bin/python" ]] || ! grep -q '^include-system-site-packages = true' "${venv}/pyvenv.cfg"; then
@@ -1528,12 +1706,21 @@ main() {
     log "done in $((SECONDS - t0))s"
     return
   fi
+  if [[ "${1:-}" == "--tracewright" ]]; then
+    tracewright_alone
+    log "done in $((SECONDS - t0))s"
+    return
+  fi
+  if [[ "${1:-}" == "--no-tracewright" ]]; then
+    INSTALL_TRACEWRIGHT=0
+  fi
   step_boot
   step_apt
   step_freerouting
   step_java
   step_openems
   step_python
+  step_tracewright
   step_link
   if [[ "$INSTALL_FREEROUTING2" == "1" ]]; then
     if step_java25; then step_freerouting2 || true; fi

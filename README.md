@@ -260,7 +260,7 @@ the quick start below.
 ## Quick start
 
 ```sh
-sudo ./install.sh     # Ubuntu 24.04: KiCad 10, ngspice, Java 21, FreeRouting
+sudo ./install.sh     # Ubuntu 24.04: KiCad 10, ngspice, Java 21, FreeRouting, Tracewright
 workcenter doctor     # each engine's status; ok when nothing is absent
 workcenter gates tests/boards/pass-first-design     # GREEN, 1 warning: its ratings not run yet
 workcenter gates tests/boards/fail-drc-clearance    # red at DRC, on purpose
@@ -279,10 +279,15 @@ A first board starts in a folder of its own outside this checkout:
 ```sh
 workcenter new ~/divider                         # design.py from the template, .gitignore, .gitattributes, parts.csv, library/sources.csv, ratings.json, library/facts/passives.json
 workcenter next ~/divider                        # the one next step: here, the design
-workcenter design ~/divider/design.py --route    # the KiCad project, routed
+workcenter design ~/divider/design.py --route    # the KiCad project, routed (router: auto took FreeRouting 1.9.0 first: ...)
 workcenter ratings ~/divider                     # its parts held to their datasheets' ratings: RATINGS HELD
 workcenter gates ~/divider --strict              # GREEN: no deck yet, so SIM has nothing to run; next names what is left
 ```
+
+The router is `auto` unless `--router` names one: FreeRouting first, Tracewright where FreeRouting leaves
+a connection open or the board is dense, and its `router:` line says which ran and why. A route that
+leaves the board it would write over worse (more connections open, or as many and more DRC errors) is not
+kept.
 
 [`.claude/skills/board-design/SKILL.md`](.claude/skills/board-design/SKILL.md)
 has the procedure from a spec to a GREEN board.
@@ -303,7 +308,7 @@ has every flag.
 | `next` | Name the one next step for a project. |
 | `new` | Start a board project in a folder: the template's design file under the folder's name, `.gitignore`, `.gitattributes` (`* -text`), `parts.csv` and `library/sources.csv` with their headers, the template's `ratings.json` and its parts' facts. Refuses a folder that holds a design. `--empty` makes the folder alone; `--deck <template>` copies a template deck and its bounds into `sim/`. |
 | `chip` | A chip project, from RTL to a GDSII layout: `chip init`, `chip gates`, 1 command for each of its 10 gates, and `chip render` for a picture of the layout. Tests hold all 10 gates. The acceptance design, an 8-bit processor of 760 cells on the sky130A process, is GREEN with `--strict` in under 4 minutes. |
-| `design` | Build a design file into a KiCad project; `--route` routes it (`--router auto` picks the router by the board and says why); `--check` compares; `--rules-only` writes the copied fab rule file again and nothing else. |
+| `design` | Build a design file into a KiCad project; `--route` routes it (`--router auto`, the default, picks the router by the board and says why, and a route that leaves the board worse than it was is not kept); `--check` compares; `--rules-only` writes the copied fab rule file again and nothing else. |
 | `erc`, `drc`, `sim`, `export` | One gate, alone. |
 | `gates` | The 4 gates in order; the last line is the verdict. |
 | `check` | The quick loop between 2 gate runs, and no gate: generate the project from its design file, route it, and run ERC, DRC with the legend, and SIM as written with no corner. A stage runs only when a file it reads changed since its last pass. 1 line per stage, and a failed stage's first problems with the net or the part and the place. Its last line says that only `gates` gives a verdict. |
@@ -457,7 +462,7 @@ images are drawn.
 | `tools/fields.py` | `workcenter fields`: the model of a board's critical nets from its board file, the mesh, the ports, openEMS run as its own program, and the limits held. Standard library only. |
 | `tools/routebench.py` | `workcenter bench`: the routing benchmark and the router each board takes. Standard library only. |
 | `tools/dsnbench.py` | `workcenter bench --contestants`: several routers on 1 DSN per board, each session read back and judged by KiCad's DRC into `dsnbench.md`. Standard library and `tools/kicadgen.py`. |
-| `tools/routers.py` | The routers behind `workcenter design --route` and `bench`: FreeRouting 1.9.0 (the default) and 2.6.0, which route a Specctra DSN, and Tracewright, which routes a copy of the board file; each with its presence, version and command line, and `--router auto`'s choice between them. Standard library only. |
+| `tools/routers.py` | The routers behind `workcenter design --route` and `bench`: FreeRouting 1.9.0 and 2.6.0, which route a Specctra DSN, and Tracewright, which routes a copy of the board file; each with its presence, version and command line, and `--router auto`'s choice between them, every command's default. Standard library only. |
 | `tools/boardroute.py` | `workcenter autoroute --apply`: a hand-drawn `.kicad_pcb` and its `.kicad_pro` read into kicadgen's DSN writer, the route written back into the board file in place (a kept track or via byte for byte). Standard library and `tools/kicadgen.py`. |
 | `tools/boardrules.py` | `workcenter drc` with a `board-rules.json`: a board held to a standard's rule pack, each gap to its nets' voltage and each track's width to its net's current; each net's vias to its current, against the wall `board-rules.json` states (`via_wall` or `hdi`). Standard library only. |
 | `tools/layoutrules.py` | `workcenter drc` with layout packs under `layout` in `board-rules.json`: ESD at each connector that leaves the device (TI SLVA680A) and power and ground traces at most 3:1 on a 2-layer board (TI SZZA009), measured along the copper. Standard library only. |
@@ -511,6 +516,7 @@ and its package is public.
 
 ## License
 
-MIT; see [LICENSE](LICENSE). KiCad, ngspice, and FreeRouting keep their
-own licenses. Inter, the website's font, is under the SIL Open Font
+MIT; see [LICENSE](LICENSE). KiCad, ngspice, FreeRouting and Tracewright
+(MIT, built from github.com/Huckcity/tracewright by the installers) keep
+their own licenses. Inter, the website's font, is under the SIL Open Font
 License: [site/fonts/LICENSE](site/fonts/LICENSE).

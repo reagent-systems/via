@@ -224,12 +224,15 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
    60 passes on 140 parts ran past the 15-minute default (M128). A route
    seeded from a previous one can lose connections its seed had; it is no
    way to finish a board (M147). A board of 60 connections or more to make
-   routes with `--router auto` where `workcenter doctor` shows `tracewright
-   ok`: it goes to the board router alone, which finished every dense board
-   FreeRouting 1.9.0 left open.
+   goes to the board router first under the default router, `auto`, where
+   `workcenter doctor` shows `tracewright ok`: it finished every dense board
+   FreeRouting 1.9.0 left open. FreeRouting routes it only where the board
+   router fails (M371). Name no `--router` unless the step needs 1
+   router: a plain `check` with FreeRouting alone wrote 7 open connections
+   over a board Tracewright had routed (M369).
 7. A route that leaves a link open: read `AGENTS.md`'s landmine row "FreeRouting
    gives up" before routing again. More passes give the same board. Route
-   with `--router auto` (Tracewright where doctor says ok); then follow each
+   with the default router, `auto` (Tracewright where doctor says ok); then follow each
    `open:` line (a hand class, a walled pad, no lane, the placement). Draw by
    hand only a net of a `route="hand"` class, or one both routers left open
    after a placement change, and name that in the commit (M132).
@@ -238,7 +241,7 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
    bounding box, so a part off a notch or a grip says nothing (M135).
 9. When 2 routes leave connections open at the same chip, add room before
    drawing links: inner layers, narrower classes for the nets that enter its
-   pins, its decoupling moved off the pin rows, then `--router auto`. A
+   pins, its decoupling moved off the pin rows, then route with `auto`. A
    link is drawn by hand only as step 7 says (M136).
 10. A part of 0.65 mm pitch or finer stands at a multiple of 90 degrees.
     FreeRouting 1.9.0 reached none of an MSOP's pins at 26 degrees and all
@@ -802,7 +805,12 @@ that may be absent.
     `tests/test_desktop.py` fails on a `desktop` file that looks the
     name up on `PATH` alone or starts it bare. Before a run off Linux
     is called proven, its `not judged:` lines are read for an engine the
-    same run's gates used (M328).
+    same run's gates used (M328). The same holds for the tools: a
+    program under `tools/` that starts kicad-cli or ngspice outside
+    tools/workcenter's KICAD_CLI and NGSPICE asks `hostos.kicad_cli()` or
+    `hostos.found_program` over the candidates, never `shutil.which` of
+    the bare name, a bare start or a bare name as a default argument;
+    `tests/test_engine_lookup.py` fails on one (M374).
 21. Before a change makes tests run on a system they skipped on, each
     of them is read for Linux's ways, as step 17 lists them, and for a
     bare engine start, a path compared by its case (`os.path.normcase`
@@ -1158,7 +1166,14 @@ charger, or any other load from a battery.
    depends on who reaps orphans, so the wait for each child is also
    tested where the test is the only parent. A loop that signals or polls
    a process has a deadline and fails with a message that names what it
-   waited for (M288).
+   waited for (M288). A wait for a chain of processes that start one
+   after another (a shell that starts a shell that starts a run) is not
+   1 deadline for the whole chain: each process leaves a mark, the
+   deadline runs from the last mark, and a failure prints the marks with
+   the time each came, each run's stderr and notices, and the lock's or
+   the tool's own state, so the next red run says whether the chain
+   stalled or the tool judged it wrong. A wrong judgement that leaves a
+   trace (a waiting line) fails at once (M376).
 
 Done when: the host tests cover steps 1, 2, 3 and 5, the mutation run
 catches every mutation after the last firmware change, and the cut-off
