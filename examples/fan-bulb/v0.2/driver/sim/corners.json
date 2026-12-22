@@ -15,15 +15,18 @@
       "C3": 0.2,
       "C4": 0.2,
       "L1": 0.1,
-      "L2": 0.1,
       "pload": 0.1,
       "vld": 0.02,
       "rcs": 0.01,
       "lch": 0.1,
       "co": 0.1,
-      "l4": 0
+      "L4": 0.001,
+      "vref": 0.01,
+      "C19": 0.2,
+      "C17": 0.2,
+      "CMOD": 0.2
     },
-    "source": "Resistors 1 % thick film, ceramics 10 %; C2-C4 ULD +-20 % (Nichicon CAT.8100N); L1 +-10 % (Bourns SRN6045TA-331K); L2 +-10 % (Fastron 07HVP-122K: K), lch and co its value and C14's in the decks; pload, the bus's load, +-10 % over the strings' bins; vld, LD's voltage, +-2 % (the brain's 3.3 V and R5, R6); L4 is written at the end of its +-20 % in rail_12v.cir and moves no further"
+    "source": "Resistors 1 % thick film, ceramics 10 %; C2-C4 ULD +-20 % (Nichicon CAT.8100N); L1 +-10 % (Bourns SRN6045TA-331K); lch, L2's and L3's value in the LED decks, +-10 % (Fastron 07HVP-122K: K), co C14's 10 % there; pload, the bus's load, +-10 % over the strings' bins; vld, LD's voltage, +-2 % (the brain's 3.3 V and R5, R6); L4 is written at the end of its +-20 % in both rail_12v decks and moves no further; vref, the LMR50410's VFB, +-1 % (TI SLUSDW3A, page 5); +3V3's ceramics +-20 % with their bias"
   },
   "monte_carlo": {
     "runs": 6,
@@ -51,13 +54,13 @@
     "es1j_model": {
       "skip": "the model against its datasheet's rows, stated at 25 C"
     },
-    "heat_u4": {
+    "load_step_u4": {
       "temperature": false,
-      "why": "U4's loss is worked from its efficiency, a number of the datasheet; no part of the deck carries a temperature model"
+      "why": "the averaged model of U4 carries no temperature; VFB's +-1 % over -40 to 150 C is vref's corner"
     },
-    "heat_hall": {
+    "surge": {
       "temperature": false,
-      "why": "the Hall switches' heat is worked from their greatest supply current over temperature; no part of the deck carries a temperature model"
+      "why": "a surge's volts are set by RV1's clamp and the capacitors; the bridge's drop, the one part with a temperature, is under 0.5 % of them"
     }
   }
 }

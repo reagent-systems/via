@@ -1,0 +1,14 @@
+{
+  "i_warm": {
+    "max": 0.0884,
+    "source": "no more than the string's own greatest current, 0.74 of the LED's 120 mA (Bridgelux DS207, table 4)"
+  },
+  "i_cool": {
+    "max": 0.0884,
+    "source": "as i_warm: the string that comes on"
+  },
+  "i_cool_end": {
+    "min": 0.055,
+    "source": "0.4 ms after the step the cool string stands at its full current; at L3's least inductance the model's mean is 64 mA (as sim/led_heat.cir)"
+  }
+}

@@ -6,7 +6,7 @@ I1 0 a1 DC 1
 X1 a1 0 ES1J
 I2 0 a2 DC 0.1
 X2 a2 0 ES1J
-VP p 0 PULSE(26.4 -51 1u 7n 7n 1u 10u)
+VP p 0 PWL(0 26.4 1u 26.4 1.007u -51)
 RP p pa 50
 VS pa a3 DC 0
 X3 a3 0 ES1J

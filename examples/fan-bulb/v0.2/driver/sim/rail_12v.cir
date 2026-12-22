@@ -1,61 +1,45 @@
-* Lark: the +12V stage at the top of the line, 198 V of bus (140 V rms), where U3 gives the most heat.
-* Power Integrations publishes no model of the LNK3204, so U3 is its datasheet (LinkSwitch-TN2 rev. Q)
-* as a circuit, solved with its SOURCE pins as node 0 (they ride on the switch node; gn is the bulb's
-* GND): a switch of 44.2 ohm, its greatest RDS(on) at 100 C (page 14), and 15 pF of COSS (figure 17, page
-* 17); each 66 kHz cycle (page 11) it turns on if FB is under 2.00 V, and off at the current limit,
-* 0.375 A: 356 mA at the most at 415 mA/us (page 12), raised in a line to this choke's 495 mA/us; never
-* before 594 ns, its longest least on-time (page 13). D3 and D4 are the ES1J model, L4 470 uH less its
-* 20 % (376 uH, the steepest current), 1.56 ohm. The load: U4's 68 mA (0.22 A at 3.31 V over its 89.6 %,
-* sim/heat_u4.cir), 1.8 mA for each HV9961 (sim/led_heat.cir) and 2.9 mA to spare, R12 beside it.
-* p_u3 is U3's whole dissipation: its drain current times its drain to source voltage, and its supply,
-* 180 uA at the most (IS2, page 11), from the drain. il4_peak is L4's peak, i_d3 and i_d4 the diodes' means.
+* deck: load-step U3
+* Lark: the +12V stage at the top of the line, 198 V of bus (140 V rms), where U3 gives the most heat, with
+* its load stepped from the whole to 15 mA at 3 ms and back at 4.5 ms. U3 is models/lnk3204.lib, its
+* datasheet's rows (LinkSwitch-TN2 rev. Q) as a circuit, solved with its SOURCE pins as node 0: they ride
+* on the switch node, and gn is the bulb's GND. ILIM 0.375 A: 356 mA at the most at 415 mA/us (page 12),
+* raised in a line by the row's own 0.231 mA per mA/us to this choke's 495 mA/us; TON 594 ns, its longest
+* least on-time (page 13); RON 44.2 ohm, the greatest at 100 C (page 14); IS2 180 uA (page 11). D3 and D4
+* are the ES1J model, L4 its 470 uH less 20 % (376 uH, the steepest current), 1.56 ohm; C11 to C13 10 uF
+* taken as 9 uF. The load: U4's 68 mA (0.22 A at 3.31 V over its 89.6 %, sim/heat_u4.cir) and 1.8 mA for
+* each HV9961 (sim/led_heat.cir), R12 beside it.
+* p_u3 is U3's whole dissipation while the load is whole: its drain current times its drain to source
+* voltage, and its supply's. il4_peak is L4's peak, i_d3 D3's mean current.
 .include "models/es1j.lib"
-.param vbus=198 ilim=0.375 ton=594n ron=44.2 i12=74.5m l4=376u
+.include "models/lnk3204.lib"
+.param vbus=198
 VBUS d gn {vbus}
-VD d di 0
-BSW di 0 I = V(di) * max(1e-6, min(1, V(g))) / {ron}
-CDS di dcx 15p
-RCDS dcx 0 10
+XU3 d 0 fb LNK3204 PARAMS: ILIM=0.375 TON=594n
 VD3 gn d3a 0
 XD3 d3a 0 ES1J
-L4 0 l4x {l4} ic=0.07
+L4 0 l4x 376u ic=0.07
 RL4 l4x p12 1.56
-C12 p12 gn 9u ic=12
-C13 p12 gn 9u ic=12
+C12 p12 gn 9u ic=11
+C13 p12 gn 9u ic=11
 R12 p12 gn 3.9k
-I12 p12 gn {i12}
-VD4 p12 d4a 0
-XD4 d4a fbv ES1J
-C11 fbv 0 9u ic=12.05
+I12 p12 gn PWL(0 71.6m 3m 71.6m 3.01m 15m 4.5m 15m 4.51m 71.6m)
+XD4 p12 fbv ES1J
+C11 fbv 0 9u ic=11
 R10 fbv fb 11.8k
 R11 fb 0 2.49k
-IFB fb 0 49u
 CFB fb 0 10p
-VCK ck 0 PULSE(0 1 1u 20n 20n 100n 15.15u)
-BT 0 tm I = V(q) > 0.5 ? 1n/{ton} : -V(tm)*10m
-CT tm 0 1n ic=0
-RT tm 0 1G
-BQ qx 0 V = (V(tm) > 1 && I(VD) > {ilim}) ? 0 : ((V(ck) > 0.5 && V(fb) < 2.0) ? 1 : (V(q) > 0.5 ? 1 : 0))
-RQ qx q 200
-CQ q 0 5p ic=0
-BG gx 0 V = V(q) > 0.5 ? 1 : 0
-RG gx g 1k
-CG g 0 5p
 .options method=gear reltol=1e-3 abstol=1e-9 vntol=1e-5 chgtol=1e-12 itl4=200
 .control
-tran 20n 6m 0 20n uic
+tran 20n 6.5m 0 40n uic
 let v12 = v(p12) - v(gn)
-meas tran v12_min min v12 from=3m to=6m
-meas tran v12_max max v12 from=3m to=6m
-meas tran il4_peak max i(l4) from=3m to=6m
-meas tran i_d3 avg i(vd3) from=3m to=6m
-meas tran i_d4 avg i(vd4) from=3m to=6m
-let ps = v(di) * i(vd) + (v(d) - v(gn)) * 180u
-meas tran p_u3 avg ps from=3m to=6m
+meas tran v12_min min v12 from=1.8m to=6.5m
+meas tran v12_max max v12 from=1.8m to=6.5m
+meas tran il4_peak max i(l4) from=1.8m to=6.5m
+meas tran i_d3 avg i(vd3) from=1.8m to=3m
+let ps = v(d) * i(v.xu3.vd) + (v(d) - v(gn)) * 180u
+meas tran p_u3 avg ps from=1.8m to=3m
 let pd3 = v(gn) * i(vd3)
-meas tran p_d3 avg pd3 from=3m to=6m
-let pd4 = (v(p12) - v(fbv)) * i(vd4)
-meas tran p_d4 avg pd4 from=3m to=6m
-print v12_min v12_max il4_peak i_d3 i_d4 p_u3 p_d3 p_d4
+meas tran p_d3 avg pd3 from=1.8m to=3m
+print v12_min v12_max il4_peak i_d3 p_u3 p_d3
 .endc
 .end

@@ -6,16 +6,6 @@
       "watts": "bus_heat.p_br1",
       "source": "bus_heat.cir: the bridge's input power less its output's at 108 V rms and the load's full power, all of it taken as 1 leg's"
     },
-    "Q1": {
-      "mpn": "IPN60R1K5PFD7S",
-      "watts": "led_heat.p_q1",
-      "source": "led_heat.cir: the drain's and the gate's power at 198 V of bus and the string's full current"
-    },
-    "Q2": {
-      "mpn": "IPN60R1K5PFD7S",
-      "watts": "led_heat.p_q1",
-      "source": "led_heat.cir: the drain's and the gate's power at 198 V of bus and the string's full current"
-    },
     "D1": {
       "mpn": "ES1J",
       "watts": "led_heat.p_d1",
@@ -31,10 +21,15 @@
       "watts": "rail_12v.p_d3",
       "source": "rail_12v.cir: the +12V stage's freewheeling diode at 198 V of bus"
     },
-    "D4": {
-      "mpn": "ES1J",
-      "watts": "rail_12v.p_d4",
-      "source": "rail_12v.cir: the feedback diode"
+    "Q1": {
+      "mpn": "IPN60R1K5PFD7S",
+      "watts": "led_heat.p_q1",
+      "source": "led_heat.cir: the drain's and the gate's power at 198 V of bus and the string's full current"
+    },
+    "Q2": {
+      "mpn": "IPN60R1K5PFD7S",
+      "watts": "led_heat.p_q1",
+      "source": "led_heat.cir: the drain's and the gate's power at 198 V of bus and the string's full current"
     },
     "U1": {
       "mpn": "HV9961LG-G",

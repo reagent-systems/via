@@ -36,5 +36,11 @@
     "read": "2026-12-22",
     "second_reader": "no"
   },
-  "note": "Page 1: VRRM 600 V, IF(AV) 1.0 A, TJ -55 to 150 C; RthetaJA 85, RthetaJC 61, RthetaJL 35 C/W on 5 x 5 mm copper pads (note 1: no JEDEC board, so no `boards`); VF 1.7 V max at 1.0 A; IR 5 uA at 25 C and 100 uA at 100 C, not entered: 100 C is under the junctions this board's bound gives, so rows judge the part; trr 35 ns max. Typical 0.63 V at 0.01 A read off figure 3 (page 2, 25 C). KiCad's Device:D: 1 K, 2 A."
+  "note": "Page 1: VRRM 600 V, IF(AV) 1.0 A, TJ -55 to 150 C; RthetaJA 85, RthetaJC 61, RthetaJL 35 C/W on 5 x 5 mm copper pads (note 1: no JEDEC board, so no `boards`); VF 1.7 V max at 1.0 A; IR 5 uA at 25 C and 100 uA at 100 C, its hottest row; trr 35 ns max. Typical 0.63 V at 0.01 A read off figure 3 (page 2, 25 C). KiCad's Device:D: 1 K, 2 A.",
+  "amps_reverse": {
+    "amps": 0.0001,
+    "volts": 600,
+    "celsius": 100,
+    "page": 1
+  }
 }

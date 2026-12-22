@@ -1,45 +1,32 @@
 * Lark: the +12V stage at the bottom of the bus, 110 V, the lowest valley at which the firmware still asks
-* for full power (README, Firmware), with U3 at its least current limit, 0.25 A: 240 mA at 65 mA/us (page
-* 12), raised to this choke's 210 mA/us: does it still carry the brain and the 2 HV9961s? The circuit of
-* rail_12v.cir, L4 at its 470 uH. +12V must stay over the HV9961's 8 V (DS20005588B, page 3).
+* for full power (README, Firmware), with U3 at its least current limit: does it still carry the brain and
+* the 2 HV9961s, and the step rail_12v.cir puts on it? ILIM 0.261 A: 240 mA at the least at 65 mA/us
+* (LinkSwitch-TN2 rev. Q, page 12), raised by the row's own 0.109 mA per mA/us to this choke's 261 mA/us;
+* TON 475 ns, its typical. The circuit of rail_12v.cir, L4 at the same 376 uH: the least energy a cycle.
 .include "models/es1j.lib"
-.param vbus=110 ilim=0.25 ton=475n ron=44.2 i12=74.5m l4=470u
+.include "models/lnk3204.lib"
+.param vbus=110
 VBUS d gn {vbus}
-VD d di 0
-BSW di 0 I = V(di) * max(1e-6, min(1, V(g))) / {ron}
-CDS di dcx 15p
-RCDS dcx 0 10
+XU3 d 0 fb LNK3204 PARAMS: ILIM=0.261 TON=475n
 VD3 gn d3a 0
 XD3 d3a 0 ES1J
-L4 0 l4x {l4} ic=0.07
+L4 0 l4x 376u ic=0.07
 RL4 l4x p12 1.56
-C12 p12 gn 9u ic=12
-C13 p12 gn 9u ic=12
+C12 p12 gn 9u ic=11
+C13 p12 gn 9u ic=11
 R12 p12 gn 3.9k
-I12 p12 gn {i12}
-VD4 p12 d4a 0
-XD4 d4a fbv ES1J
-C11 fbv 0 9u ic=12.05
+I12 p12 gn PWL(0 71.6m 3m 71.6m 3.01m 15m 4.5m 15m 4.51m 71.6m)
+XD4 p12 fbv ES1J
+C11 fbv 0 9u ic=11
 R10 fbv fb 11.8k
 R11 fb 0 2.49k
-IFB fb 0 49u
 CFB fb 0 10p
-VCK ck 0 PULSE(0 1 1u 20n 20n 100n 15.15u)
-BT 0 tm I = V(q) > 0.5 ? 1n/{ton} : -V(tm)*10m
-CT tm 0 1n ic=0
-RT tm 0 1G
-BQ qx 0 V = (V(tm) > 1 && I(VD) > {ilim}) ? 0 : ((V(ck) > 0.5 && V(fb) < 2.0) ? 1 : (V(q) > 0.5 ? 1 : 0))
-RQ qx q 500
-CQ q 0 5p ic=0
-BG gx 0 V = V(q) > 0.5 ? 1 : 0
-RG gx g 1k
-CG g 0 5p
 .options method=gear reltol=1e-3 abstol=1e-9 vntol=1e-5 chgtol=1e-12 itl4=200
 .control
-tran 20n 8m 0 20n uic
+tran 20n 6.5m 0 40n uic
 let v12 = v(p12) - v(gn)
-meas tran v12_min min v12 from=3m to=8m
-meas tran v12_max max v12 from=3m to=8m
+meas tran v12_min min v12 from=1.8m to=6.5m
+meas tran v12_max max v12 from=1.8m to=6.5m
 print v12_min v12_max
 .endc
 .end

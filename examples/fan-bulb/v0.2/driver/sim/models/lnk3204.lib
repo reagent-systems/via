@@ -1,0 +1,28 @@
+* LNK3204: Power Integrations' LinkSwitch-TN2 switcher as its datasheet's rows (rev. Q, June 2023), written
+* for Lark: Power Integrations publishes no model of it (PI Expert only). Pins D, S (the reference), FB.
+*   Oscillator  66 kHz, page 11: a cycle every 15.15 us.
+*   On/off      a cycle turns on when FB is under 2.00 V at its start (page 11).
+*   Off         when the drain current is over ILIM, and never before TON, its least on-time (page 13).
+*   Switch      RON, its RDS(on) (page 14); COSS 15 pF (figure 17, page 17), damped by 10 ohm.
+*   Supply      IS2 from D (page 11); FB takes 49 uA (page 11).
+* The latch is 2 smooth comparators round 0.5 V, so that ngspice's step control follows it. Not modelled:
+* the soft start, the auto-restart, the 4 kHz of jitter, BP/M's regulator.
+.subckt LNK3204 D S FB PARAMS: ILIM=0.257 TON=475n RON=44.2 IS2=180u
+VD D di 0
+BSW di S I = V(di, S) * max(1e-7, min(1, 1.25 * V(g, S) - 0.125)) / {RON}
+CDS di dc 15p
+RDS dc S 10
+ISUP D S {IS2}
+IFB FB S 49u
+VCK ck S PULSE(0 1 1u 50n 50n 200n 15.15u)
+BTM S tm I = V(q, S) > 0.5 ? 1n / {TON} : -V(tm, S) * 10m
+CTM tm S 1n ic=0
+RTM tm S 1G
+BSET st S V = V(ck, S) * 0.5 * (1 + tanh(400 * (2.0 - V(FB, S))))
+BRST rs S V = 0.25 * (1 + tanh(40 * (V(tm, S) - 1))) * (1 + tanh(400 * (I(VD) - {ILIM})))
+BQ qx S V = 0.5 * (1 + tanh(12 * (V(q, S) - 0.5 + V(st, S) - 2 * V(rs, S))))
+RQ qx q 1k
+CQ q S 5p ic=0
+RG q g 1k
+CG g S 5p ic=0
+.ends LNK3204

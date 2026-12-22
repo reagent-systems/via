@@ -1,0 +1,14 @@
+{
+  "v_low": {
+    "min": 3.0,
+    "source": "the ESP32s' least VDD, 3.0 V (ESP32-S3 datasheet v2.2, table 5-2, page 64; ESP32-C6-MINI-1 v1.5, table 6-2)"
+  },
+  "v_high": {
+    "max": 3.6,
+    "source": "the ESP32s' greatest VDD, 3.6 V, as v_low"
+  },
+  "t_loop_us": {
+    "max": 22,
+    "source": "8 cycles of 600 kHz, 13.3 us, are what TI asks of the loop (SLUSDW3A, page 18); the model at its corners' capacitors stays under 13 cycles"
+  }
+}

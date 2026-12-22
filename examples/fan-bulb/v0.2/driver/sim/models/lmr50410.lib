@@ -1,0 +1,20 @@
+* LMR50410: TI's 700 kHz forced-PWM buck with its inductor, averaged over its switching cycles, written for
+* Lark: a peak-current-mode converter whose inductor's mean current follows its error amplifier. Pins VIN,
+* GND, OUT (behind the inductor), FB. Held to TI SLUSDW3A:
+*   VFB      1.00 V +-1 %, page 5: a parameter.
+*   Loop     "usually requires eight or more clock cycles to regulate the inductor current equal to the new
+*            load" (page 18): 8 cycles of 600 kHz, the least (page 6), are 13.3 us. KP and KI set it so with
+*            the board's 56 uF and its divider; sim/load_step_u4.cir prints the time it takes.
+*   Limits   1.25 A, the least high-side limit, and -0.6 A in forced PWM (page 5).
+*   Input    the output's power over 0.896, its efficiency (figure 7-1, page 7).
+.subckt LMR50410 VIN GND OUT FB PARAMS: VFB=1.0 KP=22 KI=4.5e5 ETA=0.896
+BE er GND V = max(-0.05, min(0.05, {VFB} - V(FB, GND)))
+BI GND in I = V(er, GND) * {KI} * 1n
+CI in GND 1n
+RI in GND 1G
+BT tg GND V = max(-0.6, min(1.25, {KP} * V(er, GND) + V(in, GND)))
+RT tg il 1k
+CT il GND 1n
+BO GND OUT I = V(il, GND)
+BIN VIN GND I = V(OUT, GND) * V(il, GND) / {ETA} / max(V(VIN, GND), 4)
+.ends LMR50410

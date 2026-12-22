@@ -1,8 +1,8 @@
 {
   "i_led": {
-    "min": 0.065,
+    "min": 0.05,
     "max": 0.0884,
-    "source": "as led_channel's: the string at the most the hardware sets, at 198 V of bus"
+    "source": "at most the 83 mA the hardware sets and its tolerances; at 198 V of bus the choke's current stops each cycle at its least inductance, and the mean falls as far as 57 mA: the heat's worst corner is another, at the greatest inductance"
   },
   "il_peak": {
     "max": 0.204,

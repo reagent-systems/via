@@ -31,8 +31,8 @@ Via supplies the tools and the gates.
 | Ear (`ear/`) | a 15.0 mm disc; 2 layers, 0.8 mm FR-4. 2 PDM microphones on its underside, their ports through the board |
 | Joints | each standing board's tongue passes a slot in a lying board; a row of pads on the tongue's 2 faces meets a pad beside the slot, and a solder fillet joins each pair across the corner, as LED bulbs join a driver to its LED board. 26 joints; the light disc's copper carries the driver's 8 signals to the brain |
 | Schematics | each board drawn with wires; ERC 0 errors and 0 warnings on all 4 |
-| Gates | @GATESROW@ |
-| Simulation | @SIMROW@ |
+| Gates | the ear and the brain are GREEN with `--strict` (the brain's S3 held to 85 C by its PSRAM's ECC, which the S3's firmware sets; that ESP-IDF project has not been built, as no ESP-IDF is on this machine, so the 85 C rests on its configuration file, its guard and 2 host tests). The light and the driver pass ERC, DRC with the legend and every rating, and fail SIM: the light on its 16 LEDs, the driver on U1, U2 and U3, whose heat its decks work and the gate cannot check (Verification summary). [`docs/gates.md`](docs/gates.md) holds the 2026-12-22 run |
+| Simulation | 26 decks: the driver's 17 (the bus at full power, a surge, the mains side's heat, an LED channel switching, its heat and its greatest step, the dimming filter, the bus sense, the bus's impedance, the 12 V rail at both ends of the bus with its load stepped, the 3.3 V rail's step, U4's and the Hall switches' heat, and 3 fitted models against their datasheets), the light's 2, the brain's 5 (with the buffers' power and the ear's supply), the ear's 2 (the clock buffer's power, MIC_VDD's impedance); each at its corners of temperature and tolerance |
 | Datasheets and models | each part number's datasheet in [`../library/`](../library/) (`library/sources.csv`), the facts `workcenter ratings` reads in `library/facts/`; Infineon's MOSFET model used as published; 4 models fitted here: the HV9961 (Microchip publishes none for SPICE), the MB10S bridge, the ES1J diode and the Bridgelux LED |
 | Firmware | the light's rules: the mode from the slider, the warm and cool mix inside the power budget, low-line and thermal foldback (`firmware/src/light.c`), 6 host tests; the S3's ESP-IDF project (`firmware/s3/`), which sets its PSRAM's ECC and stops a build without it, with 2 host tests (`make -C firmware test`). The radio and voice firmware is not written; nothing has run on a board |
 | Ambient | 0 C to 85 C round every board: 0 C in an unheated porch fan, 85 C inside a closed fan globe, where the brain's NTC folds the light's current back (Firmware). Each board's `sim/corners.json` runs both ends, and its `ratings.json` states 85 C as `ambient.max` |
@@ -128,7 +128,7 @@ clamp on the bridge and holds the bus to 262 V and C2 to 394 V, under their 400 
 - U1 and U2 feed from +12V, not from the bus: each burns 23 mW where it burned about 0.4 W, and its
   junction stands at 90 C, not over 150 C.
 - L2 and L3 are 1.2 mH, so Q1 and Q2 turn on near zero current and D1's and D2's recovery costs them
-  little: 0.08 W each at 198 V, where 2.2 mH gave 0.25 W. The string's mean current then moves by about
+  little: 0.08 W each at 198 V, 0.13 W at the worst corner, where 2.2 mH gave 0.25 W. The string's mean current then moves by about
   4 % over each 120 Hz valley (131 to 167 V of bus), where 2.2 mH moved it by 2 to 3 %.
 - D1 to D4 are onsemi's ES1J: Diodes' US1J sheet prints no RthetaJA, and Power Integrations asks for
   35 ns or faster over 70 C.
@@ -187,10 +187,18 @@ capacitors, Yageo RT0805BRD07120KL, RT0402BRD07100KL and RC0402FR-0715KL, each w
 
 ### Verification summary
 
-@VERIF@
+`workcenter gates <board> --strict` on 2026-12-22 ([`docs/gates.md`](docs/gates.md)), judged by
+`commercial-rome-toolkit-1993-level-iii`:
+
+| Board | Ratings | Strict gates | What holds it back |
+|---|---|---|---|
+| ear | held, 0 not judged | GREEN; `workcenter next ear`: nothing left | |
+| brain | held, 0 not judged | GREEN; `workcenter next brain`: nothing left | U2, the ESP32-S3R8, is held at 85 C by Table 1-1's note 3 (page 13): the S3's firmware sets CONFIG_SPIRAM_ECC_ENABLE and a build without it stops (Firmware) |
+| light | held, 0 not judged | RED: SIM, 16 failures | the 16 LEDs: no LED maker read prints a row that names the ambient beside a curve of the current against it for a part that can make the bulb's light, and at an 85 C ambient the disc is past the 85 C where the firmware folds the light back (Datasheets, models and simulation: Light; Open items) |
+| driver | held, 0 not judged | RED: SIM, 3 failures: U1, U2, U3 `not judged` | the gate asks each regulator for the least heat it gives, its output's power times (1 / efficiency - 1). U1 and U2 are controllers whose MOSFET carries the power, and U3's SOURCE pins are at once its reference and its switch node: the facts have no way to state either's output. The decks' own figures are far under the limit: U1 and U2 24 mW, 90 C at 2 x 101 C/W; U3 0.12 W, 109 C at 2 x 100 C/W, of 125 C (Open items) |
 
 No verification package yet (P28). The firmware's 6 host tests pass (`make -C firmware test`).
-The pictures are v0.1's: `workcenter render ear --strict` stops on 5 parts drawn without a 3D body
+The pictures are v0.1's, the driver's old layout among them: `workcenter render ear --strict` stops on 5 parts drawn without a 3D body
 (C2, C3, C4, R1, U1), whose bodies KiCad's 3D library holds and this machine does not have; they are
 to be drawn again where it is installed (Open items).
 
@@ -248,7 +256,7 @@ Every deck is in its board's `sim/`; `workcenter sim <board>` runs each at its c
 | Board | Deck | What it holds |
 |---|---|---|
 | driver | `bus_valley` | the bus through each 120 Hz valley at 8.3 W and 120 V rms: its lowest point over the strings' 103.3 V, its peak under 320 V, the inrush under the bridge's rating, each bulk capacitor's ripple under its 47 mA |
-| driver | `led_channel` | 1 string at full current through the HV9961 model, Infineon's MOSFET model and Diodes' US1J: 100 mA, the switching frequency, the ripple at the LEDs, the drain's peak and the duty under 0.75 |
+| driver | `led_channel` | 1 string at full current through the HV9961 model, Infineon's MOSFET model and Diodes' US1J: 100 mA (v0.2: the ES1J, 83 mA), the switching frequency, the ripple at the LEDs, the drain's peak and the duty under 0.75 |
 | driver | `dim_filter` | DIM_W's 20 kHz PWM through R5, R6 and C7 to a steady LD voltage |
 | driver | `vbus_sense` | the bus's divider into the C6's ADC |
 | driver | `rail_vbus` | the bus's impedance from 1 to 50 kHz, where the pi filter would ring: the frequency plan's resonance |
@@ -625,14 +633,28 @@ Candidates for v0.3, from v0.2's work:
   no ECC, so a run of v0.1's brain holds its S3 at 85 C where its datasheet gives 65 C. The facts
   cannot name the firmware a figure rests on; for the owner: facts per version, or a condition
   in the facts that the gate checks.
-@OPEN@- The microphones' gain: -36 dBFS against the -26 dBFS ESP-SR's guide names; 10 dB of digital gain
+- The LEDs at 85 C: the bulb gives its whole light only while the disc is at or under 85 C, so 83 mA at
+  an 85 C ambient is a state it never reaches; `ratings.json` states 1 ambient and 1 current. For the
+  owner: the greatest ambient at which the bulb gives its whole light, from a measured bulb, and a way to
+  state a current that the firmware folds back with it. An LED sheet then still has to name its ambient:
+  Cree LED could say what "Operating temperature" of the J Series 2835 is, whose curve against the
+  ambient ends at the same 105 C.
+- U1's, U2's and U3's least heat: a limit of Via's thermal check, reported (Verification summary). An
+  LED controller or a high-side buck whose facts could name the part that carries its load would be
+  judged; nothing on the board changes.
+- F1 at switch-on: 19 A at the first instant (`driver/sim/bus_valley.cir`), and no document read here
+  gives the energy its 8.2 ohm stands in a pulse: Vishay's 28737 gives fusing times under a steady
+  overload alone. A measure for the bench, or a question for Vishay.
+- The light's current moves with the line: 76 mA at 165 V of bus and 73 mA at 198 V in the decks, and as
+  little as 57 mA at 198 V with L2 at its least and the disc hot.
+- The microphones' gain: -36 dBFS against the -26 dBFS ESP-SR's guide names; 10 dB of digital gain
   in the PDM path, and a test of the wake word at the distances the owner speaks from.
 - The pictures, drawn again with `workcenter pictures .` where KiCad's 3D library is installed: the
-  ear's microphones and buffer and the brain's 2 buffers are new in v0.2.
+  driver is laid out again and the ear's microphones and buffer and the brain's 2 buffers are new in v0.2.
 
 Candidates from v0.1's work, still open:
 
-- Standby power: about 0.9 W from the mains with the voice front end running, over Title 20's 0.2 W.
+- Standby power: about 1.1 W from the mains with the voice front end running, over Title 20's 0.2 W.
   A wake-word chip that listens at a few mW, waking the S3, is the candidate.
 - The microphones' spacing: 10.4 mm, against the 4 to 6.5 cm ESP-SR's 2-microphone front end is
   tuned for. Its beamforming gains little at 10.4 mm; a single-microphone front end, or the 2

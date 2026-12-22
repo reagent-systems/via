@@ -70,6 +70,13 @@
         13.2
       ],
       "source": "U3's rail behind L4: 12 V +-10 %, direct feedback's typical regulation (LinkSwitch-TN2 rev. Q, table 2, page 7); sim/rail_12v.cir and rail_12v_low.cir hold it there at both ends of the bus"
+    },
+    "+3V3": {
+      "volts": [
+        3.22,
+        3.4
+      ],
+      "source": "U4's output by its divider: VFB 0.99 to 1.01 V (TI SLUSDW3A, section 7.5, page 5) x (1 + R16 / R17), 51k and 22.1k at 1 %: 3.23 to 3.39 V"
     }
   },
   "ambient": {
@@ -155,7 +162,7 @@
     },
     "D4": {
       "amps": 0.001,
-      "source": "D4's mean current: what R10 and R11 take from C11 (sim/rail_12v.cir, i_d4)"
+      "source": "D4's mean current: the 0.86 mA R10 and R11 take from C11, 12 V over 14.29k (sim/rail_12v.cir)"
     },
     "R9": {
       "amps": 0.177,
@@ -192,6 +199,10 @@
     "R11": {
       "amps": 0.00083,
       "source": "U3 regulates FB at 2.03 V at the most (LinkSwitch-TN2 rev. Q, page 11): 2.03 V over R11's least, 2.465k; while U3 does not switch C11 runs down through R10 and R11 in series, at most 13.2 V over 14.1k"
+    },
+    "L5": {
+      "amps": 0.49,
+      "source": "L5's peak: the 0.22 A of sim/heat_u4.cir and half its ripple, 3.39 V x (1 - 3.22 / 13.2) / (8 uH x 600 kHz) = 0.53 A, at L5's least inductance and U4's least frequency (TI SLUSDW3A, equation 8, page 17, and page 6)"
     }
   }
 }

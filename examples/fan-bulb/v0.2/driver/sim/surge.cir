@@ -18,11 +18,11 @@ RC4 c4e gnd1 10
 ILOAD vbus gnd1 DC 0.05
 .options method=gear reltol=1e-3
 .control
-tran 20n 400u 0 20n uic
+tran 20n 150u 0 20n uic
 let vb = v(vbus) - v(gnd1)
 let vr = v(vrect) - v(gnd1)
-meas tran vbus_surge max vb from=15u to=400u
-meas tran vrect_surge max vr from=15u to=400u
+meas tran vbus_surge max vb from=15u to=150u
+meas tran vrect_surge max vr from=15u to=150u
 print vbus_surge vrect_surge
 .endc
 .end

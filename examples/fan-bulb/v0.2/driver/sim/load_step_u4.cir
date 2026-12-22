@@ -1,0 +1,29 @@
+* deck: load-step U4
+* Lark: +3V3 when the brain's load steps from 0.05 A to 0.40 A in 10 us at 1 ms, and back at 2 ms: the
+* ESP32-C6 goes from its receiver's 73 mA to its transmitter's 305 mA at 19 dBm (ESP32-C6-MINI-1 v1.5,
+* table 6-6, page 27) while the ESP32-S3's 2 cores wake to 107.9 mA (ESP32-S3 v2.2, table 5-9, page 67).
+* U4 is models/lmr50410.lib, set by R16 (51k) over R17 (22.1k), from +12V at 12 V; on +3V3 the driver's
+* C19 and the brain's C17 (22 uF each, taken as 18 uF at 3.3 V of bias) and the modules' 20 uF.
+.include "models/lmr50410.lib"
+.param vref=1.0
+V12 p12 0 DC 12
+XU4 p12 0 out fb LMR50410 PARAMS: VFB={vref}
+R16 out fb 51k
+R17 fb 0 22.1k
+C19 out c19e 18u ic=3.31
+RC19 c19e 0 5m
+C17 out c17e 18u ic=3.31
+RC17 c17e 0 5m
+CMOD out cme 20u ic=3.31
+RCM cme 0 10m
+ILOAD out 0 PWL(0 0.05 1m 0.05 1.01m 0.40 2m 0.40 2.01m 0.05 3m 0.05)
+.control
+tran 0.2u 3m 0 0.2u uic
+meas tran v_light find v(out) at=0.99m
+meas tran v_low min v(out) from=1m to=2m
+meas tran v_high max v(out) from=2m to=3m
+meas tran t_new when v(xu4.il)=0.40 td=1.01m rise=1
+let t_loop_us = (t_new - 1.01m) * 1e6
+print v_light v_low v_high t_loop_us
+.endc
+.end
