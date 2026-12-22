@@ -63,7 +63,7 @@ chip, compact, as Via's example of what it can make.
 
 | Finding | The owner's answer | What v0.1 does |
 |---|---|---|
-| A Snapdragon cannot stand alone on a board this size: it needs LPDDR4X, flash and 3 PMICs, and its 0.4 mm BGA needs microvias and length-matched memory lanes Via's router does not draw | shown the plan (the module on a Teensy-shaped carrier, an RP2350 on the pins) on 2026-11-11; the answer named vape-prototype as the layout to follow, and the work went on | carries the Snapdragon 845 on Lantronix's Open-Q 845 uSOM, whose pinout and land pattern are public ("The Snapdragon module") |
+| A Snapdragon cannot stand alone on a board this size: it needs LPDDR4X, flash and 3 PMICs, and its 0.4 mm BGA needs microvias and length-matched memory lanes Via's router does not draw | shown the plan (the module on a Teensy-shaped carrier, an RP2350 on the pins) on 2026-11-11; the answer named the layout to follow, and the work went on | carries the Snapdragon 845 on Lantronix's Open-Q 845 uSOM, whose pinout and land pattern are public ("The Snapdragon module") |
 | A Snapdragon's pins run at 1.8 V; a Teensy's at 3.3 V | part of the same plan | an RP2350 drives the pins at 3.3 V; the Snapdragon's own I2C, debug UART, power key and reset are on the pins too, marked 1.8 V ("The RP2350") |
 
 ### Board

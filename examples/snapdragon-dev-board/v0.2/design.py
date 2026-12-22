@@ -9,8 +9,8 @@ LGA pads like any other chip (`osm_l.py`). No sockets, no second board.
   the plug is on; it answers a charger's CC before anything else is powered (its dead-battery pull
   downs), so the board starts from a cold USB-C supply.
 - A TPS552892 buck-boost (U3) makes the module's 5.0 V from whatever the cable delivers (4 to 5.5 V
-  at the far end of a cable carrying 3 A): the module wants 4.8 to 5.2 V. An AP2112K (U4) makes
-  3.3 V from it.
+  at the far end of a cable carrying 3 A): the module wants 4.8 to 5.2 V. A TLV62569A buck
+  (U4) makes 3.3 V from it.
 - An RP2350 (U5) owns 30 of the 0.1 inch pins at 3.3 V, the way a Teensy's MCU does. It talks to
   the Snapdragon over the module's second USB port, and the Snapdragon resets it and puts it in its
   bootloader through 2 open-drain buffers (U7, U8): Linux flashes it.
@@ -76,9 +76,10 @@ C0402 = "Capacitor_SMD:C_0402_1005Metric"
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 C0805 = "Capacitor_SMD:C_0805_2012Metric"
 LED0603 = "LED_SMD:LED_0603_1608Metric"
-USBC = "Wyvern:USB_C_Receptacle_Amphenol_12401610E4-2A_Ring6mil"
+USBC = "Wyvern:USB_C_Receptacle_GCT_USB4080-03-A"
 HEADER = "Wyvern:PinHeader_1x30_P2.54mm_Vertical_NoSilk"  # KiCad's, without its silk outline (footprints/)
 BUTTON = "Button_Switch_SMD:SW_Push_1P1T_NO_CK_KMR2"
+SOT563 = "Package_TO_SOT_SMD:SOT-563"
 SOT353 = "Package_TO_SOT_SMD:SOT-353_SC-70-5"
 TP = "TestPoint:TestPoint_Pad_D1.0mm"
 B = "B.Cu"
@@ -128,11 +129,11 @@ USB_C = {
     "A2": "SS_TX1_N", "A3": "SS_TX1_P", "B11": "SS_RX1_P", "B10": "SS_RX1_N",
     "B2": "SS_TX2_P", "B3": "SS_TX2_N", "A11": "SS_RX2_P", "A10": "SS_RX2_N",
 }  # fmt: skip
-UY = 135.8  # the receptacle's centre line
-# The receptacle's front face is 5.23 mm in front of its footprint's origin (Amphenol's cut sheet:
-# 9.59 mm from the face to its pegs, which the footprint puts at -4.36). It stands 1.0 mm past the
-# edge, its front shell legs 0.7 mm inside it.
-USB_C_AT = (LEFT - 1.0 + 5.23, UY)
+UY = 135.8  # the middle of the receptacle's A row
+# GCT's drawing puts the board's edge 1.65 mm in front of the front legs, the footprint's origin; the
+# mouth then stands 1.05 mm past it. The A row's middle is 0.125 mm to one side of the shell's.
+USB_C_AT = (LEFT + 1.65, UY - 0.125)
+AX, BX = USB_C_AT[0] + 5.225, USB_C_AT[0] + 3.825  # the 2 rows' pads: 106.875 and 105.475
 
 DIFF = ("SS_TXC", "SS_TX", "SS_RX", "SS_TX1", "SS_RX1", "SS_TX2", "SS_RX2", "USB_D", "MCU_USB")
 PAIR_W, PAIR_GAP = 0.25, 0.15  # 90 ohm on 0.21 mm of 7628 to the plane under it (IPC-2141): 0.4 mm pitch
@@ -228,17 +229,74 @@ def power_stage(d: kicadgen.Design) -> None:
 # The 5 V plane's strip up the module's middle, on In3, is narrow, and the router's In3 tracks cut it
 # into 3 in the first routes, leaving the Y row's 5 V pads on islands. A spine of copper along the Y
 # row's own line holds it together: every fan-out via sits on the diagonal grid, 0.625 mm off any pad
-# line, so a 0.38 mm track on the line keeps Sierra's 13 mil from each hole, and the router can no
+# line, so a 0.38 mm track on the line keeps 0.43 mm from each hole, and the router can no
 # longer cross the strip on In3. A second spine runs along column 27's line to C50.
 SPINE_X = mod_pad("Y17")[0]  # 155.2
 SPINE_Y = mod_pad("Y27")[1]  # 115.42
 SPINE_W = 0.38
 
 
+def vbus_input(d: kicadgen.Design) -> None:
+    """VBUS by hand, from the receptacle's 4 contacts and the 5V pin to the input capacitors: 3 A and 2 A.
+
+    No 0.6 mm track leaves a 0.3 mm pad, and a router that necks it down runs 3 A through 0.1 mm. The 4 contacts
+    leave west between the B row's vias, a strip between the 2 rows of pads joining them, to a strip of copper
+    that goes round the shell's front leg to C42 and C30. The 5V pin comes down the left edge on the bottom,
+    where the copper is 35 um, and through 4 vias."""
+    f, b = "F.Cu", "B.Cu"
+    # A4 and B9, then B4 and A9: through the gaps the B row's vias leave.
+    d.track("VBUS", [(BX, 134.3), (104.75, 134.3)], f, width=0.3)
+    d.track("VBUS", [(104.6, 134.58), (103.0, 134.58)], f, width=0.6)
+    d.track("VBUS", [(104.75, 134.3), (104.6, 134.58)], f, width=0.3)
+    d.track("VBUS", [(BX, 136.8), (104.2, 136.8)], f, width=0.19)
+    d.track("VBUS", [(104.1, 136.8), (103.0, 136.8)], f, width=0.5)
+    d.track("VBUS", [(106.175, 134.42), (106.175, 136.92)], f, width=0.25)
+    d.track("VBUS", [(103.0, 132.7), (103.0, 138.35), (103.65, 139.0), (103.65, 141.2), (107.25, 141.2)], f, width=0.8)
+    d.track("VBUS", [(103.65, 141.2), (103.55, 142.5)], f, width=0.8)
+    d.track("VBUS", [(107.25, 141.2), (107.25, 142.5)], f, width=0.8)
+    d.track("VBUS", [(102.4, 132.7), (102.4, 134.6), (102.4, 138.0)], f, width=0.6)
+    d.track("VBUS", [(102.4, 132.7), (103.0, 132.7)], f, width=0.6)
+    d.track("VBUS", [(103.81, 101.27), (103.81, 103.2), (102.2, 104.8), (102.2, 128.6), (103.35, 129.75), (103.35, 132.4),
+                     (103.1, 132.65), (103.1, 133.5)], b, width=0.8)  # fmt: skip
+    d.track("VBUS", [(103.1, 132.65), (102.4, 132.65), (102.4, 133.5), (103.1, 133.5)], b, width=0.6)
+    for x, y in ((103.1, 132.65), (102.4, 132.65), (103.1, 133.5), (102.4, 133.5)):
+        d.via("VBUS", x, y, size=0.65, drill=0.3)
+
+
+BUCK = (123.4, 127.2)  # U4's middle
+
+
+def buck_stage(d: kicadgen.Design) -> None:
+    """U4's copper by hand: its 0.35 mm pads on a 0.5 mm pitch take no 0.6 mm track.
+
+    VIN west to C43's pad, EN back under the chip to VIN, SW east to the inductor, the output down and up
+    from the inductor's far pad to its 2 capacitors, and FB up to the divider and C53."""
+    f = "F.Cu"
+    x, y = BUCK
+    d.track("+5V", [(x - 0.7125, y + 0.5), (120.6, y + 0.5)], f, width=0.35)
+    d.track("+5V", [(x + 0.7125, y), (x, y), (x, y + 0.5), (x - 0.7125, y + 0.5)], f, width=0.15)
+    d.track("BK_SW", [(x + 0.7125, y + 0.5), (126.0, y + 0.5)], f, width=0.35)
+    d.track("+3V3", [(128.35, 124.2), (128.35, 131.0)], f, width=0.6)
+    d.track("BK_FB", [(x - 0.7125, y - 0.5), (122.3, 126.3), (121.81, 125.75)], f, width=0.15)
+    d.track("BK_FB", [(121.81, 125.75), (121.81, 124.7), (121.78, 123.65)], f, width=0.15)
+    d.track("+3V3", [(120.79, 124.7), (120.82, 123.65)], f, width=0.15)
+    d.track("GND", [(x - 0.7125, y), (121.9, y - 0.15)], f, width=0.2)
+    for gx, gy, px, py in ((121.9, y - 0.15, 0, 0), (120.6, 130.75, 120.6, 129.6), (125.2, 131.0, 126.45, 131.0),
+                           (125.2, 124.2, 126.45, 124.2)):  # fmt: skip
+        hand_via(d, "GND", gx, gy)
+        if px:
+            d.track("GND", [(px, py), (gx, gy)], f, width=0.4)
+
+
 def five_volt_spine(d: kicadgen.Design) -> None:
     d.track("+5V", [(SPINE_X, 113.0), (SPINE_X, 141.9)], "In3.Cu", width=SPINE_W)
     d.track("+5V", [(SPINE_X, SPINE_Y), (163.0, SPINE_Y), (163.65, 116.05), (163.65, 116.4)], "In3.Cu",
             width=SPINE_W)
+    # 3 lines along the plane from the converter to the module, each on a column of the module's pads, where no
+    # fan-out via stands: a router that crossed the plane here on In3 cut it in 2 and left 1 track for 3 A.
+    for pad in ("Y2", "Y3", "Y4"):
+        y = mod_pad(pad)[1]
+        d.track("+5V", [(111.0, y), (SPINE_X, y)], "In3.Cu", width=SPINE_W)
     hand_via(d, "+5V", 163.65, 116.4)
     d.track("+5V", [(163.65, 116.4), (163.65, 115.0)], "B.Cu", width=0.5)  # C50's 5 V pad
 
@@ -261,22 +319,23 @@ def usb_lane(d: kicadgen.Design) -> None:
     """
     f, b = "F.Cu", "B.Cu"
     # The receptacle's B row: each pad's stub to its via in front of it, alternate pads to alternate
-    # columns; each A-row ground and supply pad to the B-row pad beside it (v0.1's, moved down 20.56).
-    vx = (106.75, 106.0)
+    # columns; each A-row ground and supply pad to the B-row pad beside it.
+    vx = (104.6, 103.85)
     brow = [("B12", "GND"), ("B11", "SS_RX1_P"), ("B10", "SS_RX1_N"), ("B9", "VBUS"), ("B8", ""), ("B7", "USB_D_N"),
             ("B6", "USB_D_P"), ("B5", "USB_CC2"), ("B4", "VBUS"), ("B3", "SS_TX2_N"), ("B2", "SS_TX2_P"),
             ("B1", "GND")]  # fmt: skip
     for k, (_, net) in enumerate(brow):
         # B4's and B9's VBUS reach A4 and A9 by the ties below; a via of theirs is joined on 1 layer only.
-        if not net or net == "VBUS":
+        # B12's ground is the pour's, by the shell leg beside it: a stub here stood 0.175 mm from the peg's hole.
+        if not net or net == "VBUS" or k == 0:
             continue
         y = round(UY - 3.0 + 0.5 * k, 2)
         x = vx[0] if k % 2 else vx[1]
-        d.track(net, [(107.55, y), (x, y)], f, width=NECK)
+        d.track(net, [(BX, y), (x, y)], f, width=NECK)
         hand_via(d, net, x, y)
     for (ya, yb), net in (((UY - 2.75, UY - 3.0), "GND"), ((UY - 1.25, UY - 1.5), "VBUS"),
                           ((UY + 1.25, UY + 1.0), "VBUS"), ((UY + 2.75, UY + 2.5), "GND")):  # fmt: skip
-        d.track(net, [(109.25, ya), (108.9, ya), (107.9, yb), (107.55, yb)], f, width=NECK)
+        d.track(net, [(AX, ya), (106.5, ya), (105.85, yb), (BX, yb)], f, width=NECK)
 
     # The module side. TX: mux pins 6 and 7 east, south-east to the coupling capacitors, on to A8, A9.
     pair(d, "SS_TX", [(116.9, 135.4), (121.0, 135.4), (122.6, 137.0), (123.9, 137.0)], f, p_left=False,
@@ -306,42 +365,42 @@ def usb_lane(d: kicadgen.Design) -> None:
     d.track("HD_DIR", [(116.3, 133.2), (116.3, 132.4), (116.09, 131.9)], f, width=0.15)  # DIR to R37
 
     # The receptacle side. TX1 on top, west to A3 (P) and A2 (N).
-    pair(d, "SS_TX1", [(113.9, 134.2), (110.8, 134.2), (110.4, 133.8), (110.0, 133.8)], f, p_left=True,
-         p_ends=([(114.25, 134.4)], [(109.25, 134.05)]), n_ends=([(114.25, 134.0)], [(109.25, 133.55)]))
+    pair(d, "SS_TX1", [(113.9, 134.2), (110.8, 134.2), (110.4, 133.8), (107.8, 133.8)], f, p_left=True,
+         p_ends=([(114.25, 134.4)], [(AX, 134.05)]), n_ends=([(114.25, 134.0)], [(AX, 133.55)]))
     # RX2 on top: west, then south past the receptacle's middle pads' vias, west to A11 (P), A10 (N).
     pair(d, "SS_RX2", [(113.9, 135.0), (112.2, 135.0), (111.6, 135.6), (111.6, 137.2), (111.0, 137.8),
-                       (110.0, 137.8)], f, p_left=True,
-         p_ends=([(114.25, 135.2)], [(109.25, 138.05)]), n_ends=([(114.25, 134.8)], [(109.25, 137.55)]))
+                       (107.8, 137.8)], f, p_left=True,
+         p_ends=([(114.25, 135.2)], [(AX, 138.05)]), n_ends=([(114.25, 134.8)], [(AX, 137.55)]))
     # CC1, D+ and D- from the A row to vias just behind it.
-    for net, pad, via in (("USB_CC1", (109.6, 135.05), (110.2, 135.0)), ("USB_D_P", (109.6, 135.55), (110.75, 135.6)),
-                          ("USB_D_N", (109.6, 136.05), (110.2, 136.3))):  # fmt: skip
+    for net, pad, via in (("USB_CC1", (107.2, 135.05), (107.9, 135.0)), ("USB_D_P", (107.2, 135.55), (108.45, 135.6)),
+                          ("USB_D_N", (107.2, 136.05), (107.9, 136.3))):  # fmt: skip
         d.track(net, [pad, via], f, width=NECK)
         hand_via(d, net, *via)
     # The B row's D+ joins A6's via on In3, its D- A7's on the bottom layer.
-    d.track("USB_D_P", [(106.0, 135.8), (110.55, 135.8), (110.75, 135.6)], "In3.Cu", width=0.127)
-    d.track("USB_D_N", [(106.75, 135.3), (109.2, 135.3), (110.2, 136.3)], b, width=NECK)
+    d.track("USB_D_P", [(103.85, 135.8), (108.25, 135.8), (108.45, 135.6)], "In3.Cu", width=0.127)
+    d.track("USB_D_N", [(104.6, 135.3), (106.9, 135.3), (107.9, 136.3)], b, width=NECK)
     # CC1 and CC2 on In2 to the mux's vias.
-    d.track("USB_CC2", [(106.75, 136.3), (107.3, 136.85), (111.0, 136.85), (111.6, 137.45), (117.7, 137.45),
+    d.track("USB_CC2", [(104.6, 136.3), (105.15, 136.85), (111.0, 136.85), (111.6, 137.45), (117.7, 137.45),
                         (117.7, 137.75)], "In2.Cu", width=0.127)  # fmt: skip
-    d.track("USB_CC1", [(110.2, 135.0), (114.6, 135.0), (116.7, 137.1), (118.3, 137.1)], "In2.Cu", width=0.127)
+    d.track("USB_CC1", [(107.9, 135.0), (114.6, 135.0), (116.7, 137.1), (118.3, 137.1)], "In2.Cu", width=0.127)
     # TX2: mux pins 20 and 21 west to 2 vias, the bottom layer west to the B row's B3 (N) and B2 (P).
     d.track("SS_TX2_N", [(114.25, 135.6), (113.0, 135.6), (112.6, 136.0)], f, width=NECK)
     d.track("SS_TX2_P", [(114.25, 136.0), (113.6, 136.0), (113.3, 136.3), (113.3, 136.6)], f, width=NECK)
     hand_via(d, "SS_TX2_N", 112.6, 136.0)
     hand_via(d, "SS_TX2_P", 113.3, 136.6)
-    d.track("SS_TX2_N", [(112.6, 136.0), (111.35, 137.25), (107.55, 137.25)], b)
-    d.track("SS_TX2_N", [(107.55, 137.25), (107.5, 137.3), (106.75, 137.3)], b, width=NECK)
-    d.track("SS_TX2_P", [(113.3, 136.6), (112.25, 137.65), (107.6, 137.65)], b)
-    d.track("SS_TX2_P", [(107.6, 137.65), (107.45, 137.8), (106.0, 137.8)], b, width=NECK)
+    d.track("SS_TX2_N", [(112.6, 136.0), (111.35, 137.25), (105.4, 137.25)], b)
+    d.track("SS_TX2_N", [(105.4, 137.25), (105.35, 137.3), (104.6, 137.3)], b, width=NECK)
+    d.track("SS_TX2_P", [(113.3, 136.6), (112.25, 137.65), (105.45, 137.65)], b)
+    d.track("SS_TX2_P", [(105.45, 137.65), (105.3, 137.8), (103.85, 137.8)], b, width=NECK)
     # RX1: mux pins 15 (P) and 14 (N) north to 2 vias, the bottom layer west to B11 (P) and B10 (N).
     d.track("SS_RX1_P", [(114.7, 133.55), (114.7, 132.5), (114.4, 132.2), (114.4, 132.0)], f, width=NECK)
     d.track("SS_RX1_N", [(115.1, 133.55), (115.1, 132.75), (115.2, 132.55)], f, width=NECK)
     hand_via(d, "SS_RX1_P", 114.4, 132.0)
     hand_via(d, "SS_RX1_N", 115.2, 132.55)
-    # Clear of the receptacle's locating peg (108.59, 132.2) by Sierra's 13 mil from a hole.
-    pair(d, "SS_RX1", [(113.7, 133.2), (108.3, 133.2), (108.0, 133.5), (107.6, 133.5)], b, p_left=False,
-         p_ends=([(114.4, 132.0), (113.4, 133.0)], [(106.75, 133.3)]),
-         n_ends=([(115.2, 132.55), (114.4, 133.4)], [(107.5, 133.8), (106.0, 133.8)]))
+    # South of the receptacle's rear leg (its slot ends at y 132.26) and its peg (104.85, 132.28).
+    pair(d, "SS_RX1", [(113.7, 133.2), (106.15, 133.2), (105.85, 133.5), (105.45, 133.5)], b, p_left=False,
+         p_ends=([(114.4, 132.0)], [(104.6, 133.3)]),
+         n_ends=([(115.2, 132.55), (114.4, 133.4)], [(105.35, 133.8), (103.85, 133.8)]))
 
 
 # ---- the RP2350 and its parts: v0.1's block, turned a quarter turn clockwise --------------------
@@ -409,6 +468,8 @@ def core_rail(d: kicadgen.Design) -> None:
             35: (145.8, 116.8), 36: (143.95, 116.3), 37: (145.8, 116.05), 40: (145.8, 114.7),
             41: (143.95, 114.3), 42: (145.8, 113.95), 43: (143.95, 113.6)}  # fmt: skip
     for pin, via in east.items():
+        if pin == 37:  # GP25: the router takes it out on the top layer
+            continue
         net = f"GP{ {31: 19, 32: 20, 33: 21, 34: 22, 35: 23, 36: 24, 37: 25, 40: 26, 41: 27, 42: 28, 43: 29}[pin]}"
         tr(net, [(144.95, 118.3 - 0.4 * (pin - 31)), via], "F.Cu")
         tv(net, *via)
@@ -423,6 +484,8 @@ def core_rail(d: kicadgen.Design) -> None:
              "QSPI_SD3": ((140.7, 112.05), (140.7, 111.15)), "QSPI_SD2": ((139.5, 112.05), (139.75, 113.05)),
              "QSPI_SCLK": ((140.3, 112.05), (140.55, 113.05))}  # fmt: skip
     for net, (pad, via) in north.items():
+        if net == "QSPI_SD0":  # the router takes it out on the top layer: a via here stood joined on 1 layer
+            continue
         tr(net, [pad, via], "F.Cu")
         tv(net, *via)
     tr("QSPI_SS", [(138.7, 112.05), (138.7, 111.55), (138.5, 111.35), (138.5, 110.41), (139.6, 110.41)], "F.Cu")
@@ -433,8 +496,21 @@ def core_rail(d: kicadgen.Design) -> None:
     tv("XOUT", 141.0, 118.15)
     tr("XOUT", [(141.0, 118.15), (141.0, 118.85), (143.3, 118.85), (143.6, 119.15), (143.6, 119.75), (144.3, 120.39)],
        "B.Cu")
-    tr("SWDIO", [(142.3, 118.95), (142.3, 117.95)], "F.Cu")
-    tv("SWDIO", 142.3, 117.95)
+    # The debug pads under the chip, on the bottom, and GP14's and GP15's vias: written on this board's own grid.
+    # The routers left SWCLK and GP15, between their neighbours' vias, with no lane out.
+    f, b = "F.Cu", "B.Cu"
+    d.track("SWCLK", [(109.05, 115.6), (109.6, 115.6), (109.9, 115.7)], f)
+    hand_via(d, "SWCLK", 109.9, 115.7)
+    d.track("SWCLK", [(109.9, 115.7), (110.9, 115.7), (111.4, 115.2), (111.9, 115.2)], b)
+    d.track("SWDIO", [(109.05, 116.0), (109.5, 116.02), (109.7, 116.17), (110.35, 116.17)], f)
+    hand_via(d, "SWDIO", 110.35, 116.17)
+    d.track("SWDIO", [(110.35, 116.17), (110.98, 116.8), (113.2, 116.8), (113.8, 116.2)], b)
+    d.track("GP14", [(109.05, 113.2), (109.5, 113.2), (109.9, 112.92)], f)
+    hand_via(d, "GP14", 109.9, 112.92)
+    d.track("GP15", [(109.05, 113.6), (109.95, 113.55)], f)
+    hand_via(d, "GP15", 109.95, 113.55)
+    d.track("+3V3", [(109.05, 114.0), (110.3, 114.0), (110.42, 114.05)], f, width=0.15)  # pin 20
+    hand_via(d, "+3V3", 110.42, 114.05)
     tr("VREG_LX", [(143.5, 112.05), (143.5, 111.0), (144.2, 110.3)], "F.Cu")
     tr("VREG_AVDD", [(144.3, 112.05), (144.3, 111.75), (149.8, 111.75), (149.8, 110.38), (148.7, 110.41)],
        "F.Cu", 0.25)
@@ -442,7 +518,7 @@ def core_rail(d: kicadgen.Design) -> None:
     tv("+3V3", 148.7, 108.7)
     for pad, via in (((136.4, 113.02), (135.7, 113.0)), ((136.4, 117.02), (135.7, 117.0)),
                      ((146.6, 113.02), (147.3, 113.0)), ((146.6, 115.98), (147.3, 116.0)),
-                     ((146.6, 117.98), (147.3, 118.0)), ((140.3, 118.95), (140.3, 117.95))):  # fmt: skip
+                     ((146.6, 117.98), (147.3, 118.0))):  # fmt: skip
         tr("+3V3", [pad, via], "F.Cu", 0.25)
         tv("+3V3", *via)
     tr("GND", [(143.9, 112.05), (143.9, 112.8), (143.3, 113.4), (143.1, 113.9)], "F.Cu", 0.25)
@@ -459,7 +535,7 @@ def core_rail(d: kicadgen.Design) -> None:
 HAND_PADS = {"A8", "A9", "B10", "B11"}  # the SuperSpeed lane leaves on the top layer by hand (`usb_lane`)
 # Pads the router takes out on the top layer by itself: a fan-out via of theirs stood joined on 1 layer
 # only (KiCad's via_dangling), so they get none.
-NO_FANOUT_NETS = {"SD_CMD", "SD_D1", "SD_D3", "MCU_RUN_CTL", "MCU_BOOT_CTL"}
+NO_FANOUT_NETS = {"SD_CMD", "SD_D1", "SD_D3", "MCU_RUN_CTL", "MCU_BOOT_CTL", "SOM_VBUS_DET"}
 
 
 def module_fanout(d: kicadgen.Design, module_nets: dict[str, str]) -> int:
@@ -502,11 +578,11 @@ def module_fanout(d: kicadgen.Design, module_nets: dict[str, str]) -> int:
 # ---- the schematic: blocks the way the signal flows, each IC with its own parts ------------------
 BLOCKS = [
     ("USB-C: the plug's CC, the SuperSpeed lane's mux", ["J1", "U2", "U9", "C45", "C46", "C47", "C48", "R36",
-                                                         "R37", "R38", "D3", "R39"]),
+                                                         "R37", "R38", "R48", "D3", "R39"]),
     ("The QCS6490 module", ["U1", "C49", "C50", "C51", "R40", "R41", "R42", "R43", "SW1", "SW4", "SW5"]),
     ("USB-C to 5.0 V to 3.3 V", ["U3", "L1", "C30", "C31", "C32", "C33", "C34", "C35", "C36", "C37", "C38", "C39",
-                                 "C40", "C41", "C42", "R45", "R30", "R31", "R32", "R33", "R34", "R35", "U4", "C43", "C44",
-                                 "D1", "R44"]),
+                                 "C40", "C41", "C42", "R45", "R30", "R31", "R32", "R33", "R34", "R35", "U4", "L3", "C43", "C44",
+                                 "C52", "C53", "R46", "R47", "D1", "R44"]),
     ("RP2350", ["U5", "U6", "Y1", "L2", "C9", "C10", "R3", "C11", "C12", "C13", "C14", "C15", "C16", "C17", "C18",
                 "C19", "R4", "C20", "C21", "R5", "R6", "R7", "R8", "R9", "SW2", "SW3", "D2", "R12", "TP1", "TP2",
                 "U7", "U8", "R10", "R11", "C22"]),
@@ -628,11 +704,11 @@ def build() -> kicadgen.Design:
         "VREG_AVDD": "+3.3VA",
     }
     # No power output drives these: VBUS and GND come in on J1, the RP2350's 1.1 V core out of L2,
-    # VREG_AVDD through R3.
-    d.flagged_nets = ["GND", "VBUS", "+1V1", "VREG_AVDD"]
+    # VREG_AVDD through R3, +3V3 out of L3.
+    d.flagged_nets = ["GND", "VBUS", "+1V1", "VREG_AVDD", "+3V3"]
     d.net_classes = {
         "power": {"width": 0.6, "clearance": 0.15, "via": 0.65, "via_drill": 0.3,
-                  "nets": ["VBUS", "+5V", "BB_SW1", "BB_SW2"]},
+                  "nets": ["VBUS", "+5V", "BB_SW1", "BB_SW2", "BK_SW"]},
         "rail": {"width": 0.3, "clearance": 0.12, "via": 0.51, "via_drill": 0.2,
                  "nets": ["+3V3", "+1V8", "SD_VDD", "SD_VIO", "+1V1", "VREG_LX"]},
         "pairs": {"width": PAIR_W, "clearance": 0.15, "via": 0.51, "via_drill": 0.2,
@@ -671,7 +747,7 @@ def build() -> kicadgen.Design:
     r("R43", "2.2k", "SOM_I2C2_SCL", "+1V8", (166.0, 109.4), 0, B)
 
     # ---- USB-C (J1), its CC controller and SuperSpeed mux (U2), the USB 2 clamp (U9) ----------------
-    add("J1", "Connector:USB_C_Receptacle", "12401610E4#2A", USBC, USB_C_AT, USB_C, rot=270)
+    add("J1", "Connector:USB_C_Receptacle", "USB4080-03-A", USBC, USB_C_AT, USB_C, rot=270)
     add("U2", "Wyvern:HD3SS3220", "HD3SS3220",
         "Package_DFN_QFN:Texas_RNH0030A_WQFN-30-1EP_2.5x4.5mm_P0.4mm_EP1.2x3.2mm", (115.5, UY),
         {"30": "+5V", "8": "+3V3", "6": "SS_TX_P", "7": "SS_TX_N", "9": "SS_RX_P", "10": "SS_RX_N",
@@ -686,7 +762,10 @@ def build() -> kicadgen.Design:
     c("C48", "100n", "SS_TX_N", (125.3, 136.7), 0, b="SS_TXC_N")
     r("R36", "910k", "VBUS", "HD_VBUS_DET", (119.6, 137.6), 90, B)  # TI's 900k to VBUS_DET
     r("R37", "200k", "HD_DIR", "+3V3", (116.6, 131.9), 0)  # DIR is open drain and needs its pull-up
-    r("R38", "10k", "VBUS", "SOM_VBUS_DET", (128.6, 140.4), 0)  # the module's own VBUS sense (C9)
+    # The module's own VBUS sense (C9): Vantron names it "(5V)" and prints no limit, so R48 keeps it at 4.97 V
+    # when VBUS stands at its 5.5 V.
+    r("R38", "10k", "VBUS", "SOM_VBUS_DET", (128.6, 140.4), 0)
+    r("R48", "91k", "SOM_VBUS_DET", "GND", (128.6, 141.5), 180)
     # The USB 2 pair's clamp: TI's TPD2E2U06 stands off 5.5 V, D+ and D- reach 3.6 V at most.
     # (v0.2's first USBLC6-2SC6 also clamped VBUS, which stands at 5.5 V over its 5.25 V standoff.)
     add("U9", "Power_Protection:TPD2E2U06DCK", "TPD2E2U06DCK", "Package_TO_SOT_SMD:SOT-323_SC-70", (114.4, 129.6),
@@ -729,10 +808,18 @@ def build() -> kicadgen.Design:
     # (sim/vbus_uvlo_low.cir, vbus_uvlo_high.cir).
     r("R34", "100k", "VBUS", "BB_EN", (119.0, 140.2), 0)
     r("R35", "51k", "BB_EN", "GND", (121.0, 140.2), 0)
-    add("U4", "Regulator_Linear:AP2112K-3.3", "AP2112K-3.3", "Package_TO_SOT_SMD:SOT-23-5", (124.4, 128.4),
-        {"1": "+5V", "2": "GND", "3": "+5V", "5": "+3V3"}, 0)  # fmt: skip
-    c("C43", "1u", "+5V", (121.6, 128.4), 90)
-    c("C44", "1u", "+3V3", (127.0, 128.4), 90)
+    # U4: a buck in forced PWM (1.17 to 1.5 MHz at every load, clear of the cable's resonance). VOUT = 0.6 V x
+    # (1 + R46/R47) = 3.32 V, 3.20 to 3.44 V over VFB and the resistors' 1 %; C53 is TI's feed-forward (8.2.2.2).
+    add("U4", "Regulator_Switching:TLV62569ADRL", "TLV62569A", SOT563, BUCK,
+        {"1": "BK_FB", "2": "GND", "3": "+5V", "4": "BK_SW", "5": "+5V"}, 0)  # fmt: skip
+    add("L3", "Device:L", "1u XAL4020-102", "Inductor_SMD:L_Coilcraft_XAL4020-XXX", (127.2, 127.6),
+        {"1": "BK_SW", "2": "+3V3"}, 0)  # fmt: skip
+    c("C43", "10u", "+5V", (120.6, 128.65), 270, fp=C0805)
+    c("C44", "22u", "+3V3", (127.4, 131.0), 180, fp=C0805)
+    c("C52", "22u", "+3V3", (127.4, 124.2), 180, fp=C0805)
+    r("R47", "100k", "GND", "BK_FB", (121.3, 125.75), 0)
+    r("R46", "453k", "+3V3", "BK_FB", (121.3, 124.7), 0)
+    c("C53", "10p", "+3V3", (121.3, 123.65), 0, b="BK_FB")
 
     # ---- the RP2350 (U5), its flash (U6), crystal (Y1) and core regulator: v0.1's block, turned -----
     def tadd(ref, lib, value, fp, at, nets, rot=0.0, layer="F.Cu"):
@@ -788,8 +875,8 @@ def build() -> kicadgen.Design:
     tr_("R5", "1k", "XTAL_O", "XOUT", (144.3, 120.9), 90, B)
     tc("C17", "100n", "+3V3", (136.2, 120.9), 90)
     tr_("R8", "10k", "MCU_RUN", "+3V3", (145.7, 121.9), 90)
-    tadd("TP1", "Connector:TestPoint", "SWCLK", TP, (135.6, 108.0), {"1": "SWCLK"}, 0, B)
-    tadd("TP2", "Connector:TestPoint", "SWDIO", TP, (137.6, 108.0), {"1": "SWDIO"}, 0, B)
+    add("TP1", "Connector:TestPoint", "SWCLK", TP, (111.9, 115.2), {"1": "SWCLK"}, 0, B)
+    add("TP2", "Connector:TestPoint", "SWDIO", TP, (113.9, 116.2), {"1": "SWDIO"}, 0, B)
     # The Snapdragon's 2 GPIOs (1.8 V) pull RUN and QSPI_SS low through open-drain buffers on its own
     # 1.8 V: each output stands 3.3 V, and each input has 100k to ground while the module is off.
     add("U7", "74xGxx:74LVC1G07", "74LVC1G07", SOT353, (122.0, 120.4),
@@ -887,6 +974,8 @@ def build() -> kicadgen.Design:
     d.check_pulls = True
     core_rail(d)
     power_stage(d)
+    vbus_input(d)
+    buck_stage(d)
     usb_lane(d)
     five_volt_spine(d)
     fanned = module_fanout(d, module_nets)
@@ -895,6 +984,7 @@ def build() -> kicadgen.Design:
     # 3D bodies for the parts KiCad's 3D library has none for (models/make_models.py).
     d.model("U1", "${KIPRJMOD}/models/vosm6490.wrl", replace=True)
     d.model("U5", "${KIPRJMOD}/models/rp2350_qfn60.wrl", replace=True)
+    d.model("J1", "${KIPRJMOD}/models/usb4080.wrl", replace=True)
     d.model("U3", "${KIPRJMOD}/models/tps552892_ryq21.wrl", replace=True)
     d.model("U2", "${KIPRJMOD}/models/hd3ss3220_rnh30.wrl", replace=True)
     d.model("J4", "${KIPRJMOD}/models/microsd_104031.wrl", replace=True)

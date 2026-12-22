@@ -48,6 +48,28 @@
     },
     {
       "kind": "capacitor.ceramic",
+      "mpn": "GRM1555C1H100JA01D",
+      "tolerance": 0.05,
+      "volts": 50,
+      "farads": 1e-11,
+      "dielectric": "C0G",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp.",
+        "page": 2
+      },
+      "source": {
+        "document": "murata/GRM1555C1H100JA01-01A.pdf",
+        "revision": "GRM1555C1H100JA01-01A, specifications as of Jun.13,2026",
+        "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM1555C1H100JA01-01A.pdf",
+        "sha256": "5f487d20c0b95ac37d981491d969c8061e7a6cd3976070d3165ce3aeb72964e1",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Rated value table, page 2: DC 50 V, 10 pF +/-5 %, C0G, -55 to 125 C"
+    },
+    {
+      "kind": "capacitor.ceramic",
       "mpn": "GRM1555C1H150JA01D",
       "tolerance": 0.05,
       "volts": 50,
@@ -61,7 +83,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 50 V, 15 pF +/-5 %, C0G, -55 to 125 C"
+      "note": "Rated value table, page 2: DC 50 V, 15 pF +/-5 %, C0G, -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp.",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -78,7 +105,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 1: DC 10 V, 1 uF +/-10 %, X5R, -55 to 85 C. Murata's own host gave 404 for this sheet on 2026-12-17. The value it keeps under a voltage is not entered"
+      "note": "Rated value table, page 1: DC 10 V, 1 uF +/-10 %, X5R, -55 to 85 C. Murata's own host gave 404 for this sheet on 2026-12-17. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp.",
+        "page": 1
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -95,7 +127,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 16 V, 0.1 uF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered"
+      "note": "Rated value table, page 2: DC 16 V, 0.1 uF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp.",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -112,7 +149,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 50 V, 10000 pF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered"
+      "note": "Rated value table, page 2: DC 50 V, 10000 pF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp.",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -129,7 +171,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 2: DC 50 V, 3300 pF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered"
+      "note": "Rated value table, page 2: DC 50 V, 3300 pF +/-10 %, X7R, -55 to 125 C. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp.",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -146,7 +193,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Rated value table, page 1: DC 10 V, 4.7 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered"
+      "note": "Rated value table, page 1: DC 10 V, 4.7 uF +/-10 %, X5R, -55 to 85 C. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp.",
+        "page": 1
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -163,7 +215,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Catalog table of GRM 0402 (1.0 x 0.5 mm) parts, page 106: 10 Vdc, X5R, 4.7 uF, +/-20 %, GRM155R61A475MEAA; the part numbering, pages 9 and 10: 1A is 10 V, M is +/-20 %. Murata's own sheet of the part gave 404 on 2026-12-17. The value it keeps under a voltage is not entered"
+      "note": "Catalog table of GRM 0402 (1.0 x 0.5 mm) parts, page 106: 10 Vdc, X5R, 4.7 uF, +/-20 %, GRM155R61A475MEAA; the part numbering, pages 9 and 10: 1A is 10 V, M is +/-20 %. Murata's own sheet of the part gave 404 on 2026-12-17. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temperature Range, code R6 (X5R)",
+        "page": 8
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -180,7 +237,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Catalog table of GRM 0805 (2.0 x 1.25 mm) parts, page 109: 10 Vdc, X5R, 22 uF, +/-20 %, GRM21BR61A226ME51; the part numbering, pages 9 and 10: 1A is 10 V, M is +/-20 %. Murata's own sheet of the part gave 404 on 2026-12-17. The value it keeps under a voltage is not entered"
+      "note": "Catalog table of GRM 0805 (2.0 x 1.25 mm) parts, page 109: 10 Vdc, X5R, 22 uF, +/-20 %, GRM21BR61A226ME51; the part numbering, pages 9 and 10: 1A is 10 V, M is +/-20 %. Murata's own sheet of the part gave 404 on 2026-12-17. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temperature Range, code R6 (X5R)",
+        "page": 8
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -197,7 +259,12 @@
         "read": "2026-12-17",
         "second_reader": "no"
       },
-      "note": "Catalog table of GRM 0805 (2.0 x 1.25 mm) parts, page 109: 16 Vdc, X5R, 10 uF, +/-10 %, GRM21BR61C106KE15; the part numbering, pages 9 and 10: 1C is 16 V, K is +/-10 %. Murata's own sheet of the part gave 404 on 2026-12-17. The value it keeps under a voltage is not entered"
+      "note": "Catalog table of GRM 0805 (2.0 x 1.25 mm) parts, page 109: 16 Vdc, X5R, 10 uF, +/-10 %, GRM21BR61C106KE15; the part numbering, pages 9 and 10: 1C is 16 V, K is +/-10 %. Murata's own sheet of the part gave 404 on 2026-12-17. The value it keeps under a voltage is not entered",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temperature Range, code R6 (X5R)",
+        "page": 8
+      }
     },
     {
       "kind": "inductor",
@@ -215,6 +282,23 @@
         "second_reader": "no"
       },
       "note": "Page 1: XAL6030-222ME_ 2.2 uH +/-20 %, DCR 12.70 typical and 13.97 mOhm max, Isat 15.9 A (a 30 % drop, typical, 25 C), Irms 7.0 A for a 20 C rise and 10 A for 40 C; the 20 C figure is entered"
+    },
+    {
+      "kind": "inductor",
+      "mpn": "XAL4020-102MEC",
+      "tolerance": 0.2,
+      "amps_saturation": 8.7,
+      "amps_rms": 6.7,
+      "ohms_dc": 0.0146,
+      "source": {
+        "document": "coilcraft/xal4000.pdf",
+        "revision": "Document 806-1, revised 02/25/26",
+        "url": "https://www.coilcraft.com/getmedia/6adcb47d-8b55-416c-976e-1e22e0d2848c/xal4000.pdf",
+        "sha256": "b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15",
+        "read": "2026-12-22",
+        "second_reader": "no"
+      },
+      "note": "Page 1: XAL4020-102ME_ 1.0 uH +/-20 %, DCR 13.25 typical and 14.60 mOhm max, Isat 8.7 A (a 30 % drop, typical, 25 C), Irms 6.7 A for a 20 C rise and 9.6 A for 40 C; the 20 C figure is entered. The C of the part number is a 7 inch reel"
     },
     {
       "kind": "inductor",

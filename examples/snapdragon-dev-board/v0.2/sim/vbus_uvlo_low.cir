@@ -3,10 +3,11 @@
 * ideal amplifier drives VBUS until EN sits at VUVLO's 1.20 V minimum: the lowest VBUS that starts it.
 * The pin's 5 uA source switches on only once the pin is above VUVLO (7.3.5), so it moves the turn-off
 * point, not this one. See vbus_uvlo_high.cir for the latest start.
+* Each resistor drifts 100 ppm/C, its maker's most (YAGEO RC0402 1 %, table 2, page 5), the 2 of a divider apart.
 VUV ref 0 DC 1.20
 EAMP vbus 0 ref en 1e6
-R34 vbus en 100k
-R35 en 0 51k
+R34 vbus en 100k tc1=-100u
+R35 en 0 51k tc1=100u
 .control
 op
 let v_on = v(vbus)

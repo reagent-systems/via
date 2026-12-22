@@ -1,0 +1,31 @@
+* deck: load-step U4
+* +3V3 when its load steps from nothing to the 0.53 A ratings.json and the facts state on it (sim/u4_heat.cir's
+* sum) at 1 A/us, TI's own test (SLVSE95B, figure 24, page 13), and back. U4 is the fitted TLV62569A
+* (models/tlv62569a_fit.lib, held to its datasheet in tlv62569a_model.cir) from +5V at its least, 4.86 V
+* (sys_rail_low.cir); its reference VFB is 0.6 V +/-2 % (fbref in corners.json); R46, R47 and C53 as the board
+* has them. L3 is inside the model. On +3V3 the board's C44 and C52 (22u), C9 (4.7u) and C46 (100n).
+* Each resistor drifts 100 ppm/C, its maker's most (YAGEO RC0402 1 %, table 2, page 5), the 2 of a divider apart.
+.include "models/tlv62569a_fit.lib"
+.param fbref=0.6
+VIN in 0 DC 4.86
+C43 in 0 10u
+XU4 in 0 out fb TLV62569A_FIT PARAMS: VFB={fbref}
+R46 out fb 453k tc1=100u
+R47 fb 0 100k tc1=-100u
+C53 out fb 10p
+C44 out 0 22u
+C52 out 0 22u
+C9 out 0 4.7u
+C46 out 0 100n
+ILOAD out 0 PWL(0 0 300u 0 300.53u 0.53 600u 0.53 600.53u 0 900u 0)
+.tran 0.1u 900u
+.control
+run
+meas tran v_light find v(out) at=299u
+meas tran v_low min v(out) from=300u to=599u
+meas tran v_high max v(out) from=600u to=900u
+let undershoot = v_light - v_low
+let overshoot = v_high - v_light
+print v_light v_low v_high undershoot overshoot
+.endc
+.end

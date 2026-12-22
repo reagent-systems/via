@@ -1,0 +1,22 @@
+* TLV62569A, 2 A forced-PWM buck: the project's model, fitted to its datasheet (TI SLVSE95B). TI publishes a
+* PSpice model of the TLV62569A; its sister's (TLV62569_TRANS, SLVMBW3A) was tried in ngspice 42 on 2026-12-22
+* and its logic stuck between its levels at every step size and method tried, so U4 is held here by its rows:
+*   Output:   the divider's tap, FB, held at VFB, 0.588 to 0.612 V (6.5, page 5; 0.6 V typical), by an
+*             integrator, so the output is VFB x (1 + R46 / R47) at rest, from the deck's own R46 and R47.
+*   Load:     figure 24, Load Transient with a Feed Forward Capacitor (page 13: VIN 5 V, VOUT 1.8 V, L 1 uH, COUT
+*             22 uF, C3 10 pF with R2 100 kOhm, IO 0 to 1 A at 1 A/us), read with `workcenter curve
+*             library/ti/tlv62569a.pdf --page 13 --frame 341.52,587.02,543.68,716.06 --x lin:0:160 --y lin:0:0.8 --paths
+*             1106`: at rest 590.1 mV, at the lowest 509.9 mV, a dip of 80 mV; when the load goes, 586.9 to 660.2 mV,
+*             73 mV up. The model's output resistance, 0.16 ohm, and the
+*             integrator, 0.75 A/V into 1 uF (4 us at the figure's 1/3 divider, as its trace returns), are
+*             fitted so that the figure's circuit dips 79 mV and rises 79 mV (tlv62569a_model.cir).
+* U4's own feed-forward, C53 with R47 100 kOhm, is the figure's: the dip does not grow with the divider's ratio.
+* Pins: IN GND OUT FB; OUT is the inductor's far end. The switching, the ripple and the input's current are not
+* modelled.
+.subckt TLV62569A_FIT IN GND OUT FB PARAMS: VFB=0.6
+GERR GND ctl VALUE = {0.75 * ({VFB} - V(FB, GND))}
+CERR ctl GND 1u
+RLEAK ctl GND 1G
+BREF ref GND V = V(ctl, GND)
+ROUT ref OUT 0.16
+.ends TLV62569A_FIT

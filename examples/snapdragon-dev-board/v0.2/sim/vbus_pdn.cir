@@ -8,6 +8,7 @@
 * more than the 3 A a USB-C source offers, so PIN is at most VIN x 3 A and the resistance is at
 * least VIN / 3 A: 1.33 Ohm at the 4.0 V the board starts from (vbus_uvlo_high.cir). The input's peak
 * impedance under that keeps the pair stable (Middlebrook).
+* R45 drifts 250 ppm/C, its maker's most (Panasonic ERJ2BQ, page 3).
 VS src 0 DC 5
 RCABLE src a 50m
 LCABLE a vbus 0.75u
@@ -16,7 +17,7 @@ RE1 e1 0 5m
 C31 vbus e2 10u
 RE2 e2 0 5m
 C42 vbus d1 22u
-R45 d1 0 0.33
+R45 d1 0 0.33 tc1=250u
 I1 0 vbus DC 0 AC 1
 .control
 ac dec 400 10 10Meg

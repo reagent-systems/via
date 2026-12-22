@@ -8,8 +8,9 @@
 * 100 pF for the module's pad, the board's lane to the pin and whatever the user plugs in. A device's
 * low is VOL 0.36 V at 2 mA at most (UM10204 Rev. 7.0 Table 10, VOL2, VDD under 2 V), 180 Ohm.
 * The second bus (R42, R43 on EXT_I2C2) is the same circuit.
+* R40 drifts 100 ppm/C, its maker's most (YAGEO RC0402 1 %, table 2, page 5).
 VDD vdd 0 1.8
-R40 vdd sda 2.2k
+R40 vdd sda 2.2k tc1=100u
 RMOD vdd sda 2.2k
 CB sda 0 100p
 SW sda 0 ctl 0 SWOD

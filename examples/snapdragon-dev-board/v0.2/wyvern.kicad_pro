@@ -156,6 +156,10 @@
         "pattern": "/BB_SW2"
       },
       {
+        "netclass": "power",
+        "pattern": "/BK_SW"
+      },
+      {
         "netclass": "rail",
         "pattern": "+3V3"
       },

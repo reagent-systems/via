@@ -1,0 +1,7 @@
+{
+  "p_u5": {
+    "min": 0.7,
+    "max": 0.95,
+    "source": "U5's heat with every supply and pin at its greatest at once: 0.690 + 0.142 + 0.024 = 0.856 W; the SIM gate holds its junction"
+  }
+}

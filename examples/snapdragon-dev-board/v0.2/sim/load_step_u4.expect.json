@@ -1,0 +1,10 @@
+{
+  "v_low": {
+    "min": 3.135,
+    "source": "the greatest least supply of the parts on +3V3: the RP2350's VREG_AVDD and USB_OTP_VDD, 3.135 V (RP2350 datasheet, Table 1688, page 1342); the HD3SS3220's VCC33 takes 3.0 V (SLLSES1E, 5.3, page 5), the W25Q128JV 2.7 V (Revision M, page 61)"
+  },
+  "v_high": {
+    "max": 3.6,
+    "source": "the least greatest supply of the parts on +3V3: the HD3SS3220's VCC33, 3.6 V (SLLSES1E, 5.3, page 5), and the W25Q128JV's VCC, 3.6 V (Revision M, page 61); the RP2350 takes 3.63 V"
+  }
+}

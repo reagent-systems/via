@@ -11,6 +11,7 @@ origin, X right, Y toward the top of the footprint, Z out of the board.
   HD3SS3220's 2.5 x 4.5 x 0.75 mm are their datasheets' (RYQ0021A, RNH0030A outlines).
 - microsd_104031.wrl: Molex's push-pull socket, a steel shell on the footprint's outline (11.95 x
   11.4 mm, F.Fab), 1.42 mm tall (its datasheet title), the card's slot dark at the contact end.
+- usb4080.wrl: GCT's USB-C receptacle, a steel shell of its drawing's size with a dark mouth.
 - vosm6490.wrl: the module, 45 x 45 mm. Vantron publishes no drawing of its top, so the body is a
   stand-in of the shape OSM modules take: a 1.2 mm green board (iWave's OSM, 1.2 mm) under a dark
   metal shield that covers it to 0.6 mm from each edge, 2.5 mm high in all (`osm_l.HEIGHT`), a
@@ -55,6 +56,15 @@ def microsd() -> None:
     write_wrl(HERE / "microsd_104031.wrl", [shell, slot], "Molex 104031-0811")
 
 
+def usb_c() -> None:
+    """GCT USB4080: a steel shell 8.94 x 7.90 x 3.16 mm (its drawing), its mouth 2.70 mm past the front legs."""
+    shell, mouth, tongue = Mesh(STEEL), Mesh(DARK), Mesh(GOLD)
+    box(shell, 0.0, 1.25, 0.0, 8.94, 7.90, 3.16)
+    box(mouth, 0.0, -2.71, 0.30, 8.34, 0.02, 2.56)
+    box(tongue, 0.0, -2.73, 1.23, 6.69, 0.02, 0.70)
+    write_wrl(HERE / "usb4080.wrl", [shell, mouth, tongue], "GCT USB4080-03-A")
+
+
 def module() -> None:
     s = osm_l.SIZE
     board_t = 1.2
@@ -73,5 +83,6 @@ def module() -> None:
 if __name__ == "__main__":
     leadless()
     microsd()
+    usb_c()
     module()
     print(f"wrote 5 bodies into {HERE}")

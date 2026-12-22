@@ -1,3 +1,7 @@
 {
-  "p_u3": {"min": 0.5, "max": 1.0, "source": "U3's heat at its most load: 15.4 W x (1 / 0.9494 - 1) = 0.82 W; the bound keeps the sum's figure inside a band round it so a changed load or efficiency is seen"}
+  "p_u3": {
+    "min": 0.7,
+    "max": 1.0,
+    "source": "U3's heat at its most load: 17.4 W x (1 / 0.9494 - 1) = 0.93 W; the bound keeps the sum's figure inside a band round it so a changed load or efficiency is seen; the SIM gate holds its junction"
+  }
 }

@@ -1,0 +1,169 @@
+{
+ "kind": "connector",
+ "mpn": "USB4080-03-A",
+ "source": {
+  "document": "gct/usb4080.pdf",
+  "revision": "A4, 14/10/24",
+  "url": "https://gct.co/files/drawings/usb4080.pdf",
+  "sha256": "0bbbc91b155915259bc1cc756f471895ba619335379f7a4d276a1855bb28cf3b",
+  "read": "2026-12-22",
+  "second_reader": "no"
+ },
+ "contact": {
+  "amps": 0.25,
+  "page": 1,
+  "groups": [
+   {
+    "numbers": [
+     "A4",
+     "A9",
+     "B4",
+     "B9"
+    ],
+    "amps": 5.0,
+    "together": true
+   },
+   {
+    "numbers": [
+     "A1",
+     "A12",
+     "B1",
+     "B12"
+    ],
+    "amps": 6.25,
+    "together": true
+   },
+   {
+    "numbers": [
+     "A5",
+     "B5"
+    ],
+    "amps": 1.25,
+    "together": false
+   }
+  ]
+ },
+ "pins": [
+  {
+   "numbers": [
+    "A1",
+    "A12",
+    "B1",
+    "B12"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "A4",
+    "A9",
+    "B4",
+    "B9"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "A5"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "B5"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "A2"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "A3"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "A6"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "A7"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "A8"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "A10"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "A11"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "B2"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "B3"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "B6"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "B7"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "B8"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "B10"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "B11"
+   ],
+   "outside": "source"
+  },
+  {
+   "numbers": [
+    "SH"
+   ],
+   "outside": "source"
+  }
+ ],
+ "note": "J1, the USB-C receptacle. Drawing page 1, Specifications, Electrical, Current Rating: 5.00 A collectively for VBUS pins, 6.25 A collectively for GND pins, 1.25 A for A5/B5 pin, 0.25 A per pin for all other pins; Operating Temperature -25 to +85 C. The recommended PCB layout is on page 2. Every pin's outside is the cable's far end: VBUS, CC and the data lines a source (a charger, a host), the grounds and the shield the return"
+}

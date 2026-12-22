@@ -1,0 +1,4768 @@
+{
+ "kind": "ic",
+ "mpn": "VOSM6490",
+ "family": "digital",
+ "source": {
+  "document": "vantron/VOSM_6490_System_on_Module_Datasheet_V1_5.pdf",
+  "revision": "V1.5",
+  "url": "https://vt-website-service.s3.us-west-1.amazonaws.com/VOSM_6490_System_on_Module_Datasheet_V1_5_8237fb0617.pdf",
+  "sha256": "7119e52d98e241d9225cd3e07afc8cf45a9f248c169d4d1cb82d2e39112ae902",
+  "read": "2026-12-22",
+  "second_reader": "no"
+ },
+ "ambient": {
+  "max": 60,
+  "row": "Environmental Condition, Temperature, Operating",
+  "page": 2
+ },
+ "pins": [
+  {
+   "numbers": [
+    "Y8",
+    "Y9",
+    "Y10",
+    "Y11",
+    "Y17",
+    "Y25",
+    "Y26",
+    "Y27",
+    "Y28",
+    "AE4",
+    "AF4",
+    "AG4",
+    "AH3",
+    "AH4",
+    "AJ3",
+    "AJ4",
+    "AK4"
+   ],
+   "name": "VCC_IN_5V",
+   "role": "supply",
+   "abs": [
+    -0.3,
+    5.5
+   ],
+   "operating": [
+    4.8,
+    5.2
+   ],
+   "amps": 3.0,
+   "page": [
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "numbers": [
+    "A4",
+    "A7",
+    "A10",
+    "A26",
+    "A29",
+    "A32",
+    "B2",
+    "B5",
+    "B8",
+    "B9",
+    "B27",
+    "B28",
+    "B30",
+    "B33",
+    "C11",
+    "C25",
+    "C32",
+    "C35",
+    "D1",
+    "D5",
+    "D8",
+    "D18",
+    "D28",
+    "D34",
+    "E2",
+    "E15",
+    "E21",
+    "F16",
+    "F20",
+    "F33",
+    "F35",
+    "G34",
+    "H2",
+    "H4",
+    "H32",
+    "J16",
+    "J20",
+    "J33",
+    "J35",
+    "K32",
+    "K34",
+    "L2",
+    "L4",
+    "L18",
+    "M16",
+    "M20",
+    "M32",
+    "M35",
+    "N34",
+    "P2",
+    "P4",
+    "P18",
+    "R1",
+    "R16",
+    "R20",
+    "R32",
+    "T34",
+    "U2",
+    "U4",
+    "V1",
+    "V16",
+    "V20",
+    "W3",
+    "W34",
+    "Y2",
+    "Y18",
+    "AA1",
+    "AA4",
+    "AA7",
+    "AA8",
+    "AA10",
+    "AA11",
+    "AA14",
+    "AA17",
+    "AA19",
+    "AA22",
+    "AA25",
+    "AA26",
+    "AA27",
+    "AA28",
+    "AA32",
+    "AB3",
+    "AB6",
+    "AB9",
+    "AB15",
+    "AB21",
+    "AB28",
+    "AB31",
+    "AB34",
+    "AC4",
+    "AC7",
+    "AC10",
+    "AC27",
+    "AC30",
+    "AC33",
+    "AE2",
+    "AE34",
+    "AF35",
+    "AG3",
+    "AH2",
+    "AH34",
+    "AJ35",
+    "AK3",
+    "AL2",
+    "AL34",
+    "AM13",
+    "AM16",
+    "AM19",
+    "AM22",
+    "AM35",
+    "AN3",
+    "AN6",
+    "AN9",
+    "AN11",
+    "AN15",
+    "AN18",
+    "AN21",
+    "AN33",
+    "AP2",
+    "AP5",
+    "AP8",
+    "AP13",
+    "AP16",
+    "AP19",
+    "AP22",
+    "AP25",
+    "AP28",
+    "AP31",
+    "AP34",
+    "AR14",
+    "AR17",
+    "AR20",
+    "AR26",
+    "AR29",
+    "AR32"
+   ],
+   "name": "GND",
+   "role": "ground",
+   "page": [
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "U18"
+   ],
+   "name": "VCC_OUT_IO",
+   "role": "regulated",
+   "volts": [
+    1.7,
+    1.85
+   ],
+   "abs": [
+    -0.3,
+    1.85
+   ],
+   "amps": 0.1,
+   "from": "VCC_IN_5V",
+   "page": [
+    3,
+    4,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "C20"
+   ],
+   "name": "SDC2_VDDIO",
+   "role": "regulated",
+   "volts": [
+    1.65,
+    3.544
+   ],
+   "abs": [
+    -0.3,
+    3.8984
+   ],
+   "from": "VCC_IN_5V",
+   "page": [
+    3,
+    4,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D21"
+   ],
+   "name": "VREG_L9C_2P96",
+   "role": "regulated",
+   "volts": [
+    2.96,
+    2.96
+   ],
+   "from": "VCC_IN_5V",
+   "page": 8
+  },
+  {
+   "numbers": [
+    "W17"
+   ],
+   "name": "RTC_PWR",
+   "role": "supply",
+   "abs": [
+    -0.3,
+    3.6
+   ],
+   "operating": [
+    2.2,
+    3.6
+   ],
+   "page": [
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "numbers": [
+    "A2"
+   ],
+   "name": "CSI_A_DATA1_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "A3"
+   ],
+   "name": "CSI_A_DATA1_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "A5"
+   ],
+   "name": "CSI_A_DATA2_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "A6"
+   ],
+   "name": "CSI_A_DATA2_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "A8"
+   ],
+   "name": "USB0_SS_TX0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "A9"
+   ],
+   "name": "USB0_SS_TX0_M",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "A14"
+   ],
+   "name": "UART_A_RX",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "A22"
+   ],
+   "name": "UART_C_RX",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "A30"
+   ],
+   "name": "eDP_A_LANE0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "A31"
+   ],
+   "name": "eDP_A_LANE0_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "A33"
+   ],
+   "name": "eDP_A_LANE2_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "A34"
+   ],
+   "name": "eDP_A_LANE2_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "B1"
+   ],
+   "name": "CSI_A_DATA0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "B3"
+   ],
+   "name": "CSI_A_CLOCK_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "B4"
+   ],
+   "name": "CSI_A_CLOCK_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "B6"
+   ],
+   "name": "CSI_A_DATA3_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "B7"
+   ],
+   "name": "CSI_A_DATA3_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "B10"
+   ],
+   "name": "USB0_SS_RX0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "B11"
+   ],
+   "name": "USB0_SS_RX0_M",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7
+   ]
+  },
+  {
+   "numbers": [
+    "B13"
+   ],
+   "name": "UART_A_TX",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "B22"
+   ],
+   "name": "Vendor_Defined (B22)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "B23"
+   ],
+   "name": "UART_C_TX",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "B31"
+   ],
+   "name": "eDP_A_LANE1_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "B32"
+   ],
+   "name": "eDP_A_LANE1_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "B34"
+   ],
+   "name": "eDP_A_LANE3_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "B35"
+   ],
+   "name": "eDP_A_LANE3_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "C1"
+   ],
+   "name": "CSI_A_DATA0_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "C2"
+   ],
+   "name": "CAM_MCK",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C3"
+   ],
+   "name": "CAM_A_SDA",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C4"
+   ],
+   "name": "CAM_A_SCL",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C8"
+   ],
+   "name": "CC2",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C9"
+   ],
+   "name": "USB-C_VBUS_DET",
+   "role": "input",
+   "operating": [
+    0,
+    5
+   ],
+   "page": [
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C10"
+   ],
+   "name": "USB-C_VBUS_EN",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C13"
+   ],
+   "name": "UART_A_RTS",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C14"
+   ],
+   "name": "UART_A_CTS",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C16"
+   ],
+   "name": "Vendor_Defined (C16)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C22"
+   ],
+   "name": "UART_D_RX",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C23"
+   ],
+   "name": "UART_D_TX",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C29"
+   ],
+   "name": "SPI_C_SDI",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C30"
+   ],
+   "name": "~{SPI_C_CS0}",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C31"
+   ],
+   "name": "eDP_A_BL_PWM",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "C33"
+   ],
+   "name": "eDP_A_AUX_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "C34"
+   ],
+   "name": "eDP_A_AUX_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "D3"
+   ],
+   "name": "GPIO_C_0",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D4"
+   ],
+   "name": "GPIO_C_1",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D6"
+   ],
+   "name": "Vendor_Defined (D6)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D7"
+   ],
+   "name": "Vendor_Defined (D7)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D9"
+   ],
+   "name": "CC1_ID",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D10"
+   ],
+   "name": "USB0_HS_DP",
+   "role": "input",
+   "abs": [
+    -0.3,
+    3.8984
+   ],
+   "page": [
+    3,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D11"
+   ],
+   "name": "USB0_HS_DM",
+   "role": "input",
+   "abs": [
+    -0.3,
+    3.8984
+   ],
+   "page": [
+    3,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D13"
+   ],
+   "name": "UART_B_TX",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D14"
+   ],
+   "name": "UART_B_RX",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D15"
+   ],
+   "name": "UART_B_RTS",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D16"
+   ],
+   "name": "UART_B_CTS",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D17"
+   ],
+   "name": "GPIO_A_0",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D19"
+   ],
+   "name": "GPIO_B_0",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D20"
+   ],
+   "name": "SDC2_WP",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D22"
+   ],
+   "name": "UART_DEBUG_RXD",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D23"
+   ],
+   "name": "UART_DEBUG_TXD",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D29"
+   ],
+   "name": "SPI_C_SCK",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D30"
+   ],
+   "name": "SPI_C_SDO",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D31"
+   ],
+   "name": "eDP_A_BL_EN",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D32"
+   ],
+   "name": "eDP_A_AUX_SEL",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "D33"
+   ],
+   "name": "eDP_A_HPD",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "E3"
+   ],
+   "name": "GPIO_C_2",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "E4"
+   ],
+   "name": "GPIO_C_3",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "E17"
+   ],
+   "name": "GPIO_A_1",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "E18"
+   ],
+   "name": "PWM_0",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "E19"
+   ],
+   "name": "GPIO_B_1",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "E20"
+   ],
+   "name": "SDC2_CMD",
+   "role": "io",
+   "swing": [
+    "GND",
+    "SDC2_VDDIO"
+   ],
+   "abs": [
+    -0.3,
+    3.8984
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "SDC2_VDDIO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    3,
+    4,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "F3"
+   ],
+   "name": "GPIO_C_4",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "F4"
+   ],
+   "name": "GPIO_C_5",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "F17"
+   ],
+   "name": "GPIO_A_2",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "F18"
+   ],
+   "name": "PWM_1",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "F19"
+   ],
+   "name": "GPIO_B_2",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "F21"
+   ],
+   "name": "SDC2_CLK",
+   "role": "io",
+   "swing": [
+    "GND",
+    "SDC2_VDDIO"
+   ],
+   "abs": [
+    -0.3,
+    3.8984
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "SDC2_VDDIO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    3,
+    4,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "G3"
+   ],
+   "name": "GPIO_C_6",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "G4"
+   ],
+   "name": "GPIO_C_7",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "G17"
+   ],
+   "name": "GPIO_A_3",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "G18"
+   ],
+   "name": "PWM_2",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "G19"
+   ],
+   "name": "GPIO_B_3",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "G20"
+   ],
+   "name": "SDC2_DATA_0",
+   "role": "io",
+   "swing": [
+    "GND",
+    "SDC2_VDDIO"
+   ],
+   "abs": [
+    -0.3,
+    3.8984
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "SDC2_VDDIO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    3,
+    4,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "G21"
+   ],
+   "name": "SDC2_DATA_1",
+   "role": "io",
+   "swing": [
+    "GND",
+    "SDC2_VDDIO"
+   ],
+   "abs": [
+    -0.3,
+    3.8984
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "SDC2_VDDIO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    3,
+    4,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "H17"
+   ],
+   "name": "GPIO_A_4",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "H18"
+   ],
+   "name": "PWM_3",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "H19"
+   ],
+   "name": "GPIO_B_4",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "H20"
+   ],
+   "name": "SDC2_DATA_2",
+   "role": "io",
+   "swing": [
+    "GND",
+    "SDC2_VDDIO"
+   ],
+   "abs": [
+    -0.3,
+    3.8984
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "SDC2_VDDIO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    3,
+    4,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "H21"
+   ],
+   "name": "SDC2_DATA_3",
+   "role": "io",
+   "swing": [
+    "GND",
+    "SDC2_VDDIO"
+   ],
+   "abs": [
+    -0.3,
+    3.8984
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "SDC2_VDDIO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    3,
+    4,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "J17"
+   ],
+   "name": "GPIO_A_5",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "J18"
+   ],
+   "name": "PWM_4",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "J19"
+   ],
+   "name": "GPIO_B_5",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "J21"
+   ],
+   "name": "SD_CARD_DET_N",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "K18"
+   ],
+   "name": "PWM_5",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "K19"
+   ],
+   "name": "GPIO_B_6",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "K35"
+   ],
+   "name": "PCIe_B_HSO0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "L19"
+   ],
+   "name": "GPIO_B_7",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "L34"
+   ],
+   "name": "PCIe_B_HSI0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "L35"
+   ],
+   "name": "PCIe_B_HSO0_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "M18"
+   ],
+   "name": "ADC_0",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "M34"
+   ],
+   "name": "PCIe_B_HSI0_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "N17"
+   ],
+   "name": "JTAG_TCK(SWCLK)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "N18"
+   ],
+   "name": "ADC_1",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "N19"
+   ],
+   "name": "JTAG_TMS(SWDIO)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "P16"
+   ],
+   "name": "Vendor_Defined (P16)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "P17"
+   ],
+   "name": "JTAG_TDI",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "R17"
+   ],
+   "name": "JTAG_TDO(SWO)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "R18"
+   ],
+   "name": "BOOT_SEL1#",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "R19"
+   ],
+   "name": "JTAG_nTRST",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "T2"
+   ],
+   "name": "~{PCIe_WAKE}",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "T17"
+   ],
+   "name": "FORCE_RECOVERY#",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "U15"
+   ],
+   "name": "SPI_A_SDI",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "U16"
+   ],
+   "name": "SPI_A_SCK",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "U17"
+   ],
+   "name": "SYS_RST#",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "U19"
+   ],
+   "name": "BOOT_SEL0#",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "U32"
+   ],
+   "name": "GPIO_D_0",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "U33"
+   ],
+   "name": "GPIO_D_1",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "V2"
+   ],
+   "name": "~{PCIe_A_PERST}",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "V15"
+   ],
+   "name": "SPI_A_SDO",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "V17"
+   ],
+   "name": "CARRIER_PWR_EN",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "V18"
+   ],
+   "name": "I2S_MCLK",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "V19"
+   ],
+   "name": "I2S_B_DATA_IN",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "V21"
+   ],
+   "name": "I2S_A_DATA_IN",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "V32"
+   ],
+   "name": "GPIO_D_2",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "V33"
+   ],
+   "name": "GPIO_D_3",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "W1"
+   ],
+   "name": "PCIe_REFCLK_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "W2"
+   ],
+   "name": "~{PCIe_CLKREQ}",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "W18"
+   ],
+   "name": "I2S_A_LRCLK",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "W19"
+   ],
+   "name": "I2S_B_DATA_OUT",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "W20"
+   ],
+   "name": "I2S_A_BITCLK",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "W21"
+   ],
+   "name": "I2S_A_DATA_OUT",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "W32"
+   ],
+   "name": "GPIO_D_4",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "W33"
+   ],
+   "name": "GPIO_D_5",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "Y1"
+   ],
+   "name": "PCIe_REFCLK_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "Y15"
+   ],
+   "name": "SPI_A_CS0#",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "Y21"
+   ],
+   "name": "SPI_B_SCK",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "Y22"
+   ],
+   "name": "SPI_B_SDI",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "Y23"
+   ],
+   "name": "SPI_B_SDO",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "Y29"
+   ],
+   "name": "Vendor_Defined (Y29)",
+   "role": "regulated",
+   "volts": [
+    3.3,
+    3.3
+   ],
+   "from": "VCC_IN_5V",
+   "page": 7
+  },
+  {
+   "numbers": [
+    "Y30"
+   ],
+   "name": "Vendor_Defined (Y30)",
+   "role": "regulated",
+   "volts": [
+    1.8,
+    1.8
+   ],
+   "from": "VCC_IN_5V",
+   "page": 7
+  },
+  {
+   "numbers": [
+    "Y31"
+   ],
+   "name": "Vendor_Defined (Y31)",
+   "role": "regulated",
+   "volts": [
+    1.8,
+    1.8
+   ],
+   "from": "VCC_IN_5V",
+   "page": 7
+  },
+  {
+   "numbers": [
+    "Y32"
+   ],
+   "name": "GPIO_D_6",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AA3"
+   ],
+   "name": "DSI_TE",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AA9"
+   ],
+   "name": "PWR_BTN#",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AA15"
+   ],
+   "name": "APPS_I2C_SCL",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AA16"
+   ],
+   "name": "APPS_I2C_SDA",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AA20"
+   ],
+   "name": "I2C_B_SCL",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AA21"
+   ],
+   "name": "I2C_B_SDA",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AA23"
+   ],
+   "name": "~{SPI_B_CS0}",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AA29"
+   ],
+   "name": "Vendor_Defined (AA29)",
+   "role": "regulated",
+   "volts": [
+    3.3,
+    3.3
+   ],
+   "from": "VCC_IN_5V",
+   "page": 7
+  },
+  {
+   "numbers": [
+    "AA30"
+   ],
+   "name": "EXT_GPIO_1",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AA31"
+   ],
+   "name": "EXT_GPIO_2",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AB1"
+   ],
+   "name": "PCIe_A_HSI0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AB2"
+   ],
+   "name": "PCIe_A_HSI0_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AB4"
+   ],
+   "name": "DSI_DATA3_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    4,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "AB5"
+   ],
+   "name": "DSI_DATA3_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    4,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "AB7"
+   ],
+   "name": "DSI_CLOCK_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    4,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "AB8"
+   ],
+   "name": "DSI_CLOCK_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    4,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "AB10"
+   ],
+   "name": "DSI_DATA0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    4,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "AB11"
+   ],
+   "name": "DSI_DATA0_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    4,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "AB20"
+   ],
+   "name": "USB_B_VBUS",
+   "role": "input",
+   "operating": [
+    0,
+    5
+   ],
+   "page": [
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AB22"
+   ],
+   "name": "USB_B_ID",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AB23"
+   ],
+   "name": "USB1_HS_DM",
+   "role": "input",
+   "abs": [
+    -0.3,
+    3.8984
+   ],
+   "page": [
+    3,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AB27"
+   ],
+   "name": "~{UFS_RESET}",
+   "role": "input",
+   "operating": [
+    0,
+    1.8
+   ],
+   "page": 9
+  },
+  {
+   "numbers": [
+    "AB29"
+   ],
+   "name": "UFS_TX1_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AB30"
+   ],
+   "name": "UFS_TX1_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AB32"
+   ],
+   "name": "UFS_RX1_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AB33"
+   ],
+   "name": "UFS_RX1_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AC2"
+   ],
+   "name": "PCIe_A_HSO0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AC3"
+   ],
+   "name": "PCIe_A_HSO0_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AC5"
+   ],
+   "name": "DSI_DATA2_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    4,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "AC6"
+   ],
+   "name": "DSI_DATA2_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    4,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "AC8"
+   ],
+   "name": "DSI_DATA1_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    4,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "AC9"
+   ],
+   "name": "DSI_DATA1_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    4,
+    6
+   ]
+  },
+  {
+   "numbers": [
+    "AC18"
+   ],
+   "name": "DEBUG_EN",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AC20"
+   ],
+   "name": "USB_B_EN",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AC22"
+   ],
+   "name": "USB1_HS_DP",
+   "role": "input",
+   "abs": [
+    -0.3,
+    3.8984
+   ],
+   "page": [
+    3,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AC26"
+   ],
+   "name": "UFS_CLK",
+   "role": "input",
+   "operating": [
+    0,
+    1.8
+   ],
+   "page": 9
+  },
+  {
+   "numbers": [
+    "AC28"
+   ],
+   "name": "UFS_TX0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AC29"
+   ],
+   "name": "UFS_TX0_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AC31"
+   ],
+   "name": "UFS_RX0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AC32"
+   ],
+   "name": "UFS_RX0_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AF32"
+   ],
+   "name": "GPIO_E_0",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AF33"
+   ],
+   "name": "GPIO_E_1",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AG32"
+   ],
+   "name": "GPIO_E_2",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AG33"
+   ],
+   "name": "GPIO_E_3",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AH32"
+   ],
+   "name": "EXT_GPIO_3",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AH33"
+   ],
+   "name": "EXT_GPIO_4",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AJ32"
+   ],
+   "name": "EXT_I2C2_SDA",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AJ33"
+   ],
+   "name": "EXT_I2C2_SCL",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AK32"
+   ],
+   "name": "Vendor_Defined (AK32)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AK33"
+   ],
+   "name": "Vendor_Defined (AK33)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AL32"
+   ],
+   "name": "Vendor_Defined (AL32)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AL33"
+   ],
+   "name": "Vendor_Defined (AL33)",
+   "role": "io",
+   "swing": [
+    "GND",
+    "VCC_OUT_IO"
+   ],
+   "operating": [
+    0,
+    {
+     "pin": "VCC_OUT_IO",
+     "plus": 0
+    }
+   ],
+   "page": [
+    4,
+    5,
+    7,
+    8
+   ]
+  },
+  {
+   "numbers": [
+    "AM32"
+   ],
+   "name": "Vendor_Defined (AM32)",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AM33"
+   ],
+   "name": "Vendor_Defined (AM33)",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AP32"
+   ],
+   "name": "PCIe_C_HSI0_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AP33"
+   ],
+   "name": "PCIe_C_HSI0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AR33"
+   ],
+   "name": "PCIe_C_HSO0_N",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "AR34"
+   ],
+   "name": "PCIe_C_HSO0_P",
+   "role": "input",
+   "abs": [
+    -0.3,
+    1.386
+   ],
+   "page": [
+    3,
+    7,
+    9
+   ]
+  },
+  {
+   "numbers": [
+    "A15",
+    "A16",
+    "A17",
+    "A18",
+    "A19",
+    "A20",
+    "A21",
+    "A27",
+    "A28",
+    "B15",
+    "B16",
+    "B17",
+    "B18",
+    "B19",
+    "B20",
+    "B21",
+    "B25",
+    "B26",
+    "B29",
+    "C5",
+    "C6",
+    "C7",
+    "C15",
+    "C17",
+    "C18",
+    "C19",
+    "C21",
+    "C26",
+    "C27",
+    "C28",
+    "D2",
+    "D25",
+    "D26",
+    "D27",
+    "D35",
+    "E1",
+    "E16",
+    "E32",
+    "E33",
+    "E34",
+    "E35",
+    "F1",
+    "F2",
+    "F15",
+    "F32",
+    "F34",
+    "G1",
+    "G2",
+    "G15",
+    "G16",
+    "G32",
+    "G33",
+    "G35",
+    "H1",
+    "H3",
+    "H15",
+    "H16",
+    "H33",
+    "H34",
+    "H35",
+    "J1",
+    "J2",
+    "J3",
+    "J4",
+    "J15",
+    "J32",
+    "J34",
+    "K1",
+    "K2",
+    "K3",
+    "K4",
+    "K15",
+    "K16",
+    "K17",
+    "K20",
+    "K21",
+    "K33",
+    "L1",
+    "L3",
+    "L15",
+    "L16",
+    "L17",
+    "L20",
+    "L21",
+    "L32",
+    "L33",
+    "M1",
+    "M2",
+    "M3",
+    "M4",
+    "M15",
+    "M17",
+    "M19",
+    "M21",
+    "M33",
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N15",
+    "N16",
+    "N20",
+    "N21",
+    "N32",
+    "N33",
+    "N35",
+    "P1",
+    "P3",
+    "P15",
+    "P19",
+    "P20",
+    "P21",
+    "P32",
+    "P33",
+    "P34",
+    "P35",
+    "R2",
+    "R3",
+    "R4",
+    "R15",
+    "R21",
+    "R33",
+    "R34",
+    "R35",
+    "T1",
+    "T3",
+    "T4",
+    "T15",
+    "T16",
+    "T18",
+    "T19",
+    "T20",
+    "T21",
+    "T32",
+    "T33",
+    "T35",
+    "U1",
+    "U3",
+    "U20",
+    "U21",
+    "U34",
+    "U35",
+    "V3",
+    "V4",
+    "V34",
+    "V35",
+    "W4",
+    "W15",
+    "W16",
+    "W35",
+    "Y3",
+    "Y4",
+    "Y5",
+    "Y6",
+    "Y7",
+    "Y13",
+    "Y14",
+    "Y16",
+    "Y19",
+    "Y20",
+    "Y33",
+    "Y34",
+    "Y35",
+    "AA2",
+    "AA5",
+    "AA6",
+    "AA13",
+    "AA18",
+    "AA33",
+    "AA34",
+    "AA35",
+    "AB13",
+    "AB14",
+    "AB16",
+    "AB17",
+    "AB18",
+    "AB19",
+    "AB25",
+    "AB26",
+    "AB35",
+    "AC14",
+    "AC15",
+    "AC16",
+    "AC17",
+    "AC19",
+    "AC21",
+    "AC34",
+    "AE3",
+    "AE32",
+    "AE33",
+    "AF1",
+    "AF2",
+    "AF3",
+    "AF34",
+    "AG1",
+    "AG2",
+    "AG34",
+    "AG35",
+    "AH1",
+    "AH35",
+    "AJ1",
+    "AJ2",
+    "AJ34",
+    "AK1",
+    "AK2",
+    "AK34",
+    "AK35",
+    "AL1",
+    "AL3",
+    "AL4",
+    "AL35",
+    "AM1",
+    "AM2",
+    "AM3",
+    "AM4",
+    "AM5",
+    "AM6",
+    "AM7",
+    "AM8",
+    "AM9",
+    "AM10",
+    "AM11",
+    "AM12",
+    "AM14",
+    "AM15",
+    "AM17",
+    "AM18",
+    "AM20",
+    "AM21",
+    "AM23",
+    "AM24",
+    "AM25",
+    "AM26",
+    "AM27",
+    "AM28",
+    "AM29",
+    "AM30",
+    "AM31",
+    "AM34",
+    "AN1",
+    "AN2",
+    "AN4",
+    "AN5",
+    "AN7",
+    "AN8",
+    "AN10",
+    "AN12",
+    "AN13",
+    "AN14",
+    "AN16",
+    "AN17",
+    "AN19",
+    "AN20",
+    "AN22",
+    "AN23",
+    "AN24",
+    "AN25",
+    "AN26",
+    "AN27",
+    "AN28",
+    "AN29",
+    "AN30",
+    "AN31",
+    "AN32",
+    "AN34",
+    "AN35",
+    "AP1",
+    "AP3",
+    "AP4",
+    "AP6",
+    "AP7",
+    "AP9",
+    "AP10",
+    "AP11",
+    "AP12",
+    "AP14",
+    "AP15",
+    "AP17",
+    "AP18",
+    "AP20",
+    "AP21",
+    "AP23",
+    "AP24",
+    "AP26",
+    "AP27",
+    "AP29",
+    "AP30",
+    "AP35",
+    "AR2",
+    "AR3",
+    "AR4",
+    "AR5",
+    "AR6",
+    "AR7",
+    "AR8",
+    "AR9",
+    "AR10",
+    "AR15",
+    "AR16",
+    "AR18",
+    "AR19",
+    "AR21",
+    "AR22",
+    "AR27",
+    "AR28",
+    "AR30",
+    "AR31"
+   ],
+   "name": "NC (no connection)",
+   "role": "nc",
+   "page": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  }
+ ],
+ "note": "U1, the QCS6490 module. Pages are the PDF's. READ BY PAD GROUP: Vantron prints no table of limits pin by pin. It prints, for each supply of the module, its absolute limits (pages 3 and 4) and its working range (pages 4 and 5), and in the pin tables (pages 5 to 9) each pin's signal, its CPU pad and the group it belongs to; 'Unless otherwise explicitly stated, the I/O level is 1.8V' (page 5). So: a 1.8 V pin works from 0 V to VCC_OUT_IO, the module's own 1.8 V, and gives no `abs`, since none is printed for it (Qualcomm's QCS6490 data sheet, 80-23889-1 Rev. AW, table 3-3, page 59, SHA256 f1fcb5d1935fa3c5c8d9f8684a419b6ef40b21e8427a66e5b4d54f973928d62f, not kept here, is wider: VIL from -0.3 V, VIH up to VDD_PX3 + 0.3 V); the SDC2 pins take VDD_PX2's absolute row ('Pad group 2 - SDC2 pads') and work from 0 V to SDC2_VDDIO, whose span is VDD_PX2's 2 modes, 1.65 to 1.9 V and 2.72 to 3.544 V (Qualcomm's table 3-5, page 60: up to VDD_PX2 + 0.3 V); the USB 2 pins, '(USB voltage)', take the row 'USB HS 3.1V circuit'; the SuperSpeed, CSI, DSI, PCIe, eDP and UFS pins the row of their own 1.2 V circuit. C9 'USB-C VBUS detection (5V)' and AB20 '(5V)' print that level and no limit: 0 to 5 V. VREG_L9C_2P96 prints its nominal, 2.96 V, and no span: entered at both ends. UFS's 4 supply pads the same. VCC_IN_5V's `amps` is '5V/3A DC input' (page 2). RTC_PWR prints no current. The differential and VBUS pins are written `input`: what they drive is stated in ratings.json from the USB specification. An operating ambient, -20 to +60 C (page 2); a junction limit, +95 C (page 4), and NO thermal resistance anywhere in the document, so no `thermal`: the SIM gate cannot hold the module, and Qualcomm's sheet (4.4, page 87) says it gives thetaJC and thetaJA in no document, only in Icepak and FloTHERM models behind an account. Pads the tables call 'NC' or do not list ('any pins not included in these sheets are not connected', page 9) are `nc`"
+}

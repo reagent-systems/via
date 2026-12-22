@@ -33,16 +33,20 @@ What this folder holds, for Wyvern — board prototype v0.2. Made by `workcenter
   - [wyvern.kicad_sch](wyvern.kicad_sch): schematic
   - [footprints/](footprints/): project footprints, 5 files
   - [symbols/](symbols/): project symbols, 2 files
-  - [models/](models/): 3D bodies, 6 files
+  - [models/](models/): 3D bodies, 7 files
 - [osm_l.py](osm_l.py): The Vantron VOSM6490: a Qualcomm QCS6490 on an OSM Size-L module, 45 x 45 mm, 662 LGA pads.
 
 ## Simulation
 
+- [sim/load_step_u4.cir](sim/load_step_u4.cir), bounds in [sim/load_step_u4.expect.json](sim/load_step_u4.expect.json): deck: load-step U4
 - [sim/mcu_control.cir](sim/mcu_control.cir), bounds in [sim/mcu_control.expect.json](sim/mcu_control.expect.json): The Snapdragon resets the RP2350 and puts it in its bootloader through U7 and U8, 74LVC1G07 open-drain
 - [sim/som_i2c.cir](sim/som_i2c.cir), bounds in [sim/som_i2c.expect.json](sim/som_i2c.expect.json): deck: i2c-rise SOM_I2C_SDA SOM_I2C_SCL SOM_I2C2_SDA SOM_I2C2_SCL
 - [sim/sys_rail_high.cir](sim/sys_rail_high.cir), bounds in [sim/sys_rail_high.expect.json](sim/sys_rail_high.expect.json): +5V at its highest: VREF at its 1.212 V maximum (SLVSH28A, 6.5), and the FB pin sinking its most:
 - [sim/sys_rail_low.cir](sim/sys_rail_low.cir), bounds in [sim/sys_rail_low.expect.json](sim/sys_rail_low.expect.json): +5V, the module's supply, at its lowest
-- [sim/u3_heat.cir](sim/u3_heat.cir), bounds in [sim/u3_heat.expect.json](sim/u3_heat.expect.json): U3's heat: the TPS552892 (SLVSH28A) giving the module its most
+- [sim/tlv62569a_model.cir](sim/tlv62569a_model.cir), bounds in [sim/tlv62569a_model.expect.json](sim/tlv62569a_model.expect.json): The fitted TLV62569A model (models/tlv62569a_fit.lib) against its datasheet's rows (TI SLVSE95B): the output
+- [sim/u3_heat.cir](sim/u3_heat.cir), bounds in [sim/u3_heat.expect.json](sim/u3_heat.expect.json): U3's heat: the TPS552892 (SLVSH28A) giving the module and U4 their most
+- [sim/u4_heat.cir](sim/u4_heat.cir), bounds in [sim/u4_heat.expect.json](sim/u4_heat.expect.json): U4's heat: the TLV62569A (SLVSE95B) giving +3V3 its most, 0.53 A, at its highest, 3.45 V
+- [sim/u5_heat.cir](sim/u5_heat.cir), bounds in [sim/u5_heat.expect.json](sim/u5_heat.expect.json): U5's heat: the RP2350A (datasheet f6dffdf503a8) at every limit of its supplies at once, +3V3 at its highest,
 - [sim/vbus_pdn.cir](sim/vbus_pdn.cir), bounds in [sim/vbus_pdn.expect.json](sim/vbus_pdn.expect.json): VBUS, the converter's input, as U3 draws from it: a USB-C charger behind its cable, C30 and C31 at
 - [sim/vbus_uvlo_high.cir](sim/vbus_uvlo_high.cir), bounds in [sim/vbus_uvlo_high.expect.json](sim/vbus_uvlo_high.expect.json): Where U3 starts, at the latest: as vbus_uvlo_low.cir, with VUVLO at its 1.26 V maximum (SLVSH28A,
 - [sim/vbus_uvlo_low.cir](sim/vbus_uvlo_low.cir), bounds in [sim/vbus_uvlo_low.expect.json](sim/vbus_uvlo_low.expect.json): Where U3 starts, at the earliest

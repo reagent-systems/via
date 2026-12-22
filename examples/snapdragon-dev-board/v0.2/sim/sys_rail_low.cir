@@ -3,10 +3,11 @@
 * amplifier is an ideal one holding FB at VREF. Low end: VREF at its 1.188 V minimum (SLVSH28A, 6.5)
 * and the FB pin's leakage, 100 nA at most (IFB_LKG), taken as flowing out of the pin, which lifts
 * FB and lowers VOUT. See sys_rail_high.cir for the other end.
+* Each resistor drifts 100 ppm/C, its maker's most (YAGEO RC0402 1 %, table 2, page 5), the 2 of a divider apart.
 VREF ref 0 DC 1.188
 EAMP out 0 ref fb 1e6
-R30 out fb 100k
-R31 fb 0 31.6k
+R30 out fb 100k tc1=-100u
+R31 fb 0 31.6k tc1=100u
 IFB 0 fb DC 100n
 .control
 op

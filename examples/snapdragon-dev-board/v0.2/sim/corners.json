@@ -12,12 +12,24 @@
       "C30": 0.5,
       "C31": 0.5,
       "C42": 0.5,
-      "LCABLE": 0.5
+      "LCABLE": 0.5,
+      "C43": 0.5,
+      "C44": 0.5,
+      "C52": 0.5,
+      "C9": 0.5,
+      "C46": 0.1,
+      "C53": 0.05,
+      "fbref": 0.02
     },
-    "source": "1 % thick-film resistors on the board. The RP2350's pull-up (32k), the buffer's resistance (112.5 Ohm), VREF, VUVLO and the FB pin's currents are already their datasheets' worst values; the corners move the resistors 1 % too, past the worst. C30, C31 (10 uF) and C42 (22 uF) X5R: 10 % and their loss at 5 V of DC bias, taken as 50 %. LCABLE: a USB-C cable 0.5 to 1.5 m long"
+    "source": "1 % thick-film resistors on the board. The RP2350's pull-up (32k), the buffer's resistance (112.5 Ohm), VREF, VUVLO and the FB pin's currents are already their datasheets' worst values; the corners move the resistors 1 % too, past the worst. C30, C31 (10 uF) and C42 (22 uF) X5R: 10 % and their loss at 5 V of DC bias, taken as 50 %. LCABLE: a USB-C cable 0.5 to 1.5 m long. C43, C44, C52 and C9 (X5R) the same 50 %, the fall TI's own table 4 allows (SLVSE95B, page 9, note 2); C46 X7R 10 %; C53 C0G 5 %. fbref: the TLV62569A's VFB, 0.588 to 0.612 V, 2 % (SLVSE95B, 6.5, page 5)"
   },
   "monte_carlo": {
     "runs": 32,
     "seed": 7
+  },
+  "decks": {
+    "tlv62569a_model": {
+      "skip": "the fitted model at the datasheet figure's own conditions, 25 C and the figure's parts"
+    }
   }
 }

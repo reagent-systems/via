@@ -1,10 +1,20 @@
 {
-  "pack": "nasa-eee-inst-002",
+  "pack": "commercial-rome-toolkit-1993-level-iii",
   "parts": {
     "U3": {
       "mpn": "TPS552892RYQR",
       "watts": "u3_heat.p_u3",
-      "source": "sim/u3_heat.cir: the input power less the output power at the module's most load, 3.0 A at 5.125 V, and Figure 6-1's 94.94 %"
+      "source": "sim/u3_heat.cir: the input power less the output power with the module's 3.0 A and U4's input at 5.17 V, and Figure 6-1's 94.94 %"
+    },
+    "U4": {
+      "mpn": "TLV62569ADRLR",
+      "watts": "u4_heat.p_u4",
+      "source": "sim/u4_heat.cir: +3V3's 0.53 A at 3.45 V, over 90 %, less what it gives (figure 12 gives 95.9 %)"
+    },
+    "U5": {
+      "mpn": "RP2350A",
+      "watts": "u5_heat.p_u5",
+      "source": "sim/u5_heat.cir: every supply and pin at its greatest at once: VREG_VIN's 200 mA all as heat, 120 mA sourced through 0.68 V, 120 mA sunk through 0.5 V, the supplies' own currents"
     },
     "U7": {
       "mpn": "SN74LVC1G07DCKR",

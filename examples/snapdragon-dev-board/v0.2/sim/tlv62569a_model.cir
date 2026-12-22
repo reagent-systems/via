@@ -1,0 +1,22 @@
+* The fitted TLV62569A model (models/tlv62569a_fit.lib) against its datasheet's rows (TI SLVSE95B): the output
+* at rest and the load transient of figure 24 (page 13): 5 V in, 1.8 V out by 200k over 100k, 22 uF, 0 to 1 A at 1 A/us.
+* The figure's divider and capacitors are not the board's, so they carry words for names.
+.include "models/tlv62569a_fit.lib"
+VIN in 0 DC 5
+XMODEL in 0 out fb TLV62569A_FIT PARAMS: VFB=0.6
+RTOP out fb 200k
+RBOT fb 0 100k
+CFF out fb 10p
+COUT out 0 22u
+ILOAD out 0 PWL(0 0 300u 0 301u 1 400u 1 401u 0 500u 0)
+.tran 0.1u 500u
+.control
+run
+meas tran v_out find v(out) at=299u
+meas tran v_low min v(out) from=300u to=399u
+meas tran v_high max v(out) from=400u to=500u
+let load_dip = v_out - v_low
+let load_rise = v_high - v_out
+print v_out load_dip load_rise
+.endc
+.end

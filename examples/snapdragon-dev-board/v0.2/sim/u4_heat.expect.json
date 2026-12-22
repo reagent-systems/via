@@ -1,0 +1,7 @@
+{
+  "p_u4": {
+    "min": 0.15,
+    "max": 0.25,
+    "source": "U4's heat: 1.82 W x (1 / 0.90 - 1) = 0.203 W; the band keeps a changed load or efficiency seen; the SIM gate holds its junction"
+  }
+}

@@ -1,0 +1,24 @@
+* U5's heat: the RP2350A (datasheet f6dffdf503a8) at every limit of its supplies at once, +3V3 at its highest,
+* 3.45 V. Pages are the PDF's.
+*   The core and its regulator: VREG_VIN takes no more than the regulator gives, IMAX 200 mA (Table 1689, page
+*   1342), and all of it is taken as heat: 0.690 W. CoreMark on 1 core at 150 MHz draws 11 mA (Table 1693, page 1345).
+*   The pins that source: 100 mA on IOVDD and 20 mA on QSPI_IOVDD at the most (Table 1683, page 1338), each
+*   dropping IOVDD less VOH at its least, 3.3 - 2.62 = 0.68 V (page 1337): 0.082 W.
+*   The pins that sink: 100 mA and 20 mA at the most (page 1338), at VOL 0.5 V at the most (page 1337): 0.060 W.
+*   The supplies' own currents, the greatest Table 1693 reads: IOVDD 0.506 mA, USB_OTP_VDD 6.05 mA, VREG_AVDD
+*   0.22 mA, ADC_AVDD 0.142 mA: 0.024 W.
+V33 v33 0 DC 3.45
+ICORE v33 0 DC 0.2
+IOWN v33 0 DC 6.918m
+VDROP drop 0 DC 0.68
+ISRC drop 0 DC 0.12
+VSINK sink 0 DC 0.5
+ISNK sink 0 DC 0.12
+.control
+op
+let p_core = v(v33) * 0.2
+let p_io = v(drop) * 0.12 + v(sink) * 0.12
+let p_u5 = -v(v33) * i(v33) - v(drop) * i(vdrop) - v(sink) * i(vsink)
+print p_core p_io p_u5
+.endc
+.end

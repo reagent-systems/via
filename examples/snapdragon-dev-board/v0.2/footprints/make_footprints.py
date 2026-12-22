@@ -1,13 +1,14 @@
-"""The board's own footprints: 2 library footprints copied with 1 change each, 2 drawn from their makers' drawings.
+"""The board's own footprints: 1 library footprint copied with 1 change, 3 drawn from their makers' drawings.
 
     python3 footprints/make_footprints.py      # from the board's folder; writes footprints/wyvern.pretty/
 
-- The USB-C receptacle. KiCad's `USB_C_Receptacle_Amphenol_12401610E4-2A` draws the 4 shell tabs as
-  0.8 x 1.4 mm pads round a 0.5 x 1.1 mm slot: a 0.15 mm ring, under Sierra Circuits' 6 mil
-  (0.1524 mm). The copy's tab pads are 0.82 x 1.42 mm, a 0.16 mm ring. The 2 rear tabs stand
-  0.29 mm from the receptacle's locating pegs, under Sierra's 13 mil from a hole to inner-layer
-  copper. They hold the shell and nothing else, and the 2 front tabs ground it, so the copy leaves
-  the rear 2 unnumbered: on no net, KiCad keeps their copper on the outer layers only.
+- The USB-C receptacle, `USB_C_Receptacle_GCT_USB4080-03-A`: GCT's recommended PCB layout (USB4080
+  drawing, revision A4, page 2), its origin on the centre line between the 2 front legs: 24 pads 0.30 x
+  0.85 mm in 2 rows on a 0.5 mm pitch, 2 slots of 0.6 x 1.9 mm for the front legs, a slot for each rear leg
+  and 2 holes of 0.55 mm for the pegs. 2 changes, for a gap the board's
+  rules ask and for what KiCad can draw: B12's pad is 0.15 mm shorter on the side of the peg beside it, and each
+  rear leg's L-shaped slot (0.6 x 1.6 mm with a 1.2 x 0.6 mm foot toward the pads) is 1 slot of 1.12 x 1.84 mm that
+  holds the same leg and foot, since KiCad cuts no L and counts 2 slots that overlap as a pad with no ring.
 - The QCS6490 module's land pattern, `OSM_L_LGA-662_45x45mm_P1.25mm`: SGET's OSM Size-L contact
   map as `osm_l.py` holds it, 662 round pads 0.80 mm across on a 1.25 mm grid, the origin at the
   module's centre. The paste opens each pad 1:1 (OSM's 100 um stencil); the mask opens it 1:1, as
@@ -41,25 +42,6 @@ sys.path.insert(0, str(HERE.parent))
 import osm_l  # noqa: E402
 
 KICAD = Path("/usr/share/kicad/footprints")
-COPIES = [
-    (
-        "Connector_USB.pretty/USB_C_Receptacle_Amphenol_12401610E4-2A",
-        "USB_C_Receptacle_Amphenol_12401610E4-2A_Ring6mil",
-        [("(size 0.8 1.4)", "(size 0.82 1.42)", 4)]
-        + [
-            (
-                f'(pad "SH" thru_hole oval\n\t\t(at {x} -3.11)\n\t\t(size 0.8 1.4)\n\t\t(drill oval 0.5 1.1)\n'
-                '\t\t(property pad_prop_mechanical)\n\t\t(layers "*.Cu" "*.Mask")\n\t\t(remove_unused_layers no)',
-                f'(pad "" thru_hole oval\n\t\t(at {x} -3.11)\n\t\t(size 0.8 1.4)\n\t\t(drill oval 0.5 1.1)\n'
-                '\t\t(property pad_prop_mechanical)\n\t\t(layers "*.Cu" "*.Mask")\n\t\t(remove_unused_layers yes)\n'
-                '\t\t(keep_end_layers yes)',
-                1,
-            )
-            for x in ("-4.13", "4.13")
-        ],
-    ),
-]
-
 
 def fmt(v: float) -> str:
     return f"{round(v, 4):g}"
@@ -176,6 +158,45 @@ def ryq0021a() -> str:
     )
 
 
+def hole(number: str, kind: str, at: tuple[float, float], size: tuple[float, float], drill: tuple[float, float]) -> str:
+    """A slot or a round hole."""
+    bore = f"oval {fmt(drill[0])} {fmt(drill[1])}" if drill[0] != drill[1] else fmt(drill[0])
+    shape = "oval" if size[0] != size[1] else "circle"
+    return (
+        f'\t(pad "{number}" {kind} {shape}\n\t\t(at {fmt(at[0])} {fmt(at[1])})\n\t\t(size {fmt(size[0])} {fmt(size[1])})\n'
+        f'\t\t(drill {bore})\n\t\t(layers "*.Cu" "*.Mask")\n\t)'
+    )
+
+
+def usb4080() -> str:
+    """GCT USB4080, seen from above, its mouth down: x along the rows, y from the front legs' line to the mouth."""
+    body: list[str] = []
+    cup = '"F.Cu" "F.Mask" "F.Paste"'
+    round_ = "\t\t(roundrect_rratio 0.2)\n"
+    # Each row is 5.5 mm long, and the A row stands 0.25 mm to the right of the B row's.
+    for k in range(12):
+        body.append(pad(f"A{k + 1}", "roundrect", (-2.625 + 0.5 * k, -5.225), (0.3, 0.85), cup, round_))
+        short = 0.15 if k == 0 else 0.0  # B12, beside the peg: 0.24 mm from its hole, not 0.15
+        body.append(pad(f"B{12 - k}", "roundrect", (-2.875 + 0.5 * k, -3.825 - short / 2), (0.3, 0.85 - short), cup, round_))
+    for sx in (-1, 1):
+        body.append(hole("", "np_thru_hole", (sx * 3.4, -3.2), (0.55, 0.55), (0.55, 0.55)))
+        body.append(hole("SH", "thru_hole", (sx * 4.32, 0.0), (1.0, 2.3), (0.6, 1.9)))
+        body.append(hole("SH", "thru_hole", (sx * 4.06, -4.58), (1.42, 2.14), (1.12, 1.84)))
+    hx, front, rear = 4.47, 2.7, -5.2
+    for sx in (-1, 1):
+        body.append(line((sx * (hx + 0.12), -3.35), (sx * (hx + 0.12), -1.35), "F.SilkS", 0.12))
+    body.append(line((-hx, 1.65), (hx, 1.65), "Dwgs.User", 0.1))  # the board's edge
+    body.append(rect((-hx, rear), (hx, front), "F.Fab", 0.1))
+    body.append(rect((-5.1, -5.95), (5.1, front + 0.25), "F.CrtYd", 0.05))
+    return footprint(
+        "USB_C_Receptacle_GCT_USB4080-03-A",
+        "GCT USB4080 USB 3.2 Gen 2 Type-C receptacle, horizontal, dual row SMT (https://gct.co/files/drawings/usb4080.pdf)",
+        "USB Type-C receptacle",
+        6.9,
+        body,
+    )
+
+
 # Library footprints copied with their silkscreen lines taken out (see the docstring).
 NO_SILK = [("Connector_PinHeader_2.54mm.pretty/PinHeader_1x30_P2.54mm_Vertical", "PinHeader_1x30_P2.54mm_Vertical_NoSilk", 6)]
 SILK_LINE = re.compile(r'\t\(fp_line\n(?:\t\t[^\n]*\n)*?\t\t\(layer "F\.SilkS"\)\n\t\)\n')
@@ -186,19 +207,6 @@ def main() -> None:
     out_dir.mkdir(exist_ok=True)
     for old in out_dir.glob("*.kicad_mod"):
         old.unlink()
-    for source, name, edits in COPIES:
-        path = KICAD / f"{source}.kicad_mod"
-        text_ = path.read_text(encoding="utf-8")
-        for old, new, count in sorted(edits, key=lambda e: e[0].startswith("(size")):
-            if text_.count(old) != count:
-                raise SystemExit(f"{path.name}: expected {count} '{old}', found {text_.count(old)}; the library changed")
-            text_ = text_.replace(old, new)
-        old_name = f'(footprint "{Path(source).name}"'
-        if text_.count(old_name) != 1:
-            raise SystemExit(f"{path.name}: its name line changed")
-        text_ = text_.replace(old_name, f'(footprint "{name}"')
-        (out_dir / f"{name}.kicad_mod").write_text(text_, encoding="utf-8")
-        print(f"wrote {out_dir / name}.kicad_mod")
     for source, name, lines in NO_SILK:
         path = KICAD / f"{source}.kicad_mod"
         text_, n = SILK_LINE.subn("", path.read_text(encoding="utf-8"))
@@ -211,7 +219,8 @@ def main() -> None:
         (out_dir / f"{name}.kicad_mod").write_text(text_, encoding="utf-8")
         print(f"wrote {out_dir / name}.kicad_mod")
     for name, text_ in (("OSM_L_LGA-662_45x45mm_P1.25mm", osm_size_l()),
-                        ("Texas_RYQ0021A_VQFN-HR-21_5x3mm_P0.5mm", ryq0021a())):  # fmt: skip
+                        ("Texas_RYQ0021A_VQFN-HR-21_5x3mm_P0.5mm", ryq0021a()),
+                        ("USB_C_Receptacle_GCT_USB4080-03-A", usb4080())):  # fmt: skip
         (out_dir / f"{name}.kicad_mod").write_text(text_, encoding="utf-8")
         print(f"wrote {out_dir / name}.kicad_mod")
 

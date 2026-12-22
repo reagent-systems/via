@@ -1,9 +1,10 @@
 * Where U3 starts, at the latest: as vbus_uvlo_low.cir, with VUVLO at its 1.26 V maximum (SLVSH28A,
 * 6.5): the highest VBUS it may need before it starts.
+* Each resistor drifts 100 ppm/C, its maker's most (YAGEO RC0402 1 %, table 2, page 5), the 2 of a divider apart.
 VUV ref 0 DC 1.26
 EAMP vbus 0 ref en 1e6
-R34 vbus en 100k
-R35 en 0 51k
+R34 vbus en 100k tc1=100u
+R35 en 0 51k tc1=-100u
 .control
 op
 let v_on = v(vbus)
