@@ -1,7 +1,7 @@
 {
   "undershoot": {
     "max": 0.271,
-    "source": "LMR33630 SNVSAN3F, Figure 9-23, Load Transient, page 29: the output dips 0.271 V for the 0 A to 3 A step in 2 us (its JPEG scope capture read by its pixels, models/lmr33630_fit.lib); this step, 0.87 A, is smaller"
+    "source": "LMR33630 SNVSAN3F, Figure 9-23, Load Transient, page 29: the output dips 0.271 V for the 0 A to 3 A step in 2 us (its JPEG scope capture read by its pixels, models/lmr33630_fit.lib); this step, 0.93 A, is smaller"
   },
   "overshoot": {
     "max": 0.268,

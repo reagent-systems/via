@@ -1,3 +1,4 @@
 {
-  "p_u3": {"max": 1.06, "source": "the nRF9151's maximum heat power dissipation, 1050 mW (nRF9151 Hardware Design Guidelines, 4.4, table 6), at the greatest supply this board gives it, 3.7187 V against the table's 3.7 V: the deck's own sum, held so the deck cannot drift from it; the junction is the SIM gate's thermal line"}
+  "p_u3": {"max": 0.353, "source": "U3's junction under NASA EEE-INST-002's 68 C for a digital part its maker rates at 85 C (section M4, table 4: 0.8 x 85 C) at the 50 C ambient: (68 - 50) / (2 x 25.5 C/W) (nRF9151 Hardware Design Guidelines, 4.4, table 6, page 38)"},
+  "tj_burst": {"max": 85, "source": "Nordic's 'Maximum Allowed Tj (Worst case of module components) 85 C' (Hardware Design Guidelines, table 6, page 38)"}
 }

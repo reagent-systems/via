@@ -1,18 +1,31 @@
-* U3 (Nordic nRF9151-LACA-R7) heat: the greatest its maker prints, 'Maximum heat power dissipation
-* 1050 mW' (nRF9151 Hardware Design Guidelines, White Paper 4512_129, 4.4 Thermal design, table 6),
-* measured at 3.7 V with a 50 ohm load: its supply power, 1300 mW at most ('Maximum average power
-* consumption', the same table), less what leaves through the antenna at 23 dBm, Power Class 3
-* (nRF9151 Product Specification v1.1, page 1), 0.2 W, and the rest the table does not account. The
-* deck draws it as the supply current that gives 1050 mW at 3.7 V, 0.2838 A, from +3V6 at its greatest,
-* 3.7187 V (sim/buck_heat.cir): at a fixed current the heat grows with the supply, so the greatest
-* supply is the worst.
+* U3 (Nordic nRF9151-LACA-R7) heat: its average draw at Herald's reporting duty, all of it taken as
+* heat, though up to 23 dBm (0.2 W) of it leaves by the antenna while it transmits.
+* On the radio, 1 ms in 10: firmware/src/radio.h (RADIO_SHARE 10) counts the time the modem holds a
+*   connection and lets it have no more over the long run; tests/test_herald.c holds the count.
+*   Transmitting without a pause: 435 mA, the greatest Nordic prints at 3.7 V for LTE-M at 23 dBm (Hardware Design
+*   Guidelines, 6.3.1, table 12, page 73: B25 is 430, B1 is 435, at 85 C into a 3:1 mismatch). A
+*   connection in good coverage takes 125 mA at most (nRF9151 Product Specification v1.1, 5.6.1.15,
+*   page 65, IRMC_23DBM); the whole of it is counted at the 435 mA.
+* The rest of the time: 45 mA, its draw in a connection at 0 dBm (the same table, IRMC_0DBM), over
+*   what idle takes (18 uA in eDRX, page 65, and 2.7 mA for its CPU running, page 62).
+* The supply is +3V6 at its greatest, 3.7187 V (sim/buck_heat.cir).
+* tj_burst is what the maker's figures give at the end of an alarm's connection: the average's
+*   junction (RThetaJA 25.5 C/W taken 2 times, from the 50 C ambient) and RThetaJB, 8.0 C/W (table 6,
+*   page 38), times the power above the average. The board's own rise in those 97 s is not in it: no
+*   document read gives its heat capacity.
 .options tnom=25 temp=25
 VSUP vdd 0 DC 3.7187
-VI vdd x DC 0
-IU3 x 0 DC 0.2838
+VTX vdd tx DC 0
+ITX tx 0 DC 0.435
+VREST vdd rest DC 0
+IREST rest 0 DC 0.045
 .control
 op
-let p_u3 = v(vdd) * i(vi)
-print p_u3
+let share = 0.1
+let p_on = v(vdd) * i(vtx)
+let p_rest = v(vdd) * i(vrest)
+let p_u3 = share * p_on + (1 - share) * p_rest
+let tj_burst = 50 + 2 * 25.5 * p_u3 + 8.0 * (p_on - p_u3)
+print p_on p_rest p_u3 tj_burst
 .endc
 .end

@@ -249,6 +249,12 @@ def build() -> kicadgen.Design:
     # EN tied to VIN: the buck starts at its own 3.8 V minimum, which lets USB's 5 V run it too.
     add("U1", "Regulator_Switching:LMR33630ADDA", "LMR33630A", "Package_SO:HSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.1mm",
         U1, {"1": "GND", "2": "VIN", "3": "VIN", "5": "FB", "6": "VCC_BUCK", "7": "BOOT", "8": "SW_BUCK", "9": "GND"})  # fmt: skip
+    # 4 x 3 ground vias under its pad to In1.Cu and the back's pour: TI's least (SNVSAN3F, 10.1,
+    # page 34, 10 mil vias), and what its 2s2p RthetaJA stands on. Filled and capped,
+    # and 0.15 mm below the pad's middle, clear of the back's second note.
+    for vx in (-0.9, -0.3, 0.3, 0.9):
+        for vy in (-0.85, 0.15, 1.15):
+            d.via("GND", round(U1[0] + vx, 3), round(U1[1] + vy, 3), 0.5, 0.3)
     c("C3", "100n", "BOOT", (121.4, 135.8), 90, b="SW_BUCK")
     c("C4", "1u", "VCC_BUCK", (121.4, 138.2), 90)
     # 3.6 V out: FB is 1.0 V (LMR33630 datasheet 7.5), so R1/R2 = 2.61 (100k over 38.3k). The nRF9151
@@ -270,6 +276,11 @@ def build() -> kicadgen.Design:
     # DNC 5, IN 6).
     add("U2", "Regulator_Linear:TLV75801PDRV", "TLV75901P", "Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm", U2,
         {"6": "+3V6", "3": "GND", "7": "GND", "4": "+3V6", "1": "+3V4", "2": "FB_LDO"})
+    # Ground vias above and below U2, none under its pad: TI asks for them round the DRV package and
+    # not beneath it (SBVS352A, 10.1, page 22). Each row stands between 2 lines of the back's notes.
+    for vx in (-0.35, 0.35):
+        for vy in (-1.375, 2.125):
+            d.via("GND", round(U2[0] + vx, 3), round(U2[1] + vy, 3), 0.5, 0.3)
     c("C7", "1u", "+3V6", (U2[0] - 3.0, U2[1]), 90)
     c("C8", "10u", "+3V4", (U2[0] + 3.2, U2[1]), 90, fp=C0603)
     r("R53", "52.3k", "+3V4", "FB_LDO", (U2[0] - 2.4, U2[1] - 2.0))
@@ -290,6 +301,15 @@ def build() -> kicadgen.Design:
               "19": "SIM_VCC", "16": "SIM_RST_M", "17": "SIM_IO_M", "18": "SIM_CLK_M", "35": "ANT_MAIN"},
         180)  # fmt: skip
     mx, my = MDM
+    # Ground vias between the module's big ground pads, to In1.Cu and the back's pour: GND is its "main
+    # thermal dissipation path" and Nordic asks for "as many ground vias as possible" (Hardware Design
+    # Guidelines 3.3, page 17). They stand in the gaps of the 9 pads, none in a pad's solder.
+    for vx in (-1.425, 1.425):
+        for k in range(11):
+            d.via("GND", round(mx + vx, 3), round(my - 4.1 + 0.82 * k, 3), 0.5, 0.3)
+    for vy in (-1.4, 1.4):
+        for vx in (-3.3, -2.6, -0.4, 0.4, 2.6, 3.3):
+            d.via("GND", round(mx + vx, 3), round(my + vy, 3), 0.5, 0.3)
     # VDD (pad 14): Nordic's input filter (nRF9151 Hardware Design Guidelines, 3.1, table 1): 2 x 1u,
     # a bulk and 10u. The bulk is a 100u 10V X5R ceramic (Murata GRM32ER61A107ME20) on a 1210 land; FB1,
     # the ferrite Nordic draws, is left out: Murata's sheet for it refused this machine (README).

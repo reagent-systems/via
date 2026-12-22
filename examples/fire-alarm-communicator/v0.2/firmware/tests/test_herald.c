@@ -7,6 +7,7 @@
 #include "contactid.h"
 #include "dtmf.h"
 #include "line.h"
+#include "radio.h"
 #include "zone.h"
 
 static int failures;
@@ -279,6 +280,64 @@ static void test_call(void)
     CHECK(c.state == CALL_IDLE && out.tone == TONE_NONE);
 }
 
+/* ---- the modem's radio time ------------------------------------------------------------------ */
+
+/* The longest the modem is on when it takes every connection it may, for `total` ms in 100 ms steps. */
+static uint32_t radio_greedy(radio_t *r, uint32_t total, int alarm)
+{
+    uint32_t on_ms = 0;
+    int on = 0;
+    for (uint32_t t = 0; t < total; t += 100) {
+        if (on ? radio_must_stop(r, alarm) : !radio_may_start(r, alarm))
+            on = 0;
+        else
+            on = 1;
+        radio_tick(r, 100, on);
+        on_ms += on ? 100 : 0;
+    }
+    return on_ms;
+}
+
+static void test_radio(void)
+{
+    const uint32_t day = 24u * 3600u * 1000u;
+    radio_t r;
+    /* A restart gives a report nothing: it waits 30 s for its credit. An alarm goes at once. */
+    radio_init(&r);
+    CHECK(!radio_may_start(&r, 0) && radio_may_start(&r, 1));
+    radio_tick(&r, 29900, 0);
+    CHECK(!radio_may_start(&r, 0));
+    radio_tick(&r, 100, 0);
+    CHECK(radio_may_start(&r, 0));
+    /* The credit stops growing at RADIO_FULL_MS: 30 s on, then cut; an alarm runs on to 97 s. */
+    radio_tick(&r, day, 0);
+    CHECK(radio_greedy(&r, 30000, 0) == 30000 && radio_must_stop(&r, 0) && !radio_must_stop(&r, 1));
+    CHECK(radio_greedy(&r, 66600, 1) == 66600 && !radio_must_stop(&r, 1));
+    radio_tick(&r, 100, 1);
+    CHECK(radio_must_stop(&r, 1) && !radio_may_start(&r, 1) && !radio_may_start(&r, 0));
+    /* The next alarm waits 30 s, whatever was sent before it (and 0.3 s for the last tick's overrun). */
+    radio_tick(&r, 30300, 0);
+    CHECK(radio_may_start(&r, 1) && !radio_may_start(&r, 0));
+    /* A day of reports that never let go, from a full credit: 1 ms in 10 and the credit, no more. */
+    radio_init(&r);
+    radio_tick(&r, day, 0);
+    uint32_t on = radio_greedy(&r, day, 0);
+    CHECK(on <= day / RADIO_SHARE + RADIO_FULL_MS + 100 && on >= day / RADIO_SHARE);
+    /* The same of alarms: the debt is all they can add. */
+    radio_init(&r);
+    radio_tick(&r, day, 0);
+    on = radio_greedy(&r, day, 1);
+    CHECK(on <= day / RADIO_SHARE + RADIO_FULL_MS + RADIO_DEBT_MS + 100 && on >= day / RADIO_SHARE);
+    /* The check-in finds its credit each time, though each takes 10 times the 1 s it should. */
+    radio_init(&r);
+    for (int k = 0; k < 288; k++) {
+        radio_tick(&r, RADIO_CHECKIN_MS - 10000, 0);
+        CHECK(radio_may_start(&r, 0));
+        radio_tick(&r, 10000, 1);
+        CHECK(!radio_must_stop(&r, 0));
+    }
+}
+
 int main(void)
 {
     test_zone_decks();
@@ -287,6 +346,7 @@ int main(void)
     test_dtmf();
     test_contactid();
     test_call();
+    test_radio();
     if (failures) {
         fprintf(stderr, "%d failures\n", failures);
         return 1;

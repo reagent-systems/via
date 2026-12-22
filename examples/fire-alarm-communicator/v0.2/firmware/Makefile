@@ -1,6 +1,6 @@
 CC ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Werror -O2 -D_DEFAULT_SOURCE
-SRC := src/zone.c src/line.c src/dtmf.c src/contactid.c
+SRC := src/zone.c src/line.c src/dtmf.c src/contactid.c src/radio.c
 
 .PHONY: test clean
 

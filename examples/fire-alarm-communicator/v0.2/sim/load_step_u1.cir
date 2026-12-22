@@ -1,6 +1,7 @@
 * deck: load-step U1
 * Herald: +3V6 when its load steps from 1 mA to the load ratings.json and the facts state on U1's output
-* (the nRF9151's 0.4333 A and U2's input, 0.432 A: 0.8654 A, sim/buck_heat.cir) at 1 ms, and back at
+* (the nRF9151's peak, 'approximately 500 mA', Hardware Design Guidelines 5.1, page 40, and U2's input,
+* 0.432 A: 0.932 A) at 1 ms, and back at
 * 2 ms, each step in 2 us, the datasheet's (SNVSAN3F, Figure 9-23, page 29). U1 is the fitted
 * LMR33630 (models/lmr33630_fit.lib, held to its datasheet in lmr33630_model.cir), from VIN at its
 * least, 4.0 V (ratings.json), set to +3V6's least, 3.506 V (VFB 0.985 V x (1 + 100k x 0.99 / (38.3k x
@@ -18,7 +19,7 @@ C12 out 0 10u
 C7 out 0 1u
 C10 out 0 1u
 C11 out 0 1u
-ILOAD out 0 PWL(0 1m 1m 1m 1.002m 865.4m 2m 865.4m 2.002m 1m 3m 1m)
+ILOAD out 0 PWL(0 1m 1m 1m 1.002m 932m 2m 932m 2.002m 1m 3m 1m)
 .tran 1u 3m
 .control
 run

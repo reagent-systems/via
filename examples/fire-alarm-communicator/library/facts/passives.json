@@ -80,7 +80,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Rated value, page 1: DC 16 V, 0.1 uF +/-10 %, X7R, -55 to 125 C"
+      "note": "Rated value, page 2: DC 16 V, 0.1 uF +/-10 %, X7R, -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -97,7 +102,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Rated value, page 1: DC 10 V, 1 uF +/-10 %, X5R, -55 to 85 C"
+      "note": "Rated value, page 1: DC 10 V, 1 uF +/-10 %, X5R, -55 to 85 C",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 1
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -114,7 +124,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Rated value, page 1: DC 10 V, 22 uF +/-20 %, X5R, -55 to 85 C"
+      "note": "Rated value, page 2: DC 10 V, 22 uF +/-20 %, X5R, -55 to 85 C",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -131,7 +146,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Rated value, page 1: DC 50 V, 4.7 uF +/-10 %, X7R, -55 to 125 C"
+      "note": "Rated value, page 2: DC 50 V, 4.7 uF +/-10 %, X7R, -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -148,7 +168,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Rated value, page 1: DC 10 V, 100 uF +/-20 %, X5R, -55 to 85 C"
+      "note": "Rated value, page 2: DC 10 V, 100 uF +/-20 %, X5R, -55 to 85 C",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -165,7 +190,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Rated value, page 1: DC 25 V, 10 uF +/-10 %, X5R, -55 to 85 C"
+      "note": "Rated value, page 2: DC 25 V, 10 uF +/-10 %, X5R, -55 to 85 C",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -182,7 +212,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "4. Rated value, page 1: DC 10 V, 4.7 uF +/-10 %, X5R, -55 to 85 C"
+      "note": "4. Rated value, page 1: DC 10 V, 4.7 uF +/-10 %, X5R, -55 to 85 C",
+      "operating": {
+        "max": 85,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 1
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -199,7 +234,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "4. Rated value, page 1: DC 50 V, 0.1 uF +/-5 %, X7R, -55 to 125 C"
+      "note": "4. Rated value, page 1: DC 50 V, 0.1 uF +/-5 %, X7R, -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 1
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -216,7 +256,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "4. Rated value, page 1: DC 50 V, 1 uF +/-10 %, X7R, -55 to 125 C"
+      "note": "4. Rated value, page 1: DC 50 V, 1 uF +/-10 %, X7R, -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 1
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -233,7 +278,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "4. Rated value, page 1: DC 50 V, 2.2 uF +/-10 %, X7R, -55 to 125 C"
+      "note": "4. Rated value, page 1: DC 50 V, 2.2 uF +/-10 %, X7R, -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 1
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -250,7 +300,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Rated value, page 1: DC 16 V, 68000 pF +/-10 %, X7R, -55 to 125 C"
+      "note": "Rated value, page 2: DC 16 V, 68000 pF +/-10 %, X7R, -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -267,7 +322,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Rated value, page 1: DC 50 V, 10000 pF +/-10 %, X7R, -55 to 125 C"
+      "note": "Rated value, page 2: DC 50 V, 10000 pF +/-10 %, X7R, -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -284,7 +344,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Rated value, page 1: DC 50 V, 33 pF +/-5 %, 0+/-30 ppm/C (C0G), -55 to 125 C"
+      "note": "Rated value, page 2: DC 50 V, 33 pF +/-5 %, 0+/-30 ppm/C (C0G), -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 2
+      }
     },
     {
       "kind": "capacitor.ceramic",
@@ -301,7 +366,12 @@
         "read": "2026-12-20",
         "second_reader": "no"
       },
-      "note": "Rated value, page 1: DC 50 V, 10 pF +/-5 %, 0+/-30 ppm/C (C0G), -55 to 125 C"
+      "note": "Rated value, page 2: DC 50 V, 10 pF +/-5 %, 0+/-30 ppm/C (C0G), -55 to 125 C",
+      "operating": {
+        "max": 125,
+        "row": "Operating Temp. Range (Rated Value)",
+        "page": 2
+      }
     },
     {
       "kind": "inductor",

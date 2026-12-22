@@ -64,7 +64,7 @@
     "U3": {
       "mpn": "nRF9151-LACA-R7",
       "watts": "mdm_heat.p_u3",
-      "source": "the deck's supply power at the current that gives Nordic's 'Maximum heat power dissipation 1050 mW' (Hardware Design Guidelines, table 6) at 3.7 V, from +3V6 at its greatest"
+      "source": "the module's average draw from +3V6 at its greatest: 435 mA for the 1 ms in 10 the firmware lets it be connected (firmware/src/radio.h; Hardware Design Guidelines, table 12, page 73), 45 mA for the rest (Product Specification v1.1, page 65)"
     },
     "Q7": {
       "mpn": "MMBT3906LT1G",

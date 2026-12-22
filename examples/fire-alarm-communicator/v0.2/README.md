@@ -24,7 +24,7 @@ Via's example projects, laid out the way a board repository lays out a version.
 
 From `workcenter render . --strict --views schematic,3d,layers,spin --width 1600 --spin-zoom 1.1`,
 with KiCad's 3D bodies in `KICAD10_3DMODEL_DIR` (Via's `site/media/README.md` says how to
-fetch them) and the bodies in `models/`. These are v0.2's, drawn on 2026-12-21 by
+fetch them) and the bodies in `models/`. These are v0.2's, drawn on 2026-12-22 by
 `workcenter render . --views schematic,layers,3d --width 1600` and `--views spin --spin-zoom 1.1` on a
 machine with no KiCad 3D library: 126 parts are drawn as their bare pads, and only the ESP32-S3
 module, which has its body in `models/`, stands on the board (What is open).
@@ -35,7 +35,7 @@ module, which has its body in `models/`, stands on the board (What is open).
 v0.2 is v0.1 redone so that every fitted part's ratings and heat are held by its maker's own
 figures (Via's SIM gate asks every part for its heat; `workcenter ratings` holds each pin and each
 derating). The product and its spec are v0.1's; the parts that printed no figure the rules can use,
-or that stood over a limit, were changed. Three changes reach what the product is, and are stated
+or that stood over a limit, were changed. Four changes reach what the product is, and are stated
 here:
 
 - **The modem is a Nordic nRF9151, not a Quectel BG95-M1.** Quectel prints no junction limit, no
@@ -46,9 +46,12 @@ here:
   programmed into it, over SWD, through 5 pads (TP1 to TP5) in production. Its I/O runs from +3V4, so
   the UART translator (U4) and the modem's 1.8 V rail are gone. The ESP32 can reset the modem but no
   longer turn it off: the nRF9151's ENABLE must stay high while its VDD_GPIO is up (Hardware Design
-  Guidelines, table 3), so PWRKEY's switch (Q1) is gone. **Its heat does not pass**: Nordic's own
-  figures put its junction at 103.8 C against the 68 C Via's pack allows a digital part rated 85 C
-  (What is open, the owner's decision).
+  Guidelines, table 3), so PWRKEY's switch (Q1) is gone.
+- **The modem's radio time is limited.** Over the long run it is connected 1 ms in 10, counted by the
+  firmware (`firmware/src/radio.h`). A report starts with 3 s in hand and gets up to 30 s in 1
+  connection; a fire alarm never waits for that and may run on to 97 s; an alarm after those waits up to
+  30 s. A report that finds no radio time goes over Wi-Fi, or waits. Without the limit the modem would
+  stand over its maker's 85 C ("The modem's heat").
 - **The line feed costs the dialer about 1 V more at the panel's least input**: Q7, the switch that
   now cuts the whole feed, stands at up to 1.0 V. At 20 mA from 17 V the dialer has 5.15 V, not 6.06 V
   (sim/loop_feed.cir).
@@ -71,16 +74,50 @@ here:
 | K1's coil limit at 50 C was taken as unprinted | Omron's page 4 draws it: Ambient Temperature vs. Maximum Coil Voltage, 150 % up to 70 C (read with `workcenter curve`) |
 | SW1 hung on GPIO39 straight: a pin that meets a switch's short has its heat set by the circuit | R57 (1k) between GPIO39 and SW1 |
 | Legend: 6 texts under 0.8 mm, TIP and RING overlapping, the back's notes over vias | 0.8 mm texts, TIP and RING at 0.8 mm, keep-outs under every line of the back's notes |
-| The BG95-M1 (U3): Quectel's Hardware Design V1.3 prints no junction limit, no thermal resistance and an "operating temperature" naming no ambient (Table 37, page 74); its VDD_EXT has no tolerance, so U4's VCCA and the modem's MAIN_RXD failed ratings | U3 is a Nordic nRF9151-LACA-R7: its Hardware Design Guidelines print its greatest heat (1050 mW), RThetaJA (25.5 C/W) and greatest Tj (85 C) (table 6, page 38), its Product Specification v1.1 every pin's limits (tables 61 to 63, pages 525 and 526). VDD from +3V6 (3.0 to 5.5 V), VDD_GPIO from +3V4 (1.7 to 3.6 V): U4, C15/C16 of the 1.8 V side and the modem's +1V8 are gone; ratings holds every pin. Its heat is judged and is over (What is open) |
+| The BG95-M1 (U3): Quectel's Hardware Design V1.3 prints no junction limit, no thermal resistance and an "operating temperature" naming no ambient (Table 37, page 74); its VDD_EXT has no tolerance, so U4's VCCA and the modem's MAIN_RXD failed ratings | U3 is a Nordic nRF9151-LACA-R7: its Hardware Design Guidelines print its greatest heat (1050 mW), RThetaJA (25.5 C/W) and greatest Tj (85 C) (table 6, page 38), its Product Specification v1.1 every pin's limits (tables 61 to 63, pages 525 and 526). VDD from +3V6 (3.0 to 5.5 V), VDD_GPIO from +3V4 (1.7 to 3.6 V): U4, C15/C16 of the 1.8 V side and the modem's +1V8 are gone; ratings holds every pin. Its heat is held by its radio time (below) |
 | Q3 at 139 C into a shorted line, over NASA's 110 C for a bipolar | R58 (620 ohm, 2 W) across Q3 takes VEC / 620 of the loop: Q3's heat is at most (31.8 mA)^2 x 620 / 4 = 0.157 W, 76.4 C at its worst corner (sim/feed_heat.cir, every line load from open to shorted). Q7 (MMBT3906) switches the whole feed, R58 included, from Q5, so the firmware still drops the line. The board did not grow: R58 and Q7 stand where U4 and the BG95's capacitors were |
 | D3 on USB alone: 0.88 A once the modem's 1.3 W is counted, 0.66 W in the SS36, 123 C | D3 is a Vishay VS-30BQ060-M3 (SMC): 0.58 V at 3 A on 46 C/W, 97.1 C (sim/rectifier_heat.cir) |
-| U1's and U2's least heat and U6's clamp could not be worked with +3V6, +3V4 and SIM_VCC unstated | +3V6 and +3V4 are stated in `ratings.json` by their dividers, SIM_VCC, SIM_CLK and SIM_IO by the nRF9151's table 61; L1's peak current (1.58 A) is stated beside them, worked as ratings worked it before, since ratings stops working it once +3V6 is stated. U1 and U6 are held; U2 is not, by a fault of the tool (What is open) |
+| Not 1 ground via stood under the modem, the buck or beside the LDO: their heat had the front's pour alone | 34 ground vias in the gaps of U3's 9 ground pads (Nordic asks for "as many ground vias as possible", Hardware Design Guidelines 3.3, page 17), 4 x 3 under U1's pad (TI's least, SNVSAN3F 10.1, page 34), 4 beside U2 and none under its pad (SBVS352A 10.1, page 22) |
+| The modem's heat was taken at Nordic's greatest, 1050 mW, for ever: 103.8 C, over its maker's own 85 C | The firmware holds its radio time to 1 ms in 10: 0.312 W, 65.9 C (sim/mdm_heat.cir) |
+| U1's and U2's least heat and U6's clamp could not be worked with +3V6, +3V4 and SIM_VCC unstated | +3V6 and +3V4 are stated in `ratings.json` by their dividers, SIM_VCC, SIM_CLK and SIM_IO by the nRF9151's table 61; L1's peak current (1.58 A) is stated beside them, worked as ratings worked it before, since ratings stops working it once +3V6 is stated. U1, U2 and U6 are held |
 
 Every part's facts are in `../library/facts/`, each number with its document and page, and every
 document is in `../library/` with its row in `../library/sources.csv`. The heat of the switcher,
 the regulator, the modem, the feed's transistors, the relay's driver, the lights and the 2
 rectifiers comes from `sim/*_heat.cir`, named in `sim/thermal.json`; the clamps, the module, the
 relay and the small switches are bounded or held by the gate from their facts and `ratings.json`.
+
+## Which rating pack judges the board
+
+`nasa-eee-inst-002` (NASA EEE-INST-002), named in `ratings.json` and `sim/thermal.json`, judges the
+board, because Herald carries a fire alarm and a failure of it can hurt a person. It was also the
+default before a project could name its pack; it is a choice now. Herald is a commercial product, and
+Via has a pack for those, `commercial-rome-toolkit-1993-level-iii`, but that pack's own document does not
+give it to this one: table D1-1 (Rome Laboratory Reliability Engineer's Toolkit, page 37) scores 3 for
+"potential jeopardization of life of personnel" and at least 1 for each of its 4 other factors, 7 in
+all, and Level III is for 6 or less. No pack holds its Level II. The board was run under both packs on
+2026-12-22 and is GREEN under each, so the choice decides no line.
+
+## The modem's heat
+
+Nordic allows 85 C at the module's hottest component and prints 25.5 C/W to the air, measured on its own
+6-layer board (Hardware Design Guidelines, table 6, page 38). It names no JEDEC board, so the gate takes
+the figure 2 times. At the cabinet's 50 C the module may then turn 0.686 W to heat for good under
+Nordic's 85 C, and 0.353 W under the pack's 68 C. Its greatest is 1.05 W. So Herald's duty was set, and
+the heat worked from it:
+
+| | |
+|---|---|
+| Reporting duty | A check-in with the station each 5 minutes (`RADIO_CHECKIN_MS`), and each event as it comes. In good coverage Nordic counts 1.0 s of radio for a short exchange (Product Specification v1.1, page 65, TPSM_TAU): 0.3 % |
+| What the firmware allows | 1 ms connected in 10 over the long run, whatever the coverage (`firmware/src/radio.c`, held by `make -C firmware test`) |
+| Connected | 435 mA for the whole of it: the greatest Nordic prints for LTE-M at 3.7 V, transmitting without a pause at 23 dBm, at 85 C into a 3:1 mismatch (Hardware Design Guidelines, table 12, page 73) |
+| The rest | 45 mA, a connection at 0 dBm (Product Specification v1.1, page 65), more than it takes idle |
+| Average, at +3V6's greatest 3.7187 V | 0.312 W, with nothing taken off for what the antenna sends |
+| Junction at 50 C | 50 + 2 x 25.5 x 0.312 = 65.9 C, under the pack's 68 C and Nordic's 85 C |
+| At the end of an alarm's 97 s | 76.4 C by Nordic's RThetaJB, 8.0 C/W, on top of the average; the board's own rise in those 97 s is not in it (What is open) |
+
+The module also guards itself: it stops its LTE modem at a case of 90 C (Hardware Design Guidelines 2.1,
+page 6).
 
 ## What is hard about it, and where each part lives
 
@@ -106,6 +143,8 @@ relay and the small switches are bounded or held by the gate from their facts an
 - The status lights (power, cell, Wi-Fi, alarm, trouble), the USB-C port for set-up and the TEST
   and RESET buttons sit on the right edge; the LTE antenna connector in the top-left corner.
 - The antenna feed from the nRF9151's ANT (pad 35) to J4 is drawn by hand, 0.35 mm: 50 ohm over In1.Cu.
+- 34 ground vias stand between the nRF9151's ground pads and 12 under the buck's, to In1.Cu and the
+  back's pour. The buck's 12 are in its pad: order them filled and capped.
 - TP1 to TP5, in a row under the modem, are the nRF9151's SWD pads (SWDIO, SWDCLK, nRESET, +3V4, GND)
   for the pogo fixture that programs it.
 
@@ -190,17 +229,14 @@ workcenter gates . --strict            # ERC, DRC, RATINGS, SIM, EXPORT
 make -C firmware test                  # the inputs, the hook, DTMF and Contact ID on the host
 ```
 
-- **The gates (v0.2).** `workcenter gates . --strict` is RED (2026-12-21). ERC 0 errors and 0
-  warnings; DRC 0 errors, 0 warnings, 0 unconnected, and every legend rule held (0 fail, 0 not
-  judged). RATINGS held: 319 lines hold, 0 not judged, 0 fail. SIM: 20 decks, 1183 corner runs, 1
-  failure: U3's heat (103.8 C over the 68 C the pack allows it: What is open, the owner's decision).
-  U2's row is judged (77.7 C of its 85 C) since the SIM gate works an adjustable regulator's least
-  heat from the span `ratings.json` states on its output (the fault the first pass named). Every
-  deck's own bound holds, and every other part is judged, bounded or held. The route is
-  Tracewright's (`--router auto`), 0 unconnected. `build/gates.json` holds the whole run.
+- **The gates (v0.2).** `workcenter gates . --strict` is GREEN (2026-12-22, `docs/gates.md`), judged by
+  the pack `nasa-eee-inst-002`. ERC and DRC: 0 errors, 0 warnings, 0 unconnected, every legend rule
+  held. RATINGS: 356 lines hold, 0 fail, 0 not judged, 0 accepted. SIM: 20 decks, 1183 corner runs, 0
+  failures, every fitted part judged, bounded or held. EXPORT: 7 of 7 outputs. The route is
+  Tracewright's (`--router auto`).
 - **The heat, simulated.** `sim/buck_heat.cir` (U1, 0.623 W, 76.7 C at 50 C ambient),
-  `sim/ldo_heat.cir` (U2, 0.173 W, 77.7 C), `sim/mdm_heat.cir` (U3, Nordic's greatest 1.05 W at
-  +3V6's greatest, 103.8 C, over its 68 C), `sim/feed_heat.cir` (Q3 0.157 W at most over every line
+  `sim/ldo_heat.cir` (U2, 0.173 W, 77.7 C), `sim/mdm_heat.cir` (U3, 0.312 W on average at
+  its reporting duty, 65.9 C), `sim/feed_heat.cir` (Q3 0.157 W at most over every line
   load from open to shorted at the greatest loop current Q4 allows, 76.4 C; Q4; Q7 33 mW, 87 C),
   `sim/relay_heat.cir` (Q6), `sim/rectifier_heat.cir` (D2 0.20 W, 72 C; D3 0.51 W on USB, 97.1 C)
   and `sim/led_heat.cir` print each part's power; `sim/thermal.json` names each row. Each header sums
@@ -209,7 +245,8 @@ make -C firmware test                  # the inputs, the hook, DTMF and Contact 
   bounded by the gate from their stated currents; D1, D4, U5, U6, U7, U8 and K1 are held by their
   makers' operating ambients.
 - **The rails under a load step.** `sim/load_step_u1.cir` and `sim/load_step_u2.cir` step each
-  regulator's output from 1 mA to its stated load (0.87 A on +3V6, 0.43 A on +3V4); each deck holds
+  regulator's output from 1 mA to its stated load (0.93 A on +3V6, the
+  modem at its 500 mA peak; 0.43 A on +3V4); each deck holds
   its rail over the greatest least supply of the parts on it (3.225 V on +3V6, the ESP32's 3.0 V on
   +3V4). Neither maker publishes a model ngspice takes; each is fitted
   to its datasheet's load-transient figure in `sim/models/` and held to its rows by
@@ -252,13 +289,15 @@ make -C firmware test                  # the inputs, the hook, DTMF and Contact 
   1.5 % off frequency, 40 ms digits, noise; the high tone 6 dB over or 10 dB under, 3.5 % off,
   -40 dBm, and 23 ms bursts at every phase against the windows, refused. They parse Contact ID
   with hex checksums, and play a whole call: off hook, dial tone, the number, the handshake, a
-  supervisory message through the decoder, the kissoff, a bad message that gets none.
+  supervisory message through the decoder, the kissoff, a bad message that gets none. They hold the
+  modem's radio time: a day of connections taken whenever they may be is 1 ms in 10 and the credit, an
+  alarm goes at once after a restart, and 288 check-ins of 10 s each find their time.
 
 ## Parts and why
 
 | Ref | Part | Why |
 |---|---|---|
-| U3 | Nordic nRF9151-LACA-R7 | LTE-M and NB-IoT in a 12.1 x 11.1 mm LGA SiP, in KiCad's library. Chosen over the BG95-M1, whose maker prints no figure the heat rule can use: Nordic prints its greatest heat, RThetaJA and greatest Tj (Hardware Design Guidelines, table 6), and every pin's limits (Product Specification v1.1). Its I/O runs from +3V4, so no translator; it needs Nordic's Serial LTE Modem firmware, programmed over SWD. Its heat is over the pack's limit (What is open). u-blox's SARA-R5 and LEXI-R52 sheets and Sierra Wireless's HL7800 could not be fetched (an earlier pass); Quectel's other LTE-M modules print as little as the BG95. |
+| U3 | Nordic nRF9151-LACA-R7 | LTE-M and NB-IoT in a 12.1 x 11.1 mm LGA SiP, in KiCad's library. Chosen over the BG95-M1, whose maker prints no figure the heat rule can use: Nordic prints its greatest heat, RThetaJA and greatest Tj (Hardware Design Guidelines, table 6), and every pin's limits (Product Specification v1.1). Its I/O runs from +3V4, so no translator; it needs Nordic's Serial LTE Modem firmware, programmed over SWD. Its heat is held by its radio time ("The modem's heat"). u-blox's SARA-R5 and LEXI-R52 sheets and Sierra Wireless's HL7800 could not be fetched (an earlier pass); Quectel's other LTE-M modules print as little as the BG95. |
 | U5 | Espressif ESP32-S3-MINI-1U | The CPU, the Wi-Fi path and USB in 1 certified module, with a u.FL for an antenna outside a metal cabinet. Operating ambient -40 to 85 C (Table 6-2). |
 | U1 | TI LMR33630A | 3.8 to 36 V in, 3 A, synchronous, internal compensation: 7 parts round it. RthetaJA 42.9 C/W on JEDEC's 2s2p board. |
 | L1 | Coilcraft XAL6060-103ME | 10 uH, Isat 7.6 A: the LMR33630 asks for a saturation current no less than its high-side limit, 5.05 A (9.2.2.4); v0.1's SRN6045TA-100M saturates at 4.6 A. |
@@ -282,30 +321,17 @@ make -C firmware test                  # the inputs, the hook, DTMF and Contact 
 
 ## What is open
 
-- **U3, the nRF9151: the owner's decision.** The SIM gate judges the modem by its maker's figures and
-  it is over: TJ = 50 C + 2 x 25.5 C/W x 1.055 W = 103.8 C (the deck at +3V6's greatest, 3.7187 V),
-  against 68 C, the least of 95 C and 0.8 x 85 C, Via's NASA pack for
-  a digital part (section M4, table 4, the column Digital). The figures: Nordic's "Maximum heat power
-  dissipation 1050 mW", "RThetaJA (Module-to-Ambient) 25.5 C/W" and "Maximum Allowed Tj (Worst case of
-  module components) 85 C" (Hardware Design Guidelines, table 6, page 38), measured "on a 74x54x1.2 mm
-  6-layer PCB with high copper coverage", Nordic's own board, no JEDEC one, so the gate takes 25.5 C/W
-  2 times. To pass at 50 C the module may give 0.353 W, a third of what Nordic prints. Taking the
-  figure once would still give 76.9 C; holding the junction to Nordic's own 85 C with the figure taken
-  2 times would still give 103.8 C. No LTE-M module whose maker prints a figure on a JEDEC board was
-  found: Quectel prints none for any of its modules, u-blox's and Sierra Wireless's sheets could not be
-  fetched from this machine (an earlier pass), and Nordic prints its own board's. The modem cannot be
-  held by its ambient instead (TA, -40 to 85 C, table 61): its facts carry `thermal`, and its SIM_1V8
-  feeds the card's connector, which the ambient path refuses. What would settle it is the owner's: a
-  rule of the pack for a module whose maker gives the "worst case of module components" on its own
-  board (the figure taken once, against the maker's 85 C, gives 76.9 C), or an accepted entry, which
-  the owner's rule of swapping such parts does not foresee for a part whose maker does print the
-  figures and is over them.
-- **U2, judged since the tool's fix.** U2's row (`sim/ldo_heat.cir`, 0.173 W, 77.7 C on 80.3 C/W
-  taken 2 times, under its 85 C) could not be held to its least heat in the first pass: the floor
-  read only a regulated pin's `volts`, and an adjustable regulator's output is written, as the
-  ratings skill asks, with `set_by` its feedback pin. The SIM gate now takes such an output at the
-  least `ratings.json` states on its net (+3V4, 3.319 V from the divider), so U2's floor is
-  (3.7187 V - 3.319 V) x 0.432 A and its row holds.
+- **The modem's 65.9 C rests on firmware.** `radio.c` counts and is tested; the main loop that feeds it
+  the modem's +CSCON line and lets the connection go when it says so is not written,
+  and the document of that command, 3GPP TS 27.007, was not read here.
+  Nordic's currents are typical values, the greatest of them taken. The board's rise during an alarm's
+  97 s is not judged: no document read gives its heat capacity. Read `AT%XTEMP` on the first board at
+  50 C, after an hour at 1 ms in 10 and at the end of a 97 s connection.
+- **The capacitors' maker and this use.** Murata's sheets for the ceramics fitted say they are not for
+  equipment whose function protects human life, and list "Disaster prevention/security equipment" among
+  the uses it does not warrant without its own agreement (GRM155R71C104KA88-01A, page 10, "Limitation of
+  Applications", item 8). Their ratings hold; a product for sale needs Murata's agreement, or a series
+  whose sheet names this use.
 - **Q5 is bounded at 107.6 C** of its 110 C: 28.1 V across it (FEED_ON's span) times R19's and R60's
   2.93 mA, on 350 C/W taken 2 times. Its channel carries that current at a few millivolts; BSS138's
   facts give no RDS(on) curve against temperature, so a deck's row could not be held to its floor.
@@ -337,8 +363,8 @@ make -C firmware test                  # the inputs, the hook, DTMF and Contact 
   before they call a line good; read the panel's manual. A converter to 48 V would cover every
   dialer, and is the change for v0.2 if a panel asks for it.
 - **The modem's peak current.** The supply is sized for 2 A bursts (U1 is a 3 A buck, C9 100 uF);
-  Nordic prints the nRF9151's greatest average, 1.3 W (Hardware Design Guidelines, table 6), and no
-  peak; `sim/load_step_u1.cir` steps +3V6 by the whole 0.87 A.
+  Nordic asks for "approximately 500 mA at 3.7 V" (Hardware Design Guidelines 5.1, page 40), and
+  `sim/load_step_u1.cir` steps +3V6 by that and U2's 0.432 A, 0.93 A.
 - **The relay's coil polarity** follows KiCad's G6K symbol (A1 positive). The G6K is a
   polarised relay; check A1 against Omron's drawing (pin 1, coil +) before ordering.
 - **USB alone runs the whole board.** On USB the buck takes up to 0.88 A from 4 V with the modem at
