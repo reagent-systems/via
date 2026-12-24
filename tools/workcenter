@@ -273,11 +273,24 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     violations = [v for sheet in data.get("sheets", []) for v in sheet.get("violations", [])]
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
+    # bus-addresses: 1 address, 1 chip select and 1 driver to a part, from the netlist: tools/busaddr.py.
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import busaddr
+
+    buses = busaddr.gate(project, out, strict, sys.modules[__name__])
+    red = red or buses["red"]
+    summary = f"{counts['error']} errors, {counts['warning']} warnings"
+    counts["warning"] += len(buses["warnings"])  # the verdict's count of warnings (warning_count)
     return Result(
         "erc",
         "fail" if red else "pass",
-        f"{counts['error']} errors, {counts['warning']} warnings",
-        {"counts": counts, "first": first_violations(violations)},
+        summary + (f", {buses['summary']}" if buses["summary"] else ""),
+        {
+            "counts": counts,
+            "first": first_violations(violations),
+            "failures": buses["failures"],
+            "warnings": buses["warnings"],
+        },
         [str(report)],
     )
 

@@ -176,6 +176,12 @@ HINTS: list[tuple[str, str, str]] = [
         "Wire the pin, or place a no-connect flag on it.",
         f'{GATES}, "Common violations"',
     ),
+    (  # bus-addresses (tools/busaddr.py)
+        r"^erc: (not judged: )?bus (address|select|driver|file): ",
+        "Do what the end of the line says: wire the address pin, the chip select or the output it names in "
+        "the design file and regenerate it, or state in buses.json what the schematic cannot say.",
+        f'{GATES}, "Common violations"',
+    ),
     (r"^erc: power_pin_not_driven", "Add a PWR_FLAG symbol to the net.", f'{GATES}, "Common violations"'),
     (r"^erc: lib_symbol", "Update the symbol from its library.", f'{GATES}, "Common violations"'),
     (
@@ -547,7 +553,11 @@ def hint(gate: str, line: str) -> tuple[str, str]:
 
 def inputs_of(project) -> list[Path]:
     """The files a gates report is made from: when one is newer than the report, the report is stale."""
-    found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
+    found = [
+        p
+        for p in project.dir.iterdir()
+        if p.suffix in INPUT_SUFFIXES or p.name in ("design.py", "buses.json")
+    ]
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
     return sorted(found)
