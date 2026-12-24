@@ -79,5 +79,5 @@ beside its board). `tests/test_docs.py` compares the shown runs of `site/` with 
 
 ## STATUS.md
 
-`tests/test_bomcheck.py`: 79 tests, of which 14 start kicad-cli.
+`tests/test_bomcheck.py`: 81 tests, of which 14 start kicad-cli.
 tests/test_references.py holds 114 documents in 47 rule files; another branch that adds a rule file moves the count too.

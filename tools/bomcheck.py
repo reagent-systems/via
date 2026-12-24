@@ -475,7 +475,12 @@ def judge_row(part: Part, refs: list[str], row, facts: list, stated: dict) -> tu
             held = (
                 asked in chip.groups()[:1]
                 if re.fullmatch(r"\d{4,5}", asked) and chip
-                else (len(plain(asked)) >= 4 and plain(asked) in plain(name))
+                else (
+                    plain(asked) == plain(name)
+                    or len(plain(asked)) >= 4
+                    and any(c.isdigit() for c in asked)  # `Metric` and `Vertical` are no package
+                    and plain(asked) in plain(name)
+                )
             )
             if not held:
                 out.append(

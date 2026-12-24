@@ -190,6 +190,7 @@ def test_a_number_nothing_reads_is_not_judged_until_bom_json_says_its_package(tm
     for wrong, line in (
         ({"package": "0402"}, "comes in 0402"),
         ({"package": "1608"}, "comes in 1608"),  # the size is the imperial one, never a digit found anywhere
+        ({"package": "Metric"}, "comes in Metric"),  # a word every footprint has
         ({"value": "10n 16V"}, "is 10 nF"),
         ({"value": "100n 10V"}, "is a 10 V part"),
     ):
@@ -410,6 +411,38 @@ def test_next_says_what_to_do_about_each_kind_of_line():
     }
     for line, words in said.items():
         assert words in guide.hint("export", line)[0]
+
+
+@pytest.mark.parametrize("strict", [False, True])
+def test_the_export_gate_carries_the_lines_of_the_check(tmp_path, monkeypatch, strict):
+    """gate_export with every engine run stood in for and its read-back switched off: a board whose C1 has no
+    number and whose R1 is a 0402 number fails on R1; C1 is a warning, and a failure with --strict."""
+    project = cli.Project(
+        dir=tmp_path, name="b", pro=None, sch=tmp_path / "b.kicad_sch", pcb=tmp_path / "b.kicad_pcb"
+    )
+    lands = land("R1", "10k", R_0603) + land("C1", "1u", C_0603)
+    project.pcb.write_text(f"(kicad_pcb {lands})", encoding="utf-8")
+    (tmp_path / "parts.csv").write_text(HEAD + f"10k,{R_0603},1,V,CRCW040210K0FKEA,,,,\n", encoding="utf-8")
+    parts = comp("R1", "10k", R_0603, "Device:R") + comp("C1", "1u", C_0603, "Device:C")
+    net = f"<export><components>{parts}</components><nets/></export>"
+
+    def stood_in(cmd, **_):
+        target = Path(cmd[cmd.index("--output") + 1])
+        if target.suffix:
+            target.write_text("Ref,Side\nR1,top\nC1,top\n", encoding="utf-8")
+        else:
+            (target / "b.gbr").write_text("", encoding="utf-8")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    monkeypatch.setattr(cli, "run", stood_in)
+    monkeypatch.setattr(cli, "read_back", lambda *_: [])
+    monkeypatch.setattr(cli, "schematic_netlist", lambda *_: (net, ""))
+    got = cli.gate_export(project, tmp_path / "out", strict=strict)
+    said = got.details["failures"] + got.details["warnings"]
+    assert got.status == "fail" and len(got.details["failures"]) == (2 if strict else 1), said
+    assert said[0].startswith("bom: R1 (10k): CRCW040210K0FKEA comes in 0402"), said
+    assert said[1].startswith("bom: not judged: 1 line of the parts list with no part number"), said
+    assert got.summary.endswith("bom: 1 lines bought, 1 fail, 1 not judged"), got.summary
 
 
 # ------------------------------------------------------------ the fixtures, on kicad-cli's netlist
