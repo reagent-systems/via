@@ -1121,6 +1121,9 @@ class Part:
         None  # how zones meet this part's pads: None inherit, 0 none, 1 thermal, 2 solid
     )
     models: list[dict] = field(default_factory=list)  # extra 3D bodies, see Design.model()
+    # How far other nets' copper keeps from a bonded mounting hole's pad, where that is over the net's own
+    # clearance (mounting_hole()). 1 number for every layer: KiCad has no pad clearance by layer.
+    pad_room: float = 0.0
     sch_rot: int = (
         0  # the symbol's angle on the sheet, 0, 90, 180 or 270, counter-clockwise as KiCad shows it
     )
@@ -1236,6 +1239,8 @@ class Design:
     placement: dict = field(default_factory=dict)
     zones: list[dict] = field(default_factory=list)  # copper pours, see zone()
     keepouts: list[dict] = field(default_factory=list)  # areas no track, via or part enters, see keepout()
+    # Each mounting hole's entry of mounting.json, by its reference (mounting_hole()); write() writes the file.
+    mounting: dict[str, dict] = field(default_factory=dict)
     islands: list[list[str]] = field(default_factory=list)  # pads cut off from their pour, set by write()
     filled: dict = field(default_factory=dict)  # the DRC report of the last zone fill write() ran
     # Nets taken as held at a level though nothing on this board holds them, each with the reason: an
@@ -2278,10 +2283,12 @@ class Design:
         name: str = "",
         parts: bool = False,
         copper: bool = True,
+        pours: bool = False,
     ) -> None:
         """An area no track or via may enter on `layers` (a metal shell sitting on the board).
 
-        Pads and pours may: a ground pour under a grounded shell is what the area is for. KiCad gets a
+        `pours=True` keeps every filled zone out too: the area is then bare of copper but for pads, as
+        round a hole no net may touch. Without it pads and pours may: a ground pour under a grounded shell is what the area is for. KiCad gets a
         rule area, the router a Specctra keepout, and the generator's own via checks honour it.
 
         `parts=True` keeps every footprint out too: the board's mechanical neighbours (a strip standing
@@ -2293,7 +2300,7 @@ class Design:
             self._check_layer("keepout", layer)
         if len(polygon) < 3:
             raise ValueError("keepout needs a polygon of at least 3 points")
-        if not (parts or copper):
+        if not (parts or copper or pours):
             raise ValueError("a keepout with copper=False needs parts=True: it would keep nothing out")
         self.keepouts.append(
             {
@@ -2302,8 +2309,131 @@ class Design:
                 "name": name or f"keepout{len(self.keepouts) + 1}",
                 "parts": parts,
                 "copper": copper,
+                **({"pours": True} if pours else {}),
             }
         )
+
+    def mounting_hole(
+        self,
+        ref: str,
+        at: tuple[float, float],
+        *,
+        fastener: str,
+        front: str | dict,
+        back: str | dict,
+        bond: str,
+        sch_at: tuple[float, float],
+        footprint: str = "",
+        why: str = "",
+    ) -> Part:
+        """A hole a fastener goes through, at `at` on the board: the part, its entry in the project's
+        mounting.json, and the room round it, so that the DRC gate's hole check (tools/holes.py) holds.
+
+        `fastener` is M2, M2.5, M3, M4, M5, M6, #2, #4, #6, #8 or #10. `front` (the F.Cu face) and `back`
+        name the widest metal that touches the board there: "pan head", "socket head", "washer",
+        "standoff", "insulated" for none, or {"diameter_mm": 9.0, "source": "<document, page>"}. `bond` is
+        "none" for a fastener that touches no net, or the net the fastener is tied to.
+
+        A hole with bond "none" is bare, with a rule area on every copper layer that no track, via or pour
+        enters. A bonded hole is plated, with a pad of its net on both faces; its pad asks other nets'
+        copper the same distance, and its own net's pour joins it. The footprint is KiCad's clearance hole
+        for the fastener, or `footprint`; the distances come from rules/holes.json and the design's fab, so
+        set `fab`, `copper_layers` and `rules` before the call."""
+        import holes  # tools/holes.py: the table, the entry's rules and the distances the gate asks
+
+        pack = holes.read_pack()
+        said = {
+            "fastener": fastener,
+            "front": front,
+            "back": back,
+            "bond": bond,
+            **({"why": why} if why else {}),
+        }
+        entry = holes.read_entry(f"mounting_hole {ref}", said, pack)
+        if entry.fastener == holes.NONE:
+            raise ValueError(f"mounting_hole {ref}: a hole with no fastener is a part: place it with add()")
+        tied = entry.bond != holes.NONE
+        name = footprint or f"MountingHole:{pack['fasteners'][fastener]['footprint']}{'_Pad' if tied else ''}"
+        part = self.add(
+            ref,
+            "Mechanical:MountingHole_Pad" if tied else "Mechanical:MountingHole",
+            fastener,
+            name,
+            sch_at,
+            {"1": entry.bond} if tied else {},
+            pcb_at=at,
+        )
+        self.no_sim(ref, "a mounting hole")
+        assert part.footprint
+        holed = [p for p in part.footprint.pads if p.drill]
+        bore = max(holed, key=lambda p: p.drill, default=None)
+        kinds = {"np_thru_hole": "bare", "thru_hole": "plated"}
+        if bore is None or (tied and kinds[bore.kind] != "plated"):
+            self.parts.remove(part)
+            raise ValueError(
+                f"mounting_hole {ref}: {name} has no {'plated ' if tied else ''}hole"
+                + (f", and bond {entry.bond} needs one" if tied else "")
+            )
+        if entry.screw > bore.drill:
+            self.parts.remove(part)
+            raise ValueError(
+                f"mounting_hole {ref}: a {fastener} screw, {fmt(entry.screw)} mm, does not pass the "
+                f"{fmt(bore.drill)} mm hole of {name}"
+            )
+        self.mounting[ref] = said
+        copper = self.copper_names()
+        fab = holes.fab_of(self.fab or None, copper)
+        room = {
+            layer: max(
+                holes.keep_out(entry, kinds[bore.kind], layer, len(copper), fab).mm,
+                self.hole_clearances()[layer],
+                0.0 if tied else self.edge_clearance,  # KiCad takes a bare hole for board edge (M33)
+            )
+            for layer in copper
+        }
+        if tied:
+            # A rule area would keep the hole's own net out as well: the pad's own clearance does not.
+            # It takes the place of the net's own clearance, so a smaller one is not written.
+            asked = round(max(room.values()) + bore.drill / 2 - max(bore.w, bore.h) / 2, 4)
+            part.pad_room = (
+                asked if asked > self.class_of(self.pcb_net_name(entry.bond))["clearance"] else 0.0
+            )
+            return part
+        sides = 32
+        for mm in sorted(set(room.values()), reverse=True):
+            # The polygon stands outside the circle: its sides touch it, and 0.01 mm more.
+            r = (max(bore.w, bore.h, bore.drill) / 2 + mm + 0.01) / math.cos(math.pi / sides)
+            self.keepout(
+                Design.circle(at[0], at[1], r, sides),
+                layers=tuple(layer for layer in copper if room[layer] == mm),
+                name=f"{ref} {fastener} keep-out {fmt(round(mm, 3))}",
+                pours=True,
+            )
+        return part
+
+    def check_mounting(self) -> list[str]:
+        """1 line for the mounting holes placed as plain parts: nothing says what goes through them, and
+        nothing keeps a pour off the screw's head (tools/holes.py)."""
+        import holes
+
+        pack = holes.read_pack()
+        old = []
+        for part in self.parts:
+            if part.ref in self.mounting or part.footprint is None:
+                continue
+            drill = max((p.drill for p in part.footprint.pads), default=0.0)
+            symbol = part.symbol.lib_id if part.symbol else ""
+            if holes.is_mounting(part.footprint.lib_id, part.ref, drill, pack) or holes.NAME_RE.search(
+                symbol
+            ):
+                old.append(part.ref)
+        if not old:
+            return []
+        return [
+            f"{', '.join(old)}: placed with d.add(), which says nothing of the fastener and keeps no copper off "
+            f'it: write d.mounting_hole("{old[0]}", at=(x, y), fastener="M3", front="washer", back="standoff", '
+            'bond="none", sch_at=(x, y))'
+        ]
 
     def check_parts(self) -> list[str]:
         """Every placed part whose courtyard enters a keepout made with `parts=True` on its own face,
@@ -3583,6 +3713,8 @@ class Design:
             if pin and tail:
                 tail.append(["pintype", Q(pin.etype)])
             tail.append(["uuid", uid(ns, f"fp/{part.ref}/pad/{number}/{len(tail)}")])
+            if part.pad_room:
+                tail.insert(-1, ["clearance", fmt(part.pad_room)])
             # KiCad writes net/pintype/uuid after the geometry tokens.
             p.extend(tail)
             out.append(p)
@@ -3906,7 +4038,7 @@ class Design:
                         ],
                         ["vias", "not_allowed" if k.get("copper", True) else "allowed"],
                         ["pads", "allowed"],
-                        ["copperpour", "allowed"],
+                        ["copperpour", "not_allowed" if k.get("pours") else "allowed"],
                         ["footprints", "not_allowed" if k.get("parts") else "allowed"],
                     ],
                     ["fill", ["thermal_gap", "0.5"], ["thermal_bridge_width", "0.5"]],
@@ -4225,7 +4357,9 @@ class Design:
             if not (part.on_board and part.pcb_at and part.footprint):
                 continue
             fp = part.footprint
-            if fp.lib_id not in images:
+            # A bonded mounting hole's pads are grown by its own room, so its image is its own.
+            image = f"{fp.lib_id}#{part.ref}" if part.pad_room else fp.lib_id
+            if image not in images:
                 pins = []
                 for i, pad in enumerate(fp.pads):
                     if pad.kind == "np_thru_hole":
@@ -4256,9 +4390,12 @@ class Design:
                             f'      (pin {padstack_for(hole, part.pcb_rot, keep)} "{hole.number}" {c(pad.x)} {c(-pad.y)})'
                         )
                         continue
-                    ps = padstack_for(pad, part.pcb_rot)
+                    grown = None
+                    if part.pad_room and pad.drill:
+                        grown = dict.fromkeys(routing, max(pad.w, pad.h) / 2 + part.pad_room - c_min)
+                    ps = padstack_for(pad, part.pcb_rot, grown)
                     pins.append(f'      (pin {ps} "{pad.number}" {c(pad.x)} {c(-pad.y)})')
-                images[fp.lib_id] = f'    (image "{fp.lib_id}"\n' + "\n".join(pins) + "\n    )"
+                images[image] = f'    (image "{image}"\n' + "\n".join(pins) + "\n    )"
             px, py = part.pcb_at
             back = part.pcb_layer == "B.Cu"
             side = "back" if back else "front"
@@ -4266,7 +4403,7 @@ class Design:
             # The two differ by a half turn, so the router gets the rotation plus 180 degrees.
             rot = (part.pcb_rot + 180) % 360 if back else part.pcb_rot
             placement.append(
-                f'    (component "{fp.lib_id}"\n      (place "{part.ref}" {c(px)} {c(-py)} {side} {fmt(rot)})\n    )'
+                f'    (component "{image}"\n      (place "{part.ref}" {c(px)} {c(-py)} {side} {fmt(rot)})\n    )'
             )
             for pin_no, net in part.nets.items():
                 pins_by_net[self.pcb_net_name(net)].append(f"{part.ref}-{pin_no}")
@@ -5021,6 +5158,10 @@ class Design:
         for rel, text in self.files.items():
             (out_dir / rel).parent.mkdir(parents=True, exist_ok=True)
             files[out_dir / rel] = text
+        if self.mounting:
+            if out_dir / "mounting.json" in files:
+                raise ValueError("Design.files: mounting.json is the file mounting_hole() writes")
+            files[out_dir / "mounting.json"] = json.dumps({"holes": self.mounting}, indent=2) + "\n"
         for p, text in files.items():
             hostos.write_text(p, text)  # LF on Windows too: `design --check` compares bytes
         self.stitches = []
