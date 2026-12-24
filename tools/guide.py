@@ -53,6 +53,7 @@ RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
+OWN_FILES = ("design.py", "floating-inputs.json")  # what the ERC gate and the design step read beside them
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 # A path that is not there and ends like these is a file's name: a folder made under it is no project.
@@ -174,6 +175,12 @@ HINTS: list[tuple[str, str, str]] = [
     (
         r"^erc: pin_not_connected",
         "Wire the pin, or place a no-connect flag on it.",
+        f'{GATES}, "Common violations"',
+    ),
+    (
+        r"^erc: floating input: ",
+        "Hold the input: add the resistor the line names to the design file and regenerate. Where the "
+        "part's datasheet gives the pin a pull of its own, state it, with its page, where the line says.",
         f'{GATES}, "Common violations"',
     ),
     (r"^erc: power_pin_not_driven", "Add a PWR_FLAG symbol to the net.", f'{GATES}, "Common violations"'),
@@ -547,7 +554,7 @@ def hint(gate: str, line: str) -> tuple[str, str]:
 
 def inputs_of(project) -> list[Path]:
     """The files a gates report is made from: when one is newer than the report, the report is stale."""
-    found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
+    found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name in OWN_FILES]
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
     return sorted(found)

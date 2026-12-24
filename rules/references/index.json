@@ -7,6 +7,7 @@
     "rules/products/*.json",
     "rules/*.kicad_dru",
     "rules/blocks/*.json",
+    "rules/floating-inputs.json",
     "tests/boards/**/facts/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
@@ -952,6 +953,54 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "ti-scba004e",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SCBA004E",
+      "names": ["SCBA004E"],
+      "title": "Implications of Slow or Floating CMOS Inputs",
+      "revision": "July 1994, revised July 2021",
+      "url": "https://www.ti.com/lit/an/scba004e/scba004e.pdf",
+      "sha256": "5d7713f57a2ce8dff1613efba91dcabcea6f306147380225f3f157ae5632f63e",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slua618a",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLUA618A",
+      "names": ["SLUA618A"],
+      "title": "Fundamentals of MOSFET and IGBT Gate Driver Circuits",
+      "revision": "March 2017, revised October 2018",
+      "url": "https://www.ti.com/lit/ml/slua618a/slua618a.pdf",
+      "sha256": "d23f420a294804f4e62db64b1eace6069111ac3d06886ee37dbfef2c0239de87",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-scls378p",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCLS378P",
+      "names": ["SCLS378P"],
+      "title": "SN74AHCT1G125 Single Bus Buffer Gate With 3-State Output",
+      "revision": "August 1997, revised March 2024",
+      "url": "https://www.ti.com/lit/ds/scls378p/scls378p.pdf",
+      "sha256": "564b239f73ff629f960832fa7e1c64f6a651eea28f64115ecefcdb7af22ca416",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sces223u",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCES223U",
+      "names": ["SCES223U"],
+      "title": "SN74LVC1G125 Single Bus Buffer Gate With 3-State Output",
+      "revision": "April 1999, revised August 2026",
+      "url": "https://www.ti.com/lit/ds/sces223u/sces223u.pdf",
+      "sha256": "1098d46e4565695e9823a08309bc581e2c9ead26b19e99a43a011a38642b27ca",
+      "read": "2026-12-24"
     }
   ]
 }

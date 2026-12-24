@@ -1,0 +1,7 @@
+{
+  "pins": {
+    "U3.2": {"held": "floats", "part": "SN74LVC1G17", "source": "TI SN74LVC1G17, SCES351Y", "page": 5},
+    "U5.2": {"held": "floats", "part": "SN74LVC1G17", "source": "TI SN74LVC1G17, SCES351Y", "page": 5},
+    "U6.2": {"held": "floats", "part": "SN74LVC1G17", "source": "TI SN74LVC1G17, SCES351Y", "page": 5}
+  }
+}

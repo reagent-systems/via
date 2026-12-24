@@ -1,0 +1,43 @@
+{
+  "what": "What tools/floating_inputs.py reads beside a schematic: the documents its lines cite, and the pin names it goes by where neither KiCad's pin type nor a part's facts say what a pin is. No number here is a limit: the check holds a property, held at a level or not.",
+  "documents": {
+    "input": {
+      "id": "ti-scba004e",
+      "document": "TI SCBA004E, Implications of Slow or Floating CMOS Inputs",
+      "cite": "TI SCBA004E, section 2, pages 4 and 5",
+      "says": "Holding the inputs or I/O pins at a valid logic level when they are not being used or when the part driving them is in the high-impedance state is recommended."
+    },
+    "gate": {
+      "id": "ti-slua618a",
+      "document": "TI SLUA618A, Fundamentals of MOSFET and IGBT Gate Driver Circuits",
+      "cite": "TI SLUA618A, section 3.5, page 21",
+      "says": "One is during power up where protection can usually be provided by a resistor between the gate and source terminals of the device."
+    },
+    "reset": {
+      "id": "ti-slau272d",
+      "document": "TI SLAU272D, MSP430FR57xx Family User's Guide",
+      "cite": "TI SLAU272D, section 8.3.1, page 296",
+      "says": "After a reset, all port pins are configured as inputs with their module functions disabled."
+    }
+  },
+  "enable_pins": [
+    {
+      "symbol": "74xGxx:74*1G125",
+      "pins": ["1"],
+      "for": "KiCad's symbol names no pin of the buffer: which one is its output enable",
+      "documents": [
+        {"id": "ti-scls378p", "document": "TI SCLS378P, SN74AHCT1G125, table 4-1, page 3"},
+        {"id": "ti-sces223u", "document": "TI SCES223U, SN74LVC1G125, the table Pin Functions, page 3"}
+      ]
+    }
+  ],
+  "names": {
+    "enable": ["EN\\d*", "ENA", "ENB", "ENABLE", "OE\\d*", "CE\\d*", "ON", "RUN", "SHDN", "SHUTDOWN", "SD", "SLEEP", "STBY", "PDN?", "PWDN"],
+    "select": ["CS\\d*", "CSB", "CSN", "SS", "NSS", "SSEL", "SYNC"],
+    "reset": ["N?RST\\d*N?", "N?RESET\\d*N?", "RSTB", "RESETB", "MCLR", "NPOR", "POR", "PORST"],
+    "address": ["A\\d", "AD\\d", "ADDR\\d*", "ADR\\d*"],
+    "strap": ["BOOT\\d*", "MODE\\d*", "SEL\\d*", "CFG\\d*", "STRAP\\d*"],
+    "bus": ["SCK", "SCLK", "CLK", "SPICLK", "MOSI", "SDI", "SI", "COPI", "DIN", "DI", "SCL/SPC", "SDA/SDI"],
+    "io": ["GPIO_?\\d+", "IO_?\\d+", "P[A-K]?\\d+([._]\\d+)?", "GP\\d+"]
+  }
+}

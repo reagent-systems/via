@@ -1181,11 +1181,13 @@ ROLES = {
     "ground": ((), ()),
     # `farads`: the pin's greatest capacitance; `sink`: the current an open drain sinks at its low voltage,
     # {"amps", "volts"}. The I2C block (tools/blocks_i2c.py) reads both.
-    "input": (("abs",), ("operating", "farads")),
-    "analog": (("abs",), ("operating",)),
+    # `undriven`: what the datasheet says of the pin with nothing driving it, {"held", "page"}: the ERC
+    # gate's floating-inputs check (tools/floating_inputs.py) reads it, and nothing here
+    "input": (("abs",), ("operating", "farads", "undriven")),
+    "analog": (("abs",), ("operating", "undriven")),
     "output": (("abs", "swing"), ("amps", "operating")),
-    "io": (("abs", "swing"), ("amps", "operating", "farads", "sink")),
-    "open_drain": (("abs", "swing"), ("amps", "operating", "farads", "sink")),
+    "io": (("abs", "swing"), ("amps", "operating", "farads", "sink", "undriven")),
+    "open_drain": (("abs", "swing"), ("amps", "operating", "farads", "sink", "undriven")),
     # a reference's output may stand in no table of limits: `abs` is then left out, and a note says so
     "regulated": ((), ("abs", "volts", "set_by", "amps", "from")),
     "feedback": (("abs", "volts"), ("amps", "from")),
@@ -1194,6 +1196,9 @@ ROLES = {
 }
 SWING = {"output": 2, "io": 2, "switched": 2, "open_drain": 1}  # how many pins a role's swing names
 OUTSIDE = ("source", "load", "nothing")  # what stands behind a connector's pin
+# What a datasheet says of a pin that nothing drives: a pull inside the part, a bias of its own, that the
+# pin may be left open, or that it floats (`undriven`: check "floating-inputs").
+UNDRIVEN = ("up", "down", "biased", "open", "floats")
 # The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
 CITES = {
     "ti-slva477c": "section 2, the efficiency; equations 1, 2, 4 and 11",
@@ -1343,6 +1348,11 @@ def _pin_facts(where: str, pins: object) -> None:
             _number(f"{here}: amps", pin["amps"], 0)
         if "farads" in pin:
             _number(f"{here}: farads", pin["farads"], above=0)
+        if "undriven" in pin:
+            said = _keys(f"{here}: undriven", pin["undriven"], ("held", "page"))
+            if said["held"] not in UNDRIVEN:
+                raise Refusal(f"{here}: undriven: held: one of {', '.join(UNDRIVEN)} is asked")
+            _page(f"{here}: undriven", said["page"])
         if "sink" in pin:
             sink = _keys(f"{here}: sink", pin["sink"], ("amps", "volts"))
             _number(f"{here}: sink: amps", sink["amps"], above=0)
