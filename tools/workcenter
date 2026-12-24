@@ -8197,6 +8197,10 @@ def command(argv: list[str] | None = None) -> int:
     legend.register(sub, sys.modules[__name__])
 
     measureplan.register(sub, sys.modules[__name__])
+    # bench-feedback: `measured`, the readings of a built board against its decks (tools/measured.py).
+    import measured
+
+    measured.register(sub, sys.modules[__name__])
     import now
 
     now.register(sub, sys.modules[__name__])

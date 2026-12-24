@@ -1,0 +1,9 @@
+# TEST DATA: no board was built and no instrument read these values. They are made up for
+# tests/test_measured.py, against the decks of tests/boards/pass-first-design. @DESIGN@ stands for the
+# design's name (pcb- and 12 digits of that board file's SHA256), which the test writes in.
+deck,measure,node,against,reads,set,use,design,unit,serial,date,ambient_c,condition,value,instrument,note
+divider,vout,J1 pad 2 (/OUT),J1 pad 3 (GND),vout = v(out),V1 DC 5 AC 1,DC voltmeter,@DESIGN@,V,TEST-001,2026-01-05,23,TEST DATA: 5.00 V supply,2.497,TEST DATA: no instrument,inside the envelope
+divider,f3,J1 pad 2 (/OUT),J1 pad 3 (GND),f3 = vm(out),V1 DC 5 AC 1,oscilloscope,@DESIGN@,kHz,TEST-001,2026-01-05,23,TEST DATA: 1 V sine,0.3183,TEST DATA: no instrument,inside the envelope
+divider,vout,J1 pad 2 (/OUT),J1 pad 3 (GND),vout = v(out),V1 DC 5 AC 1,DC voltmeter,@DESIGN@,mV,TEST-002,2026-01-05,23,TEST DATA: 5.00 V supply,2455,TEST DATA: no instrument,inside the bound and below the envelope
+divider,vout,J1 pad 2 (/OUT),J1 pad 3 (GND),vout = v(out),V1 DC 5 AC 1,DC voltmeter,@DESIGN@,V,TEST-003,2026-01-05,23,TEST DATA: 5.00 V supply,2.61,TEST DATA: no instrument,outside the bound
+divider,f3,J1 pad 2 (/OUT),J1 pad 3 (GND),f3 = vm(out),V1 DC 5 AC 1,oscilloscope,@DESIGN@,Hz,TEST-002,,,,,,not measured
