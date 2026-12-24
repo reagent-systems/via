@@ -476,6 +476,20 @@ def test_a_design_that_places_a_mounting_hole_the_old_way_is_refused(tmp_path):
         r'^  file: H1, H2: placed with d\.add\(\).*write d\.mounting_hole\("H1", at=', text, re.M
     )
     assert [p.name for p in tmp_path.iterdir() if p.suffix.startswith(".kicad")] == []
+    # An archived version is not edited: a repository's CI still compares it with its files.
+    code, text = say("design", tmp_path / "design.py", "--check")
+    assert code == 1 and "check: missing  t.kicad_pro" in text and "file: H1" not in text
+
+
+@needs_libs
+def test_a_mounting_json_edited_by_hand_beside_its_design_fails_the_check(tmp_path):
+    shutil.copy(ROOT / "templates" / "project" / "design.py", tmp_path / "design.py")
+    assert say("design", tmp_path / "design.py")[0] == 0
+    assert say("design", tmp_path / "design.py", "--check")[0] == 0
+    file = tmp_path / "mounting.json"
+    file.write_text(file.read_text(encoding="utf-8").replace('"washer"', '"insulated"'), encoding="utf-8")
+    code, text = say("design", tmp_path / "design.py", "--check")
+    assert code == 1 and "mounting.json" in text and '"front": "insulated"' in text, text
 
 
 def test_next_answers_each_line_of_the_check():
