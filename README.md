@@ -299,7 +299,7 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 42 commands</summary>
+<summary>The 43 commands</summary>
 
 | Command | What |
 |---|---|
@@ -310,6 +310,7 @@ has every flag.
 | `design` | Build a design file into a KiCad project; `--route` routes it (`--router auto`, the default, picks the router by the board and says why, and a route that leaves the board worse than it was is not kept); `--check` compares; `--rules-only` writes the copied fab rule file again and nothing else. |
 | `erc`, `drc`, `sim`, `export` | One gate, alone. |
 | `gates` | The 4 gates in order; the last line is the verdict. |
+| `review` | A KiCad project drawn by hand, with no design file, held to every gate. It proposes the facts the board does not state in `build/review/proposal.json`; `--accept` writes what you corrected into `ratings.json` and `board-rules.json`. 1 report of findings, each with its rule, source, measured value and place on the board. |
 | `check` | The quick loop between 2 gate runs, and no gate: generate the project from its design file, route it, and run ERC, DRC with the legend, and SIM as written with no corner. A stage runs only when a file it reads changed since its last pass. 1 line per stage, and a failed stage's first problems with the net or the part and the place. Its last line says that only `gates` gives a verdict. |
 | `finish` | What a finished version needs, on a board whose gates pass: `gates --report`, `costs`, `pictures`, `sources`, `verify`, then `docs`, the steps of 2 boards at once and the steps of 1 board one after the other. 1 table of what ran, its seconds and what failed, and a list of what a person must still do. A step the project is not set up for is named `not set up`. |
 | `verify` | Check a verification package against a fresh run; say whether the requirements are met. |
@@ -466,6 +467,8 @@ images are drawn.
 | `tools/boardrules.py` | `workcenter drc` with a `board-rules.json`: a board held to a standard's rule pack, each gap to its nets' voltage and each track's width to its net's current; each net's vias to its current, against the wall `board-rules.json` states (`via_wall` or `hdi`). Standard library only. |
 | `tools/layoutrules.py` | `workcenter drc` with layout packs under `layout` in `board-rules.json`: ESD at each connector that leaves the device (TI SLVA680A) and power and ground traces at most 3:1 on a 2-layer board (TI SZZA009), measured along the copper. Standard library only. |
 | `tools/creepage.py` | `workcenter drc` with `creepage` in `board-rules.json`: clearance and creepage between each pair of nets on F.Cu and B.Cu, held to the voltage between them by a creepage pack (MIL-HDBK-454C table 69-I, TI SLUP419). Standard library only. |
+| `tools/review.py` | `workcenter review`: every gate on a hand-drawn project, each violation and each line of a gate as 1 finding with its rule, source, measured value and place. Standard library only. |
+| `tools/reviewintake.py` | The intake of `workcenter review`: ground and power nets, connectors, ESD protectors and regulators proposed from the netlist, the board and the facts files, and the 2 files `--accept` writes. Standard library only. |
 | `tools/standards.py` | `workcenter standards`: each requirement of the product kind `product.json` names, from `rules/products/`, as held by a gate, held by a named test, or not held. Standard library only. |
 | `tools/quickloop.py` | `workcenter check`, the quick loop that runs only the stages whose files changed (`build/check/state.json` holds the hashes), and `workcenter finish`, which starts each command a finished version needs and prints 1 table. Standard library only. |
 | `tools/simreuse.py` | The ngspice runs the SIM gate keeps (`build/sim/reuse/`, each under the hash of all it read) and `workcenter verify` takes in place of a second run. Standard library only. |
@@ -482,7 +485,7 @@ images are drawn.
 | `tools/ci/` | `scope.py`: what a change needs, `site`, `fast` or `full`; the `engine` marker's plugin and its guard; `nightly_issue.py`: what the nightly run does with its `ci-failure` issue. `make scope`, `make verify-site`. |
 | `WORKCENTER.md` | The contract a project gets from this workcenter. |
 | `AGENTS.md`, `CLAUDE.md` | Where an agent starts. The same text. |
-| `.claude/skills/` | `attached-repos`, `autoroute`, `blocks`, `blog-post`, `board-ci`, `board-design`, `board-gates`, `board-loop`, `board-rules`, `charger-block`, `chip-design`, `chip-gates`, `copper`, `fabrication`, `fields`, `highspeed`, `kistack`, `land`, `lead`, `legend`, `mcp`, `now`, `procurement`, `ratings`, `references`, `simulate`, `standards`, `user-round`, `verification`. |
+| `.claude/skills/` | `attached-repos`, `autoroute`, `blocks`, `blog-post`, `board-ci`, `board-design`, `board-gates`, `board-loop`, `board-rules`, `charger-block`, `chip-design`, `chip-gates`, `copper`, `fabrication`, `fields`, `highspeed`, `kistack`, `land`, `lead`, `legend`, `mcp`, `now`, `procurement`, `ratings`, `references`, `review`, `simulate`, `standards`, `user-round`, `verification`. |
 | `templates/` | A first design file, a version's README and gates report, `corners.json`, `frequency-plan.json`, the verification package. |
 | `rules/` | Fabrication houses' limits as KiCad design rules: Sierra Circuits, JLCPCB, PCBWay, OSH Park. `rules/ratings/`: 2 derating standards as packs for `workcenter ratings`, each limit with its table and page. `rules/board/`: ECSS-Q-ST-70-12C Rev.1 as a board rule pack for `workcenter drc`, each limit with its clause, table and page. `rules/copper/`: the 5 constants of `workcenter copper`, each with its document and page. `rules/interfaces/`: the fast interfaces `workcenter highspeed` holds a pair to, each limit with its document, clause and page. `rules/references/`: the index of the 18 documents the rules cite (7 standards, 2 application notes, 9 datasheets), each with its URL and SHA256; no document itself. |
 | `tests/` | The tests of the tools. `tests/boards/` holds the fixture boards and what each proves. |

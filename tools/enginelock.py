@@ -87,6 +87,7 @@ LONG = {
     "copper": "always",
     "highspeed": "always",
     "export": "always",
+    "review": "always",
     "design": "with --route",
     # `--init` too: it writes the package and then judges it, every deck and corner, as `verify` does.
     "verify": "always",
