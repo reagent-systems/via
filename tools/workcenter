@@ -5204,8 +5204,9 @@ def cmd_design(args) -> int:
     finally:
         placer.CACHE = None
     # A mounting hole placed as a plain part: nothing says what goes through it, and nothing keeps the
-    # pours off the screw. Refused before anything is written, as a design file with a fault is.
-    refused = design.check_mounting()
+    # pours off the screw. Refused before anything is written, as a design file with a fault is. `--check`
+    # writes no board: a repository's CI still compares an archived version, whose DRC gate judges it.
+    refused = [] if getattr(args, "compared", False) else design.check_mounting()
     if refused:
         red = "the design file is refused"
         if args.json:
@@ -6388,8 +6389,8 @@ def rules_only_design(args) -> int:
 
 def check_design(args) -> int:
     """`design --check`: regenerate the design into a scratch folder (or --out) and compare the project and
-    schematic files, and the project's library tables, with the design's own, the way a board
-    repository's CI does. Exit 1 on a difference or on the design step's own failure (M85), whose files
+    schematic files, its mounting.json and the project's library tables with the design's own, the way a
+    board repository's CI does. Exit 1 on a difference or on the design step's own failure (M85), whose files
     CI would compare all the same."""
     if args.route:
         raise SystemExit("design: --check regenerates without routing, as CI does; leave out --route")
@@ -6408,11 +6409,15 @@ def check_design(args) -> int:
         if mine.is_file() and not getattr(args, "no_cache", False):
             (out_dir / "build").mkdir(parents=True, exist_ok=True)
             shutil.copyfile(mine, out_dir / "build" / "place-cache.json")
-        run_args = argparse.Namespace(**{**vars(args), "out": str(out_dir), "route": False, "check": False})
+        run_args = argparse.Namespace(
+            **{**vars(args), "out": str(out_dir), "route": False, "check": False, "compared": True}
+        )
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed) if args.json else contextlib.nullcontext():
             code = cmd_design(run_args)
         regenerated = sorted(out_dir.glob("*.kicad_pro")) + sorted(out_dir.glob("*.kicad_sch"))
+        # What the design says goes through its mounting holes: the DRC gate believes the file.
+        regenerated += sorted(out_dir.glob("mounting.json"))
         # A library table names each project library from the folder the table lies in, so the one
         # written into the scratch folder is first read as the design's own folder would hold it.
         tables = {
