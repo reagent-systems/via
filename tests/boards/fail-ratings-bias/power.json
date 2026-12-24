@@ -1,0 +1,8 @@
+{
+  "sources": {
+    "+5V": {
+      "farads_max": 2.2e-05,
+      "source": "the supply on the header starts into 22 uF at the most, this fixture's own requirement"
+    }
+  }
+}

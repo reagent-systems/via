@@ -3,6 +3,7 @@
     "rules/ratings/*.json",
     "rules/board/*.json",
     "rules/copper/*.json",
+    "rules/power/*.json",
     "rules/interfaces/*.json",
     "rules/products/*.json",
     "rules/*.kicad_dru",
@@ -952,6 +953,62 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "ti-slva670a",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLVA670A",
+      "names": [
+        "SLVA670A"
+      ],
+      "title": "Managing Inrush Current",
+      "revision": "August 2014, revised May 2015",
+      "url": "https://www.ti.com/lit/an/slva670a/slva670a.pdf",
+      "sha256": "7df2de0e653eab39bd6d0bd91ea1ae83d08a26d2d76c1ceadf13bdb2e3ecae28",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvsau6i",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLVSAU6I",
+      "names": [
+        "SLVSAU6I"
+      ],
+      "title": "TPS20xxC and TPS20xxC-2 Current Limited, Power-Distribution Switches",
+      "revision": "June 2011, revised May 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/tps2051c.pdf",
+      "sha256": "734f3265de6d4c489488e5c93f7d7203481c60c1892df0f835929ec97835d078",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sces651k",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCES651K",
+      "names": [
+        "SCES651K"
+      ],
+      "title": "TXS0104E 4-Bit Bidirectional Voltage-Level Translator for Open-Drain and Push-Pull Applications",
+      "revision": "June 2006, revised October 2023",
+      "url": "https://www.ti.com/lit/ds/symlink/txs0104e.pdf",
+      "sha256": "88295316d8d520f1b967af2ce9c7dc4b7491c1e647968728b9690c6514fb7b41",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sllses1e",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLLSES1E",
+      "names": [
+        "SLLSES1E"
+      ],
+      "title": "HD3SS3220 USB Type-C DRP Port Controller with SuperSpeed 2:1 MUX",
+      "revision": "December 2015, revised July 2025",
+      "url": "https://www.ti.com/lit/ds/symlink/hd3ss3220.pdf",
+      "sha256": "44ad645ff24f1bf27915a491df9af6d71812663cb14936a87b1e814ce8eeb108",
+      "read": "2026-12-24"
     }
   ]
 }

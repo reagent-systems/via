@@ -171,6 +171,23 @@ HINTS: list[tuple[str, str, str]] = [
         f'{RATINGS}, "A part\'s facts"',
     ),
     (r"^ratings: ", "Read build/ratings/report.md and act on its first line.", f"{RATINGS}"),
+    # power-sequence: the lines of tools/powerseq.py, each of which ends in its own step.
+    (
+        r"^erc: power (usb|source|fuse|switch|order|backfeed|stated): not judged",
+        "Read the value from the datasheet the line asks for. "
+        "State it in power.json, in the project's folder, with that document as its source.",
+        "rules/power/README.md",
+    ),
+    (
+        r"^erc: power: not run: ",
+        "Correct power.json at the place the line names.",
+        "rules/power/README.md",
+    ),
+    (
+        r"^erc: power (usb|source|fuse|switch|order|backfeed|stated): ",
+        "Change the design as the end of the line says, then regenerate the board.",
+        "rules/power/README.md",
+    ),
     (
         r"^erc: pin_not_connected",
         "Wire the pin, or place a no-connect flag on it.",
@@ -547,7 +564,11 @@ def hint(gate: str, line: str) -> tuple[str, str]:
 
 def inputs_of(project) -> list[Path]:
     """The files a gates report is made from: when one is newer than the report, the report is stale."""
-    found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
+    found = [
+        p
+        for p in project.dir.iterdir()
+        if p.suffix in INPUT_SUFFIXES or p.name in ("design.py", "power.json")
+    ]
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
     return sorted(found)
