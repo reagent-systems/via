@@ -448,6 +448,7 @@ images are drawn.
 | `tools/blockcalc.py` | The sums a block makes, as plain functions: a divider, a shunt, an LDO's dropout and junction, a capacitor, a buck's output capacitor, a fuse, an NTC's table, an RC corner, a pull-up; each returns the standard value, its error and the formula's source. |
 | `tools/blocks_ldo.py` | `blocks.ldo`: a fixed-output linear regulator and its 2 capacitors, by TI SLVA079 and the TLV755P datasheet. |
 | `tools/fabfiles.py`, `tools/panel.py` | EXPORT's files read back against the board: the placement file, the assembly pages, IPC-2581 and the panel. `panel.py` runs KiKit's panelization under `KIKIT_PYTHON`. |
+| `tools/bomcheck.py` | EXPORT's parts list held to the schematic, the board and the placement file, each part number read by its maker's own rule (`rules/bom/`). Standard library only. |
 | `tools/measureplan.py` | `workcenter measure`: the plan of measurements from the decks' bounds and the board's nets. Standard library only. |
 | `tools/now.py` | `workcenter now`: the work card of 1 piece of work, and `record`, which `verify/verify.sh` runs on exit to leave the gate's verdict in `build/verify.json`. Standard library only. |
 | `tools/board.py`, `.github/workflows/board.yml` | The workflow Board: each issue titled `Work card: ...` stands on the owner's project board in the column its `**Status:**` line names, and a closed card is Done. Once a day and by hand (`--all`) it walks every card and puts right the ones that stand wrong. Standard library only; it needs the repository secret `BOARD_TOKEN`. |

@@ -2637,6 +2637,14 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
             summary += f", panel {panel['rows']} x {panel['cols']} boards"
             summary += f", {panel['width']:g} x {panel['height']:g} mm"
             artifacts.append(panel["file"])
+    # check bom-consistency: the parts list, the placement file and the board agree (tools/bomcheck.py).
+    bom = bomcheck().gate(project, out, strict, sys.modules[__name__])
+    lines += bom["failures"]
+    artifacts += bom["artifacts"]
+    details["warnings"] = bom["warnings"]
+    details["bom"] = bom["summary"]
+    if bom["failures"] or bom["warnings"]:
+        summary += f", {bom['summary']}"
     details["failures"] = lines
     status = "fail" if lines else ("skip" if not_judged else "pass")
     if not_judged:
@@ -2648,6 +2656,14 @@ def fabfiles():
     """tools/fabfiles.py: EXPORT's files read back against the board."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import fabfiles as module
+
+    return module
+
+
+def bomcheck():
+    """tools/bomcheck.py: the parts list held to the schematic, the board and the placement file."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import bomcheck as module
 
     return module
 

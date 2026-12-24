@@ -53,6 +53,7 @@ RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
+INPUT_NAMES = ("design.py", "parts.csv", "bom.json")  # EXPORT holds the parts list to the board
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 # A path that is not there and ends like these is a file's name: a folder made under it is no project.
@@ -520,6 +521,27 @@ HINTS: list[tuple[str, str, str]] = [
         f"{VERIFICATION}",
     ),
     (r"^verify: ", "Correct the verification package as the line says.", f"{VERIFICATION}"),
+    # check bom-consistency: EXPORT's lines about the parts list (tools/bomcheck.py)
+    (
+        r"^export: bom: not judged: .*with no part number",
+        "Choose a part for each line named. Write its row in parts.csv: the schematic's Value and "
+        "Footprint, the maker and the maker's whole part number. A parts file kept elsewhere is named in "
+        "bom.json, under `parts`.",
+        f'{PROCUREMENT}, "Inputs"',
+    ),
+    (
+        r"^export: bom: not judged: .*nothing Via holds gives the (package|value)",
+        "Read the maker's document of the part. Write the number in bom.json, under `packages`, with its "
+        "`package` and its `document`. Name the page there. A resistor, a capacitor or an inductor takes "
+        "its `value` too.",
+        f'{PROCUREMENT}, "Inputs"',
+    ),
+    (
+        r"^export: bom: ",
+        "Do what the line's last words say. Correct the parts file, or the design file and regenerate the "
+        "board from it. A number, a package or a value is never written to pass.",
+        f'{PROCUREMENT}, "Inputs"',
+    ),
     (r"", f"Read the gate's report, then fix the design. {RULE}", f'{GATES}, "Steps"'),
 ]
 
@@ -547,7 +569,7 @@ def hint(gate: str, line: str) -> tuple[str, str]:
 
 def inputs_of(project) -> list[Path]:
     """The files a gates report is made from: when one is newer than the report, the report is stale."""
-    found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
+    found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name in INPUT_NAMES]
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
     return sorted(found)
