@@ -102,6 +102,10 @@ The worked example is `tests/boards/pass-board-ecss`, and
    `rules/README.md` (`jlcpcb-2layer`, `pcbway-standard`, `oshpark-2layer`,
    `sierra-circuits-web`). Each `- error: ...` line names the fab's rule.
    To keep the fab for good, set `fab = "<name>"` in the design file.
+   The fab named is also the one whose distance from a hole to copper and
+   whose drill position hold each hole (`rules/holes.json`): lines that
+   start `hole `, on every board, with or without `board-rules.json`. The
+   `board-gates` skill, "Mounting holes", answers them.
 
 ## Layout packs: ESD at each connector, and power traces for emissions
 

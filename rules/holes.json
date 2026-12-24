@@ -1,0 +1,145 @@
+{
+  "about": "What a board's holes are held to (tools/holes.py, the DRC gate): the copper each fab keeps off a hole, how far its drill may miss, and the greatest diameter of the metal that bears on a board at a mounting hole. Every number is a document's, in mm, converted from the document's own unit where it gives another. A row a fab does not publish is absent, never filled in.",
+  "fabs": {
+    "jlcpcb-2layer": {
+      "document": "jlcpcb-pcb-capabilities",
+      "outer_bare": {"mm": 0.2, "says": "NPTH to Track 0.2mm"},
+      "inner_bare": {"mm": 0.2, "says": "NPTH to Track 0.2mm"},
+      "outer_plated": {"mm": 0.28, "says": "PTH to Track 0.28mm"},
+      "inner_plated": {"mm": 0.3, "says": "Inner layer PTH pad hole to copper clearance 0.3mm"},
+      "cutout": {"mm": 0.2, "says": "Copper clearance from routed board edges: ≧0.2 mm"},
+      "position": {"mm": 0.075, "says": "Hole Position Tolerance ±0.075 mm"}
+    },
+    "oshpark-2layer": {
+      "document": "oshpark-two-layer",
+      "cutout": {"mm": 0.381, "says": "Board Edge Keepout 15mil (0.381) from nominal board edge"},
+      "position": {"mm": 0.0508, "says": "Drill Positional Tolerance Max: 2mil (0.0508mm)"}
+    },
+    "pcbway-standard": {
+      "document": "pcbway-capabilities",
+      "inner_any": {
+        "by_layers": {"4": 0.1778, "6": 0.2032, "8": 0.2286, "10": 0.254},
+        "says": "The distance between minimum hole in Inner layer and circuit (before compensation) 4L ≥7MIL, 6L ≥8MIL, 8L ≥9MIL, ≥10L ≥10MIL, the column Normal process"
+      },
+      "position": {"mm": 0.075, "says": "Hole position tolerances ±0.075mm, the column Normal process"}
+    },
+    "sierra-circuits-web": {
+      "document": "sierra-web-pcb-order",
+      "inner_any": {
+        "mm": 0.3302,
+        "says": "Minimum Inner Layer Drill-to-Copper Spacing 13 mil (0.013 in/0.3302 mm) (for plated and non-plated holes)"
+      }
+    }
+  },
+  "bearings": {
+    "pan head": {
+      "metric": {"document": "iso-7045-1994", "where": "table 1, page 3, the row dk, nom. = max."},
+      "inch": {"document": "boltport-asme-b18.6.3-pan", "where": "the column Head Diameter, A, Max"}
+    },
+    "socket head": {
+      "metric": {"document": "boltport-iso-4762", "where": "the dimensions table, dk max for knurled heads"},
+      "inch": {"document": "boltport-asme-b18.3-socket", "where": "the dimensions table, Head Diameter, A, Max"}
+    },
+    "washer": {
+      "metric": {"document": "westfield-iso-7089", "where": "table 1, the outside diameter d2, nom, its greatest"},
+      "inch": {"document": "brighton-best-sae-washers", "where": "table 1.0, Outside Diameter, Max"}
+    },
+    "standoff": {
+      "metric": {
+        "document": "keystone-m65-p76",
+        "where": "page 76, Metric standoffs: the widest hex of each thread, across its corners (the flats' distance over cos 30)"
+      },
+      "inch": {
+        "document": "keystone-m65-p75",
+        "where": "page 75, Female threaded standoffs: the widest hex of each thread, across its corners (the flats' distance over cos 30)"
+      }
+    }
+  },
+  "fasteners": {
+    "M2": {
+      "screw": 2.0,
+      "pan head": 4.0,
+      "socket head": 3.98,
+      "washer": 5.0,
+      "footprint": "MountingHole_2.2mm_M2"
+    },
+    "M2.5": {
+      "screw": 2.5,
+      "pan head": 5.0,
+      "socket head": 4.68,
+      "washer": 6.0,
+      "standoff_hex": 4.5,
+      "footprint": "MountingHole_2.7mm_M2.5"
+    },
+    "M3": {
+      "screw": 3.0,
+      "pan head": 5.6,
+      "socket head": 5.68,
+      "washer": 7.0,
+      "standoff_hex": 5.5,
+      "footprint": "MountingHole_3.2mm_M3"
+    },
+    "M4": {
+      "screw": 4.0,
+      "pan head": 8.0,
+      "socket head": 7.22,
+      "washer": 9.0,
+      "standoff_hex": 6.0,
+      "footprint": "MountingHole_4.3mm_M4"
+    },
+    "M5": {
+      "screw": 5.0,
+      "pan head": 9.5,
+      "socket head": 8.72,
+      "washer": 10.0,
+      "footprint": "MountingHole_5.3mm_M5"
+    },
+    "M6": {
+      "screw": 6.0,
+      "pan head": 12.0,
+      "socket head": 10.22,
+      "washer": 12.0,
+      "footprint": "MountingHole_6.4mm_M6"
+    },
+    "#2": {
+      "screw": 2.1844,
+      "pan head": 4.2418,
+      "socket head": 3.556,
+      "washer": 6.35,
+      "standoff_hex": 3.9624,
+      "footprint": "MountingHole_2.5mm"
+    },
+    "#4": {
+      "screw": 2.8448,
+      "pan head": 5.5626,
+      "socket head": 4.6482,
+      "washer": 8.128,
+      "standoff_hex": 6.35,
+      "footprint": "MountingHole_3.2mm_M3"
+    },
+    "#6": {
+      "screw": 3.5052,
+      "pan head": 6.858,
+      "socket head": 5.7404,
+      "washer": 9.906,
+      "standoff_hex": 6.35,
+      "footprint": "MountingHole_3.7mm"
+    },
+    "#8": {
+      "screw": 4.1656,
+      "pan head": 8.1788,
+      "socket head": 6.858,
+      "washer": 11.5062,
+      "standoff_hex": 6.35,
+      "footprint": "MountingHole_4.5mm"
+    },
+    "#10": {
+      "screw": 4.826,
+      "pan head": 9.4742,
+      "socket head": 7.9248,
+      "washer": 13.081,
+      "standoff_hex": 7.9248,
+      "footprint": "MountingHole_5.3mm_M5"
+    }
+  }
+}
