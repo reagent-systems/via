@@ -1,4 +1,0 @@
-### Fixed
-- A route that leaves the board it would write over worse is not kept: `design --route` (and `check`) write the board back when the route left more connections open, or as many and more DRC errors, and keep the route's board in `build/route/rejected/`; `autoroute --apply` writes no route that took copper out of the board and left more open; each fails and names both counts. Only a board of the same design is compared: one whose parts, project file, rule file, schematic, outline, pours or rule areas differ from the route's is not (M369, M371).
-- `autoroute --apply` with Tracewright (`--router tracewright`, or `auto` on a dense board or after FreeRouting left a connection open) routes the board; it stopped with a traceback. `auto` counts a partly routed board's own connections, not 0.
-- `--router auto` on a dense board routes with FreeRouting where Tracewright fails, as before auto was the default.
