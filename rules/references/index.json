@@ -3,6 +3,7 @@
     "rules/ratings/*.json",
     "rules/board/*.json",
     "rules/copper/*.json",
+    "rules/crystal-layout.json",
     "rules/interfaces/*.json",
     "rules/products/*.json",
     "rules/*.kicad_dru",
@@ -952,6 +953,142 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "st-an2867",
+      "kind": "application note",
+      "maker": "STMicroelectronics",
+      "number": "AN2867",
+      "names": ["AN2867"],
+      "title": "Guidelines for oscillator design on STM8AF/AL/S and STM32 MCUs/MPUs",
+      "revision": "Rev 25, 13-Oct-2026",
+      "url": "https://www.st.com/resource/en/application_note/an2867-guidelines-for-oscillator-design-on-stm8afals-and-stm32-mcusmpus-stmicroelectronics.pdf",
+      "sha256": "cc868fd2b301d422bb4f58c11c8d9f7214037ae4414a2da56ab9c55f78b5d578",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "renesas-r01an7202",
+      "kind": "application note",
+      "maker": "Renesas",
+      "number": "R01AN7202EJ0102",
+      "names": ["R01AN7202"],
+      "title": "Renesas RX and RA families, Design Guide for Main Clock Circuits and Sub Clock Circuits",
+      "revision": "Rev.1.02, Dec.23.25",
+      "url": "https://www.renesas.com/en/document/apn/design-guide-main-clock-circuits-and-sub-clock-circuits-rev101",
+      "sha256": "e32af4889452ba9478ca9d567a6a6bc1f4ac1b94b57f70dd56d0c823b7f5d544",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "rpi-rp2350-hardware-design",
+      "kind": "application note",
+      "maker": "Raspberry Pi",
+      "number": "RP-008280-DS",
+      "names": ["Hardware design with RP2350"],
+      "title": "Hardware design with RP2350",
+      "revision": "Release 3, build date 20/08/2026",
+      "url": "https://pip-assets.raspberrypi.com/categories/1214-rp2350/documents/RP-008280-DS-2-hardware-design-with-rp2350.pdf",
+      "sha256": "cef88bc7d87e67b4262ee15f2b94b03566667143f4e8daf6931828bef6408059",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "rpi-rp2040-hardware-design",
+      "kind": "application note",
+      "maker": "Raspberry Pi",
+      "number": "RP-008279-DS",
+      "names": ["Hardware design with RP2040"],
+      "title": "Hardware design with RP2040",
+      "revision": "Release 2",
+      "url": "https://pip-assets.raspberrypi.com/categories/814-rp2040/documents/RP-008279-DS-2-hardware-design-with-rp2040.pdf",
+      "sha256": "51c4f430153fcdbf3209d9b3b41662c8527ff0150bc25777e3fcd6f5221a1c19",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-avr042",
+      "kind": "application note",
+      "maker": "Microchip",
+      "number": "AVR042",
+      "names": ["AVR042"],
+      "title": "AVR Hardware Design Considerations",
+      "revision": "2521R, 09/2016",
+      "url": "https://ww1.microchip.com/downloads/en/AppNotes/Atmel-2521-AVR-Hardware-Design-Considerations_ApplicationNote_AVR042.pdf",
+      "sha256": "4b35d4f7b80c6056e2cad84a293767845e366fa7a59830f425b34b01b9d2facf",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32s3-layout",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-S3 Hardware Design Guidelines, PCB Layout Design",
+      "title": "ESP32-S3 Hardware Design Guidelines: PCB Layout Design",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/pcb-layout-design.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The gap should be at least 2.0 mm",
+          "for": "gap_least_mm of ESP32-S3, 40 MHz in rules/crystal-layout.json"
+        },
+        {
+          "says": "There should be no vias for the clock input and output traces",
+          "for": "no_via of ESP32-S3, 40 MHz in rules/crystal-layout.json"
+        }
+      ]
+    },
+    {
+      "id": "espressif-esp32s3-schematic",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-S3 Hardware Design Guidelines, Schematic Checklist",
+      "title": "ESP32-S3 Hardware Design Guidelines: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Please add a series component on the XTAL_P clock trace",
+          "for": "series of ESP32-S3, 40 MHz in rules/crystal-layout.json"
+        },
+        {
+          "says": "Equivalent series resistance (ESR) ≤ 70 kΩ",
+          "for": "esr_most_ohms of ESP32-S3, 32.768 kHz in rules/crystal-layout.json"
+        }
+      ]
+    },
+    {
+      "id": "espressif-esp32c6-layout",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-C6 Hardware Design Guidelines, PCB Layout Design",
+      "title": "ESP32-C6 Hardware Design Guidelines: PCB Layout Design",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/pcb-layout-design.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The gap should be at least 2.4 mm",
+          "for": "gap_least_mm of ESP32-C6, 40 MHz in rules/crystal-layout.json"
+        },
+        {
+          "says": "There should be no vias for the clock input and output traces",
+          "for": "no_via of ESP32-C6, 40 MHz in rules/crystal-layout.json"
+        }
+      ]
+    },
+    {
+      "id": "espressif-esp32c6-schematic",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-C6 Hardware Design Guidelines, Schematic Checklist",
+      "title": "ESP32-C6 Hardware Design Guidelines: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/schematic-checklist.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Please add a series component on the XTAL_P clock trace",
+          "for": "series of ESP32-C6, 40 MHz in rules/crystal-layout.json"
+        },
+        {
+          "says": "Equivalent series resistance (ESR) ≤ 70 kΩ",
+          "for": "esr_most_ohms of ESP32-C6, 32.768 kHz in rules/crystal-layout.json"
+        }
+      ]
     }
   ]
 }

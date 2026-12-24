@@ -440,26 +440,28 @@ def mcu(  # noqa: PLR0913, PLR0915
     sx, sy = sch_at
     px, py = pcb_at
     d.add(u, chip["symbol"], chip["value"], chip["footprint"], sch_at=(sx + 50.8, sy),
-          pcb_at=(px + 12.0, py + 8.0),
+          pcb_at=(px + 12.0, py + 15.0),
           nets={p["DVCC"]: vnet, p["AVCC"]: vnet, p["DVSS"]: gnd, p["AVSS"]: gnd, p["VCORE"]: core,
                 p["XIN"]: xin, p["XOUT"]: xout, p["TEST"]: test, p["RST"]: rst})  # fmt: skip
-    # XIN (pin 21) is right of XOUT (pin 22) on U1's top edge, and the crystal sits below U1: turned 180
-    # degrees, its pad 1 (XIN) is on the right and XIN's load capacitor with it, so the 2 traces do not cross.
+    # XIN (pin 21) is right of XOUT (pin 22) on U1's top edge, and the crystal sits above it: turned 180
+    # degrees, its pads 1 and 4 face the 2 pins, 5 mm away, pad 1 (XIN) on the right and XIN's load capacitor
+    # beside it, so the 2 traces are short and do not cross (SLAA322D section 3, page 8).
     d.add(y, x_symbol, crystal.value, crystal.footprint, sch_at=(sx + 101.6, sy + 25.4),
-          pcb_at=(px + 12.0, py + 17.0), pcb_rot=180.0,
+          pcb_at=(px + 12.0, py + 5.0), pcb_rot=180.0,
           nets={terminals[0]: xin, terminals[1]: xout} | dict.fromkeys(open_pads, floating))  # fmt: skip
     for k, (ref, net) in enumerate(zip(pair, (xin, xout), strict=True)):
         d.add(ref, "Device:C", load_cap[0].value, load_cap[0].footprint,
-              sch_at=(sx + 91.44 + 20.32 * k, sy + 38.1), pcb_at=(px + 17.0 - 10.0 * k, py + 21.0),
-              nets={"1": net, "2": gnd})  # fmt: skip
+              sch_at=(sx + 91.44 + 20.32 * k, sy + 38.1), pcb_at=(px + (16.4, 7.6)[k], py + 7.75),
+              pcb_rot=180.0 * k, nets={"1": net, "2": gnd})  # fmt: skip
     d.add(b_refs[0], "Device:C", bulk[0].value, bulk[0].footprint, sch_at=(sx, sy + 7.62),
           pcb_at=(px + 2.0, py + 2.0), nets={"1": vnet, "2": gnd})  # fmt: skip
     for k, ref in enumerate(p_refs):
         d.add(ref, "Device:C", bypass[0].value, bypass[0].footprint,
-              sch_at=(sx + 12.7 + 10.16 * k, sy + 7.62), pcb_at=(px + 8.0 + 8.0 * k, py + 3.0),
+              sch_at=(sx + 12.7 + 10.16 * k, sy + 7.62),
+              pcb_at=(px + (7.6, 16.4)[k], py + 11.5), pcb_rot=180.0 * (1 - k),
               nets={"1": vnet, "2": gnd})  # fmt: skip
     d.add(refs["vcore"], "Device:C", vcore[0].value, vcore[0].footprint, sch_at=(sx + 12.7, sy + 30.48),
-          pcb_at=(px + 18.0, py + 12.0), nets={"1": core, "2": gnd})  # fmt: skip
+          pcb_at=(px + 18.0, py + 18.0), nets={"1": core, "2": gnd})  # fmt: skip
     d.add(refs["reset_r"], "Device:R", pull[0].value, pull[0].footprint, sch_at=(sx + 101.6, sy - 12.7),
           pcb_at=(px + 4.0, py + 9.0), nets={"1": vnet, "2": rst})  # fmt: skip
     d.add(refs["reset_c"], "Device:C", hold[0].value, hold[0].footprint, sch_at=(sx + 114.3, sy - 5.08),
