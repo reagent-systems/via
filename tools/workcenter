@@ -364,6 +364,12 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     text = legend.gate(project, data, strict, fab)
     red = red or text["red"]
+    # Every hole that joins no net, held to its fab's distance to copper on every layer, and every mounting
+    # hole to what mounting.json says goes through it: tools/holes.py. KiCad knows of no fastener.
+    import holes
+
+    bored = holes.gate(project, strict, fab)
+    red = red or bored["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -371,7 +377,9 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         f"({len(groups['unconnected_items'])} unconnected, {len(groups['schematic_parity'])} parity)"
         + (f", fab rules {Path(fab).stem}" if fab else "")
         + (f", {rules['summary']}" if rules else "")
-        + f", {text['summary']}",
+        + f", {text['summary']}"
+        # A board with no hole to judge says nothing of holes.
+        + (f", {bored['summary']}" if bored["lines"] or bored["failures"] else ""),
         {
             "fab": Path(fab).stem if fab else None,
             "counts": counts,
@@ -380,8 +388,9 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             ),
             **({"board_rules": rules} if rules else {}),
             "legend": text,
-            "failures": (rules["failures"] if rules else []) + text["failures"],
-            "warnings": (rules["warnings"] if rules else []) + text["warnings"],
+            "holes": bored,
+            "failures": (rules["failures"] if rules else []) + text["failures"] + bored["failures"],
+            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + bored["warnings"],
         },
         [str(report)],
     )
@@ -5194,6 +5203,18 @@ def cmd_design(args) -> int:
         return EXIT_FAIL
     finally:
         placer.CACHE = None
+    # A mounting hole placed as a plain part: nothing says what goes through it, and nothing keeps the
+    # pours off the screw. Refused before anything is written, as a design file with a fault is. `--check`
+    # writes no board: a repository's CI still compares an archived version, whose DRC gate judges it.
+    refused = [] if getattr(args, "compared", False) else design.check_mounting()
+    if refused:
+        red = "the design file is refused"
+        if args.json:
+            print(json.dumps({"design": str(design_path), "file_problems": refused, "red": [red]}, indent=2))
+        else:
+            print("\n".join(f"  file: {line}" for line in refused))
+            print(f"design {design.name} red: {red}. Nothing is written: correct the file first.")
+        return EXIT_FAIL
     summary: dict = {
         "design": str(design_path),
         "name": design.name,
@@ -6368,8 +6389,8 @@ def rules_only_design(args) -> int:
 
 def check_design(args) -> int:
     """`design --check`: regenerate the design into a scratch folder (or --out) and compare the project and
-    schematic files, and the project's library tables, with the design's own, the way a board
-    repository's CI does. Exit 1 on a difference or on the design step's own failure (M85), whose files
+    schematic files, its mounting.json and the project's library tables with the design's own, the way a
+    board repository's CI does. Exit 1 on a difference or on the design step's own failure (M85), whose files
     CI would compare all the same."""
     if args.route:
         raise SystemExit("design: --check regenerates without routing, as CI does; leave out --route")
@@ -6388,11 +6409,15 @@ def check_design(args) -> int:
         if mine.is_file() and not getattr(args, "no_cache", False):
             (out_dir / "build").mkdir(parents=True, exist_ok=True)
             shutil.copyfile(mine, out_dir / "build" / "place-cache.json")
-        run_args = argparse.Namespace(**{**vars(args), "out": str(out_dir), "route": False, "check": False})
+        run_args = argparse.Namespace(
+            **{**vars(args), "out": str(out_dir), "route": False, "check": False, "compared": True}
+        )
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed) if args.json else contextlib.nullcontext():
             code = cmd_design(run_args)
         regenerated = sorted(out_dir.glob("*.kicad_pro")) + sorted(out_dir.glob("*.kicad_sch"))
+        # What the design says goes through its mounting holes: the DRC gate believes the file.
+        regenerated += sorted(out_dir.glob("mounting.json"))
         # A library table names each project library from the folder the table lies in, so the one
         # written into the scratch folder is first read as the design's own folder would hold it.
         tables = {
@@ -6517,7 +6542,7 @@ def cmd_placement(args) -> int:
 
 
 INSPECT_SCRIPT = SRC_DIR / "tools" / "inspect_board.py"
-INSPECT_VIEWS = ("map", "list", "probe", "net", "islands", "resistance", "crossed")
+INSPECT_VIEWS = ("map", "list", "probe", "net", "islands", "resistance", "crossed", "holes")
 
 
 def point(value: str) -> tuple[float, float]:
@@ -6552,7 +6577,14 @@ def board_file(path: str) -> str:
 
 def cmd_inspect(args) -> int:
     """Read a board with KiCad's own geometry: tools/inspect_board.py under the venv's Python, which
-    sees pcbnew and Pillow; it writes only map's images, into --out."""
+    sees pcbnew and Pillow; it writes only map's images, into --out. `holes` is the DRC gate's own reading
+    (tools/holes.py), without the gate."""
+    if args.view == "holes":
+        board_file(args.board)  # a folder with no board is refused as for every view
+        sys.path.insert(0, str(SRC_DIR / "tools"))
+        import holes
+
+        return holes.inspect(find_project(args.board), args.json or args.inspect_json)
     spec: dict = {"what": args.view, "board": board_file(args.board), "json": args.json or args.inspect_json}
     if getattr(args, "box", None):
         x0, x1, y0, y1 = args.box
@@ -7564,6 +7596,8 @@ def emit(results: list[Result], args, out: Path | None = None, note: bool = True
             print(f"{r.status.upper():6} {r.gate:10} {r.summary}  [{r.seconds}s]")
             for v in r.details.get("first", [])[:5]:
                 print(f"       - {v.get('severity')}: {v.get('type')}: {v.get('description')}")
+            for line in r.details.get("holes", {}).get("lines", []) if r.gate == "drc" else []:
+                print(f"       {line}")
             failures = r.details.get("failures", [])
             for f in failures:
                 print(f"       - {f}")
@@ -8117,6 +8151,11 @@ def command(argv: list[str] | None = None) -> int:
             )
         return q
 
+    add_view(
+        "holes",
+        "each hole that joins no net and each mounting hole: its drill, its fastener and bond from "
+        "mounting.json, and its distance to copper on each layer beside the limit; exit 1 on a failure",
+    )
     q = add_view("map", "one PNG per copper layer of a window, written to --out", box=True)
     q.add_argument("--layers", nargs="+", help="copper layers to draw (default every one), e.g. F.Cu In2.Cu")
     q.add_argument("--scale", type=float, default=60.0, help="pixels per mm (default 60)")
