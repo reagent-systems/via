@@ -885,8 +885,8 @@ the facts' `kept`, `kept_celsius` and `kept_celsius_at` (each share 1 plus
 the page's DeltaC in percent over 100), with the file's SHA256.
 
 Not a gate: `workcenter design <design.py> --check` regenerates the design
-into a temporary folder and compares the `.kicad_pro` and `.kicad_sch` with
-the design's own, the step a board repository's CI runs. It holds the
+into a temporary folder and compares the `.kicad_pro`, the `.kicad_sch` and
+`mounting.json` with the design's own, the step a board repository's CI runs. It holds the
 project's library tables (`fp-lib-table`, `sym-lib-table`) to what the
 design writes in its own folder: each project library named from that
 folder, never by an absolute path. It exits 1 on a difference, and on the
