@@ -1,0 +1,10 @@
+// 4 by 4 boards of 20 x 20 mm in a frame with 5 mm rails: 1 mm marks 3.85 mm from the panel's edges, as
+// JLCPCB's page on process edges draws them (rules/assembly/assemblers.json), and 2 mm tooling holes.
+{
+  "layout": { "type": "grid", "rows": 4, "cols": 4, "space": "2mm" },
+  "tabs": { "type": "fixed", "width": "3mm" },
+  "cuts": { "type": "mousebites", "drill": "0.5mm", "spacing": "0.8mm", "offset": "0mm" },
+  "framing": { "type": "railstb", "width": "5mm", "space": "2mm" },
+  "tooling": { "type": "4hole", "hoffset": "10mm", "voffset": "2.5mm", "size": "2mm" },
+  "fiducials": { "type": "3fid", "hoffset": "3.85mm", "voffset": "3.85mm", "coppersize": "1mm", "opening": "2mm" }
+}

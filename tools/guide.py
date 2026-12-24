@@ -52,6 +52,7 @@ VERIFICATION = ".claude/skills/verification/SKILL.md"
 RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
+FABRICATION = ".claude/skills/fabrication/SKILL.md"
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
@@ -242,6 +243,12 @@ HINTS: list[tuple[str, str, str]] = [
         "Move or enlarge the text the line names in the design file. "
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
+    ),
+    (  # fiducials-tooling
+        r"^(drc|export): .*assembly (stated|not judged|mark|marks|local|sides|rails|edge|size|tooling): ",
+        "Do what the line's last part says. The change goes into the design file or panel.json. "
+        "assembly.json states who assembles the board, and stays true.",
+        f'{FABRICATION}, "Steps for the fab files"',
     ),
     (
         r"^sim: no sim/corners\.json",
@@ -550,6 +557,9 @@ def inputs_of(project) -> list[Path]:
     found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
+    import fiducials
+
+    found += fiducials.files(project.dir)  # fiducials-tooling: stated after the gates, it asks for them again
     return sorted(found)
 
 

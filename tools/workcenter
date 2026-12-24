@@ -364,6 +364,11 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     text = legend.gate(project, data, strict, fab)
     red = red or text["red"]
+    # fiducials-tooling: marks, rails and tooling holes, as the assembler of assembly.json asks them.
+    import fiducials
+
+    assembly = fiducials.gate(project.dir, project.pcb, strict)
+    red = red or assembly["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -371,7 +376,7 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         f"({len(groups['unconnected_items'])} unconnected, {len(groups['schematic_parity'])} parity)"
         + (f", fab rules {Path(fab).stem}" if fab else "")
         + (f", {rules['summary']}" if rules else "")
-        + f", {text['summary']}",
+        + f", {text['summary']}, {assembly['summary']}",
         {
             "fab": Path(fab).stem if fab else None,
             "counts": counts,
@@ -380,8 +385,9 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             ),
             **({"board_rules": rules} if rules else {}),
             "legend": text,
-            "failures": (rules["failures"] if rules else []) + text["failures"],
-            "warnings": (rules["warnings"] if rules else []) + text["warnings"],
+            "assembly": assembly,
+            "failures": (rules["failures"] if rules else []) + text["failures"] + assembly["failures"],
+            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + assembly["warnings"],
         },
         [str(report)],
     )
@@ -2637,6 +2643,11 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
             summary += f", panel {panel['rows']} x {panel['cols']} boards"
             summary += f", {panel['width']:g} x {panel['height']:g} mm"
             artifacts.append(panel["file"])
+            # fiducials-tooling: the panel's marks, rails and tooling holes, as its assembler asks.
+            sys.path.insert(0, str(SRC_DIR / "tools"))
+            import fiducials
+
+            lines += fiducials.panel_gate(project.dir, Path(panel["file"]))
     details["failures"] = lines
     status = "fail" if lines else ("skip" if not_judged else "pass")
     if not_judged:

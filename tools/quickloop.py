@@ -42,6 +42,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import clock
+import fiducials
 import timings
 
 STAGES = ("generate", "place", "route", "erc", "drc", "legend", "sim")
@@ -198,6 +199,7 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
             + of("board-rules.json", "ratings.json")
+            + fiducials.files(folder)  # fiducials-tooling: who assembles the board, and what they ask
             + packs,
             via,
         ),

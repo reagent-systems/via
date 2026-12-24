@@ -24,7 +24,8 @@ minimum, and raises each rule it keeps to the board's own setting where that is 
 `ratings/` is another kind of rule set: derating standards as packs for `workcenter ratings`
 (`ratings/README.md`). `board/` holds board rule packs from standards: the gap for a net's voltage and
 the width and vias for its current, which `workcenter drc` judges when a project names one
-(`board/README.md`).
+(`board/README.md`). `assembly/` holds what 3 assemblers publish about fiducial marks, edge rails and
+tooling holes, which `workcenter drc` holds a board to and `export` a panel (`assembly/README.md`).
 
 Each fab's page was fetched under Via's own client name, `ee-workcenter/1.0`; each file
 names the page's SHA256 as fetched.

@@ -58,6 +58,7 @@ tests/test_fields.py,linux,workcenter fields: openEMS stays on Linux and the ima
 tests/test_fields_measures.py,linux,workcenter fields: openEMS stays on Linux and the image
 tests/test_fields_rerun.py,linux,workcenter fields: openEMS stays on Linux and the image
 tests/test_fields_solver.py,linux,workcenter fields: openEMS stays on Linux and the image
+tests/test_fiducials.py,posix,not on the desktop list; not run on Windows yet
 tests/test_finish.py,posix,not on the desktop list; not run on Windows yet
 tests/test_forms.py,posix,not on the desktop list; not run on Windows yet
 tests/test_freqplan.py,desktop,SIM: the frequency plan
