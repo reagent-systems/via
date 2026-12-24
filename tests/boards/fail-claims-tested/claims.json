@@ -1,0 +1,24 @@
+{
+  "claims": [
+    {
+      "quote": "The output is 2.5 V.",
+      "kind": "number",
+      "evidence": {
+        "deck": "divider",
+        "measure": "vout",
+        "min": 2.45,
+        "max": 2.55
+      }
+    },
+    {
+      "quote": "The board was tested with its supply.",
+      "kind": "status",
+      "evidence": {
+        "deck": "divider",
+        "measure": "vout",
+        "min": 2.45,
+        "max": 2.55
+      }
+    }
+  ]
+}

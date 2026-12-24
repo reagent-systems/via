@@ -2278,3 +2278,15 @@ What happened: The first edits of tools/workcenter, tools/kicadgen.py, tools/kic
 Cost: 1 route started a second time.
 Root cause: The entries before this one were read after the first edit, not before it. A time limit round a command that waits on the lock counts the wait as work.
 Process: P9
+
+## M379 — 2026-12-24 — No check stood behind any sentence of a project's README
+What happened: The README of the published fire alarm board said "The 4 mounting holes are bare, and nothing ties GND to them" (M377). The hole check answers that 1 sentence on that 1 subject. Read with the word list of this change, the same README holds 74 sentences that promise something or give a number with a unit, and no gate had read 1 of them. Nothing said in its first section that the board has never been built.
+Cost: a stranger found the wrong sentence, not a gate; every other README of the examples stands unread by a check until its `claims.json` is written.
+Root cause: A README was taken for prose, outside what a gate judges. P3 step 7, written for M377, asks a person to name the check behind such a sentence, and a step no machine holds is the step that was missed. Now `workcenter claims` finds the sentences and runs the evidence each names, `gates --strict` is `RED (claims not held)` while 1 is open, and `next` names the first.
+Process: P28
+
+## M380 — 2026-12-24 — The claims check's edits of the tools and its fixtures went in by script
+What happened: The edits of tools/workcenter, tools/guide.py, tools/doctools.py, tools/enginelock.py, tools/newboard.py, and the first writes of tools/claims.py, rules/claims.json, tests/test_claims.py and the 5 `*-claims*` fixtures went in through shell heredocs and 1 Python replace script, against P9 steps 5 and 7, the slip of M378 on the same day. The script asserted that every anchor stood once before it wrote. The documents and tests/test_new.py went through the Edit tool.
+Cost: none found.
+Root cause: P9 was read after the code was written.
+Process: P9

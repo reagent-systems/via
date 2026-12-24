@@ -33,6 +33,7 @@ above it, each on its own line.
 | `RED` | A gate failed, or an engine stopped with an error. | 1 |
 | `RED (ratings not held)` | `--strict`: every gate passed, and the project's `ratings.json` is not held by its ratings record. | 1 |
 | `RED (stock not held)` | `--strict`: every gate passed, and the project's `stock.json` does not say `STOCK HELD`. A plain run counts it as 1 warning. | 1 |
+| `RED (claims not held)` | `--strict`: every gate passed, and `README.md` says something that no check of this run stands behind (`workcenter claims`). A plain run counts it as 1 warning. | 1 |
 | `SKIPPED (GATE: engine missing)` | A gate did not run because its engine is absent. A run with an absent engine is never GREEN. | 2 |
 | `SKIPPED` | No gate had anything to run. | 2 |
 
@@ -733,7 +734,9 @@ Not a gate: `workcenter new <dir>` starts a board project
 (`tools/newboard.py`). It writes `design.py` from
 `templates/project/design.py` under the folder's name with a namespace of
 its own, `.gitignore`, `.gitattributes` (`* -text`, so Git converts no
-line end of the project), `parts.csv` with the header `procure` reads, and
+line end of the project), a `README.md` whose first section says that the
+board is a design that has not been built, `claims.json` with no entry yet
+(`workcenter claims`), `parts.csv` with the header `procure` reads, and
 `library/sources.csv` with the header `fetch --row` appends to; a
 `library/sources.csv` above, found as `fetch --row` finds it (it stops
 at the project's own `.git`), serves instead. A file that is there is
@@ -1189,6 +1192,30 @@ statement that opens a file (`.include`, `.lib`, `source`, `load`,
 file of the naming file's folder or of the folder the deck runs in. `verify --fresh`
 starts ngspice for every run. `gates`, `sim` and `measure` never take a run: they keep theirs.
 
+Not a gate: `workcenter claims <project> [--strict] [--text | --init]`
+holds what `README.md` and each `docs/*.md` it links say to a check
+(`tools/claims.py`). Each sentence with a word of `rules/claims.json`
+(isolated, protected, cannot, tested, an absent connection however it is
+said, ...) and each number with a unit needs an entry of `claims.json`: the
+quote, its kind, and its evidence, which runs again now. It fails on a
+sentence with no entry, a quote the document no longer says, evidence that
+is not there or does not hold, a number of the quote that its evidence does
+not hold, a word such as built, measured or certified with no
+`build-record.json`, and a first section that does not say the board is a
+design that has not been built and what stands behind its claims. A claim
+entered as `none: not verified` is printed at every run; with `--strict` it
+fails unless its sentence says that it is not verified. `gates` judges the
+same against its own results once its 4 gates pass: the line `CLAIMS held:
+...` or `CLAIMS not held: N open` stands above the ratings line, 1 warning of
+a plain run and `RED (claims not held)` with `--strict`; `--report` writes the
+claims no check stands behind under `## Said and not verified: <name>`. A
+project with no README is not asked. It writes `build/claims.json`, which
+`next` reads; `--text` reads the words alone and `--init` adds an entry to
+fill for each sentence that has none, and neither starts an engine. The
+command does not understand a sentence: that the evidence is about what the
+sentence says is for its author and a reviewer. The `verification` skill,
+"What the README says", is the procedure.
+
 The owner's decisions are part of the package. A requirement the owner
 withdrew moves to the requirements' Withdrawn table (`| ID | Date |
 Decision | By |`): `verify` names each withdrawn ID in its summary, leaves
@@ -1379,6 +1406,9 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
   {"fastener": "M3", "front": "washer", "back": "standoff", "bond":
   "none"}}}`; the DRC gate fails a mounting hole with no entry.
   `d.mounting_hole()` writes it for a design
+- With a `README.md`: `claims.json` beside it, `{"claims": [{"quote": "...",
+  "kind": "...", "evidence": {...}}]}`, for `workcenter claims`; and, once a
+  board was built, `build-record.json`
 - Optional: `product.json` beside the board, `{"kind": "<kind>"}`, for
   `workcenter standards`
 - Optional, a project kept as version folders (`v0.1/`, `v0.2/`, ... at the

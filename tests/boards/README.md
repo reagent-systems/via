@@ -13,6 +13,11 @@ behave in a known way.
 | `fail-holes-bond` | DRC fails on 1 line; KiCad finds 0 errors | `mounting.json` bonds H1 to GND, and the hole is not plated. |
 | `fail-holes-unsaid` | DRC fails on 1 line; KiCad finds 0 errors | H1 with no `mounting.json`. |
 | `fail-holes-slot` | DRC fails on 1 line, a cutout; KiCad finds 0 errors | A slot of 1.5 x 8 mm through a GND pour whose clearance to the edge is 0. |
+| `pass-claims` | GREEN on `workcenter gates --strict`, `CLAIMS HELD` | The board and the deck of `pass-first-design` with a `README.md` and its `claims.json`: 4 claims held by the deck, the schematic, the board's size and its 2 mounting holes, and 1 that the sentence itself says is not verified. |
+| `fail-claims-isolated` | `workcenter claims` fails on 1 line | "The mounting holes are isolated from GND", and no entry in `claims.json`. The deck alone, no board. |
+| `fail-claims-stale` | `workcenter claims` fails on 1 line | `claims.json` quotes a sentence that the README no longer says. |
+| `fail-claims-evidence` | `workcenter claims` fails on 1 line | The entry says the output lies between 2.4999 and 2.5001 V; at its corners the deck does not. The gates' own bound holds. |
+| `fail-claims-tested` | `workcenter claims` fails on 1 line | "The board was tested with its supply", and no `build-record.json`. |
 | `fail-drc-clearance` | ERC pass, DRC fail with a `clearance` violation | The same board with 1 track moved inside the clearance of a pad. |
 | `route-me` | DRC with 5 unconnected items before `workcenter autoroute --apply`, 0 after, with `--strict` too | A hand-drawn board for ROADMAP item 15: the divider's 4 parts with R2 on the back and C1 turned 90 degrees, and only VIN drawn (3 tracks). VOUT's 4 pads need 3 connections and GND's 3 pads need 2. `tests/test_gates.py::test_autoroute_apply_routes_fixture` routes a copy; `tests/test_boardroute.py` reads it with a stand-in router. |
 | `fail-sim-spec` | SIM fail on the `vout` bound | The divider deck with bounds that the circuit cannot meet. No board, no corners: the gate names their absence as a warning. |

@@ -216,6 +216,15 @@ the enclosure. The DRC gate (`tools/holes.py`) judges what KiCad does not:
    pass.
 5. A README that says a hole is isolated, or bonded, says what
    `mounting.json` says: the gate's line is the evidence for the sentence.
+   Its entry in `claims.json` is `{"hole": ["H1", ...]}`.
+
+## The README's claims
+
+`gates` holds each sentence of `README.md` that promises something, and
+each number with a unit, to the check `claims.json` names (`workcenter
+claims`). The line `CLAIMS not held: N open` counts what is left: 1 warning,
+and `RED (claims not held)` with `--strict`. The `verification` skill, "What
+the README says", is the procedure.
 
 ## Checks
 

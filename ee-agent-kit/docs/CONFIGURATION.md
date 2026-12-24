@@ -110,6 +110,9 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--strict` | gates, erc, drc, sim, export, render, procure, sources, verify, ratings, copper, standards, legend | off | Warnings fail the gate; for gates, ratings that are not held (`RED (ratings not held)`), for a project with a `ratings.json`; for ratings, a stress that was not judged; for copper, a net with a stated current, or named in `ratings.json`, that `copper.json` does not name, a pin of a judged net with no stated current, a pin of the entry's part that `from` does not name, a part's heat with no pad on the board, or a limit it does not state; for verify, a requirement whose verdict is FAIL or OPEN, and decks that ran without corners; for render, a part the 3D views draw without a body fails it; for procure, a line short of stock or a price older than 90 days; for sim, a model outside a `warn` bound (its datasheet), a project with no `sim/corners.json` or with decks that drive periodic sources and no `sim/frequency-plan.json`, a deck with no bound, a deck whose measures do not move with temperature, a part named like a board reference that no tolerance covers, and an operating point ngspice doubts (`singular matrix`), and a circuit the schematic implies that no deck answers (an I2C line with a pull-up, a regulator with a load stated in ratings.json; tools/simneeds.py); for sources, a datasheet kept as a note only, a file with no SHA256 or revision recorded, a model older than its datasheet, or a load check skipped; for standards, a requirement not held. |
 | `--parts FILE` | procure, sources, ratings | `<project>/parts.csv` | A parts CSV, repeatable; the first row whose Value and Footprint match a BOM line prices it (procure) or names its MPN (sources, ratings), and every row with no Footprint is an item off the board. Columns in the `procurement` skill. |
 | `--init` | ratings | off | Write `ratings.json` beside the schematic, with the pack `nasa-eee-inst-002` and no net, when there is none; never over a file that exists. Nothing is judged, and no output folder is made. |
+| `--strict` (claims) | claims | off | A claim entered as `none: not verified` fails unless its sentence says that it is not verified. For `gates --strict`, any claim that is not held is `RED (claims not held)`. |
+| `--text` | claims | off | Read the words and `claims.json` alone: no evidence runs, no lock is taken and nothing is written. |
+| `--init` (claims) | claims | off | Add an entry to `claims.json` for each sentence that has none, with the evidence `fill`. The entries that are there stay as they are. |
 | `--facts-skeleton REF` (`--facts REF`) | ratings | none | Write an entry of facts to fill for 1 part of the schematic: its part number or its symbol, a kind guessed from its reference, every pin of its symbol grouped by name with a role guessed from its KiCad type, the source (document, URL, revision, SHA256) from the part's datasheet row of `library/sources.csv`, and `FILL` in every number, page and date, which the loader refuses at its place. Printed, or written to `--out FILE.json` (an `--out` ending in `.json`), never over a file that is there. Nothing is judged: the netlist it reads is left in `<out>/ratings/`, with no record and no page of a run. |
 | `--index FILE` | references | `rules/references/index.json` | The index of the documents the rules cite. |
 | `--to DIR` | references fetch, references check | `$XDG_CACHE_HOME/ee-workcenter/references` when that variable is an absolute path (a relative one is ignored: XDG Base Directory Specification 0.8, section 2), else `~/.cache/ee-workcenter/references` | The folder the copies and `ledger.json` go to. Refused when it lies inside a repository (a `.git` in it or above it) or is a file. |
@@ -387,6 +390,7 @@ at each run.
 | `mutate` | yes | 1210.74 s (`--jobs 4`); 1.90 s and 2.08 s (4 at once, the default), 5.86 s and 6.63 s (`--jobs 1`) | Last Hit v0.16 firmware; 16 mutations of the fire-alarm example's firmware |
 | `verify` | yes: it runs the decks again, or each run the gates did not keep; `--init` too, which writes the package and then judges it | 11.23 s (every run started, as `--fresh` does now); 0.47 s (47 of 47 runs taken), 0.56 s (`--fresh`); 566.13 s (`--init`, 131 of 259 runs taken) | Last Hit v0.16 (12 decks); pass-rc-divider with a package, after `gates`; fan-bulb v0.1 `driver`, after `gates`: the 128 runs not kept are its `led_channel` deck's, which includes a maker's library that calls `limit(` |
 | `autoroute` | yes: FreeRouting, as `design --route` | not measured | |
+| `claims` (all but `--text` and `--init`) | yes: it runs each gate its evidence names | not measured | |
 | `bench` | yes: it routes each board with each router | not measured | |
 | `ci` | yes: it replays a workflow, `make verify` among its steps | not measured | |
 | `design` (no `--route`) | no | 1.51 s | pass-first-design |
@@ -616,6 +620,40 @@ refused.
 | `front`, `back` | name or object | none (required) | The widest metal that touches the board on the F.Cu and the B.Cu face: `pan head`, `socket head`, `washer`, `standoff`, `insulated` (none), or `{"diameter_mm": number, "source": text}`. No copper of another net may lie under it. |
 | `bond` | `none` or a net | none (required) | The net the fastener is tied to. `none`: no net's copper may meet the fastener. A net: the hole is plated, with a pad of it on both faces. A local label's net is found with or without its `/`. |
 | `why` | text | none; required with `fastener` `none` | What the hole is for. |
+
+## `claims.json` (beside a project's README, for `workcenter claims` and `gates`)
+
+`{"claims": [...], "documents": [...]}`, and no other key.
+
+| Field | Type | Default | Use |
+|---|---|---|---|
+| `documents` | list of paths | none | Documents read beside `README.md` and each `docs/*.md` it links. |
+| `claims[].quote` | text | none (required) | The words of the document, without their Markdown marks: a whole sentence, or 3 words or more that stand there once. |
+| `claims[].kind` | name | none (required) | `isolation`, `protection`, `rating`, `behaviour`, `status` or `number`. The words quoted say which are allowed, and the kind says which evidence (`rules/claims.json`). |
+| `claims[].evidence` | object, a list of them, or `none: not verified` | none (required) | The check, by its form: `gate`, `deck`, `ratings`, `net`, `facts`, `stated`, `hole`, `part`, `board`, `requirement`, `firmware` or `record`, with the keys the `verification` skill's table gives. `fill`, which `--init` writes, fails. |
+| `claims[].in` | path | `README.md` | The document the quote stands in. |
+| `claims[].why` | text | none | A note; nothing reads it. |
+
+## `build-record.json` (beside a project's README, for `workcenter claims`)
+
+The one file that lets a README say a board was built, measured or certified. With it, the README's first section says that the board has been built.
+
+| Field | Type | Default | Use |
+|---|---|---|---|
+| `built` | date | none (required) | The day, `2027-01-10`. |
+| `units` | integer, 1 or more | none (required) | How many were built. |
+| `by` | text | none (required) | Who built them. |
+| `measurements` | list | none | Each reading: `what`, `value` (with its unit), `instrument`, `date`. |
+| `certificates` | list | none | Each certificate: `standard`, `body`, `number`, `date`. |
+
+## `rules/claims.json` (for `workcenter claims`)
+
+| Key | Type | Default | Use |
+|---|---|---|---|
+| `words` | list | 23 | Each word or phrase that asks for a check: `pattern` (a regular expression, with the `macros`), `kinds`, `why`, `examples` (each held by a test), `negatable` (`not isolated` promises nothing) and `record` (what of the build record it asks for). |
+| `kinds` | object | 6 | The evidence each kind of claim takes, and why. |
+| `units` | object | V, A, mm, ... | The units that make a number a claim, with their scale. |
+| the others | pattern and why | | How a sentence says that it is not verified, not built, simulated, or about holes. |
 
 ## `product.json` (beside a board, for `workcenter standards`)
 

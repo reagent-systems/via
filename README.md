@@ -279,7 +279,7 @@ Output goes to `<project>/build/`: `erc.json`, `drc.json`, `sim/`,
 A first board starts in a folder of its own outside this checkout:
 
 ```sh
-workcenter new ~/divider                         # design.py from the template, .gitignore, .gitattributes, parts.csv, library/sources.csv
+workcenter new ~/divider                         # design.py from the template, .gitignore, .gitattributes, README.md, claims.json, parts.csv, library/sources.csv
 workcenter next ~/divider                        # the one next step: here, the design
 workcenter design ~/divider/design.py --route    # the KiCad project, routed (router: auto took FreeRouting 1.9.0 first: ...)
 workcenter gates ~/divider --strict              # GREEN, and SIM has no deck to run yet
@@ -301,13 +301,13 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 42 commands</summary>
+<summary>The 43 commands</summary>
 
 | Command | What |
 |---|---|
 | `doctor` | Report each engine's status. |
 | `next` | Name the one next step for a project. |
-| `new` | Start a board project in a folder: the template's design file under the folder's name, `.gitignore`, `.gitattributes` (`* -text`), `parts.csv` and `library/sources.csv` with their headers. Refuses a folder that holds a design. `--empty` makes the folder alone; `--deck <template>` copies a template deck and its bounds into `sim/`. |
+| `new` | Start a board project in a folder: the template's design file under the folder's name, `.gitignore`, `.gitattributes` (`* -text`), a `README.md` that says the board has not been built, `claims.json`, `parts.csv` and `library/sources.csv` with their headers. Refuses a folder that holds a design. `--empty` makes the folder alone; `--deck <template>` copies a template deck and its bounds into `sim/`. |
 | `chip` | A chip project, from RTL to a GDSII layout: `chip init`, `chip gates`, 1 command for each of its 10 gates, and `chip render` for a picture of the layout. Tests hold all 10 gates. The acceptance design, an 8-bit processor of 760 cells on the sky130A process, is GREEN with `--strict` in under 4 minutes. |
 | `design` | Build a design file into a KiCad project; `--route` routes it (`--router auto`, the default, picks the router by the board and says why, and a route that leaves the board worse than it was is not kept); `--check` compares; `--rules-only` writes the copied fab rule file again and nothing else. |
 | `erc`, `drc`, `sim`, `export` | One gate, alone. |
@@ -315,6 +315,7 @@ has every flag.
 | `check` | The quick loop between 2 gate runs, and no gate: generate the project from its design file, route it, and run ERC, DRC with the legend, and SIM as written with no corner. A stage runs only when a file it reads changed since its last pass. 1 line per stage, and a failed stage's first problems with the net or the part and the place. Its last line says that only `gates` gives a verdict. |
 | `finish` | What a finished version needs, on a board whose gates pass: `gates --report`, `costs`, `pictures`, `sources`, `verify`, then `docs`, the steps of 2 boards at once and the steps of 1 board one after the other. 1 table of what ran, its seconds and what failed, and a list of what a person must still do. A step the project is not set up for is named `not set up`. |
 | `verify` | Check a verification package against a fresh run; say whether the requirements are met. |
+| `claims` | Hold what a project's README says to a check: each sentence that promises something (isolated, protected, tested) and each number with a unit needs an entry of `claims.json`, whose evidence runs again. `gates --strict` is red while 1 is open. |
 | `ratings` | Hold a schematic to its parts' ratings: each pin's voltage limits, each part's derating by a named standard, each regulator's output, load and support parts. Every limit names its document, and a pack's rule and a pin's limit their page. |
 | `references` | The index of the standards, notes, datasheets, reports, web pages, papers and books the rules and the code cite, each held by the SHA256 of its copy, a web page by the values read from it: `fetch` gets each once under Via's own name into a folder outside the repository, `check` judges a file a person downloaded, `rules` fails a rule or a tool's `CITES` whose document the index lacks. |
 | `measure` | Write the plan of measurements for a built board: for each sim bound the pad to probe, the reference pad, the instrument, the span the reading must fall in and the predicted value, as written and over the corners. |
@@ -456,6 +457,7 @@ images are drawn.
 | `tools/highspeed.py` | `workcenter highspeed`: the board's stackup, its fast pairs' widths, gaps, lengths, skew, vias and planes against `rules/interfaces/`, and the KiCad rules file. Standard library only. |
 | `tools/legend.py` | The legend check and the designator placer: `workcenter legend`, the DRC gate's legend lines, `Design.place_designators`. Standard library only. |
 | `tools/holes.py` | The hole check: the DRC gate's `hole` lines and `workcenter inspect holes`, every hole's distance to copper on each layer against `rules/holes.json`, and each mounting hole against the project's `mounting.json`. Standard library only; `tools/kicadchild.py` reads the board. |
+| `tools/claims.py` | `workcenter claims`: the sentences and numbers of a project's README and linked documents, found by the words of `rules/claims.json`, each held to the evidence `claims.json` names. Standard library only. |
 | `tools/placer.py` | Parts placed by rules in a design file (`placer.place(d, rules)`): fixed parts, edges, sides, groups, `near` and decoupling rules, parts keep-outs; no courtyard overlap, the shortest airwire, the same board on every run, and 1 `place:` line from `workcenter design` for each rule that does not hold. Standard library only. |
 | `tools/image.py` | `workcenter image` and the image's own command line: the content tag of the toolchain's files, where CI's `full` job runs (`decide`), the record the Dockerfile writes (`record`), the check inside CI (`check`). Standard library only. |
 | `tools/mcpserver.py` | `workcenter mcp`: the MCP server on stdio. Each tool call runs `tools/workcenter` as a child; the reader answers `ping` and a cancel while a gate runs. Standard library only. |

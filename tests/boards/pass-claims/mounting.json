@@ -1,0 +1,16 @@
+{
+  "holes": {
+    "H1": {
+      "fastener": "M3",
+      "front": "washer",
+      "back": "standoff",
+      "bond": "none"
+    },
+    "H2": {
+      "fastener": "M3",
+      "front": "washer",
+      "back": "standoff",
+      "bond": "none"
+    }
+  }
+}

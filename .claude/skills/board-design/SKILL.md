@@ -79,6 +79,8 @@ stock; do not write the block's parts by hand to get round it.
 2. **Write `design.py`.** Start with `workcenter new <dir>`. It writes
    Via's `templates/project/design.py` into the folder, under
    the folder's name and with a namespace of its own, and `.gitignore`,
+   `README.md` with its status paragraph, `claims.json` (the `verification`
+   skill, "What the README says"),
    `parts.csv` and `library/sources.csv` with their headers. It refuses a
    folder that holds a design. Its last line names the next command.
    The template is the smallest complete design file: it

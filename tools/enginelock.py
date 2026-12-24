@@ -94,6 +94,8 @@ LONG = {
     "inspect": "inspect map only",
     # `measure` runs the project's whole sim, every deck and corner, as `sim` does (tools/measureplan.py).
     "measure": "always",
+    # `claims` runs every gate its evidence names; `--text` and `--init` read words and start no engine.
+    "claims": "except --text and --init",
     # `legend` starts no engine, but judges every text against every other: 6.14 s on basalt v0.3.
     "legend": "always",
     # `check` routes and runs 3 gates, and `finish` holds the turn for every command it starts
@@ -140,6 +142,8 @@ def is_long(args: argparse.Namespace) -> bool:
         return getattr(args, "chip_command", None) != "init"
     if cmd == "inspect":
         return getattr(args, "view", None) == "map"
+    if cmd == "claims":
+        return not getattr(args, "text", False) and not getattr(args, "init", False)
     return LONG.get(cmd) == "always"
 
 
