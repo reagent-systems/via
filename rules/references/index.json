@@ -5,6 +5,7 @@
     "rules/copper/*.json",
     "rules/interfaces/*.json",
     "rules/products/*.json",
+    "rules/power/*.json",
     "rules/*.kicad_dru",
     "rules/blocks/*.json",
     "tests/boards/**/facts/*.json"
@@ -952,6 +953,62 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "ti-slva862a",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLVA862A",
+      "names": [
+        "SLVA862A"
+      ],
+      "title": "Basics of eFuses",
+      "revision": "December 2016, revised April 2018",
+      "url": "https://www.ti.com/lit/pdf/slva862",
+      "sha256": "b1c39936e4d9a02e7d2ed26f7d4ebd1faee1b2f8a2105012a4b5e4ea02a9eb7e",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvae57b",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLVAE57B",
+      "names": [
+        "SLVAE57B"
+      ],
+      "title": "Basics of Ideal Diodes",
+      "revision": "February 2021, revised October 2021",
+      "url": "https://www.ti.com/lit/pdf/slvae57",
+      "sha256": "6c323736a0126b548af02db3f911aa085c283c181384a7a348f40126a12addb3",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvae37",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLVAE37",
+      "names": [
+        "SLVAE37"
+      ],
+      "title": "How to select a Surge Diode",
+      "revision": "January 2019",
+      "url": "https://www.ti.com/lit/pdf/slvae37",
+      "sha256": "645afae02a10dbf387ccce2f89ea5561d4277244d5ad3d8e7873dd87b62c149d",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sluaal8",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLUAAL8",
+      "names": [
+        "SLUAAL8"
+      ],
+      "title": "How to Solve Voltage Overshoot While Hot Plugging",
+      "revision": "May 2023",
+      "url": "https://www.ti.com/lit/pdf/sluaal8",
+      "sha256": "05ba68c6736a8a34174ea6ea6614814b4a3d3a9ddec3ade2de6f93ea615d56a9",
+      "read": "2026-12-24"
     }
   ]
 }

@@ -171,6 +171,25 @@ HINTS: list[tuple[str, str, str]] = [
         f'{RATINGS}, "A part\'s facts"',
     ),
     (r"^ratings: ", "Read build/ratings/report.md and act on its first line.", f"{RATINGS}"),
+    # input-protection: tools/powerentry.py's lines
+    (
+        r"^erc: power entry: not run: ",
+        "Correct the file at the place the line names. The keys of power-entry.json stand at the head of "
+        "read_stated in tools/powerentry.py.",
+        f'{GATES}, "Common violations"',
+    ),
+    (
+        r"^erc: power entry: not judged: .*nothing says what stands behind it",
+        "Say what feeds the connector in power-entry.json. Another board of the product: the entry on the "
+        "line. A cell, an adapter or a cable: name it, and fit the protection the line names.",
+        f'{GATES}, "Common violations"',
+    ),
+    (
+        r"^erc: power entry",
+        "Do the step the line ends with, in the design file. Then regenerate the schematic. State a fact in "
+        "power-entry.json only from its document, with the page.",
+        f'{GATES}, "Common violations"',
+    ),
     (
         r"^erc: pin_not_connected",
         "Wire the pin, or place a no-connect flag on it.",
