@@ -273,13 +273,18 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     violations = [v for sheet in data.get("sheets", []) for v in sheet.get("violations", [])]
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
-    return Result(
-        "erc",
-        "fail" if red else "pass",
-        f"{counts['error']} errors, {counts['warning']} warnings",
-        {"counts": counts, "first": first_violations(violations)},
-        [str(report)],
-    )
+    said = f"{counts['error']} errors, {counts['warning']} warnings"
+    details = {"counts": counts, "first": first_violations(violations)}
+    # battery-safety: every cell held to its hardware protection, charger and polarity: tools/battery.py.
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import battery
+
+    cells = battery.gate(project, out, strict, sys.modules[__name__])
+    if cells["summary"]:
+        red, said = red or cells["red"], said + cells["summary"]
+        details |= {"battery": cells, "failures": cells["failures"], "warnings": cells["warnings"]}
+        counts["warning"] += len(cells["warnings"])
+    return Result("erc", "fail" if red else "pass", said, details, [str(report)])
 
 
 def fab_copy(project: Project, fab: str, out: Path) -> Path:

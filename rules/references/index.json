@@ -7,6 +7,7 @@
     "rules/products/*.json",
     "rules/*.kicad_dru",
     "rules/blocks/*.json",
+    "rules/battery/*.json",
     "tests/boards/**/facts/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
@@ -952,6 +953,48 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "nasa-jsc-20793d",
+      "kind": "standard",
+      "issuer": "NASA, Lyndon B. Johnson Space Center",
+      "number": "JSC-20793 Rev D",
+      "names": [
+        "JSC-20793"
+      ],
+      "title": "Crewed Space Vehicle Battery Safety Requirements",
+      "revision": "Revision D, March 2017",
+      "url": "https://ntrs.nasa.gov/api/citations/20170009182/downloads/20170009182.pdf",
+      "sha256": "b5a74e1f79658f62719244a544661a638121d9d3a775c493cc570f5170018714",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slusc88",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLUSC88C",
+      "names": [
+        "SLUSC88C"
+      ],
+      "title": "BQ25895 I2C Controlled Single Cell 5-A Fast Charger with MaxCharge",
+      "revision": "March 2015, revised October 2022",
+      "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
+      "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds20001984h",
+      "kind": "datasheet",
+      "maker": "Microchip Technology",
+      "number": "DS20001984H",
+      "names": [
+        "DS20001984H"
+      ],
+      "title": "MCP73831/2 Miniature Single-Cell, Fully Integrated Li-Ion, Li-Polymer Charge Management Controllers",
+      "revision": "H, 2020",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+      "sha256": "75297f2a5235599368381adfb63df2652cc22d757f171f388147b2ab3d32776f",
+      "read": "2026-12-24"
     }
   ]
 }

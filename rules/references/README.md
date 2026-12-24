@@ -88,6 +88,9 @@ An entry is 1 of 3 sorts:
 | `vishay-89020` | datasheet | 89020 (MSS1P2L, MSS1P3L) | 03-Aug-2020 |
 | `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
+| `nasa-jsc-20793d` | standard | JSC-20793 Rev D (crewed space vehicle battery safety) | Revision D, March 2017 |
+| `ti-slusc88` | datasheet | SLUSC88C (BQ25895) | March 2015, revised October 2022 |
+| `microchip-ds20001984h` | datasheet | DS20001984H (MCP73831/2) | H, 2020 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and

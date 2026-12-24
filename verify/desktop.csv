@@ -1,4 +1,5 @@
 file,runs,reason
+tests/test_battery.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blockcalc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks_battery.py,posix,not on the desktop list; not run on Windows yet

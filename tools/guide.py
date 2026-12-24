@@ -237,6 +237,12 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (r"^drc: courtyards_overlap", "Move the footprint.", f'{GATES}, "Common violations"'),
     (r"^drc: silk", "Move the silkscreen text off the copper or the edge.", f'{GATES}, "Common violations"'),
+    (  # battery-safety (tools/battery.py)
+        r"^erc: battery-safety",
+        "Do what stands after `Fix:` on the line. Change the circuit in the design file. Write in "
+        "battery.json only what the cell's or the part's datasheet says.",
+        'rules/battery/README.md, "battery.json"',
+    ),
     (
         r"^drc: legend (size|overlap|hidden|nearest|direction|not judged): ",
         "Move or enlarge the text the line names in the design file. "
@@ -547,7 +553,8 @@ def hint(gate: str, line: str) -> tuple[str, str]:
 
 def inputs_of(project) -> list[Path]:
     """The files a gates report is made from: when one is newer than the report, the report is stale."""
-    found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
+    named = ("design.py", "battery.json")  # battery.json: battery-safety's statements (tools/battery.py)
+    found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name in named]
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
     return sorted(found)
