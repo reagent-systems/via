@@ -1,0 +1,98 @@
+{
+  "about": "The relaxations `workcenter feasible` offers, in rank order: the cheapest change of the product first. `for` names the checks a row can clear; tools/feasible.py works out the numbers in braces and offers a row only when the changed spec clears a check and fails no new one (README.md).",
+  "relaxations": [
+    {
+      "id": "cap-motors",
+      "for": [
+        "power",
+        "battery-power"
+      ],
+      "says": "Cap each motor at {amps}",
+      "cost": "{share} of the {of} current, so less torque at a stall"
+    },
+    {
+      "id": "higher-usb-level",
+      "for": [
+        "power"
+      ],
+      "says": "Ask the USB source for {label}",
+      "cost": "{needs} for the user to own"
+    },
+    {
+      "id": "larger-connector",
+      "for": [
+        "power",
+        "voltage",
+        "temperature"
+      ],
+      "says": "Use {label} for {source}",
+      "cost": "a larger connector, {amps} a contact"
+    },
+    {
+      "id": "dc-input",
+      "for": [
+        "power"
+      ],
+      "says": "Add a separate DC input",
+      "cost": "one more connector, one more rail ({amps} at {volts}; {carrier})"
+    },
+    {
+      "id": "battery",
+      "for": [
+        "power"
+      ],
+      "says": "Add a battery, {source} trickle",
+      "cost": "runtime limited to {runtime} a charge ({cells} cells {cell})"
+    },
+    {
+      "id": "more-cells",
+      "for": [
+        "energy",
+        "battery-power"
+      ],
+      "says": "Put {parallel} cells in parallel",
+      "cost": "{more} more cells to buy, house and charge"
+    },
+    {
+      "id": "shorter-runtime",
+      "for": [
+        "energy"
+      ],
+      "says": "Ask for {runtime} on 1 charge",
+      "cost": "the product stops {lost} sooner"
+    },
+    {
+      "id": "faster-interface",
+      "for": [
+        "rate"
+      ],
+      "says": "Use {label} for {interface}",
+      "cost": "a faster part on both ends and layout rules for its pairs"
+    },
+    {
+      "id": "larger-box",
+      "for": [
+        "size"
+      ],
+      "says": "Make the product {deep} deep",
+      "cost": "a larger product"
+    },
+    {
+      "id": "narrow-environment",
+      "for": [
+        "temperature"
+      ],
+      "says": "State the product for {least} to {greatest}",
+      "cost": "the product may not be used outside it"
+    },
+    {
+      "id": "scale-loads",
+      "for": [
+        "power",
+        "battery-power"
+      ],
+      "says": "Scale the loads to {watts} in all",
+      "cost": "changes the product"
+    }
+  ]
+}

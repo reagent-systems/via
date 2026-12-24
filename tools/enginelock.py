@@ -123,6 +123,7 @@ SHORT = (
     "references",
     "now",
     "standards",
+    "feasible",  # reads 1 spec and 4 tables, starts no engine (tools/feasible.py)
     "new",
     "image",  # reads 3 files at a commit with git and starts no engine: 0.22 s on 2026-11-18
     "timings",  # reads the timing logs under 1 folder (tools/timings.py)

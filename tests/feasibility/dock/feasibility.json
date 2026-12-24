@@ -1,0 +1,40 @@
+{
+  "product": "A USB-C dock: a laptop's charge, 3 USB-A ports, HDMI and Ethernet",
+  "sources": [
+    {
+      "name": "charger",
+      "port": "usb-pd-epr",
+      "limit_w": 140,
+      "connector": "usb4105"
+    }
+  ],
+  "loads": [
+    {
+      "name": "laptop",
+      "port": "usb-pd-spr"
+    },
+    {
+      "name": "USB-A",
+      "port": "usb-3.2",
+      "count": 3
+    },
+    {
+      "name": "logic",
+      "watts": 10,
+      "efficiency": 0.85
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "Ethernet",
+      "interface": "usb-3.2-gen1",
+      "mbps": 1000
+    }
+  ],
+  "environment": {
+    "celsius": [
+      0,
+      40
+    ]
+  }
+}

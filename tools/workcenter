@@ -8207,6 +8207,9 @@ def command(argv: list[str] | None = None) -> int:
     import standards
 
     standards.register(sub, sys.modules[__name__])
+    import feasible
+
+    feasible.register(sub, sys.modules[__name__])
     import newboard
 
     newboard.register(sub, sys.modules[__name__])

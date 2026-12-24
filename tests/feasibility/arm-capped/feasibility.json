@@ -1,0 +1,41 @@
+{
+  "product": "A desktop arm with 5 motors on USB-C alone; the motor's stall current is made up, no maker's sheet is named",
+  "sources": [
+    {
+      "name": "USB-C",
+      "port": "usb-pd-spr"
+    }
+  ],
+  "loads": [
+    {
+      "name": "joint motor",
+      "count": 5,
+      "motor": {
+        "volts": 20,
+        "stall_amps": 20,
+        "limit_amps": 0.8
+      }
+    },
+    {
+      "name": "logic",
+      "volts": 3.3,
+      "amps": 0.5
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "command line",
+      "interface": "usb-2.0",
+      "mbps": 12
+    }
+  ],
+  "environment": {
+    "celsius": [
+      0,
+      40
+    ]
+  },
+  "soft": {
+    "cost": "the least of 2 ways that both hold"
+  }
+}

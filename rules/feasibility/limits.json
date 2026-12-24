@@ -1,0 +1,192 @@
+{
+  "about": "The limits `workcenter feasible` checks a spec against. Every row names its document by its id in rules/references/index.json and where in it the number stands (README.md).",
+  "ports": {
+    "usb-2.0": {
+      "label": "USB 2.0 port",
+      "volts": 5,
+      "amps": 0.5,
+      "watts": 2.5,
+      "document": "usb-20",
+      "where": "section 7.2.1, page 171: five unit loads of 100 mA; table 7-7, page 178: ICCPRT 500 mA"
+    },
+    "usb-3.2": {
+      "label": "USB 3.2 port",
+      "volts": 5,
+      "amps": 0.9,
+      "watts": 4.5,
+      "document": "usb-32",
+      "where": "section 11.4.1, page 463: six unit loads of 150 mA, single-lane"
+    },
+    "usb-c-1.5a": {
+      "label": "USB-C at 1.5 A",
+      "volts": 5,
+      "amps": 1.5,
+      "watts": 7.5,
+      "document": "usb-typec-r2.5",
+      "where": "section 4.6.2.1, table 4-20, page 227: 1.5 A, 7.5 W"
+    },
+    "usb-c-3a": {
+      "label": "USB-C at 3 A",
+      "volts": 5,
+      "amps": 3,
+      "watts": 15,
+      "document": "usb-typec-r2.5",
+      "where": "section 4.6.2.1, table 4-20, page 227: 3.0 A, 15 W"
+    },
+    "usb-pd-spr": {
+      "label": "USB-C PD 3.3 SPR",
+      "volts": 20,
+      "amps": 5,
+      "watts": 100,
+      "needs": {
+        "over_watts": 60,
+        "says": "a 5 A cable",
+        "document": "usb-pd-r3.3",
+        "where": "table 3.2, note 2, page 41: > 60W Port Present PDP requires a 5A cable"
+      },
+      "document": "usb-pd-r3.3",
+      "where": "glossary, page 31: Extended Power Range, a maximum of 100W (SPR); table 3.1, page 41: PDP / 20 at 20 V"
+    },
+    "usb-pd-epr": {
+      "label": "USB-C PD 3.3 EPR",
+      "volts": 48,
+      "amps": 5,
+      "watts": 240,
+      "needs": {
+        "over_watts": 100,
+        "says": "an EPR source and an EPR cable",
+        "document": "usb-pd-r3.3",
+        "where": "page 39: a cable that is not EPR Capable holds the port to 100W; section 3, page 44: a port over 100W is EPR Capable"
+      },
+      "document": "usb-pd-r3.3",
+      "where": "glossary, page 31: a maximum of 240W (EPR), 48V; section 1, page 22: 240W (48V/5A)"
+    }
+  },
+  "connectors": {
+    "jst-ph": {
+      "label": "JST PH",
+      "amps": 2,
+      "volts": 100,
+      "celsius": [
+        -40,
+        105
+      ],
+      "document": "jst-ph",
+      "where": "page 1, Specifications: 2 A AC/DC (AWG #24), 100 V, -40 to +105 C"
+    },
+    "jst-xh": {
+      "label": "JST XH",
+      "amps": 3,
+      "volts": 250,
+      "celsius": [
+        -25,
+        85
+      ],
+      "document": "jst-xh",
+      "where": "page 1, Specifications: 3 A AC/DC (AWG #22), 250 V, -25 to +85 C"
+    },
+    "usb4105": {
+      "label": "USB-C receptacle USB4105",
+      "usb": true,
+      "amps": 5,
+      "volts": 48,
+      "celsius": [
+        -40,
+        85
+      ],
+      "document": "gct-usb4105-spec",
+      "where": "section 4, page 2: 5.00A collectively for the VBUS pins, 48V DC, -40 to +85 C"
+    },
+    "jst-vh": {
+      "label": "JST VH",
+      "amps": 10,
+      "volts": 250,
+      "celsius": [
+        -40,
+        105
+      ],
+      "document": "jst-vh",
+      "where": "page 1, Specifications: 10 A AC/DC (AWG #16), 250 V, -40 to +105 C"
+    }
+  },
+  "cells": {
+    "inr-21700-p45b": {
+      "label": "INR-21700-P45B",
+      "chemistry": "lithium-ion",
+      "volts": 3.6,
+      "wh": 15.5,
+      "amps": 45,
+      "discharge_celsius": [
+        -40,
+        60
+      ],
+      "charge_celsius": [
+        0,
+        60
+      ],
+      "diameter_mm": 21.55,
+      "height_mm": 70.15,
+      "document": "molicel-p45b",
+      "where": "page 1: minimum 4300 mAh, 15.5 Wh; nominal 3.6 V; continuous discharge 45 A (80 C cut-off); charge 0 to 60 C, discharge -40 to 60 C; 21.55 mm by 70.15 mm (Max)"
+    },
+    "inr-18650-p28a": {
+      "label": "INR-18650-P28A",
+      "chemistry": "lithium-ion",
+      "volts": 3.6,
+      "wh": 9.56,
+      "amps": 35,
+      "discharge_celsius": [
+        -40,
+        60
+      ],
+      "charge_celsius": [
+        0,
+        60
+      ],
+      "diameter_mm": 18.6,
+      "height_mm": 65.2,
+      "document": "molicel-p28a",
+      "where": "page 1: minimum 2700 mAh, 9.56 Wh; nominal 3.6 V; maximum discharge 35 A; charge 0 to 60 C, discharge -40 to 60 C; 18.6 mm by 65.2 mm (Max)"
+    }
+  },
+  "interfaces": {
+    "usb-2.0": {
+      "label": "USB 2.0 high-speed",
+      "mbps": 480,
+      "document": "usb-20",
+      "where": "section 4.2.1, page 17: the high-speed signaling bit rate is 480 Mb/s"
+    },
+    "usb-3.2-gen1": {
+      "label": "USB 3.2 Gen 1x1",
+      "mbps": 5000,
+      "document": "usb-32",
+      "where": "section 3.2.1.1, page 21: 5 Gbps"
+    },
+    "usb-3.2-gen2": {
+      "label": "USB 3.2 Gen 2x1",
+      "mbps": 10000,
+      "document": "usb-32",
+      "where": "section 3.2.1.2, page 21: 10 Gbps"
+    },
+    "usb-3.2-gen2x2": {
+      "label": "USB 3.2 Gen 2x2",
+      "mbps": 20000,
+      "document": "usb-32",
+      "where": "section 3.2.1.2, page 21: 10 Gbps a lane; section 3.2.1, page 20: Gen X x 2 is two lanes"
+    }
+  },
+  "topologies": {
+    "boost": {
+      "label": "boost",
+      "watts": 150,
+      "document": "onsemi-smpsrm",
+      "where": "page 8: the boost converter is limited to less than 100-150 watts due to high peak currents"
+    },
+    "flyback": {
+      "label": "flyback",
+      "watts": 150,
+      "document": "onsemi-smpsrm",
+      "where": "page 9: boost-mode topologies, the flyback's kind, are unusable at output powers greater than 100-150 watts"
+    }
+  }
+}
