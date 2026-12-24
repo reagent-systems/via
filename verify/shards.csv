@@ -1,6 +1,7 @@
 file,seconds,engine,alone
 *,41.9,yes,
 tests/test_chips.py,417.0,yes,
+tests/test_edgeparts.py,30.0,yes,
 tests/test_fields_solver.py,382.0,yes,
 tests/test_docs.py,368.3,yes,
 tests/test_boardrouter.py,286.5,yes,

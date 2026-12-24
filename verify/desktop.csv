@@ -46,6 +46,7 @@ tests/test_doctor_platforms.py,posix,"its stand-in engines are shell scripts; it
 tests/test_doctor_requirements.py,desktop,"doctor: the Python environment against requirements.txt; not proved on Windows: doctor's venv probe, which reads venv\Scripts\python.exe there (a stand-in cannot be an .exe)"
 tests/test_done.py,desktop,next: the one definition of done
 tests/test_dsnbench.py,posix,not on the desktop list; not run on Windows yet
+tests/test_edgeparts.py,posix,not on the desktop list; not run on Windows yet
 tests/test_engine_lookup.py,desktop,"the 1 lookup of kicad-cli for design --route's count and the never-worse guard; not proved on Windows: the simulated macOS and Windows layouts (a first-line stand-in), and design --route whole (the stand-in router is Linux's java)"
 tests/test_engine_marker.py,linux,"the engine guard's cases start timeout, env -u and flock as on Ubuntu"
 tests/test_enginelock.py,desktop,"the engine lock every command takes (msvcrt on Windows); not proved on Windows: a run killed by SIGKILL, the engines left after a stop (/proc), the lock folder's user id, and the macOS and Windows stand-in tests, which need Linux or POSIX"

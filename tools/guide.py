@@ -243,6 +243,11 @@ HINTS: list[tuple[str, str, str]] = [
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
     ),
+    (  # edge-hole-parts
+        r"^drc: edge-hole",
+        "Do what the line says after `Fix:` in the design file, or state the reason in edge-hole.json.",
+        f'{GATES}, "Common violations"',
+    ),
     (
         r"^sim: no sim/corners\.json",
         "Write sim/corners.json: the temperature range from the requirement it comes from and each part's "
