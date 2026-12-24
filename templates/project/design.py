@@ -118,4 +118,18 @@ def build() -> kicadgen.Design:
         pcb_at=(110.0, 114.0),
         nets={"1": "OUT", "2": "GND"},
     )
+    # A mounting hole is 1 call, never a part of d.add(). It says what goes through the hole: the screw, the
+    # widest metal on each face ("pan head", "socket head", "washer", "standoff" or "insulated") and the net
+    # the screw is tied to, or "none". The call keeps every net's copper out from under that metal on each
+    # layer and writes mounting.json, which the DRC gate holds the board to.
+    for ref, y in (("H1", 105.4), ("H2", 114.6)):
+        d.mounting_hole(
+            ref,
+            (120.5, y),
+            fastener="M3",
+            front="washer",
+            back="standoff",
+            bond="none",
+            sch_at=(165.1, 83.82 if ref == "H1" else 91.44),
+        )
     return d

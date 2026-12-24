@@ -39,6 +39,24 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-24 — A reader found ground copper round holes our README called isolated; the gates now look
+
+A reader on X opened our published fire alarm board. Its README says nothing ties ground to the 4 mounting
+holes. The reader saw the ground plane run up to them. We measured it. The copper stops 0.25 mm from each
+hole, on 3 layers. That does not touch a screw in the hole, but it lies under the screw's head with only a
+layer of paint between. Every check was green, because KiCad's rule asks for 0.25 mm and knows nothing of
+screws. The sentence in the README had no check behind it.
+
+The gates now measure the copper round every hole on every layer. A mounting hole must say what goes
+through it, what metal touches the board on each side and what it is tied to, in a small file beside the
+board. A hole that says nothing fails. The sizes of heads, washers and standoffs come from published tables,
+and the distances from the 4 fabs' own pages. A design file places a mounting hole with 1 call that writes
+the file and keeps the copper away. 5 small boards that passed the old check fail the new one. The fire alarm
+board fails it too, and so do 3 more of our examples; their fixes are not part of this change. We learned that a promise in a
+README needs a check that can fail.
+
+Evidence: branch fix/hole-isolation-checks; tests/test_holes.py; M377.
+
 ## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
 
 Main's Windows run failed 1 test of the engine lock: a run started 2 shells deep inside the lock's holder
