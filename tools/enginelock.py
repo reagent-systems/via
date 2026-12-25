@@ -126,7 +126,6 @@ SHORT = (
     "ratings",
     "bringup",  # 1 netlist from kicad-cli and the board file read once, as `ratings`
     "stock",  # 1 netlist from kicad-cli, as `ratings` and `procure`; the rest is the suppliers' answers
-    "lifecycle",  # reads the schematic and the kept pages itself: part-lifecycle starts no engine
     "references",
     "now",
     "standards",

@@ -495,8 +495,7 @@ def test_the_quick_start_runs_as_written_and_ends_as_its_comments_say(tmp_path):
         assert ("red" in written[command]) <= (code == 1), command
     work = tmp_path / "checkout"
     words = [word for command in QUICK_START for word in command.split()]
-    # With the fixtures' library, as a checkout has it: the gates read each part's facts there, and the
-    # reading of its maker's word (library/lifecycle.csv), without which a part number is not judged.
+    # With the fixtures' library, as a checkout has it: the gates read each part's facts there.
     for board in {word.split("/")[-1] for word in words if "/boards/" in word} | {"library"}:
         shutil.copytree(
             ROOT / "tests" / "boards" / board,

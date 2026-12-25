@@ -81,7 +81,7 @@ runs `workcenter procure` for the priced list and the totals.
 5. The parts files are those `bom.json` names (`{"parts": ["../parts/catalog.csv"]}`, paths from the
    project's folder), else `parts.csv` beside the board, else the repository's `parts/version/<id>.csv`
    and `parts/catalog.csv`. Every check that asks a part's number reads the same files: EXPORT,
-   `lifecycle`, the crystal's and the antenna's.
+   the crystal's and the antenna's.
 6. `nothing Via holds gives the package of X`: read the maker's document, then state it in `bom.json`:
    `{"packages": {"X": {"package": "0603", "document": "<number>, page <n>", "value": "100n 16V 10%"}}}`.
    `package` is a chip's imperial size or words of the footprint's name. `value` is for a resistor, a
@@ -181,31 +181,6 @@ JLCPCB's API with a key is not used: its documents open only to an account
 JLCPCB approved. JLCPCB's own count comes from the keyless `jlcpcb` source
 (step 2). The buy-in delay the line prints is
 JLCPCB's Global Sourcing page's, read on 2026-12-10.
-
-## A part's lifecycle
-
-A part its maker has ended, or warns against for new designs, is not designed in. `stock` reads what a
-seller says of its shelf; `workcenter lifecycle` reads what the maker says of the part.
-
-1. Give each BOM line its part number in the parts file. An IC, a diode, a transistor, a relay or a
-   crystal with no number is not judged.
-2. Run `workcenter lifecycle <project>`. It asks nobody.
-3. For each `no page of its maker is read` line, find the part's product page on the maker's own site.
-   Run `workcenter lifecycle <project> --read <MPN> --url <page>`. When the page writes a shorter name
-   than the order number, add `--names <the name as the page writes it>`. A datasheet's URL works too.
-   For a series, `--read 'CRCW0603*' --names CRCW0603` covers each number that starts so.
-4. The command asks the page once under Via's own name, reads the status, keeps the file beside
-   `lifecycle.csv` and writes the row. A repository that may hold no maker's file takes `--no-keep`.
-5. A refused page: a person downloads it, and `--file <page> --url <its address>` reads it. Never
-   disguise the client. A seller's page is refused: its word is not the maker's.
-6. `its maker says nrnd`, `last buy` or `obsolete`: take another part (PROCESSES.md P20). Change the
-   design file and the parts file, then read the new part's page. No option accepts the old one.
-7. `none stated` is a datasheet with no warning on its front page. It holds the part, and the line
-   counts it apart from `active by the maker's word`. Read the product page where the maker has one.
-8. A `risk:` line names the parts with no second source. Name one in `Alternates`, or say in the README
-   why the board takes the risk.
-9. Before an order run `workcenter lifecycle <project> --again`: it asks each row's page once more.
-10. Done: `workcenter lifecycle <project> --strict` ends with `LIFECYCLE HELD`.
 
 ## A project kept as version folders
 

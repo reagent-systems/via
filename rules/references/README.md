@@ -118,8 +118,6 @@ An entry is 1 of 3 sorts:
 | `espressif-esp32s3-schematic` | web page | ESP32-S3 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
 | `espressif-guide-esp32c6` | web page | Hardware Design Guidelines, esp32c6: PCB Layout Design (the crystal's and the antenna's rules) | 4 values read on 2026-12-24 |
 | `espressif-esp32c6-schematic` | web page | ESP32-C6 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
-| `ti-product-life-cycle` | web page | Texas Instruments, Product life cycle | 5 values read on 2026-12-24 |
-| `nxp-product-lifecycle` | web page | NXP, Product Lifecycle | 3 values read on 2026-12-24 |
 | `ti-scaa082a` | application note | SCAA082A | November 2006, revised August 2017 |
 | `ti-slua618a` | application note | SLUA618A | March 2017, revised October 2018 |
 | `ti-snva638a` | application note | SNVA638A | April 2012, revised April 2013 |
@@ -143,7 +141,6 @@ An entry is 1 of 3 sorts:
 | `jlcpcb-bom-file` | web page | Bill of Materials (BOM) File for PCB Assembly | 4 values read on 2026-12-24 |
 | `jlcpcb-cpl-file` | web page | Pick & Place File for PCB Assembly | 2 values read on 2026-12-24 |
 | `pcbway-assembly-files` | web page | PCB Assembly File Requirements | 2 values read on 2026-12-24 |
-| `samsung-mlcc-status` | web page | Samsung Electro-Mechanics, MLCC product search, the Status filter | 3 values read on 2026-12-24 |
 
 The 8 entries from `iso-7045-1994` to `keystone-m65-p76` joined on 2026-12-24 with `rules/holes.json`, the
 diameters of the metal round a mounting hole; each copy was fetched that day under Via's own name, and

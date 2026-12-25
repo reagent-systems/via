@@ -341,7 +341,7 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     ends there (M393).
 22. Run `workcenter drc <fixture> --strict` on each fixture board written
     again, before its commit: 0 fail of 1 check's own sweep is not the DRC
-    gate's (M398).
+    gate's (M397).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -1242,8 +1242,7 @@ the shape are in the suite.
 When: replacing a part with another (a cell, a connector, a regulator, a
 switch) or changing its rating.
 
-1. Read the new part's lifecycle first (P25 step 4). Then list every
-   value on the board chosen from the old part's ratings:
+1. List every value on the board chosen from the old part's ratings:
    charge current, current limits and sense ranges, cut-off voltages,
    fuse ratings, thermal budget, pull values that assume its thresholds.
 2. Recompute each from the new part's datasheet and write the value and
@@ -1449,27 +1448,21 @@ writing a parts file (the `procurement` skill).
 3. One part per value and footprint, meeting the strictest use on every
    board that names it (voltage, dielectric, power), read from the design's
    notes.
-4. Read the maker's word before the part enters a design: `workcenter
-   lifecycle <project> --read <MPN> --url <the maker's page>`. A part the
-   maker calls not recommended for new designs, last time buy or obsolete
-   is not chosen, and a warning found while reading a datasheet for its
-   facts is handed to the same command, never left in a note (M397).
-5. Record what the page shows: the supplier number of the cut tape or bulk
+4. Record what the page shows: the supplier number of the cut tape or bulk
    packaging, every price break, the stock (0 when out of stock, the expected
    date in the note), the date read and the URL. No price from memory or a
    search snippet.
-6. A part the supplier does not carry gets the supplier that does, or no
+5. A part the supplier does not carry gets the supplier that does, or no
    price and a note saying where it was looked for; never a part with
    another footprint without a design change.
-7. Give each fitted part its row in the parts file, with the maker's whole
+6. Give each fitted part its row in the parts file, with the maker's whole
    part number, before the gates. `gates --strict` fails while 1 part has
-   no number, or a number nothing has read (M396).
-8. `workcenter procure` prices the BOM; its "Not priced", "Short of stock"
+   no number, or a number no rule reads (M396).
+7. `workcenter procure` prices the BOM; its "Not priced", "Short of stock"
    and "Prices to check again" lists go into the report.
 
 Done when: every priced row in the parts file has the URL it was read from
-and the date, the report carries `procure`'s totals and its three lists,
-and `workcenter lifecycle <project> --strict` ends with `LIFECYCLE HELD`.
+and the date, and the report carries `procure`'s totals and its three lists.
 
 ## P26 — A feature the user reaches
 

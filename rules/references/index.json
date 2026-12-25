@@ -15,8 +15,7 @@
     "rules/antennas/*.json",
     "rules/copper-defects.json",
     "rules/firmware/*.json",
-    "rules/bom/*.json",
-    "rules/lifecycle/*.json"
+    "rules/bom/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
   "numbers": [
@@ -1772,80 +1771,6 @@
         {
           "says": "Quantity Per Part Number",
           "for": "rules/bom/assembly.json: quantity"
-        }
-      ]
-    },
-    {
-      "id": "ti-product-life-cycle",
-      "kind": "web page",
-      "maker": "Texas Instruments",
-      "title": "Product life cycle",
-      "url": "https://www.ti.com/support-quality/quality-policies-procedures/product-life-cycle.html",
-      "read": "2026-12-24",
-      "values": [
-        {
-          "says": "This product is available for existing designs. However, for new designs, we recommend considering an alternate.",
-          "for": "rules/lifecycle/statuses.json: nrnd fails"
-        },
-        {
-          "says": "This product is in the process of being discontinued. New designs should consider an alternate product.",
-          "for": "rules/lifecycle/statuses.json: last buy fails"
-        },
-        {
-          "says": "This product is no longer in production. New designs should consider an alternate product.",
-          "for": "rules/lifecycle/statuses.json: obsolete fails"
-        },
-        {
-          "says": "This product is not in production, although prototype or experimental parts are available for purchase.",
-          "for": "rules/lifecycle/statuses.json: preview is not judged"
-        },
-        {
-          "says": "This product has been released to the market and is available for purchase.",
-          "for": "rules/lifecycle/statuses.json: active holds"
-        }
-      ]
-    },
-    {
-      "id": "nxp-product-lifecycle",
-      "kind": "web page",
-      "maker": "NXP Semiconductors",
-      "title": "Product Lifecycle",
-      "url": "https://www.nxp.com/support/sample-and-buy/product-lifecycle:PRDLIFCYC",
-      "read": "2026-12-24",
-      "values": [
-        {
-          "says": "NXP does not recommend the part be designed into new end products.",
-          "for": "rules/lifecycle/statuses.json: nrnd fails"
-        },
-        {
-          "says": "The part is being discontinued. Orders can be placed until the last time buy date.",
-          "for": "rules/lifecycle/statuses.json: end of life is the class last buy"
-        },
-        {
-          "says": "NXP no longer accepts orders for the part and will no longer manufacture the part.",
-          "for": "rules/lifecycle/statuses.json: no longer manufactured is the class obsolete"
-        }
-      ]
-    },
-    {
-      "id": "samsung-mlcc-status",
-      "kind": "web page",
-      "maker": "Samsung Electro-Mechanics",
-      "title": "MLCC product search, the Status filter",
-      "url": "https://product.samsungsem.com/mlcc/basic-search.do?partNumber=CL10A106KP8NNNC",
-      "read": "2026-12-24",
-      "values": [
-        {
-          "says": "Mass Production In mass production",
-          "for": "rules/lifecycle/statuses.json: mass production is the class active"
-        },
-        {
-          "says": "NRND Not recommended for new design",
-          "for": "rules/lifecycle/statuses.json: nrnd fails"
-        },
-        {
-          "says": "Discontinued The production has stopped",
-          "for": "rules/lifecycle/statuses.json: discontinued is the class obsolete"
         }
       ]
     }

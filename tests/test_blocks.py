@@ -756,23 +756,14 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_4_warnings_name
     gates cannot judge: the capacitors' maker's page is kept outside the repository, the block writes
     no frequency plan, and no deck steps U1's load. A strict run fails on them, and on the ratings until
     a `ratings` run holds them (the fixture holds a ratings.json; `gates` reads its record), and on
-    nothing else.
-
-    pass-block-buck's 4 gates pass and its run is RED all the same: Bourns calls the SRN2010TA series not
-    recommended for new designs on its datasheet's page 1 (REV. 06/25), and the block's stock names it
-    first (check part-lifecycle)."""
+    nothing else."""
     run = subprocess.run(
         [sys.executable, str(CLI), "--json", "gates", str(BOARDS / name), "--out", str(tmp_path)],
         capture_output=True,
         text=True,
         check=False,
     )
-    if name == "pass-block-buck":
-        assert run.returncode == 1, run.stdout + run.stderr
-        assert "LIFECYCLE not held: L1 SRN2010TA-2R2M: its maker says nrnd" in run.stderr, run.stderr
-        assert run.stderr.splitlines()[-1].startswith("RED (lifecycle not held)"), run.stderr
-    else:
-        assert run.returncode == 0, run.stdout + run.stderr
+    assert run.returncode == 0, run.stdout + run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
     assert records["drc"]["summary"] == (

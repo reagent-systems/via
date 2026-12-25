@@ -56,11 +56,11 @@ drawn by hand, 9 boards routed again. A new project from `workcenter new` reache
 by the steps `workcenter next` names: the parts' rows, then 3 runs of `lifecycle --read`. 2 things stay
 open in our own fixtures: 4 block fixtures fit parts their makers call NRND, and `pass-firmware-pins`
 fails the return path check on its debug clock. The examples' faults are listed for their owners and not
-changed. The code and tests went in by replace scripts once more, the helpers' and the merge's (M399).
+changed. The code and tests went in by replace scripts once more, the helpers' and the merge's (M398).
 
 Evidence: branch checks/group-layout-product; `workcenter references fetch` of the 39 new documents: 39
-kept, 0 changed; M391 to M399, numbered M377 to M385 on that branch; the test runs named in the branch's
-last commit.
+kept, 0 changed; M391 to M398 here, numbered M377 to M385 on that branch, whose entry on the makers' word
+stays there with its check; the test runs named in the branch's last commit.
 
 ## 2026-12-25 — The releases get their tags by themselves
 

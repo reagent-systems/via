@@ -405,8 +405,6 @@ ERC, DRC and EXPORT each run checks that need no declaration; `tools/workcenter`
 
 Every check that asks a part's number reads the project's parts files from 1 place (`ratings.parts_files`): those `bom.json` names under `parts`, else `parts.csv` beside the board, else the repository's `parts/version/<id>.csv` and `parts/catalog.csv`. An input newer than the gates' report includes `parts.csv`, `bom.json` and the firmware's sources.
 
-`workcenter lifecycle <project>` holds each fitted part to its maker's own word (`tools/lifecycle.py`). It reads the parts from the schematic and its sheets, each number from the parts files, a symbol's MPN field, or an IC's Value, and the maker's words from `lifecycle.csv` (in the project, or in `library/` at or above it) and from each datasheet and page `library/sources.csv` names whose file is there. Obsolete, last time buy and not recommended for new designs fail. A number with no reading is not judged; `--strict` fails on it. The worst reading stands. `--read <MPN> --url <page>` writes a row and keeps the page in `lifecycle/` beside the file; nothing else writes into the project. `workcenter gates` prints 1 `LIFECYCLE` line above the stock's and the ratings': `RED (lifecycle not held)` on a part that fails, in any run; `RED (lifecycle not judged)` with `--strict`, 1 warning without. The `procurement` skill, "A part's lifecycle", is the procedure.
-
 `board-rules.json` also takes `layout`, a list of layout packs, with or
 without `pack` (`rules/board/README.md`, "Layout packs"):
 `ti-slva680a-esd` (TI SLVA680A: a TVS at each line of a connector that

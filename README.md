@@ -39,7 +39,6 @@ PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
 PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.09s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
 thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (6 parts; 5 with no facts entry, which `workcenter ratings` names)
-LIFECYCLE held: 0 active by the maker's word, 3 by a datasheet with no warning; 3 by a row whose page is not here; 3 with no second source named
 RATINGS not asked for: no ratings.json beside the schematic
 GREEN: divider  report /home/user/via/tests/boards/pass-first-design/build/gates.json
 
@@ -49,7 +48,6 @@ FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab
        - error: clearance: Clearance violation ( clearance 0.2000 mm; actual 0.0500 mm)
        - warning: track_dangling: Track has unconnected end
        - copper stub: net /GND, F.Cu, at (116.500, 112.650) mm: a track 2.500 mm long ends on nothing [Sierra Circuits, The Designer's Handbook for DFM, page 67: "Stubs in copper layers", connected on 1 side and unterminated on the other]: end the track on a pad, a via or a track of its net, or take it out
-LIFECYCLE not asked for: no part has a part number, and no part is an IC or a semiconductor
 RATINGS not asked for: no ratings.json beside the schematic
 RED: rc_divider  report /home/user/via/tests/boards/fail-drc-clearance/build/gates.json
 ```
@@ -289,8 +287,7 @@ workcenter gates ~/divider                       # GREEN with 1 warning: no part
 ```
 
 `workcenter next ~/divider` then names each step to `gates --strict` GREEN: a row in `parts.csv` for each
-line of the parts list, with the maker's part number, and for each number a reading of its maker's word
-(`workcenter lifecycle ~/divider --read <MPN> --url <the maker's page>`; the `procurement` skill).
+line of the parts list, with the maker's part number (the `procurement` skill).
 
 The router is `auto` unless `--router` names one: FreeRouting first, Tracewright where FreeRouting leaves
 a connection open or the board is dense, and its `router:` line says which ran and why. A route that
@@ -308,7 +305,7 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 51 commands</summary>
+<summary>The 50 commands</summary>
 
 | Command | What |
 |---|---|
@@ -349,7 +346,6 @@ has every flag.
 | `render`, `pictures` | Images of the schematic, the board, every layer; turning GIFs; assembly scenes. |
 | `procure`, `costs` | Price a board's parts; price every board of every version. |
 | `stock` | Search each parts line's stock, price breaks and lifecycle live, before routing, with no key needed: an official API where its key is set, and JLCPCB's parts library with none. `stock.json` keeps each answer and the verdicts on the user's machine, and `--judge` reads it with no network. An approved alternate counts. |
-| `lifecycle` | Hold each fitted part to its maker's own word: obsolete, last time buy or not recommended for new designs fails, and a part with no reading of its maker's page is not judged. `--read <MPN> --url <page>` asks the page once, keeps it and writes its row. `gates` and `next` read the same files and ask nobody. |
 | `sources`, `fetch`, `curve` | Check each part's datasheet and model; fetch one, or keep one a person downloaded, and refuse a web page saved as a PDF; read a curve from a PDF. |
 | `mutate` | Prove a firmware's host tests can fail. |
 | `ci` | Replay a repository's GitHub workflow here. |
@@ -477,7 +473,6 @@ images are drawn.
 | `tools/returnpaths.py` | The return path check of the DRC gate: finds the fast nets (clocks, clocked data, USB and serial pairs, oscillator outputs, switching nodes, low-side gates) by their pins and holds each to an unbroken ground plane and to a ground via where it changes planes, by `rules/returns/fast-nets.json`. Standard library only. |
 | `tools/copperdefects.py` | The check copper-defects of the DRC gate: acute track junctions, stubs, dangling vias, floating copper, empty pours, slivers and mask webs, read from the board file with KiCad's `pcbnew` in a child process. |
 | `tools/antennas.py` | The antenna check of the DRC gate: each radio module's, chip antenna's and coaxial connector's keep-out of copper, parts and board, its pins and its feed, held to the maker's drawing in `rules/antennas/parts.json` or to the project's `antennas.json`. Standard library only. |
-| `tools/lifecycle.py` | `workcenter lifecycle` and the `LIFECYCLE` line of `gates`: each fitted part's number against its maker's own word, read from `lifecycle.csv`, the kept pages and the datasheets `library/sources.csv` names; `rules/lifecycle/statuses.json` holds what each word means. Standard library only; it starts no engine. |
 | `tools/legend.py` | The legend check and the designator placer: `workcenter legend`, the DRC gate's legend lines, `Design.place_designators`. Standard library only. |
 | `tools/boarddiff.py` | `workcenter diff`: 2 states of a board compared by meaning, from the board files alone, and the picture of what changed. Standard library only. |
 | `tools/holes.py` | The hole check: the DRC gate's `hole` lines and `workcenter inspect holes`, every hole's distance to copper on each layer against `rules/holes.json`, and each mounting hole against the project's `mounting.json`. Standard library only; `tools/kicadchild.py` reads the board. |

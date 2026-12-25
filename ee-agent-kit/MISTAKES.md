@@ -2387,19 +2387,13 @@ Cost: none on a built board; 1 part number of a block corrected.
 Root cause: the parts list was a file of `procure`'s, outside every gate. Now EXPORT holds it to the schematic, the board and the placement file (`tools/bomcheck.py`).
 Process: P25
 
-## M397 — 2026-12-24 — Parts their makers warn against stood in Via's own fixtures and in an example, and no gate said so
-What happened: `pass-block-buck` fits Bourns SRN2010TA-2R2M, and its facts' own note said "The datasheet says the series is not recommended for new designs" since 2026-11-17. `pass-block-usbc`, `pass-block-switch` and `pass-block-display` fit Samsung CL10A475KO8NNN, NRND on Samsung's page (2026-12-24). `examples/threadripper-matx/v0.3` fits TI CSD95490Q5MC, NOT RECOMMENDED FOR NEW DESIGNS on TI's page (2026-12-24).
-Cost: none on a built board; 4 fixtures and 1 example to change. The fixtures still fit those parts: their `gates` run is `RED (lifecycle not held)`, and their tests say so.
-Root cause: `stock` reads a seller's lifecycle word only on a run with a live source; nothing asked for the maker's. A reader who wrote the warning into a note had no gate to hand it to. Now `workcenter lifecycle` and the `LIFECYCLE` line of `gates` do.
-Process: P25
-
-## M398 — 2026-12-24 — A fixture board committed before its gate ran on it
+## M397 — 2026-12-24 — A fixture board committed before its gate ran on it
 What happened: `pass-block-buck` was routed again with its GND pour and committed after a session was interrupted, on the word of the return path check alone. R1 pin 1 (+3V3) had no copper to L1: 1 unconnected item. `tests/test_blocks.py` failed on it 1 hour later, and the board was routed again (426786a, corrected by 6c5f58a).
 Cost: 1 more engine run and 1 more commit.
 Root cause: the return path sweep reads fast nets only, and its 0 fail was taken for the DRC gate's.
 Process: P4
 
-## M399 — 2026-12-25 — 6 checks and their merge went in by heredocs and replace scripts, tests among them
+## M398 — 2026-12-25 — 6 checks and their merge went in by heredocs and replace scripts, tests among them
 What happened: The code, rules, tests and fixtures' design files of the checks return-paths, crystal-layout, antenna-keepout, firmware-pins and part-lifecycle were first written through `cat > ... <<'E'` and changed through `python3 - <<'E'` replace scripts and `sed -i`, against P9 steps 5 and 7, each in a session with several repositories where the hook does not load; 2 of the modules (crystal-layout, part-lifecycle) were written before their tests, and bom-consistency's tests after its module. The merge of the 7 branches did the same: the conflicts of tools/workcenter, tools/guide.py, tests/test_references.py and tests/test_references_pages.py, the gates' new arguments in tools/returnpaths.py, tools/antennas.py, tools/copperdefects.py and tools/firmwarepins.py, `ratings.parts_files` and 4 calls in tests/test_returnpaths.py and tests/test_copperdefects.py were written by replace scripts. Each script asserted its anchors before it wrote; 2 `sed` edits of the antenna check and 2 of the firmware check did not.
 Cost: none found by the tests; the reading after it found 1 fault in return-paths (a connector lettered X taken for a crystal) and 1 in part-lifecycle (`Names` of `F` passed for `F*`).
 Root cause: the slip of M370, M373 and M375 a fourth time: P9 was read after the first edit, not before it, by 6 helpers and by the session that merged them. From the point it was read, edits went through the Edit and Write tools.

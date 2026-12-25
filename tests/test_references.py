@@ -698,14 +698,14 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     SZZA009, SCAA082A, SLUA618A and SNVA638A); the crystals rules/crystal-layout.json, 17; the antennas
     rules/antennas/parts.json, 15; the copper defects rules/copper-defects.json, 4 (3 documents, ECSS
     named again in a `where`); the firmware's pins the 3 files of rules/firmware/, 1 each; the parts
-    list the 2 files of rules/bom/, 23; the parts' lifecycle rules/lifecycle/statuses.json, 3:
-    114 + 5 + 17 + 15 + 4 + 3 + 23 + 3 = 184 named in 49 + 1 + 1 + 1 + 1 + 3 + 2 + 1 = 59 files."""
+    list the 2 files of rules/bom/, 23:
+    114 + 5 + 17 + 15 + 4 + 3 + 23 = 181 named in 49 + 1 + 1 + 1 + 1 + 3 + 2 = 58 files."""
     globs = json.loads(INDEX.read_text(encoding="utf-8"))["rules"]
     files = sorted({p for pattern in globs for p in ROOT.glob(pattern)})
     code, out = run("rules", *files)
     assert code == 0, out
     assert out.splitlines()[-1] == (
-        "references rules: 184 documents named in 59 files, 184 in the index, 0 not; 22 not judged"
+        "references rules: 181 documents named in 58 files, 181 in the index, 0 not; 22 not judged"
     )
 
 

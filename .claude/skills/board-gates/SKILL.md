@@ -164,7 +164,6 @@ gate runs use the quick loop: `check`, `check`, `check`, `gates`,
 | DRC | `fail antenna ...`, `not judged antenna ...` | Something is in an antenna's keep-out, or its feed is wrong. "An antenna". |
 | DRC | `copper ...` | Copper a fab cannot etch cleanly, or that does nothing. "Copper defects". |
 | EXPORT | `bom: ...` | The parts list, the placement file and the board disagree. Do what the line's last words say; the `procurement` skill, "The parts list is held by EXPORT". |
-| gates | `LIFECYCLE not held`, `LIFECYCLE not judged` | A part's maker has ended it or warns against it, or no reading of the maker's page is held. The `procurement` skill, "A part's lifecycle". |
 
 ## What the gates check that nobody declares
 
@@ -269,13 +268,6 @@ the place in mm, the limit with its document, and the step.
 - `copper kicad`: KiCad's own check of one of these, a failure whatever its severity.
 - `copper silenced`: a severity `ignore`, an exclusion or a rule turns one of KiCad's checks off. Take it out
   and mend the copper it hid.
-
-### The lifecycle line
-
-`gates` prints a `LIFECYCLE` line above the stock's and the ratings'. `LIFECYCLE not held` is RED in any
-run: the line names the part, the maker's words and the page. `LIFECYCLE not judged` is 1 warning, and
-`RED (lifecycle not judged)` with `--strict`. `LIFECYCLE not asked for`: no part has a number and none is
-an IC or a semiconductor. The step for each is the `procurement` skill, "A part's lifecycle".
 
 ## Mounting holes
 
