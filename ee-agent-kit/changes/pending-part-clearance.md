@@ -95,3 +95,9 @@ No flag and no environment variable. 1 project file:
   soldered joints of the ring-mouse and fan-bulb boards (`"to": "none"`).
 - basalt v0.3 HS1 and HS2: heatsinks over 13 parts, with no height stated for any.
 - The enclosure: rosetta, hush, basalt and herald have mounting holes and state none.
+
+## Counts that move when several checks merge
+
+`tests/test_references.py::test_every_document_a_rule_of_the_repository_names_is_in_the_index` holds the count of
+the documents the rule files name. This branch wrote the count for its own file alone: run
+`workcenter references rules` on the merged tree's rule files and write the sum.
