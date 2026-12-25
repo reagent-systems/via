@@ -90,7 +90,7 @@ An entry is 1 of 3 sorts:
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
 | `espressif-esp32-ds` | datasheet | ESP32 Series Datasheet | Version 5.3 |
 | `espressif-esp32-s2-ds` | datasheet | ESP32-S2 Series Datasheet | Version 1.9 |
-| `espressif-esp32-s3-ds` | datasheet | ESP32-S3 Series Datasheet | Version 2.2 |
+| `espressif-esp32-s3-wroom-1-ds` | datasheet | ESP32-S3-WROOM-1 Datasheet | Version 1.8 |
 | `espressif-esp32-c3-ds` | datasheet | ESP32-C3 Series Datasheet | Version 2.5 |
 | `espressif-esp32-c6-ds` | datasheet | ESP32-C6 Series Datasheet | Version 1.6 |
 | `espressif-esp8266-hdg` | application note | ESP8266 Hardware Design Guidelines | Version 2.8 |
@@ -104,7 +104,7 @@ An entry is 1 of 3 sorts:
 | `microchip-atmega328p` | datasheet | Atmel-7810 | 7810D-AVR-01/15 |
 | `ti-sbvs322c` | datasheet | SBVS322C | October 2017, revised March 2024 |
 | `diodes-ds39724` | datasheet | DS39724 | Rev. 2 - 2, June 2017 |
-| `ti-snvs798q` | datasheet | SNVS798Q | April 2012, revised July 2025 |
+| `ti-snvsa34e` | datasheet | SNVSA34E (LP5907-Q1) | September 2014, revised December 2019 |
 | `ti-snvsan3f` | datasheet | SNVSAN3F | August 2017, revised November 2020 |
 | `ti-slvsh28a` | datasheet | SLVSH28A | December 2022, revised April 2023 |
 | `ti-slvs520c` | datasheet | SLVS520C | March 2006, revised October 2015 |
@@ -176,7 +176,7 @@ The 6 entries of the microcontroller block (`rules/blocks/mcu.json`,
 `tests/boards/library/facts/mcu-block.json`) were downloaded on 2026-11-17 under Via's name.
 `ti-slau278` and `ti-slau272d` are TI's user's guides, held by their SHA256 as a datasheet is.
 
-The 35 documents of `rules/power-up.json` were downloaded on 2026-12-24 under a generic client name. The
+The 35 documents of `rules/power-up.json` were downloaded on 2026-12-24 and 25 under a generic client name. The
 number, title and revision of each are those of its first pages, and the SHA256 is that copy's. TI, Raspberry Pi
 and Espressif write a file again at the same URL, so `workcenter references fetch` can say `changed` for a
 copy whose pages say the same. The 5 schematic checklists and the esptool page are held by the text read.

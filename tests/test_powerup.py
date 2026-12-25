@@ -285,11 +285,11 @@ def test_an_enable_held_off_with_nothing_to_turn_it_on_fails():
 
 
 def test_a_part_whose_own_pull_holds_it_off_fails_when_its_pin_is_open():
-    ldo = ("Regulator_Linear:LP5907MFX-3.3", "LP5907",
-           {"1": ("IN", "p", V5), "2": ("GND", "p", GND), "3": ("EN", "in", None),
-            "5": ("OUT", "po", V33)})  # fmt: skip
+    ldo = ("Regulator_Linear:AP2112K-3.3", "AP2112K-3.3",
+           {"1": ("VIN", "p", V5), "2": ("GND", "p", GND), "3": ("EN", "in", None),
+            "5": ("VOUT", "po", V33)})  # fmt: skip
     line = one(found({"U1": ldo}))
-    assert "open, it is low, which keeps the part off" in line and "1 Mohm" in line
+    assert "open, it is low, which keeps the part off" in line and "3 Mohm" in line
     step = ("Regulator_Switching:TPS54331D", "TPS54331",
             {"3": ("EN", "in", None), "2": ("VIN", "p", V5), "7": ("GND", "p", GND)})  # fmt: skip
     assert found({"U1": step}) == CLEAN  # its own pull turns it on
@@ -511,7 +511,7 @@ def test_every_rule_of_the_pack_names_a_document_of_it_and_a_place():
 
 def test_next_says_what_to_do_about_each_line():
     unknown = one(found({"U1": buck(None, "X:MP2307", "MP2307")}), "not judged")
-    for line, word in ((unknown, "with its page"), (one(found({"U1": buck(GND)})), "last sentence")):
+    for line, word in ((unknown, "with the page"), (one(found({"U1": buck(GND)})), "last sentence")):
         do, read = guide.hint("erc", line)
         assert word in do and read == 'rules/README.md, "power-up.json, by part"'
     assert "\n## power-up.json, by part\n" in (ROOT / "rules" / "README.md").read_text(encoding="utf-8")

@@ -64,20 +64,20 @@
       "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s2/schematic-checklist.html",
       "read": "2026-12-24"
     },
-    "espressif-esp32-s3-ds": {
-      "maker": "Espressif Systems",
-      "number": "ESP32-S3 Series Datasheet",
-      "title": "ESP32-S3 Series Datasheet",
-      "revision": "Version 2.2",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
-      "sha256": "2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f",
-      "read": "2026-12-24"
-    },
     "espressif-esp32-s3-schematic": {
       "maker": "Espressif Systems",
       "title": "ESP32-S3 Hardware Design Guidelines: Schematic Checklist",
       "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html",
       "read": "2026-12-24"
+    },
+    "espressif-esp32-s3-wroom-1-ds": {
+      "maker": "Espressif Systems",
+      "number": "ESP32-S3-WROOM-1 Datasheet",
+      "title": "ESP32-S3-WROOM-1, ESP32-S3-WROOM-1U Datasheet",
+      "revision": "Version 1.8",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf",
+      "sha256": "27d71971da07c280c6068d08c74720d1a25b8f20cf8494dc1765bdd28d40d435",
+      "read": "2026-12-25"
     },
     "espressif-esp32-schematic": {
       "maker": "Espressif Systems",
@@ -307,14 +307,14 @@
       "sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
       "read": "2026-12-24"
     },
-    "ti-snvs798q": {
+    "ti-snvsa34e": {
       "maker": "Texas Instruments",
-      "number": "SNVS798Q",
-      "title": "LP5907 250mA, Low-Noise, Low-IQ LDO",
-      "revision": "April 2012, revised July 2025",
-      "url": "https://www.ti.com/lit/ds/symlink/lp5907.pdf",
-      "sha256": "f5deda2f0cd6f251622fa0fbb57fd0ddff831b797f96b9a0a53ed35059e1c4ba",
-      "read": "2026-12-24"
+      "number": "SNVSA34E",
+      "title": "LP5907-Q1 automotive 250-mA, ultra-low-noise, low-IQ LDO",
+      "revision": "September 2014, revised December 2019",
+      "url": "https://www.ti.com/lit/ds/symlink/lp5907-q1.pdf",
+      "sha256": "9de43625b4950da2f4decb73fe49660e4a2bd06857efcde203e9d1c9f8293556",
+      "read": "2026-12-25"
     },
     "ti-snvsan3f": {
       "maker": "Texas Instruments",
@@ -454,7 +454,7 @@
     "ESP32-S3": {
       "match": "ESP32-?S3",
       "unless": "DEVKIT",
-      "document": "espressif-esp32-s3-ds",
+      "document": "espressif-esp32-s3-wroom-1-ds",
       "pins": [
         {
           "names": ["CHIP_PU", "EN"],
@@ -464,7 +464,7 @@
           "high": 0.75,
           "low": 0.25,
           "says": "do not leave the CHIP_PU pin floating",
-          "where": "the pin table, page 28; VIH_nRST and VIL_nRST, page 65",
+          "where": "the pin table, page 11; VIH_nRST and VIL_nRST, page 27 and 28",
           "advised": [
             {
               "what": "resistor",
@@ -489,7 +489,7 @@
           "high": 0.75,
           "low": 0.25,
           "says": "GPIO0 low at reset is the download mode, not the program in flash",
-          "where": "the default configuration, page 32; table 3-3, page 33; VIH and VIL, page 65",
+          "where": "the default configuration, page 13; table 4-3, page 14; VIH and VIL, page 27 and 28",
           "no_capacitor": {
             "document": "espressif-esp32-s3-schematic",
             "where": "Strapping Pins: no high-value capacitor at the pin"
@@ -505,7 +505,7 @@
           "low": 0.25,
           "unless": "R(8|16)V|WROOM-2|N16R16V",
           "says": "GPIO45 high at reset sets the flash supply to 1.8 V, and a 3.3 V flash does not start",
-          "where": "table 3-1, page 32; table 3-4, page 34; VIH and VIL, page 65"
+          "where": "table 4-1, page 13; table 4-4, page 15; VIH and VIL, page 27"
         }
       ]
     },
@@ -952,9 +952,9 @@
         }
       ]
     },
-    "LP5907": {
-      "match": "LP5907",
-      "document": "ti-snvs798q",
+    "LP5907-Q1": {
+      "match": "LP5907Q|LP5907-Q1",
+      "document": "ti-snvsa34e",
       "pins": [
         {
           "names": ["EN"],
@@ -962,7 +962,9 @@
           "active": "high",
           "open": "low",
           "says": "a 1 Mohm resistor inside holds EN low, and low is off",
-          "where": "the pin table, page 3; section 6.4.1, page 12"
+          "where": "the pin table, page 4; VIH and VIL, page 6; page 14",
+          "high_v": 1.2,
+          "low_v": 0.4
         }
       ]
     },

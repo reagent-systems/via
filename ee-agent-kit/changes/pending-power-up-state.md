@@ -90,6 +90,12 @@ The row of gates: `ERC` includes the power-up lines. `tests/test_references.py` 
 files with this pack alone; add this pack's 39 documents and 1 file to whatever the other checks bring. The same
 for the set of web pages in `tests/test_references_pages.py` (6 pages).
 
+`tests/test_references.py::test_the_repository_holds_no_document_the_index_names` fails when an example's
+`library/` holds a PDF the index names by its SHA256. The examples hold their parts' datasheets (P27), so any
+check that indexes 1 of them meets this. This pack met it twice (the LP5907 and ESP32-S3 datasheets) and cites
+the LP5907-Q1 and ESP32-S3-WROOM-1 datasheets in their place. A new example's PDF can meet it again: the owner
+decides whether the guard passes over `examples/*/library/`.
+
 ## ee-agent-kit/DEVLOG.md
 
 > The ERC gate asks what each reset, strap and enable pin stands at before the program runs. The sweep of

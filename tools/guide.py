@@ -179,9 +179,8 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (
         r"^erc: power-up: not judged",
-        "Hold the pin the line names at a level with a resistor to a rail in the design file. If its "
-        "datasheet says the part holds it inside, write that with its page in power-up.json beside the "
-        'schematic: {"pins": {"U1.EN": {"open": "high", "document": "...", "where": "page 3"}}}.',
+        "Hold the pin with a resistor to a rail, in the design file. Its datasheet may say the part holds "
+        "it inside. Then write that, with the page, in power-up.json beside the schematic.",
         POWER_UP,
     ),
     (
