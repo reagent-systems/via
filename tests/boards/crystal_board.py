@@ -58,12 +58,14 @@ def build(variant: str) -> kicadgen.Design:
         )
     block_mcu.oscillator(d, up=9.0 if variant == "far" else 0.0, second=variant != "nocap")
     if variant == "ground":
-        d.zones.clear()
+        d.zones.clear()  # and the vias that led to it, with their stubs
+        d.vias = [v for v in d.vias if v[0] != "GND"]
+        d.segments = [s for s in d.segments if s[0] != "GND"]
     if variant == "under":
         d.keepouts.clear()
-        d.track("U1_RST", [(109.825, 111.0), (109.825, 107.0)], "F.Cu")
-        d.via("U1_RST", 109.825, 107.0)
-        d.track("U1_RST", [(109.825, 107.0), (126.0, 107.0)], "B.Cu")
+        d.track("U1_RST", [(109.825, 111.0), (109.0, 110.175), (109.0, 107.0)], "F.Cu")
+        d.via("U1_RST", 109.0, 107.0)
+        d.track("U1_RST", [(109.0, 107.0), (126.0, 107.0)], "B.Cu")
         d.via("U1_RST", 126.0, 107.0)
         d.track("U1_RST", [(126.0, 107.0), (132.0, 107.0), (133.0, 106.0)], "F.Cu")
     return d

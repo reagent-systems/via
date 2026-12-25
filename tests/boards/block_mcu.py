@@ -96,6 +96,10 @@ def oscillator(d: kicadgen.Design, up: float = 0.0, second: bool = True) -> kica
     stray capacitance the crystal's load is judged with, in crystals.json. For the fixtures of
     crystal_board.py the crystal stands `up` mm further, or XOUT has no capacitor (`second` false)."""
     d.zone("GND", layers=("B.Cu",))
+    for side in (1, -1) if second else (1,):  # each capacitor's own via to the ground pour, beside its pad
+        x, y = 117.0 + side * 7.0, 109.75 - up
+        d.track("GND", [(117.0 + side * 5.175, y), (x, y)], "F.Cu", width=0.3)
+        d.via("GND", x, y)
     for net, side in (("U1_XIN", 1), ("U1_XOUT", -1)):
         points = [(3.625, 109.75 - up), (1.6, 109.75 - up), (1.6, 112.0), (0.25, 113.35), (0.25, 115.0)]
         points = points if second or side > 0 else points[1:]
