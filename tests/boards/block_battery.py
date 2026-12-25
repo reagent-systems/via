@@ -214,8 +214,8 @@ def by_rules(name: str, spacing: float | None = None) -> kicadgen.Design:
     d.block.finish(d)
     d.block.net_classes(d)
 
-    # 2 nets by hand, square into each pad: the router left tracks 45 degrees apart on them, an acid trap
-    # (copper-defects, tools/copperdefects.py).
+    # Links by hand, square into each pad: the router left tracks 45 degrees apart on 2 nets, an acid trap,
+    # and brought 4 more into the flat side of a pad at 45 degrees (copper-defects, tools/copperdefects.py).
     def middle(ref: str, pad: str) -> tuple[float, float]:
         box = d.pad_box(ref, pad)
         return (box.x1 + box.x2) / 2, (box.y1 + box.y2) / 2
@@ -227,7 +227,26 @@ def by_rules(name: str, spacing: float | None = None) -> kicadgen.Design:
                 x, y = middle(ref, far)
                 d.track("U1_MID", [(x, y), (x, middle(ref, near)[1]), (x, line)])
         d.track("U1_MID", [(middle("Q1", "6")[0], line), (middle("Q2", "6")[0], line)])
+        # R1 up into C1's pad, where the track turns, and across into U1
+        r1, u1 = middle("R1", "2"), middle("U1", "5")
+        d.track("U1_BAT", [r1, (r1[0], u1[1]), u1])
     elif name == "ntc":  # from R1 down to C1 and on into J1
         c1 = middle("C1", "1")
         d.track("TEMP", [middle("R1", "2"), c1, (middle("J1", "2")[0], c1[1])])
+    elif name == "display":  # U1's 2 output pins: up into the gap between its 2 rows, across, and down
+        a, b = middle("U1", "5"), middle("U1", "6")
+        lane = (d.pad_box("U1", "1").y2 + d.pad_box("U1", "6").y1) / 2
+        d.track("J1_VDD", [a, (a[0], lane), (b[0], lane), b])
+        # U1's input out through the middle of the gap to R1, down to C1's height and into C1
+        u1, c1 = middle("U1", "1"), middle("C1", "1")
+        gap = (d.pad_box("U1", "1").x2 + d.pad_box("R1", "1").x1) / 2
+        d.track("+3V3", [u1, (gap, u1[1]), (gap, c1[1]), c1])
+    elif name == "shunt":  # J2 up to C1's height, through C1 and up into U1
+        j2, c1, u1 = middle("J2", "1"), middle("C1", "1"), middle("U1", "5")
+        d.track("+3V3", [j2, (j2[0], c1[1]), c1, (u1[0], c1[1]), u1])
+    elif name == "switch":  # U1 across to C1, and from the middle of the gap between them down into C2
+        u1, c1, c2 = middle("U1", "1"), middle("C1", "1"), middle("C2", "1")
+        gap = (d.pad_box("U1", "1").x2 + d.pad_box("C1", "1").x1) / 2
+        d.track("+3V3", [(u1[0], c1[1]), c1])
+        d.track("+3V3", [(gap, c1[1]), (gap, c2[1])])
     return d

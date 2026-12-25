@@ -110,12 +110,21 @@ def test_each_planted_fault_is_named_with_its_rule_source_value_and_place(tmp_pa
 
 def test_the_clean_board_has_no_finding(tmp_path):
     project, first = confirmed("pass-review", tmp_path)
-    assert "REVIEW FOUND NO FAULT (11 not confirmed, 1 not judged)" in first
+    # Not judged before the facts are confirmed: the regulator's circuit, which has no deck, and 3 lines of
+    # EXPORT's parts list (the 2 connectors have no part number, and no rule reads the 2 made-up numbers).
+    assert "REVIEW FOUND NO FAULT (11 not confirmed, 4 not judged)" in first
     code, text = say(tmp_path / "lock", project)
     record = json.loads((project / "build" / "review" / "review.json").read_text(encoding="utf-8"))
     assert code == 0 and record["findings"] == [] and record["unconfirmed"] == [], text
-    # What is left is said: the regulator's circuit has no deck, and its junction only a deck can give.
-    assert [line.split(" (")[0] for line in record["unjudged"]] == ["sim: U1", "sim: thermal: U1"]
+    # What is left is said: the regulator's circuit has no deck, and its junction only a deck can give;
+    # and the parts list's 3 lines, which a person who buys the parts must settle.
+    assert [line.split(" (")[0] for line in record["unjudged"]] == [
+        "sim: U1",
+        "sim: thermal: U1",
+        "export: bom: not judged: 2 lines of the parts list with no part number, so nobody can buy the part",
+        "export: bom: not judged: C1",
+        "export: bom: not judged: C2",
+    ]
     assert {g["gate"]: g["status"] for g in record["gates"]} == {
         "erc": "pass",
         "drc": "pass",

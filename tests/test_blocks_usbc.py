@@ -760,9 +760,10 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     fixture's ratings: the gates read that record. The fixture is copied beside the fixtures' shared
     library, and the record is written into the copy. The CC deck's worst corners are the hand sums.
 
-    1 warning, which fails a strict run: C1 holds its maker's data (it is held to its rating by its DC
-    bias curve in `ratings`), and the CC deck runs no capacitor, so no deck runs C1 on that data
-    (roadmap item 4's `not judged` line)."""
+    2 warnings, each of which fails a strict run. C1 holds its maker's data (it is held to its rating by
+    its DC bias curve in `ratings`), and the CC deck runs no capacitor, so no deck runs C1 on that data
+    (roadmap item 4's `not judged` line). And EXPORT's parts list does not judge the board's 3 headers,
+    which have no part number."""
     boards = tmp_path / "boards"
     boards.mkdir()
     (boards / "library").symlink_to(BOARDS / "library")
@@ -781,9 +782,15 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     assert run.returncode == 0, run.stdout + run.stderr
     said = run.stderr.splitlines()
     assert said[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", run.stderr
-    assert said[-1].startswith("GREEN with 1 warning"), run.stderr
+    assert said[-1].startswith("GREEN with 2 warnings"), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
+    # The second warning is EXPORT's: the board's 3 headers are no part of the block, and its parts file
+    # gives them no number.
+    assert records["export"]["details"]["warnings"] == [
+        "bom: not judged: 3 lines of the parts list with no part number, so nobody can buy the part "
+        '(PCBWay, PCB Assembly File Requirements: "Manufacturers Part Number"): J2 (LOAD); J3 (DATA); J4 (CC)'
+    ]
     assert records["sim"]["details"]["warnings"] == [
         "not judged: C1 hold their makers' data, and no deck holds a capacitor or an inductor: a deck runs "
         "a board part on it only under the part's reference"
