@@ -12,7 +12,8 @@
     "tests/boards/**/facts/*.json",
     "rules/antennas/*.json",
     "rules/copper-defects.json",
-    "rules/firmware/*.json"
+    "rules/firmware/*.json",
+    "rules/bom/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
   "numbers": [
@@ -1405,6 +1406,90 @@
       "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
       "sha256": "a7917e6b47528c9dcab06837a49d452e582751335797db879f1cf2d17cd29adf",
       "read": "2026-12-24"
+    },
+    {
+      "id": "sullins-11635",
+      "kind": "datasheet",
+      "maker": "Sullins Connector Solutions",
+      "number": "11635",
+      "title": "Header male .100 pitch, straight, part number _R_C___S__N-RC (drawing 11635)",
+      "revision": "E, 04/09/2015",
+      "url": "https://drawings-pdf.s3.amazonaws.com/11635.pdf",
+      "sha256": "41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a",
+      "read": "2026-12-18"
+    },
+    {
+      "id": "yageo-rc-l",
+      "kind": "datasheet",
+      "maker": "YAGEO",
+      "number": "PYu-RC_Group_51_RoHS_L",
+      "title": "General purpose chip resistors, RC_L series",
+      "revision": "V.14, November 14, 2025",
+      "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+      "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "jlcpcb-bom-file",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "Bill of Materials (BOM) File for PCB Assembly",
+      "url": "https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Footprint - The part package.",
+          "for": "rules/bom/assembly.json: package"
+        },
+        {
+          "says": "Comment - Specify the type, specification, tolerance and so on.",
+          "for": "rules/bom/assembly.json: value"
+        },
+        {
+          "says": "we will turn all the letters into Capital case when using it for production",
+          "for": "rules/bom/assembly.json: designator"
+        },
+        {
+          "says": "matches those parts to the Reference Designators in the PCB layout",
+          "for": "rules/bom/assembly.json: matched"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-cpl-file",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "Pick & Place File for PCB Assembly",
+      "url": "https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "We require Pick & Place data to accurately place the surface mount and through-hole parts on circuit boards.",
+          "for": "rules/bom/assembly.json: placed"
+        },
+        {
+          "says": "Positive values are counter clockwise.",
+          "for": "tools/bomcheck.py: a placement file's rotation is KiCad's, counter-clockwise"
+        }
+      ]
+    },
+    {
+      "id": "pcbway-assembly-files",
+      "kind": "web page",
+      "maker": "PCBWay",
+      "title": "PCB Assembly File Requirements",
+      "url": "https://www.pcbway.com/assembly-file-requirements.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Manufacturers Part Number",
+          "for": "rules/bom/assembly.json: part-number"
+        },
+        {
+          "says": "Quantity Per Part Number",
+          "for": "rules/bom/assembly.json: quantity"
+        }
+      ]
     }
   ]
 }

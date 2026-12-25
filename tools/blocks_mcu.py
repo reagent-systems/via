@@ -488,7 +488,7 @@ def mcu(  # noqa: PLR0913, PLR0915
 
     rows = blocks.rows_of(
         [
-            (Stock(chip["maker"], ic, chip["value"], chip["footprint"]), 1),
+            (Stock(chip["maker"], chip.get("order", ic), chip["value"], chip["footprint"]), 1),
             (crystal, 1),
             (load_cap[0], 2),
             (bulk[0], 1),

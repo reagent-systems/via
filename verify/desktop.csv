@@ -8,6 +8,7 @@ tests/test_blocks_i2c.py,posix,it makes symbolic links
 tests/test_blocks_ldo.py,posix,it makes symbolic links
 tests/test_blocks_mcu.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks_usbc.py,posix,it makes symbolic links
+tests/test_bomcheck.py,posix,not on the desktop list; not run on Windows yet
 tests/test_board.py,posix,its stand-in gh is a shell script
 tests/test_board_gates_workflow.py,linux,"GitHub's board-gates workflow, which installs with apt on Ubuntu"
 tests/test_boardroute.py,posix,it makes symbolic links and sets file modes

@@ -1,0 +1,4 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+DIVIDER,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,1,Sullins,PREC003SAAN-RC,,,,
+10k 1%,Resistor_SMD:R_0603_1608Metric,2,Vishay,CRCW040210K0FKEA,,,,
+100n 16V,Capacitor_SMD:C_0603_1608Metric,1,Vishay,VJ0603Y104KXJAC,,,,
