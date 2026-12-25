@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.20] - 2026-12-25
+### Added
+- The DRC gate holds every board to 4 rules on whether its pads can be soldered (`tools/solderability.py`, numbers and documents in `rules/solderability.json`), read from the board file's own copper with nothing to declare: a plated through-hole pin joined solid to a plane, a chip part with 1 pad solid on a pour and the other on a track, a pad with no paste opening or an exposed pad printed over all of its area, and an open via in a soldered pad. A pin whose current in `ratings.json` 4 spokes do not carry may be solid; `mechanical.json` states under `solderability` vias ordered filled and capped, and a fab that fills none fails it. Too little solder mask between 2 pads stays the `copper mask` line of v0.2.10.
+
 ## [0.2.19] - 2026-12-25
 ### Added
 - The DRC gate fails a board whose part can be soldered the wrong way round and does not show which way it goes: pin 1, + or the cathode is marked on the silkscreen or the assembly drawing, not under a part, a text or a pad's opening, at the pad the schematic's symbol names, and a surface-mount part's rotation 0 has pin 1 where an assembler counts from (`tools/polarity.py`, `rules/polarity-marks.json`).
