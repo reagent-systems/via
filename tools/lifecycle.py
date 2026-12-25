@@ -37,6 +37,7 @@ from pathlib import Path
 import clock
 import hostos
 import kicadgen
+import ratings
 
 CHECK = "part-lifecycle"
 RULES = Path(__file__).resolve().parents[1] / "rules" / "lifecycle" / "statuses.json"
@@ -199,11 +200,25 @@ def names_part(text: str, names: str) -> bool:
     return bool(plain(names)) and plain(names) in plain(text)
 
 
+def coded_by(url: str, number: str) -> str:
+    """The maker's part-number rule (rules/bom/part-numbers.json, which EXPORT reads a number by) whose
+    document stands at `url` and which reads `number`: its id, '' when none. A drawing that prints a
+    number's coding and no whole number speaks of the numbers that coding makes, and of no other."""
+    root = RULES.parents[1]
+    index = json.loads((root / "references" / "index.json").read_text(encoding="utf-8"))["documents"]
+    here = {d["id"] for d in index if d.get("url") == url}
+    for series in json.loads((root / "bom" / "part-numbers.json").read_text(encoding="utf-8"))["series"]:
+        if series["document"] in here and re.fullmatch(series["number"], number):
+            return series["id"]
+    return ""
+
+
 def read_file(cli, path: Path, url: str, number: str, names: str = "") -> Said:
-    """What a kept file says of a part. With `names`, the file must print that text."""
+    """What a kept file says of a part. With `names`, the file must print that text, or be the document
+    whose own coding makes the number (coded_by)."""
     head = path.read_bytes()[:5]
     if head == b"%PDF-":
-        if names and not names_part(_pdf_text(cli, path) or "", names):
+        if names and not names_part(_pdf_text(cli, path) or "", names) and not coded_by(url, number):
             return Said("", f"the document does not print {names}")
         return read_pdf(cli, path, number)
     body = path.read_text(encoding="utf-8", errors="replace")
@@ -352,20 +367,6 @@ def _instance_refs(symbol: list):
             yield from _instance_refs(node)
 
 
-def parts_files(project_dir: Path) -> list[Path]:
-    """The project's parts.csv, else its repository's parts/ (its version's own file, then the catalog)."""
-    if (project_dir / "parts.csv").is_file():
-        return [project_dir / "parts.csv"]
-    for d in project_dir.parents:
-        if (d / "parts" / "catalog.csv").is_file():
-            version = "-".join(project_dir.relative_to(d).parts)
-            named = (d / "parts" / "version" / f"{version}.csv", d / "parts" / "catalog.csv")
-            return [p for p in named if p.is_file()]
-        if (d / ".git").exists():
-            break
-    return []
-
-
 # ---------------------------------------------------------------- the judgement
 
 
@@ -479,7 +480,8 @@ def judge(cli, project, parts: list[Path] | None = None, fetched=None) -> Lives:
     if not project.sch:
         return Lives(False)
     fitted = read_schematic(project.sch)
-    rows = [r for p in (parts if parts is not None else parts_files(project.dir)) for r in cli.read_parts(p)]
+    files = parts if parts is not None else ratings.parts_files(project.dir)
+    rows = [r for p in files for r in cli.read_parts(p)]
     readings = [r for p in row_files(project.dir) for r in read_rows(p)]
     sources_csv = cli.find_sources(project.dir)
     sources = cli.read_sources(sources_csv) if sources_csv else []

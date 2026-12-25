@@ -302,12 +302,13 @@ class Circuit:
 
     def unnamed(self) -> list[str]:
         """The chips whose pins say nothing, on the board and in the schematic: what stands on their nets
-        is then known by the nets' names alone."""
+        is then known by the nets' names alone. A chip with no pin on a net drives nothing: not listed."""
         return [
             ref
             for ref, pins in sorted(self.of.items())
             if re.match(r"^(?:U|IC)\d", ref)
             and len({p.number for p in pins}) > 3
+            and any(p.net and not p.net.startswith("unconnected-") for p in pins)
             and all(UNNAMED.fullmatch(plain(n)) for p in pins for n in p.names)
         ]
 

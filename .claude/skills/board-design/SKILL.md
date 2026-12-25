@@ -312,6 +312,26 @@ stock; do not write the block's parts by hand to get round it.
      bottom island needs one via, and a face pour can be cut freely. The
      other inner layer routes like a face. Say in the README that the fab
      order is four layers; it costs more than two.
+   - What the gates check with nothing declared (the `board-gates` skill,
+     "What the gates check that nobody declares") is cheapest to meet here:
+     - A board with a clock, a USB pair, a switching regulator or a flash
+       chip has 1 layer of whole ground beside the layer those nets run
+       on: `d.zone("GND", layers=("B.Cu",))` on 2 layers, `In1.Cu` on 4.
+     - A crystal stands beside its 2 pins before anything else is placed:
+       its wires under 10 mm, its capacitors at its pads, ground under it,
+       a keepout over it on the other layers.
+     - A module with an antenna is placed first. Its antenna goes past the
+       board's edge, near a corner, with no board, copper, part or screw
+       within the maker's distance (15 mm for Espressif's modules, in all
+       directions). The generator does not write the rule areas a library
+       footprint carries, and `d.keepout` does not stop a pour: give the
+       pour a `polygon` that ends at the antenna's room. KiCad warns
+       `silk_edge_clearance` where the module's outline crosses the
+       board's edge, and `--strict` fails on that warning.
+     - Write `firmware/pins.h` in the same change as the
+       microcontroller's nets, 1 name a net. ERC holds the 2 together.
+     - Bring each hand-drawn track into its pad square, and branch off a
+       track at 90 degrees: the DRC gate fails an acute junction.
 3. **Place by rules** where a part's place follows from what it is for:
    state the rule, not the coordinate (`tools/placer.py`). A part added
    with `pcb_at` is fixed (a connector, a cell, a hole where the mechanics

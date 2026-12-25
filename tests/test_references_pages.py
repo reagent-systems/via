@@ -237,8 +237,10 @@ def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
     Samsung's part page, whose bytes differ on every fetch; and NIST's 3 pages, 2 CODATA values that
     rules/interfaces/constants.json takes and DLMF 19.8 that tests/test_xsection.py cites; and Espressif's
     5 hardware design guides that rules/antennas/parts.json takes an antenna's clear room from, 2 of them
-    rules/crystal-layout.json's too, with the 2 schematic checklists it takes its other rules from. The 2 pages of
-    Sierra Circuits on stubbed vias and mask webs are named by rules/copper-defects.json."""
+    rules/crystal-layout.json's too, with the 2 schematic checklists it takes its other rules from. The 2
+    pages of Sierra Circuits on stubbed vias and mask webs are named by rules/copper-defects.json, the 3
+    pages of JLCPCB and PCBWay on an assembler's files by rules/bom/assembly.json, and the 3 pages on
+    what a maker's status words mean by rules/lifecycle/statuses.json."""
     guide = "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest"
     chips = ("esp32", "esp32s2", "esp32s3", "esp32c3", "esp32c6")
     docs = json.loads((ROOT / "rules" / "references" / "index.json").read_text(encoding="utf-8"))["documents"]
@@ -258,4 +260,10 @@ def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
         *(f"{guide}/{chip}/pcb-layout-design.html" for chip in chips),
         f"{guide}/esp32s3/schematic-checklist.html",
         f"{guide}/esp32c6/schematic-checklist.html",
+        "https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly",
+        "https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly",
+        "https://www.pcbway.com/assembly-file-requirements.html",
+        "https://www.ti.com/support-quality/quality-policies-procedures/product-life-cycle.html",
+        "https://www.nxp.com/support/sample-and-buy/product-lifecycle:PRDLIFCYC",
+        "https://product.samsungsem.com/mlcc/basic-search.do?partNumber=CL10A106KP8NNNC",
     }

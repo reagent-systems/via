@@ -535,7 +535,9 @@ def test_each_fail_board_fails_on_its_own_lines(tmp_path, fixture, said):
 @needs_kicad
 def test_a_board_that_states_nothing_warns_and_fails_strict(tmp_path):
     code, result = erc(BOARDS / "fail-firmware-none", tmp_path)
-    assert (code, result["details"]["counts"]["warning"]) == (0, 1), result
+    # KiCad's own count stays KiCad's; the check's line is 1 of the gate's warnings, which the verdict counts.
+    details = result["details"]
+    assert (code, details["counts"]["warning"], len(details["warnings"])) == (0, 0, 1), result
     code, result = erc(BOARDS / "fail-firmware-none", tmp_path, "--strict")
     assert code == 1
     one(

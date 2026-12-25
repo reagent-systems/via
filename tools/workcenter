@@ -259,7 +259,9 @@ DRC_CHECKS = (
 )
 
 
-def undeclared_checks(project: Project, out: Path, strict: bool, table: tuple, fab: str | None = None) -> dict:
+def undeclared_checks(
+    project: Project, out: Path, strict: bool, table: tuple, fab: str | None = None
+) -> dict:
     """The checks of 1 gate, run in the table's order: {red, summary, failures, warnings, parts}, `parts`
     each check's own answer by its key. A board that holds adds nothing to the summary. `fab`: the fab
     rule set the run names, for a check whose gate() takes one."""

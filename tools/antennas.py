@@ -46,6 +46,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import boardrules
+import highspeed
 import kicadgen
 import legend
 from kicadgen import atoms, child, children
@@ -757,11 +758,6 @@ def judge_area(lay: Layout, a: Antenna) -> list[Finding]:
 # ---------------------------------------------------------------- the feed
 
 
-def _is_ground(net: str) -> bool:
-    name = net.rsplit("/", 1)[-1].upper()
-    return name in ("GND", "VSS") or name.startswith("GND") or name.endswith("GND")
-
-
 def _open(net: str) -> bool:
     return not net or net.startswith("unconnected-")
 
@@ -786,7 +782,7 @@ def walk(lay: Layout, start: str) -> Feed:
             two = len(part.pads) == 2 and len(others) == 1
             if two and (part.library.startswith(SERIES_LIBRARIES) or SERIES_REF_RE.match(part.ref)):
                 other = others.pop()
-                if _is_ground(other):
+                if highspeed.is_ground(other):
                     feed.shunts[part.ref] = net
                 elif not _open(other) and len(lay.nets.get(other, [])) <= CROSSED_PADS:
                     if part.ref not in feed.series:
@@ -858,8 +854,6 @@ def judge_feed(
 def solver(pcb: Path, cli):
     """z(track) -> (ohm, "") or (None, why): the track's impedance on the board's stackup. The board is read
     at the first track asked for."""
-    import highspeed
-
     boards: list = []
     script = Path(__file__).resolve().parent / "xsection.py"
     held: dict = {}
@@ -914,12 +908,14 @@ def field_nets(folder: Path) -> set[str]:
 
 
 def _mpns(folder: Path) -> dict[tuple[str, str], str]:
-    """The part number parts.csv gives each value and footprint."""
-    path = folder / "parts.csv"
-    if not path.is_file():
-        return {}
-    with path.open(encoding="utf-8", newline="") as fh:
-        rows = list(csv.DictReader(fh))
+    """The part number the project's parts files give each value and footprint (ratings.parts_files)."""
+    import ratings
+
+    rows: list[dict] = []
+    for path in ratings.parts_files(folder):
+        if path.is_file():
+            with path.open(encoding="utf-8", newline="") as fh:
+                rows += list(csv.DictReader(fh))
     return {(r.get("Value") or "", r.get("Footprint") or ""): r.get("MPN") or "" for r in rows}
 
 
@@ -1134,7 +1130,7 @@ def judge(text: str, name: str, folder: Path, z=None) -> tuple[int, list[Finding
             )
     # Feeds that no entry names: a net named for an antenna, or a coaxial connector on a radio.
     for net, pads in lay.nets.items():
-        if net in done or _is_ground(net) or _open(net) or net in drawn_nets:
+        if net in done or highspeed.is_ground(net) or _open(net) or net in drawn_nets:
             continue
         coax = [p for p, _ in pads if is_coax(p)]
         named = FEED_NET_RE.search(net.rsplit("/", 1)[-1].upper())
@@ -1171,7 +1167,7 @@ def judge_pins(part: Part, entry: dict, pack: dict, lay: Layout) -> list[Finding
         others = (
             [f"{q.ref}.{d.number}" for q, d in lay.nets.get(pad.net, []) if d is not pad] if pad.net else []
         )
-        ok = _is_ground(pad.net) if asked == "ground" else _open(pad.net) or not others
+        ok = highspeed.is_ground(pad.net) if asked == "ground" else _open(pad.net) or not others
         if not ok:
             want = "ground" if asked == "ground" else "no net"
             now = "no net" if _open(pad.net) else pad.net
@@ -1196,7 +1192,7 @@ def judge_window(lay: Layout, part: Part, chip: dict, cite: str) -> list[Finding
         return []
     body = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
     w, h = chip["window"]
-    own = {p.net for p in part.pads if not _is_ground(p.net)}
+    own = {p.net for p in part.pads if not highspeed.is_ground(p.net)}
     around = (body[2] - w, body[3] - h, body[0] + w, body[1] + h)
     shapes = []
     for s in lay.copper:

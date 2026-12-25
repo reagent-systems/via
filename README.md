@@ -299,7 +299,7 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 42 commands</summary>
+<summary>The 43 commands</summary>
 
 | Command | What |
 |---|---|
@@ -332,6 +332,7 @@ has every flag.
 | `render`, `pictures` | Images of the schematic, the board, every layer; turning GIFs; assembly scenes. |
 | `procure`, `costs` | Price a board's parts; price every board of every version. |
 | `stock` | Search each parts line's stock, price breaks and lifecycle live, before routing, with no key needed: an official API where its key is set, and JLCPCB's parts library with none. `stock.json` keeps each answer and the verdicts on the user's machine, and `--judge` reads it with no network. An approved alternate counts. |
+| `lifecycle` | Hold each fitted part to its maker's own word: obsolete, last time buy or not recommended for new designs fails, and a part with no reading of its maker's page is not judged. `--read <MPN> --url <page>` asks the page once, keeps it and writes its row. `gates` and `next` read the same files and ask nobody. |
 | `sources`, `fetch`, `curve` | Check each part's datasheet and model; fetch one, or keep one a person downloaded, and refuse a web page saved as a PDF; read a curve from a PDF. |
 | `mutate` | Prove a firmware's host tests can fail. |
 | `ci` | Replay a repository's GitHub workflow here. |
@@ -456,6 +457,8 @@ images are drawn.
 | `tools/highspeed.py` | `workcenter highspeed`: the board's stackup, its fast pairs' widths, gaps, lengths, skew, vias and planes against `rules/interfaces/`, and the KiCad rules file. Standard library only. |
 | `tools/returnpaths.py` | The return path check of the DRC gate: finds the fast nets (clocks, clocked data, USB and serial pairs, oscillator outputs, switching nodes, low-side gates) by their pins and holds each to an unbroken ground plane and to a ground via where it changes planes, by `rules/returns/fast-nets.json`. Standard library only. |
 | `tools/copperdefects.py` | The check copper-defects of the DRC gate: acute track junctions, stubs, dangling vias, floating copper, empty pours, slivers and mask webs, read from the board file with KiCad's `pcbnew` in a child process. |
+| `tools/antennas.py` | The antenna check of the DRC gate: each radio module's, chip antenna's and coaxial connector's keep-out of copper, parts and board, its pins and its feed, held to the maker's drawing in `rules/antennas/parts.json` or to the project's `antennas.json`. Standard library only. |
+| `tools/lifecycle.py` | `workcenter lifecycle` and the `LIFECYCLE` line of `gates`: each fitted part's number against its maker's own word, read from `lifecycle.csv`, the kept pages and the datasheets `library/sources.csv` names; `rules/lifecycle/statuses.json` holds what each word means. Standard library only; it starts no engine. |
 | `tools/legend.py` | The legend check and the designator placer: `workcenter legend`, the DRC gate's legend lines, `Design.place_designators`. Standard library only. |
 | `tools/placer.py` | Parts placed by rules in a design file (`placer.place(d, rules)`): fixed parts, edges, sides, groups, `near` and decoupling rules, parts keep-outs; no courtyard overlap, the shortest airwire, the same board on every run, and 1 `place:` line from `workcenter design` for each rule that does not hold. Standard library only. |
 | `tools/image.py` | `workcenter image` and the image's own command line: the content tag of the toolchain's files, where CI's `full` job runs (`decide`), the record the Dockerfile writes (`record`), the check inside CI (`check`). Standard library only. |

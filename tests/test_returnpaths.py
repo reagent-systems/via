@@ -130,6 +130,18 @@ def test_a_chip_whose_pins_carry_no_names_is_not_judged_and_never_a_silent_pass(
     assert returnpaths.Circuit(listed, returnpaths.rules()).unnamed() == []
 
 
+def test_a_chip_with_no_pin_on_a_net_drives_nothing_and_is_not_asked_for_names():
+    """pass-defect's U1: 8 pins, each on no net or on KiCad's `unconnected-` net of 1 pad."""
+    nets = ["", "", *(f"unconnected-(U1-Pin_{n}-Pad{n})" for n in range(3, 9))]
+    listed = [
+        returnpaths.Pin("U1", str(n), net, {f"Pin_{n}"}, {"passive"}, "")
+        for n, net in enumerate(nets, start=1)
+    ]
+    assert returnpaths.Circuit(listed, returnpaths.rules()).unnamed() == []
+    listed[7].net = "/N8"  # 1 pin wired: what stands on that net is not known
+    assert returnpaths.Circuit(listed, returnpaths.rules()).unnamed() == ["U1"]
+
+
 def test_a_part_not_fitted_and_kept_out_of_the_parts_list_is_judged_like_any_other():
     folder = BOARDS / "fail-return-split"
     text = (folder / "clock.kicad_pcb").read_text(encoding="utf-8")

@@ -48,7 +48,6 @@ MEGAHERTZ_RE = re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*[kM]Hz(?![\w.])|32[.k]768"
 PIN_RE = re.compile(
     r"(^|[/_])(X(32)?_?(IN|OUT)|XI|XO|XC[12]|XL[12]|E?XTAL\w*|T?OSC\w*|XCIN|XCOUT)($|[/_])", re.I
 )
-GROUND_PIN_RE = re.compile(r"^[ADPE]?(GND|VSS)\w*$|^(EP|EPAD|PAD)$", re.IGNORECASE)
 TEST_RE = re.compile(r"testpoint|test_point|testpad", re.IGNORECASE)
 MODULE_RE = re.compile(r"oscillator", re.IGNORECASE)
 WHERE_RE = re.compile(
@@ -245,7 +244,7 @@ def find(parts: dict[str, Part], facts: dict[str, dict]) -> list[Part]:
         if between_pins(part, parts):  # whatever its symbol says: a module drives 1 pin, not 2
             out.append(part)
             continue
-        if any(p.kind == "power_in" and not GROUND_PIN_RE.match(p.name) for p in part.lands):
+        if any(p.kind == "power_in" and not ratings.GROUND_RE.fullmatch(p.name) for p in part.lands):
             continue
         known = facts.get(part.ref)
         named = bool(LIBRARY_RE.search(part.footprint) or LIBRARY_RE.search(part.symbol))
@@ -429,7 +428,7 @@ def grounds_of(parts: dict[str, Part], board: Board) -> set[str]:
             out |= {
                 p.net
                 for p in part.lands
-                if live(p.net) and p.kind == "power_in" and GROUND_PIN_RE.match(p.name)
+                if live(p.net) and p.kind == "power_in" and ratings.GROUND_RE.fullmatch(p.name)
             }
     return out
 
@@ -1090,8 +1089,7 @@ def read(project, out: Path, cli) -> tuple[Board, dict[str, Part], dict[str, dic
         net, stderr = ratings.export_netlist(project, folder, cli)
         if net is None:
             raise RuntimeError(f"kicad-cli wrote no netlist: {stderr[-300:]}")
-        rows = project.dir / "parts.csv"
-        mpns = ratings.part_numbers(net, ratings.parts_rows([rows], cli) if rows.is_file() else [])
+        mpns = ratings.part_numbers(net, ratings.parts_rows(ratings.parts_files(project.dir), cli))
         name_parts(parts, net, mpns)
     if library and find(parts, {}):
         held = ratings.read_facts(library)

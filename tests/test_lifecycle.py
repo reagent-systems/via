@@ -157,7 +157,9 @@ def gates(cli, proj: Path, capsys, monkeypatch, strict: bool = False) -> tuple[i
         ("fail-lifecycle-nrnd", False, 1, "RED (lifecycle not held): node", "LIFECYCLE not held: U1 "),
         ("fail-lifecycle-unread", False, 0, "GREEN with 1 warning: node", "LIFECYCLE not judged: 1 "),
         ("fail-lifecycle-unread", True, 1, "RED (lifecycle not judged): node", "LIFECYCLE not judged: 1 "),
-        ("pass-rc-divider", True, 0, "GREEN: rc_divider", "LIFECYCLE not asked for: no part has"),
+        # The divider with no parts file (the gates here are made up, so its DRC fault plays no part);
+        # pass-rc-divider has its parts' numbers since EXPORT holds them.
+        ("fail-drc-clearance", True, 0, "GREEN: rc_divider", "LIFECYCLE not asked for: no part has"),
     ],
 )
 def test_gates_says_whether_the_lifecycle_is_held(
@@ -322,6 +324,27 @@ def test_a_datasheet_is_read_by_its_order_table_and_its_front_page(cli, tmp_path
     path = tmp_path / "sheet.pdf"
     path.write_bytes(pdf(*pages))
     assert lifecycle.read_file(cli, path, "https://maker.invalid/x.pdf", number).status == status
+
+
+SULLINS = "https://drawings-pdf.s3.amazonaws.com/11635.pdf"
+
+
+@needs_pdftotext
+def test_a_drawing_that_prints_a_numbers_coding_names_the_part_by_its_makers_rule(cli, tmp_path):
+    """Sullins' drawing 11635 prints `_ R_C_ _ _S_ _N-RC` and no whole number. rules/bom/part-numbers.json
+    holds how that drawing codes a number: a number its rule reads is one the drawing speaks of, at the
+    drawing's own address and nowhere else, and a number the rule does not read is not."""
+    path = tmp_path / "11635.pdf"
+    path.write_bytes(pdf(["HEADER MALE .100 PITCH", "PART NUMBER _ R_C_ _ _S_ _N-RC", "RoHS COMPLIANT"]))
+    assert lifecycle.coded_by(SULLINS, "PREC003SAAN-RC") == "sullins-male-254"
+    assert lifecycle.coded_by(SULLINS, "CRCW060310K0FKEA") == ""
+    assert lifecycle.coded_by("https://maker.invalid/11635.pdf", "PREC003SAAN-RC") == ""
+    held = lifecycle.read_file(cli, path, SULLINS, "PREC003SAAN-RC", "PREC003SAAN-RC")
+    assert (held.status, held.words) == ("none stated", "")
+    other = lifecycle.read_file(cli, path, SULLINS, "CRCW060310K0FKEA", "CRCW060310K0FKEA")
+    assert (other.status, other.words) == ("", "the document does not print CRCW060310K0FKEA")
+    elsewhere = "https://maker.invalid/11635.pdf"
+    assert lifecycle.read_file(cli, path, elsewhere, "PREC003SAAN-RC", "PREC003SAAN-RC").status == ""
 
 
 TI = (

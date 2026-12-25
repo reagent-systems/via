@@ -670,11 +670,10 @@ def check(project, net_text: str | None, why: str, fab: Path, cli) -> dict:
         return {"failures": [f"the netlist is not XML: {exc}"], "warnings": [], "lines": 0}
     placed = placed_in(fab / "placement.csv")
     failures = judge_absent(parts, nets)
-    own = project.dir / "parts.csv"
     try:
         stated = read_stated(project.dir)
-        named = [project.dir / p for p in stated.get("parts", [])]
-        rows = ratings.parts_rows(named or ([own] if own.is_file() else []), cli)
+        named = ratings.parts_files(project.dir)
+        rows = ratings.parts_rows(named, cli)
     except ValueError as exc:
         failures = [*judge_files(parts, lands, placed), *failures, *str(exc).splitlines()]
         return {"failures": failures, "warnings": [], "lines": 0}

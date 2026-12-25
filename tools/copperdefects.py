@@ -63,6 +63,7 @@ KICAD_KINDS = {
     "track_angle": "turn the corner in 45 degree steps",
 }
 MM = 1e6  # KiCad's units in 1 mm
+DRAWN_OPENING = "a drawn opening"  # the name of a mask opening that is a drawing and no pad, via or track
 
 
 # ---------------------------------------------------------------- the limits
@@ -294,6 +295,10 @@ def lines_of(found: dict, limit: dict, pack: dict) -> tuple[list[tuple[str, str]
             )
         )
     for f in found["mask"]:
+        # The fabs' pages give the web between 2 pads. An opening a footprint draws beside its own pad
+        # (KiCad's U.FL connector, 0.01 mm from each pad) is its maker's drawing: no document read holds it.
+        if DRAWN_OPENING in (f["a"], f["b"]):
+            continue
         fails.append(
             (
                 "",
@@ -974,7 +979,7 @@ class Copper:
             shapes += [g for fp in self.board.GetFootprints() for g in fp.GraphicalItems()]
             for g in shapes:
                 if g.Type() == k.PCB_SHAPE_T and g.IsOnLayer(ly):
-                    names.append((self._drawn(g, ly), "a drawn opening"))
+                    names.append((self._drawn(g, ly), DRAWN_OPENING))
             for p, _ in names:
                 total.Append(p)
             total.Simplify()

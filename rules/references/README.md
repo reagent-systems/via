@@ -98,12 +98,35 @@ An entry is 1 of 3 sorts:
 | `rpi-rp2350-hardware-design` | application note | RP-008280-DS | Release 3, build date 20/08/2026 |
 | `rpi-rp2040-hardware-design` | application note | RP-008279-DS | Release 2 |
 | `microchip-avr042` | application note | AVR042 | 2521R, 09/2016 |
-| `espressif-esp32s3-layout` | web page | ESP32-S3 Hardware Design Guidelines, PCB Layout Design | 2 values read on 2026-12-24 |
+| `espressif-guide-esp32s3` | web page | Hardware Design Guidelines, esp32s3: PCB Layout Design (the crystal's and the antenna's rules) | 4 values read on 2026-12-24 |
 | `espressif-esp32s3-schematic` | web page | ESP32-S3 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
-| `espressif-esp32c6-layout` | web page | ESP32-C6 Hardware Design Guidelines, PCB Layout Design | 2 values read on 2026-12-24 |
+| `espressif-guide-esp32c6` | web page | Hardware Design Guidelines, esp32c6: PCB Layout Design (the crystal's and the antenna's rules) | 4 values read on 2026-12-24 |
 | `espressif-esp32c6-schematic` | web page | ESP32-C6 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
 | `ti-product-life-cycle` | web page | Texas Instruments, Product life cycle | 5 values read on 2026-12-24 |
 | `nxp-product-lifecycle` | web page | NXP, Product Lifecycle | 3 values read on 2026-12-24 |
+| `ti-scaa082a` | application note | SCAA082A | November 2006, revised August 2017 |
+| `ti-slua618a` | application note | SLUA618A | March 2017, revised October 2018 |
+| `ti-snva638a` | application note | SNVA638A | April 2012, revised April 2013 |
+| `espressif-esp32-wroom-32e` | datasheet | ESP32-WROOM-32E | Version 2.1 |
+| `espressif-esp32-s3-wroom-1` | datasheet | ESP32-S3-WROOM-1 | Version 1.8 |
+| `espressif-esp32-c3-wroom-02` | datasheet | ESP32-C3-WROOM-02 | Version 1.7 |
+| `espressif-esp32-c3-mini-1` | datasheet | ESP32-C3-MINI-1 | Version 2.3 |
+| `espressif-esp32-s2-mini-1` | datasheet | ESP32-S2-MINI-1 | Version 1.6 |
+| `espressif-esp32-s3-mini-1` | datasheet | ESP32-S3-MINI-1 | Version 1.7 |
+| `st-ds13252` | datasheet | DS13252 (STM32WB5MMG) | Rev 8, June 2025 |
+| `quectel-bg95-hardware-design` | user's guide | BG95 Series Hardware Design | Version 1.3, 2021-01-08 |
+| `johanson-2450at18a100` | datasheet | 2450AT18A100E-AEC | 12/22/2017, Ver 1.0 |
+| `espressif-guide-esp32` | web page | Hardware Design Guidelines, esp32: PCB Layout Design | 2 values read on 2026-12-24 |
+| `espressif-guide-esp32s2` | web page | Hardware Design Guidelines, esp32s2: PCB Layout Design | 2 values read on 2026-12-24 |
+| `espressif-guide-esp32c3` | web page | Hardware Design Guidelines, esp32c3: PCB Layout Design | 2 values read on 2026-12-24 |
+| `raspberrypi-rp2040` | datasheet | RP2040 Datasheet | build date 17/12/2026 |
+| `st-ds12991` | datasheet | DS12991 Rev 6 (STM32G030) | Rev 6, June 2025 |
+| `espressif-esp32` | datasheet | ESP32 Series Datasheet v5.3 | v5.3 |
+| `sullins-11635` | datasheet | 11635 (a straight male header, 2.54 mm) | E, 04/09/2015 |
+| `yageo-rc-l` | datasheet | PYu-RC_Group_51_RoHS_L | V.14, November 14, 2025 |
+| `jlcpcb-bom-file` | web page | Bill of Materials (BOM) File for PCB Assembly | 4 values read on 2026-12-24 |
+| `jlcpcb-cpl-file` | web page | Pick & Place File for PCB Assembly | 2 values read on 2026-12-24 |
+| `pcbway-assembly-files` | web page | PCB Assembly File Requirements | 2 values read on 2026-12-24 |
 | `samsung-mlcc-status` | web page | Samsung Electro-Mechanics, MLCC product search, the Status filter | 3 values read on 2026-12-24 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:

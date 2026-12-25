@@ -82,11 +82,27 @@ def build(crystals: list[blocks.Stock]) -> kicadgen.Design:
         sch_at=(50.8, 63.5),
         pcb_at=(105.0, 102.0),
     )
-    # XIN by hand from Y1's pin 1 to its capacitor and to a via, square into each pad: the router left Y1 at
-    # a slant (copper-defects, tools/copperdefects.py).
-    d.track("U1_XIN", [(118.6, 121.75), (121.225, 121.75), (121.225, 123.0)])
-    d.track("U1_XIN", [(118.6, 121.75), (117.1, 121.75)])
-    d.via("U1_XIN", 117.1, 121.75)
+    # +3V3 by hand, all of it: on 1 board of this file or another the router joined 2 of its tracks at 45
+    # degrees (copper-defects, tools/copperdefects.py). C3 to R1, C4 and U1's pin 24; J2 to C5; U1's pin
+    # 20 to C5's run, square; and J1 on the back, between 2 vias.
+    d.track(
+        "+3V3",
+        [(106.05, 104.0), (106.4, 104.7), (106.4, 109.05), (107.9, 110.55), (108.175, 111.0),
+         (108.55, 111.35), (109.9, 112.7), (112.5, 112.7), (112.95, 113.15), (113.375, 113.5),
+         (113.8, 113.85), (114.45, 114.5), (115.5, 114.5), (115.65, 114.65), (115.75, 115.0625)],
+    )  # fmt: skip
+    d.track("+3V3", [(115.5, 114.5), (115.45, 114.55)])
+    d.track(
+        "+3V3",
+        [(135.54, 108.54), (134.8, 108.95), (134.0, 109.75), (129.9, 109.75), (129.25, 110.4), (123.8, 110.4),
+         (121.05, 113.15), (120.625, 113.5), (120.625, 114.3)],
+    )  # fmt: skip
+    d.track("+3V3", [(117.75, 115.0625), (117.75, 114.3), (121.25, 114.3), (121.25, 115.15)])
+    d.via("+3V3", 121.25, 115.15)
+    d.via("+3V3", 115.45, 114.55)
+    d.track(
+        "+3V3", [(104.0, 126.0), (104.8, 125.2), (115.45, 114.55), (116.05, 115.15), (121.25, 115.15)], "B.Cu"
+    )
     own = {"nets": {"GND": {"volts": [0, 0], "source": "the reference: J1 pin 2"}}}
     d.files = {
         "ratings.json": blocks.ratings_json("nasa-eee-inst-002", block.ratings, own),

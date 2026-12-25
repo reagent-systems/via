@@ -117,6 +117,31 @@ limit and the document with its clause and page.
    the TI files' `single_ended`, `stubs`, `test_points`, `clock_spacing`,
    `plane_edge` and `voids` lines always do.
 
+## The DRC gate's return path lines, on every board
+
+A clock, a clocked data line, a USB or serial pair, an oscillator's output, a switching node and a
+low-side gate each need whole ground under all of their length. The DRC gate finds these nets by the
+pins on them; `interfaces.json` is not needed, and a net it names is held too. Each line names the net,
+what says it is fast, the layer, the place in mm, the limit with its document, and the step.
+
+1. `return path gap: ... the GND plane on In1.Cu is open from (x, y) to (x, y) mm`: the track crosses a
+   split, or a slot that 3 or more vias in a row cut. Move the track off it, or move the vias apart, or
+   pour the ground on. Do not bridge the split with a capacitor: the check asks copper.
+2. `... (the pour of +3V3 on In1.Cu lies between them)`: the nearest plane is a supply. Route the net on
+   a layer beside a ground plane, or pour ground there.
+3. `... no plane of GND lies above or below F.Cu`: add `d.zone("GND", layers=("B.Cu",))`, or the inner
+   layer next to the track, and keep that layer free of tracks under the net.
+4. `return path via: ...`: the net's via changes planes. Put `d.via("GND", x, y)` within 5.08 mm of it
+   (TI SPRAAR7J section 2.4, page 8: 200 mils).
+5. `return path not judged: ... is not filled`: write the board again with `workcenter design`.
+6. `return path not judged: U1's pins carry no names`: give the symbol the datasheet's pin names.
+7. No file switches the check off. A net that is not fast and is named as a clock gets its true name.
+
+Done when the DRC line says `return path (N fast nets): 0 fail, 0 not judged`. A board with no fast
+net has no such text on its DRC line; read `return_paths.nets` in the gate's JSON to see what was found.
+Not found: a chip whose pins are named by port alone (PA5) on nets whose names say nothing; the gate of
+a high-side transistor; a net that runs just inside a plane's edge.
+
 ## What it does not judge
 
 - Via barrels in a length; the line says how many it left out.

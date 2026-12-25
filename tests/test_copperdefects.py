@@ -283,6 +283,17 @@ def test_a_mask_web_the_board_setup_takes_out_is_no_sliver(tmp_path):
 # ------------------------------------------------------------------ the parent's half, no engine
 
 
+def test_a_mask_web_is_held_between_2_pads_and_not_beside_a_footprints_own_drawing():
+    """The fabs' pages give the web between pads (JLCPCB: "pads 0.13 mm apart"; "soldermask bridge").
+    KiCad's own U.FL footprint draws a mask opening 0.01 mm from its pads: no line for it."""
+    found = {kind: [] for kind in ("acute", "stub", "via", "island", "empty", "sliver")}
+    web = {"layer": "F.Mask", "at": [1.0, 2.0], "gap": 0.01}
+    found["mask"] = [{**web, "a": "J1.2", "b": "a drawn opening"}, {**web, "a": "U1.1", "b": "U1.2"}]
+    fails, unjudged = cd.lines_of(found, cd.limits(None), cd.read_pack())
+    assert unjudged == [] and len(fails) == 1
+    assert "between the openings of U1.1 and U1.2" in fails[0][1]
+
+
 def project(tmp_path: Path, pro: dict | None = None, dru: str = "") -> SimpleNamespace:
     (tmp_path / "p.kicad_pcb").write_text("(kicad_pcb)", encoding="utf-8")
     if pro is not None:

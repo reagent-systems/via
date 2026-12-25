@@ -3125,6 +3125,34 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+# The project file whose `parts` names parts files kept elsewhere (tools/bomcheck.py).
+PARTS_STATED = "bom.json"
+
+
+def parts_files(project_dir: Path) -> list[Path]:
+    """The parts files of 1 project, for every check that asks a part's number: those bom.json's `parts`
+    names, from the project's folder; else the project's parts.csv; else its repository's parts/ as
+    `costs` reads it, the version's own file and then the catalog. No file where the project has none.
+    bom.json's faults are `export`'s to name (bomcheck.read_stated): here an unreadable one names none."""
+    try:
+        said = json.loads((project_dir / PARTS_STATED).read_text(encoding="utf-8")).get("parts")
+    except (OSError, ValueError, AttributeError):
+        said = None
+    if isinstance(said, list) and said and all(isinstance(p, str) for p in said):
+        return [project_dir / p for p in said]
+    if (project_dir / "parts.csv").is_file():
+        return [project_dir / "parts.csv"]
+    here = project_dir.resolve()
+    for d in here.parents:
+        if (d / "parts" / "catalog.csv").is_file():
+            version = "-".join(here.relative_to(d).parts)
+            named = (d / "parts" / "version" / f"{version}.csv", d / "parts" / "catalog.csv")
+            return [p for p in named if p.is_file()]
+        if (d / ".git").exists():
+            break
+    return []
+
+
 def parts_rows(paths: list[Path], cli) -> list:
     """The rows of the parts files, as `procure` and `sources` read them. A file that is not there, that
     is no UTF-8, or that holds a row with fewer fields than its header is refused with its name and its

@@ -33,3 +33,6 @@ FIXTURE-IC-SOIC-8,FIXTURE-IC-SOIC-8,active,Active,https://fixture-maker.invalid/
 FIXREG,FIXREG,active,Active,https://fixture-maker.invalid/product/parts,lifecycle/made-up.html,b8889e7087d713ff03df6a542c028809427360204d6cd70603ef1a2e4f70d6f0,2026-12-24
 TLV75533PDRVR,TLV75533P,active,TLV75533PDRVR Active,https://www.ti.com/lit/ds/symlink/tlv755p.pdf,,2ff562354571b17bc53c5699f42c369e32980b6bc21ac26765c5be2618a9483e,2026-12-24
 TLV75533PDBVR,TLV75533P,active,TLV75533PDBVR Active,https://www.ti.com/lit/ds/symlink/tlv755p.pdf,,2ff562354571b17bc53c5699f42c369e32980b6bc21ac26765c5be2618a9483e,2026-12-24
+PREC003SAAN-RC,PREC003SAAN-RC,none stated,,https://drawings-pdf.s3.amazonaws.com/11635.pdf,,41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a,2026-12-25
+PREC002SAAN-RC,PREC002SAAN-RC,none stated,,https://drawings-pdf.s3.amazonaws.com/11635.pdf,,41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a,2026-12-25
+MSP430FR5720IRGER,MSP430FR5720,active,ACTIVE,https://www.ti.com/product/MSP430FR5720,,60ca8b5ea379224635adb932e0bcae3bc604fcf4d21039b83ca99d5cf6e800e6,2026-12-25
