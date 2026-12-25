@@ -19,6 +19,7 @@ import contextlib
 import csv
 import datetime
 import hashlib
+import importlib
 import io
 import itertools
 import json
@@ -246,6 +247,10 @@ def timed(fn):
 
 # ------------------------------------------------------------------ gates
 
+# The checks of what nobody declares, by the gate that runs each: (module under tools/, its key in the
+# gate's details). Each module's gate() answers {red, summary, failures, warnings}.
+ERC_CHECKS = (("powerentry", "power_entry"), ("powerseq", "power_sequence"))
+
 
 @timed
 def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
@@ -274,25 +279,18 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
     said = f"{counts['error']} errors, {counts['warning']} warnings"
-    # input-protection: every place power enters the board, held to tools/powerentry.py.
+    details = {"counts": counts, "first": first_violations(violations), "failures": [], "warnings": []}
+    # The checks of what nobody declares, on the schematic: each module's gate() answers
+    # {red, summary, failures, warnings} and its own key holds what it found.
     sys.path.insert(0, str(SRC_DIR / "tools"))
-    import powerentry
-
-    entry = powerentry.gate(project, out, strict, sys.modules[__name__])
-    counts["warning"] += len(entry["warnings"])
-    return Result(
-        "erc",
-        "fail" if red or entry["red"] else "pass",
-        said + (f", {entry['summary']}" if entry["summary"] else ""),
-        {
-            "counts": counts,
-            "first": first_violations(violations),
-            "power_entry": entry["findings"],
-            "failures": entry["failures"],
-            "warnings": entry["warnings"],
-        },
-        [str(report)],
-    )
+    for module, key in ERC_CHECKS:
+        part = importlib.import_module(module).gate(project, out, strict, sys.modules[__name__])
+        red = red or part["red"]
+        said += f", {part['summary']}" if part["summary"] else ""
+        details[key] = part
+        details["failures"] += part["failures"]
+        details["warnings"] += part["warnings"]
+    return Result("erc", "fail" if red else "pass", said, details, [str(report)])
 
 
 def fab_copy(project: Project, fab: str, out: Path) -> Path:
@@ -7502,8 +7500,8 @@ def warning_count(result: Result) -> int:
     """The warnings a gate named and did not fail on: ERC's and DRC's by severity, a list elsewhere."""
     counts = result.details.get("counts")
     if isinstance(counts, dict):
-        if "warning" in counts:
-            return int(counts["warning"])
+        if "warning" in counts:  # power-sequence: ERC's own, and what its supplies' part did not judge
+            return int(counts["warning"]) + len(result.details.get("warnings", []))
         return sum(int(c.get("warning", 0)) for c in counts.values() if isinstance(c, dict))
     return len(result.details.get("warnings", []))
 

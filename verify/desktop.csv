@@ -95,6 +95,7 @@ tests/test_pictures.py,posix,"its stand-in engines are started by their first li
 tests/test_placement.py,posix,not on the desktop list; not run on Windows yet
 tests/test_placer.py,posix,not on the desktop list; not run on Windows yet
 tests/test_powerentry.py,posix,not on the desktop list; not run on Windows yet
+tests/test_powerseq.py,posix,not on the desktop list; not run on Windows yet
 tests/test_procure_rows.py,posix,not on the desktop list; not run on Windows yet
 tests/test_product_name.py,posix,not on the desktop list; not run on Windows yet
 tests/test_pulls.py,posix,not on the desktop list; not run on Windows yet

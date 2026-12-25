@@ -3,6 +3,7 @@
 `index.json` names each document a rule of Via cites: the standards of the rating packs
 (`rules/ratings/*.json`) and of the board rule pack (`rules/board/*.json`), the documents of the
 constants of `workcenter copper` (`rules/copper/*.json`, a table `documents: {id: {...}}`), the
+documents of the supplies' order and inrush (`rules/power/*.json`, the same table), the
 documents of the fast interfaces (`rules/interfaces/*.json`, the same table), the fab pages of the fab
 rule files (`rules/*.kicad_dru`), the datasheets of the fixtures' facts (`tests/boards/**/facts/*.json`),
 and each document the tools and the tests cite in their code (`tools/*.py`, `tools/workcenter`,
@@ -92,6 +93,10 @@ An entry is 1 of 3 sorts:
 | `vishay-89020` | datasheet | 89020 (MSS1P2L, MSS1P3L) | 03-Aug-2020 |
 | `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
+| `ti-slva670a` | application note | SLVA670A (Managing Inrush Current) | August 2014, revised May 2015 |
+| `ti-slvsau6i` | datasheet | SLVSAU6I (TPS20xxC, power-distribution switches) | June 2011, revised May 2026 |
+| `ti-sces651k` | datasheet | SCES651K (TXS0104E) | June 2006, revised October 2023 |
+| `ti-sllses1e` | datasheet | SLLSES1E (HD3SS3220) | December 2015, revised July 2025 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and
