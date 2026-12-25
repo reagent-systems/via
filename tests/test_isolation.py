@@ -559,6 +559,7 @@ def test_next_answers_each_line_of_the_check():
     assert "at the entry" not in guide.hint("drc", "edge In1.Cu: copper of GND")[0]
 
 
+@needs_libs
 def test_a_design_writes_its_barriers_beside_its_holes(tmp_path):
     d = kicadgen.Design(name="t", namespace=barrier_board.uuid.UUID(int=9))
     d.isolation = {"holes": {}}

@@ -570,7 +570,7 @@ def facts_shells(project, root: list) -> dict[str, list[str]]:
     import ratings  # tools/ratings.py reads the facts; most boards have none that name a shell
 
     folder = ratings.find_facts(project.dir)
-    if folder is None or not any('"shell"' in p.read_text(encoding="utf-8") for p in folder.glob("*.json")):
+    if not ratings.shell_facts(folder):
         return {}
     facts = ratings.read_facts(folder)
     mpns, symbols = _part_names(project)

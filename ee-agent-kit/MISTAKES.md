@@ -2290,3 +2290,9 @@ What happened: While tools/isolation.py, tools/kicadchild.py's `copper` step, te
 Cost: 1 step written twice; no wrong line found in `git diff`, which was read before the commit.
 Root cause: P9 step 5 was known and not followed for files that were new. The first draft was timed on the fixtures alone, not on the largest board in the repository.
 Process: P9
+
+## M381 — 2026-12-25 — The isolation check was committed with the fast lane red on 2 tests
+What happened: `make verify-site` on 2098e68 failed 2 tests. `test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_names_changes` of tests/test_check.py: `workcenter check` had put the parts file and every file of the library's facts into the DRC step's hash, so an edit of any fact ran DRC again. `test_a_design_writes_its_barriers_beside_its_holes` writes a design and had no `needs_libs` mark, so it failed where KiCad's libraries are hidden. The hash now holds the facts and the parts file only when a fact names a `shell`, which is when the check reads them (`ratings.shell_facts`), and a test holds both sides.
+Cost: 1 more commit, before any push.
+Root cause: tests/test_check.py holds tools/quickloop.py and was not run after that file's edit, or its failure was not read; the new test file was not run the way CI runs it before the commit.
+Process: P14

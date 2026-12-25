@@ -3098,6 +3098,13 @@ def find_facts(start: Path) -> Path | None:
     return None
 
 
+def shell_facts(folder: Path | None) -> list[Path]:
+    """The facts the DRC gate reads for the parts' metal shells (tools/isolation.py): every file of the
+    folder when 1 of them names a `shell`, else none."""
+    files = sorted(folder.glob("*.json")) if folder else []
+    return files if any('"shell"' in p.read_text(encoding="utf-8", errors="replace") for p in files) else []
+
+
 def find_pack(name: str, project_dir: Path, packs: Path) -> Path:
     """A pack by its name among Via's, or by a path from the project's folder. A pack of
     Via goes by its name alone: a name that walks out of the packs' folder is none of them."""

@@ -191,17 +191,19 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
     facts = cli.ratings().find_facts(folder)
     sim = walk(folder / "sim") + of("*.kicad_sch", "ratings.json", "parts.csv") + packs
     sim += walk(facts) if facts else []
+    shells = cli.ratings().shell_facts(facts)
     shelf = walk(library.parent) if library else []
     named = deck_reads(cli, folder)
     return {
         "erc": fingerprint(of("*.kicad_sch", "*.kicad_pro", "sym-lib-table"), via),
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
-            + of("board-rules.json", "ratings.json", "mounting.json", "parts.csv")
+            + of("board-rules.json", "ratings.json", "mounting.json")
             # The README's words of isolation, a version's README over a board of it, and the barriers of
-            # the version's other boards; the facts that name a metal shell (tools/isolation.py).
+            # the version's other boards; the facts that name a metal shell, with the parts file that says
+            # which part has them (tools/isolation.py).
             + of("README.md", "../README.md", "../*/mounting.json")
-            + (walk(facts) if facts else [])
+            + (shells + of("parts.csv") if shells else [])
             + packs,
             via,
         ),
