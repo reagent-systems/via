@@ -73,7 +73,7 @@ supplies or more. Add up the capacitance on each net a connector feeds. Run `wor
 
 ## STATUS.md, the test counts
 
-`tests/test_powerseq.py`: 64 tests, 10 of them start kicad-cli. 9 fixture boards. 4 documents joined the index.
+`tests/test_powerseq.py`: 64 tests, 10 of them start kicad-cli. 9 fixture boards. 4 documents joined the index. `tests/test_references.py` counts 97 documents in 46 files (91 in 45 before): each check that adds a rule file changes that line, so work the count out again after the merge.
 
 ## Not done
 
