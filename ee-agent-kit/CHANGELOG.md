@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.21] - 2026-12-25
+### Added
+- The DRC gate holds a board with surface-mount parts to its assembler: fiducial marks on each side that has parts (count, size, mask opening, clear circle, distance from the edge), 2 opposite edges free for the conveyor, bodies clear of the edge, the size a service takes, tooling holes, and local marks by a quad flat package where the assembler asks. EXPORT holds the panel of `panel.json` to the same assembler. `mechanical.json` states under `fiducials-tooling` who assembles the board (`jlcpcb-economic`, `jlcpcb-standard`, `pcbway`, `sierra-circuits`, a file of your own, or `by hand` with why); a board that does not state it is not judged, and a `--strict` run fails on it. Each limit is the assembler's own published words, in `rules/assembly/assemblers.json`.
+
 ## [0.2.20] - 2026-12-25
 ### Added
 - The DRC gate holds every board to 4 rules on whether its pads can be soldered (`tools/solderability.py`, numbers and documents in `rules/solderability.json`), read from the board file's own copper with nothing to declare: a plated through-hole pin joined solid to a plane, a chip part with 1 pad solid on a pour and the other on a track, a pad with no paste opening or an exposed pad printed over all of its area, and an open via in a soldered pad. A pin whose current in `ratings.json` 4 spokes do not carry may be solid; `mechanical.json` states under `solderability` vias ordered filled and capped, and a fab that fills none fails it. Too little solder mask between 2 pads stays the `copper mask` line of v0.2.10.
