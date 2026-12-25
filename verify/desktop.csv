@@ -53,6 +53,7 @@ tests/test_enginelock.py,desktop,"the engine lock every command takes (msvcrt on
 tests/test_fab.py,desktop,"DRC and EXPORT: a fab's rule set; not proved on Windows: a rule file's mode bits and a linked rule file"
 tests/test_fabexport.py,desktop,"EXPORT: the files for a fab and an assembler, read back"
 tests/test_fabfiles.py,posix,not on the desktop list; not run on Windows yet
+tests/test_feasible.py,posix,not on the desktop list; not run on Windows yet
 tests/test_fetch.py,posix,not on the desktop list; not run on Windows yet
 tests/test_fetch_checks.py,posix,not on the desktop list; not run on Windows yet
 tests/test_fields.py,linux,workcenter fields: openEMS stays on Linux and the image
