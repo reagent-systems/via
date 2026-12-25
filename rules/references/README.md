@@ -103,9 +103,8 @@ An entry is 1 of 3 sorts:
 | `st-docid028475` | datasheet | DocID028475 (LSM6DSL iNEMO inertial module, the logic levels) | Rev 7, September 2017 |
 | `st-ds13560` | datasheet | DS13560 (STM32G0B1xB/xC/xE Arm Cortex-M0+ 32-bit MCU, the logic levels) | Rev 6, February 2026 |
 | `espressif-esp32-wroom-32e` | datasheet | ESP32-WROOM-32E Datasheet (ESP32-WROOM-32E, ESP32-WROOM-32UE Datasheet, the logic levels) | Version 2.1 |
-| `espressif-esp32-s3` | datasheet | ESP32-S3 Datasheet (ESP32-S3 Series Datasheet, the logic levels) | Version 2.2 |
 | `espressif-esp32-s3-mini-1` | datasheet | ESP32-S3-MINI-1 Datasheet (ESP32-S3-MINI-1, ESP32-S3-MINI-1U Datasheet, the logic levels) | Version 1.7 |
-| `espressif-esp32-c6-mini-1` | datasheet | ESP32-C6-MINI-1 Datasheet (ESP32-C6-MINI-1, ESP32-C6-MINI-1U Datasheet, the logic levels) | Version 1.5 |
+| `espressif-esp32-c6` | datasheet | ESP32-C6 Datasheet (ESP32-C6 Series Datasheet, the logic levels) | Version 1.6 |
 | `raspberrypi-rp2040` | datasheet | RP2040 Datasheet (RP2040 Datasheet, the logic levels) | Release 14, 17 December 2026 |
 | `raspberrypi-rp2350` | datasheet | RP2350 Datasheet (RP2350 Datasheet, the logic levels) | Release 9, 19 November 2026 |
 
@@ -161,7 +160,7 @@ The 6 entries of the microcontroller block (`rules/blocks/mcu.json`,
 `tests/boards/library/facts/mcu-block.json`) were downloaded on 2026-11-17 under Via's name.
 `ti-slau278` and `ti-slau272d` are TI's user's guides, held by their SHA256 as a datasheet is.
 
-The 20 datasheets of `rules/logic/levels.json` that joined on 2026-12-24 were downloaded that day, each from its
+The 19 datasheets of `rules/logic/levels.json` that joined on 2026-12-24 were downloaded that day, each from its
 maker's site; the title and the revision of each are those of its first pages, and the SHA256 is that copy's.
 Microchip's site refused EMC2305's datasheet (HTTP 403), and its levels are not in the table.
 

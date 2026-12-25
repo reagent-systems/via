@@ -75,7 +75,7 @@ Process: P9
 
 ## ee-agent-kit/STATUS.md
 
-| Logic levels (check `logic-levels`, in the ERC gate) | in progress | `tools/logiclevels.py`, `rules/logic/levels.json` (23 parts and families, 23 datasheets, 1 reading each), `library/logic/`, `logic.json`. `tests/test_logiclevels.py` (60 tests): 7 fixtures, `pass-logic-levels` and 6 `fail-logic-*`. No second reader yet; a signal from another board and a transistor between 2 signals are not held. |
+| Logic levels (check `logic-levels`, in the ERC gate) | in progress | `tools/logiclevels.py`, `rules/logic/levels.json` (22 parts and families, 22 datasheets, 1 reading each), `library/logic/`, `logic.json`. `tests/test_logiclevels.py` (60 tests): 7 fixtures, `pass-logic-levels` and 6 `fail-logic-*`. No second reader yet; a signal from another board and a transistor between 2 signals are not held. |
 
 ## Site and example pages
 

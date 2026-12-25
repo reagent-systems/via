@@ -695,7 +695,7 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     code, out = run("rules", *files)
     assert code == 0, out
     assert out.splitlines()[-1] == (
-        "references rules: 91 documents named in 45 files, 91 in the index, 0 not; 22 not judged"
+        "references rules: 113 documents named in 46 files, 113 in the index, 0 not; 22 not judged"
     )
 
 

@@ -145,14 +145,6 @@
       "read": "2026-12-24",
       "second_reader": "no"
     },
-    "espressif-esp32-s3": {
-      "document": "ESP32-S3 Datasheet",
-      "revision": "Version 2.2",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
-      "sha256": "2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f",
-      "read": "2026-12-24",
-      "second_reader": "no"
-    },
     "espressif-esp32-s3-mini-1": {
       "document": "ESP32-S3-MINI-1 Datasheet",
       "revision": "Version 1.7",
@@ -161,11 +153,11 @@
       "read": "2026-12-24",
       "second_reader": "no"
     },
-    "espressif-esp32-c6-mini-1": {
-      "document": "ESP32-C6-MINI-1 Datasheet",
-      "revision": "Version 1.5",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6-mini-1_mini-1u_datasheet_en.pdf",
-      "sha256": "26691033f31cbebf623842c16624e61151b152533c13a850c091c8e858c510a2",
+    "espressif-esp32-c6": {
+      "document": "ESP32-C6 Datasheet",
+      "revision": "Version 1.6",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf",
+      "sha256": "c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339",
       "read": "2026-12-24",
       "second_reader": "no"
     },
@@ -724,41 +716,6 @@
       ]
     },
     {
-      "mpns": ["ESP32-S3R*", "ESP32-S3FN8*", "ESP32-S3FH4R2*", "ESP32-S3"],
-      "values": ["ESP32-S3", "ESP32-S3R*", "ESP32-S3FN8*", "ESP32-S3FH4R2*"],
-      "source": "espressif-esp32-s3",
-      "note": "VOH and VOL are measured with a high-impedance load; the current is the typical one at the greatest drive. The SPI pins stand on VDD_SPI, which the chip makes itself",
-      "pins": [
-        {
-          "names": ["CHIP_PU"],
-          "role": "input",
-          "supply": "VDD3P3_RTC",
-          "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
-          "leak": 5e-08,
-          "page": 65
-        },
-        {"names": ["*USB_D*", "XTAL*", "LNA_IN"], "role": "analog", "page": [16, 18]},
-        {
-          "names": ["SPI*"],
-          "role": "io",
-          "supply": "VDD_SPI",
-          "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
-          "out": [{"supply": [3.0, 3.6], "amps": 0.04, "voh": {"times": 0.8}, "vol": {"times": 0.1}}],
-          "leak": 5e-08,
-          "page": 65
-        },
-        {
-          "names": ["GPIO*", "U0RXD", "U0TXD", "MT*"],
-          "role": "io",
-          "supply": "VDD3P3_RTC",
-          "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
-          "out": [{"supply": [3.0, 3.6], "amps": 0.04, "voh": {"times": 0.8}, "vol": {"times": 0.1}}],
-          "leak": 5e-08,
-          "page": 65
-        }
-      ]
-    },
-    {
       "mpns": ["ESP32-S3-MINI-1*"],
       "values": ["ESP32-S3-MINI-1*"],
       "source": "espressif-esp32-s3-mini-1",
@@ -787,8 +744,8 @@
     {
       "mpns": ["ESP32-C6-MINI-1*"],
       "values": ["ESP32-C6-MINI-1*"],
-      "source": "espressif-esp32-c6-mini-1",
-      "note": "VOH and VOL are measured with a high-impedance load; the current is the typical one at the greatest drive",
+      "source": "espressif-esp32-c6",
+      "note": "The chip of the module, whose own table gives the same levels. VOH and VOL are measured with a high-impedance load; the current is the typical one at the greatest drive",
       "pins": [
         {
           "names": ["EN"],
@@ -796,7 +753,7 @@
           "supply": "3V3",
           "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
           "leak": 5e-08,
-          "page": 26
+          "page": 65
         },
         {
           "names": ["IO*", "RXD0", "TXD0"],
@@ -805,7 +762,7 @@
           "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
           "out": [{"supply": [3.0, 3.6], "amps": 0.04, "voh": {"times": 0.8}, "vol": {"times": 0.1}}],
           "leak": 5e-08,
-          "page": 26
+          "page": 65
         }
       ]
     },

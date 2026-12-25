@@ -79,6 +79,9 @@ checks it. Each entry was read on 2026-12-24 by 1 reader; none has had a second 
 (`second_reader`). TI's site served SCES351Y with other bytes than the copy the index names, under the same
 revision letter; the numbers of `SN74LVC1G17` were read from the served copy.
 
+The ESP32-S3 chip is not in the table: `examples/fan-bulb` keeps its datasheet, and the index names no document
+the repository holds. That project writes the chip's levels in its own `library/logic/`.
+
 ## What the check does not hold
 
 - A signal from or to another board: a connector's own levels are not asked for.

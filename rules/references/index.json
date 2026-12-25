@@ -1150,17 +1150,6 @@
       "read": "2026-12-24"
     },
     {
-      "id": "espressif-esp32-s3",
-      "kind": "datasheet",
-      "maker": "Espressif Systems",
-      "number": "ESP32-S3 Datasheet",
-      "title": "ESP32-S3 Series Datasheet",
-      "revision": "Version 2.2",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
-      "sha256": "2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f",
-      "read": "2026-12-24"
-    },
-    {
       "id": "espressif-esp32-s3-mini-1",
       "kind": "datasheet",
       "maker": "Espressif Systems",
@@ -1172,14 +1161,14 @@
       "read": "2026-12-24"
     },
     {
-      "id": "espressif-esp32-c6-mini-1",
+      "id": "espressif-esp32-c6",
       "kind": "datasheet",
       "maker": "Espressif Systems",
-      "number": "ESP32-C6-MINI-1 Datasheet",
-      "title": "ESP32-C6-MINI-1, ESP32-C6-MINI-1U Datasheet",
-      "revision": "Version 1.5",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6-mini-1_mini-1u_datasheet_en.pdf",
-      "sha256": "26691033f31cbebf623842c16624e61151b152533c13a850c091c8e858c510a2",
+      "number": "ESP32-C6 Datasheet",
+      "title": "ESP32-C6 Series Datasheet",
+      "revision": "Version 1.6",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf",
+      "sha256": "c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339",
       "read": "2026-12-24"
     },
     {
