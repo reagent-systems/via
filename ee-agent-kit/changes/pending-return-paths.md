@@ -58,7 +58,7 @@ Invariant 14: add `tools/returnpaths.py` to the tools that use the standard libr
 
 ## ee-agent-kit/STATUS.md
 
-| Return paths (the DRC gate's `return path` lines) | 🚧 | `tools/returnpaths.py`, `rules/returns/fast-nets.json`, 6 fixtures of `tests/boards/return_paths.py`. `tests/test_returnpaths.py` (65 tests, 3 of them with KiCad): each fault fails on its own lines, and a renamed ground, pin names taken off the board, a part not fitted, a net drawn as a pour and a connector lettered X do not get past it. Left: a chip whose pins are named by ports alone on nets whose names say nothing; the gate of a high-side transistor; a net that runs just inside a plane's edge. |
+| Return paths (the DRC gate's `return path` lines) | 🚧 | `tools/returnpaths.py`, `rules/returns/fast-nets.json`, 6 fixtures of `tests/boards/return_paths.py`. `tests/test_returnpaths.py` (68 tests, 3 of them with KiCad): each fault fails on its own lines, and a renamed ground, pin names taken off the board, a part not fitted, a net drawn as a pour and a connector lettered X do not get past it. Left: a chip whose pins are named by ports alone on nets whose names say nothing; the gate of a high-side transistor; a net that runs just inside a plane's edge. |
 
 ## ee-agent-kit/MISTAKES.md, the next 2 numbers
 
@@ -67,7 +67,8 @@ What happened: `workcenter highspeed` judges a pair's reference plane, and only 
 writes in `interfaces.json`; `gates` does not run it. A board with a split plane under its clock passed
 `workcenter drc --strict` (tests/boards/fail-return-split on the code of 6a2e60e). 4 of Via's own fixtures
 (pass-block-buck, pass-block-buck-2x, pass-block-usbc, pass-block-swd) had no ground plane at all, and
-examples/snapdragon-dev-board v0.2 moves 2 SuperSpeed pairs between 2 planes with no ground via beside them.
+examples/snapdragon-dev-board v0.2 moves 2 SuperSpeed pairs between 2 planes with no ground via beside them,
+and examples/threadripper-matx v0.3 runs 108 DDR5 nets on In6.Cu between 2 supply pours.
 Cost: a class of fault an engineer's first checklist holds, on boards published as passing.
 Root cause: the check waited for a declaration, and nothing failed when none was made.
 Process: P15 or the process for a new gate; the step below.
@@ -95,8 +96,9 @@ In P3 (before a board is routed), a step:
 
 ## What the check decides without a document
 
-2 decisions are the check's own, and no document gives a number for them:
+3 decisions are the check's own, and no document gives a number for them:
 
+- An I2C or SMBus clock (`SCL`, `SMCLK`, `I2C_CLK`) is not taken as fast: its rising edge is its pull-up's.
 - The hole a plane keeps round 1 via is no gap, though SPRAAR7J section 3.2, page 9, keeps differential
   pairs 1.5 track widths from any void. SZZA009 section 2.1.7, page 6, takes separate holes as far better
   than a slot.

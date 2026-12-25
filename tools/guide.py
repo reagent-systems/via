@@ -246,9 +246,9 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (  # return-paths
         r"^drc: return path (gap|via|not judged|not run)\b",
-        "A fast net has no whole ground under it. Do in the design file what the line's last sentence "
-        "says (pour ground under the track, move the track or what cuts the plane, or add a ground via), "
-        "then write and route the board again.",
+        "A fast net has no whole ground under it. The line's last sentence says the fix. Pour ground "
+        "under the track, move what cuts the plane, or add a ground via. Edit the design file, then "
+        "route the board again.",
         f'{HIGHSPEED}, "Steps"',
     ),
     (

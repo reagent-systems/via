@@ -196,7 +196,8 @@ def test_a_clock_is_fast_by_a_pin_at_either_end_or_by_its_net():
 
 
 @pytest.mark.parametrize(
-    "name", ["CLK_EN", "CLKREQ#", "PA5/SPI1_SCK", "SCL", "RXD", "CLOCKWISE", "LOCK", "MCO_SEL"]
+    "name",
+    ["CLK_EN", "CLKREQ#", "PA5/SPI1_SCK", "SCL", "SMCLK", "I2C_CLK", "RXD", "CLOCKWISE", "LOCK", "MCO_SEL"],
 )
 def test_a_pin_that_is_no_clock_or_may_be_something_else_tells_nothing(name):
     assert fast(("U1", "1", "/A", name, "bidirectional"), ("U2", "6", "/A", "IN", "input"), *GND) == {}
@@ -298,6 +299,15 @@ def test_a_switching_node_and_its_low_side_gate_are_found_by_the_circuit_with_no
     sensed = [p if p[:2] != ("Q1", "3") else ("Q1", "3", "/CS", "S", "passive") for p in buck()[1:]]
     sensed += [("R2", "1", "/CS", "", "passive"), ("R2", "2", "GND", "", "passive")]
     assert fast(*split, *sensed, *GND) == {"/G": "gate", "/H": "gate", "/X": "switch"}
+
+
+def test_the_output_side_of_an_inductor_is_no_switching_node():
+    """A power stage's SW pin on 1 side of L1; its sense pin on the other, a rail with no capacitor drawn."""
+    stage = [
+        ("Q1", "6", "/X", "VSW", "power_out"), ("Q1", "5", "/VCORE", "VOS", "input"),
+        ("L1", "1", "/X", "", "passive"), ("L1", "2", "/VCORE", "", "passive"),
+    ]  # fmt: skip
+    assert fast(*stage, *GND) == {"/X": "switch"}
 
 
 def test_a_high_side_gate_returns_through_its_source_and_a_load_switch_does_not_switch():

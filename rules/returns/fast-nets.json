@@ -89,8 +89,11 @@
         "document": "ti-scaa082a",
         "where": "abstract, page 1: high-speed signals, such as clock signals"
       },
-      "names": "(?:[A-Z0-9]*CLK|CLK(?:IN|OUT|I|O)?|S?CK|TCK|BCK|CLOCK)\\d*_?[PN+-]?",
+      "names": "(?!SMB?(?:US)?CLK)(?:[A-Z0-9]*CLK|CLK(?:IN|OUT|I|O)?|S?CK|TCK|BCK|CLOCK)\\d*_?[PN+-]?",
       "not_with": [
+        "I2C",
+        "SMB",
+        "SMBUS",
         "EN",
         "REQ",
         "SEL",

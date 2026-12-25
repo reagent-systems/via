@@ -25,6 +25,7 @@ Standard library only.
 
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import re
@@ -240,18 +241,27 @@ class Circuit:
         return bool(net) and self._earth[net]
 
     def _switches(self) -> dict[str, str]:
-        out = {}
-        for ref in self.of:
-            if not INDUCTOR.match(ref):
+        out: dict[str, str] = {}
+        ends = [
+            (ref, net)
+            for ref in self.of
+            if INDUCTOR.match(ref)
+            for net in self.ends(ref)
+            if not self._ground_name(net)
+        ]
+        for ref, net in ends:
+            for p in self.on[net]:
+                if self.is_a("switch", p) and p.ref != ref:
+                    out[net] = f"{p.at} is named {sorted(p.names)[0]} and {ref} stands on it"
+        # With no pin named so: a transistor or a diode, no capacitor to ground, and not the output side of
+        # an inductor whose other end is a switching node by name.
+        named_ = set(out)
+        for ref, net in ends:
+            if net in named_ or self.across(ref, net) in named_ or self._held_low(net):
                 continue
-            for net in self.ends(ref):
-                for p in () if self._ground_name(net) else self.on[net]:
-                    if p.ref == ref:
-                        continue
-                    if self.is_a("switch", p):
-                        out[net] = f"{p.at} is named {sorted(p.names)[0]} and {ref} stands on it"
-                    elif (TRANSISTOR.match(p.ref) or DIODE.match(p.ref)) and not self._held_low(net):
-                        out.setdefault(net, f"{p.at} and the inductor {ref} meet on it")
+            for p in self.on[net]:
+                if p.ref != ref and (TRANSISTOR.match(p.ref) or DIODE.match(p.ref)):
+                    out.setdefault(net, f"{p.at} and the inductor {ref} meet on it")
         return out
 
     def powered(self, net: str) -> bool:
@@ -387,53 +397,68 @@ def fast_nets(circuit: Circuit, declared: list[str] = ()) -> dict[str, tuple[str
 # ---------------------------------------------------------------- the copper
 
 
-class Fill:
-    """The filled polygons of 1 layer. Their edges stand in bands of height, and a square no edge touches
-    is looked at once: all of it is in the fill, or none. The edges are sorted at the first look, when the
+class Outline:
+    """1 filled polygon of a pour. A plane's outline has tens of thousands of edges, so they stand in
+    squares of BAND: a point in a square no edge touches is as the whole square is, and any other is
+    counted from the nearest such square to its right. The edges are sorted at the first look, when the
     board file's nodes are gone: a board of 45 MB would hold both in memory."""
 
-    def __init__(self, polygons: list[list[tuple[float, float]]]):
-        self.polygons = polygons
-        self.bands: dict[int, dict[int, list[tuple]]] = {}
-        self.edged: set[tuple[int, int]] = set()
-        self.plain: dict[tuple[int, int], bool] = {}
+    def __init__(self, polygon: list[tuple[float, float]]):
+        self.polygon = polygon
+        xs, ys = [p[0] for p in polygon], [p[1] for p in polygon]
+        self.box = (min(xs), min(ys), max(xs), max(ys)) if polygon else (0.0, 0.0, 0.0, 0.0)
+        self.squares: dict[tuple[int, int], list[tuple]] = {}
+        self.bands: dict[int, list[tuple]] = {}
+        self.rows: dict[int, list[float]] = {}
 
     def _sort(self) -> None:
-        polygons, self.polygons = self.polygons, []
-        for k, poly in enumerate(polygons):
-            for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1], strict=True):
-                for band in range(int(min(y1, y2) // BAND), int(max(y1, y2) // BAND) + 1):
-                    if y1 == y2:
-                        ends = (x1, x2)
-                    else:
-                        cut = [
-                            min(max(y, min(y1, y2)), max(y1, y2)) for y in (band * BAND, (band + 1) * BAND)
-                        ]
-                        ends = [x1 + (y - y1) * (x2 - x1) / (y2 - y1) for y in cut]
-                        self.bands.setdefault(band, {}).setdefault(k, []).append((x1, y1, x2, y2))
-                    for column in range(int((min(ends) - NEAR) // BAND), int((max(ends) + NEAR) // BAND) + 1):
-                        self.edged.add((column, band))
+        polygon, self.polygon = self.polygon, []
+        for (x1, y1), (x2, y2) in zip(polygon, polygon[1:] + polygon[:1], strict=True):
+            low, high, edge = min(y1, y2), max(y1, y2), (x1, y1, x2, y2)
+            for band in range(int(low // BAND), int(high // BAND) + 1):
+                ends = [x1, x2]
+                if y1 != y2:
+                    cut = [min(max(y, low), high) for y in (band * BAND, (band + 1) * BAND)]
+                    ends = [x1 + (y - y1) * (x2 - x1) / (y2 - y1) for y in cut]
+                    self.bands.setdefault(band, []).append(edge)
+                for column in range(int((min(ends) - NEAR) // BAND), int((max(ends) + NEAR) // BAND) + 1):
+                    self.squares.setdefault((column, band), []).append(edge)
+
+    @staticmethod
+    def _crossing(edge: tuple, y: float) -> float | None:
+        """Where an edge crosses the height y, or None."""
+        x1, y1, x2, y2 = edge
+        return x1 + (y - y1) * (x2 - x1) / (y2 - y1) if (y1 > y) != (y2 > y) else None
 
     def holds(self, pt: tuple[float, float]) -> bool:
-        if self.polygons:
-            self._sort()
-        cell = (int(pt[0] // BAND), int(pt[1] // BAND))
-        if cell in self.edged:
-            return self._inside(pt)
-        if cell not in self.plain:
-            self.plain[cell] = self._inside(pt)
-        return self.plain[cell]
-
-    def _inside(self, pt: tuple[float, float]) -> bool:
         x, y = pt
-        for edges in self.bands.get(int(y // BAND), {}).values():
-            hit = False
-            for x1, y1, x2, y2 in edges:
-                if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
-                    hit = not hit
-            if hit:
-                return True
-        return False
+        if not (self.box[0] <= x <= self.box[2] and self.box[1] <= y <= self.box[3]):
+            return False
+        if self.polygon:
+            self._sort()
+        column, band = int(x // BAND), int(y // BAND)
+        passed: set[tuple] = set()
+        while (edges := self.squares.get((column, band))) is not None:
+            passed.update(edges)
+            column += 1
+        if band not in self.rows:
+            middle = (band + 0.5) * BAND
+            crossed = (self._crossing(e, middle) for e in self.bands.get(band, ()))
+            self.rows[band] = sorted(c for c in crossed if c is not None)
+        row = self.rows[band]
+        right = len(row) - bisect.bisect_right(row, (column + 0.5) * BAND)
+        right += sum(1 for e in passed if (c := self._crossing(e, y)) is not None and c > x)
+        return right % 2 == 1
+
+
+class Fill:
+    """The filled polygons of 1 net on 1 layer."""
+
+    def __init__(self, polygons: list[list[tuple[float, float]]]):
+        self.outlines = [Outline(p) for p in polygons]
+
+    def holds(self, pt: tuple[float, float]) -> bool:
+        return any(outline.holds(pt) for outline in self.outlines)
 
 
 def arc(ground: list[bool]) -> int:
