@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.24] - 2026-12-25
+### Added
+- `erc` and `gates` hold every input of a board at a level while its driver is off, in reset, unplugged or not fitted (`tools/floating_inputs.py`, on by default). A MOSFET's gate that only a microcontroller's pin, a connector or a part marked DNP reaches fails, with the resistor to add and the page of TI's application note. An IC's input that nothing on the board holds is not judged, 1 warning, and fails `--strict`, until the part's facts (`undriven`) or `pins.json` beside the schematic, under "floating-inputs", say what its datasheet gives the pin. A reset, a strap or an enable is left to `power-up-state`, and a line only open drains drive to `logic-levels`: 1 fault is 1 line.
+
 ## [0.2.23] - 2026-12-25
 ### Added
 - `pins.json` beside a schematic holds what a project states for the 7 checks of what nobody declares, 1 part for each check under the check's id: `decoupling`, `floating-inputs`, `power-up-state`, `swapped-signals`, `bus-addresses`, `logic-levels`, `debug-access` (`tools/pinsfile.py`). 1 fact is stated 1 time: the pull inside a part serves `floating-inputs` and `power-up-state`, and a pull-up stated for a net serves `swapped-signals`, `logic-levels` and `floating-inputs`. A part no check reads is refused on 1 line. Each line of the 7 checks starts with its check's id, the checks of 1 gate run read 1 export of the netlist, a check with nothing to say adds nothing to the gate's line, and the count beside GREEN holds what ERC's and DRC's checks did not judge.
