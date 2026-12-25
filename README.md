@@ -299,7 +299,7 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 43 commands</summary>
+<summary>The 44 commands</summary>
 
 | Command | What |
 |---|---|
@@ -316,6 +316,7 @@ has every flag.
 | `ratings` | Hold a schematic to its parts' ratings: each pin's voltage limits, each part's derating by a named standard, each regulator's output, load and support parts. Every limit names its document, and a pack's rule and a pin's limit their page. |
 | `references` | The index of the standards, notes, datasheets, reports, web pages, papers and books the rules and the code cite, each held by the SHA256 of its copy, a web page by the values read from it: `fetch` gets each once under Via's own name into a folder outside the repository, `check` judges a file a person downloaded, `rules` fails a rule or a tool's `CITES` whose document the index lacks. |
 | `measure` | Write the plan of measurements for a built board: for each sim bound the pad to probe, the reference pad, the instrument, the span the reading must fall in and the predicted value, as written and over the corners. |
+| `measured` | Hold a built board's bench readings (`measurements.csv`, which `--template` writes for a person to fill) to a fresh SIM run: each reading inside the corners' envelope, inside the bound with the model off, or outside the bound. Writes `measured.json` and `build/measure/measured.md`; with no reading it says nothing was measured. |
 | `now` | The work card of 1 piece of work in progress: its `**Status:**` line for the project board (Todo, In progress or Done), its branch and last commit, what is done now, the last health gate, what it waits for and what is left. 1 issue's body per piece of work, titled `Work card: ...` and rewritten in place; `--write` puts it on the `status` branch for a host without GitHub. |
 | `standards` | List each requirement of the product kind `product.json` names, from free documents, as held by a gate, held by a named test of the verification package, or not held, with the document and clause. A list, not a certificate. |
 | `decisions` | List what the last `workcenter design` chose (parts, block values, places, the router, track widths, vias, rules set aside), each with its reason, its source and what it did not take, from `build/decisions.json`; `--part`, `--net`, `--stage`, `--id` and `--no-source` filter. A choice with no source is marked and counted. |
