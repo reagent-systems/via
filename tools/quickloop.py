@@ -198,7 +198,9 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
             + of("board-rules.json", "ratings.json")
-            + packs,
+            + packs
+            + of("decoupling.json", "parts.csv")  # check `decoupling`, tools/decoupling.py
+            + (walk(facts) if facts else []),
             via,
         ),
         "sim": None if named is None else fingerprint(sim + named, via, by_time=shelf),
