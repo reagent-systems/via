@@ -1,0 +1,5 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+SN74LVC1G17,Package_TO_SOT_SMD:SOT-23-5,1,Texas Instruments,SN74LVC1G17DCKR,,,,
+BQ21040,Package_TO_SOT_SMD:SOT-23-5,1,Texas Instruments,BQ21040DBVR,,,,
+TCA9534,Package_SO:SOIC-16_3.9x9.9mm_P1.27mm,1,Texas Instruments,TCA9534DWR,,,,
+470n,Capacitor_SMD:C_0402_1005Metric,1,Vishay,VJ0805Y474KXJAC,,,,

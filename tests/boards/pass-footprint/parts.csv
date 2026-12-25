@@ -1,0 +1,7 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+SN74LVC1G17,Package_TO_SOT_SMD:SOT-23-5,1,Texas Instruments,SN74LVC1G17DBVR,,,,
+BQ21040,Package_TO_SOT_SMD:SOT-23-6,1,Texas Instruments,BQ21040DBVR,,,,
+TCA9534,Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm,1,Texas Instruments,TCA9534DWR,,,,
+TLV75533P,Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm,1,Texas Instruments,TLV75533PDRVR,,,,
+470n,Capacitor_SMD:C_0805_2012Metric,1,Vishay,VJ0805Y474KXJAC,,,,
+IN,Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical,1,Sullins,PREC003SAAN-RC,,,,

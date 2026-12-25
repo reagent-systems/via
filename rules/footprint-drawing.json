@@ -1,0 +1,104 @@
+{
+  "about": "The package drawings of parts makers, and the least a lead must stand on its pad, for tools/landpattern.py (the DRC gate's `packages`). x runs right and y down, as on the board seen from the part's side. A dimension is 1 number, or [least, greatest] as the drawing prints it; the part is judged at the middle. `land` is the maker's own land pattern: with a `tolerance` its pads are held to it, and without one it is an example, and a lead is asked no more pad than it gives. `orders` are the part numbers of the package (* and ?, and # for the digits that give a row's count of pins), `names` the footprints of KiCad's library that say they are for it. `generic`: a chip or a header, whose package is its size: with no part number it is held to the size its footprint names.",
+  "joints": {
+    "document": "ecss-q-st-70-61c",
+    "why": "The standard holds the finished joint; a footprint that cannot give it with the part at its drawing's nominal size and set at its best place cannot be soldered to it. Each number is of 1 lead: side in shares of the lead's width W, toe and heel in mm or shares of W, termination in shares of its length T.",
+    "styles": {
+      "chip": {
+        "where": "table 10-1, page 126",
+        "side_w": 0.1,
+        "toe_mm": 0,
+        "contact_t": 0.75
+      },
+      "bottom": {
+        "where": "table 10-4, page 129",
+        "side_w": 0.1,
+        "toe_mm": 0,
+        "contact_t": 0.75
+      },
+      "l-inward": {
+        "where": "table 10-5, page 130",
+        "side_w": 0.1,
+        "toe_mm": 0.2,
+        "contact_t": 0.75
+      },
+      "plane": {
+        "where": "table 10-6, page 131",
+        "side_w": 0.1,
+        "toe_mm": 0,
+        "contact_t": 1.0
+      },
+      "flat-lead": {
+        "where": "table 10-7, page 132",
+        "side_w": 0.1,
+        "toe_mm": 0.2,
+        "heel_w": 0.5
+      },
+      "no-lead": {
+        "where": "table 10-9, page 135",
+        "side_w": 0,
+        "toe_mm": 0,
+        "contact_t": 1.0
+      },
+      "gull-wing": {
+        "where": "table 10-10, page 136",
+        "side_w": 0.1,
+        "toe_mm": 0.2,
+        "heel_w": 0.5
+      }
+    }
+  },
+  "packages": [
+    {"id": "vishay-crcw0402", "document": "vishay-20035", "page": 11, "drawing": "CRCW0402", "style": "chip", "orders": ["CRCW0402*"], "names": ["Resistor_SMD:R_0402_1005Metric*"], "generic": true, "two": {"length": [0.95, 1.05], "width": [0.45, 0.55], "terminal": [0.1, 0.3]}},
+    {"id": "vishay-crcw0603", "document": "vishay-20035", "page": 11, "drawing": "CRCW0603", "style": "chip", "orders": ["CRCW0603*"], "names": ["Resistor_SMD:R_0603_1608Metric*"], "generic": true, "two": {"length": [1.5, 1.65], "width": [0.75, 0.95], "terminal": [0.1, 0.5]}},
+    {"id": "vishay-crcw0805", "document": "vishay-20035", "page": 11, "drawing": "CRCW0805", "style": "chip", "orders": ["CRCW0805*"], "names": ["Resistor_SMD:R_0805_2012Metric*"], "generic": true, "two": {"length": [1.9, 2.2], "width": [1.1, 1.4], "terminal": [0.1, 0.5]}},
+    {"id": "vishay-crcw1206", "document": "vishay-20035", "page": 11, "drawing": "CRCW1206", "style": "chip", "orders": ["CRCW1206*"], "names": ["Resistor_SMD:R_1206_3216Metric*"], "generic": true, "two": {"length": [3.0, 3.3], "width": [1.45, 1.75], "terminal": [0.2, 0.6]}},
+    {"id": "vishay-crcw1210", "document": "vishay-20035", "page": 11, "drawing": "CRCW1210", "style": "chip", "orders": ["CRCW1210*"], "names": ["Resistor_SMD:R_1210_3225Metric*"], "generic": true, "two": {"length": [3.0, 3.4], "width": [2.3, 2.7], "terminal": [0.2, 0.6]}},
+    {"id": "vishay-crcw1218", "document": "vishay-20035", "page": 11, "drawing": "CRCW1218", "style": "chip", "orders": ["CRCW1218*"], "names": ["Resistor_SMD:R_1218_3246Metric*"], "generic": true, "two": {"length": [3.0, 3.3], "width": [4.45, 4.75], "terminal": [0.2, 0.6]}},
+    {"id": "vishay-crcw2010", "document": "vishay-20035", "page": 11, "drawing": "CRCW2010", "style": "chip", "orders": ["CRCW2010*"], "names": ["Resistor_SMD:R_2010_5025Metric*"], "generic": true, "two": {"length": [4.85, 5.15], "width": [2.35, 2.65], "terminal": [0.4, 0.8]}},
+    {"id": "vishay-crcw2512", "document": "vishay-20035", "page": 11, "drawing": "CRCW2512", "style": "chip", "orders": ["CRCW2512*"], "names": ["Resistor_SMD:R_2512_6332Metric*"], "generic": true, "two": {"length": [6.1, 6.5], "width": [3.0, 3.3], "terminal": [0.4, 0.8]}},
+    {"id": "yageo-rc0201", "document": "yageo-rc-l", "page": 4, "drawing": "RC0201", "style": "chip", "orders": ["RC0201*"], "names": ["Resistor_SMD:R_0201_0603Metric*"], "generic": true, "two": {"length": [0.57, 0.63], "width": [0.27, 0.33], "terminal": [0.1, 0.2]}},
+    {"id": "yageo-rc0402", "document": "yageo-rc-l", "page": 4, "drawing": "RC0402", "style": "chip", "orders": ["RC0402*"], "two": {"length": [0.95, 1.05], "width": [0.45, 0.55], "terminal": [0.15, 0.35]}},
+    {"id": "yageo-rc0603", "document": "yageo-rc-l", "page": 4, "drawing": "RC0603", "style": "chip", "orders": ["RC0603*"], "two": {"length": [1.5, 1.7], "width": [0.7, 0.9], "terminal": [0.1, 0.4]}},
+    {"id": "yageo-rc0805", "document": "yageo-rc-l", "page": 4, "drawing": "RC0805", "style": "chip", "orders": ["RC0805*"], "two": {"length": [1.9, 2.1], "width": [1.15, 1.35], "terminal": [0.15, 0.55]}},
+    {"id": "yageo-rc1206", "document": "yageo-rc-l", "page": 4, "drawing": "RC1206", "style": "chip", "orders": ["RC1206*"], "two": {"length": [3.0, 3.2], "width": [1.5, 1.7], "terminal": [0.25, 0.65]}},
+    {"id": "yageo-rc1210", "document": "yageo-rc-l", "page": 4, "drawing": "RC1210", "style": "chip", "orders": ["RC1210*"], "two": {"length": [3.0, 3.2], "width": [2.45, 2.75], "terminal": [0.3, 0.7]}},
+    {"id": "yageo-rc1218", "document": "yageo-rc-l", "page": 4, "drawing": "RC1218", "style": "chip", "orders": ["RC1218*"], "two": {"length": [3.0, 3.2], "width": [4.5, 4.7], "terminal": [0.2, 0.6]}},
+    {"id": "yageo-rc2010", "document": "yageo-rc-l", "page": 4, "drawing": "RC2010", "style": "chip", "orders": ["RC2010*"], "two": {"length": [4.9, 5.1], "width": [2.35, 2.65], "terminal": [0.35, 0.75]}},
+    {"id": "yageo-rc2512", "document": "yageo-rc-l", "page": 4, "drawing": "RC2512", "style": "chip", "orders": ["RC2512*"], "two": {"length": [6.25, 6.45], "width": [2.95, 3.25], "terminal": [0.4, 0.8]}},
+    {"id": "vishay-vj0402", "document": "vishay-45199", "page": 4, "drawing": "VJ0402", "style": "chip", "orders": ["VJ0402*"], "names": ["Capacitor_SMD:C_0402_1005Metric*"], "generic": true, "two": {"length": [0.95, 1.1], "width": [0.45, 0.6], "terminal": [0.1, 0.41]}},
+    {"id": "vishay-vj0603", "document": "vishay-45199", "page": 4, "drawing": "VJ0603", "style": "chip", "orders": ["VJ0603*"], "names": ["Capacitor_SMD:C_0603_1608Metric*"], "generic": true, "two": {"length": [1.45, 1.75], "width": [0.65, 0.95], "terminal": [0.3, 0.55]}},
+    {"id": "vishay-vj0805", "document": "vishay-45199", "page": 4, "drawing": "VJ0805", "style": "chip", "orders": ["VJ0805*"], "names": ["Capacitor_SMD:C_0805_2012Metric*"], "generic": true, "two": {"length": [1.8, 2.2], "width": [1.05, 1.45], "terminal": [0.25, 0.76]}},
+    {"id": "vishay-vj1206", "document": "vishay-45199", "page": 4, "drawing": "VJ1206", "style": "chip", "orders": ["VJ1206*"], "names": ["Capacitor_SMD:C_1206_3216Metric*"], "generic": true, "two": {"length": [2.95, 3.45], "width": [1.35, 1.85], "terminal": [0.25, 0.76]}},
+    {"id": "vishay-vj1210", "document": "vishay-45199", "page": 4, "drawing": "VJ1210", "style": "chip", "orders": ["VJ1210*"], "names": ["Capacitor_SMD:C_1210_3225Metric*"], "generic": true, "two": {"length": [2.95, 3.45], "width": [2.25, 2.75], "terminal": [0.25, 0.76]}},
+    {"id": "vishay-vj1812", "document": "vishay-45199", "page": 4, "drawing": "VJ1812", "style": "chip", "orders": ["VJ1812*"], "names": ["Capacitor_SMD:C_1812_4532Metric*"], "generic": true, "two": {"length": [4.2, 4.8], "width": [3.0, 3.4], "terminal": [0.25, 0.9]}},
+    {"id": "vishay-mfu0402", "document": "vishay-28747", "page": 3, "drawing": "MFU 0402", "style": "chip", "orders": ["MFU0402*"], "names": ["Fuse:Fuse_0402_1005Metric*"], "generic": true, "two": {"length": [0.95, 1.05], "width": [0.45, 0.55], "terminal": [0.1, 0.3]}},
+    {"id": "vishay-mfu0603", "document": "vishay-28747", "page": 3, "drawing": "MFU 0603", "style": "chip", "orders": ["MFU0603*"], "names": ["Fuse:Fuse_0603_1608Metric*"], "generic": true, "two": {"length": [1.5, 1.6], "width": [0.75, 0.95], "terminal": [0.1, 0.45]}},
+    {"id": "vishay-mfu0805", "document": "vishay-28747", "page": 3, "drawing": "MFU 0805", "style": "chip", "orders": ["MFU0805*"], "names": ["Fuse:Fuse_0805_2012Metric*"], "generic": true, "two": {"length": [1.9, 2.1], "width": [1.1, 1.4], "terminal": [0.2, 0.5]}},
+    {"id": "vishay-mfu1206", "document": "vishay-28747", "page": 3, "drawing": "MFU 1206", "style": "chip", "orders": ["MFU1206*"], "names": ["Fuse:Fuse_1206_3216Metric*"], "generic": true, "two": {"length": [3.0, 3.3], "width": [1.45, 1.75], "terminal": [0.25, 0.75]}},
+    {"id": "murata-grm155", "document": "murata-grm155r71c104ka88", "page": 2, "drawing": "GRM155, size code 0402", "style": "chip", "orders": ["GRM155*"], "two": {"length": [0.95, 1.05], "width": [0.45, 0.55], "terminal": [0.15, 0.35]}},
+    {"id": "murata-grm188", "document": "murata-grm188r61e106ka73", "page": 2, "drawing": "GRM188, size code 0603", "style": "chip", "orders": ["GRM188*"], "two": {"length": [1.4, 1.8], "width": [0.6, 1.0], "terminal": [0.2, 0.55]}},
+    {"id": "murata-grm21b", "document": "murata-grm21br61e106ka73", "page": 2, "drawing": "GRM21B, size code 0805", "style": "chip", "orders": ["GRM21B*"], "two": {"length": [1.85, 2.15], "width": [1.1, 1.4], "terminal": [0.2, 0.7]}},
+    {"id": "murata-grm31c", "document": "murata-grm31cr61c476me44", "page": 2, "drawing": "GRM31C, size code 1206", "style": "chip", "orders": ["GRM31C*"], "two": {"length": [2.9, 3.5], "width": [1.3, 1.9], "terminal": [0.3, 0.8]}},
+    {"id": "vishay-ntcs0603", "document": "vishay-29056", "page": 2, "drawing": "NTCS0603E3", "style": "chip", "orders": ["NTCS0603E3*"], "two": {"length": [1.45, 1.75], "width": [0.65, 0.95], "terminal": [0.2, 0.6]}, "note": "The sheet gives the terminal at 0.2 mm at the least and the gap between the 2 at 0.4 mm at the least: a terminal is 0.6 mm at the most."},
+    {"id": "coilcraft-xal4020", "document": "coilcraft-806", "page": 4, "drawing": "XAL40xx", "style": "bottom", "orders": ["XAL4020-*", "XAL4030-*", "XAL4040-*"], "names": ["Inductor_SMD:L_Coilcraft_XAL4020-XXX", "Inductor_SMD:L_Coilcraft_XAL4030-XXX", "Inductor_SMD:L_Coilcraft_XAL4040-XXX"], "two": {"length": 3.21, "width": 3.25, "terminal": [0.77, 0.87]}, "note": "The terminals lie under the body: 1.57 mm between them and 0.82 mm each, so 3.21 mm over both."},
+    {"id": "samsung-cl10a106kp8nnn", "document": "samsung-cl10a106kp8nnn", "page": 1, "drawing": "size 0603 (1608)", "style": "chip", "orders": ["CL10A106KP8NNN"], "two": {"length": [1.5, 1.7], "width": [0.7, 0.9]}, "note": "The page gives no length of a terminal: the 2 ends of the body alone are held."},
+    {"id": "samsung-cl10a475ko8nnn", "document": "samsung-cl10a475ko8nnn", "page": 1, "drawing": "size 0603 (1608)", "style": "chip", "orders": ["CL10A475KO8NNN"], "two": {"length": [1.5, 1.7], "width": [0.7, 0.9]}, "note": "The page gives no length of a terminal: the 2 ends of the body alone are held."},
+    {"id": "bourns-srn2010ta", "document": "bourns-srn2010ta", "page": 1, "drawing": "SRN2010TA", "style": "bottom", "orders": ["SRN2010TA-*"], "two": {"length": 2.0, "width": [1.5, 1.8], "terminal": 0.6}},
+    {"id": "ti-dbv0005a", "document": "ti-sces579", "page": 25, "drawing": "DBV0005A", "style": "gull-wing", "orders": ["SN74AUP1G17DBV?", "SN74LVC1G17DBV?", "TLV62569DBV?", "TLV755*PDBV?", "INA180A?IDBV?"], "names": ["Package_TO_SOT_SMD:SOT-23-5", "Package_TO_SOT_SMD:SOT-23-5_HandSoldering"], "dual": {"left": ["1", "2", "3"], "right": ["5", null, "4"], "pitch": 0.95, "span": [2.6, 3.0], "foot": [0.3, 0.6], "width": [0.3, 0.5]}},
+    {"id": "ti-dbv0006a", "document": "ti-slusce2", "page": 28, "drawing": "DBV0006A", "style": "gull-wing", "orders": ["BQ21040DBV?", "TPS22917DBV?", "TPS22917LDBV?"], "names": ["Package_TO_SOT_SMD:SOT-23-6", "Package_TO_SOT_SMD:SOT-23-6_HandSoldering"], "dual": {"left": ["1", "2", "3"], "right": ["6", "5", "4"], "pitch": 0.95, "span": [2.6, 3.0], "foot": [0.3, 0.6], "width": [0.25, 0.5]}},
+    {"id": "ti-dck0005a", "document": "ti-sces579", "page": 51, "drawing": "DCK0005A", "style": "gull-wing", "orders": ["SN74AUP1G17DCK?", "SN74LVC1G17DCK?", "SN74LVC1G07DCK?", "TS5A3166DCK?"], "names": ["Package_TO_SOT_SMD:SOT-353_SC-70-5", "Package_TO_SOT_SMD:SOT-353_SC-70-5_Handsoldering"], "dual": {"left": ["1", "2", "3"], "right": ["5", null, "4"], "pitch": 0.65, "span": [1.8, 2.4], "foot": [0.26, 0.46], "width": [0.15, 0.33]}},
+    {"id": "ti-dck0003a", "document": "ti-sllseg9c", "page": 20, "drawing": "DCK0003A", "style": "gull-wing", "orders": ["TPD2E2U06DCK?"], "names": ["Package_TO_SOT_SMD:SOT-323_SC-70", "Package_TO_SOT_SMD:SOT-323_SC-70_Handsoldering"], "dual": {"left": ["1", null, "2"], "right": [null, "3", null], "pitch": 0.65, "span": [1.8, 2.4], "foot": [0.26, 0.46], "width": [0.15, 0.3]}},
+    {"id": "diodes-sot23", "document": "diodes-ds36196", "page": 5, "drawing": "SOT23 (Standard)", "style": "gull-wing", "orders": ["DMG2305UX-*"], "names": ["Package_TO_SOT_SMD:SOT-23", "Package_TO_SOT_SMD:SOT-23_Handsoldering"], "dual": {"left": ["1", null, "2"], "right": [null, "3", null], "pitch": 0.915, "span": 2.4, "foot": 0.4, "width": 0.4}},
+    {"id": "ti-dw0016a", "document": "ti-scps197d", "page": 36, "drawing": "DW0016A", "style": "gull-wing", "orders": ["TCA9534DW", "TCA9534DWR"], "names": ["Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm"], "dual": {"left": ["1", "2", "3", "4", "5", "6", "7", "8"], "right": ["16", "15", "14", "13", "12", "11", "10", "9"], "pitch": 1.27, "span": [9.97, 10.63], "foot": [0.4, 1.27], "width": [0.31, 0.51]}},
+    {"id": "ti-dse0006a", "document": "ti-slusbu9", "page": 32, "drawing": "DSE0006A", "style": "no-lead", "orders": ["BQ297??DSE?"], "names": ["Package_SON:WSON-6_1.5x1.5mm_P0.5mm"], "dual": {"left": ["1", "2", "3"], "right": ["6", "5", "4"], "pitch": 0.5, "span": [1.45, 1.55], "foot": [0.4, 0.6], "width": [0.2, 0.3]}, "note": "Lead 1 is 0.5 to 0.7 mm long, 0.1 mm more than the other 5: it is held as they are."},
+    {"id": "ti-drv0006b", "document": "ti-snosd82d", "page": 40, "drawing": "DRV0006B", "style": "no-lead", "orders": ["TMP117*DRV?"], "names": ["Package_SON:WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm*"], "dual": {"left": ["1", "2", "3"], "right": ["6", "5", "4"], "pitch": 0.65, "span": [1.9, 2.1], "foot": [0.2, 0.3], "width": [0.25, 0.35]}, "under": [{"number": "7", "size": [1.0, 1.6]}]},
+    {"id": "ti-drv0006a", "document": "ti-sbvs320", "page": 48, "drawing": "DRV0006A", "style": "no-lead", "orders": ["TLV755*PDRV?"], "dual": {"left": ["1", "2", "3"], "right": ["6", "5", "4"], "pitch": 0.65, "span": [1.9, 2.1], "foot": [0.2, 0.3], "width": [0.25, 0.35]}, "under": [{"number": "7", "size": [1.0, 1.6]}]},
+    {"id": "ti-rge0024c", "document": "ti-slase35", "page": 111, "drawing": "RGE0024C", "style": "no-lead", "orders": ["MSP430FR572?IRGE?", "MSP430FR573?IRGE?", "MSP430FR572?IRGE", "MSP430FR573?IRGE"], "names": ["Package_DFN_QFN:Texas_RGE0024C_VQFN-24-1EP_4x4mm_P0.5mm_EP2.1x2.1mm*"], "quad": {"count": 24, "pitch": 0.5, "span": [3.9, 4.1], "foot": [0.3, 0.5], "width": [0.18, 0.3]}, "under": [{"number": "25", "size": [2.1, 2.1]}]},
+    {"id": "ti-dqk", "document": "ti-slps260", "page": 8, "drawing": "the Q2 package", "style": "no-lead", "orders": ["CSD17313Q2", "CSD17313Q2T"], "names": ["Package_SON:Texas_DQK"], "leads": [{"number": "1", "at": [-0.65, 0.875], "size": [0.3, 0.25], "out": [0, 1]}, {"number": "2", "at": [0, 0.875], "size": [0.3, 0.25], "out": [0, 1]}, {"number": "3", "at": [0.65, 0.875], "size": [0.3, 0.25], "out": [0, 1]}, {"number": "4", "at": [0.65, -0.875], "size": [0.3, 0.25], "out": [0, -1]}, {"number": "5", "at": [0, -0.875], "size": [0.3, 0.25], "out": [0, -1]}, {"number": "6", "at": [-0.65, -0.875], "size": [0.3, 0.25], "out": [0, -1]}], "under": [{"number": "8", "at": [-0.325, 0], "size": [0.95, 1.0]}, {"number": "7", "at": [0.65, 0], "size": [0.3, 0.75]}]},
+    {"id": "vishay-smf", "document": "vishay-85881", "page": 5, "drawing": "SMF (DO-219AB)", "style": "flat-lead", "orders": ["SMF5V0A-*", "SMF??A-*"], "names": ["Diode_SMD:D_SMF"], "two": {"length": [3.5, 3.9], "width": [0.8, 1.2], "terminal": [0.35, 0.85]}, "land": {"page": 5, "pads": [{"number": "1", "at": [-1.45, 0], "size": [1.3, 1.4]}, {"number": "2", "at": [1.45, 0], "size": [1.3, 1.4]}]}},
+    {"id": "abracon-abs25", "document": "abracon-abs25", "page": 2, "drawing": "ABS25", "style": "l-inward", "orders": ["ABS25-*"], "names": ["Crystal:Crystal_SMD_Abracon_ABS25-4Pin_8.0x3.8mm"], "leads": [{"number": "1", "at": [-2.75, 1.45], "size": [0.5, 0.9], "out": [0, 1]}, {"number": "2", "at": [2.75, 1.45], "size": [0.5, 0.9], "out": [0, 1]}, {"number": "3", "at": [2.75, -1.45], "size": [0.5, 0.9], "out": [0, -1]}, {"number": "4", "at": [-2.75, -1.45], "size": [0.5, 0.9], "out": [0, -1]}]},
+    {"id": "sullins-pin-header-2.54", "document": "sullins-11635", "page": 1, "drawing": "11635", "style": "through-hole", "orders": ["PR?C#S??N-RC", "NR?C#S??N-RC", "LR?C#S??N-RC"], "names": ["PinHeader_1x#_P2.54mm_Vertical"], "generic": true, "row": {"pitch": 2.54, "pin": 0.64}, "note": "The drawing numbers no pin: the holes are held, and not their numbers."},
+    {"id": "sullins-pin-header-2.54-2-rows", "document": "sullins-11636", "page": 1, "drawing": "11636", "style": "through-hole", "orders": ["PR?C#D??N-RC", "NR?C#D??N-RC", "LR?C#D??N-RC"], "names": ["PinHeader_2x#_P2.54mm_Vertical"], "generic": true, "row": {"pitch": 2.54, "pin": 0.64, "rows": 2}, "note": "The drawing numbers no pin: the holes are held, and not their numbers."}
+  ]
+}

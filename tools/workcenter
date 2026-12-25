@@ -364,6 +364,11 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     text = legend.gate(project, data, strict, fab)
     red = red or text["red"]
+    # footprint-drawing: every part's pads against its maker's package drawing: tools/landpattern.py.
+    import landpattern
+
+    packages = landpattern.gate(project, strict)
+    red = red or packages["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -371,6 +376,7 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         f"({len(groups['unconnected_items'])} unconnected, {len(groups['schematic_parity'])} parity)"
         + (f", fab rules {Path(fab).stem}" if fab else "")
         + (f", {rules['summary']}" if rules else "")
+        + (f", {packages['summary']}" if packages["red"] else "")
         + f", {text['summary']}",
         {
             "fab": Path(fab).stem if fab else None,
@@ -380,8 +386,9 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             ),
             **({"board_rules": rules} if rules else {}),
             "legend": text,
-            "failures": (rules["failures"] if rules else []) + text["failures"],
-            "warnings": (rules["warnings"] if rules else []) + text["warnings"],
+            "packages": packages,
+            "failures": (rules["failures"] if rules else []) + packages["failures"] + text["failures"],
+            "warnings": (rules["warnings"] if rules else []) + packages["warnings"] + text["warnings"],
         },
         [str(report)],
     )
