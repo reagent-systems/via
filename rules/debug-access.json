@@ -923,7 +923,7 @@
     }
   ],
   "looks_programmable": {
-    "why": "How Via tells a part it has no family for from a part that takes no program. These find, they hold no limit: such a part is `not judged` until debug.json says which it is. 4 pins with a port's name is Via's choice: a power or sensor IC has 1 to 3 pins named GPIO.",
+    "why": "How Via tells a part it has no family for from a part that takes no program. These find, they hold no limit: such a part is `not judged` until pins.json, under \"debug-access\", says which it is. 4 pins with a port's name is Via's choice: a power or sensor IC has 1 to 3 pins named GPIO.",
     "names": "\\b(MCU|CPU|FPGA|CPLD|DSP)(_\\w+)?:|STM8|ATMEGA|ATTINY|ATXMEGA|AT90|SAM[DCLEVGS]\\d\\d|\\b(DS)?PIC\\d\\d|ESP32|ESP8266|ESP-12|NRF5[1-4]|NRF91|MSP43\\d|MSPM0|\\bLPC\\d{3,4}|IMXRT|\\bMK[EL]?\\d\\d|EFM(8|32)|EFR32|GD32|CH32|CY8C|\\bCC(13|25|26|32)\\d\\d|XC[3-7][SAKV]|\\bLFE\\d|ICE40|\\b10M\\d\\d|\\bEPM\\d|\\bEP\\dC",
     "pins": "GPIO(_[A-Z])?_?\\d+|P[A-K]\\d{1,2}|P\\d[._]?\\d{1,2}",
     "count": 4,

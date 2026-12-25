@@ -1,5 +1,5 @@
 {
-  "about": "The limits of tools/decoupling.py: each supply pin's capacitor, from its rail to its part's ground. Each number was read in the document its source names, on the day it says. A part's own datasheet comes before them: a project states its number in decoupling.json, with its page.",
+  "about": "The limits of tools/decoupling.py: each supply pin's capacitor, from its rail to its part's ground. Each number was read in the document its source names, on the day it says. A part's own datasheet comes before them: a project states its number in pins.json, under \"decoupling\", with its page.",
   "asked": {
     "value": 1,
     "where": "the summary, page 8: without the bypass capacitor a device can give false signals",

@@ -629,19 +629,19 @@ def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_n
     for path, text, ran in (
         (model, ".param scale=1.2\n", ["sim"]),
         # ERC's checks and DRC's `decoupling` read the facts, the parts file and what the project states
-        (facts, '{"parts": [1]}\n', ["drc", "erc", "sim"]),
+        (facts, '{"parts": [1]}\n', ["erc", "drc", "sim"]),
         (
             bench.folder / "parts.csv",
             "Value,Footprint,MPN\n10u,C_0603,OTHER-PART\n",
-            ["design", "drc", "erc", "sim"],
+            ["design", "erc", "drc", "sim"],
         ),
         # pins.json holds what the project states for the checks of both gates (tools/pinsfile.py)
-        (bench.folder / "pins.json", '{"floating-inputs": {"pins": {}}}\n', ["design", "drc", "erc"]),
+        (bench.folder / "pins.json", '{"floating-inputs": {"pins": {}}}\n', ["design", "erc", "drc"]),
         (bench.folder / "packs" / "own.json", '{"pack": "own", "more": 1}\n', ["design", "drc", "sim"]),
     ):
         path.write_text(text, encoding="utf-8")
         bench.check()
-        assert sorted(bench.calls) == ran, path
+        assert bench.calls == ran, path
         bench.check()
         assert bench.calls == [], path
 
