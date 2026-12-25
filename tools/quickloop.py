@@ -179,7 +179,8 @@ def deck_reads(cli, folder: Path) -> list[Path] | None:
 
 def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
     """The hash of what each judgment reads. The schematic is in each: DRC holds the board to it, and
-    SIM asks it which circuits need a deck. SIM also reads the parts file and the library's facts (a
+    SIM asks it which circuits need a deck. DRC also reads the parts file and the library's facts, for
+    which pin is a supply (tools/decoupling.py). SIM also reads the parts file and the library's facts (a
     deck's parts on their makers' curves, the junction temperatures) and whatever a deck's text names;
     its hash is None, and it runs every time, when that cannot be told (`deck_reads`)."""
 
@@ -198,7 +199,9 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
             + of("board-rules.json", "ratings.json")
-            + packs,
+            + packs
+            + of("decoupling.json", "parts.csv")  # check `decoupling`, tools/decoupling.py
+            + (walk(facts) if facts else []),
             via,
         ),
         "sim": None if named is None else fingerprint(sim + named, via, by_time=shelf),

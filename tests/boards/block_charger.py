@@ -89,6 +89,8 @@ def build(amps: float) -> kicadgen.Design:
         sch_at=(50.8, 63.5),
         pcb_at=(108.0, 104.0),
     )
+    # A ground pour on both layers: each capacitor's way back to its part is short (tools/decoupling.py).
+    d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")
     own = {
         "nets": {
             "GND": {"volts": [0, 0], "source": "the reference: J1 pin 2"},

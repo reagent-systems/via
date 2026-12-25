@@ -212,4 +212,6 @@ def by_rules(name: str, spacing: float | None = None) -> kicadgen.Design:
     placer.place(d, rules)
     d.block.finish(d)
     d.block.net_classes(d)
+    if name == "switch":  # C1's way back to the switch is short (tools/decoupling.py)
+        d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")
     return d

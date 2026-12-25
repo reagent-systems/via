@@ -454,10 +454,10 @@ def mcu(  # noqa: PLR0913, PLR0915
               nets={"1": net, "2": gnd})  # fmt: skip
     d.add(b_refs[0], "Device:C", bulk[0].value, bulk[0].footprint, sch_at=(sx, sy + 7.62),
           pcb_at=(px + 2.0, py + 2.0), nets={"1": vnet, "2": gnd})  # fmt: skip
-    for k, ref in enumerate(p_refs):
+    for k, ref in enumerate(p_refs):  # AVCC's on the left of U1 and DVCC's on the right, each rail pad to U1
         d.add(ref, "Device:C", bypass[0].value, bypass[0].footprint,
               sch_at=(sx + 12.7 + 10.16 * k, sy + 7.62), pcb_at=(px + 8.0 + 8.0 * k, py + 3.0),
-              nets={"1": vnet, "2": gnd})  # fmt: skip
+              pcb_rot=180.0 if k == 0 else 0.0, nets={"1": vnet, "2": gnd})  # fmt: skip
     d.add(refs["vcore"], "Device:C", vcore[0].value, vcore[0].footprint, sch_at=(sx + 12.7, sy + 30.48),
           pcb_at=(px + 18.0, py + 12.0), nets={"1": core, "2": gnd})  # fmt: skip
     d.add(refs["reset_r"], "Device:R", pull[0].value, pull[0].footprint, sch_at=(sx + 101.6, sy - 12.7),

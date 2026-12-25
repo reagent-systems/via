@@ -7,6 +7,7 @@
     "rules/products/*.json",
     "rules/*.kicad_dru",
     "rules/blocks/*.json",
+    "rules/decoupling.json",
     "tests/boards/**/facts/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
@@ -952,6 +953,30 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "ti-scba007a",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SCBA007A",
+      "names": ["SCBA007A"],
+      "title": "The Bypass Capacitor in High-Speed Environments",
+      "revision": "November 1996",
+      "url": "https://www.ti.com/lit/an/scba007a/scba007a.pdf",
+      "sha256": "5012215b22c53ab6c006407b1430eedb857bffddcc96467d399c6b4014b4234a",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sprabv2",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SPRABV2",
+      "names": ["SPRABV2"],
+      "title": "General hardware design/BGA PCB design/BGA decoupling",
+      "revision": "February 2019",
+      "url": "https://www.ti.com/lit/an/sprabv2/sprabv2.pdf",
+      "sha256": "315c34e08f7e0e8a041a353dbaa29e589b20a0f77b227d7fd3d89c6bf074c31b",
+      "read": "2026-12-24"
     }
   ]
 }
