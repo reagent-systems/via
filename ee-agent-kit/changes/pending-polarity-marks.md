@@ -88,6 +88,8 @@ Process: P9
 | Orientation marks (the DRC gate's polarity lines) | built, not yet read by a second person | `tools/polarity.py`, `rules/polarity-marks.json`, `tests/test_polarity.py` (58 tests, 2 of them through kicad-cli), 6 fixtures (`pass-polarity`, `fail-polarity-missing`, `-hidden`, `-wrong-pin`, `-zero`, `-levels`). Tried on each example's newest version and on a sample of the KiCad 10.0.8 library's footprints. |
 
 5 documents and 2 web pages joined `rules/references/index.json`, and the glob `rules/polarity-marks.json`.
+`tests/test_references.py` counts the documents the rules name: this change alone moves it from 91 in 45 files
+to 96 in 46. Each other branch that adds a rule file moves the same count: add them up at the merge.
 
 ## The sweep of 2026-12-24
 
