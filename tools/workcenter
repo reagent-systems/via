@@ -250,7 +250,7 @@ def timed(fn):
 
 # The checks of what nobody declares, by the gate that runs each: (module under tools/, its key in the
 # gate's details). Each module's gate() answers {red, summary, failures, warnings}.
-ERC_CHECKS = (("floating_inputs", "floating_inputs"), ("powerup", "power_up"))
+ERC_CHECKS = (("floating_inputs", "floating_inputs"), ("powerup", "power_up"), ("signals", "signals"))
 DRC_CHECKS = (("decoupling", "decoupling"),)
 
 

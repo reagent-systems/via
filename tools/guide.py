@@ -54,7 +54,7 @@ PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
 POWER_UP = 'rules/README.md, "power-up.json, by part"'  # power-up-state
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
-OWN_FILES = ("design.py", "floating-inputs.json", "power-up.json")  # what the ERC gate and the design step read beside them
+OWN_FILES = ("design.py", "floating-inputs.json", "power-up.json", "signals.json")  # what the ERC gate and the design step read beside them
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 # A path that is not there and ends like these is a file's name: a folder made under it is no project.
@@ -262,6 +262,23 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (r"^drc: courtyards_overlap", "Move the footprint.", f'{GATES}, "Common violations"'),
     (r"^drc: silk", "Move the silkscreen text off the copper or the edge.", f'{GATES}, "Common violations"'),
+    # swapped-signals: the ERC gate's part in tools/signals.py; its lines end with the step that fixes them
+    (
+        r"^erc: swapped-signals: (not judged: )?signals\.json: ",
+        "Correct the entry of signals.json the line names. Each key is in the file named under READ.",
+        'rules/signals/README.md, "What a project states"',
+    ),
+    (
+        r"^erc: swapped-signals: not judged: ",
+        "Read the pin's function in its datasheet, or in the firmware that sets it. Correct the net in the "
+        "design file where they differ. Then state the pin in signals.json with that document.",
+        'rules/signals/README.md, "What a project states"',
+    ),
+    (
+        r"^erc: swapped-signals: ",
+        "Correct the nets the line names in the design file. Then write and route the board again.",
+        f'{DESIGN}, "Steps"',
+    ),
     (
         r"^drc: legend (size|overlap|hidden|nearest|direction|not judged): ",
         "Move or enlarge the text the line names in the design file. "

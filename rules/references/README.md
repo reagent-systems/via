@@ -127,6 +127,13 @@ An entry is 1 of 3 sorts:
 | `espressif-esp32-c6-schematic` | web page | no number (ESP32-C6 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
 | `espressif-esptool-esp8266-boot` | web page | no number (esptool documentation: Boot Mode Selection - ESP8266) | read 2026-12-24 |
 | `st-an5096` | application note | AN5096 | Rev 4 |
+| `raspberrypi-rp2040` | datasheet | RP2040 Datasheet | Release 14, build 17/12/2026 |
+| `raspberrypi-rp2350` | datasheet | RP2350 Datasheet | Release 9, build 19/11/2026 |
+| `espressif-esp32` | datasheet | ESP32 Series Datasheet | Version 5.3 |
+| `espressif-esp32-s2` | datasheet | ESP32-S2 Series Datasheet | Version 1.9 |
+| `espressif-esp32-s3-trm` | user's guide | ESP32-S3 Technical Reference Manual | Version 1.8 |
+| `espressif-esp32-c3` | datasheet | ESP32-C3 Series Datasheet | Version 2.5 |
+| `espressif-esp32-c6` | datasheet | ESP32-C6 Series Datasheet | Version 1.6 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and

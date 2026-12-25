@@ -198,7 +198,7 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
     return {
         "erc": fingerprint(
             of("*.kicad_sch", "*.kicad_pro", "sym-lib-table")
-            + of("floating-inputs.json", "power-up.json", "ratings.json", "parts.csv")
+            + of("floating-inputs.json", "power-up.json", "signals.json", "ratings.json", "parts.csv")
             + (walk(facts) if facts else []),
             via,
         ),

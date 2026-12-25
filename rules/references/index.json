@@ -10,6 +10,7 @@
     "rules/decoupling.json",
     "rules/floating-inputs.json",
     "rules/power-up.json",
+    "rules/signals/*.json",
     "tests/boards/**/facts/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
@@ -1515,6 +1516,104 @@
       "url": "https://www.ti.com/lit/ds/symlink/lp5907-q1.pdf",
       "sha256": "9de43625b4950da2f4decb73fe49660e4a2bd06857efcde203e9d1c9f8293556",
       "read": "2026-12-25"
+    },
+    {
+      "id": "raspberrypi-rp2040",
+      "kind": "datasheet",
+      "maker": "Raspberry Pi",
+      "number": "RP2040 Datasheet",
+      "names": [
+        "RP2040 Datasheet"
+      ],
+      "title": "RP2040 Datasheet: A microcontroller by Raspberry Pi",
+      "revision": "Release 14, build 17/12/2026",
+      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "raspberrypi-rp2350",
+      "kind": "datasheet",
+      "maker": "Raspberry Pi",
+      "number": "RP2350 Datasheet",
+      "names": [
+        "RP2350 Datasheet"
+      ],
+      "title": "RP2350 Datasheet: A microcontroller by Raspberry Pi",
+      "revision": "Release 9, build 19/11/2026",
+      "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+      "sha256": "b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32 Series Datasheet",
+      "names": [
+        "ESP32 Series Datasheet"
+      ],
+      "title": "ESP32 Series Datasheet",
+      "revision": "Version 5.3",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+      "sha256": "a7917e6b47528c9dcab06837a49d452e582751335797db879f1cf2d17cd29adf",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-s2",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-S2 Series Datasheet",
+      "names": [
+        "ESP32-S2 Series Datasheet"
+      ],
+      "title": "ESP32-S2 Series Datasheet",
+      "revision": "Version 1.9",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s2_datasheet_en.pdf",
+      "sha256": "7c0c54f11e79cc77b09ae070221f056e2c21a3746a8f3a23a0371c4efcf8e02d",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-s3-trm",
+      "kind": "user's guide",
+      "maker": "Espressif Systems",
+      "number": "ESP32-S3 Technical Reference Manual",
+      "names": [
+        "ESP32-S3 Technical Reference Manual"
+      ],
+      "title": "ESP32-S3 Technical Reference Manual",
+      "revision": "Version 1.8",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_technical_reference_manual_en.pdf",
+      "sha256": "4484bf8a69035ec42a731c58c64ada6fbd1f1618c5559409f134d9ea083f444f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-c3",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-C3 Series Datasheet",
+      "names": [
+        "ESP32-C3 Series Datasheet"
+      ],
+      "title": "ESP32-C3 Series Datasheet",
+      "revision": "Version 2.5",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf",
+      "sha256": "fede706c39ce663c861136724ffe32dff3f1407fa7f2dac18bbd0d21f0634205",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-c6",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-C6 Series Datasheet",
+      "names": [
+        "ESP32-C6 Series Datasheet"
+      ],
+      "title": "ESP32-C6 Series Datasheet",
+      "revision": "Version 1.6",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf",
+      "sha256": "c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339",
+      "read": "2026-12-24"
     }
   ]
 }
