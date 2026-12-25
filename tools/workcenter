@@ -251,7 +251,11 @@ def timed(fn):
 # The checks of what nobody declares, by the gate that runs each: (module under tools/, its key in the
 # gate's details). Each module's gate() answers {red, summary, failures, warnings}.
 ERC_CHECKS = ()
-DRC_CHECKS = (("returnpaths", "return_paths"), ("crystal_layout", "crystal_layout"))
+DRC_CHECKS = (
+    ("returnpaths", "return_paths"),
+    ("crystal_layout", "crystal_layout"),
+    ("antennas", "antennas"),
+)
 
 
 def undeclared_checks(project: Project, out: Path, strict: bool, table: tuple) -> dict:

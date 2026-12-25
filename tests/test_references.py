@@ -689,10 +689,7 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     ti-tlv755p-drv.json, 1 (SBVS320D): 69 + 3 + 1 = 73 named in 41 + 2 = 43 files, 14 + 1 = 15 not
     judged. The blocks of a small battery product add rules/blocks/battery.json and the facts of their
     parts, tests/boards/library/facts/battery-blocks.json: the command counts 91 named in 45 files and
-    22 not judged, 18 and 7 more. The return paths of the DRC gate add rules/returns/fast-nets.json, 5
-    (SPRAAR7J, SZZA009, SCAA082A, SLUA618A and SNVA638A): 91 + 5 = 96 named in 45 + 1 = 46 files."""
-    22 not judged, 18 and 7 more. The crystal layout check adds rules/crystal-layout.json: the
-    command counts 17 in it, 91 + 17 = 108 named in 45 + 1 = 46 files."""
+    22 not judged, 18 and 7 more. @@GROUP@@"""
     globs = json.loads(INDEX.read_text(encoding="utf-8"))["rules"]
     files = sorted({p for pattern in globs for p in ROOT.glob(pattern)})
     code, out = run("rules", *files)

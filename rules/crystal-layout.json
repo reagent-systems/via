@@ -76,7 +76,7 @@
       "name": "ESP32-S3, 40 MHz",
       "match": "^ESP32-S3(?!-(MINI|WROOM))",
       "hertz": [1000000, 100000000],
-      "document": "espressif-esp32s3-layout",
+      "document": "espressif-guide-esp32s3",
       "no_via": {"where": "ESP32-S3 Hardware Design Guidelines, PCB Layout Design, Crystal: no vias for the clock input and output traces"},
       "gap_least_mm": {"value": 2.0, "where": "ESP32-S3 Hardware Design Guidelines, PCB Layout Design, Crystal: a gap of at least 2.0 mm from the crystal to the clock pin"},
       "series": {"pin": "XTAL_P", "kinds": ["L", "R"], "where": "ESP32-S3 Hardware Design Guidelines, Schematic Checklist, Clock Source: a series component on the XTAL_P clock trace, at first an inductor of 24 nH"}
@@ -92,7 +92,7 @@
       "name": "ESP32-C6, 40 MHz",
       "match": "^ESP32-C6(?!-(MINI|WROOM))",
       "hertz": [1000000, 100000000],
-      "document": "espressif-esp32c6-layout",
+      "document": "espressif-guide-esp32c6",
       "no_via": {"where": "ESP32-C6 Hardware Design Guidelines, PCB Layout Design, Crystal: no vias for the clock input and output traces"},
       "gap_least_mm": {"value": 2.4, "where": "ESP32-C6 Hardware Design Guidelines, PCB Layout Design, Crystal: a gap of at least 2.4 mm from the crystal to the clock pin"},
       "series": {"pin": "XTAL_P", "kinds": ["L", "R"], "where": "ESP32-C6 Hardware Design Guidelines, Schematic Checklist, Clock Source: a series component on the XTAL_P clock trace, at first an inductor of 24 nH"}
