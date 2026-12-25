@@ -118,3 +118,8 @@ P20, step 1 gains: "Read the new part's lifecycle first (P25)."
   `pass-block-buck` and `pass-block-usbc` pass their 4 gates and `gates` is RED on this check; their
   tests assert that.
 - Hirose refused FH12-10S-0.5SH(55)'s page (HTTP 403): `pass-block-display` holds it as not judged.
+- The tests that wait for the engine lock did not finish on this branch (84 runs queued): the real-gates
+  tests of `tests/test_blocks*.py`, `test_done.py`, `test_guide.py`, and what follows them. Run them all
+  before the merge.
+- TI names some families with a letter the order number lacks (`TLV755P` for TLV75533PDBVR): its product
+  page is then refused as another part's. Read its datasheet instead: its order table has the status.
