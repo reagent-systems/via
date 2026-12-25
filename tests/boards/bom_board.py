@@ -20,6 +20,7 @@ Regenerate with `workcenter design tests/boards/<fixture>/design.py`.
 
 from __future__ import annotations
 
+import json
 import sys
 import uuid
 from pathlib import Path
@@ -72,11 +73,16 @@ def build(variant: str = "pass") -> kicadgen.Design:
     if mark:
         c1 = next(p for p in d.parts if p.ref == "C1")
         kicadgen.child(c1.footprint.node, "attr").append(mark)
-    d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")
+    # Thermal relief: the DRC gate fails a plated pin and 1 end of a chip part joined solid to a pour
+    # (solderability, tools/solderability.py).
+    d.zone("GND", layers=("F.Cu", "B.Cu"), thermal_gap=0.15, thermal_bridge=0.25)
     left, right = 110.0 - 0.825, 110.0 + 0.825  # the pads of a 0603 at (110, y)
     d.track("VCC", [(104.0, 105.0), (left, 105.0)], "F.Cu")
     d.track("OUT", [(right, 105.0), (right, 107.0), (left, 107.0)], "F.Cu")
     d.track("OUT", [(104.0, 107.54), (left, 107.54), (left, 112.5)], "F.Cu")
     d.track("OUT", [(left, 107.0), (left, 107.54)], "F.Cu")
-    d.files = {"parts.csv": rows(variant)}
+    # mechanical.json: who places the surface-mount parts, which the DRC gate asks (tools/fiducials.py).
+    why = "a fixture of the gates: nobody builds it"
+    by_hand = {"fiducials-tooling": {"assembler": "by hand", "why": why}}
+    d.files = {"parts.csv": rows(variant), "mechanical.json": json.dumps(by_hand, indent=2) + "\n"}
     return d

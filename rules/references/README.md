@@ -68,20 +68,20 @@ An entry is 1 of 3 sorts:
 | `hammerstad-jensen-1980` | paper | IEEE MTT-S Int. Microwave Symp. Digest 1980 | pp. 407-409 |
 | `incropera-heat-and-mass-transfer` | book | Fundamentals of Heat and Mass Transfer | edition not named where cited |
 | `pozar-microwave-engineering-4` | book | Microwave Engineering | 4th edition |
-| `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17, 1 on 2026-12-24 |
+| `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17 |
 | `sierra-web-pcb-specs` | web page | Sierra Circuits, Web PCB specs | 4 values read on 2026-11-17, 1 on 2026-12-24 |
 | `sierra-dfm-handbook` | application note | The Designer's Handbook for DFM (Sierra Circuits) | 2019 |
 | `epec-top-10-checks` | application note | Top 10 Printed Circuit Board Design Checks (Epec) | January 2021 |
 | `sierra-dfm-rules` | web page | Sierra Circuits, DFM Rules | 1 value read on 2026-12-24 |
 | `sierra-dfm-issues` | web page | Sierra Circuits, DFM Issues to Check Before PCB Manufacturing | 1 value read on 2026-12-24 |
-| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 21 values read on 2026-12-24 |
+| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 19 values read on 2026-12-24 |
 | `jlcpcb-panelization` | web page | JLCPCB help, PCB Panelization | 2 values read on 2026-12-24 |
 | `jlcpcb-depaneling` | web page | JLCPCB, Achieving Clean PCB Separation | 1 value read on 2026-12-24 |
 | `mcl-component-edge` | web page | Millennium Circuits, PCB Component-to-Edge Clearance | 4 values read on 2026-12-24 |
 | `vishay-49088` | application note | 49088 | no revision printed; printed from the web 2011-03-11 |
 | `knowles-board-flex` | application note | Technical Article 5mm Board Flex (002) | no revision printed |
-| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 15 values read on 2026-12-24 |
-| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 10 values read on 2026-12-24 |
+| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 13 values read on 2026-12-24 |
+| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 9 values read on 2026-12-24 |
 | `nist-codata-2022-z0` | web page | NIST, CODATA Value: characteristic impedance of vacuum | 2 values read on 2026-11-17 |
 | `nist-codata-2022-c` | web page | NIST, CODATA Value: speed of light in vacuum | 2 values read on 2026-11-17 |
 | `nist-dlmf-19.8` | web page | NIST DLMF, section 19.8 | 1 value read on 2026-11-17 |

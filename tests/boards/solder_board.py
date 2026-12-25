@@ -7,7 +7,8 @@ exposed pad, its 2 capacitors and a load resistor between 2 headers, GND poured 
     pass       every GND pad on thermal relief, 2 vias of 0.3 mm in U1's exposed pad, none in another pad
     relief     the pour on B.Cu solid: the headers' GND holes sink the iron's heat
     tombstone  C1 solid on the pour of F.Cu at its GND pad, on a track at the other
-    web        U1's mask openings 0.09 mm out: 0.07 mm of mask between 2 pins 0.65 mm apart
+    web        U1's mask openings 0.09 mm out: 0.07 mm of mask between 2 pins 0.65 mm apart. The gate
+               names it by `copper mask`, the check copper-defects' line, and by no line of solderability
     paste      1 opening over all of U1's exposed pad, and none over R1.2
     via        a via in C2's GND pad
 """

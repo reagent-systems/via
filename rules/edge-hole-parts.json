@@ -1,5 +1,5 @@
 {
-  "about": "Least distances from copper and from parts to the board's edge, a V-cut, a mouse bite and a hole, as fabs, assemblers and capacitor makers publish them (tools/edgeparts.py). `by` is a fab's rule set in rules/ (its file name) or the publisher; a board that names a fab is held to that fab's number, and to the least published where the fab gives none.",
+  "about": "Least distances from copper and from parts to the board's edge, a V-cut, a mouse bite and a screw hole, as fabs, assemblers and capacitor makers publish them (tools/edgeparts.py). Copper to a hole is the hole check's, in rules/holes.json. `by` is a fab's rule set in rules/ (its file name) or the publisher; a board that names a fab is held to that fab's number, and to the least published where the fab gives none.",
   "documents": {
     "jlcpcb-pcb-capabilities": {
       "title": "JLCPCB, PCB Manufacturing & Assembly Capabilities",
@@ -68,18 +68,6 @@
           "document": "jlcpcb-pcb-capabilities",
           "where": "V-Cut, item 1",
           "says": "Copper clearance from V-cut board edges: ≧0.4 mm"
-        }
-      ]
-    },
-    "copper-hole": {
-      "fix": "keep the copper off the hole: a keepout round it on every layer, or a larger min_hole_clearance, then route and fill again",
-      "published": [
-        {
-          "by": "jlcpcb-2layer",
-          "mm": 0.2,
-          "document": "jlcpcb-pcb-capabilities",
-          "where": "Drilling, NPTH to Track",
-          "says": "NPTH to Track 0.2mm"
         }
       ]
     },

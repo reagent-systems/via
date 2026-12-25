@@ -515,16 +515,29 @@ def test_the_pass_boards_copper_holds_the_drc_gate_strict(tmp_path):
     """/SWCLK is a clock by its name, and the DRC gate holds its return path. On 2 layers it left U1 on
     B.Cu under the pads of its own row and under 10 tracks of F.Cu: 1 `return path gap`. The drawn board
     has 2 inner layers of whole ground, and 2 tracks that met a pad at 88.2 and 89.0 degrees meet it
-    square."""
-    proc = subprocess.run(
-        [sys.executable, str(CLI), "drc", str(BOARDS / "pass-firmware-pins"), "--out", str(tmp_path),
-         "--json", "--strict"],
-        capture_output=True, text=True, timeout=600,
-    )  # fmt: skip
-    result = json.loads(proc.stdout)[0]
-    assert (proc.returncode, result["status"]) == (0, "pass"), result
+    square. Its ground pins and chip parts stand on thermal relief, and U2's 2 vias beside its pads: no
+    line of solderability. With --strict 1 line is left, of the check footprint-drawing: D1, U1 and U2
+    have no part number."""
+
+    def drc(*more: str) -> tuple[int, dict]:
+        proc = subprocess.run(
+            [sys.executable, str(CLI), "drc", str(BOARDS / "pass-firmware-pins"), "--out", str(tmp_path),
+             "--json", *more],
+            capture_output=True, text=True, timeout=600,
+        )  # fmt: skip
+        return proc.returncode, json.loads(proc.stdout)[0]
+
+    code, result = drc()
+    assert (code, result["status"]) == (0, "pass"), result
     assert "return path (1 fast nets): 0 fail, 0 not judged" in result["summary"]
-    assert "copper defects" not in result["summary"]
+    assert "copper defects" not in result["summary"] and "solderability" not in result["summary"]
+    assert result["details"]["failures"] == []
+    code, result = drc("--strict")
+    assert (code, result["status"]) == (1, "fail"), result
+    assert result["details"]["failures"] == [
+        "footprint-drawing: not judged: D1, U1, U2: no part number: write its row in parts.csv "
+        "(Value, Footprint, MPN)"
+    ]
 
 
 @needs_kicad

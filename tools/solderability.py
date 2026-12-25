@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """solderability — whether each pad of a board can be soldered, read from the board file itself.
 
-`judge` holds the copper, the solder mask, the paste openings and the holes the board file draws, whatever
-its settings and its names say, to 6 rules. Each number is in rules/solderability.json with its document
+`judge` holds the copper, the paste openings and the holes the board file draws, whatever
+its settings and its names say, to 5 rules. Each number is in rules/solderability.json with its document
 and its place there; a rule with no number holds a property.
 
     relief     a part's plated through-hole pad joined solid to a filled zone of its net, on any layer: the
@@ -11,8 +11,6 @@ and its place there; a rule with no number holds a property.
                4 spokes of its relief carry may be solid.
     tombstone  a chip part (2 pads, a body no longer than a 1206's) with 1 pad joined solid to a filled zone
                and the other not: 1 end melts first and the part stands up. The same current excuses it.
-    web        less solder mask between the openings of 2 nets than the board's fab leaves (its colour and
-               copper read from the stackup), or none
     paste      a surface-mount pad of a part that gets paste on its other pads and none itself; an exposed
                pad printed over all of its area
     via        an open via's hole in the mask opening of a pad that gets paste: the solder drains into it.
@@ -25,6 +23,9 @@ and its place there; a rule with no number holds a property.
 A pad is solid where the zone's copper runs along its edge for longer than a spoke is wide. The edge is
 walked GAP_MM out, the least spacing a fab in rules/ makes: a relief gap narrower than that is no gap. A zone
 with no fill is judged by what KiCad would fill: the pad's, the footprint's and the zone's connection.
+
+Too little solder mask between 2 openings is the check copper-defects' (`copper mask`,
+tools/copperdefects.py), which holds every web to the fab's least: 1 fault has 1 line.
 
 mechanical.json, beside the board, states under "solderability" (tools/mechfile.py) the 1 thing no file of
 the board does where the generator wrote it:
@@ -841,95 +842,6 @@ def tombstone(board: Board, rules: dict, joins: Relief) -> list[Finding]:
     return out
 
 
-def web_limit(board: Board, side: str, fab: str | None, rules: dict) -> tuple[float, dict, str]:
-    """The least web of the board's fab for its mask colour and its copper; with no fab, the least of all."""
-
-    def row(name: str) -> dict:
-        colour = board.colour.get(side, "green")
-        um = board.um.get(f"{side}.Cu", boardrules.DEFAULT_CU_UM)
-        for r in rules["fabs"][name]["web"]:
-            if um <= r.get("most_um", math.inf) + 1 and colour in r.get("colours", [colour]):
-                return r
-        raise ValueError(f"rules/solderability.json: {name}: no web for {colour} and {um} um")
-
-    if fab in rules["fabs"]:
-        return row(fab)["mm"], row(fab), f"fab {fab}"
-    name = min(rules["fabs"], key=lambda n: row(n)["mm"])
-    said = f"{fab}: no web in rules/solderability.json, so" if fab else "no fab named:"
-    return row(name)["mm"], row(name), f"{said} the least of the {len(rules['fabs'])} fabs Via knows, {name}"
-
-
-@dataclass
-class Opening:
-    owner: str
-    number: str
-    net: str
-    what: str
-    cores: list[Core]
-    box: tuple[float, float, float, float]
-    bridged: bool  # a net tie or a solder jumper: its pads share 1 opening by design
-
-
-def _openings(board: Board, side: str) -> list[Opening]:
-    out = []
-    for part in board.parts:
-        # Pads that share an opening by design are no part's: KiCad's net ties and solder jumpers.
-        joined = (
-            "allow_soldermask_bridges" in part.attr
-            and {"exclude_from_bom", "exclude_from_pos_files"} <= part.attr
-        )
-        for i, pad in enumerate(part.pads):
-            if pad.kind == "np_thru_hole" or not pad.on(f"{side}.Mask") or not pad.on(f"{side}.Cu"):
-                continue
-            cores = [(pts, r + pad.mask) for pts, r in pad.cores]
-            net = pad.net or f"{part.ref}/{pad.number or i}"
-            out.append(
-                Opening(part.ref, pad.number, net, f"{pad.where} {_p(pad.at)}", cores, _bounds(cores), joined)
-            )
-    for v in board.vias:
-        if side in v.bare:
-            cores = [([v.at], v.size / 2)]
-            out.append(
-                Opening("", "", v.net, f"the bare via of {v.net} {_p(v.at)}", cores, _bounds(cores), False)
-            )
-    return out
-
-
-def web(board: Board, rules: dict, fab: str | None) -> list[Finding]:
-    out = []
-    for side in "FB":
-        limit, rule, said = web_limit(board, side, fab, rules)
-        found = sorted(_openings(board, side), key=lambda o: o.box[0])
-        for i, a in enumerate(found):
-            for b in found[i + 1 :]:
-                if b.box[0] - a.box[2] >= limit:
-                    break
-                if (
-                    a.net == b.net
-                    or (a.bridged and a.owner == b.owner)
-                    or creepage._box_gap(a.box, b.box) >= limit
-                ):
-                    continue
-                gap = distance(a.cores, b.cores, limit)
-                if gap >= limit - EPS:
-                    continue
-                has = "no solder mask stands" if gap <= EPS else f"{_mm(gap)} mm of solder mask stands"
-                out.append(
-                    Finding(
-                        "fail",
-                        "web",
-                        f"solderability web: {a.what} and {b.what} on {side}.Mask: {has} between their "
-                        f"openings, and the fab leaves none under {_mm(limit)} mm: solder bridges the 2 nets "
-                        f"({said}). Fix: a smaller solder_mask_margin, the maker's land pattern, or the "
-                        "pads further apart. "
-                        f"{cite(rules, rule)}",
-                        a.owner,
-                        a.number,
-                    )
-                )
-    return out
-
-
 def _in(q: Pad, pad: Pad) -> bool:
     """A pad drawn on another's copper: its middle stands on it."""
     return q is not pad and distance([([q.at], 0.0)], pad.cores, 1.0) <= 0
@@ -1134,12 +1046,7 @@ def judge(root: list, project: Path | None, fab: str | None) -> tuple[list[Findi
     rules = read_rules()
     board = read_board(root)
     joins = Relief(board, project)
-    found = (
-        relief(board, rules, joins)
-        + tombstone(board, rules, joins)
-        + web(board, rules, fab)
-        + paste(board, rules)
-    )
+    found = relief(board, rules, joins) + tombstone(board, rules, joins) + paste(board, rules)
     more, order = vias(board, rules, fab, read_statement(project))
     return told(found + more), order
 

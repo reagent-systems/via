@@ -78,6 +78,11 @@ def build(variant: str) -> kicadgen.Design:
             d.files["mounting.json"] = json.dumps({"holes": {"H1": SAYS[variant]}}, indent=2) + "\n"
     clear = 0.0 if variant == "slot" else d.edge_clearance
     d.zone("GND", layers=POUR.get(variant, ("F.Cu",)), polygon=d.outline_polygon(max(clear, 0.5)))
+    if variant != "slot":
+        # A board with a mounting hole is mounted in something: part-clearance asks what space that leaves.
+        why = "a fixture of the gates: it is mounted in nothing"
+        stated = {"part-clearance": {"enclosure": {"none": why}}}
+        d.files["mechanical.json"] = json.dumps(stated, indent=2) + "\n"
     return d
 
 

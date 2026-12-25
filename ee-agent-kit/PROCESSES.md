@@ -359,6 +359,11 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     hole with no plating, whatever the project's own minimum is. A ceramic
     capacitor stands 5 mm from a screw hole and from a break line, or lies
     along the line (M408).
+26. A fixture is written again by the command its generator's first
+    lines give, 1 fixture at a time or by a list of names, never by a
+    loop over every folder a pattern matches. `git status --short
+    tests/boards` after the run shows no file a fixture did not hold
+    before (M416).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -553,7 +558,11 @@ When: every shell command.
    `pytest` run of tests not marked `engine`, over more than the files a
    change touches: some start a long command with a stand-in for the
    engine, and that command waits in the line. The whole folder is
-   `make verify-site`, which holds the lock for them (M399).
+   `make verify-site`, which holds the lock for them (M399). 1 touched
+   file can hold such a test (tests/test_guide.py starts `gates`): a
+   bare `pytest` of any size runs under `timeout`, and when it stands
+   still, `python3 tools/enginelock.py state` is read before anything
+   else (M415).
 10. A gate run on a fixture board where it lies leaves kicad-cli's
     `.kicad_prl` beside it, whatever `--out` says. Before the tests run,
     `git status --short --ignored tests/boards` shows what such runs
@@ -2184,7 +2193,10 @@ schematic for a fault no project declares (a row of `DRC_CHECKS` or
 1. Name the 1 owner of each fault before the code. Run the other checks
    of the gate on the new check's fail fixtures: a fault 2 checks see has
    1 line, the other check leaves it, and its docstring says to whom
-   (M412).
+   (M412). Before a group of checks is merged into a branch that holds
+   other checks, run the gate of the merged tree on every fail fixture
+   of both sides, and read each fixture's lines for 2 that name 1 fault
+   (M414).
 2. A fact 2 checks need is read by 1 function: what a connector is and
    which side its plug comes from (`tools/access.py`), where a part's body
    is and which plugs a document sizes (`tools/mechfile.py`). A fact a

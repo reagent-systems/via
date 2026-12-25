@@ -467,10 +467,6 @@
         {
           "says": "Silkscreen/Legend Minimum Width 5 mil ( 0.005 in/0.127 mm) on both sides",
           "for": "sierra-web: legend text stroke 5 mil"
-        },
-        {
-          "says": "Solder Mask Minimum Dam Size 3 mil (0.003 in/0.076 mm )-4 mil (0.004 in/0.101 mm) for green 5 mil (0.005 in/0.127 mm) for Black and Blue",
-          "for": "solderability: the solder mask web 0.1016 mm in green, 0.127 mm in black and blue"
         }
       ]
     },
@@ -547,14 +543,9 @@
         {"says": "Min. pad spacing: 0.13 mm (black, white)", "for": "copper-defects: mask web in black and white 0.13 mm, read 2026-12-24"},
         {"says": "Dimension tolerance for routed board edges: ±0.2 mm (regular precision)", "for": "part-clearance: a body or an edge line within 0.2 mm of the board's edge is on it (read 2026-12-24)"},
         {"says": "Copper clearance from V-cut board edges: ≧0.4 mm", "for": "edge-hole-parts: copper to a V-cut 0.4 mm"},
-        {"says": "NPTH to Track ... 0.2mm", "for": "edge-hole-parts: copper to a hole with no plating 0.2 mm"},
         {
           "says": "Recommended diameter of mouse bite is 0.5mm-0.8mm; Recommended distance between the two mouse-bites is 0.2-0.3mm.",
           "for": "edge-hole-parts: what is taken for a mouse bite"
-        },
-        {
-          "says": "Soldermask bridge 0.10mm 1oz: Min. pad spacing: 0.10 mm (green, red, yellow, blue, purple) Min. pad spacing: 0.13 mm (black, white) 2oz: Min. pad spacing: 0.20 mm (any color)",
-          "for": "solderability: the solder mask web 0.10 mm, 0.13 mm in black or white, 0.20 mm on 2 oz"
         },
         {
           "says": "This process is the default for 6-layer and above multilayer boards. ... Compatible with via diameters from 0.15 to 0.55 mm.",
@@ -603,14 +594,6 @@
         {
           "says": "variegated or black oil≥4.5mil",
           "for": "copper-defects: mask web 4.5 mil in other colours, read 2026-12-24"
-        },
-        {
-          "says": "green solder mask Bridge（mil） ... 4（spacing between ICs is 8 mil, green oil），variegated or black oil≥4.5mil",
-          "for": "solderability: the solder mask web 4 mil in green, 4.5 mil in another colour"
-        },
-        {
-          "says": "copper thicknesss≥2OZ ... 5 ... 4 ... Plug Hole diameter",
-          "for": "solderability: the solder mask web 5 mil on 2 oz and more"
         }
       ]
     },
@@ -721,10 +704,6 @@
         {
           "says": "Minimum soldermask web 4 mil (0.1016mm)",
           "for": "copper-defects: mask web 4 mil, read 2026-12-24"
-        },
-        {
-          "says": "Minimum soldermask web 4 mil (0.1016mm)",
-          "for": "solderability: the solder mask web 0.1016 mm"
         },
         {
           "says": "Filled+Plated Vias (via-in-pad) No",

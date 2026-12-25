@@ -47,7 +47,8 @@
     },
     "rule_severities": {
       "footprint_link_issues": "ignore",
-      "lib_symbol_issues": "ignore"
+      "lib_symbol_issues": "ignore",
+      "simulation_model_issue": "error"
     }
   },
   "libraries": {

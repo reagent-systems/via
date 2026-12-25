@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""edgeparts — copper and parts too near the board's edge, a V-cut, a mouse bite or a hole.
+"""edgeparts — copper and parts too near the board's edge, a V-cut, a mouse bite or a screw hole.
 
 Read from the .kicad_pcb alone, whatever the project file's severities and minimums say:
 
     copper-edge    copper of any layer under the fab's published distance from Edge.Cuts
     copper-vcut    the same from a V-cut line
-    copper-hole    copper over a hole with no plating, or under the fab's distance from its wall
     copper-bite    a track or a via too near a row of mouse-bite holes
     part-vcut      a part's body over a V-cut line or nearer it than the assembler states
     part-bite      a part's body too near a mouse bite
@@ -13,6 +12,9 @@ Read from the .kicad_pcb alone, whatever the project file's severities and minim
                    a ceramic chip capacitor under its own, larger distance from a break line, and across
                    the line (not along it) inside the zone the capacitor makers name
     ceramic-hole   a ceramic chip capacitor in the zone round a screw hole that bends with the board
+
+Copper too near a hole that joins no net, or the wall of a cutout inside the outline, is the hole check's
+(`hole` lines, tools/holes.py), which measures it on every layer: 1 fault has 1 line.
 
 Each limit is in rules/edge-hole-parts.json with its document and place. A board that names its fab is held to
 what that fab publishes; for what it does not publish, and for a board with no fab, to the least of the
@@ -750,6 +752,33 @@ def across(axis: Point, a: Point, b: Point) -> bool:
     return abs(axis[0] * dy - axis[1] * dx) > along + 1e-6
 
 
+def outer_edges(board: Board) -> list[Shape]:
+    """The edges of the board's outline: each run of Edge.Cuts shapes, joined where their ends meet, that
+    reaches a side of the board's box. A run that reaches none is a cutout inside the outline, and copper
+    too near its wall is the hole check's to name (`hole cutout`, tools/holes.py): 1 fault has 1 line."""
+    if not board.edges:
+        return []
+    x0, y0, x1, y1 = board.box
+    ends = [(s.path[0], s.path[-1]) for s in board.edges]
+    left, out = list(range(len(ends))), []
+    while left:
+        first = left.pop()
+        run, todo = [first], [first]
+        while todo:
+            here = ends[todo.pop()]
+            near = [k for k in left if any(math.dist(a, b) < 0.01 for a in here for b in ends[k])]
+            left = [k for k in left if k not in near]
+            run, todo = run + near, todo + near
+        shapes = [board.edges[i] for i in sorted(run)]
+        if any(
+            x - s.r <= x0 + 1e-6 or x + s.r >= x1 - 1e-6 or y - s.r <= y0 + 1e-6 or y + s.r >= y1 - 1e-6
+            for s in shapes
+            for x, y in s.path
+        ):
+            out += shapes
+    return out
+
+
 def judge(board: Board, limits: Limits, stated: dict | None = None, name: str = "") -> list[Finding]:
     stated = stated or {"at_edge": {}, "not_a_screw_hole": {}, "soft_termination": {}}
     out: list[Finding] = []
@@ -776,19 +805,14 @@ def judge(board: Board, limits: Limits, stated: dict | None = None, name: str = 
 
     # A part part-clearance has stated as hanging over the edge: its lands stand where its maker put them.
     at_edge = {p.ref for p in board.parts if p.ref in stated.get("at_edge", {})}
-    # Copper: the least distance of each net on each layer to the edge, a V-cut, a bare hole, a bite.
+    # Copper: the least distance of each net on each layer to the edge, a V-cut, a bite.
     vshapes = [Shape([v.a, v.b]) for v in board.vcuts]
-    bare = [h for h in board.holes if not h.plated and h.part]
     bites = [(h, row) for row in board.bites for h in row]
     bite_ids = {id(h) for h, _ in bites}
+    outline = outer_edges(board)
     targets = (
-        (
-            "copper-edge",
-            board.edges,
-            [f"the board's edge{'' if s.closed or s.r == 0 else ' (a round cutout)'}" for s in board.edges],
-        ),
+        ("copper-edge", outline, ["the board's edge"] * len(outline)),
         ("copper-vcut", vshapes, [v.what for v in board.vcuts]),
-        ("copper-hole", [h.shape for h in bare], [f"{h.what} at {_at(h.where)}" for h in bare]),
         (
             "copper-bite",
             [h.shape for h, _ in bites],
@@ -806,8 +830,6 @@ def judge(board: Board, limits: Limits, stated: dict | None = None, name: str = 
             if rule == "copper-bite" and c.what not in ("track", "via"):
                 continue
             for i, (g, p) in near.of(c.shape).items():
-                if rule == "copper-hole" and bare[i].part == c.part and c.part:
-                    continue  # the maker's own land pattern round its own peg or port
                 if rule == "copper-edge" and c.owner in at_edge:
                     continue
                 key = (names[i], c.net or c.what, c.layer)

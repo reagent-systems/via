@@ -149,8 +149,8 @@ check cannot read it does not judge: that line is a warning, and a failure with 
 | `polarity` | `tools/polarity.py` | A mark of pin 1, the + or the cathode on each part that fits 2 ways round. |
 | `part-clearance` | `tools/partclearance.py` | Bodies: over the edge, in each other, in a plug's way, too high. |
 | `access` | `tools/access.py` | Each port, card slot, button and light where its user reaches it. |
-| `edge-hole` | `tools/edgeparts.py` | Copper and parts near the edge, a V-cut, a tab or a hole. |
-| `solderability` | `tools/solderability.py` | Thermal relief, 2 equal pads on a chip, mask webs, paste, vias in pads. |
+| `edge-hole` | `tools/edgeparts.py` | Copper and parts near the edge, a V-cut or a tab, and a ceramic capacitor near a screw hole. |
+| `solderability` | `tools/solderability.py` | Thermal relief, 2 equal pads on a chip, paste, vias in pads. |
 | `assembly` | `tools/fiducials.py` | Fiducial marks, free edges and tooling holes, as the assembler asks. |
 
 Each line names the part, the place, the distance, the limit with its document, and what to do. Do that in
@@ -187,6 +187,8 @@ and each side from the maker's drawing. A statement the board contradicts fails.
   that part's own pads alone.
 - `footprint-drawing` asks for a part number in `parts.csv`, and for a drawing in `library/packages/` where Via
   holds none (the `ratings` skill, "A package drawing"). `polarity` asks for no statement.
+- Copper too near a hole that joins no net is a `hole` line ("Mounting holes"), and too little solder mask
+  between 2 pads is a `copper mask` line. `edge-hole` and `solderability` have no second line for either.
 
 | Line | Do |
 |---|---|
@@ -206,7 +208,6 @@ and each side from the maker's drawing. A statement the board contradicts fails.
 | `edge-hole copper-...` | Pull the copper back: raise the design's edge clearance, then route and fill again. |
 | `edge-hole part-...`, `ceramic-...` | Move the part away from the V-cut, the tab or the screw hole. Lay a ceramic capacitor along a break line. |
 | `solderability relief`, `tombstone` | Leave the zone's thermal relief on: `d.zone("GND", ...)` with no `connect="solid"`. |
-| `solderability web` | A smaller mask margin, the maker's land pattern, or another fab. |
 | `solderability paste` | The maker's stencil drawing for the exposed pad. |
 | `solderability via` | Move the via off the pad, or order the vias filled and capped and state it. |
 | `assembly ...` | The `fabrication` skill, "Steps for marks, rails and tooling holes". |

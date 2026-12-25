@@ -380,15 +380,25 @@ def test_next_answers_each_line_with_its_own_step():
 @needs_kicad
 @pytest.mark.parametrize("name", ["pass-return-paths", "fail-return-split", "fail-return-via"])
 def test_the_drc_gate_prints_it_beside_kicads_own(name, tmp_path):
-    run = subprocess.run(
-        [sys.executable, str(CLI), "drc", str(BOARDS / name), "--out", str(tmp_path), "--strict"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    said = run.stdout + run.stderr
+    """Without --strict the gate's exit is the return path's. With it, 1 line of another check stands on
+    every board of the fixture: the oscillator X1 has no part number, and the check footprint-drawing
+    holds no drawing of it."""
     fails = 0 if name.startswith("pass") else 1
-    assert run.returncode == fails, said
-    assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in said
-    assert f"return path (1 fast nets): {fails} fail, 0 not judged" in said
-    assert said.count("- return path ") == fails
+    for strict in ((), ("--strict",)):
+        run = subprocess.run(
+            [sys.executable, str(CLI), "drc", str(BOARDS / name), "--out", str(tmp_path), *strict],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        said = run.stdout + run.stderr
+        assert run.returncode == (1 if strict else fails), said
+        assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in said
+        assert f"return path (1 fast nets): {fails} fail, 0 not judged" in said
+        assert said.count("- return path ") == fails
+        lines = [line.strip() for line in said.splitlines() if line.strip().startswith("- ")]
+        other = [line for line in lines if not line.startswith("- return path ")]
+        assert other == [
+            f"- {'' if strict else 'warning: '}footprint-drawing: not judged: X1: no part number: write "
+            "its row in parts.csv (Value, Footprint, MPN)"
+        ], said

@@ -905,7 +905,7 @@
 		(lib_id "Mechanical:MountingHole")
 		(at 101.6 76.2 0)
 		(unit 1)
-		(exclude_from_sim no)
+		(exclude_from_sim yes)
 		(in_bom no)
 		(on_board yes)
 		(dnp no)

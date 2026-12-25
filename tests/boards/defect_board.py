@@ -101,7 +101,13 @@ def build(variant: str = "pass") -> kicadgen.Design:
           nets={})  # fmt: skip
     for part in d.parts:
         part.hide_ref = True
-    d.zone("GND", layers=("B.Cu",), connect="solid")
+    # Thermal relief at J1's ground pin: the DRC gate fails a plated pin joined solid to a pour
+    # (solderability, tools/solderability.py).
+    d.zone("GND", layers=("B.Cu",))
+    # mechanical.json: who places the surface-mount parts, which the DRC gate asks (tools/fiducials.py).
+    why = "a fixture of the gates: nobody builds it"
+    by_hand = {"fiducials-tooling": {"assembler": "by hand", "why": why}}
+    d.files["mechanical.json"] = json.dumps(by_hand, indent=2) + "\n"
     d.track("SIG", [(103.0, 104.0), (109.0875, 104.0)])
     r2 = (109.0875, 110.0)
     branch = [(106.0, 104.0), (106.0, 109.0), (107.0, 110.0), r2]

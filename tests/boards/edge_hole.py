@@ -109,7 +109,12 @@ def build(variant: str) -> kicadgen.Design:
     d.add("J2", pin, "OUT", PIN, sch_at=(76.2, 50.8), pcb_at=(128.0, 104.0), nets={"1": "SIG"})
     d.add("C1", "Device:C", "100n", C_0603, sch_at=(50.8, 76.2), pcb_at=c[:2], pcb_rot=c[2], nets={})
     d.add("R1", "Device:R", "10k", R_0603, sch_at=(76.2, 76.2), pcb_at=r, nets={})
-    d.add("H1", "Mechanical:MountingHole", "M3", M3, sch_at=(101.6, 76.2), pcb_at=(135.0, 125.0), nets={})
+    # The screw hole is a call that writes its entry of mounting.json: the DRC gate's hole check asks what
+    # goes through a mounting hole (tools/holes.py).
+    d.mounting_hole(
+        "H1", (135.0, 125.0), fastener="M3", front="pan head", back="standoff", bond="none",
+        sch_at=(101.6, 76.2), footprint=M3,
+    )  # fmt: skip
     y = 100.25 if variant == "copper" else 101.0
     d.track("SIG", [(108.0, 104.0), (108.0, y), (128.0, y), (128.0, 104.0)], "F.Cu", width=0.25)
     return d

@@ -29,7 +29,7 @@ import kicadgen  # noqa: E402
 
 # The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
 CITES = {
-    "jlcpcb-pcb-capabilities": "copper to a routed edge, to a V-cut, to a hole with no plating",
+    "jlcpcb-pcb-capabilities": "copper to a routed edge and to a V-cut",
     "oshpark-two-layer": "Board Edge Keepout",
     "mcl-component-edge": "V-Groove Clearances and Breakout Tab Clearances",
     "vishay-49088": "page 2, Design for Reducing Board Flexure",
@@ -108,7 +108,7 @@ def rules(found):
 
 def test_the_limits_are_the_documents_numbers():
     asked = {
-        "copper-edge": 0.2, "copper-vcut": 0.4, "copper-hole": 0.2, "copper-bite": 3.18, "part-vcut": 1.0,
+        "copper-edge": 0.2, "copper-vcut": 0.4, "copper-bite": 3.18, "part-vcut": 1.0,
         "part-bite": 3.18, "ceramic-vcut": 3.18, "ceramic-zone": 5.0, "ceramic-bite": 6.35,
         "ceramic-hole": 5.0,
     }  # fmt: skip
@@ -170,24 +170,28 @@ def test_the_named_fab_gives_the_copper_distance(tmp_path):
     assert "at least 0.5 mm is asked" in judged(item, fab=str(own))[0].line
 
 
-def test_copper_round_a_cutout_and_a_round_board():
+def test_copper_at_a_cutout_is_the_hole_checks_and_a_round_board_has_an_edge():
+    """A window inside the outline reaches no side of the board: copper at its wall is 1 fault, and
+    tools/holes.py names it (`hole cutout`, tests/test_holes.py, fail-holes-slot). A slot drawn of 4 lines
+    is a cutout as a circle is. The outline keeps its line beside either."""
     window = '(gr_circle (center 120 115) (end 126 115) (layer "Edge.Cuts"))'
-    assert rules(judged(window, track(114.0, 105, 114.0, 125, 0.2))) == [("copper-edge", "fail")]
+    assert judged(window, track(114.0, 105, 114.0, 125, 0.2)) == []
+    side = '(gr_line (start {} {}) (end {} {}) (layer "Edge.Cuts"))'
+    corners = [(118, 110), (122, 110), (122, 120), (118, 120)]
+    slot = " ".join(side.format(*a, *b) for a, b in zip(corners, corners[1:] + corners[:1], strict=True))
+    assert judged(slot, track(117.9, 105, 117.9, 125, 0.2)) == []
+    assert rules(judged(slot, track(100.1, 105, 100.1, 125, 0.2))) == [("copper-edge", "fail")]
     round_board = '(gr_circle (center 120 115) (end 140 115) (layer "Edge.Cuts"))'
     assert judged(track(110, 115, 130, 115), chip("C1", 120, 118), outline=round_board) == []
     assert rules(judged(track(130, 115, 139.9, 115), outline=round_board)) == [("copper-edge", "fail")]
 
 
-def test_a_plane_over_an_unplated_hole_fails_and_the_makers_own_pattern_does_not():
+def test_copper_at_an_unplated_hole_is_the_hole_checks_and_has_no_line_here():
+    """A plane over a hole with no plating is 1 fault, and tools/holes.py names it on its layer
+    (tests/test_holes.py, fail-holes-plane). This check has no second line for it."""
     plane = pour([(105, 105), (135, 105), (135, 125), (105, 125)])
-    found = judged(plane, hole("H1", 120, 115))
-    assert (
-        rules(found) == [("copper-hole", "fail")]
-        and "net GND on In1.Cu" in found[0].line
-        and "0.000 mm" in found[0].line
-    )
-    port = '(pad "1" smd rect (at 1.7 0) (size 0.2 0.2) (layers "F.Cu"))'  # 0 mm from its own hole's wall
-    assert judged(hole("MK1", 120, 115, more=port)) == []
+    assert judged(plane, hole("H1", 120, 115)) == []
+    assert "copper-hole" not in edgeparts.Limits(None).data["limits"]
 
 
 def test_copper_and_parts_at_a_v_cut():

@@ -46,22 +46,10 @@
       "url": "https://jlcpcb.com/capabilities/pcb-capabilities",
       "read": "2026-12-24"
     },
-    "pcbway-capabilities": {
-      "issuer": "PCBWay",
-      "title": "PCB Manufacturing Capabilities",
-      "url": "https://www.pcbway.com/capabilities.html",
-      "read": "2026-12-24"
-    },
     "oshpark-two-layer": {
       "issuer": "OSH Park",
       "title": "2 Layer Prototype Service",
       "url": "https://docs.oshpark.com/services/two-layer/",
-      "read": "2026-12-24"
-    },
-    "sierra-web-pcb-order": {
-      "issuer": "Sierra Circuits",
-      "title": "Online PCB Fab Capabilities",
-      "url": "https://www.protoexpress.com/products/online-pcb-manufacturing/",
       "read": "2026-12-24"
     },
     "sierra-web-pcb-specs": {
@@ -115,31 +103,12 @@
   },
   "fabs": {
     "jlcpcb-2layer": {
-      "web": [
-        {"most_um": 35, "colours": ["black", "white"], "mm": 0.13, "cite": "jlcpcb-pcb-capabilities", "where": "Soldermask, Soldermask bridge", "says": "Min. pad spacing: 0.13 mm (black, white)"},
-        {"most_um": 35, "mm": 0.1, "cite": "jlcpcb-pcb-capabilities", "where": "Soldermask, Soldermask bridge", "says": "Min. pad spacing: 0.10 mm (green, red, yellow, blue, purple)"},
-        {"mm": 0.2, "cite": "jlcpcb-pcb-capabilities", "where": "Soldermask, Soldermask bridge, 2oz", "says": "Min. pad spacing: 0.20 mm (any color)"}
-      ],
       "fill": {"offered": true, "always_from_layers": 6, "least_drill_mm": 0.15, "most_drill_mm": 0.55, "cite": "jlcpcb-pcb-capabilities", "where": "Soldermask, JLCPCB Via-in-Pad Process", "says": "This process is the default for 6-layer and above multilayer boards. Compatible with via diameters from 0.15 to 0.55 mm."}
     },
-    "pcbway-standard": {
-      "web": [
-        {"most_um": 35, "colours": ["green", "matt green"], "mm": 0.1016, "cite": "pcbway-capabilities", "where": "solder mask, green solder mask Bridge (mil)", "says": "4 (spacing between ICs is 8 mil, green oil)"},
-        {"most_um": 35, "mm": 0.1143, "cite": "pcbway-capabilities", "where": "solder mask, green solder mask Bridge (mil)", "says": "variegated or black oil at least 4.5 mil"},
-        {"mm": 0.127, "cite": "pcbway-capabilities", "where": "solder mask, green solder mask Bridge (mil), copper of 2 oz and more", "says": "5"}
-      ]
-    },
     "oshpark-2layer": {
-      "web": [
-        {"mm": 0.1016, "cite": "oshpark-two-layer", "where": "Minimum soldermask web", "says": "4 mil (0.1016mm)"}
-      ],
       "fill": {"offered": false, "cite": "oshpark-two-layer", "where": "Filled+Plated Vias (via-in-pad)", "says": "No"}
     },
     "sierra-circuits-web": {
-      "web": [
-        {"colours": ["black", "blue"], "mm": 0.127, "cite": "sierra-web-pcb-order", "where": "Solder Mask Minimum Dam Size", "says": "5 mil (0.005 in/0.127 mm) for Black and Blue"},
-        {"mm": 0.1016, "cite": "sierra-web-pcb-order", "where": "Solder Mask Minimum Dam Size", "says": "3 mil (0.003 in/0.076 mm )-4 mil (0.004 in/0.101 mm) for green"}
-      ],
       "fill": {"offered": true, "always_from_layers": 1, "cite": "sierra-web-pcb-specs", "where": "Via-in-Pad Features", "says": "All vias in such boards will be filled with non-conductive filling."}
     }
   }

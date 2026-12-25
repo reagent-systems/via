@@ -1134,7 +1134,7 @@ def main(argv: list[str] | None = None) -> int:
         pcb = Path(name).resolve()
         sch, pro = (p if p.is_file() else None for p in map(pcb.with_suffix, (".kicad_sch", ".kicad_pro")))
         got = gate(SimpleNamespace(pcb=pcb, dir=pcb.parent, sch=sch, pro=pro), None, False)
-        print(f"{name}: {got['counts']}")
+        print(f"{name}: {got.get('counts', got['summary'])}")  # a board that was not read has no counts
         for line in got["failures"] + got["warnings"]:
             print(f"  - {line}")
         red = red or got["red"]

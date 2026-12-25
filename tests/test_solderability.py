@@ -31,7 +31,9 @@ import legend  # noqa: E402
 import quickloop  # noqa: E402
 import solderability as sold  # noqa: E402
 
-WAYS = ("relief", "tombstone", "web", "paste", "via")
+WAYS = ("relief", "tombstone", "paste", "via")
+# The board whose solder mask web is too narrow. That fault is the check copper-defects' (`copper mask`).
+WEB = "fail-solder-web"
 
 
 def text_of(name: str) -> str:
@@ -80,16 +82,11 @@ def test_each_wrong_board_fails_on_its_own_way_alone(way, want, tmp_path):
     assert set(heads(judged(text_of(f"fail-solder-{way}"), tmp_path))) == want
 
 
-def test_the_mask_web_fails_by_its_width_between_the_pins_alone(tmp_path):
-    """The pins are 0.4 mm wide 0.65 mm apart: 0.25 mm between them, less 2 margins of 0.09 mm."""
-    found = judged(text_of("fail-solder-web"), tmp_path)
-    assert {f.rule for f in found} == {"web"}
-    pins = [f.line for f in found if "U1 pad 1 " in f.line and "U1 pad 2 " in f.line]
-    assert len(pins) == 1
-    assert (
-        "on F.Mask: 0.07 mm of solder mask stands between their openings, and the fab leaves none under"
-        in pins[0]
-    )
+def test_a_narrow_mask_web_has_no_line_of_this_check(tmp_path):
+    """The pins are 0.4 mm wide 0.65 mm apart: 0.25 mm between them, less 2 margins of 0.09 mm. The web of
+    0.07 mm is 1 fault, and copper-defects names it (`copper mask`, tools/copperdefects.py): the DRC gate
+    prints it 1 time (test_the_mask_web_is_copper_defects_line_in_the_gate)."""
+    assert judged(text_of(WEB), tmp_path) == []
 
 
 def test_a_line_names_the_place_the_limit_its_document_and_the_fix(tmp_path):
@@ -320,27 +317,12 @@ def test_a_part_with_no_paste_at_all_fails_unless_nobody_places_it(tmp_path):
     assert judged(edit(text, "R1", "(attr smd)", "(attr smd dnp)"), tmp_path) == []
 
 
-@pytest.mark.parametrize(
-    ("fab", "colour", "um", "mm"),
-    [
-        ("jlcpcb-2layer", "Green", 35, 0.1),
-        ("jlcpcb-2layer", "Black", 35, 0.13),
-        ("jlcpcb-2layer", "Green", 70, 0.2),
-        ("pcbway-standard", "Green", 35, 0.1016),
-        ("pcbway-standard", "Black", 35, 0.1143),
-        ("pcbway-standard", "Black", 70, 0.127),
-        ("oshpark-2layer", "Purple", 35, 0.1016),
-        ("sierra-circuits-web", "Blue", 35, 0.127),
-        (None, "Green", 35, 0.1),
-    ],
-)
-def test_the_web_is_the_fabs_for_the_colour_and_the_copper(fab, colour, um, mm):
-    board = sold.Board(["F.Cu", "B.Cu"], {"F.Cu": um, "B.Cu": um}, 1.6, {"F": colour.lower()}, [], [], [])
-    assert sold.web_limit(board, "F", fab, sold.read_rules())[0] == mm
-
-
-def test_every_fab_of_the_rules_folder_has_a_web():
-    assert set(sold.read_rules()["fabs"]) == {f["name"] for f in legend.known_fabs()}
+def test_each_fab_whose_filled_vias_are_read_is_a_fab_of_the_rules_folder():
+    """PCBWay's page says nothing of filled vias, so it has no row: a via in a pad on its board is judged
+    by the board file and the project's statement alone."""
+    fabs = sold.read_rules()["fabs"]
+    assert set(fabs) == {f["name"] for f in legend.known_fabs()} - {"pcbway-standard"}
+    assert all(set(row) == {"fill"} for row in fabs.values())
 
 
 # ---------------------------------------------------------------- the geometry
@@ -415,7 +397,7 @@ def test_each_rule_names_a_document_of_the_file_and_its_words():
                 yield from cites(v)
 
     found = list(cites(rules))
-    assert len(found) > 12
+    assert len(found) == 10  # 19 with the 9 rows of the mask's web, which rules/copper-defects.json holds
     for rule in found:
         assert rule["cite"] in rules["documents"] and rule["where"] and rule["says"]
 
@@ -428,13 +410,13 @@ def test_the_references_index_holds_each_document():
         check=False,
     )
     assert run.returncode == 0, run.stdout
-    assert "10 documents named in 1 files, 10 in the index" in run.stdout
+    assert "8 documents named in 1 files, 8 in the index" in run.stdout
 
 
 @pytest.mark.skipif(
     not (kicadgen.SYMBOL_DIR / "Device.kicad_sym").is_file(), reason="KiCad's libraries are not installed"
 )
-@pytest.mark.parametrize("name", ["pass-solder", *(f"fail-solder-{w}" for w in WAYS)])
+@pytest.mark.parametrize("name", ["pass-solder", *(f"fail-solder-{w}" for w in WAYS), WEB])
 def test_a_fixture_is_the_board_its_design_writes(name):
     """The parts, tracks, vias and zone settings of the committed board are those of `design.py`; the fill is
     KiCad's."""
@@ -473,19 +455,15 @@ def test_the_gate_says_nothing_of_a_board_that_holds(tmp_path):
     assert red["red"] and red["summary"] == "solderability: 1 fail, 0 not judged"
 
 
-@pytest.mark.engine
-@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")
-@pytest.mark.parametrize("way", ["pass", *WAYS])
-def test_the_drc_gate_fails_what_kicad_passes(way, tmp_path):
-    name = "pass-solder" if way == "pass" else f"fail-solder-{way}"
-    run = subprocess.run(
+def drc_strict(name: str, out: Path) -> subprocess.CompletedProcess:
+    return subprocess.run(
         [
             sys.executable,
             str(ROOT / "tools" / "workcenter"),
             "drc",
             "--strict",
             "--out",
-            str(tmp_path),
+            str(out),
             str(BOARDS / name),
         ],
         capture_output=True,
@@ -493,6 +471,26 @@ def test_the_drc_gate_fails_what_kicad_passes(way, tmp_path):
         check=False,
         env=os.environ,
     )
+
+
+@pytest.mark.engine
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")
+@pytest.mark.parametrize("way", ["pass", *WAYS])
+def test_the_drc_gate_fails_what_kicad_passes(way, tmp_path):
+    run = drc_strict("pass-solder" if way == "pass" else f"fail-solder-{way}", tmp_path)
     assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in run.stdout, run.stdout  # KiCad finds nothing
     assert run.returncode == (0 if way == "pass" else 1), run.stdout
     assert (f"- solderability {way}: " in run.stdout) is (way != "pass")
+
+
+@pytest.mark.engine
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")
+def test_the_mask_web_is_copper_defects_line_in_the_gate(tmp_path):
+    """1 fault, 1 line: the web between U1's pins fails the gate by `copper mask`, and no line of this
+    check stands beside it."""
+    run = drc_strict(WEB, tmp_path)
+    assert run.returncode == 1, run.stdout
+    assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in run.stdout, run.stdout
+    fails = [line.strip() for line in run.stdout.splitlines() if line.strip().startswith("- ")]
+    assert fails and all(line.startswith("- copper mask: ") for line in fails), run.stdout
+    assert any("0.070 mm of solder mask between the openings of" in line for line in fails), run.stdout

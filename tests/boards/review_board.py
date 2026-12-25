@@ -81,7 +81,9 @@ def build(faults: bool = False) -> kicadgen.Design:
           nets={"1": "+3V3", "2": "GND"})  # fmt: skip
     d.add("J2", "Connector_Generic:Conn_01x03", "LOGIC", HEADER_3, sch_at=(177.8, 101.6),
           pcb_at=(134.0, 106.0), nets={"1": "+3V3", "2": "OUT", "3": "GND"})  # fmt: skip
-    d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")
+    # Thermal relief, narrow enough for 2 spokes at a 0603's pad: the DRC gate fails a plated pin and 1 end
+    # of a chip part joined solid to a pour (solderability, tools/solderability.py).
+    d.zone("GND", layers=("F.Cu", "B.Cu"), thermal_gap=0.15, thermal_bridge=0.25)
 
     at = d.pad_at
     # +5V: the connector, the protector, C1, U1 and its enable pin.

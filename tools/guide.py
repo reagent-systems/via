@@ -367,7 +367,7 @@ HINTS: list[tuple[str, str, str]] = [
         f'{GATES}, "The mechanical checks"',
     ),
     (
-        r"^drc: solderability (relief|tombstone|web|paste|via|judged)\b",
+        r"^drc: solderability (relief|tombstone|paste|via|judged)\b",
         "Do what the line's last sentence says, in the design file. Then route and fill the board again.",
         f'{GATES}, "The mechanical checks"',
     ),

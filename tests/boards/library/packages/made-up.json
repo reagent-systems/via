@@ -15,6 +15,11 @@
       "orders": ["FIXTURE-HEADER-I2C"],
       "pins": 2,
       "source": {"document": "no datasheet: a 2-pin header made up for the I2C block's fixtures"}
+    },
+    {
+      "uses": "abracon-abs25",
+      "orders": ["FIXTURE-32K768-100K"],
+      "source": {"document": "no datasheet: a crystal made up for fail-crystal-start, ABS25's package with twice its series resistance"}
     }
   ]
 }

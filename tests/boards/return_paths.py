@@ -20,6 +20,7 @@ Every track is drawn here: the boards are written with `workcenter design`, not 
 
 from __future__ import annotations
 
+import json
 import uuid
 
 # `workcenter design` puts Via's tools/ on the import path before it loads a design file.
@@ -31,7 +32,9 @@ PAGE = (100.3, 100.3, 139.7, 115.7)
 
 def pour(d: kicadgen.Design, net: str, layer: str, x0: float = PAGE[0], x1: float = PAGE[2]) -> None:
     corners = [(x0, PAGE[1]), (x1, PAGE[1]), (x1, PAGE[3]), (x0, PAGE[3])]
-    d.zone(net, layers=(layer,), polygon=corners, clearance=0.5, connect="solid")
+    # Thermal relief at J1's pins: the DRC gate fails a plated pin joined solid to a plane (solderability,
+    # tools/solderability.py). A via is joined solid, as KiCad joins every via.
+    d.zone(net, layers=(layer,), polygon=corners, clearance=0.5)
 
 
 def build(fault: str = "") -> kicadgen.Design:
@@ -47,6 +50,10 @@ def build(fault: str = "") -> kicadgen.Design:
     )
     d.power_nets = {"+3V3": "+3V3", "GND": "GND"}
     d.flagged_nets = ["+3V3", "GND"]
+    # mechanical.json: who places the surface-mount part, which the DRC gate asks (tools/fiducials.py).
+    why = "a fixture of the gates: nobody builds it"
+    by_hand = {"fiducials-tooling": {"assembler": "by hand", "why": why}}
+    d.files["mechanical.json"] = json.dumps(by_hand, indent=2) + "\n"
     d.add("J1", "Connector_Generic:Conn_01x03", "HOST",
           "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical", sch_at=(50.8, 76.2),
           pcb_at=(104.0, 105.46), nets={"1": "+3V3", "2": "T1", "3": "GND"})  # fmt: skip
@@ -67,6 +74,10 @@ def build(fault: str = "") -> kicadgen.Design:
         return d
     if fault not in ("via", "power"):
         d.via("GND", 118.0, 106.5)
+    if fault == "power":
+        # The plane of +3V3 hangs on 2 points, J1 pin 1 by its thermal relief and this via: on J1's pin
+        # alone KiCad calls the relief starved, its spokes on copper that joins nothing else.
+        d.via("+3V3", 132.95, 112.5)
     if fault == "split":
         pour(d, "GND", "In1.Cu", x1=124.0)
         pour(d, "GND", "In1.Cu", x0=124.3)

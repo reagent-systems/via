@@ -3,9 +3,9 @@
 
 The DRC gate asks it 3 things of each footprint with 2 numbered pads or more:
 
-    the part     The part number (parts.csv beside the project, else parts/catalog.csv of a folder above,
-                 else the footprint's MPN property, else a Value that is itself an order number) is looked
-                 up in the package drawings of rules/footprint-drawing.json and of the project's own
+    the part     The part number (the project's parts files, as ratings.parts_files finds them for every
+                 check; else the footprint's MPN property; else a Value that is itself an order number)
+                 is looked up in the package drawings of rules/footprint-drawing.json and of the project's own
                  library/packages/*.json. Each lead of the drawing, at its nominal size, must stand on the
                  pad of its own number as ECSS-Q-ST-70-61C, tables 10-1 to 10-10, asks of its joint, on no
                  pad of another number, with no pad left over; the whole part may be shifted and turned, never

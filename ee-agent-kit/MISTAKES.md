@@ -2488,3 +2488,21 @@ What happened: The helper of `fiducials-tooling` waited 3 hours on the engine lo
 Cost: 4 faults found by running 4 commands 1 time each, and 3 hours of waiting on the lock for them.
 Root cause: Tests that waited on a shared lock were reported as not run and the check was handed on. No step said that every path runs 1 time with its engine before a merge.
 Process: P38
+
+## M414 — 2026-12-25 — 2 groups of checks, built apart, named 3 faults 2 times each when they met
+What happened: The 7 mechanical checks were held to each other on their own branch (M412), and the 6 checks of the layout were already on the branch they were merged into. Together they printed 2 lines for 1 fault in 3 places. A pour at the wall of a hole with no plating had `hole H1: In1.Cu: copper of GND ...` (tools/holes.py) and `edge-hole copper-hole` (tools/edgeparts.py). A pour at the wall of a slot had `hole cutout` and `edge-hole copper-edge`. A mask web of 0.07 mm had `copper mask` (tools/copperdefects.py) and `solderability web`. tests/test_holes.py failed on fail-holes-plane and fail-holes-slot, which is how the first 2 were seen; the third was seen by reading the lines of fail-defect-mask. The 6 layout fixtures drawn with `connect="solid"` failed `solderability`, and 14 boards with a mounting hole placed by `add()` failed the hole check.
+Cost: `copper-hole` and the cutouts taken out of `edge-hole`, `web` taken out of `solderability` with its 9 rule rows and 2 documents, 42 fixtures written again, and an hour of the train.
+Root cause: P38 step 1 named the owner of a fault among the checks of 1 branch. Nothing asked the same of the checks on the branch a group is merged into, and a sweep on the group's own branch cannot see them.
+Process: P38
+
+## M415 — 2026-12-25 — A pytest of 5 touched test files was started outside the engine lock and stood behind another session's gate
+What happened: On the train of v0.2.16, to prove 2 edits, tests/test_guide.py and 4 more files were run with `-m "not engine"` as a bare `pytest`, while another session's `make verify-site` held the lock. tests/test_guide.py starts `workcenter gates` on a board written in the test. That command took a ticket and waited, the run stood still for 3 minutes, and it was stopped by its 2 process ids. This is M399 again, on 5 files in place of the whole folder: its step spoke of a run over more than the files a change touches.
+Cost: 3 minutes, and 1 ticket the other runs saw in the line.
+Root cause: The step named the size of the run, and the cause is 1 test that starts a long command. A file a change touches can hold such a test.
+Process: P8
+
+## M416 — 2026-12-25 — A loop of `workcenter design` over fixture folders wrote 7 board files into fixtures that hold none
+What happened: On the same train the fixtures of 7 generators were written again by 1 loop over `tests/boards/*firmware*/`. The 7 `fail-firmware-*` folders hold a schematic and a firmware and no board: `design` wrote a `fwnode.kicad_pcb` and a `mechanical.json` into each. `git status` showed 14 files nobody had asked for, and they were taken out before any commit.
+Cost: 14 files removed by name, and 1 edit of tests/boards/firmware_node.py, which now writes `mechanical.json` for the drawn board alone.
+Root cause: The loop took every folder a pattern matched. Which fixtures a generator writes, and with which command, stands in the generator's own first lines, and they were not read first.
+Process: P4

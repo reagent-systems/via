@@ -1,4 +1,9 @@
 {
+  "part-clearance": {
+    "enclosure": {
+      "none": "a first board: it stands on 2 standoffs in the open"
+    }
+  },
   "fiducials-tooling": {
     "assembler": "by hand",
     "why": "a first board: 3 chip parts, 1 iron"
