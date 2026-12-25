@@ -86,6 +86,7 @@ tests/test_layoutrules_drc.py,posix,not on the desktop list; not run on Windows 
 tests/test_lead.py,linux,"the lead's scripts need setsid, bash 4.2 and /proc"
 tests/test_lead_skills.py,posix,not on the desktop list; not run on Windows yet
 tests/test_legend.py,posix,not on the desktop list; not run on Windows yet
+tests/test_logiclevels.py,posix,not on the desktop list; not run on Windows yet
 tests/test_made.py,posix,it makes symbolic links
 tests/test_mcp.py,linux,the MCP server's tests read /proc and signal process groups
 tests/test_measureplan.py,posix,not on the desktop list; not run on Windows yet

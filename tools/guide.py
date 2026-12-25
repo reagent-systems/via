@@ -54,7 +54,7 @@ PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
 POWER_UP = 'rules/README.md, "power-up.json, by part"'  # power-up-state
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
-OWN_FILES = ("design.py", "floating-inputs.json", "power-up.json", "signals.json", "buses.json")  # what the ERC gate and the design step read beside them
+OWN_FILES = ("design.py", "floating-inputs.json", "power-up.json", "signals.json", "buses.json", "logic.json")  # what the ERC gate and the design step read beside them
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 # A path that is not there and ends like these is a file's name: a folder made under it is no project.
@@ -209,6 +209,24 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (r"^erc: power_pin_not_driven", "Add a PWR_FLAG symbol to the net.", f'{GATES}, "Common violations"'),
     (r"^erc: lib_symbol", "Update the symbol from its library.", f'{GATES}, "Common violations"'),
+    # logic-levels (tools/logiclevels.py): each line names the part, the net, the limit and its fix.
+    (
+        r"^erc: logic-levels: not judged: ",
+        "Write what the line asks for, from the part's datasheet or the project's own requirement: "
+        "nothing else gives it. Never state a level or a voltage no document holds.",
+        "rules/logic/README.md",
+    ),
+    (
+        r"^erc: logic-levels: not run: ",
+        "Correct the file the line names, at the place it names.",
+        "rules/logic/README.md",
+    ),
+    (
+        r"^erc: logic-levels: ",
+        "Do what the line ends with, in the design file. That is a pull-up, a level shifter, or a part whose "
+        "input reads the driver's high. Then regenerate and run the gates again. Never state another level.",
+        "rules/logic/README.md",
+    ),
     (
         r"^erc: simulation_model_issue",
         "KiCad cannot load the model a part names. The fault is the file, the name in it, or a node of "

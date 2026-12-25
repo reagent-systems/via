@@ -252,6 +252,7 @@ def timed(fn):
 # gate's details). Each module's gate() answers {red, summary, failures, warnings}.
 ERC_CHECKS = (("floating_inputs", "floating_inputs"), ("powerup", "power_up"), ("signals", "signals"),
     ("busaddr", "bus_addresses"),
+    ("logiclevels", "logic_levels"),
 )
 DRC_CHECKS = (("decoupling", "decoupling"),)
 
@@ -7699,6 +7700,14 @@ def doctools():
     """tools/doctools.py: docs, costs, pictures, version, diagram and the gates report."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import doctools as module
+
+    return module
+
+
+def logiclevels():
+    """tools/logiclevels.py: each output's levels against the input it drives (check logic-levels)."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import logiclevels as module
 
     return module
 
