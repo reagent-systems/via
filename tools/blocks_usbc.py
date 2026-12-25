@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import blocks
+import decisions
 import ratings
 
 RULES = blocks.RULES / "usbc.json"
@@ -227,6 +228,7 @@ def usbc(  # noqa: PLR0913, PLR0915
         raise blocks.Refused(f"usbc {j}: no stocked resistor with facts is {span}{why} [{rd_where}]")
     res, res_facts, least, most = taken
     r1, r2 = refs["rd"].split()
+    decisions.pick(refs["rd"], missed=missed)
     sums.append(
         f"{r1}, {r2}: {span}; {res.mpn}, {res.value} {res_facts.data['tolerance'] * 100:g} %, is "
         f"{ratings.si(least, 'ohm')} to {ratings.si(most, 'ohm')} [{rd_where}]"
@@ -303,6 +305,7 @@ def usbc(  # noqa: PLR0913, PLR0915
             f"usbc {j}: no stocked capacitor keeps {nets[0]} within {ratings.si(c_lo, 'F')} to "
             f"{ratings.si(c_hi, 'F')} with {own}{why} [{cap_where}]"
         )
+    decisions.pick(refs["vbus"], missed=missed)
     c, cf, share, small, big = cap
     value = ratings.part_value(c.value)
     t = cf.data["tolerance"]

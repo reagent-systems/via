@@ -46,6 +46,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import clock
+import decisions
 
 SNAPSHOT = "stock.json"
 VERSION = 3  # 2 held verdicts and no number of a source; 3 holds each answer as read, and the verdicts
@@ -1839,6 +1840,7 @@ def gate_stock(args, cli, project, out: Path, for_log: list | None = None):
         said = table(snapshot, made) + heard(snapshot) + worklist(snapshot, made, hostos_word(project))
         record = json.dumps(record_of(snapshot, made), indent=1) + "\n"
         (project.dir / SNAPSHOT).write_text(record, encoding="utf-8")
+        decisions.stock_picks(project.sch, out, snapshot, made)
     folder.mkdir(parents=True, exist_ok=True)
     page = folder / "report.md"
     page.write_text(markdown(made, project.name, days) + "".join(f"{line}\n" for line in said), "utf-8")

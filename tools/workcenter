@@ -5161,6 +5161,18 @@ def never_worse(design, route: dict, held: dict | None, out_dir: Path) -> bool:
 def cmd_design(args) -> int:
     """Build a kicadgen design file into a KiCad project, routing it when asked."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
+    import decisions
+
+    decisions.start(Path(args.design).resolve())  # what the run chooses goes into build/decisions.json
+    try:
+        return run_design(args)
+    finally:
+        decisions.stop()
+
+
+def run_design(args) -> int:
+    """cmd_design under the decision log it starts."""
+    import decisions
     import kicadgen
     import placer
 
@@ -5452,6 +5464,7 @@ def cmd_design(args) -> int:
     summary["islands"] = design.islands
     summary["legend"] = design.legend_notes  # each designator the placer kept on the Fab layer
     summary["stitches"] = [{**s, "at": list(s["at"])} for s in design.stitches]
+    summary["decisions"] = decisions.finish(design, summary, out_dir)
     summary["seconds"] = round(time.monotonic() - t0, 2)
     # The verdict is the exit code even though every file is written (M85): say so on the last line.
     red = []
@@ -5665,6 +5678,7 @@ def cmd_design(args) -> int:
             print(f"  {line}")
         for f in summary["files"]:
             print(f"  wrote {f}")
+        print(f"  {decisions.said(summary['decisions'])}")
         if code == EXIT_FAIL and not summary["files"]:
             print(f"design {design.name} red: {', '.join(red)}. Nothing is written.")
         elif code == EXIT_FAIL and summary.get("route", {}).get("worse"):
@@ -8191,9 +8205,11 @@ def command(argv: list[str] | None = None) -> int:
     fields().register(sub, sys.modules[__name__])
     highspeed().register(sub, sys.modules[__name__])
     sys.path.insert(0, str(SRC_DIR / "tools"))
+    import decisions
     import legend
     import measureplan
 
+    decisions.register(sub, sys.modules[__name__])
     legend.register(sub, sys.modules[__name__])
 
     measureplan.register(sub, sys.modules[__name__])
