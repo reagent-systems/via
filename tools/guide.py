@@ -247,7 +247,13 @@ HINTS: list[tuple[str, str, str]] = [
     # The mechanical checks of the DRC gate (tools/mechfile.py names their part of mechanical.json). A line
     # that asks for a statement, then the line of each check that names a fault.
     (
-        r"^drc: (part-clearance|access|edge-hole|solderability|assembly|polarity|footprint-drawing):? "
+        r"^drc: (footprint-drawing|polarity): not run\b",
+        "Correct the file the line names: the board, parts.csv, or a drawing under library/packages. "
+        "Then run the gates again.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: (part-clearance|access|edge-hole|solderability|assembly):? "
         r"(not run|stated|statement)\b|^drc: mechanical\.json",
         "Correct mechanical.json as the line says. Each check reads its part of the file, under its own id. "
         "Where the file and the board disagree, the maker's drawing decides.",

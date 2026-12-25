@@ -431,6 +431,9 @@ def test_the_references_index_holds_each_document():
     assert "10 documents named in 1 files, 10 in the index" in run.stdout
 
 
+@pytest.mark.skipif(
+    not (kicadgen.SYMBOL_DIR / "Device.kicad_sym").is_file(), reason="KiCad's libraries are not installed"
+)
 @pytest.mark.parametrize("name", ["pass-solder", *(f"fail-solder-{w}" for w in WAYS)])
 def test_a_fixture_is_the_board_its_design_writes(name):
     """The parts, tracks, vias and zone settings of the committed board are those of `design.py`; the fill is

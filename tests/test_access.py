@@ -33,6 +33,11 @@ import kicadgen  # noqa: E402
 RULES = access.read_rules()
 LIBRARY = kicadgen.FOOTPRINT_DIR
 engine = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")
+needs_libs = pytest.mark.skipif(
+    not (kicadgen.SYMBOL_DIR / "Device.kicad_sym").is_file()
+    or not (LIBRARY / "Connector_USB.pretty").is_dir(),
+    reason="KiCad's libraries are not installed",
+)
 
 
 def rect(x1, y1, x2, y2, layer="F.Fab", kind="fp") -> str:
@@ -103,6 +108,7 @@ def test_each_fault_is_1_line_that_names_it(variant):
     assert (found[0].status == "fail") == (variant != "unsaid")
 
 
+@needs_libs
 @pytest.mark.parametrize("variant", access_board.VARIANTS)
 def test_each_fixture_is_the_board_its_design_file_writes(variant):
     """The router's tracks aside: the parts, their places and mechanical.json are the design's."""
@@ -118,7 +124,7 @@ def test_each_fixture_is_the_board_its_design_file_writes(variant):
 # ---------------------------------------------------------------- the mating side
 
 
-@pytest.mark.skipif(not LIBRARY.is_dir(), reason="KiCad's footprint libraries are not installed")
+@needs_libs
 def test_the_contacts_agree_with_every_edge_kicads_library_draws():
     """The rule that reads the mouth from the contacts, against each footprint that draws the board's edge:
     where it decides, it decides the drawn side. That is its whole evidence, so 1 against it fails."""

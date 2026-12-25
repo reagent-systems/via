@@ -248,4 +248,32 @@ def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
         "https://physics.nist.gov/cgi-bin/cuu/Value?z0",
         "https://physics.nist.gov/cgi-bin/cuu/Value?c",
         "https://dlmf.nist.gov/19.8",
+        *MECHANICAL_PAGES,
     }
+
+
+# The pages the 7 mechanical checks of the DRC gate cite: edge-hole-parts 3, part-clearance 1 (KiCad's
+# library convention F5.3), polarity-marks 2, fiducials-tooling 10, solderability 2.
+JLCPCB, PCBWAY, SIERRA = "https://jlcpcb.com", "https://www.pcbway.com", "https://www.protoexpress.com"
+EUROCIRCUITS = "https://www.eurocircuits.com/technical-guidelines/pcb-assembly-guidelines"
+MECHANICAL_PAGES = {
+    f"{JLCPCB}/help/article/pcb-panelization",
+    f"{JLCPCB}/blog/achieving-clean-pcb-depaneling",
+    "https://www.mclpcb.com/?p=6791",
+    "https://gitlab.com/kicad/libraries/klc/-/raw/master/content/footprint/F5/F5.3.adoc",
+    f"{PCBWAY}/smt_ordering_guide.html",
+    f"{JLCPCB}/help/article/component-polarity-and-orientation-identification-guide",
+    f"{JLCPCB}/capabilities/pcb-assembly-capabilities",
+    f"{JLCPCB}/help/article/how-to-add-edge-rails-fiducials-for-pcb-assembly-order",
+    f"{JLCPCB}/help/article/terms-and-conditions-of-jlcpcb-assembly-service",
+    f"{JLCPCB}/help/article/common-pcba-after-sales-issues-and-faq",
+    f"{JLCPCB}/blog/fiducial-marks",
+    f"{JLCPCB}/blog/pcb-fiducials",
+    f"{PCBWAY}/helpcenter/design_instruction/"
+    "PCB_Panelization__Breakaway_Rails__Fiducial_Marks__Tooling_Holes.html",
+    f"{PCBWAY}/pcb_prototype/Panel_Requirements_for_Assembly.html",
+    f"{SIERRA}/kb/panel-requirements-for-pcb-assembly/",
+    f"{SIERRA}/blog/pcb-design-for-assembly-checklist-important-checks-for-layout-engineers/",
+    f"{EUROCIRCUITS}/tombstoning/",
+    f"{EUROCIRCUITS}/solder-escape-wick/",
+}
