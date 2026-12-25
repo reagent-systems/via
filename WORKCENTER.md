@@ -713,6 +713,12 @@ exits 1. Ordering, assembling and measuring the board are the owner's acts;
 the plan's Reading column is theirs to fill. The `fabrication` skill is the
 procedure.
 
+Not a gate: `workcenter measured <project>` holds a built board's bench readings to SIM.
+`--template` writes `measurements.csv` for a person to fill. The command runs SIM, compares each reading
+with the corners' envelope and the bound, and writes `measured.json` beside it and
+`build/measure/measured.md`. It fills in no reading: with none, it says nothing was measured and exits 2.
+The `fabrication` skill is the procedure; `tools/measured.py`'s docstring is the record's format.
+
 Not a gate: `workcenter new <dir>` starts a board project
 (`tools/newboard.py`). It writes `design.py` from
 `templates/project/design.py` under the folder's name with a namespace of

@@ -91,10 +91,38 @@ and where on the page a designator is drawn.
    them there, in force when that bound was measured. Set the bench to
    them, or write in the README that the board cannot be set so (a
    capacitor's value at a corner) and the reading is taken as stated.
-5. After the board is built, whoever measures fills the Reading and
-   Inside? columns of `plan.md`, and the board's README takes that table.
-   A reading outside its span is written with the difference explained,
-   never moved into the span.
+
+### Steps for the readings of a built board
+
+1. Run `workcenter measured <project> --template` on the design the board was built from, before the
+   next change to it. It writes `<project>/measurements.csv` and starts no engine: a row for each deck
+   measure a probe can read, and a row for each test point no deck reads. A file that is there is kept,
+   and the new template goes to `<out>/measure/measurements.csv`.
+2. A person at the bench fills `serial`, `date` (yyyy-mm-dd), `ambient_c`, `condition` (the supply and
+   load as set), `value` and `instrument` (make and model). An agent never fills these columns. Copy a
+   row for a second board or condition. Leave `design` as written: it names the board file.
+3. To record a current, or a value the template leaves out, add a row with the deck, the measure, the
+   place in `node`, the design and the unit.
+4. Run `workcenter measured <project>`. Read each line:
+
+   | The line says | Do |
+   |---|---|
+   | `IN ENVELOPE` | The corners predicted it. Nothing to do. |
+   | `MODEL OFF ... is X below the predicted ...` | The board holds its bound and the deck is wrong. Find the part, load or parasitic the deck lacks; fix the deck from a document, never by fitting it to the reading. The record keeps the first prediction (`first compared: model off`). |
+   | `BOARD FAILS ... is X above the bound` | The board is outside its requirement. Check the bench against `condition` and `set`, read again as a new row, then change the design. Never widen the bound to the reading. |
+   | `NO ENVELOPE` | The deck ran no corners. Add it to `sim/corners.json`. |
+   | `NOT JUDGED` | The line says why: an ambient outside the corners' temperatures, or a bound held as written only. |
+   | `NOT PREDICTED` | No deck reads that point. The reading is recorded. |
+   | `OTHER DESIGN` | The board file changed since the reading. It proves nothing of this one. |
+   | `NOT TAKEN ... line N: ...` | The row lacks what the line names. Whoever measured completes it. |
+   | `CHANGED`, `REMOVED` | A reading on the record is not as it was in the file. Say why in the commit. |
+   | `nothing was measured` | No file, or no value in it. Write no "measured" in the README. |
+
+5. Commit `measurements.csv` and `measured.json` together. A README says "measured" only of a value
+   that is in that record.
+
+Exit codes: 0 when every judged reading is inside its envelope; 1 on a reading outside the envelope or
+the bound, a row not taken or a red SIM; 2 when nothing was measured or judged.
 
 ## Done when
 

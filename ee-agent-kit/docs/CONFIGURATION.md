@@ -195,6 +195,8 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--strict` (fields) | fields | off | A limit that is not judged fails the run. Without it the run exits 2 when no limit was held (`no limit stated: nothing judged`). |
 | `DESIGN` | bench | none: rebuild `bench.md` from `<out>` | The design files to route. |
 | `PROJECT` | measure | none | The project whose plan of measurements to write: `<out>/measure/plan.md` and `plan.json`, from a fresh SIM run. `--out DIR` names the output folder (default `<project>/build`). Exit 1 when a bound is not planned. |
+| `PROJECT` | measured | none | The project whose `measurements.csv` to hold to a fresh SIM run. Writes `<project>/measured.json` and `<out>/measure/measured.md`. `--out DIR` names the output folder (default `<project>/build`). |
+| `--template` | measured | off | Write `<project>/measurements.csv` to fill, or `<out>/measure/measurements.csv` when the project has one. Starts no engine and does not wait for the engine lock. |
 | `--timeout S` | autoroute, design, mutate | `600` autoroute; design: by the board's size, 120 s and 20 s for each pad-to-pad connection, 900 s at most; `600` mutate | Kill the router after S seconds; for mutate, a test run past it counts as caught (the tests did not pass). A `design --route` stopped at the limit of its size says the size and what to try. FreeRouting 1.9.0 is also stopped 5 s after a warning it logged while it read the board, when it has not started routing by then: it waits at a dialog there (`tools/routers.py`, `DIALOG_GRACE`). |
 | `--route` | design | off | Export the DSN, run FreeRouting, merge the session before writing. |
 | `--rounds N` | design | `4` | Route again, up to N rounds, with a via reserved beside each pad a pour lost. |
@@ -373,6 +375,7 @@ at each run.
 | `gates` | yes | 4.01 s; 14.39 s | pass-rc-divider; Last Hit v0.16 |
 | `sim` | yes: its length is the decks' and the corners' | 0.43 s; 11.15 s | pass-rc-divider; Last Hit v0.16 (12 decks) |
 | `measure` | yes: it runs the project's sim, every deck and corner, as `sim` does | 0.38 s; 11.47 s | pass-rc-divider; Last Hit v0.16 (12 decks) |
+| `measured` | yes, except `--template`: it runs the project's sim, every deck and corner, as `measure` does | not measured | |
 | `legend` | yes: it starts no engine, but judges every text against every other | 6.14 s; 14.95 s (`--show --place`); 0.26 s | a copy of basalt v0.3 (179 parts); the same; pass-legend-dense |
 | `export` | yes | 2.52 s; 4.98 s | pass-rc-divider; Last Hit v0.16 |
 | `render` | yes | 38.93 s | pass-rc-divider |
