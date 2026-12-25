@@ -1,0 +1,2 @@
+### Added
+- The ERC gate holds every place power enters a board to 3 protections: something against a reversed source, a fuse or a current limit under what the connector and the track carry, and a clamp where the source is over 5.5 V or is a vehicle's supply (1.0 uF on VBUS for a USB port). It finds the entries from the netlist. `power-entry.json` states what feeds a header; without it the header is a warning, and a failure with `--strict`.

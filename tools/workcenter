@@ -273,11 +273,24 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     violations = [v for sheet in data.get("sheets", []) for v in sheet.get("violations", [])]
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
+    said = f"{counts['error']} errors, {counts['warning']} warnings"
+    # input-protection: every place power enters the board, held to tools/powerentry.py.
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import powerentry
+
+    entry = powerentry.gate(project, out, strict, sys.modules[__name__])
+    counts["warning"] += len(entry["warnings"])
     return Result(
         "erc",
-        "fail" if red else "pass",
-        f"{counts['error']} errors, {counts['warning']} warnings",
-        {"counts": counts, "first": first_violations(violations)},
+        "fail" if red or entry["red"] else "pass",
+        said + (f", {entry['summary']}" if entry["summary"] else ""),
+        {
+            "counts": counts,
+            "first": first_violations(violations),
+            "power_entry": entry["findings"],
+            "failures": entry["failures"],
+            "warnings": entry["warnings"],
+        },
         [str(report)],
     )
 
