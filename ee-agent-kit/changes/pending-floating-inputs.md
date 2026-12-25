@@ -112,6 +112,8 @@ A row for the check, and the counts:
   under `--strict` and 4 that fail on 1 line each; a pull marked DNP in KiCad; each fixture as its design file
   writes it; and, on netlists written in the test, what holds a gate, what does not, an IC's inputs, a
   driver's supply, the project's statements and the parts' facts.
+- `tests/boards/pass-ratings-node` ends `GREEN with 2 warnings`, where it said 1: nothing on the board holds
+  U3's input, which comes from the header J3. `tests/test_done.py` holds the new counts.
 - Not done: no reader who did not write the check has attacked it (P14 step 6). The new keys `undriven` in
   `tests/boards/library/facts/` (MSP430FR572x TEST, page 37; TPS22917 CT, page 4) have not been read a second
   time.
