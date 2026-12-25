@@ -235,13 +235,21 @@ def test_the_index_refuses_a_value_with_no_text_but_dots(tmp_path, says):
 def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
     """The 2 pages rules/sierra-circuits-web.kicad_dru names, the 3 of the other fab rule files, and
     Samsung's part page, whose bytes differ on every fetch; and NIST's 3 pages, 2 CODATA values that
-    rules/interfaces/constants.json takes and DLMF 19.8 that tests/test_xsection.py cites; and the 3 tables
-    of screws' heads rules/holes.json takes."""
+    rules/interfaces/constants.json takes and DLMF 19.8 that tests/test_xsection.py cites; the 3 tables
+    of screws' heads rules/holes.json takes; and Espressif's
+    5 hardware design guides that rules/antennas/parts.json takes an antenna's clear room from, 2 of them
+    rules/crystal-layout.json's too, with the 2 schematic checklists it takes its other rules from. The 2
+    pages of Sierra Circuits on stubbed vias and mask webs are named by rules/copper-defects.json, and the
+    3 pages of JLCPCB and PCBWay on an assembler's files by rules/bom/assembly.json."""
+    guide = "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest"
+    chips = ("esp32", "esp32s2", "esp32s3", "esp32c3", "esp32c6")
     docs = json.loads((ROOT / "rules" / "references" / "index.json").read_text(encoding="utf-8"))["documents"]
     pages = {d["url"] for d in docs if d["kind"] == "web page"}
     assert pages == {
         "https://www.protoexpress.com/products/online-pcb-manufacturing/",
         "https://www.protoexpress.com/kb/web-pcb-specs/",
+        "https://www.protoexpress.com/kb/dfm-rules/",
+        "https://www.protoexpress.com/blog/dfm-issues-pcb-manufacturing/",
         "https://jlcpcb.com/capabilities/pcb-capabilities",
         "https://www.pcbway.com/capabilities.html",
         "https://docs.oshpark.com/services/two-layer/",
@@ -252,4 +260,10 @@ def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
         "https://boltport.com/standards/iso-4762/",
         "https://boltport.com/standards/asme-b18.6.3/slotted-pan-head-machine-screws/",
         "https://boltport.com/standards/asme-b18.3/hexagon-socket-head-cap-screws/",
+        *(f"{guide}/{chip}/pcb-layout-design.html" for chip in chips),
+        f"{guide}/esp32s3/schematic-checklist.html",
+        f"{guide}/esp32c6/schematic-checklist.html",
+        "https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly",
+        "https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly",
+        "https://www.pcbway.com/assembly-file-requirements.html",
     }

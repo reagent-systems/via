@@ -124,6 +124,7 @@ def test_the_template_generates_routes_and_passes_erc_and_drc(tmp_path):
     )
     assert not re.search(r"^  (part|pull|via|sim|island): ", r.stdout, re.M), r.stdout
     assert (tmp_path / "divider.kicad_sch").is_file() and (tmp_path / "divider.kicad_pcb").is_file()
+    shutil.copy(FIXTURE / "parts.csv", tmp_path)  # the part numbers, which a strict run asks for
     gates = run("--json", "gates", tmp_path, "--strict")
     assert gates.returncode == 0, gates.stdout + gates.stderr
     status = {record["gate"]: record["status"] for record in json.loads(gates.stdout)}

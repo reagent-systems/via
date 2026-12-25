@@ -186,7 +186,8 @@ def test_init_writes_the_file_once_and_a_run_with_no_facts_judges_nothing(tmp_pa
     ) == '{"pack": "nasa-eee-inst-002", "nets": {}}\n'
     code, text = say("ratings", project)
     assert code == 1, text
-    assert "not judged R1 10k: no facts for a part with no part number (Device:R)" in text
+    # The number is the one the fixture's parts.csv gives the 10k row.
+    assert "not judged R1 10k: no facts for CRCW060310K0FKEA\n" in text
     assert "NOTHING JUDGED (4 not judged): rc_divider  report " in text
 
 

@@ -390,6 +390,21 @@ keep-outs; `workcenter design` refuses one placed with `d.add()`. The
 
 Not a gate: `workcenter legend <project> [--fab NAME] [--place OUT] [--show] [--strict]` runs the same check from the board file, without KiCad. `--place OUT` writes a copy with every designator placed; the project is not changed. A design sets `place_designators = True` for `workcenter design` to place them on every write.
 
+### What the gates check that nobody declares
+
+ERC, DRC and EXPORT each run checks that need no declaration; `tools/workcenter` names them in `ERC_CHECKS` and `DRC_CHECKS`, and each module's `gate(project, out, strict, cli)` answers `{red, summary, failures, warnings}`. A fault read from the project's files fails a plain run. What a check could not read is a `not judged` line: 1 warning of the verdict in a plain run, a failure with `--strict`. A board a check has nothing to say about gets no text on its gate's line. The `board-gates` skill, "What the gates check that nobody declares", is the procedure.
+
+| Gate | Check | It fails | Project file |
+|---|---|---|---|
+| ERC | `tools/firmwarepins.py`, `rules/firmware/` | A name of the firmware's pin map on a pin that carries another net, 2 names on 1 pin, a pin or a function the part lacks, a pin driven against another output, a wired net with no name. The summary adds `firmware pins: N names, M fail, K not judged`. The firmware is found in `firmware/`, `fw/` or `src/`. | `firmware-pins.json` |
+| DRC | `tools/returnpaths.py`, `rules/returns/fast-nets.json` | A fast net, found by its pins (a clock, clocked data, a USB or serial pair, an oscillator's output, a switching node, a low-side gate) or named in `interfaces.json`, that crosses a gap in its ground plane, runs over a supply's pour or over no ground, or changes planes with no ground via within 5.08 mm (TI SPRAAR7J section 2.4, pages 6 and 8). `return path (N fast nets): N fail, M not judged`. | none |
+| DRC | `tools/crystal_layout.py`, `rules/crystal-layout.json` | A crystal whose wires are over 10 mm (Renesas R01AN7202 section 6.1.1), with a signal across its wires or under it, no ground under it, a load that is not what it asks, or a start margin under its IC maker's. `crystal layout (N): N fail, M not judged`. | `crystals.json` |
+| DRC | `tools/antennas.py`, `rules/antennas/parts.json` | Copper on any layer, a part, a hole or, where the maker says so, board material in the room the maker keeps clear round an antenna; a pin the maker wants at ground or open; a feed with no matching network or off its impedance; a plane under a coaxial connector's signal pad. `antennas (N): N fail, M not judged`. A radio part with no entry is not judged. | `antennas.json` |
+| DRC | `tools/copperdefects.py`, `rules/copper-defects.json` | An acute junction of 2 tracks, a stub, a via on 1 layer, copper no pad is on, a pour that fills nothing, copper under the fab's least track, a mask web under the fab's least, and KiCad's own finding of one of these whatever its severity. `copper defects (<fab>): N fail, M not judged`. | none |
+| EXPORT | `tools/bomcheck.py`, `rules/bom/` | A part number whose maker's rule gives another package, value, tolerance or voltage than the schematic; a number cut short; a part fitted, bought or placed in 1 file and not another; bare copper in the placement file; a wrong `Qty`; a part not fitted whose absence leaves an input or a supply pin with no source. EXPORT writes `build/fab/parts-list.csv` (Designator, Quantity, Comment, Footprint, Manufacturer, Manufacturer Part Number, Supplier, Supplier Part Number), fitted parts alone; `details.bom` of the gate's record is the check's 1-line count. | `bom.json` |
+
+Every check that asks a part's number reads the project's parts files from 1 place (`ratings.parts_files`): those `bom.json` names under `parts`, else `parts.csv` beside the board, else the repository's `parts/version/<id>.csv` and `parts/catalog.csv`. An input newer than the gates' report includes `parts.csv`, `bom.json` and the firmware's sources.
+
 `board-rules.json` also takes `layout`, a list of layout packs, with or
 without `pack` (`rules/board/README.md`, "Layout packs"):
 `ti-slva680a-esd` (TI SLVA680A: a TVS at each line of a connector that

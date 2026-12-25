@@ -468,7 +468,10 @@ QUICK_START = {
     "workcenter new ~/divider": (0, "new: 5 files written, 0 kept. Next: edit "),
     "workcenter next ~/divider": (1, "^NEXT       Generate the KiCad project from its design file."),
     "workcenter design ~/divider/design.py --route": (0, "  routed: "),
-    "workcenter gates ~/divider --strict": (0, "GREEN (nothing to run for: sim): divider  report "),
+    # The template names no part number: EXPORT's parts list does not judge its 3 lines, 1 warning. The
+    # strict run is GREEN with the part numbers and their makers' readings, which need a parts file and
+    # the network: tests/test_designfile.py holds that run with the fixtures' rows.
+    "workcenter gates ~/divider": (0, "GREEN with 1 warning (nothing to run for: sim): divider  report "),
 }
 
 
@@ -492,7 +495,8 @@ def test_the_quick_start_runs_as_written_and_ends_as_its_comments_say(tmp_path):
         assert ("red" in written[command]) <= (code == 1), command
     work = tmp_path / "checkout"
     words = [word for command in QUICK_START for word in command.split()]
-    for board in {word.split("/")[-1] for word in words if "/boards/" in word}:
+    # With the fixtures' library, as a checkout has it: the gates read each part's facts there.
+    for board in {word.split("/")[-1] for word in words if "/boards/" in word} | {"library"}:
         shutil.copytree(
             ROOT / "tests" / "boards" / board,
             work / "tests" / "boards" / board,

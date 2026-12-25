@@ -39,6 +39,69 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — 6 of the 7 checks ride 1 pull request as 6 releases, and the seventh waits on its branch
+
+The 7 checks of the entry below were cut from the `main` of before the release trains. The branch
+`release/0.2.10-train` merges them into `main` at 417e518 and cuts 1 release for each check that is in
+it: v0.2.10 copper defects, v0.2.11 return paths, v0.2.12 the crystal's layout, v0.2.13 the antenna's
+keep-out, v0.2.14 the firmware's pins, v0.2.15 the parts list.
+
+The seventh, the parts' lifecycle, is taken out again: its merge is reverted here and the check stays on
+`checks/part-lifecycle`. 4 of our own block fixtures fit parts their makers call not recommended for new
+designs, so their gates were RED by that check, and other fixtures had no reading because ST's and Hirose's
+pages refused the reader. Putting that right means other parts in the blocks' stocks, with facts read for
+each. That is its own piece of work, and a release with red fixtures of our own is not one to cut.
+
+The merge kept both sides where they met. The DRC gate runs the hole check and then the table of checks.
+The references index holds 181 documents in 58 files. The mistakes of the checks are M391 to M398, after
+`main`'s M390.
+
+The rest of our own fixtures were put right. `pass-firmware-pins` ran its debug clock on the back of a
+2-layer board, under the pads of its own chip: no pour of a face can be whole there. The drawn board now
+has 4 layers with 2 whole ground planes inside. 3 antenna fixtures state that their module has no
+firmware. 4 block fixtures and the 2 review boards had tracks that met a pad or each other at a slant;
+their links are drawn square by hand and the blocks are routed again. Each of these boards passes
+`workcenter drc --strict` with no line of a check.
+
+4 tests of `main` met the checks for the first time and follow them: the review of the clean board says
+which 3 lines of its parts list it could not judge, and 3 more tests name a warning or a marker they did
+not know.
+
+The runs the documents show were made again. The site's page and Rosetta's timeline now show Herald and
+Rosetta v0.1 as the gates print them: Herald fails on its antenna's feed, Rosetta on its crystal, its
+antenna's keep-out and 18 acute junctions. No board of `examples/` is changed, and the words round the
+runs are not: the caption under Herald's run on the site still speaks of the printed text alone.
+
+5 slips of the train are M399 to M403: a run of the fast tests outside the engine lock that stood still
+at a route, settings files kicad-cli left beside fixture boards, a test run queued behind a route that
+had failed, a test added with STATUS.md's count of its file not set, and an engine test of a changed
+fixture that was not run before the push.
+
+Evidence: branch release/0.2.10-train; `CHANGELOG.md`, `[0.2.10]` to `[0.2.15]`; M399 to M403.
+
+## 2026-12-25 — 7 checks of what nobody declares, merged into 1 branch and held to each other
+
+A reader found a ground plane on "isolated" mounting holes of a published example, with every gate GREEN.
+The owner asked what else a beginner knows and Via does not check. 7 helpers each built 1 check on a
+branch of its own: return paths, the crystal, the antenna, copper defects, the firmware's pins, the parts
+list, and the parts' lifecycle. We merged the 7 into `checks/group-layout-product`. Each check passed its
+own fixtures, and the merge showed what none of them could see alone. The parts list's fixtures gave the
+divider part numbers, and the lifecycle check then called it not judged: no reading of Sullins' header was
+held, and Sullins' drawing prints the number's coding, not the number. The copper branch drew a crystal
+wire by hand where the crystal branch had moved the crystal from. KiCad's own U.FL footprint failed the
+mask check on the antenna's pass fixture. The copper check failed 3 of the crystal's fixtures on tracks the
+router joined at 45 degrees. We fixed each: 1 reader of a project's parts files, a drawing taken as the
+document of the numbers its rule reads, a mask web held between 2 pads, the supply of the mcu fixtures
+drawn by hand, 9 boards routed again. A new project from `workcenter new` reaches `gates --strict` GREEN
+by the steps `workcenter next` names: the parts' rows, then 3 runs of `lifecycle --read`. 2 things stay
+open in our own fixtures: 4 block fixtures fit parts their makers call NRND, and `pass-firmware-pins`
+fails the return path check on its debug clock. The examples' faults are listed for their owners and not
+changed. The code and tests went in by replace scripts once more, the helpers' and the merge's (M398).
+
+Evidence: branch checks/group-layout-product; `workcenter references fetch` of the 39 new documents: 39
+kept, 0 changed; M391 to M398 here, numbered M377 to M385 on that branch, whose entry on the makers' word
+stays there with its check; the test runs named in the branch's last commit.
+
 ## 2026-12-25 — The releases get their tags by themselves
 
 The repository had ten releases in its changelog, 0.2.0 to 0.2.9, and not one tag. The release steps told

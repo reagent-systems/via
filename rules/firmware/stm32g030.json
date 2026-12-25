@@ -1,0 +1,478 @@
+{
+  "part": "STM32G030",
+  "matches": "\\bSTM32G030",
+  "document": {
+    "issuer": "STMicroelectronics",
+    "number": "DS12991 Rev 6",
+    "title": "STM32G030x6/x8 datasheet",
+    "revision": "Rev 6, June 2025",
+    "url": "https://www.st.com/resource/en/datasheet/stm32g030f6.pdf",
+    "sha256": "b86b1fa79171e8ed521745305bff03d43d75f07729c077e0c4e7badc896711d3",
+    "read": "2026-12-24"
+  },
+  "where": "tables 13 to 17, pages 35 to 37 (AF0 to AF7); table 12, pages 31 to 34 (the ADC inputs, the package pins)",
+  "default": ["SWDIO", "SWCLK", "NRST", "BOOT0"],
+  "packages": {
+    "TSSOP20": {
+      "matches": "STM32G030F",
+      "where": "figure 4, page 29; table 12, pages 31 to 34",
+      "pins": {
+        "1": ["PB7", "PB8"],
+        "2": ["PB9", "PC14"],
+        "3": ["PC15"],
+        "7": ["PA0"],
+        "8": ["PA1"],
+        "9": ["PA2"],
+        "10": ["PA3"],
+        "11": ["PA4"],
+        "12": ["PA5"],
+        "13": ["PA6"],
+        "14": ["PA7"],
+        "15": ["PB0", "PB1", "PB2", "PA8"],
+        "16": ["PA11", "PA9"],
+        "17": ["PA12", "PA10"],
+        "18": ["PA13"],
+        "19": ["PA14", "PA15"],
+        "20": ["PB3", "PB4", "PB5", "PB6"]
+      }
+    },
+    "SO8N": {
+      "matches": "STM32G030J",
+      "where": "figure 3, page 29; table 12 and its note 3, pages 31 to 34",
+      "pins": {
+        "1": ["PB7", "PB8", "PB9", "PC14"],
+        "4": ["PA0", "PA1", "PA2"],
+        "5": ["PA8", "PA11", "PA9", "PB0", "PB1"],
+        "6": ["PA12", "PA10"],
+        "7": ["PA13"],
+        "8": ["PA14", "PA15", "PB5", "PB6"]
+      }
+    },
+    "LQFP32": {
+      "matches": "STM32G030K",
+      "where": "figure 5, page 29; table 12, pages 31 to 34",
+      "pins": {
+        "1": ["PB9"],
+        "2": ["PC14"],
+        "3": ["PC15"],
+        "7": ["PA0"],
+        "8": ["PA1"],
+        "9": ["PA2"],
+        "10": ["PA3"],
+        "11": ["PA4"],
+        "12": ["PA5"],
+        "13": ["PA6"],
+        "14": ["PA7"],
+        "15": ["PB0"],
+        "16": ["PB1"],
+        "17": ["PB2"],
+        "18": ["PA8"],
+        "19": ["PA9"],
+        "20": ["PC6"],
+        "21": ["PA10"],
+        "22": ["PA11", "PA9"],
+        "23": ["PA12", "PA10"],
+        "24": ["PA13"],
+        "25": ["PA14"],
+        "26": ["PA15"],
+        "27": ["PB3"],
+        "28": ["PB4"],
+        "29": ["PB5"],
+        "30": ["PB6"],
+        "31": ["PB7"],
+        "32": ["PB8"]
+      }
+    },
+    "LQFP48": {
+      "matches": "STM32G030C",
+      "where": "figure 6, page 30; table 12, pages 31 to 34",
+      "pins": {
+        "1": ["PC13"],
+        "2": ["PC14"],
+        "3": ["PC15"],
+        "8": ["PF0"],
+        "9": ["PF1"],
+        "11": ["PA0"],
+        "12": ["PA1"],
+        "13": ["PA2"],
+        "14": ["PA3"],
+        "15": ["PA4"],
+        "16": ["PA5"],
+        "17": ["PA6"],
+        "18": ["PA7"],
+        "19": ["PB0"],
+        "20": ["PB1"],
+        "21": ["PB2"],
+        "22": ["PB10"],
+        "23": ["PB11"],
+        "24": ["PB12"],
+        "25": ["PB13"],
+        "26": ["PB14"],
+        "27": ["PB15"],
+        "28": ["PA8"],
+        "29": ["PA9"],
+        "30": ["PC6"],
+        "31": ["PC7"],
+        "32": ["PA10"],
+        "33": ["PA11", "PA9"],
+        "34": ["PA12", "PA10"],
+        "35": ["PA13"],
+        "36": ["PA14"],
+        "37": ["PA15"],
+        "38": ["PD0"],
+        "39": ["PD1"],
+        "40": ["PD2"],
+        "41": ["PD3"],
+        "42": ["PB3"],
+        "43": ["PB4"],
+        "44": ["PB5"],
+        "45": ["PB6"],
+        "46": ["PB7"],
+        "47": ["PB8"],
+        "48": ["PB9"]
+      }
+    }
+  },
+  "pins": {
+    "PA0": {
+      "af": {
+        "AF0": "SPI2_SCK",
+        "AF1": "USART2_CTS"
+      },
+      "functions": ["ADC_IN0"]
+    },
+    "PA1": {
+      "af": {
+        "AF0": "SPI1_SCK/I2S1_CK",
+        "AF1": "USART2_RTS_DE_CK",
+        "AF6": "I2C1_SMBA",
+        "AF7": "EVENTOUT"
+      },
+      "functions": ["ADC_IN1"]
+    },
+    "PA2": {
+      "af": {
+        "AF0": "SPI1_MOSI/I2S1_SD",
+        "AF1": "USART2_TX"
+      },
+      "functions": ["ADC_IN2"]
+    },
+    "PA3": {
+      "af": {
+        "AF0": "SPI2_MISO",
+        "AF1": "USART2_RX",
+        "AF7": "EVENTOUT"
+      },
+      "functions": ["ADC_IN3"]
+    },
+    "PA4": {
+      "af": {
+        "AF0": "SPI1_NSS/I2S1_WS",
+        "AF1": "SPI2_MOSI",
+        "AF4": "TIM14_CH1",
+        "AF7": "EVENTOUT"
+      },
+      "functions": ["ADC_IN4"]
+    },
+    "PA5": {
+      "af": {
+        "AF0": "SPI1_SCK/I2S1_CK",
+        "AF7": "EVENTOUT"
+      },
+      "functions": ["ADC_IN5"]
+    },
+    "PA6": {
+      "af": {
+        "AF0": "SPI1_MISO/I2S1_MCK",
+        "AF1": "TIM3_CH1",
+        "AF2": "TIM1_BKIN",
+        "AF5": "TIM16_CH1"
+      },
+      "functions": ["ADC_IN6"]
+    },
+    "PA7": {
+      "af": {
+        "AF0": "SPI1_MOSI/I2S1_SD",
+        "AF1": "TIM3_CH2",
+        "AF2": "TIM1_CH1N",
+        "AF4": "TIM14_CH1",
+        "AF5": "TIM17_CH1"
+      },
+      "functions": ["ADC_IN7"]
+    },
+    "PA8": {
+      "af": {
+        "AF0": "MCO",
+        "AF1": "SPI2_NSS",
+        "AF2": "TIM1_CH1",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PA9": {
+      "af": {
+        "AF0": "MCO",
+        "AF1": "USART1_TX",
+        "AF2": "TIM1_CH2",
+        "AF4": "SPI2_MISO",
+        "AF6": "I2C1_SCL",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PA10": {
+      "af": {
+        "AF0": "SPI2_MOSI",
+        "AF1": "USART1_RX",
+        "AF2": "TIM1_CH3",
+        "AF5": "TIM17_BKIN",
+        "AF6": "I2C1_SDA",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PA11": {
+      "af": {
+        "AF0": "SPI1_MISO/I2S1_MCK",
+        "AF1": "USART1_CTS",
+        "AF2": "TIM1_CH4",
+        "AF5": "TIM1_BKIN2",
+        "AF6": "I2C2_SCL"
+      },
+      "functions": ["ADC_IN15"],
+      "not_on": {
+        "ADC_IN15": ["LQFP48"]
+      }
+    },
+    "PA12": {
+      "af": {
+        "AF0": "SPI1_MOSI/I2S1_SD",
+        "AF1": "USART1_RTS_DE_CK",
+        "AF2": "TIM1_ETR",
+        "AF5": "I2S_CKIN",
+        "AF6": "I2C2_SDA"
+      },
+      "functions": ["ADC_IN16"],
+      "not_on": {
+        "ADC_IN16": ["LQFP48"]
+      }
+    },
+    "PA13": {
+      "af": {
+        "AF0": "SWDIO",
+        "AF1": "IR_OUT",
+        "AF7": "EVENTOUT"
+      },
+      "functions": ["ADC_IN17"]
+    },
+    "PA14": {
+      "af": {
+        "AF0": "SWCLK",
+        "AF1": "USART2_TX",
+        "AF7": "EVENTOUT"
+      },
+      "functions": ["ADC_IN18", "BOOT0"]
+    },
+    "PA15": {
+      "af": {
+        "AF0": "SPI1_NSS/I2S1_WS",
+        "AF1": "USART2_RX",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PB0": {
+      "af": {
+        "AF0": "SPI1_NSS/I2S1_WS",
+        "AF1": "TIM3_CH3",
+        "AF2": "TIM1_CH2N"
+      },
+      "functions": ["ADC_IN8"]
+    },
+    "PB1": {
+      "af": {
+        "AF0": "TIM14_CH1",
+        "AF1": "TIM3_CH4",
+        "AF2": "TIM1_CH3N",
+        "AF7": "EVENTOUT"
+      },
+      "functions": ["ADC_IN9"]
+    },
+    "PB2": {
+      "af": {
+        "AF1": "SPI2_MISO",
+        "AF7": "EVENTOUT"
+      },
+      "functions": ["ADC_IN10"]
+    },
+    "PB3": {
+      "af": {
+        "AF0": "SPI1_SCK/I2S1_CK",
+        "AF1": "TIM1_CH2",
+        "AF4": "USART1_RTS_DE_CK",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PB4": {
+      "af": {
+        "AF0": "SPI1_MISO/I2S1_MCK",
+        "AF1": "TIM3_CH1",
+        "AF4": "USART1_CTS",
+        "AF5": "TIM17_BKIN",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PB5": {
+      "af": {
+        "AF0": "SPI1_MOSI/I2S1_SD",
+        "AF1": "TIM3_CH2",
+        "AF2": "TIM16_BKIN",
+        "AF6": "I2C1_SMBA"
+      }
+    },
+    "PB6": {
+      "af": {
+        "AF0": "USART1_TX",
+        "AF1": "TIM1_CH3",
+        "AF2": "TIM16_CH1N",
+        "AF4": "SPI2_MISO",
+        "AF6": "I2C1_SCL",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PB7": {
+      "af": {
+        "AF0": "USART1_RX",
+        "AF1": "SPI2_MOSI",
+        "AF2": "TIM17_CH1N",
+        "AF6": "I2C1_SDA",
+        "AF7": "EVENTOUT"
+      },
+      "functions": ["ADC_IN11"],
+      "not_on": {
+        "ADC_IN11": ["LQFP48"]
+      }
+    },
+    "PB8": {
+      "af": {
+        "AF1": "SPI2_SCK",
+        "AF2": "TIM16_CH1",
+        "AF6": "I2C1_SCL",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PB9": {
+      "af": {
+        "AF0": "IR_OUT",
+        "AF2": "TIM17_CH1",
+        "AF5": "SPI2_NSS",
+        "AF6": "I2C1_SDA",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PB10": {
+      "af": {
+        "AF5": "SPI2_SCK",
+        "AF6": "I2C2_SCL"
+      },
+      "functions": ["ADC_IN11"]
+    },
+    "PB11": {
+      "af": {
+        "AF0": "SPI2_MOSI",
+        "AF6": "I2C2_SDA"
+      },
+      "functions": ["ADC_IN15"]
+    },
+    "PB12": {
+      "af": {
+        "AF0": "SPI2_NSS",
+        "AF2": "TIM1_BKIN",
+        "AF7": "EVENTOUT"
+      },
+      "functions": ["ADC_IN16"]
+    },
+    "PB13": {
+      "af": {
+        "AF0": "SPI2_SCK",
+        "AF2": "TIM1_CH1N",
+        "AF6": "I2C2_SCL",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PB14": {
+      "af": {
+        "AF0": "SPI2_MISO",
+        "AF2": "TIM1_CH2N",
+        "AF6": "I2C2_SDA",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PB15": {
+      "af": {
+        "AF0": "SPI2_MOSI",
+        "AF2": "TIM1_CH3N",
+        "AF7": "EVENTOUT"
+      }
+    },
+    "PC6": {
+      "af": {
+        "AF1": "TIM3_CH1"
+      }
+    },
+    "PC7": {
+      "af": {
+        "AF1": "TIM3_CH2"
+      }
+    },
+    "PC13": {
+      "af": {
+        "AF2": "TIM1_BKIN"
+      }
+    },
+    "PC14": {
+      "af": {
+        "AF2": "TIM1_BKIN2"
+      }
+    },
+    "PC15": {
+      "af": {
+        "AF0": "OSC32_EN",
+        "AF1": "OSC_EN"
+      }
+    },
+    "PD0": {
+      "af": {
+        "AF0": "EVENTOUT",
+        "AF1": "SPI2_NSS",
+        "AF2": "TIM16_CH1"
+      }
+    },
+    "PD1": {
+      "af": {
+        "AF0": "EVENTOUT",
+        "AF1": "SPI2_SCK",
+        "AF2": "TIM17_CH1"
+      }
+    },
+    "PD2": {
+      "af": {
+        "AF1": "TIM3_ETR",
+        "AF2": "TIM1_CH1N"
+      }
+    },
+    "PD3": {
+      "af": {
+        "AF0": "USART2_CTS",
+        "AF1": "SPI2_MISO",
+        "AF2": "TIM1_CH2N"
+      }
+    },
+    "PF0": {
+      "af": {
+        "AF2": "TIM14_CH1"
+      }
+    },
+    "PF1": {
+      "af": {
+        "AF0": "OSC_EN"
+      }
+    }
+  }
+}

@@ -85,11 +85,15 @@ def build(faults: bool = False) -> kicadgen.Design:
 
     at = d.pad_at
     # +5V: the connector, the protector, C1, U1 and its enable pin.
-    d1, u1 = at("D1", "1"), at("U1", "1")
-    d.track("+5V", [at("J1", "1"), d1, (d1[0], u1[1]), u1], "F.Cu", width=0.5)
+    # Every corner is square: J1's track meets the line from D1 up to U1 at 90 degrees. Drawn through D1's
+    # pad from J1's, it met that line at 83.1 degrees (copper-defects).
+    j1, d1, u1, c1 = at("J1", "1"), at("D1", "1"), at("U1", "1"), at("C1", "1")
+    d.track("+5V", [j1, (d1[0], j1[1])], "F.Cu", width=0.5)
+    d.track("+5V", [d1, (d1[0], u1[1]), u1], "F.Cu", width=0.5)
     if faults:
         d.track("+5V", [d1, at("D1", "2")], "F.Cu")
-    d.track("+5V", [at("C1", "1"), (at("C1", "1")[0], u1[1])], "F.Cu", width=0.5)
+    if c1[1] != u1[1]:  # the 0805's pad lies on that line; a track from it to the line has no length
+        d.track("+5V", [c1, (c1[0], u1[1])], "F.Cu", width=0.5)
     if not faults:
         d.track("+5V", [at("U1", "3"), (117.3, at("U1", "3")[1]), (117.3, u1[1])], "F.Cu")
     # +3V3: U1, C2, J2, and down to C3 and U2.

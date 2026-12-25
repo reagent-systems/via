@@ -41,6 +41,11 @@ needs_route = engine(
         reason="kicad-cli or FreeRouting is not installed",
     )
 )
+# The buck fixtures pour GND under their fast nets (the return path check): `design` fills a pour with
+# kicad-cli and reads its pieces with pcbnew, with no route.
+needs_fill = engine(
+    pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli fills the board's pour")
+)
 
 
 @pytest.fixture(autouse=True)
@@ -172,6 +177,7 @@ def blockbattery():
 
 
 @needs_libs
+@needs_fill
 def test_the_buck_blocks_sums_picks_and_fixed_places(tmp_path):
     log = design(BOARDS / "pass-block-buck-2x", tmp_path)
     well_formed(log)

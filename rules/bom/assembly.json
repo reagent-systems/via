@@ -1,0 +1,40 @@
+{
+ "what": "What an assembler's page asks of the parts list and of the placement file: the document of each failure tools/bomcheck.py prints.",
+ "requirements": {
+  "part-number": {
+   "document": "pcbway-assembly-files",
+   "says": "Manufacturers Part Number",
+   "short": "PCBWay, PCB Assembly File Requirements"
+  },
+  "quantity": {
+   "document": "pcbway-assembly-files",
+   "says": "Quantity Per Part Number",
+   "short": "PCBWay, PCB Assembly File Requirements"
+  },
+  "package": {
+   "document": "jlcpcb-bom-file",
+   "says": "Footprint - The part package.",
+   "short": "JLCPCB, BOM File for PCB Assembly"
+  },
+  "value": {
+   "document": "jlcpcb-bom-file",
+   "says": "Comment - Specify the type, specification, tolerance and so on.",
+   "short": "JLCPCB, BOM File for PCB Assembly"
+  },
+  "designator": {
+   "document": "jlcpcb-bom-file",
+   "says": "we will turn all the letters into Capital case when using it for production",
+   "short": "JLCPCB, BOM File for PCB Assembly"
+  },
+  "matched": {
+   "document": "jlcpcb-bom-file",
+   "says": "matches those parts to the Reference Designators in the PCB layout",
+   "short": "JLCPCB, BOM File for PCB Assembly"
+  },
+  "placed": {
+   "document": "jlcpcb-cpl-file",
+   "says": "We require Pick & Place data to accurately place the surface mount and through-hole parts on circuit boards.",
+   "short": "JLCPCB, Pick & Place File for PCB Assembly"
+  }
+ }
+}

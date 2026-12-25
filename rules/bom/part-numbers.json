@@ -1,0 +1,339 @@
+{
+ "what": "How a maker's part number says its package, value, tolerance and voltage: tools/bomcheck.py holds each fitted line of the parts file to it. `start` is a number of the series; one that `start` finds and `number` does not match whole is no number the maker sells. Regular expressions, matched from the number's first character.",
+ "series": [
+  {
+   "id": "vishay-crcw",
+   "maker": "Vishay",
+   "document": "vishay-20035",
+   "where": "part number and product description, page 3",
+   "start": "CRCW\\d{4}",
+   "number": "CRCW(?P<size>\\d{4})(?P<value>[0-9RKM]{4})(?P<tolerance>[FJZ])[KN0]E[A-K]\\w*",
+   "example": "CRCW0603562RFKEA",
+   "notation": "rkm",
+   "kind": "resistor",
+   "sizes": [
+    "0402",
+    "0603",
+    "0805",
+    "1206",
+    "1210",
+    "1218",
+    "2010",
+    "2512"
+   ],
+   "tolerance": {
+    "F": 0.01,
+    "J": 0.05,
+    "Z": 0.0
+   },
+   "read": "2026-12-24"
+  },
+  {
+   "id": "yageo-rc-l",
+   "maker": "YAGEO",
+   "document": "yageo-rc-l",
+   "where": "ordering information, global part number, page 2",
+   "start": "RC\\d{4}[A-Z]R-",
+   "number": "RC(?P<size>\\d{4})(?P<tolerance>[BDFJ])[RKS]-(?:07|10|13|7W|7D|7N|3W)(?P<value>[0-9RKM]{1,5})L",
+   "example": "RC0402JR-07100KL",
+   "notation": "rkm",
+   "kind": "resistor",
+   "sizes": [
+    "0201",
+    "0402",
+    "0603",
+    "0805",
+    "1206",
+    "1210",
+    "1218",
+    "2010",
+    "2512"
+   ],
+   "tolerance": {
+    "B": 0.001,
+    "D": 0.005,
+    "F": 0.01,
+    "J": 0.05
+   },
+   "read": "2026-12-24"
+  },
+  {
+   "id": "vishay-vj",
+   "maker": "Vishay",
+   "document": "vishay-45199",
+   "where": "ordering information, page 3",
+   "start": "VJ\\d{4}[AY]",
+   "number": "VJ(?P<size>\\d{4})[AY](?P<value>\\d[0-9R]\\d)(?P<tolerance>[BCDFGJKM])[XFEB](?P<volts>[JXABCPELG])[A-Z0-9]{2,}",
+   "example": "VJ0805Y102KXAAT",
+   "notation": "pf",
+   "kind": "capacitor",
+   "sizes": [
+    "0402",
+    "0603",
+    "0805",
+    "1206",
+    "1210",
+    "1808",
+    "1812",
+    "1825",
+    "2220",
+    "2225",
+    "3640"
+   ],
+   "tolerance": {
+    "F": 0.01,
+    "G": 0.02,
+    "J": 0.05,
+    "K": 0.1,
+    "M": 0.2
+   },
+   "volts": {
+    "J": 16,
+    "X": 25,
+    "A": 50,
+    "B": 100,
+    "C": 200,
+    "P": 250,
+    "E": 500,
+    "L": 630,
+    "G": 1000
+   },
+   "read": "2026-12-24"
+  },
+  {
+   "id": "vishay-ntcs0603",
+   "maker": "Vishay",
+   "document": "vishay-29056",
+   "where": "electrical data and ordering information, page 1",
+   "start": "NTCS0603E3",
+   "number": "NTCS(?P<size>0603)E3(?P<value>\\d{3})(?P<tolerance>[JHGF])[LMHX]T",
+   "example": "NTCS0603E3103FLT",
+   "notation": "3-digit",
+   "kind": "resistor",
+   "sizes": [
+    "0603"
+   ],
+   "tolerance": {
+    "F": 0.01,
+    "G": 0.02,
+    "H": 0.03,
+    "J": 0.05
+   },
+   "read": "2026-12-24"
+  },
+  {
+   "id": "sullins-male-254",
+   "maker": "Sullins",
+   "document": "sullins-11635",
+   "where": "part number coding, sheet 1",
+   "start": "(PR|NR|LR)[BCEP]C\\d{3}S",
+   "number": "(?:PR|NR|LR)[BCEP]C(?P<positions>0[0-3]\\d|040)S(?:A[A-K]|F[A-J]|Z[A-DIJOQR])N-RC",
+   "example": "PREC003SAAN-RC",
+   "package": "a straight header of 1 row, 2.54 mm pitch",
+   "footprint": "PinHeader_1x{positions}_P2\\.54mm_Vertical(?!_SMD)",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "samsung-cl10a106kp8nnn",
+   "maker": "Samsung Electro-Mechanics",
+   "document": "samsung-cl10a106kp8nnn",
+   "where": "the specifications table of the part's page",
+   "start": "CL10A106KP8NNN",
+   "number": "CL10A106KP8NNN[A-Z]?",
+   "example": "CL10A106KP8NNN",
+   "kind": "capacitor",
+   "is": {
+    "size": "0603",
+    "value": 1e-05,
+    "tolerance": 0.1,
+    "volts": 10
+   },
+   "read": "2026-12-24"
+  },
+  {
+   "id": "samsung-cl10a475ko8nnn",
+   "maker": "Samsung Electro-Mechanics",
+   "document": "samsung-cl10a475ko8nnn",
+   "where": "the specifications table of the part's page",
+   "start": "CL10A475KO8NNN",
+   "number": "CL10A475KO8NNN[A-Z]?",
+   "example": "CL10A475KO8NNN",
+   "kind": "capacitor",
+   "is": {
+    "size": "0603",
+    "value": 4.7e-06,
+    "tolerance": 0.1,
+    "volts": 16
+   },
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-tlv62569-dbv",
+   "maker": "Texas Instruments",
+   "document": "ti-slvsdg1",
+   "where": "the package option addendum, page 16",
+   "start": "TLV62569DBV",
+   "number": "TLV62569DBV(R(G4)?|T)(\\.A)?",
+   "example": "TLV62569DBVR",
+   "package": "SOT-23 (DBV), 5 pins",
+   "footprint": "SOT-23-5(?!\\d)|DBV0005",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-sn74aup1g17-dbv",
+   "maker": "Texas Instruments",
+   "document": "ti-sces579",
+   "where": "the package option addendum, page 18",
+   "start": "SN74AUP1G17DBV",
+   "number": "SN74AUP1G17DBV(R(G4)?|T)(\\.B)?",
+   "example": "SN74AUP1G17DBVR",
+   "package": "SOT-23 (DBV), 5 pins",
+   "footprint": "SOT-23-5(?!\\d)|DBV0005",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-sn74lvc1g17-dbv",
+   "maker": "Texas Instruments",
+   "document": "ti-sces351",
+   "where": "the package option addendum, page 15",
+   "start": "SN74LVC1G17DBV",
+   "number": "SN74LVC1G17DBV[RT](G4|E4)?(\\.[AB])?",
+   "example": "SN74LVC1G17DBVR",
+   "package": "SOT-23 (DBV), 5 pins",
+   "footprint": "SOT-23-5(?!\\d)|DBV0005",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-tlv755p-dbv",
+   "maker": "Texas Instruments",
+   "document": "ti-sbvs320",
+   "where": "the package option addendum, page 28",
+   "start": "TLV755\\d\\dPDBV",
+   "number": "TLV755\\d\\dPDBV[RT](G4)?(\\.A)?",
+   "example": "TLV75533PDBVR",
+   "package": "SOT-23 (DBV), 5 pins",
+   "footprint": "SOT-23-5(?!\\d)|DBV0005",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-tlv755p-drv",
+   "maker": "Texas Instruments",
+   "document": "ti-sbvs320",
+   "where": "the package option addendum, page 29",
+   "start": "TLV755\\d\\dPDRV",
+   "number": "TLV755\\d\\dPDRV[RT](G4)?(\\.A)?",
+   "example": "TLV75533PDRVR",
+   "package": "WSON (DRV), 6 pins, 2 x 2 mm",
+   "footprint": "WSON-6-1EP_2x2mm|DRV0006",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-ina180-dbv",
+   "maker": "Texas Instruments",
+   "document": "ti-sbos741h",
+   "where": "the package option addendum, page 32",
+   "start": "INA180[AB]\\dIDBV",
+   "number": "INA180[AB]\\dIDBV[RT](\\.B)?",
+   "example": "INA180A4IDBVR",
+   "package": "SOT-23 (DBV), 5 pins",
+   "footprint": "SOT-23-5(?!\\d)|DBV0005",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-bq21040-dbv",
+   "maker": "Texas Instruments",
+   "document": "ti-slusce2",
+   "where": "the package option addendum, page 25",
+   "start": "BQ21040DBV",
+   "number": "BQ21040DBV[RT](\\.B)?",
+   "example": "BQ21040DBVR",
+   "package": "SOT-23 (DBV), 6 pins",
+   "footprint": "SOT-23-6(?!\\d)|DBV0006",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-tps22917-dbv",
+   "maker": "Texas Instruments",
+   "document": "ti-slvsdw8b",
+   "where": "the package option addendum, page 22",
+   "start": "TPS22917L?DBV",
+   "number": "TPS22917L?DBV(R(G4)?|T)(\\.A)?",
+   "example": "TPS22917DBVR",
+   "package": "SOT-23 (DBV), 6 pins",
+   "footprint": "SOT-23-6(?!\\d)|DBV0006",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-bq29700-dse",
+   "maker": "Texas Instruments",
+   "document": "ti-slusbu9",
+   "where": "the package option addendum, page 24",
+   "start": "BQ29700DSE",
+   "number": "BQ29700DSE(R|T(G4)?)(\\.A)?",
+   "example": "BQ29700DSER",
+   "package": "WSON (DSE), 6 pins, 1.5 x 1.5 mm",
+   "footprint": "WSON-6_1\\.5x1\\.5mm|DSE0006",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-tmp117-drv",
+   "maker": "Texas Instruments",
+   "document": "ti-snosd82d",
+   "where": "the package option addendum, page 46",
+   "start": "TMP117[MN]?AIDRV",
+   "number": "TMP117[MN]?AIDRVR(G4)?(\\.A)?",
+   "example": "TMP117AIDRVR",
+   "package": "WSON (DRV), 6 pins, 2 x 2 mm",
+   "footprint": "WSON-6-1EP_2x2mm|DRV0006",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-tca9534-dw",
+   "maker": "Texas Instruments",
+   "document": "ti-scps197d",
+   "where": "the package option addendum, page 31",
+   "start": "TCA9534DW",
+   "number": "TCA9534DW[RT](\\.[AB])?",
+   "example": "TCA9534DWR",
+   "package": "SOIC (DW), 16 pins, wide body",
+   "footprint": "SOIC-16W_7\\.5x10\\.3mm|DW0016",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-tpd2e2u06-dck",
+   "maker": "Texas Instruments",
+   "document": "ti-sllseg9c",
+   "where": "the package option addendum, page 13",
+   "start": "TPD2E2U06DCK",
+   "number": "TPD2E2U06DCKR(G4)?(\\.B)?",
+   "example": "TPD2E2U06DCKR",
+   "package": "SC70 (DCK), 3 pins",
+   "footprint": "SC-70-3|SOT-323_SC-70(?!-\\d)|DCK0003",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-msp430fr572x-rge",
+   "maker": "Texas Instruments",
+   "document": "ti-slase35",
+   "where": "the package option addendum, page 100",
+   "start": "MSP430FR572\\dIRGE",
+   "number": "MSP430FR572\\dIRGE[RT](\\.A)?",
+   "example": "MSP430FR5720IRGER",
+   "package": "VQFN (RGE), 24 pins, 4 x 4 mm",
+   "footprint": "VQFN-24-1EP_4x4mm|RGE0024",
+   "read": "2026-12-24"
+  },
+  {
+   "id": "ti-csd17313q2-dqk",
+   "maker": "Texas Instruments",
+   "document": "ti-slps260",
+   "where": "the package option addendum, page 11",
+   "start": "CSD17313Q2",
+   "number": "CSD17313Q2(G4|T)?(\\.B)?",
+   "example": "CSD17313Q2",
+   "package": "WSON (DQK), 6 pins, 2 x 2 mm",
+   "footprint": "Texas_DQK|DQK0006",
+   "read": "2026-12-24"
+  }
+ ]
+}

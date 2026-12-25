@@ -371,6 +371,9 @@ def test_on_the_real_engines_verify_takes_the_runs_the_gates_of_the_same_finish_
     """`finish` starts `gates` and then `verify --strict` on 1 board, both into its build/: the SIM
     gate keeps each ngspice run there, and the package is judged on those runs, none started again."""
     project = project_with_package(tmp_path)
+    # Without the fixture's parts file: with one, `finish` prices the board, and its rows hold no price.
+    # EXPORT then does not judge the 3 lines of the parts list, 1 warning of the gates' verdict.
+    (project / "parts.csv").unlink()
     # The fixture's second requirement is open, which `--strict` fails: this package holds the first.
     for name in ("requirements/README.md", "traceability.md"):
         path = project / "verification" / name
@@ -395,7 +398,7 @@ def test_on_the_real_engines_verify_takes_the_runs_the_gates_of_the_same_finish_
         "verify": "pass",
         "docs": "not set up",
     }
-    assert steps["gates"]["what"].startswith("GREEN: rc_divider")
+    assert steps["gates"]["what"].startswith("GREEN with 1 warning: rc_divider")
     assert steps["verify"]["what"].startswith("REQUIREMENTS MET (1 of 1 pass)")
     said = (project / "build" / "finish" / "verify.log").read_text(encoding="utf-8")
     taken, of = map(int, re.search(r"ngspice: (\d+) of (\d+) runs taken from an earlier run", said).groups())

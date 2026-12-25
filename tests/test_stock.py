@@ -460,10 +460,16 @@ ROWS = {
 
 def node(tmp_path: Path, **alternates: str) -> Path:
     """The fixture `pass-ratings-node` with the fixtures' facts beside it and a parts file whose rows
-    name the alternates given: node(tmp_path, c100n="A B")."""
+    name the alternates given: node(tmp_path, c100n="A B"). The library's lifecycle rows gain 1 for each
+    made-up header some tests add to the parts file: a strict run of the gates holds each part number to
+    a reading of its maker's word too, which is tests/test_lifecycle.py's subject and not this file's."""
     proj = tmp_path / "node"
     shutil.copytree(BOARDS / "pass-ratings-node", proj, ignore=shutil.ignore_patterns("build"))
     shutil.copytree(BOARDS / "library", tmp_path / "library")
+    with (tmp_path / "library" / "lifecycle.csv").open("a", encoding="utf-8", newline="") as rows:
+        for n in (2, 3):
+            page = "https://fixture-maker.invalid/product/headers"
+            rows.write(f"HEADER-{n},HEADER-{n},active,Active,{page},,,2026-12-24\n")
     rows = [row + alternates.get(key, "") for key, row in ROWS.items()]
     (proj / "parts.csv").write_text("\n".join([HEAD, *rows]) + "\n", encoding="utf-8")
     return proj
@@ -952,7 +958,8 @@ def test_next_names_the_stock_before_the_route_when_a_source_has_its_key(tmp_pat
     monkeypatch.setenv("NGSPICE", sys.executable)
     cli = load_cli()
     proj = tmp_path / "first"
-    shutil.copytree(BOARDS / "pass-first-design", proj, ignore=shutil.ignore_patterns("build"))
+    # Without the fixture's parts file: the first step below is of a project that names no part number.
+    shutil.copytree(BOARDS / "pass-first-design", proj, ignore=shutil.ignore_patterns("build", "parts.csv"))
     monkeypatch.setattr(guide, "unrouted", lambda pcb: (4, ["VOUT", "GND"]))
     assert guide.next_step(cli, str(proj), run_check=False).next.startswith("Route the board")
     (proj / "parts.csv").write_text(

@@ -5,6 +5,45 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.15] - 2026-12-25
+### Added
+- EXPORT holds the parts list, the placement file, the schematic and the board to each other (`tools/bomcheck.py`, check id bom-consistency). A part number whose maker's document says another package, value, tolerance or voltage than the schematic's fails, as does a number cut short, a part fitted in 1 file and not in another, bare copper in the placement file, a wrong `Qty`, and a part not fitted whose absence leaves an input or a supply pin with no source. A part with no number, and a number nothing reads, is not judged: a warning, which `--strict` fails on. EXPORT writes `fab/parts-list.csv`, the list an assembler takes. `bom.json` names a parts file kept elsewhere and states the package of a number no rule reads.
+### Changed
+- The checks that need no declaration run from 1 table in each gate: `ERC_CHECKS` (the firmware's pins) and `DRC_CHECKS` (return paths, the crystal, the antenna, copper defects) in `tools/workcenter`, each module's `gate(project, out, strict, cli)` answering `{red, summary, failures, warnings}`. A line a check did not judge is 1 warning of the verdict in a plain run (`GREEN with N warnings`) and a failure with `--strict`; the DRC record counts them in `undeclared_warnings`, and ERC's own count of KiCad's warnings stays KiCad's.
+- Every check that asks a part's number reads the project's parts files from 1 place, `ratings.parts_files`: those `bom.json` names under `parts`, else `parts.csv` beside the board, else the repository's `parts/version/<id>.csv` and `parts/catalog.csv`. EXPORT's parts list, the crystal's and the antenna's checks read the same files.
+- EXPORT names a row its placement file lost or gained on 1 line, its own reading's (`fabfiles.check_placement`): the parts list's check reads the board's marks and no longer repeats it with other advice.
+- The DRC gate asks a chip for pin names only when 1 of its pins is on a net: a chip wired to nothing drives nothing.
+- The DRC gate's `copper mask` line is held between 2 pads' openings: an opening a footprint draws beside its own pad (KiCad's U.FL connector, 0.01 mm from each pad) is no line.
+### Fixed
+- The microcontroller block's parts row buys `MSP430FR5720IRGER`: `MSP430FR5720IRGE` is no orderable number (SLASE35C, the package option addendum, page 100).
+
+## [0.2.14] - 2026-12-25
+### Added
+- `workcenter erc`, and so `gates`, holds the firmware's pin map to the schematic (`tools/firmwarepins.py`): each name of a pins header, a source file or a devicetree stands on the pin that carries its net, no 2 on 1 pin, no wired net without a name, and each with a function and a direction that pin has by the maker's table (`rules/firmware/`: ESP32, RP2040, STM32G030). A microcontroller with no pin map is `not judged`, a failure with `--strict`, until `firmware-pins.json` says why it has none.
+
+## [0.2.13] - 2026-12-25
+### Added
+- The DRC gate holds every antenna to its maker's drawing (`tools/antennas.py`, `rules/antennas/parts.json`): no track, via, pad, pour or drawn copper on any layer, no other part and no hole in the room the maker keeps clear, no board material where the maker says to cut it away, the module's RF pins tied as its datasheet says, and a feed line of the maker's impedance on the board's own stackup with the footprints of its matching network. A module is known by its name or by the places of its pads, so a renamed footprint of another library is held too. 8 modules (7 of Espressif's, ST's STM32WB5MMG), Johanson's 2450AT18A100 and Quectel's BG95 have entries, each with its document and page. A radio part with no entry is not judged, which fails `--strict`, until `antennas.json` beside the board states its area and the document
+
+## [0.2.12] - 2026-12-25
+### Added
+- The DRC gate holds every crystal to the makers' documents (`tools/crystal_layout.py`, `rules/crystal-layout.json`), with no declaration to start it: each wire to the IC 10 mm at the most (Renesas R01AN7202), a load capacitor on each terminal and the load they make with the stray within 5 % of the crystal's, no signal under the crystal or across its wires unless a ground plane lies between, ground under it, each capacitor's ground by itself, the ESR or start margin, the drive level, and the RP2040's, RP2350's, ESP32-S3's and ESP32-C6's own rules. `crystals.json` states what no file says; what nobody states is `not judged`, which `--strict` fails.
+- 6 fixture boards, `fail-crystal-far`, `-load`, `-nocap`, `-under`, `-ground` and `-start`.
+### Fixed
+- `blocks.mcu` places the crystal 5 mm from XIN and XOUT with its load capacitors beside its pads; it stood 14 mm away on the IC's other side, and `pass-block-mcu` routed XIN over 20 mm and 2 vias with no ground under it.
+
+## [0.2.11] - 2026-12-25
+### Added
+- The DRC gate finds a board's fast nets itself and holds each to an unbroken ground plane, declared or not: clocks, clocked data, USB and serial pairs, oscillator outputs, switching nodes and low-side gates, by the pins on them (`tools/returnpaths.py`, `rules/returns/fast-nets.json`). A line `return path gap` names a fast net over a split, a slot, a power pour or no ground at all; `return path via` a via that moves one to another plane with no ground via within 5.08 mm (TI SPRAAR7J section 2.4, page 8).
+
+## [0.2.10] - 2026-12-25
+### Added
+- `.github/workflows/tag.yml` tags each release by itself: once CI's `full` and `verdict` passed on the commit of `main` that brought a version, the version gets its tag, its GitHub Release with its section of the changelog, and its image. `gh workflow run tag.yml` does it for every version that has no tag yet; `tools/ci/tag_release.py tag --dry-run` says what it would do.
+- The DRC gate holds every board to the check copper-defects, with nothing to declare: 2 tracks that meet with less than 90 degrees between their edges, a track that ends on nothing, a via on 1 layer, copper no pad is on, a pour that fills nothing, copper narrower than the fab's least track (a track, a pour's least width, a neck, a point) and solder mask narrower than the fab's least web each fail, whatever severity KiCad gives them. A project file, rule file or exclusion that turns off KiCad's own check of one fails too. A track that enters a pad at a slant is a warning, which `--strict` fails.
+### Fixed
+- `tests/test_enginelock.py`'s test of the waiting line waits for the waiter's third line, with a limit of 10 s. It slept 0.8 s and then asked for 3 lines at 1 line each 0.25 s, and a macOS runner in CI had printed 2 (M388).
+- A circuit block's own link between 2 pads turns square inside a pad: the protect block drew a straight line from pad middle to pad middle, which met the pads and the router's tracks at 72 degrees.
+
 ## [0.2.9] - 2026-12-25
 ### Added
 - `workcenter lock <project> [REF...] [--net NET]` keeps a layout a person or a review accepted: it reads each part's place, angle and side, and a net's copper, from the board file, a board edited by hand in KiCad too, into `design.lock.json` beside `design.py`, with the hash of the footprint each was accepted with. `workcenter design` holds every lock: the placer fixes the part and keeps free parts off accepted copper, and the router keeps the copper. A lock whose part is gone, whose footprint changed or that now breaks a rule stops the design with the reason, and nothing is written; `workcenter unlock` gives a lock up. `lock` refuses a place KiCad's DRC fails, with the rule.

@@ -202,6 +202,17 @@ classes.
    holds it. Where nothing does, add the check, or write that nothing
    holds it. A default a KiCad rule is happy with is not evidence for the
    sentence (M377).
+8. Give each fast net (a clock, a USB or serial pair, a switching node, a
+   flash chip's lines) a ground plane on the next layer before the route:
+   `workcenter drc` prints `return path gap` for one that has none (M391).
+9. For each check of an engine that a gate relies on, write down whether
+   it is on, at what severity, and what the gate does with it. A check
+   the gate relies on is judged from the board, not from the engine's
+   severity: KiCad's warnings on stubs, dangling vias and floating copper
+   are failures of the DRC gate's `copper` lines (M395).
+10. A check that needs a declaration has a second half that finds what
+    should have been declared and was not. A project that says nothing
+    gets a fail or a `not judged` line, never silence (M391).
 
 Done when: ERC 0/0 and DRC shows only unconnected items before the first
 route, `workcenter design` reports no via problem, the via-free areas
@@ -319,6 +330,20 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     lock what they changed (`workcenter lock <project> REF...`, `--net
     NET` for copper). `design` writes the board over, and only a lock
     brings the edit back.
+20. A crystal stands beside its 2 pins before anything else is placed:
+    its wires under 10 mm, its capacitors at its pads, ground under it, a
+    keepout over it on the other layers. `workcenter drc` prints `crystal
+    layout` (M392).
+21. A claim in a design file's comment about where copper is not ("cut
+    away under", "kept clear of") is checked on the filled board file, by
+    a gate or a test, before the board is called done. A rule area made by
+    `Design.keepout()` does not stop a pour: give the pour a polygon that
+    ends there (M393).
+22. Run `workcenter drc <fixture> --strict` on each fixture board written
+    again, before its commit: 0 fail of 1 check's own sweep is not the DRC
+    gate's (M397). Run it before any test reads that board too: a test
+    run that waits behind a route starts only when `design` exited 0 and
+    that `drc` passed (M401).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -509,7 +534,16 @@ When: every shell command.
    hours where that cannot be counted. A command that is not a
    `workcenter` command and starts an engine (a bare `kicad-cli`, a
    `pytest` file of engine tests) runs under
-   `python3 tools/enginelock.py hold -- <command>` (M231).
+   `python3 tools/enginelock.py hold -- <command>` (M231). So does a
+   `pytest` run of tests not marked `engine`, over more than the files a
+   change touches: some start a long command with a stand-in for the
+   engine, and that command waits in the line. The whole folder is
+   `make verify-site`, which holds the lock for them (M399).
+10. A gate run on a fixture board where it lies leaves kicad-cli's
+    `.kicad_prl` beside it, whatever `--out` says. Before the tests run,
+    `git status --short --ignored tests/boards` shows what such runs
+    left, and `git clean -X -d -f tests/boards` takes out the ignored
+    files alone (M400).
 
 Done when: the command ran where and how you meant, and the paths it
 printed are the ones you expected.
@@ -905,7 +939,11 @@ When: a change is about to be called done.
    that starts a holder of a command ends the holder's whole group) (M293).
    The tests of a function a piece hooked into are the files that call
    it, not the files named after it: `grep -l cmd_gates tests/*.py` for
-   a hook in `gates` (M386). A repair of a red CI run is pushed when
+   a hook in `gates` (M386). The tests of a fixture board a piece
+   changes, a file added to its folder included, are the files that name
+   the board: `grep -l pass-rc-divider tests/*.py`. Their engine tests
+   run too, under the engine lock (P8 step 9): `make check` and the fast
+   lane leave them out (M403). A repair of a red CI run is pushed when
    every job of that run has reported, so that 1 head answers them all
    (M387).
    A landing that adds, renames or deletes a file runs the whole fast
@@ -1065,7 +1103,10 @@ When: choosing or changing which MCU pin carries which signal.
    takes no positive injection, and in analog mode at most 4 V (DS14693
    Table 21 note 3). No clamp diode is assumed that the datasheet does not
    draw (M68).
-4. Write the firmware's pin set-up from the same table and build it.
+4. Write the firmware's pin map from the same table, 1 name to a net, and
+   build it. Run `workcenter erc`: its `firmware pins` lines hold the map
+   to the netlist and each function to the maker's table. A part with no
+   table in `rules/firmware/` gets one from its datasheet first (M394).
 5. Give every control input a level while the MCU is in reset: a gate, an
    enable, a switch, an I2C line that only an MCU pin drives floats until
    firmware sets that pin. Set `check_pulls = True` in the design file;
@@ -1077,8 +1118,9 @@ When: choosing or changing which MCU pin carries which signal.
 
 Done when: the README's pin table names the function of every used pin,
 the shared-resource checks are written next to it, the firmware that
-configures those pins compiles, and `workcenter design` reports no
-`pull:` line for a design with `check_pulls`.
+configures those pins compiles, `workcenter design` reports no
+`pull:` line for a design with `check_pulls`, and `workcenter erc
+--strict` prints `0 fail, 0 not judged` for `firmware pins`.
 
 ## P17 — Copper the tools add
 
@@ -1428,7 +1470,10 @@ writing a parts file (the `procurement` skill).
 5. A part the supplier does not carry gets the supplier that does, or no
    price and a note saying where it was looked for; never a part with
    another footprint without a design change.
-6. `workcenter procure` prices the BOM; its "Not priced", "Short of stock"
+6. Give each fitted part its row in the parts file, with the maker's whole
+   part number, before the gates. `gates --strict` fails while 1 part has
+   no number, or a number no rule reads (M396).
+7. `workcenter procure` prices the BOM; its "Not priced", "Short of stock"
    and "Prices to check again" lists go into the report.
 
 Done when: every priced row in the parts file has the URL it was read from

@@ -64,6 +64,9 @@ def build(farads: float) -> kicadgen.Design:
         sch_at=(101.6, 63.5),
         pcb_at=(112.0, 104.0),
     )
+    # +3V3 by hand from C1 square into U1's pin 16: the router entered the pin at 45 degrees through its
+    # side, which leaves an acid trap (copper-defects, tools/copperdefects.py).
+    d.track("+3V3", [(133.225, 105.0), (130.65, 105.0), (130.65, 108.055)])
     own = {
         "nets": {
             "+3V3": {

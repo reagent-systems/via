@@ -25,7 +25,7 @@ runs `workcenter procure` for the priced list and the totals.
 |---|---|
 | `Value` | The schematic's value, as the BOM groups it |
 | `Footprint` | The schematic's footprint, library and name; empty for an item off the board |
-| `Qty` | Off the board only: how many per unit |
+| `Qty` | Off the board: how many per unit. On the board: optional; held to the count |
 | `Manufacturer`, `MPN` | The part |
 | `Supplier`, `SKU` | Where to buy it and its number there; `none` for a line that is copper on the board (a pad), nothing to buy |
 | `Pack` | Order in multiples of this (a PCB fab's set of 3); empty is 1 |
@@ -65,6 +65,32 @@ runs `workcenter procure` for the priced list and the totals.
 7. Keep `parts.csv` with the project and copy `parts.md` where the project
    keeps its documents; the report names the totals and every line in the
    three lists.
+
+## The parts list is held by EXPORT
+
+`workcenter gates` reads the project's parts files and fails a line that contradicts the design. Each
+`bom:` line ends with the step that fixes it.
+
+1. Give each fitted part 1 row, found by the schematic's Value and Footprint, with the maker's whole
+   part number: `CRCW060310K0FKEA`, not `CRCW060310K0FK`.
+2. Write the voltage and the tolerance the circuit needs in the Value (`100n 25V`, `10k 1%`). The gate
+   holds the number to them.
+3. A part not fitted is marked DNP in the schematic and on the board, never by the word `DNP` in its Value.
+4. Copper that is no part (a wire pad, a joint of 2 boards) has the Supplier `none` or is excluded from
+   the BOM, and its footprint has `exclude_from_pos_files`.
+5. The parts files are those `bom.json` names (`{"parts": ["../parts/catalog.csv"]}`, paths from the
+   project's folder), else `parts.csv` beside the board, else the repository's `parts/version/<id>.csv`
+   and `parts/catalog.csv`. Every check that asks a part's number reads the same files: EXPORT,
+   the crystal's and the antenna's.
+6. `nothing Via holds gives the package of X`: read the maker's document, then state it in `bom.json`:
+   `{"packages": {"X": {"package": "0603", "document": "<number>, page <n>", "value": "100n 16V 10%"}}}`.
+   `package` is a chip's imperial size or words of the footprint's name. `value` is for a resistor, a
+   capacitor or an inductor. A number a rule reads is never overruled by it.
+7. Hand an assembler `build/fab/parts-list.csv` and `build/fab/placement.csv`. Compare the rotations in
+   the assembler's own preview: KiCad's angle is counter-clockwise, as JLCPCB asks, but no assembler
+   publishes the zero angle of each package, so Via does not judge it.
+
+A part with no number, and a number nothing reads, is `not judged`: 1 warning, a failure with `--strict`.
 
 ## Stock before routing
 
