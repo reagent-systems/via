@@ -299,7 +299,7 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 45 commands</summary>
+<summary>The 46 commands</summary>
 
 | Command | What |
 |---|---|
@@ -320,6 +320,7 @@ has every flag.
 | `measured` | Hold a built board's bench readings (`measurements.csv`, which `--template` writes for a person to fill) to a fresh SIM run: each reading inside the corners' envelope, inside the bound with the model off, or outside the bound. Writes `measured.json` and `build/measure/measured.md`; with no reading it says nothing was measured. |
 | `now` | The work card of 1 piece of work in progress: its `**Status:**` line for the project board (Todo, In progress or Done), its branch and last commit, what is done now, the last health gate, what it waits for and what is left. 1 issue's body per piece of work, titled `Work card: ...` and rewritten in place; `--write` puts it on the `status` branch for a host without GitHub. |
 | `standards` | List each requirement of the product kind `product.json` names, from free documents, as held by a gate, held by a named test of the verification package, or not held, with the document and clause. A list, not a certificate. |
+| `feasible` | Say whether a product can exist before any design work: its power, runtime, size, data rates and temperatures against limits that each name their document and page. INFEASIBLE comes with the shortfall and ranked relaxations. |
 | `decisions` | List what the last `workcenter design` chose (parts, block values, places, the router, track widths, vias, rules set aside), each with its reason, its source and what it did not take, from `build/decisions.json`; `--part`, `--net`, `--stage`, `--id` and `--no-source` filter. A choice with no source is marked and counted. |
 | `timings` | Print each command's and each stage's runs, failed runs, total, mean and longest seconds from the timing logs (`build/timings.jsonl`, 1 line per command) at and under a folder. `WORKCENTER_TIMINGS=off` writes no log. |
 | `image` | The content tag of the toolchain's files (`Dockerfile`, `install.sh`, `requirements.txt`) at a commit, the name of the image of that tag, and in the image the record of its build: tag, commit, machine, the tools' versions. Runs no engine. |
@@ -473,6 +474,7 @@ images are drawn.
 | `tools/review.py` | `workcenter review`: every gate on a hand-drawn project, each violation and each line of a gate as 1 finding with its rule, source, measured value and place. Standard library only. |
 | `tools/reviewintake.py` | The intake of `workcenter review`: ground and power nets, connectors, ESD protectors and regulators proposed from the netlist, the board and the facts files, and the 2 files `--accept` writes. Standard library only. |
 | `tools/standards.py` | `workcenter standards`: each requirement of the product kind `product.json` names, from `rules/products/`, as held by a gate, held by a named test, or not held. Standard library only. |
+| `tools/feasible.py` | `workcenter feasible`: a spec against `rules/feasibility/limits.json`, and the relaxations of `rules/feasibility/relaxations.json`, each judged again before it is offered. Standard library only. |
 | `tools/quickloop.py` | `workcenter check`, the quick loop that runs only the stages whose files changed (`build/check/state.json` holds the hashes), and `workcenter finish`, which starts each command a finished version needs and prints 1 table. Standard library only. |
 | `tools/simreuse.py` | The ngspice runs the SIM gate keeps (`build/sim/reuse/`, each under the hash of all it read) and `workcenter verify` takes in place of a second run. Standard library only. |
 | `tools/decisions.py` | The decision log a `workcenter design` run writes (`build/decisions.json`), the 1-line notes the blocks, the placer and the generator leave in it, and `workcenter decisions`. Standard library only. |
@@ -489,9 +491,9 @@ images are drawn.
 | `tools/ci/` | `scope.py`: what a change needs, `site`, `fast` or `full`; the `engine` marker's plugin and its guard; `nightly_issue.py`: what the nightly run does with its `ci-failure` issue. `make scope`, `make verify-site`. |
 | `WORKCENTER.md` | The contract a project gets from this workcenter. |
 | `AGENTS.md`, `CLAUDE.md` | Where an agent starts. The same text. |
-| `.claude/skills/` | `attached-repos`, `autoroute`, `blocks`, `blog-post`, `board-ci`, `board-design`, `board-gates`, `board-loop`, `board-rules`, `charger-block`, `chip-design`, `chip-gates`, `copper`, `fabrication`, `fields`, `highspeed`, `kistack`, `land`, `lead`, `legend`, `mcp`, `now`, `procurement`, `ratings`, `references`, `review`, `simulate`, `standards`, `user-round`, `verification`. |
+| `.claude/skills/` | `attached-repos`, `autoroute`, `blocks`, `blog-post`, `board-ci`, `board-design`, `board-gates`, `board-loop`, `board-rules`, `charger-block`, `chip-design`, `chip-gates`, `copper`, `fabrication`, `feasible`, `fields`, `highspeed`, `kistack`, `land`, `lead`, `legend`, `mcp`, `now`, `procurement`, `ratings`, `references`, `review`, `simulate`, `standards`, `user-round`, `verification`. |
 | `templates/` | A first design file, a version's README and gates report, `corners.json`, `frequency-plan.json`, the verification package. |
-| `rules/` | Fabrication houses' limits as KiCad design rules: Sierra Circuits, JLCPCB, PCBWay, OSH Park. `rules/ratings/`: 2 derating standards as packs for `workcenter ratings`, each limit with its table and page. `rules/board/`: ECSS-Q-ST-70-12C Rev.1 as a board rule pack for `workcenter drc`, each limit with its clause, table and page. `rules/copper/`: the 5 constants of `workcenter copper`, each with its document and page. `rules/interfaces/`: the fast interfaces `workcenter highspeed` holds a pair to, each limit with its document, clause and page. `rules/references/`: the index of the 18 documents the rules cite (7 standards, 2 application notes, 9 datasheets), each with its URL and SHA256; no document itself. |
+| `rules/` | Fabrication houses' limits as KiCad design rules: Sierra Circuits, JLCPCB, PCBWay, OSH Park. `rules/ratings/`: 2 derating standards as packs for `workcenter ratings`, each limit with its table and page. `rules/board/`: ECSS-Q-ST-70-12C Rev.1 as a board rule pack for `workcenter drc`, each limit with its clause, table and page. `rules/copper/`: the 5 constants of `workcenter copper`, each with its document and page. `rules/interfaces/`: the fast interfaces `workcenter highspeed` holds a pair to, each limit with its document, clause and page. `rules/feasibility/`: the limits of USB ports, connectors, cells, data rates and 2 topologies, each with its document and page, the relaxations, and the spec's JSON Schema. `rules/references/`: the index of the 18 documents the rules cite (7 standards, 2 application notes, 9 datasheets), each with its URL and SHA256; no document itself. |
 | `tests/` | The tests of the tools. `tests/boards/` holds the fixture boards and what each proves. |
 | `examples/` | Example projects made with Via, each in version folders with its own README. |
 | `third_party/kistack/` | The vendored kistack skills. |

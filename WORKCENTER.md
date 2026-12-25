@@ -149,6 +149,7 @@ file: it needs nothing else.
 | `charger-block` | A board charges 1 lithium cell from a 5 V input: the cell's limits from its datasheet, the charge current, the load and the ambient, and `blocks.charger` until the design writes; then `workcenter ratings`, whose `not judged` lines go into the version's README, and the gates. |
 | `board-rules` | A routed board is to be held to a standard: each gap to the voltage between its nets and each track's width to its net's current, from `ratings.json`, with `board-rules.json` naming the pack; or to a fab's published limits. |
 | `standards` | A board is near release and someone asks what its product must meet: `product.json` names the kind, and `workcenter standards` lists each requirement of the kind's free documents as held by a gate, held by a named test, or not held. |
+| `feasible` | A new product, before any design work, or `workcenter next` names `feasibility.json`: `workcenter feasible` says FEASIBLE, or INFEASIBLE with what is required, what is available, the shortfall as a factor and ranked relaxations with their costs. |
 | `references` | A rule cites a standard or a datasheet: get the copy it was written from with `workcenter references fetch`, judge a file a person downloaded with `workcenter references check`, and keep `workcenter references rules` passing. |
 | `legend` | A board's labels must be legible and not overlap: each designator placed by the generator, every text held by the DRC gate to the fab's least size and the legend's rules. |
 | `now` | Several agents work at once and a maintainer follows them on the project board: 1 work card per piece of work with `workcenter now`, its `**Status:**` line Todo, In progress or Done, in 1 GitHub issue's body rewritten at each landing, block and health gate, or on the `status` branch with `--write`. |
@@ -1162,6 +1163,13 @@ the document and clause. A gate holds a requirement only when every board
 of the project, nested ones too, runs its layout pack with 0 fail and 0
 not judged. Exit 1 with `--strict` when any is not held. It writes
 nothing. The `standards` skill is the procedure.
+
+Not a gate: `workcenter feasible <spec> [--list] [--json]` reads `feasibility.json` (the file, or the
+folder that holds it) and checks the product's power, runtime, voltages, temperatures, size and data
+rates against `rules/feasibility/limits.json`, where each limit names its document and page. Exit 0
+FEASIBLE, 1 INFEASIBLE, 2 when the spec cannot be judged. The same spec prints the same bytes. It runs
+no engine and writes nothing. `workcenter next` stops at a spec that is INFEASIBLE or cannot be judged.
+The `feasible` skill is the procedure.
 
 Not a gate: `workcenter verify <project>` checks the project's verification
 package (`PROCESSES.md` P28, the `verification` skill) in

@@ -1891,6 +1891,11 @@ When: a request names a thing to make and its form is not written yet:
 where it sits, how it is held or worn, how many boards and how each lies.
 Again before boards that join into a solid are laid out.
 
+0. Write `feasibility.json` and run `workcenter feasible` (the `feasible`
+   skill) before a part is chosen. INFEASIBLE goes to the owner with its
+   relaxations. A new limit is a row in `rules/feasibility/limits.json`
+   with a document of the index and its page; a paid standard's number is
+   left out.
 1. Before the first design file, write the form in 2 sentences: what the
    thing is, where it sits on or by its user and how it is held or worn;
    how many boards, and how each lies (flat, round a finger, folded,

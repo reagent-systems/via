@@ -2272,3 +2272,9 @@ What happened: `workcenter measure` planned `let vneg = -v(out)` with the probe 
 Cost: none known; no board was measured from such a plan.
 Root cause: `_shape` calls `-X` and `X` both "plain", and the sign was dropped with no test on a negated voltage. Now `measured.turned` swaps the 2 probes.
 Process: P18
+
+## M378 — 2026-12-24 — The feasibility gate's first code and tests went in by heredocs and replace scripts
+What happened: `tools/feasible.py`, its tests, fixtures, tables and the hooks in `tools/workcenter`, `tools/guide.py`, `tools/enginelock.py`, `tests/test_references.py` and the 2 lists under `verify/` were written through `cat > ... <<'E'` and `python3 - <<'E'`, in a session with several repositories where the hook does not load. P9 was read after that. Each replace script asserted its anchors; `git diff` and the whole of `tools/feasible.py` were then read back, which found 2 faults the tests had not: a cap that could raise a motor's stated cap, and a shortfall that bends standing before one that does not. Both got a test.
+Cost: none found beyond the 2 faults, which never left the branch.
+Root cause: AGENTS.md was read and PROCESSES.md was not opened before the first write.
+Process: P9

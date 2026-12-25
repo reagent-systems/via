@@ -58,7 +58,7 @@ provides them. `python3 tools/workcenter doctor` says what is present.
     GREEN. GREEN names the count of warnings beside it. `PASS verify`
     is followed by a line that says whether the requirements are met.
 14. `tools/simcorners.py`, `tools/freqplan.py`, `tools/thermal.py`, `tools/guide.py`,
-    `tools/references.py`, `tools/partdata.py` and `tools/clock.py` use the standard library
+    `tools/references.py`, `tools/partdata.py`, `tools/feasible.py` and `tools/clock.py` use the standard library
     only, as the CLI does. They run no engine:
     `tools/workcenter` does.
 15. A bound holds at every corner the project names, or it does not hold.
