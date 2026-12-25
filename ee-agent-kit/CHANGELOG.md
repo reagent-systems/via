@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.15] - 2026-12-25
+### Added
+- EXPORT holds the parts list, the placement file, the schematic and the board to each other (`tools/bomcheck.py`, check id bom-consistency). A part number whose maker's document says another package, value, tolerance or voltage than the schematic's fails, as does a number cut short, a part fitted in 1 file and not in another, bare copper in the placement file, a wrong `Qty`, and a part not fitted whose absence leaves an input or a supply pin with no source. A part with no number, and a number nothing reads, is not judged: a warning, which `--strict` fails on. EXPORT writes `fab/parts-list.csv`, the list an assembler takes. `bom.json` names a parts file kept elsewhere and states the package of a number no rule reads.
+### Changed
+- The checks that need no declaration run from 1 table in each gate: `ERC_CHECKS` (the firmware's pins) and `DRC_CHECKS` (return paths, the crystal, the antenna, copper defects) in `tools/workcenter`, each module's `gate(project, out, strict, cli)` answering `{red, summary, failures, warnings}`. A line a check did not judge is 1 warning of the verdict in a plain run (`GREEN with N warnings`) and a failure with `--strict`; the DRC record counts them in `undeclared_warnings`, and ERC's own count of KiCad's warnings stays KiCad's.
+- Every check that asks a part's number reads the project's parts files from 1 place, `ratings.parts_files`: those `bom.json` names under `parts`, else `parts.csv` beside the board, else the repository's `parts/version/<id>.csv` and `parts/catalog.csv`. EXPORT's parts list, the crystal's and the antenna's checks read the same files.
+- EXPORT names a row its placement file lost or gained on 1 line, its own reading's (`fabfiles.check_placement`): the parts list's check reads the board's marks and no longer repeats it with other advice.
+- The DRC gate asks a chip for pin names only when 1 of its pins is on a net: a chip wired to nothing drives nothing.
+- The DRC gate's `copper mask` line is held between 2 pads' openings: an opening a footprint draws beside its own pad (KiCad's U.FL connector, 0.01 mm from each pad) is no line.
+### Fixed
+- The microcontroller block's parts row buys `MSP430FR5720IRGER`: `MSP430FR5720IRGE` is no orderable number (SLASE35C, the package option addendum, page 100).
+
 ## [0.2.14] - 2026-12-25
 ### Added
 - `workcenter erc`, and so `gates`, holds the firmware's pin map to the schematic (`tools/firmwarepins.py`): each name of a pins header, a source file or a devicetree stands on the pin that carries its net, no 2 on 1 pin, no wired net without a name, and each with a function and a direction that pin has by the maker's table (`rules/firmware/`: ESP32, RP2040, STM32G030). A microcontroller with no pin map is `not judged`, a failure with `--strict`, until `firmware-pins.json` says why it has none.
