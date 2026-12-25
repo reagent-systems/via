@@ -458,6 +458,12 @@ def test_no_sentence_of_a_hint_or_of_a_step_is_over_20_words(tmp_path, monkeypat
     answer(empty)
     (empty / "design.py").write_text("# a design\n", encoding="utf-8")
     answer(empty)
+    # a product no design can meet (tools/feasible.py): 5 kW on 1 USB-C port, the spec of a fixture
+    infeasible = tmp_path / "infeasible"
+    infeasible.mkdir()
+    shutil.copy(ROOT / "tests" / "feasibility" / "usb-only-5kw" / "feasibility.json", infeasible)
+    answer(infeasible)
+    assert steps[-1].why.startswith("INFEASIBLE: 5 kW continuous, 240 W max")
     # the toolchain
     with monkeypatch.context() as patch:
         patch.setattr(cli, "NGSPICE", "no-such-ngspice")
