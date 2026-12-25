@@ -140,12 +140,16 @@ def test_1_change_of_a_design_file_names_what_it_changed_and_nothing_else(tmp_pa
         assert "R2: moved 2.00 mm" in said
 
 
-def copper(path: Path) -> dict[str, set]:
-    """Each net's segments as the file holds them, an end first or last."""
-    found: dict[str, set] = {}
-    for net, a, b, width, layer in kicadgen.board_copper(path)["segments"]:
-        found.setdefault(net, set()).add((frozenset((a, b)), width, layer))
-    return found
+def redrawn(before: Path, after: Path) -> dict[str, list[str]]:
+    """The nets whose segments, and whose vias, are not the same in the 2 files, each segment with an end
+    first or last."""
+    states = [kicadgen.board_copper(path) for path in (before, after)]
+    sides = {
+        "tracks": [{(net, frozenset((a, b)), w, ly) for net, a, b, w, ly in s["segments"]} for s in states],
+        "vias": [set(s["vias"]) for s in states],
+    }
+    found = {kind: sorted({item[0] for item in was ^ now}) for kind, (was, now) in sides.items()}
+    return {kind: nets for kind, nets in found.items() if nets}
 
 
 @needs_libs
@@ -161,11 +165,7 @@ def copper(path: Path) -> dict[str, set]:
 def test_a_routed_board_names_the_part_and_the_nets_the_router_drew_otherwise(tmp_path, old, new, parts):
     text = FIRST.read_text(encoding="utf-8")
     report, _, pcb = regenerated(tmp_path, text, old, new, "--route", "--router", "freerouting")
-    was, now = copper(tmp_path / "before.kicad_pcb"), copper(pcb)
-    redrawn = sorted(n for n in was.keys() | now.keys() if was.get(n) != now.get(n))
-    said = names(report)
-    assert said.pop("parts") == parts
-    assert sorted(said.pop("tracks", [])) == redrawn
-    assert said == {}
+    drawn = redrawn(tmp_path / "before.kicad_pcb", pcb)
+    assert {s: sorted(n) for s, n in names(report).items()} == {"parts": parts, **drawn}
     # A value alone moves no copper; a part elsewhere is reached by other tracks.
-    assert bool(redrawn) == ("pcb_at" in old)
+    assert ("tracks" in drawn) == ("pcb_at" in old)
