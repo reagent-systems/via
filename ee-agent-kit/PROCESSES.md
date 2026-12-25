@@ -134,6 +134,13 @@ or any step that downloads, installs, or runs for more than a minute.
     user agent and its headers. A server can answer a browser's or a
     shell's agent with a page, so a check with curl's own says nothing of
     PowerShell's (M320).
+17. A step that ends in a write to GitHub (a tag, a release, an image) is
+    a workflow's, with the least permission that does it, never a line
+    that hands it to a person or a session: name who does it and with
+    which right, and look at the result (`git ls-remote --tags origin`)
+    before the step is called done. A write made with a workflow's token
+    starts no other workflow by a push: the workflow does itself what the
+    others would have done (M389).
 
 Done when: the run is green, its log shows progress lines in every long
 step, no step used more than half its limit, and no step depended on a

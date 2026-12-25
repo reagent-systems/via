@@ -2339,3 +2339,14 @@ Cost: 1 red job on a branch that changed nothing the test reads.
 Root cause: a count held to a fixed sleep measures the machine, not the code: the slip of M376, in a test that entry's repair did not reach.
 Process: P18
 
+## M389 — 2026-12-25 — Ten releases with no tag: the release steps left the tag to a hand no agent session has
+What happened: CHANGELOG.md on `main` held the sections of 0.2.0 to 0.2.9, and the repository had 0 tags and 0 GitHub Releases. RELEASING.md steps 4 and 5 asked whoever cut the release to push the tag by hand, and `release.yml` ran only on such a push. The sessions that cut the releases are refused a push of a tag. Each train's DEVLOG entry left the tag to the owner, and nothing looked whether it came. `tag.yml` now tags each version on the commit that carried it, once `full` and `verdict` passed there, and publishes its release.
+Cost: no release of 0.2.0 to 0.2.9 could be found or fetched by its version until the owner saw it.
+Root cause: a step was written for a right the one who follows it does not have, and its result was never read back.
+Process: P2
+
+## M390 — 2026-12-25 — The documents of the tag workflow went in by a replace script
+What happened: The edits of 10 documents and tables for `tag.yml`, a few lines in each, were made with 1 `python3` replace script from a heredoc, not with the Edit tool: the slip of M384. The script checked that every anchor stood once before it wrote any file, and `git diff --stat` and `--summary` were read after it.
+Cost: none found; recorded because the rule says every slip is.
+Root cause: speed was put before P9 step 5.
+Process: P9

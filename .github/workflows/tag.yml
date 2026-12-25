@@ -1,0 +1,63 @@
+name: Tag
+# Puts the tag of each release on main and publishes its GitHub Release, once CI's `full` and `verdict`
+# passed on the commit that brought the version (tools/ci/tag_release.py decides). It follows every run
+# of CI on main; a run by hand does the same for every version that has no tag yet.
+# A tag made with this workflow's token starts no other workflow, so release.yml does not run for it: the
+# release is published here, and image.yml is started on the tag by the second job.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+concurrency:
+  group: tag-releases
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  tag:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      tags: ${{ steps.release.outputs.tags }}
+    steps:
+      # main and nothing else: the event's own commit and branch are not read.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Tag what the gate passed, and publish each release, oldest first
+        id: release
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/tag_release.py tag --ref HEAD --github-output | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Also after a tag job that GitHub refused 1 version: the others' images are due.
+  image:
+    needs: tag
+    if: "!cancelled() && github.ref == 'refs/heads/main' && needs.tag.outputs.tags != ''"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: The image of each new tag, 1 commit at a time
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAGS: ${{ needs.tag.outputs.tags }}
+        run: |
+          read -ra pairs <<< "$TAGS"
+          python3 tools/ci/tag_release.py images "${pairs[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

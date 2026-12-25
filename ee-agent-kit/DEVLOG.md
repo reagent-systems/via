@@ -39,6 +39,23 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — The releases get their tags by themselves
+
+The repository had ten releases in its changelog, 0.2.0 to 0.2.9, and not one tag. The release steps told
+a person to push the tag, and the sessions that cut the releases are not allowed to. So nobody did.
+
+A new workflow does it now. After every CI run on `main` it looks for versions with no tag, finds the
+commit that brought each one, and asks GitHub whether the whole gate passed there. If it did, the version
+gets its tag, its GitHub Release with its part of the changelog, and its image. If it did not, the
+workflow says why and tries again after the next run. A run by hand catches up on all the old ones.
+
+A dry run against the real repository would tag 0.2.0 to 0.2.6. Versions 0.2.7 to 0.2.9 share 1 commit
+whose macOS test was still being run again, so they wait. 0.1.0 has no CI run on its commit and stays
+untagged. The workflow itself has not run on GitHub yet: it can only start once it is on `main`. GitHub
+may refuse it a tag on an old commit; then it says so and ends red.
+
+Evidence: `tests/test_ci_tag_release.py`; `ee-agent-kit/CI.md`, "The tags of the releases"; M389.
+
 ## 2026-12-25 — 3 releases ride 1 pull request: the bring-up checklist, the board diff, the layout locks
 
 This is the third train of the night. v0.2.7 is `workcenter bringup`. v0.2.8 is `workcenter diff`.
