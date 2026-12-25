@@ -436,12 +436,16 @@
             <div class="run">
 <pre data-run="example"><span class="prompt">$ </span><span class="cmd">workcenter gates examples/fire-alarm-communicator/v0.1</span>
 <span class="out">PASS   erc        0 errors, 0 warnings  [0.4s]
-FAIL   drc        0 errors, 7 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 18 fail, 0 not judged  [1.57s]
+FAIL   drc        0 errors, 7 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 18 fail, 0 not judged, holes (no fab named): 4 measured, 4 fail, 0 not judged  [1.57s]
        - warning: silk_edge_clearance: Silkscreen clipped by board edge
        - warning: silk_edge_clearance: Silkscreen clipped by board edge
        - warning: silk_edge_clearance: Silkscreen clipped by board edge
        - warning: silk_edge_clearance: Silkscreen clipped by board edge
        - warning: silk_edge_clearance: Silkscreen clipped by board edge
+       hole H1: FAIL: 3.2 mm bare hole, a mounting hole with no entry, F.Cu 0.251 to GND (least 0.200), In1.Cu 0.251 to GND (least 0.178), In2.Cu nothing within 1.3 (least 0.178), B.Cu 0.251 to GND (least 0.200)
+       hole H2: FAIL: 3.2 mm bare hole, a mounting hole with no entry, F.Cu 0.251 to GND (least 0.200), In1.Cu 0.251 to GND (least 0.178), In2.Cu nothing within 1.3 (least 0.178), B.Cu 0.251 to GND (least 0.200)
+       hole H3: FAIL: 3.2 mm bare hole, a mounting hole with no entry, F.Cu 0.251 to GND (least 0.200), In1.Cu 0.251 to GND (least 0.178), In2.Cu nothing within 1.3 (least 0.178), B.Cu 0.251 to GND (least 0.200)
+       hole H4: FAIL: 3.2 mm bare hole, a mounting hole with no entry, F.Cu 0.251 to GND (least 0.200), In1.Cu 0.251 to GND (least 0.178), In2.Cu nothing within 1.3 (least 0.178), B.Cu 0.251 to GND (least 0.200)
        - legend size: text "FIRE ALARM COMMUNICATOR" at (153.9, 128) mm on F.SilkS: height 0.75 mm, under the least 0.8 mm of no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer) (pcbway-standard: https://www.pcbway.com/capabilities.html, read 2026-11-17 (rules/pcbway-standard.kicad_dru))
        - legend size: text "LTE-M + WI-FI   v0.1" at (153.9, 129.7) mm on F.SilkS: height 0.75 mm, under the least 0.8 mm of no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer) (pcbway-standard: https://www.pcbway.com/capabilities.html, read 2026-11-17 (rules/pcbway-standard.kicad_dru))
        - legend size: text "AUX 18-28 V" at (111.75, 156.2) mm on B.SilkS: height 0.7 mm, under the least 0.8 mm of no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer) (pcbway-standard: https://www.pcbway.com/capabilities.html, read 2026-11-17 (rules/pcbway-standard.kicad_dru))
@@ -460,6 +464,10 @@ FAIL   drc        0 errors, 7 warnings (0 unconnected, 0 parity), legend (no fab
        - legend overlap: text "WI-FI ANTENNA ON THE ESP32 MODULE'S OWN U.FL." at (142.2, 140.6) mm on B.SilkS: on via at (154.602, 140.432) by 0.3 x 0.3 mm (rules/legend.json)
        - legend overlap: text "HERALD" at (142.2, 117.2) mm on B.SilkS: on via at (151.331, 118.082) by 0.3 x 0.3 mm (rules/legend.json)
        - legend overlap: text "HERALD" at (142.2, 117.2) mm on B.SilkS: on via at (151.594, 115.448) by 0.3 x 0.148 mm (rules/legend.json)
+       - hole H1: H1 is a mounting hole and the project does not say what goes through it or what it is bonded to: write its entry in mounting.json
+       - hole H2: H2 is a mounting hole and the project does not say what goes through it or what it is bonded to: write its entry in mounting.json
+       - hole H3: H3 is a mounting hole and the project does not say what goes through it or what it is bonded to: write its entry in mounting.json
+       - hole H4: H4 is a mounting hole and the project does not say what goes through it or what it is bonded to: write its entry in mounting.json
 RATINGS not asked for: no ratings.json beside the schematic</span>
 <span class="verdict">RED: herald  report /home/user/via/examples/fire-alarm-communicator/v0.1/build/gates.json</span></pre>
             </div>
