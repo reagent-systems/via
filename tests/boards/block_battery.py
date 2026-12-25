@@ -52,7 +52,7 @@ STOCK = [
     blocks.Stock("Vishay", "MFU0603FF00750P500", "0.75A", "Fuse:Fuse_0603_1608Metric"),
     blocks.Stock("Vishay", "MFU0603FF01000P500", "1A", "Fuse:Fuse_0603_1608Metric"),
     blocks.Stock("Diodes Incorporated", "DMG2305UX-7", "DMG2305UX", "Package_TO_SOT_SMD:SOT-23"),
-    blocks.Stock("Vishay", "SMF5V0A-E3-08", "SMF5V0A", "Diode_SMD:D_SOD-123F"),
+    blocks.Stock("Vishay", "SMF5V0A-E3-08", "SMF5V0A", "Diode_SMD:D_SMF"),
 ]  # fmt: skip
 CELL = blocks.Cell(
     volts=(2.5, 4.3),

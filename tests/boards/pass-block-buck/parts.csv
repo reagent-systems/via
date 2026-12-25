@@ -1,6 +1,6 @@
 Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
 TLV62569,Package_TO_SOT_SMD:SOT-23-5,1,Texas Instruments,TLV62569DBVR,,,,
-2.2u SRN2010TA,Inductor_SMD:L_0805_2012Metric,1,Bourns,SRN2010TA-2R2M,,,,
+2.2u SRN2010TA,Inductor_SMD:L_Wuerth_MAPI-2010,1,Bourns,SRN2010TA-2R2M,,,,
 453k,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW0603453KFKEA,,,,
 100k,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW0603100KFKEA,,,,
 10u 16V,Capacitor_SMD:C_0805_2012Metric,1,made up,FIXTURE-10U-16V,,,,

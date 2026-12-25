@@ -22,7 +22,7 @@ C_0805 = "Capacitor_SMD:C_0805_2012Metric"
 
 # The parts the designer can buy, in the order the block should try them.
 STOCK = [
-    blocks.Stock("Bourns", "SRN2010TA-2R2M", "2.2u SRN2010TA", "Inductor_SMD:L_0805_2012Metric"),
+    blocks.Stock("Bourns", "SRN2010TA-2R2M", "2.2u SRN2010TA", "Inductor_SMD:L_Wuerth_MAPI-2010"),
     blocks.Stock("Coilcraft", "XAL4020-222MEC", "2.2u XAL4020", "Inductor_SMD:L_Coilcraft_XAL4020-XXX"),
     blocks.Stock("Vishay", "CRCW0603100KFKEA", "100k", R_0603),
     blocks.Stock("Vishay", "CRCW0603453KFKEA", "453k", R_0603),
