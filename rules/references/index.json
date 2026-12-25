@@ -7,6 +7,7 @@
     "rules/products/*.json",
     "rules/*.kicad_dru",
     "rules/blocks/*.json",
+    "rules/ground-structure.json",
     "tests/boards/**/facts/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],

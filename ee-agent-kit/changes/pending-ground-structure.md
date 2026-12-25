@@ -10,8 +10,8 @@ change file is `2026-12-24-ground-structure.md`.
 - `tools/kicadgen.py`, the footprint writer: 4 lines, marked `ground-structure`: `net_tie_pad_groups` is kept.
 - `rules/references/index.json`: 1 entry, `ti-slyt512`.
 - Each check that reads the board parses the .kicad_pcb again. On `examples/threadripper-matx/v0.3` (45 MB)
-  1 read and this check together took 86 s on a loaded machine. 1 parsed tree shared by the checks of a
-  DRC run would save that for each.
+  1 read and this check together took 12.7 s of processor time. 1 parsed tree shared by the checks of a DRC
+  run would save the read for each.
 
 ## WORKCENTER.md: the DRC gate
 
@@ -35,7 +35,8 @@ sheet path. A statement that names a part or net the board lacks, or that the bo
 | Key | Type | Default | Use |
 |---|---|---|---|
 | `ground_words` | list | GND, VSS, 0V, EARTH, CHASSIS | A net or pin whose name holds one is a ground. |
-| `rules` | object, rule: document, where | SLYT512, SZZA009 | The document and page each failure names. |
+| `documents` | object | SLYT512, SZZA009 | Each with its URL and SHA256. |
+| `rules` | object, rule: `in`, `where` | SLYT512, SZZA009 | The document and page each failure names. |
 | `rules.neck_ratio.most` | ratio | 3 | Length to width of a neck, on a board of `copper_layers` (2). SZZA009 section 2.1.1, page 4. |
 | `rules.neck_ratio.looked_at_mm` | list of mm | 0.5, 1.0 | The widths a neck is looked for under. Via's choice, and no limit. |
 

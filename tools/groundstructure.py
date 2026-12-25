@@ -1254,11 +1254,10 @@ def _bridged(at: Point, nets: frozenset, met: list[Meeting]) -> bool:
 def judge(board: Board, folder: Path, name: str, pack: dict | None = None) -> list[Finding]:
     pack = pack or ratings._json(PACK)
     words = pack["ground_words"]["value"]
-    papers = {"ti-slyt512": "SLYT512", "ti-szza009": "SZZA009"}
 
     def cite(rule: str) -> str:
         found = pack["rules"][rule]
-        return f"{papers[found['document']]}: {found['where']}"
+        return f"{pack['documents'][found['in']]['number']}: {found['where']}"
 
     said = stated(folder, board)
     out: list[Finding] = []

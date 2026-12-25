@@ -18,6 +18,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import groundstructure  # noqa: E402
 
+CITES = {
+    "ti-slyt512": "page 1 and figure 3; page 3",
+    "ti-szza009": "section 2.1.1, page 4; section 2.1.7; section 2.2.1",
+}
 TIED = "pass-ground-tie"
 # Each fixture that fails, the start of its 1 line, and words of the rest: the place, the limit, its document.
 WRONG = {
