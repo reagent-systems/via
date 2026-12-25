@@ -1,0 +1,10 @@
+{
+  "current-paths": {
+    "contacts": {
+      "J1": {
+        "amps": 1.25,
+        "source": "GCT USB4115 drawing, revision B, page 1: 5.00 A collectively for the 4 VBUS pins"
+      }
+    }
+  }
+}

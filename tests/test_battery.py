@@ -142,12 +142,13 @@ def xml(parts: dict, dnp: tuple = (), unbought: tuple = ()) -> str:
 
 
 def judged(parts: dict, stated: dict | None = None, tmp: Path | None = None, **flags) -> tuple[list, list]:
-    """(the fail lines, the not judged lines) of a netlist; battery.json goes through its own reader."""
+    """(the fail lines, the not judged lines) of a netlist; the check's part of power.json goes through
+    its own reader."""
     text = xml(parts, **flags)
     whole = {"cells": {}, "not_cells": {}, "protectors": {}, "chargers": {}, "outputs": {}}
     if stated is not None:
-        path = tmp / "battery.json"
-        path.write_text(json.dumps(stated), encoding="utf-8")
+        path = tmp / "power.json"
+        path.write_text(json.dumps({"battery-safety": stated}), encoding="utf-8")
         whole = battery.read_stated(path)
     _, found = battery.judge(ratings.read_netlist(text), battery.library_words(text), {}, whole)
     return [f.text for f in found if f.kind == "fail"], [f.text for f in found if f.kind != "fail"]
@@ -157,7 +158,7 @@ def test_the_board_of_the_datasheets_figure_holds(tmp_path):
     assert judged(good(), STATED, tmp_path) == ([], [])
 
 
-def test_with_no_battery_json_the_circuit_is_judged_and_the_limits_are_not(tmp_path):
+def test_with_nothing_stated_the_circuit_is_judged_and_the_limits_are_not(tmp_path):
     fails, left = judged(good())
     assert fails == []
     assert [re.search(r"`(\w+)`", line)[1] for line in left if re.search(r"`(\w+)`", line)][:3] == [
@@ -406,7 +407,10 @@ def test_a_cell_on_wire_pads_or_excused_as_an_output_alone_is_asked_for(tmp_path
         (lambda s: s["cells"]["J1"].update(volts=[4.3, 2.5]), "is above its second"),
         (lambda s: s["cells"]["J1"].update(charge_volts=4.6), "charge_volts is over the greatest of volts"),
         (lambda s: s["cells"]["J1"].update(limit=1), "`limit` is no key here"),
-        (lambda s: s["cells"]["J1"].update(chemistry="other"), "lithium-ion, and battery.json says other"),
+        (
+            lambda s: s["cells"]["J1"].update(chemistry="other"),
+            'lithium-ion, and power.json under "battery-safety" says other',
+        ),
     ],
 )
 def test_a_statement_that_lies_or_names_no_document_is_refused(change, said, tmp_path):
@@ -431,7 +435,7 @@ def test_a_holder_said_to_be_no_cell_and_a_header_said_to_be_keyed_are_refused(t
         )
     }
     fails, _ = judged(parts, {"not_cells": {"BT1": "a buzzer"}}, tmp_path)
-    assert any("a cell, and battery.json says it is none" in f for f in fails), fails
+    assert any('a cell, and power.json under "battery-safety" says it is none' in f for f in fails), fails
     parts = good()
     parts["J1"] = (*parts["J1"][:2], HEADER, parts["J1"][3])
     stated = copy.deepcopy(STATED)
@@ -602,7 +606,8 @@ def test_each_fixture_fails_erc_on_its_own_line_alone(name, tmp_path):
     assert record["details"]["counts"]["error"] == 0, run.stdout
     if FIXTURES[name] is None:
         assert run.returncode == 0 and record["status"] == "pass", run.stdout
-        assert record["summary"] == "0 errors, 0 warnings, battery-safety: 1 cell(s), 0 fail, 0 not judged"
+        assert record["summary"] == "0 errors, 0 warnings", "a board that holds adds nothing to the line"
+        assert record["details"]["battery"]["cells"] == ["J1"]
     else:
         assert run.returncode == 1 and record["status"] == "fail"
         assert len(record["details"]["failures"]) == 1
@@ -612,7 +617,7 @@ def test_each_fixture_fails_erc_on_its_own_line_alone(name, tmp_path):
 @needs_kicad
 def test_a_board_that_states_nothing_passes_with_warnings_and_fails_strict(tmp_path):
     proj = tmp_path / "p"
-    shutil.copytree(BOARDS / "pass-battery", proj, ignore=shutil.ignore_patterns("build", "battery.json"))
+    shutil.copytree(BOARDS / "pass-battery", proj, ignore=shutil.ignore_patterns("build", "power.json"))
     for strict in (False, True):
         run = subprocess.run(
             [sys.executable, str(CLI), "erc", str(proj), "--out", str(tmp_path / "o")]
@@ -622,7 +627,8 @@ def test_a_board_that_states_nothing_passes_with_warnings_and_fails_strict(tmp_p
             check=False,
         )
         assert run.returncode == int(strict), run.stdout
-        assert "battery-safety not judged: J1 pin 1 (CELL+): battery.json states no `volts`" in run.stdout
+        said = 'battery-safety: not judged: J1 pin 1 (CELL+): power.json under "battery-safety" states no '
+        assert said + "`volts`" in run.stdout
 
 
 @needs_libs

@@ -1,8 +1,18 @@
 {
-  "sources": {
-    "+5V": {
-      "farads_max": 2.2e-05,
-      "source": "the supply on the header starts into 22 uF at the most, this fixture's own requirement"
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "board",
+        "why": "J1 stands for the board the block is used on, which holds the way in; the fixture holds the block alone"
+      }
+    }
+  },
+  "power-sequence": {
+    "sources": {
+      "+5V": {
+        "farads_max": 2.2e-05,
+        "source": "the supply on the header starts into 22 uF at the most, this fixture's own requirement"
+      }
     }
   }
 }

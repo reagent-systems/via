@@ -57,7 +57,8 @@ WRONG = {
         ("limit 3 to 1 on a board of 2 copper layers", "[SZZA009: section 2.1.1, page 4"),
     ),
     "fail-ground-lie": (
-        "fail grounds GND and GNDA: grounds.json says they are kept apart, and NT1 joins them",
+        'fail grounds GND and GNDA: power.json under "ground-structure" says they are kept apart, and NT1 '
+        "joins them",
         ("[SLYT512: page 1",),
     ),
 }
@@ -76,7 +77,7 @@ def project(tmp_path: Path, name: str, *changes: tuple[str, str], grounds: dict 
         assert n, old
     board.write_text(text, encoding="utf-8")
     if grounds is not None:
-        (folder / "grounds.json").write_text(json.dumps(grounds), encoding="utf-8")
+        (folder / "power.json").write_text(json.dumps({"ground-structure": grounds}), encoding="utf-8")
     return folder
 
 
@@ -161,7 +162,7 @@ def test_a_stated_crossing_holds_and_1_that_is_not_there_fails(tmp_path):
     ],
 )
 def test_a_statement_that_names_what_is_not_there_is_refused(tmp_path, said, why):
-    with pytest.raises(groundstructure.Refusal, match="grounds.json") as caught:
+    with pytest.raises(groundstructure.Refusal, match='^power.json under "ground-structure": ') as caught:
         lines(project(tmp_path, TIED, grounds=said))
     assert why in str(caught.value)
 
@@ -309,4 +310,4 @@ def test_kicad_finds_nothing_and_the_drc_gate_fails(tmp_path, name):
     assert code == 1, text
     assert "FAIL   drc        0 errors, 0 warnings (0 unconnected, 0 parity)" in text
     assert "ground-structure: 1 fail, 0 not judged" in text
-    assert WRONG[name][0] in text
+    assert "- ground-structure: " + WRONG[name][0].removeprefix("fail ") in text

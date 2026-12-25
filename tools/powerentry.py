@@ -8,7 +8,7 @@ connector through the parts in series (fuses, ferrites, inductors, links, diodes
 which protections stand before the first part that takes power. A connector that can only be a source from
 outside (USB, a barrel jack, a battery holder, a terminal block, a wire pad) fails on a bare way in. A
 header or a cable connector can also be fed by another board of the product: a bare way in there is `not
-judged` until `power-entry.json` says what stands behind it, and fails a --strict run.
+judged` until `power.json` says what stands behind it, under "input-protection", and fails a --strict run.
 
 The limits stand in `rules/power/entry.json`, each with its document and page. The ERC gate prints each
 finding (`gate()`, check id `input-protection`). Standard library only.
@@ -24,6 +24,8 @@ from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import battery
+import powerfile
 import ratings
 from ratings import Refusal
 
@@ -36,7 +38,8 @@ CITES = {
     "vishay-20035": "resistance range, page 1",
 }
 
-PROJECT_FILE = "power-entry.json"
+CHECK = "input-protection"
+PROJECT_FILE = powerfile.label(CHECK)  # as a line names the place: power.json under "input-protection"
 RULES = Path(__file__).resolve().parent.parent / "rules" / "power" / "entry.json"
 CHECKS = ("reverse", "current", "surge")
 FROM = ("board", "cell", "adapter", "vehicle", "cable")
@@ -76,7 +79,7 @@ class Finding:
 
     @property
     def line(self) -> str:
-        head = "power entry" if self.status in ("fail", "hold") else f"power entry: {self.status}:"
+        head = f"{CHECK}:" if self.status in ("fail", "hold") else f"{CHECK}: {self.status}:"
         return f"{head} {self.text}" + (f" [{self.source}]" if self.source else "")
 
 
@@ -117,12 +120,13 @@ def _document(at: str, data: dict) -> None:
 
 
 def read_stated(path: Path, net: ratings.Netlist) -> Stated:
-    """power-entry.json: what stands behind a connector, which the board cannot say. Every part it names is
-    on the board, and every excuse names its document and page."""
-    if not path.is_file():
+    """This check's part of power.json: what stands behind a connector, which the board cannot say. Every
+    part it names is on the board, and every excuse names its document and page."""
+    part = powerfile.section(path, CHECK)
+    if part is None:
         return Stated()
-    name = path.name
-    data = ratings._keys(name, ratings._json(path), (), ("entries", "leaves", "protects"))
+    name = PROJECT_FILE
+    data = ratings._keys(name, part, (), ("entries", "leaves", "protects"))
     out = Stated()
 
     def on_board(at: str, ref: str) -> None:
@@ -1170,9 +1174,14 @@ def judge(  # noqa: PLR0913
     spans: dict | None = None,
     pcb: Path | None = None,
     feeder=None,
+    cells: dict[str, dict] | None = None,
 ) -> list[Finding]:
     """Every power entry of a board, each protection a finding. `feeder(entry)` judges the board that
-    `project` names: "" when it holds, else why not."""
+    `project` names: "" when it holds, else why not. `cells`: the connectors battery-safety judges as a
+    cell's (battery.judged_cells). That check holds a cell's interrupter and a reversed cell, by the cell's
+    own rules: a protector with an over-current cut-off stands for a fuse there. Here such a way in is held
+    to its surge alone, at the voltage the cell is stated with, and 1 fault is 1 line."""
+    cells = cells or {}
     rules = Rules()
     c = Circuit(net, texts, facts or {}, spans or {}, rules)
     entries, denied, out = find_entries(c, stated)
@@ -1214,16 +1223,25 @@ def judge(  # noqa: PLR0913
             else:
                 out.append(Finding(said[0], f"{at}: {said[1]}"))
             continue
+        cell = next((cells[r] for r in e.connectors if r in cells), None)
+        if cell and not set(e.nets) & set(cell["plus"]):
+            out.append(Finding("note", f"{at}: a pin of a cell's connector that is not the cell's plus"))
+            continue
         j = Judge(c, stated, rules)
         j.volts = c.volts(set(c.reach(e.nets, lambda x, _n: x.kind not in (*WIRES, "fuse"))), e.stated)
-        found = [("reverse connection", j.reverse(e))]
-        over, fuses = j.current(e)
-        found.append(("over-current", over))
-        if fuses:
-            copper = copper or copper_judge(pcb, c, rules)
-            found += [("over-current", v) for v in j.sizes(e, fuses, copper)]
+        if cell:
+            j.volts = cell["volts"] if j.volts is None else j.volts
+            held = "a cell: battery-safety holds its cut-off, its interrupter and a reversed cell"
+            found = [("cell", Verdict("hold", held, ""))]
+        else:
+            found = [("reverse connection", j.reverse(e))]
+            over, fuses = j.current(e)
+            found.append(("over-current", over))
+            if fuses:
+                copper = copper or copper_judge(pcb, c, rules)
+                found += [("over-current", v) for v in j.sizes(e, fuses, copper)]
         found += [("surge", v) for v in j.surge(e)]
-        sure = bool(e.family or e.stated)
+        sure = bool(e.family or e.stated or cell)
         # the protections a header lacks go on 1 line, which asks for the 1 statement that answers them all
         bare = [] if sure else [what for what, v in found if v.state == "fail"]
         for what, v in found:
@@ -1350,7 +1368,7 @@ def _place(pcb: Path | None, ref: str, pin: str) -> str:
 
 
 def judge_project(project, folder: Path, cli, asked: tuple[Path, ...] = ()) -> list[Finding]:
-    """A project's schematic, its power-entry.json, its facts, its ratings.json's voltages and its board."""
+    """A project's schematic, its power.json, its facts, its ratings.json's voltages and its board."""
     folder.mkdir(parents=True, exist_ok=True)
     text, stderr = cli.schematic_netlist(project, folder)
     if text is None:
@@ -1359,7 +1377,7 @@ def judge_project(project, folder: Path, cli, asked: tuple[Path, ...] = ()) -> l
         net = ratings.read_netlist(text)
     except ValueError as exc:
         raise Refusal(f"{project.sch.name}: {exc}") from None
-    stated = read_stated(project.dir / PROJECT_FILE, net)
+    stated = read_stated(project.dir / powerfile.FILE, net)
 
     def feeder(entry: dict) -> str:
         path = (project.dir / entry["project"]).resolve()
@@ -1388,7 +1406,20 @@ def judge_project(project, folder: Path, cli, asked: tuple[Path, ...] = ()) -> l
 
     spans = _spans(project.dir / "ratings.json", net)
     facts = _facts(project.dir, net, cli)
-    return judge(net, descriptions(text), stated, facts, spans, project.pcb, feeder)
+    return judge(
+        net, descriptions(text), stated, facts, spans, project.pcb, feeder, _cells(project, net, text)
+    )
+
+
+def _cells(project, net: ratings.Netlist, text: str) -> dict[str, dict]:
+    """The cells battery-safety judges on this board. What that check refuses of its own part of power.json
+    is its line to print: here no cell is then known."""
+    try:
+        said = battery.read_stated(project.dir / powerfile.FILE)
+        words, sourced = battery.library_words(text), battery.sourced_nets(project.dir)
+        return battery.judged_cells(net, words, {}, said, sourced)
+    except ValueError:
+        return {}
 
 
 def gate(project, out: Path, strict: bool, cli) -> dict:
@@ -1397,17 +1428,17 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
     try:
         found = judge_project(project, out / "power-entry", cli)
     except (ValueError, OSError) as exc:
-        lines = [f"power entry: not run: {line}" for line in str(exc).splitlines() or [str(exc)]]
+        lines = [f"{CHECK}: not run: {line}" for line in str(exc).splitlines() or [str(exc)]]
         return {
             "red": True,
-            "summary": "power entry: not run",
+            "summary": f"{CHECK}: not run",
             "failures": lines,
             "warnings": [],
             "findings": [],
         }
     fails = [f.line for f in found if f.status == "fail"]
     unjudged = [f.line for f in found if f.status == "not judged"]
-    summary = f"power entry: {len(fails)} fail, {len(unjudged)} not judged" if fails or unjudged else ""
+    summary = f"{CHECK}: {len(fails)} fail, {len(unjudged)} not judged" if fails or unjudged else ""
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
         "summary": summary,

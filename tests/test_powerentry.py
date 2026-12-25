@@ -280,7 +280,7 @@ def test_a_bare_header_is_not_judged_until_the_project_states_what_feeds_it():
     assert '{"entries": {"J1": {"from": "board", "why": "..."}}}' in line
     stated = pe.Stated(entries={"J1": {"from": "board", "why": "the host board"}})
     assert not bad(BOARD_3V3, stated)
-    assert any("by power-entry.json alone" in f.text for f in judged(BOARD_3V3, stated))
+    assert any('by power.json under "input-protection" alone' in f.text for f in judged(BOARD_3V3, stated))
     # stated as a cell's connector, the header has a source of its own and fails
     cell = pe.Stated(entries={"J1": {"from": "cell", "why": "a cell's leads"}})
     assert [s.split(":")[0] for s in bad(BOARD_3V3, cell)] == ["fail", "fail"]
@@ -302,7 +302,7 @@ def test_a_statement_that_lies_is_caught():
     assert not any("reverse" in s for s in bad(BOARD_3V3 | {"J1": (JST, "BAT", BOARD_3V3["J1"][2])}, one_way))
     # an entry where no part takes power
     (line,) = [s for s in bad(GOOD, pe.Stated(entries=STATED.entries | {"R1": {"from": "cell", "why": "x"}}))]
-    assert line.startswith("fail: R1: power-entry.json says power enters there")
+    assert line.startswith('fail: R1: power.json under "input-protection" says power enters there')
     # an IC stated to protect the board, which stands elsewhere, protects nothing
     protects = {"gives": ["reverse", "current"], "amps": 1.0, "document": "d", "where": "page 1"}
     unmoved = pe.Stated(entries=STATED.entries, protects={"U9": protects})
@@ -459,7 +459,7 @@ def test_2_poles_of_1_bridge_share_a_fuse():
 
 def test_the_file_is_refused_on_a_part_a_word_or_a_page_it_lacks(tmp_path):
     net, _ = circuit(GOOD)
-    path = tmp_path / pe.PROJECT_FILE
+    path = tmp_path / "power.json"
     entry = {"from": "adapter", "why": "x"}
     for data, says in (
         ({"entries": {"J9": entry}}, "entries: J9: the schematic fits no such part"),
@@ -477,10 +477,16 @@ def test_the_file_is_refused_on_a_part_a_word_or_a_page_it_lacks(tmp_path):
         ),
         ({"trust": "me"}, "`trust` is no key here"),
     ):
-        path.write_text(json.dumps(data), encoding="utf-8")
-        with pytest.raises(ratings.Refusal, match=".*") as got:
+        path.write_text(json.dumps({"input-protection": data}), encoding="utf-8")
+        with pytest.raises(ratings.Refusal, match='^power.json under "input-protection": ') as got:
             pe.read_stated(path, net)
         assert says in str(got.value), data
+    # a part of the file that no check reads, and another check's part where this check's is asked
+    path.write_text(json.dumps({"entries": {"J1": entry}}), encoding="utf-8")
+    with pytest.raises(ratings.Refusal, match="power.json: `entries` is no key here; the keys are input-pro"):
+        pe.read_stated(path, net)
+    path.write_text(json.dumps({"battery-safety": {"cells": {}}}), encoding="utf-8")
+    assert pe.read_stated(path, net) == pe.Stated()
 
 
 def test_a_rule_names_a_document_of_its_table_and_a_page():
@@ -528,7 +534,7 @@ def erc(name: str, out: Path, *flags: str) -> tuple[int, dict]:
 )  # fmt: skip
 def test_the_erc_gate_on_each_fixture(name, says, tmp_path):
     code, record = erc(name, tmp_path, "--strict")
-    lines = [s for s in record["details"]["failures"] if s.startswith("power entry")]
+    lines = [s for s in record["details"]["failures"] if s.startswith("input-protection: ")]
     assert record["details"]["counts"] == {"error": 0, "warning": 0, "other": 0}, record
     assert (code, len(lines)) == (1 if says else 0, len(says)), lines
     for text, line in zip(says, lines, strict=True):
@@ -539,7 +545,7 @@ def test_the_erc_gate_on_each_fixture(name, says, tmp_path):
 @pytest.mark.skipif(KICAD is None, reason="kicad-cli is not installed")
 def test_an_unstated_header_warns_and_fails_strict(tmp_path):
     code, record = erc("fail-power-entry-header", tmp_path)
-    assert (code, record["summary"]) == (0, "0 errors, 0 warnings, power entry: 0 fail, 1 not judged")
+    assert (code, record["summary"]) == (0, "0 errors, 0 warnings, input-protection: 0 fail, 1 not judged")
     assert record["details"]["counts"]["warning"] == 1, "`gates` counts it beside GREEN"
     code, record = erc("fail-power-entry-header", tmp_path, "--strict")
     assert code == 1 and "nothing says what stands behind it" in record["details"]["failures"][0]
@@ -552,11 +558,11 @@ def test_the_board_a_statement_names_is_judged_too(tmp_path):
     lacks the connector, has a bare way in or names this board back."""
     for name in ("pass-power-entry", "fail-power-entry-bare", "fail-power-entry-header"):
         shutil.copytree(BOARDS / name, tmp_path / name)
-    file = tmp_path / "fail-power-entry-header" / pe.PROJECT_FILE
+    file = tmp_path / "fail-power-entry-header" / "power.json"
 
     def lines(project: str, connector: str) -> str:
         entry = {"from": "board", "why": "the supply board", "project": project, "connector": connector}
-        file.write_text(json.dumps({"entries": {"J1": entry}}), encoding="utf-8")
+        file.write_text(json.dumps({"input-protection": {"entries": {"J1": entry}}}), encoding="utf-8")
         _, record = erc(str(tmp_path / "fail-power-entry-header"), tmp_path / "out", "--strict")
         return " ".join(record["details"]["failures"])
 

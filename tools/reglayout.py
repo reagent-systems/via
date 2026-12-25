@@ -12,8 +12,8 @@ switch node no larger than the pads it joins.
 The makers' notes give no distance for `as close as possible`. The check holds what the board's own parts
 say: a gap that takes a 2nd part of the smaller one's size, courtyard and all, is not that. Where the
 netlist cannot say whether an inductor is a regulator's, the project says it once in
-`regulator-layout.json`; until then the line is `not judged`, which fails under --strict. Standard library
-only.
+`power.json`, under "regulator-layout"; until then the line is `not judged`, which fails under --strict.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -29,6 +29,7 @@ from pathlib import Path
 
 import boardrules
 import kicadgen
+import powerfile
 import ratings
 from ratings import Refusal
 
@@ -38,7 +39,8 @@ CITES = {
     "ti-snvsan3f": "section 10.1, page 33; section 10.1.1, page 34",
 }
 RULES = Path(__file__).resolve().parent.parent / "rules" / "regulators" / "layout.json"
-PROJECT_FILE = "regulator-layout.json"
+CHECK = "regulator-layout"
+PROJECT_FILE = powerfile.label(CHECK)  # as a line names the place: power.json under "regulator-layout"
 STEP = 0.1  # mm, the side of the squares the switch node's area is counted in
 EPS = 1e-6
 
@@ -595,7 +597,7 @@ class Finding:
     @property
     def line(self) -> str:
         tail = f" [{self.source}]" if self.source else ""
-        head = "regulator-layout" if self.status == "fail" else "regulator-layout not judged"
+        head = f"{CHECK}:" if self.status == "fail" else f"{CHECK}: {self.status}:"
         return f"{head} {self.rule}: {self.text}{tail}"
 
 
@@ -1368,12 +1370,12 @@ def read_rules(path: Path = RULES) -> dict:
 
 
 def read_stated(folder: Path, board: Board) -> dict:
-    """regulator-layout.json: `parts`, the pins of a regulator whose symbol does not name them, each with a
-    `source`; `not_regulators`, the inductors that are none, each with why."""
-    path = folder / PROJECT_FILE
-    if not path.is_file():
+    """This check's part of power.json: `parts`, the pins of a regulator whose symbol does not name them,
+    each with a `source`; `not_regulators`, the inductors that are none, each with why."""
+    part = powerfile.section(folder, CHECK)
+    if part is None:
         return {}
-    data = ratings._keys(PROJECT_FILE, ratings._json(path), (), ("parts", "not_regulators"))
+    data = ratings._keys(PROJECT_FILE, part, (), ("parts", "not_regulators"))
     for ref, row in ratings._object(PROJECT_FILE, data.get("parts", {}), "parts").items():
         at = f"{PROJECT_FILE}: parts: {ref}"
         if ref not in board.parts:
@@ -1410,10 +1412,10 @@ def gate(project, out, strict: bool, cli) -> dict:
         held = judge(project.pcb, project.sch)
         found = held.found
     except Exception as exc:  # a fault of the tool is no pass: the gate is red and names it
-        why = f"regulator-layout: not run: {exc}"
+        why = f"{CHECK}: not run: {exc}"
         return {
             "red": True,
-            "summary": "regulator layout: not run",
+            "summary": f"{CHECK}: not run",
             "failures": [why],
             "warnings": [],
             "measured": [],
@@ -1422,7 +1424,7 @@ def gate(project, out, strict: bool, cli) -> dict:
     unjudged = [f.line for f in found if f.status != "fail"]
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
-        "summary": f"regulator layout: {len(fails)} fail, {len(unjudged)} not judged" if found else "",
+        "summary": f"{CHECK}: {len(fails)} fail, {len(unjudged)} not judged" if found else "",
         "failures": fails + (unjudged if strict else []),
         "warnings": [] if strict else unjudged,
         "measured": held.notes,

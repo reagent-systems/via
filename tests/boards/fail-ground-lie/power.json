@@ -1,0 +1,13 @@
+{
+  "ground-structure": {
+    "apart": [
+      {
+        "nets": [
+          "GND",
+          "GNDA"
+        ],
+        "why": "the 2 halves meet in the cable's far end alone"
+      }
+    ]
+  }
+}

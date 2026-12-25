@@ -1,0 +1,21 @@
+{
+  "battery-safety": {
+    "cells": {
+      "BT1": {
+        "chemistry": "lithium primary",
+        "joined": {
+          "how": "keyed",
+          "why": "the holder's shape takes the cell 1 way round"
+        },
+        "source": {
+          "document": "no datasheet: a cell made up for the fixtures of tests/boards",
+          "read": "2026-12-24",
+          "second_reader": "no"
+        }
+      }
+    },
+    "outputs": {
+      "J3": "the load: a lamp, which gives no current"
+    }
+  }
+}

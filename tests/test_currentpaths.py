@@ -54,10 +54,10 @@ def edit(folder: Path, suffix: str, change) -> None:
 
 
 def state(folder: Path, **changes) -> None:
-    path = folder / "current-paths.json"
+    path = folder / "power.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     for key, value in changes.items():
-        data[key] = value
+        data["current-paths"][key] = value
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
@@ -119,10 +119,10 @@ def test_each_fault_fails_with_its_place_its_limit_and_its_document(fault):
 
 def test_a_load_no_file_states_is_not_judged_and_never_passed(tmp_path):
     folder = copy("pass-current-paths", tmp_path)
-    (folder / "current-paths.json").unlink()
+    (folder / "power.json").unlink()
     found = lines(folder)
     assert found and all(line.startswith("not judged current path /VIN") for line in found), found
-    assert "current-paths.json" in found[0]
+    assert 'in power.json under "current-paths" as `"sources": {"J1": "what feeds it"}`' in found[0]
 
 
 def test_a_gate_with_a_line_not_judged_is_red_with_strict_alone(tmp_path):
@@ -174,10 +174,9 @@ def test_a_regulators_path_is_found_with_no_statement_of_it(tmp_path):
     assert currentpaths.gate(project, None, False, module)["failures"] == []
     edit(folder, ".kicad_pcb", lambda t: re.sub(r"\(width 0\.[3-9]\d*\)", "(width 0.25)", t))
     found = currentpaths.gate(project, None, False, module)["failures"]
-    assert any(
-        re.match(r"fail current path .*\+3V3 from U1\.3 .*to J2\.1: 1 A through 1 track", x) for x in found
-    )
-    assert not any(x.startswith("fail return path") for x in found), found
+    path = r"current-paths: current path .*\+3V3 from U1\.3 .*to J2\.1: 1 A through 1 track"
+    assert any(re.match(path, x) for x in found), found
+    assert not any(x.startswith("current-paths: return path") for x in found), found
 
 
 # ---------------------------------------------------------------- 1 way of fooling it a test
@@ -357,4 +356,4 @@ def test_the_drc_gate_is_red_for_the_planted_fault_alone(name, tmp_path):
     good = name.startswith("pass")
     assert proc.returncode == (0 if good else 1), proc.stdout + proc.stderr
     assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in proc.stdout, proc.stdout
-    assert ("current paths: " in proc.stdout) is not good, proc.stdout
+    assert ("current-paths: " in proc.stdout) is not good, proc.stdout

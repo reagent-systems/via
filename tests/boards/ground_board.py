@@ -4,8 +4,8 @@ half of B.Cu, that meet at net tie NT1 under the only track that crosses the spl
 `workcenter design tests/boards/<fixture>/design.py`.
 
 tie:       holds. SIG crosses at (120, 112), between NT1's pads; each ground pad has its own via.
-apart:     holds. No tie, no track across, and grounds.json says why the 2 are kept apart.
-floating:  `apart` without grounds.json: no part joins the 2 grounds.
+apart:     holds. No tie, no track across, and power.json says why the 2 are kept apart.
+floating:  `apart` without power.json: no part joins the 2 grounds.
 loop:      a 2nd net tie, NT2, at (120, 104).
 crossing:  SIG runs straight and crosses at (120, 108.54), 3.46 mm from NT1.
 return:    U1's ground pad has no via; a track takes it to C3's pad, whose via carries both.
@@ -14,7 +14,7 @@ neck:      a VIN track on B.Cu parts U1 and C3 from the rest but for 119.8 - 119
            GND's net class asks 0.8 mm. The pour's edge is at 119.8, the track ends at 118.9 with 0.15 mm
            of half width and 0.2 mm of clearance.
 strip:     the same 0.55 mm, now beside 4 mm of track, and no net class: longer than 3 times its width.
-lie:       `tie` with a grounds.json that says the 2 grounds are kept apart.
+lie:       `tie` with a power.json that says the 2 grounds are kept apart.
 """
 
 from __future__ import annotations
@@ -71,7 +71,7 @@ def build(variant: str) -> kicadgen.Design:
     if variant == "neck":
         d.net_class("Ground", ["GND"], width=0.8)
     if variant in ("apart", "lie"):
-        d.files["grounds.json"] = json.dumps(APART, indent=2) + "\n"
+        d.files["power.json"] = json.dumps({"ground-structure": APART}, indent=2) + "\n"
     for part in d.parts:
         part.hide_ref = True
 

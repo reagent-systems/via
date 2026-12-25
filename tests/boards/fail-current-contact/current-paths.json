@@ -1,9 +1,0 @@
-{
-  "currents": {
-    "J2.1": {"amps": 2, "source": "the load on J2: 2 A at the most, this fixture's own requirement"}
-  },
-  "contacts": {
-    "J1": {"amps": 3, "source": "this fixture's own figure for 1 contact of its header"},
-    "J2": {"amps": 1, "source": "this fixture's own figure for 1 contact of its header"}
-  }
-}

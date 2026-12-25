@@ -114,7 +114,7 @@ def test_a_usb_port_charges_10_uf_and_no_more():
     assert not held.fails and not held.unjudged and "charges 10 uF" in held.held[0]
     (line,) = usb(cap("C2", "VBUS", "100n")).fails
     assert line.startswith(
-        "power usb: J1 pin 1 (VBUS) charges 10.1 uF at plug-in: C1 10u, C2 100n; the limit is 10 uF"
+        "power-sequence: usb: J1 pin 1 (VBUS) charges 10.1 uF at plug-in: C1 10u, C2 100n; the limit is 10 uF"
     )
     assert "section 7.2.4.1, page 177" in line
 
@@ -197,7 +197,7 @@ def test_a_ground_and_a_supply_are_read_where_no_pin_has_a_power_type():
 def test_a_host_port_fed_by_another_connector_is_a_source_line():
     port = plug("+5V", "J2", "Connector:USB_A", "VBUS")
     report = judged(plug("+5V"), port, ldo("U1", "+5V", "+3V3"), cap("C1", "+5V", "120u"))
-    assert not report.fails and report.unjudged[0].startswith("power source: not judged: ")
+    assert not report.fails and report.unjudged[0].startswith("power-sequence: source: not judged: ")
 
 
 def test_a_statement_about_a_usb_port_is_refused():
@@ -210,7 +210,9 @@ HEADER = (plug("IN"), ldo("U1", "IN", "+3V3"), cap("C1", "IN", "10u"))
 
 def test_a_source_nobody_states_is_not_judged():
     (line,) = judged(*HEADER).unjudged
-    assert line.startswith("power source: not judged: J1 pin 1 (IN) charges 10 uF at switch-on (C1 10u)")
+    assert line.startswith(
+        "power-sequence: source: not judged: J1 pin 1 (IN) charges 10 uF at switch-on (C1 10u)"
+    )
     assert '"sources": {"IN": ' in line
 
 
@@ -235,7 +237,9 @@ def test_the_charge_through_a_fuse():
     f = part("F1", "Device:Fuse", {"1": ("", P, "IN"), "2": ("", P, "B")})
     parts = (plug("IN"), f, ldo("U1", "B", "+3V3"), cap("C1", "B", "100u"))
     source = {"IN": {"limits_itself": True, "source": SRC}}
-    assert "power fuse: not judged: F1 charges C1 100u" in judged(*parts, sources=source).unjudged[0]
+    assert (
+        "power-sequence: fuse: not judged: F1 charges C1 100u" in judged(*parts, sources=source).unjudged[0]
+    )
     said = {"volts": 12, "ohms_min": 0.1, "source": SRC}  # 100 uF x 144 / 0.2 = 0.072 A2s
     assert not judged(*parts, sources=source, fuses={"F1": said | {"melting_a2s": 0.08}}).fails
     (line,) = judged(*parts, sources=source, fuses={"F1": said | {"melting_a2s": 0.07}}).fails
@@ -266,7 +270,7 @@ def test_a_load_switch_s_charge_current_is_held_to_its_pulse_rating():
 
 def test_a_switch_that_is_not_known_is_not_judged_until_it_is_stated():
     unknown = {"value": "XYZ1", "symbol": "Power_Management:XYZ1"}
-    assert "power switch: not judged: U2 (XYZ1)" in switch(**unknown).unjudged[0]
+    assert "power-sequence: switch: not judged: U2 (XYZ1)" in switch(**unknown).unjudged[0]
     said = {"volts": 3.3, "rise_seconds": 1e-3, "source": SRC}
     assert not switch(**unknown, switches={"U2": said | {"amps_max": 0.2}}).fails
     assert switch(**unknown, switches={"U2": said | {"amps_max": 0.1}}).fails
@@ -283,7 +287,7 @@ def test_a_transistor_that_switches_a_rail_is_asked_for_its_rise():
     )
     drive = part("U9", "Lib:MCU", {"1": ("PA0", O, "GATE"), "2": ("VDD", W, "+3V3"), "3": ("GND", W, "GND")})
     report = judged(*HEADER, q, drive, cap("C2", "SW3", "47u"), chip("U3", {"VCC": "SW3"}))
-    assert any(x.startswith("power switch: not judged: Q1") for x in report.unjudged)
+    assert any(x.startswith("power-sequence: switch: not judged: Q1") for x in report.unjudged)
 
 
 # ---------------------------------------------------------------- order
@@ -344,7 +348,7 @@ def test_regulators_behind_a_coil_and_with_passive_pins_are_read():
 def test_a_part_on_2_supplies_that_nothing_states_is_not_judged():
     regulators = (ldo("U1", "IN", "+1V1"), ldo("U2", "IN", "+3V3"))
     (line,) = ordered(*regulators, said={}).unjudged
-    assert "power order: not judged: U3 (CHIP) stands on CORE on +1V1, IO on +3V3" in line
+    assert "power-sequence: order: not judged: U3 (CHIP) stands on CORE on +1V1, IO on +3V3" in line
     assert not ordered(*regulators, said={"U3": {"any_order": True, "source": SRC}}).unjudged
 
 
@@ -407,7 +411,10 @@ def fed(value, kind=I, driver=O, mpns=None, on="+3V3", **stated):
 
 
 def test_a_pin_driven_while_its_part_is_off():
-    assert "power backfeed: not judged: U4 (X9) pin 2 (A) on SIG: U5 pin 4 on +3V3" in fed("X9").unjudged[0]
+    assert (
+        "power-sequence: backfeed: not judged: U4 (X9) pin 2 (A) on SIG: U5 pin 4 on +3V3"
+        in fed("X9").unjudged[0]
+    )
     (line,) = fed("MSP430FR5720IRGE", "bidirectional", mpns={"U4": "MSP430FR5720IRGE"}).fails
     assert "its limit follows its supply, so the pin powers the part [MSP430FR572x datasheet" in line
     held = fed("SN74LVC1G17", mpns={"U4": "SN74LVC1G17DBVR"})
@@ -438,7 +445,7 @@ def test_2_sources_that_come_and_go_apart():
 @pytest.mark.parametrize(
     ("data", "said"),
     [
-        ("[]", "an object with sources"),
+        ("[]", 'power.json under "power-sequence": an object is asked'),
         ('{"source": {}}', "an object with sources"),
         ('{"sources": {"IN": {"farads_max": 1e-5}}}', "`source` names the document"),
         ('{"sources": {"IN": {"farads_max": -1, "source": "page 1"}}}', "a number above 0"),
@@ -446,11 +453,12 @@ def test_2_sources_that_come_and_go_apart():
         ('{"sources": {"IN": {"farads": 1, "source": "page 1"}}}', "`source` and farads_max or"),
         ('{"parts": {"U3": {"any_order": false, "source": "page 1"}}}', "only true is taken"),
         ('{"parts": {"U3": {"first_then": ["A", "B"], "source": "page 1"}}}', "pairs of 2 supply pins"),
-        ("{", "power.json: "),
+        ("{", "power.json: not JSON"),
     ],
 )
 def test_a_file_that_is_not_as_the_gate_reads_it_is_refused(tmp_path, data, said):
-    (tmp_path / "power.json").write_text(data)
+    """`data` stands as the check's part of the file; the last one leaves the file no JSON."""
+    (tmp_path / "power.json").write_text('{"power-sequence": ' + data + "}")
     with pytest.raises(ValueError, match="power.json") as refused:
         powerseq.read_stated(tmp_path / "power.json")
     assert said in str(refused.value)
@@ -459,7 +467,8 @@ def test_a_file_that_is_not_as_the_gate_reads_it_is_refused(tmp_path, data, said
 def test_an_entry_that_nothing_asks_for_fails():
     entry = {"farads_max": 1.0, "source": SRC}
     (line,) = usb(sources={"+12V": entry}).fails
-    assert line.startswith("power stated: power.json: sources: +12V: the board has nothing by that name")
+    head = 'power-sequence: stated: power.json under "power-sequence": sources: +12V: '
+    assert line.startswith(head + "the board has nothing by that name")
     assert usb(parts={"U77": {"any_order": True, "source": SRC}}).fails
     wrong = {"U3": {"first_then": [["CORE", "VDDIO"]], "source": SRC}}
     assert (
@@ -471,7 +480,7 @@ def test_an_entry_that_nothing_asks_for_fails():
 def test_every_line_has_its_hint():
     """`workcenter next` answers a line of this check with the check's own page, and never with the last,
     general hint."""
-    lines = usb(value="22u").fails + judged(*HEADER).unjudged + ["power: not run: power.json: x"]
+    lines = usb(value="22u").fails + judged(*HEADER).unjudged + ["power-sequence: not run: power.json: x"]
     for line in lines:
         assert guide.hint("erc", line)[1] == "rules/power/README.md"
 
@@ -479,13 +488,15 @@ def test_every_line_has_its_hint():
 # ---------------------------------------------------------------- the fixture boards
 
 FAULTS = {
-    "usb": "power usb: J1 pin A9 (+5V) charges 22 uF at plug-in: C1 22u; the limit is 10 uF",
-    "switch": "power switch: U2 (TPS22917DBV) charges 47 uF on +3V3_SW at 72 V/ms: 3.38 A",
-    "order": "power order: U3 (SN74LVC1T45DBV) needs VCCA (+3V3_SW) up before VCCB (+3V3)",
-    "order-none": "power order: U3 (SN74LVC1T45DBV) needs VCCA (+1V8) up before VCCB (+3V3), and nothing",
-    "backfeed": "power backfeed: U4 (MSP430FR5720IRGE) pin 1 (",
-    "fuse": "power fuse: F1 takes 0.00013 A2s while 4.7 uF charges to 5.25 V; it melts at 1e-05 A2s",
-    "source": "power source: J1 pin 1 (+5V) charges 4.7 uF at switch-on; its source gives 1 uF",
+    "usb": "power-sequence: usb: J1 pin A9 (+5V) charges 22 uF at plug-in: C1 22u; the limit is 10 uF",
+    "switch": "power-sequence: switch: U2 (TPS22917DBV) charges 47 uF on +3V3_SW at 72 V/ms: 3.38 A",
+    "order": "power-sequence: order: U3 (SN74LVC1T45DBV) needs VCCA (+3V3_SW) up before VCCB (+3V3)",
+    "order-none": "power-sequence: order: U3 (SN74LVC1T45DBV) needs VCCA (+1V8) up before VCCB (+3V3), and "
+    "nothing",
+    "backfeed": "power-sequence: backfeed: U4 (MSP430FR5720IRGE) pin 1 (",
+    "fuse": "power-sequence: fuse: F1 takes 0.00013 A2s while 4.7 uF charges to 5.25 V; it melts at 1e-05 "
+    "A2s",
+    "source": "power-sequence: source: J1 pin 1 (+5V) charges 4.7 uF at switch-on; its source gives 1 uF",
 }
 
 
@@ -523,7 +534,7 @@ def test_an_undeclared_source_is_a_warning_and_fails_strict(tmp_path):
     board = BOARDS / "fail-power-undeclared"
     code, record = erc(board, tmp_path)
     assert code == 0 and record["details"]["warnings"][0].startswith(
-        "power source: not judged: J1 pin 1 (+5V)"
+        "power-sequence: source: not judged: J1 pin 1 (+5V)"
     )
     code, record = erc(board, tmp_path, "--strict")
     assert code == 1 and len(record["details"]["failures"]) == 1
@@ -535,7 +546,7 @@ def test_a_file_the_gate_refuses_fails_the_gate(tmp_path):
     shutil.copytree(BOARDS / "pass-power-sequence", tmp_path / "b")
     (tmp_path / "b" / "power.json").write_text("{")
     code, record = erc(tmp_path / "b", tmp_path / "out")
-    assert code == 1 and record["details"]["failures"][0].startswith("power: not run: power.json: ")
+    assert code == 1 and record["details"]["failures"][0].startswith("power-sequence: not run: power.json: ")
 
 
 def test_the_fixtures_are_what_their_design_files_write():

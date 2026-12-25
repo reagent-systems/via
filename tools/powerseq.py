@@ -13,9 +13,9 @@ wiring say which net waits for which. 5 rules:
     backfeed  a pin that a driver or a pull-up on another supply holds up while its own part is off
 
 What is known of parts, and each number, is in rules/power/power-sequence.json with its document. What
-no file of the board can say stands in the project's power.json (KEYS). A thing nobody could judge is
-`not judged`: a warning, and a failure under --strict. A part marked DNP is not on the board; one left
-out of the BOM still is.
+no file of the board can say stands in the project's power.json, under "power-sequence" (KEYS). A thing
+nobody could judge is `not judged`: a warning, and a failure under --strict. A part marked DNP is not on
+the board; one left out of the BOM still is.
 
 Standard library only. tools/workcenter exports the netlist, tools/ratings.py reads it.
 """
@@ -28,13 +28,15 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import powerfile
 import ratings
 
 # The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
 CITES = {"ti-slva670a": "section 1, equation 1, page 2: the inrush current is C x dV/dt"}
 
 RULES = Path(__file__).resolve().parents[1] / "rules" / "power" / "power-sequence.json"
-FILE = "power.json"
+CHECK = "power-sequence"
+FILE = powerfile.label(CHECK)  # as a line names the place: power.json under "power-sequence"
 INRUSH = "SLVA670A, section 1, page 2"
 
 GROUND_RE = re.compile(r"(?:[ADPES]?GND|[ADPS]?VSS|VEE|EP|EPAD|PAD|SHIELD)[A-Z0-9]*", re.I)
@@ -568,14 +570,12 @@ def _positive(value: object) -> bool:
 
 
 def read_stated(path: Path) -> dict:
-    """power.json, or {} when there is none. Raises ValueError on what it does not take."""
-    if not path.is_file():
+    """This check's part of power.json, or its tables empty when there is none. Raises ValueError on what
+    it does not take."""
+    data = powerfile.section(path, CHECK)
+    if data is None:
         return {k: {} for k in KEYS}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (ValueError, OSError) as exc:
-        raise ValueError(f"{FILE}: {exc}") from None
-    if not isinstance(data, dict) or set(data) - set(KEYS):
+    if set(data) - set(KEYS):
         raise ValueError(f"{FILE}: an object with {', '.join(KEYS)} is asked, and no other key")
     for table, entries in data.items():
         if not isinstance(entries, dict):
@@ -736,22 +736,22 @@ class Judge:
         doc, pin = cite(self.rules, usb), f"{node.ref} pin {node.pin}"
         if said is not None:
             self.out.fails.append(
-                f"power usb: {FILE} states a source for {name}, which is the USB port {node.ref}: USB sets "
-                f"what it gives. Take the entry out {doc}"
+                f"{CHECK}: usb: {FILE} states a source for {name}, which is the USB port {node.ref}: USB "
+                f"sets what it gives. Take the entry out {doc}"
             )
         if total > usb["farads_max"] * (1 + 1e-9):
             self.out.fails.append(
-                f"power usb: {pin} ({name}) charges {si(total, 'F')} at plug-in: {self.list_caps(refs)}; "
+                f"{CHECK}: usb: {pin} ({name}) charges {si(total, 'F')} at plug-in: {self.list_caps(refs)}; "
                 f"the limit is {si(usb['farads_max'], 'F')} {doc}. Fit less there, or put the rest "
                 "behind a load switch that limits its current"
             )
         elif unread:
             self.out.unjudged.append(
-                f"power usb: not judged: {pin} ({name}): {', '.join(unread)} has no capacitance in its "
+                f"{CHECK}: usb: not judged: {pin} ({name}): {', '.join(unread)} has no capacitance in its "
                 "Value. Write it there, as 4.7u"
             )
         else:
-            self.out.held.append(f"power usb: {pin} ({name}) charges {si(total, 'F')} {doc}")
+            self.out.held.append(f"{CHECK}: usb: {pin} ({name}) charges {si(total, 'F')} {doc}")
 
     def source(self, name: str, pins: list, refs: list[str], said: dict | None) -> None:
         volts = said.get("volts", 0) if said else 0
@@ -761,7 +761,7 @@ class Judge:
         )
         if said is None:
             self.out.unjudged.append(
-                f"power source: not judged: {where} charges {si(total, 'F')} at switch-on "
+                f"{CHECK}: source: not judged: {where} charges {si(total, 'F')} at switch-on "
                 f"({self.list_caps(refs)}), and nothing says what its source gives. State it in {FILE}, "
                 f'as "sources": {{"{name}": {{"farads_max": ..., "source": "..."}}}}'
             )
@@ -769,7 +769,7 @@ class Judge:
         src = f"[{FILE}: {said['source']}]"
         if unread and "farads_max" in said:
             self.out.unjudged.append(
-                f"power source: not judged: {where}: {', '.join(unread)} has no capacitance in its Value"
+                f"{CHECK}: source: not judged: {where}: {', '.join(unread)} has no capacitance in its Value"
             )
             return
         if "farads_max" in said:
@@ -781,9 +781,9 @@ class Judge:
             stress, limit, unit = volts / said["ohms_min"], said["amps_max"], "A"
             how = f"draws {si(stress, 'A')} through {si(said['ohms_min'], 'ohm')} into {si(total, 'F')}"
         else:
-            self.out.held.append(f"power source: {where}: its source limits its own current {src}")
+            self.out.held.append(f"{CHECK}: source: {where}: its source limits its own current {src}")
             return
-        line = f"power source: {where} {how} at switch-on; its source gives {si(limit, unit)}"
+        line = f"{CHECK}: source: {where} {how} at switch-on; its source gives {si(limit, unit)}"
         if stress > limit * (1 + 1e-9):
             self.out.fails.append(
                 f"{line} {src}. Fit less capacitance ({self.list_caps(refs)}) or a switch that limits it"
@@ -803,24 +803,26 @@ class Judge:
         said = self.take("fuses", ref)
         if not refs:
             if said is not None:
-                self.out.held.append(f"power fuse: {ref} charges no capacitor")
+                self.out.held.append(f"{CHECK}: fuse: {ref} charges no capacitor")
             return
         if said is None:
             self.out.unjudged.append(
-                f"power fuse: not judged: {ref} charges {self.list_caps(refs)} at switch-on, and nothing "
+                f"{CHECK}: fuse: not judged: {ref} charges {self.list_caps(refs)} at switch-on, and nothing "
                 f'says what it takes. State under "fuses" in {FILE}, from its datasheet, volts, ohms_min and '
                 "melting_a2s (for a resettable fuse its trip current squared times its time to trip)"
             )
             return
         total, unread = self.farads(refs, said["volts"])
         i2t = total * said["volts"] ** 2 / (2 * said["ohms_min"])
-        line = f"power fuse: {ref} takes {i2t:.3g} A2s while {si(total, 'F')} charges to {said['volts']:g} V"
+        line = (
+            f"{CHECK}: fuse: {ref} takes {i2t:.3g} A2s while {si(total, 'F')} charges to {said['volts']:g} V"
+        )
         tail = f"it melts at {said['melting_a2s']:g} A2s [{FILE}: {said['source']}]"
         if i2t > said["melting_a2s"]:
             self.out.fails.append(f"{line}; {tail}. Fit a slower fuse, or less capacitance behind it")
         elif unread:
             self.out.unjudged.append(
-                f"power fuse: not judged: {ref}: {', '.join(unread)} has no capacitance in its Value"
+                f"{CHECK}: fuse: not judged: {ref}: {', '.join(unread)} has no capacitance in its Value"
             )
         else:
             self.out.held.append(f"{line}; {tail}")
@@ -848,17 +850,17 @@ class Judge:
                 name = b.show(s.out)
                 if fact and said is not None:
                     self.out.fails.append(
-                        f"power switch: {FILE} states {s.ref}, which Via knows "
+                        f"{CHECK}: switch: {FILE} states {s.ref}, which Via knows "
                         f"{cite(self.rules, entry)}. Take the entry out"
                     )
                 if fact and fact.get("limits_itself"):
                     self.out.held.append(
-                        f"power switch: {s.ref} limits its current {cite(self.rules, entry)}"
+                        f"{CHECK}: switch: {s.ref} limits its current {cite(self.rules, entry)}"
                     )
                     continue
                 if not fact and said is None:
                     self.out.unjudged.append(
-                        f"power switch: not judged: {s.ref} ({part.value}) switches "
+                        f"{CHECK}: switch: not judged: {s.ref} ({part.value}) switches "
                         f"{self.list_caps(refs)} onto {name}, and nothing says how fast. State volts, "
                         "rise_seconds and amps_max from its datasheet, or for a transistor from its "
                         f'gate\'s RC, under "switches" in {FILE}'
@@ -873,14 +875,14 @@ class Judge:
                 total, unread = self.farads(refs, volts)
                 amps = total * slew
                 line = (
-                    f"power switch: {s.ref} ({part.value}) charges {si(total, 'F')} on {name} at "
+                    f"{CHECK}: switch: {s.ref} ({part.value}) charges {si(total, 'F')} on {name} at "
                     f"{slew / 1000:.3g} V/ms: {si(amps, 'A')} [{INRUSH}], its limit is {si(limit, 'A')} {src}"
                 )
                 if amps > limit:
                     self.out.fails.append(f"{line}. Slow the switch (its CT capacitor, its gate) or fit less")
                 elif unread:
                     self.out.unjudged.append(
-                        f"power switch: not judged: {s.ref}: {', '.join(unread)} has no "
+                        f"{CHECK}: switch: not judged: {s.ref}: {', '.join(unread)} has no "
                         "capacitance in its Value"
                     )
                 else:
@@ -918,13 +920,13 @@ class Judge:
                 said = None
             if told and said is not None:
                 self.out.fails.append(
-                    f"power order: {FILE} states {ref}, which Via knows {cite(self.rules, entry)}. "
+                    f"{CHECK}: order: {FILE} states {ref}, which Via knows {cite(self.rules, entry)}. "
                     "Take the entry out"
                 )
             if len(set(rails.values())) < 2:
                 if said is not None and not told:
                     self.out.fails.append(
-                        f"power order: {FILE} states an order for {ref}, which stands on 1 supply. "
+                        f"{CHECK}: order: {FILE} states an order for {ref}, which stands on 1 supply. "
                         "Take the entry out"
                     )
                 continue
@@ -937,7 +939,7 @@ class Judge:
             told = told or said
             if "any_order" in told:
                 self.out.held.append(
-                    f"power order: {ref} ({part.value}) takes its supplies in any order {src}"
+                    f"{CHECK}: order: {ref} ({part.value}) takes its supplies in any order {src}"
                 )
                 continue
             for first, then in told["first_then"]:
@@ -945,7 +947,7 @@ class Judge:
                 if missing:
                     pins = ", ".join(sorted(rails))
                     self.out.fails.append(
-                        f"power order: {ref} ({part.value}) has no supply pin {', '.join(missing)}: its "
+                        f"{CHECK}: order: {ref} ({part.value}) has no supply pin {', '.join(missing)}: its "
                         f"symbol names {pins}. Correct the name {src}"
                     )
                     continue
@@ -953,7 +955,7 @@ class Judge:
         for (_, on), refs in unread.items():
             value = self.net.parts[refs[0]].value
             self.out.unjudged.append(
-                f"power order: not judged: {_span(refs)} ({value}) stands on {on}, and nothing says "
+                f"{CHECK}: order: not judged: {_span(refs)} ({value}) stands on {on}, and nothing says "
                 f'which comes first. Read its datasheet\'s power-up section and state it under "parts" in '
                 f'{FILE}: "first_then": [["PIN", "PIN"]] or "any_order": true'
             )
@@ -962,9 +964,11 @@ class Judge:
         b, a, z = self.b, rails[first], rails[then]
         part = self.net.parts[ref]
         if entry.get("unless_pulled_to_first") and not self.pulled(ref, entry["unless_pulled_to_first"], a):
-            self.out.held.append(f"power order: {ref}: no pin is pulled to a supply but {first}'s {src}")
+            self.out.held.append(f"{CHECK}: order: {ref}: no pin is pulled to a supply but {first}'s {src}")
             return
-        said = f"power order: {ref} ({part.value}) needs {first} ({b.show(a)}) up before {then} ({b.show(z)})"
+        said = (
+            f"{CHECK}: order: {ref} ({part.value}) needs {first} ({b.show(a)}) up before {then} ({b.show(z)})"
+        )
         if a == z or a in b.follows(z):
             self.out.held.append(f"{said}, and it is {src}")
             return
@@ -982,7 +986,7 @@ class Judge:
                 else f"{b.show(z)} comes from off the board"
             )
             self.out.unjudged.append(
-                f"power order: not judged: {said[13:]}, and {by}, which the schematic does not time. "
+                f"{CHECK}: order: not judged: {said[13:]}, and {by}, which the schematic does not time. "
                 f"Enable its source from {b.show(a)} or its power-good pin {src}"
             )
             return
@@ -1048,7 +1052,9 @@ class Judge:
                     if not any(whys):
                         continue
                     if self.take("signals", name) is not None:
-                        self.out.held.append(f"power backfeed: {name}: {self.stated['signals'][name]['why']}")
+                        self.out.held.append(
+                            f"{CHECK}: backfeed: {name}: {self.stated['signals'][name]['why']}"
+                        )
                         continue
                     a, z = min(rails), min(own)
                     kind, doc = self.limit(pin) if all(whys) else ("unknown", "")
@@ -1068,15 +1074,15 @@ class Judge:
                 + f": {who} on {b.show(a)} can hold it up while {b.show(z)} is down ({why})"
             )
             if kind == "tolerant":
-                self.out.held.append(f"power backfeed: {what}; the pin takes it {doc}")
+                self.out.held.append(f"{CHECK}: backfeed: {what}; the pin takes it {doc}")
             elif kind == "follows":
                 self.out.fails.append(
-                    f"power backfeed: {what}; its limit follows its supply, so the pin powers the part "
+                    f"{CHECK}: backfeed: {what}; its limit follows its supply, so the pin powers the part "
                     f"{doc}. Put {who} on {b.show(z)}, or a buffer with a partial power-down rating between"
                 )
             else:
                 self.out.unjudged.append(
-                    f"power backfeed: not judged: {what}, and nothing says the pin takes that. Write the "
+                    f"{CHECK}: backfeed: not judged: {what}, and nothing says the pin takes that. Write the "
                     f"part's facts with the pin's `abs` (the ratings skill), or say under \"signals\" "
                     f"in {FILE} what keeps the pin down"
                 )
@@ -1118,7 +1124,7 @@ class Judge:
             for name in entries:
                 if (table, name) not in self.used:
                     self.out.fails.append(
-                        f"power stated: {FILE}: {table}: {name}: the board has nothing by that name "
+                        f"{CHECK}: stated: {FILE}: {table}: {name}: the board has nothing by that name "
                         "that asks for it. Correct the name or take the entry out"
                     )
 
@@ -1169,7 +1175,7 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
             "held": held,
         }
 
-    stated = project.dir / FILE
+    stated = project.dir / powerfile.FILE
     text = project.sch.read_text(encoding="utf-8")
     if not stated.is_file() and not WORTH_RE.search(text):
         return answer([], [], [], "")
@@ -1180,14 +1186,17 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
         net, stderr = ratings.export_netlist(project, folder, cli)
         if net is None:
             return answer(
-                [f"power: not run: kicad-cli wrote no netlist: {stderr.strip()}"], [], [], "power: not run"
+                [f"{CHECK}: not run: kicad-cli wrote no netlist: {stderr.strip()}"],
+                [],
+                [],
+                f"{CHECK}: not run",
             )
         report = Judge(net, read_rules(), said, *_facts(project, net, cli)).run()
     except ValueError as exc:
-        return answer([f"power: not run: {exc}"], [], [], "power: not run")
-    if not (report.fails or report.unjudged or report.held):
-        return answer([], [], [], "")
-    summary = f"power: {len(report.fails)} fail, {len(report.unjudged)} not judged, {len(report.held)} held"
+        return answer([f"{CHECK}: not run: {exc}"], [], [], f"{CHECK}: not run")
+    if not (report.fails or report.unjudged):  # a board that holds adds nothing to the gate's line
+        return answer([], [], report.held, "")
+    summary = f"{CHECK}: {len(report.fails)} fail, {len(report.unjudged)} not judged"
     return answer(report.fails, report.unjudged, report.held, summary)
 
 

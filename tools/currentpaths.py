@@ -7,7 +7,7 @@ pass a current (a fuse, a ferrite, an inductor, a diode, a transistor's channel,
 and the parts' facts, and follows each supply from its source to every load and back over the ground.
 
 The current of each load comes from its part's facts (`amps` of a supply pin), from ratings.json, or from
-`current-paths.json`; a path with a load no file states is `not judged`, by name, never passed.
+`power.json`, under "current-paths"; a path with a load no file states is `not judged`, by name, never passed.
 
 The copper of a path is a graph: tracks cut where copper meets them, via barrels, pads, and each pour as
 a grid whose links are the exact length of copper on each cell's side. The path holds when a flow of the
@@ -30,6 +30,7 @@ from pathlib import Path
 import boardrules
 import kicadgen
 import layoutrules
+import powerfile
 import ratings
 from ratings import Refusal
 
@@ -41,7 +42,8 @@ CITES = {
     "ecss-q-st-70-12c-rev1": "13.8.2l, page 119: 500 V, the most a net of no stated voltage is taken at",
 }
 RULES = Path(__file__).resolve().parents[1] / "rules" / "copper" / "current-paths.json"
-PROJECT_FILE = "current-paths.json"
+CHECK = "current-paths"
+PROJECT_FILE = powerfile.label(CHECK)  # as a line names the place: power.json under "current-paths"
 MIL = 0.0254
 EPS = 1e-9
 CELLS = 10000  # cells a pour's grid holds at the most; a pour of 1 net on 1 layer has 1 grid
@@ -402,22 +404,20 @@ class Stated:
     amps: dict[str, float] = field(default_factory=dict)  # `U3.1`, `J2.1` or a whole part, `R5`
     contacts: dict[str, tuple[float, str]] = field(
         default_factory=dict
-    )  # `J1` -> (amps of 1 contact, source)
+    )  # `J1` -> (amps of 1 contact, where it is stated and its source)
     sources: dict[str, str] = field(default_factory=dict)  # a connector a supply comes in by -> the words
     volts: dict[str, ratings.Span] = field(default_factory=dict)
 
 
 def read_stated(folder: Path, board: boardrules.Board, comps: dict[str, Comp]) -> Stated:
-    """The currents of ratings.json and of current-paths.json, and the contacts' ratings and the sources
-    current-paths.json names. Refuses a name the board lacks, and 2 numbers for 1 pin."""
+    """The currents of ratings.json and of power.json, and the contacts' ratings and the sources
+    power.json names. Refuses a name the board lacks, and 2 numbers for 1 pin."""
     out = Stated()
     if (folder / "ratings.json").is_file():
         project = ratings.read_project(folder / "ratings.json", boardrules.netlist(board))
         out.amps, out.volts = dict(project.amps), dict(project.nets)
-    path = folder / PROJECT_FILE
-    if not path.is_file():
-        return out
-    data = ratings._keys(PROJECT_FILE, ratings._json(path), (), ("currents", "contacts", "sources"))
+    whole = powerfile.read(folder)
+    data = ratings._keys(PROJECT_FILE, whole.get(CHECK, {}), (), ("currents", "contacts", "sources"))
 
     def comp_of(where: str, ref: str) -> Comp:
         if ref not in comps:
@@ -449,12 +449,41 @@ def read_stated(folder: Path, board: boardrules.Board, comps: dict[str, Comp]) -
         comp_of(where, ref)
         out.contacts[ref] = (
             ratings._number(f"{where}: amps", entry["amps"], above=0),
-            ratings._text(f"{where}: source", entry["source"]),
+            f"{where}: " + ratings._text(f"{where}: source", entry["source"]),
         )
     for ref, raw in ratings._object(f"{PROJECT_FILE}: sources", data.get("sources", {}), "part").items():
         comp_of(f"{PROJECT_FILE}: sources: {ref}", ref)
         out.sources[ref] = ratings._text(f"{PROJECT_FILE}: sources: {ref}", raw)
+    _stated_elsewhere(whole, comps, out)
     return out
+
+
+def _stated_elsewhere(whole: dict, comps: dict[str, Comp], out: Stated) -> None:
+    """What another check's part of power.json already says of a connector is not asked for a 2nd time: a
+    way in input-protection names under `entries`, and a cell battery-safety names under `cells`, is a
+    source here, and `carries` of an entry is what 1 contact of that connector carries. Each of those 2
+    checks holds its own part to the board; a part that is not as its check reads it is passed over here.
+    2 different numbers for 1 connector are refused."""
+    entries = whole.get("input-protection", {}).get("entries", {})
+    cells = whole.get("battery-safety", {}).get("cells", {})
+    for ref, raw in entries.items() if isinstance(entries, dict) else ():
+        if ref not in comps or not isinstance(raw, dict):
+            continue
+        at = f"{powerfile.label('input-protection')}: entries: {ref}"
+        out.sources.setdefault(ref, f"{at}: {raw.get('why', '')}")
+        carries = raw.get("carries")
+        amps = carries.get("amps") if isinstance(carries, dict) else None
+        if not isinstance(amps, (int, float)) or isinstance(amps, bool) or amps <= 0:
+            continue
+        if ref in out.contacts and abs(out.contacts[ref][0] - amps) > EPS:
+            raise Refusal(
+                f"{PROJECT_FILE}: contacts: {ref}: {out.contacts[ref][0]:g} A here and {amps:g} A under "
+                f"`carries` in {at}: state it 1 time"
+            )
+        out.contacts.setdefault(ref, (float(amps), f"{at}: carries: {carries.get('document', '')}"))
+    for ref in cells if isinstance(cells, dict) else ():
+        if ref in comps:
+            out.sources.setdefault(ref, f"{powerfile.label('battery-safety')}: cells: {ref}")
 
 
 # ---------------------------------------------------------------- the copper as a graph
@@ -1593,7 +1622,6 @@ class Paths:
             rated = None
             if ref in self.stated.contacts:
                 rated = self.stated.contacts[ref]
-                rated = rated[0], f"{PROJECT_FILE}: contacts: {ref}: {rated[1]}"
             else:
                 rated = self.limits.contact(self.comps[ref].footprint)
             if rated is None:
@@ -1698,6 +1726,12 @@ def judge(folder: Path, pcb: Path, rows: list) -> list[Finding]:
     return Paths(board, comps, supplies, stated, read_limits()).judge()
 
 
+def said(f: Finding) -> str:
+    """A finding as the gate prints it: the check's id, then `not judged:` where it is that."""
+    head = f"{CHECK}:" if f.status == "fail" else f"{CHECK}: {f.status}:"
+    return f"{head} {f.text}" + (f" [{f.source}]" if f.source else "")
+
+
 def gate(project, out, strict: bool, cli) -> dict:
     """The DRC gate's part: red on a failure, and with --strict on what was not judged."""
     try:
@@ -1711,18 +1745,18 @@ def gate(project, out, strict: bool, cli) -> dict:
     except (ValueError, OSError) as exc:
         return {
             "red": True,
-            "summary": "current paths: not run",
-            "failures": [f"current paths: not run: {line}" for line in str(exc).splitlines()],
+            "summary": f"{CHECK}: not run",
+            "failures": [f"{CHECK}: not run: {line}" for line in str(exc).splitlines()],
             "warnings": [],
         }
-    fails = [f.line for f in found if f.status == "fail"]
-    unjudged = [f.line for f in found if f.status != "fail"]
+    fails = [said(f) for f in found if f.status == "fail"]
+    unjudged = [said(f) for f in found if f.status != "fail"]
     count = len(unjudged)
     if count > SHOWN:
-        unjudged = [*unjudged[:SHOWN], f"... {count - SHOWN} more current paths not judged"]
+        unjudged = [*unjudged[:SHOWN], f"{CHECK}: not judged: {count - SHOWN} more current paths"]
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
-        "summary": f"current paths: {len(fails)} fail, {count} not judged" if found else "",
+        "summary": f"{CHECK}: {len(fails)} fail, {count} not judged" if found else "",
         "failures": fails + (unjudged if strict else []),
         "warnings": [] if strict else unjudged,
     }

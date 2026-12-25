@@ -1,7 +1,7 @@
 """The board of the current-path fixtures: 12 V in on J1, through the fuse F1, to a 2 A load on J2.
 
 No file names a net of the path: `workcenter drc` finds it from J1 through F1 to J2 and back.
-`current-paths.json` states the load of J2.1 and what 1 contact of J1 and J2 carries. `build(fault)`
+`power.json` states the load of J2.1 and what 1 contact of J1 and J2 carries. `build(fault)`
 plants 1 fault; tests/boards/README.md says what each fixture prints.
 
     J1.1 VIN    F.Cu 1.5 mm to F1.1; F1.2 FUSED F.Cu 1.5 mm to 4 vias, a pour on B.Cu 20 mm long and

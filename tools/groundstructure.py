@@ -2,11 +2,11 @@
 """ground-structure: a board's grounds, read from its file: 2 grounds meet, and at 1 place; no pour is an
 orphan or hangs on a thread; each ground pad has its own way to the pour; no track crosses a split.
 
-Nothing has to be declared for a board of 1 ground. `grounds.json` in the project states what no file can
-say: that 2 grounds are kept apart, that they meet at several parts on purpose, that a net with a pin
-named GND is no ground, that a net crosses the split. Every statement is held to the board: one that
-names a part or a net it does not have, or that the copper contradicts, fails. The DRC gate prints each
-finding. Standard library only; it starts no engine.
+Nothing has to be declared for a board of 1 ground. `power.json` in the project states, under
+"ground-structure", what no file can say: that 2 grounds are kept apart, that they meet at several parts
+on purpose, that a net with a pin named GND is no ground, that a net crosses the split. Every statement
+is held to the board: one that names a part or a net it does not have, or that the copper contradicts,
+fails. The DRC gate prints each finding. Standard library only; it starts no engine.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ import boardrules
 import creepage
 import kicadgen
 import layoutrules
+import powerfile
 import ratings
 from boardrules import Finding, _p
 from ratings import Refusal
@@ -33,7 +34,8 @@ CITES = {
     "ti-szza009": "sections 2.1.1, 2.1.7, 2.2.1 and 2.2.3, pages 4 to 8",
 }
 PACK = Path(__file__).resolve().parents[1] / "rules" / "ground-structure.json"
-STATED = "grounds.json"
+CHECK = "ground-structure"
+STATED = powerfile.label(CHECK)  # as a line names the place: power.json under "ground-structure"
 KEYS = ("apart", "joints", "not_ground", "crosses")
 PITCH = 0.05  # mm, the cell the pours are drawn in; no fab here keeps 2 pieces of copper nearer than 0.1 mm
 CELLS = 16  # cells across the width a neck is held to, so a neck is read to 1/16 of it
@@ -473,12 +475,13 @@ def own_ground(board: Board, pins: dict[tuple[str, str], tuple[str, str]]) -> se
 
 
 def stated(folder: Path, board: Board) -> dict:
-    """grounds.json, each part and net of it on the board. A project of 1 ground needs none."""
-    path = folder / STATED
+    """This check's part of power.json, each part and net of it on the board. A project of 1 ground needs
+    none."""
+    part = powerfile.section(folder, CHECK)
     out: dict = {"apart": [], "joints": [], "not_ground": {}, "crosses": {}}
-    if not path.is_file():
+    if part is None:
         return out
-    data = ratings._keys(STATED, ratings._json(path), (), KEYS)
+    data = ratings._keys(STATED, part, (), KEYS)
     known = {leaf(n): n for n in board.nets} | {n: n for n in board.nets}
     refs = {p.ref for p in board.parts}
 
@@ -1308,6 +1311,12 @@ def judge(board: Board, folder: Path, name: str, pack: dict | None = None) -> li
     return out
 
 
+def said(f: Finding) -> str:
+    """A finding as the gate prints it: the check's id, then `not judged:` where it is that."""
+    head = f"{CHECK}:" if f.status == "fail" else f"{CHECK}: {f.status}:"
+    return f"{head} {f.text}" + (f" [{f.source}]" if f.source else "")
+
+
 def gate(project, out, strict: bool, cli) -> dict:
     """The DRC gate's part: red on a failure, and with --strict on what was not judged."""
     try:
@@ -1317,15 +1326,15 @@ def gate(project, out, strict: bool, cli) -> dict:
     except (ValueError, OSError) as exc:
         return {
             "red": True,
-            "summary": "ground-structure: not run",
-            "failures": [f"ground-structure: not run: {exc}"],
+            "summary": f"{CHECK}: not run",
+            "failures": [f"{CHECK}: not run: {exc}"],
             "warnings": [],
         }
-    fails = [f.line for f in found if f.status == "fail"]
-    unjudged = [f.line for f in found if f.status != "fail"]
+    fails = [said(f) for f in found if f.status == "fail"]
+    unjudged = [said(f) for f in found if f.status != "fail"]
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
-        "summary": f"ground-structure: {len(fails)} fail, {len(unjudged)} not judged" if found else "",
+        "summary": f"{CHECK}: {len(fails)} fail, {len(unjudged)} not judged" if found else "",
         "failures": fails + (unjudged if strict else []),
         "warnings": [] if strict else unjudged,
     }

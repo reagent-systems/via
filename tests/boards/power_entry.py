@@ -42,7 +42,7 @@ def build(name: str) -> kicadgen.Design:
     d.power_nets = {"+5V": "+5V", "GND": "GND"}
     d.files = {}
     if name != "fail-power-entry-header":
-        d.files["power-entry.json"] = json.dumps(STATED, indent=2) + "\n"
+        d.files["power.json"] = json.dumps({"input-protection": STATED}, indent=2) + "\n"
     if name == "fail-power-entry-usb":
         return _usb(d)
 

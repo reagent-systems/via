@@ -8,7 +8,7 @@
 `build(fault)` plants 1 fault; each fixture's design.py names its own, and `tests/boards/README.md` says
 what line it makes ERC print. The boards are not routed: battery-safety reads the schematic.
 
-    ""             every rule holds, with the cell's limits and the use of J3 in battery.json
+    ""             every rule holds, with the cell's limits and the use of J3 in power.json
     unprotected    U2, Q1 and Q2 are left out: CELL- is GND
     bypass         R9, 0 ohm, joins CELL- to GND round the 2 transistors
     swapped        Q1 stands with source and drain changed over

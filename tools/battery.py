@@ -6,9 +6,10 @@ overcurrent cut-off), its transistors, the interrupter against a short, reverse 
 voltage, current and temperature sense, and every path from another supply into the cell. `gate_erc` of
 tools/workcenter calls `gate`; the check's id is battery-safety.
 
-What no schematic holds is stated once in the project's `battery.json`: the cell's limits from its
-datasheet, a pack's own protection, how the cell is joined. A missing statement is `not judged`: a warning,
-and a failure under --strict. The limits of parts stand in rules/battery/limits.json with their documents.
+What no schematic holds is stated once in the project's `power.json`, under "battery-safety": the cell's
+limits from its datasheet, a pack's own protection, how the cell is joined. A missing statement is `not
+judged`: a warning, and a failure under --strict. The limits of parts stand in rules/battery/limits.json
+with their documents.
 
 How the netlist is read: a net is a node; a resistor, a fuse, an inductor, a jumper, a switch and any other
 2-net part that is no capacitor, clamp or connector joins its 2 nets; a transistor joins its channel's.
@@ -25,6 +26,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import powerfile
 import ratings
 
 CITES = {
@@ -32,7 +34,8 @@ CITES = {
     "ti-slva139": "pages 1 and 2",
 }
 RULES = Path(__file__).resolve().parent.parent / "rules" / "battery" / "limits.json"
-FILE = "battery.json"
+CHECK = "battery-safety"
+FILE = powerfile.label(CHECK)  # as a line names the place: power.json under "battery-safety"
 
 # ---------------------------------------------------------------- the words a cell is known by
 
@@ -265,7 +268,7 @@ class Board:
         return out
 
 
-# ---------------------------------------------------------------- battery.json
+# ---------------------------------------------------------------- power.json
 
 SOURCE = ("document", "read", "second_reader")
 SOURCE_MORE = ("revision", "url", "sha256", "where")
@@ -286,12 +289,14 @@ def _source(where: str, raw: object) -> None:
 
 
 def read_stated(path: Path) -> dict:
-    """The project's battery.json, refused whole on 1 line when a key, a number or a source is wrong."""
-    if not path.is_file():
+    """This check's part of the project's power.json, refused whole on 1 line when a key, a number or a
+    source is wrong."""
+    part = powerfile.section(path, CHECK)
+    if part is None:
         return {"cells": {}, "not_cells": {}, "protectors": {}, "chargers": {}, "outputs": {}}
     r = ratings
     try:
-        data = r._keys(FILE, r._json(path), (), ("cells", "not_cells", "protectors", "chargers", "outputs"))
+        data = r._keys(FILE, part, (), ("cells", "not_cells", "protectors", "chargers", "outputs"))
         for key in ("cells", "not_cells", "protectors", "chargers", "outputs"):
             data[key] = r._object(f"{FILE}: {key}", data.get(key, {}), "part")
         for ref, cell in data["cells"].items():
@@ -404,7 +409,7 @@ class Check:
     # ---- what the parts are
 
     def _role(self, table: str, *said: str) -> dict[str, dict]:
-        """The parts of a table of the rules, those battery.json states, and those whose library text
+        """The parts of a table of the rules, those power.json states, and those whose library text
         says the role with no numbers: {ref: entry}, an empty entry where nothing states the numbers."""
         out = {}
         for ref, part in self.b.parts.items():
@@ -1370,9 +1375,28 @@ def judge(
     return check.cells, check.out
 
 
+def judged_cells(
+    net: ratings.Netlist, words: dict[str, str], mpns: dict[str, str], stated: dict, extra: dict | None = None
+) -> dict[str, dict]:
+    """The cells whose interrupter and polarity this check holds, with no finding made: {the part a cell is
+    joined at: {"plus": its plus nets, "volts": the greatest voltage stated for the battery, or None}}.
+    input-protection leaves those 2 rules of such a way in to this check (powerentry.judge). A cell of
+    another chemistry and a primary button cell are not held to an interrupter here (`_short`), and are
+    not in the answer."""
+    check = Check(Board(net, words, mpns), stated, json.loads(RULES.read_text(encoding="utf-8")), extra or {})
+    check.find()
+    out = {}
+    for cell in check.cells:
+        if cell.chemistry == "other" or (cell.button and cell.chemistry != ION):
+            continue
+        span = cell.stated.get("volts")
+        out[cell.ref] = {"plus": list(cell.plus), "volts": max(span) if span else None}
+    return out
+
+
 def asked(project) -> bool:
-    """Whether a sheet of the project, or battery.json, says a word of a cell: no netlist is made else."""
-    if (project.dir / FILE).is_file():
+    """Whether a sheet of the project, or power.json, says a word of a cell: no netlist is made else."""
+    if CHECK in powerfile.read(project.dir):
         return True
     return any(
         SCREEN.search(p.read_text(encoding="utf-8", errors="replace"))
@@ -1388,7 +1412,7 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     cells: list[Cell] = []
     try:
-        stated = read_stated(project.dir / FILE)
+        stated = read_stated(project.dir / powerfile.FILE)
         text, stderr = cli.schematic_netlist(project, folder)
         if text is None:
             found = [
@@ -1402,11 +1426,11 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
             cells, found = judge(net, library_words(text), mpns, stated, sourced_nets(project.dir))
     except (ratings.Refusal, ValueError) as exc:
         found = [Finding("fail", str(exc))]
-    fails = [f"battery-safety: {f.text}" for f in found if f.kind == "fail"]
-    left = [f"battery-safety not judged: {f.text}" for f in found if f.kind != "fail"]
+    fails = [f"{CHECK}: {f.text}" for f in found if f.kind == "fail"]
+    left = [f"{CHECK}: not judged: {f.text}" for f in found if f.kind != "fail"]
     return {
-        "summary": f"battery-safety: {len(cells)} cell(s), {len(fails)} fail, {len(left)} not judged"
-        if cells or found
+        "summary": f"{CHECK}: {len(cells)} cell(s), {len(fails)} fail, {len(left)} not judged"
+        if found
         else "",
         "failures": fails + (left if strict else []),
         "warnings": [] if strict else left,

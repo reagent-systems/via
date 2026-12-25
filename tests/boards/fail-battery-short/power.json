@@ -1,0 +1,17 @@
+{
+  "battery-safety": {
+    "cells": {
+      "J1": {
+        "chemistry": "lithium primary",
+        "source": {
+          "document": "no datasheet: a cell made up for the fixtures of tests/boards",
+          "read": "2026-12-24",
+          "second_reader": "no"
+        }
+      }
+    },
+    "outputs": {
+      "J3": "the load: a lamp, which gives no current"
+    }
+  }
+}

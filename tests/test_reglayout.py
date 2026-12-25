@@ -73,7 +73,7 @@ def test_each_fail_board_breaks_its_own_rule_alone(rule):
     held = judged(BOARDS / f"fail-regulator-{rule}")
     assert rules_of(held) == [("fail", rule)]
     line = held.found[0].line
-    assert line.startswith(f"regulator-layout {rule}: ")
+    assert line.startswith(f"regulator-layout: {rule}: ")
     assert "page" in line.split("[")[-1], "the line names its document and page"
     assert re.search(r"; (add|move|draw|pour|route|take|cut) |, (add|move) ", line), "the line names the step"
 
@@ -150,11 +150,11 @@ def test_a_board_whose_pins_have_no_names_is_not_judged_and_never_passes(tmp_pat
     next(out.glob("*.kicad_sch")).unlink()
     held = judged(out)
     assert rules_of(held) == [("not judged", "regulator")]
-    assert "name U1's pins in regulator-layout.json" in held.found[0].text
+    assert 'name U1\'s pins in power.json under "regulator-layout" under `parts`' in held.found[0].text
 
 
 def state(folder: Path, **data) -> None:
-    (folder / "regulator-layout.json").write_text(json.dumps(data), encoding="utf-8")
+    (folder / "power.json").write_text(json.dumps({"regulator-layout": data}), encoding="utf-8")
 
 
 def test_the_project_names_the_pins_once_and_the_board_is_judged(tmp_path):
@@ -291,8 +291,8 @@ def test_the_drc_gate_passes_strict_and_fails_on_the_1_line(tmp_path):
     code, text = drc(BOARDS / "fail-regulator-close", tmp_path / "b")
     assert code == 1, text
     assert "0 errors, 0 warnings" in text
-    assert "regulator layout: 1 fail, 0 not judged" in text
-    assert "regulator-layout close: U1.2 (VIN) to its nearest input capacitor C1" in text
+    assert "regulator-layout: 1 fail, 0 not judged" in text
+    assert "- regulator-layout: close: U1.2 (VIN) to its nearest input capacitor C1" in text
 
 
 @pytest.mark.engine
@@ -302,6 +302,6 @@ def test_what_is_not_judged_fails_the_gate_under_strict_alone(tmp_path):
     next(out.glob("*.kicad_sch")).unlink()
     code, text = drc(out, tmp_path / "a")
     assert code == 0, text
-    assert "regulator-layout not judged regulator" in text
+    assert "regulator-layout: not judged: regulator: " in text
     code, text = drc(out, tmp_path / "b", "--strict")
     assert code == 1, text

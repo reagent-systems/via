@@ -1,4 +1,4 @@
-"""`fail-ground-lie`: a grounds.json the board contradicts.
+"""`fail-ground-lie`: a power.json the board contradicts.
 
 The board of `tests/boards/ground_board.py`, variant `lie`."""
 

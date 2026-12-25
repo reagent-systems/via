@@ -1,4 +1,4 @@
-"""`pass-ground-apart`: 2 grounds kept apart, as grounds.json says.
+"""`pass-ground-apart`: 2 grounds kept apart, as power.json says.
 
 The board of `tests/boards/ground_board.py`, variant `apart`."""
 

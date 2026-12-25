@@ -1,8 +1,0 @@
-{
-  "entries": {
-    "J1": {
-      "from": "board",
-      "why": "its 5 V comes from the board that takes this one, which the fixture does not hold"
-    }
-  }
-}

@@ -193,15 +193,14 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
     sim += walk(facts) if facts else []
     shelf = walk(library.parent) if library else []
     named = deck_reads(cli, folder)
+    stated = of("power.json", "parts.csv") + (walk(facts) if facts else [])
     return {
-        "erc": fingerprint(  # power-sequence: power.json, parts.csv and the facts are its supplies' part's
-            of("*.kicad_sch", "*.kicad_pro", "sym-lib-table", "power.json", "parts.csv")
-            + (walk(facts) if facts else []),
-            via,
-        ),
+        # The checks of what nobody declares read power.json, the parts file and the facts in both gates.
+        "erc": fingerprint(of("*.kicad_sch", "*.kicad_pro", "sym-lib-table", "ratings.json") + stated, via),
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
             + of("board-rules.json", "ratings.json")
+            + stated
             + packs,
             via,
         ),
