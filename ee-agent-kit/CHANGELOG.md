@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.22] - 2026-12-25
+### Added
+- The DRC gate judges whether a user can reach each connector, card slot, terminal block, button, light and display (`tools/access.py`): a port that faces into the board, whose way to its edge is blocked, that stands further behind its edge than its maker's stated figure, at an edge or on a side the user does not have, or under a cover, fails with 1 line that names the part, the place, the distance and the step. The mating side comes from the footprint; `mechanical.json` states once, under `connector-access`, what no board file holds, and what nothing says is not judged and fails `--strict`. A cable's connector inside the product has no user and is asked nothing; the room a plug's own body needs is `part-clearance`'s.
+
 ## [0.2.21] - 2026-12-25
 ### Added
 - The DRC gate holds a board with surface-mount parts to its assembler: fiducial marks on each side that has parts (count, size, mask opening, clear circle, distance from the edge), 2 opposite edges free for the conveyor, bodies clear of the edge, the size a service takes, tooling holes, and local marks by a quad flat package where the assembler asks. EXPORT holds the panel of `panel.json` to the same assembler. `mechanical.json` states under `fiducials-tooling` who assembles the board (`jlcpcb-economic`, `jlcpcb-standard`, `pcbway`, `sierra-circuits`, a file of your own, or `by hand` with why); a board that does not state it is not judged, and a `--strict` run fails on it. Each limit is the assembler's own published words, in `rules/assembly/assemblers.json`.
