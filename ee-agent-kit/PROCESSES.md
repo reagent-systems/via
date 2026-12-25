@@ -520,7 +520,10 @@ Edit tool.
    first half and fails on the second leaves a file nobody has read. A
    file rewritten whole (a CSV through `csv.DictWriter`) is written to a
    new file first and moved over the old one only when the write ended
-   (M76).
+   (M76). The new file takes the old one's mode first (`shutil.copymode`),
+   and `git diff --summary` after the run shows no `mode change`: a
+   resolved `tools/workcenter` lost its executable bit so (M385). A check
+   and the commit it guards are joined by `&&`, never by `;`.
 4. A range in a script (every x between two values) comes from the file
    it edits: read the outline or the coordinates' own extent, and after
    the run count what it moved against what lay in the range (M77).

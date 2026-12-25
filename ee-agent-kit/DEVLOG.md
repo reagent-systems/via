@@ -39,6 +39,37 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — 3 releases ride 1 pull request: the bring-up checklist, the board diff, the layout locks
+
+This is the third train of the night. v0.2.7 is `workcenter bringup`. v0.2.8 is `workcenter diff`.
+v0.2.9 is the layout locks, `workcenter lock` and `unlock`. Each has its merge, its documents and its
+release commit on this branch.
+
+RELEASING.md step 4 asks for 1 pull request for each release commit. Here 3 release commits ride 1 pull
+request, for the deadline of 07:30 UTC. No tag is pushed. A tag is the owner's to push, on the merge
+commit of `main`, after a `full` run of `ci.yml` passed on that commit; the 3 versions then share it.
+
+The machine's load was near 10 this time, so each piece's own tests ran with the engines, and the tests of
+the files it hooked into. They found 4 faults that the pieces' own branches could not show, because
+`main` had moved under them. The first design has 2 mounting holes since v0.2.2: a test of the diff
+counted 4 parts, and another put a capacitor beside a washer, where FreeRouting left a net open. A lock
+test wrote a `__pycache__` folder among the fixtures through a second process. STATUS.md gave 38 lock
+tests where pytest collects 47. Each is put right in the commit that folds its piece. The full health gate
+did not run here: CI is the gate.
+
+I built 2 pieces and took them out again before the push. `checks/bus-addresses` passed its 72 tests, but
+its ERC line gains the buses' counts on every board with a bus, and the site's example pages show that
+line; the train makes no change under `site/`. `features/cost-targets` failed 2 tests on this branch: its
+test file reads the clock when it is loaded, and SIM fails on its fixture under `--strict`. Both wait for
+their authors. `fix/claims-evidence` waits too: `gates` would print a `CLAIMS` line for every example,
+which the pages show.
+
+3 slips of the train are M385: a resolved `tools/workcenter` lost its executable bit for 2 commits, 1
+commit was made with the linter red and amended before any push, and the count of skills in STATUS.md
+stood 1 behind in the release commit of v0.2.8.
+
+Evidence: branch release/0.2.7-train; `CHANGELOG.md`, `[0.2.7]` to `[0.2.9]`; M383 to M385.
+
 ## 2026-12-25 — 4 releases ride 1 pull request: readings of a built board, the decision log, review, feasibility
 
 The owner asked for each piece of this night's work as its own release, by 07:30 UTC on 2026-12-25. This

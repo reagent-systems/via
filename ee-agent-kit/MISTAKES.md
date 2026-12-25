@@ -2314,3 +2314,9 @@ What happened: `tools/layoutlock.py`, `tests/boards/lock_board.py` and the first
 Cost: none found; recorded because the rule says every slip is.
 Root cause: P9 was read after the first edits, not before them.
 Process: P9
+
+## M385 — 2026-12-25 — A release train's merge script took the executable bit off tools/workcenter, and 1 commit was made with the linter red
+What happened: The train of v0.2.7 to v0.2.9 resolved merge conflicts with a script that writes the resolved text to a new file and moves it over the old one. The new file was 100644, so `tools/workcenter` stood without its executable bit in the merge of `updates/bringup` and the release commit of v0.2.7; the next merge's listing of mode changes showed it, and that merge put 100755 back. The tests had run it as `python3 tools/workcenter` and saw nothing. Then 1 commit was made in a command that ran `make lint` and went on without reading its answer: a docstring line was 128 long. It was amended before any push. The count of skills in STATUS.md stood at 32 in the release commit of v0.2.8, with 33 skills in the tree.
+Cost: 2 commits on the branch in which `./tools/workcenter` does not start; no push held any of the 3.
+Root cause: P9 step 3 says to write a new file and move it over the old one, and says nothing of the old file's mode; the script kept none. A check and the commit it guards stood in 1 command joined by `;`.
+Process: P9
