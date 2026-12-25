@@ -690,14 +690,14 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     judged. The blocks of a small battery product add rules/blocks/battery.json and the facts of their
     parts, tests/boards/library/facts/battery-blocks.json: the command counts 91 named in 45 files and
     22 not judged, 18 and 7 more. The package drawings of the check footprint-drawing add
-    rules/footprint-drawing.json, 28 (the 27 makers' documents its 51 drawings are read from, and
-    ECSS-Q-ST-70-61C): 91 + 28 = 119 named in 45 + 1 = 46 files."""
+    rules/footprint-drawing.json, 29 (the 28 makers' documents its 52 drawings are read from, and
+    ECSS-Q-ST-70-61C): 91 + 29 = 120 named in 45 + 1 = 46 files."""
     globs = json.loads(INDEX.read_text(encoding="utf-8"))["rules"]
     files = sorted({p for pattern in globs for p in ROOT.glob(pattern)})
     code, out = run("rules", *files)
     assert code == 0, out
     assert out.splitlines()[-1] == (
-        "references rules: 119 documents named in 46 files, 119 in the index, 0 not; 22 not judged"
+        "references rules: 120 documents named in 46 files, 120 in the index, 0 not; 22 not judged"
     )
 
 

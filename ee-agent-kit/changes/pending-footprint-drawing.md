@@ -76,8 +76,8 @@ machine: stop a run by the pid it was started with, never by a pattern.
 New row, "Pads held to the maker's package drawing": `tests/test_landpattern.py` (32 tests), 4 fixtures.
 Open: ball grid arrays, 2-sided odd bodies and most connectors have no drawing in Via and are `not judged`.
 
-`tests/test_references.py` pins the count of documents the rules name. This check alone adds 28 documents in 1
-file (91 in 45 to 119 in 46). When another branch adds a rule file too, add both, and hold the sum to what
+`tests/test_references.py` pins the count of documents the rules name. This check alone adds 29 documents in 1
+file (91 in 45 to 120 in 46). When another branch adds a rule file too, add both, and hold the sum to what
 `workcenter references rules` prints.
 
 ## What stays by hand

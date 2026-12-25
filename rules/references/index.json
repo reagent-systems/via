@@ -933,6 +933,17 @@
       "read": "2026-12-10"
     },
     {
+      "id": "diodes-ds31275",
+      "kind": "datasheet",
+      "maker": "Diodes Incorporated",
+      "number": "DS31275 Rev. 6 - 2",
+      "title": "DESD5V0S1BA low capacitance bidirectional TVS diode",
+      "revision": "December 2023",
+      "url": "https://www.diodes.com/assets/Datasheets/DESD5V0S1BA.pdf",
+      "sha256": "ec951c927a147af77967ca78561b8fc452f24280ca6619b4920c0884c2a8ca8e",
+      "read": "2026-12-25"
+    },
+    {
       "id": "diodes-ds36196",
       "kind": "datasheet",
       "maker": "Diodes Incorporated",
