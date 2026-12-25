@@ -2644,6 +2644,11 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
             summary += f", panel {panel['rows']} x {panel['cols']} boards"
             summary += f", {panel['width']:g} x {panel['height']:g} mm"
             artifacts.append(panel["file"])
+            # fiducials-tooling: the panel's marks, rails and tooling holes, as its assembler asks.
+            sys.path.insert(0, str(SRC_DIR / "tools"))
+            import fiducials
+
+            lines += fiducials.panel_gate(project.dir, Path(panel["file"]))
     details["failures"] = lines
     status = "fail" if lines else ("skip" if not_judged else "pass")
     if not_judged:

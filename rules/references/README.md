@@ -100,6 +100,16 @@ An entry is 1 of 3 sorts:
 | `bittele-dfa` | application note | Rigid PCB Design For Assembly Guide | Updated: February 24, 2025 |
 | `pcbway-smt-ordering` | web page | PCBWay, The Necessary Files & Info for Assembly Orders | 3 values read on 2026-12-24 |
 | `jlcpcb-polarity` | web page | JLCPCB, Component Polarity & Orientation Identification Guide | 2 values read on 2026-12-24 |
+| `jlcpcb-assembly-capabilities` | web page | JLCPCB, PCB Assembly Capabilities | 5 values read on 2026-12-24 |
+| `jlcpcb-edge-rails-fiducials` | web page | JLCPCB, How to Add Edge Rails and Fiducials for PCB Assembly Orders | 4 values read on 2026-12-24 |
+| `jlcpcb-assembly-terms` | web page | JLCPCB, Terms and Conditions of JLCPCB Assembly Service | 2 values read on 2026-12-24 |
+| `jlcpcb-pcba-issues` | web page | JLCPCB, Common PCBA After-Sales Issues and FAQ | 2 values read on 2026-12-24 |
+| `jlcpcb-fiducial-marks` | web page | JLCPCB, Fiducial Marks in PCB and SMT Assembly | 3 values read on 2026-12-24 |
+| `jlcpcb-pcb-fiducials` | web page | JLCPCB, How Fiducial Markers Guarantee Perfect Alignment in Professional PCB Fabrication | 1 value read on 2026-12-24 |
+| `pcbway-rails-fiducials` | web page | PCBWay, PCB Panelization, Breakaway Rails, Fiducial Marks, Tooling Holes | 10 values read on 2026-12-24 |
+| `pcbway-assembly-panel` | web page | PCBWay, Panel Requirements for Assembly | 5 values read on 2026-12-24 |
+| `sierra-assembly-panel` | web page | Sierra Circuits, Panel requirements for PCB assembly | 5 values read on 2026-12-24 |
+| `sierra-dfa-checklist` | web page | Sierra Circuits, PCB Design for Assembly Checklist | 1 value read on 2026-12-24 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and

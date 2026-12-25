@@ -1,0 +1,457 @@
+{
+ "about": "What 3 assemblers publish about fiducial marks, edge rails and tooling holes, for tools/fiducials.py. Each limit names its document and the words it was read from (all read on 2026-12-24). A key a service leaves out is a thing its pages do not ask: it is not held, and `not_held` says so.",
+ "documents": {
+  "jlcpcb-assembly-capabilities": {
+   "issuer": "JLCPCB",
+   "title": "PCB Assembly Capabilities",
+   "url": "https://jlcpcb.com/capabilities/pcb-assembly-capabilities",
+   "read": "2026-12-24"
+  },
+  "jlcpcb-edge-rails-fiducials": {
+   "issuer": "JLCPCB",
+   "title": "How to Add Edge Rails and Fiducials for PCB Assembly Orders",
+   "url": "https://jlcpcb.com/help/article/how-to-add-edge-rails-fiducials-for-pcb-assembly-order",
+   "read": "2026-12-24"
+  },
+  "jlcpcb-assembly-terms": {
+   "issuer": "JLCPCB",
+   "title": "Terms and Conditions of JLCPCB Assembly Service",
+   "url": "https://jlcpcb.com/help/article/terms-and-conditions-of-jlcpcb-assembly-service",
+   "read": "2026-12-24"
+  },
+  "jlcpcb-pcba-issues": {
+   "issuer": "JLCPCB",
+   "title": "Common PCBA After-Sales Issues and FAQ",
+   "url": "https://jlcpcb.com/help/article/common-pcba-after-sales-issues-and-faq",
+   "read": "2026-12-24"
+  },
+  "jlcpcb-fiducial-marks": {
+   "issuer": "JLCPCB",
+   "title": "Fiducial Marks in PCB and SMT Assembly",
+   "url": "https://jlcpcb.com/blog/fiducial-marks",
+   "read": "2026-12-24"
+  },
+  "jlcpcb-pcb-fiducials": {
+   "issuer": "JLCPCB",
+   "title": "How Fiducial Markers Guarantee Perfect Alignment in Professional PCB Fabrication",
+   "url": "https://jlcpcb.com/blog/pcb-fiducials",
+   "read": "2026-12-24"
+  },
+  "pcbway-rails-fiducials": {
+   "issuer": "PCBWay",
+   "title": "PCB Panelization, Breakaway Rails, Fiducial Marks, Tooling Holes",
+   "url": "https://www.pcbway.com/helpcenter/design_instruction/PCB_Panelization__Breakaway_Rails__Fiducial_Marks__Tooling_Holes.html",
+   "read": "2026-12-24"
+  },
+  "pcbway-assembly-panel": {
+   "issuer": "PCBWay",
+   "title": "Panel Requirements for Assembly",
+   "url": "https://www.pcbway.com/pcb_prototype/Panel_Requirements_for_Assembly.html",
+   "read": "2026-12-24"
+  },
+  "sierra-assembly-panel": {
+   "issuer": "Sierra Circuits",
+   "title": "Panel requirements for PCB assembly",
+   "url": "https://www.protoexpress.com/kb/panel-requirements-for-pcb-assembly/",
+   "read": "2026-12-24"
+  },
+  "sierra-dfa-checklist": {
+   "issuer": "Sierra Circuits",
+   "title": "PCB Design for Assembly Checklist",
+   "url": "https://www.protoexpress.com/blog/pcb-design-for-assembly-checklist-important-checks-for-layout-engineers/",
+   "read": "2026-12-24"
+  }
+ },
+ "assemblers": {
+  "jlcpcb-economic": {
+   "name": "JLCPCB Economic PCBA",
+   "marks": {
+    "diameter_min_mm": {
+     "value": 1.0,
+     "document": "jlcpcb-pcb-fiducials",
+     "says": "Range: 1.0 - 3.0 mm per fab guidelines"
+    },
+    "diameter_max_mm": {
+     "value": 3.0,
+     "document": "jlcpcb-pcb-fiducials",
+     "says": "Range: 1.0 - 3.0 mm per fab guidelines"
+    },
+    "opening_ratio": {
+     "value": 2.0,
+     "document": "jlcpcb-edge-rails-fiducials",
+     "says": "The solder mask opening should be twice the diameter of the exposed copper pad"
+    },
+    "clear_ratio": {
+     "value": 2.0,
+     "document": "jlcpcb-fiducial-marks",
+     "says": "This area should be equal in size to the solder mask clearance"
+    },
+    "clear_of_silk": {
+     "value": true,
+     "document": "jlcpcb-fiducial-marks",
+     "says": "a clear zone free of other copper features (traces, planes, vias, text) is necessary"
+    },
+    "edge_mm": {
+     "value": 3.35,
+     "document": "jlcpcb-edge-rails-fiducials",
+     "says": "Fiducial markers must maintain a minimum clearance of 3.35 mm from the board edge",
+     "reading": "From the mark's copper: JLCPCB's page on process edges puts a 1 mm mark 3.85 mm from the panel's edge, 3.35 mm to its copper."
+    }
+   },
+   "board": {
+    "sides": {
+     "value": 1,
+     "document": "jlcpcb-assembly-capabilities",
+     "says": "Single sided placement (SMT/Thru-hole)"
+    },
+    "size_min_mm": {
+     "value": [
+      10,
+      10
+     ],
+     "document": "jlcpcb-assembly-capabilities",
+     "says": "Single PCB Size: 10x10mm - 470x500mm"
+    },
+    "size_max_mm": {
+     "value": [
+      470,
+      500
+     ],
+     "document": "jlcpcb-assembly-capabilities",
+     "says": "Single PCB Size: 10x10mm - 470x500mm"
+    },
+    "part_edge_mm": {
+     "value": 2.5,
+     "document": "jlcpcb-assembly-terms",
+     "says": "The distance between the body of the components and the edge of the board must be equal or greater than 2.5mm"
+    }
+   },
+   "panel": {
+    "size_min_mm": {
+     "value": [
+      10,
+      10
+     ],
+     "document": "jlcpcb-assembly-capabilities",
+     "says": "PCB Panel Size: 10x10mm - 250x250mm"
+    },
+    "sides": {
+     "value": 1,
+     "document": "jlcpcb-assembly-capabilities",
+     "says": "Single sided placement (SMT/Thru-hole)"
+    }
+   },
+   "assembler_adds": {
+    "value": true,
+    "document": "jlcpcb-assembly-terms",
+    "says": "we will help to add or modify them by default"
+   },
+   "not_held": [
+    "The count of marks and the edge rails: the page says `Not necessary` of both for Economic PCBA, and JLCPCB drills its own 2 to 3 tooling holes near the board's corners.",
+    "A panel over 250 x 250 mm: the page recommends that size and takes a larger panel."
+   ]
+  },
+  "jlcpcb-standard": {
+   "name": "JLCPCB Standard PCBA",
+   "marks": {
+    "diameter_min_mm": {
+     "value": 1.0,
+     "document": "jlcpcb-pcb-fiducials",
+     "says": "Range: 1.0 - 3.0 mm per fab guidelines"
+    },
+    "diameter_max_mm": {
+     "value": 3.0,
+     "document": "jlcpcb-pcb-fiducials",
+     "says": "Range: 1.0 - 3.0 mm per fab guidelines"
+    },
+    "opening_ratio": {
+     "value": 2.0,
+     "document": "jlcpcb-edge-rails-fiducials",
+     "says": "The solder mask opening should be twice the diameter of the exposed copper pad"
+    },
+    "clear_ratio": {
+     "value": 2.0,
+     "document": "jlcpcb-fiducial-marks",
+     "says": "This area should be equal in size to the solder mask clearance"
+    },
+    "clear_of_silk": {
+     "value": true,
+     "document": "jlcpcb-fiducial-marks",
+     "says": "a clear zone free of other copper features (traces, planes, vias, text) is necessary"
+    },
+    "edge_mm": {
+     "value": 3.35,
+     "document": "jlcpcb-edge-rails-fiducials",
+     "says": "Fiducial markers must maintain a minimum clearance of 3.35 mm from the board edge",
+     "reading": "From the mark's copper: JLCPCB's page on process edges puts a 1 mm mark 3.85 mm from the panel's edge, 3.35 mm to its copper."
+    }
+   },
+   "board": {
+    "count": {
+     "value": 3,
+     "document": "jlcpcb-edge-rails-fiducials",
+     "says": "Three to four fiducial markers should be placed along the board edges"
+    },
+    "corners": {
+     "value": 3,
+     "document": "jlcpcb-fiducial-marks",
+     "says": "They should be placed in an \"L\" configuration",
+     "reading": "An L has its 3 marks in 3 different quarters of the board."
+    },
+    "rail_mm": {
+     "value": 5.0,
+     "document": "jlcpcb-edge-rails-fiducials",
+     "says": "The minimum width of edge rails should be at least 5 mm"
+    },
+    "size_min_mm": {
+     "value": [
+      70,
+      70
+     ],
+     "document": "jlcpcb-assembly-capabilities",
+     "says": "Single PCB Size: 70x70mm - 460x500mm"
+    },
+    "size_max_mm": {
+     "value": [
+      460,
+      500
+     ],
+     "document": "jlcpcb-assembly-capabilities",
+     "says": "Single PCB Size: 70x70mm - 460x500mm"
+    },
+    "part_edge_mm": {
+     "value": 2.5,
+     "document": "jlcpcb-assembly-terms",
+     "says": "The distance between the body of the components and the edge of the board must be equal or greater than 2.5mm"
+    }
+   },
+   "panel": {
+    "count": {
+     "value": 3,
+     "document": "jlcpcb-edge-rails-fiducials",
+     "says": "Three to four fiducial markers should be placed along the board edges"
+    },
+    "corners": {
+     "value": 3,
+     "document": "jlcpcb-fiducial-marks",
+     "says": "They should be placed in an \"L\" configuration"
+    },
+    "rail_mm": {
+     "value": 5.0,
+     "document": "jlcpcb-edge-rails-fiducials",
+     "says": "The minimum width of edge rails should be at least 5 mm"
+    },
+    "size_min_mm": {
+     "value": [
+      70,
+      70
+     ],
+     "document": "jlcpcb-assembly-capabilities",
+     "says": "PCB Panel Size: 70x70mm - 250x250mm"
+    }
+   },
+   "assembler_adds": {
+    "value": true,
+    "document": "jlcpcb-assembly-terms",
+    "says": "we will help to add or modify them by default"
+   },
+   "not_held": [
+    "Local marks by a fine-pitch part: JLCPCB's blog advises 2 by a part of 0.5 mm pitch or less, and its order pages do not ask for them.",
+    "Tooling holes: JLCPCB adds them when the files hold none.",
+    "A panel over 250 x 250 mm: the page recommends that size and takes a larger panel."
+   ]
+  },
+  "pcbway": {
+   "name": "PCBWay PCB assembly",
+   "marks": {
+    "diameter_min_mm": {
+     "value": 1.0,
+     "document": "pcbway-rails-fiducials",
+     "says": "The minimum diameter of a fiducial mark is 1.0mm, and the maximum diameter is 3.0mm"
+    },
+    "diameter_max_mm": {
+     "value": 3.0,
+     "document": "pcbway-rails-fiducials",
+     "says": "The minimum diameter of a fiducial mark is 1.0mm, and the maximum diameter is 3.0mm"
+    },
+    "opening_ratio": {
+     "value": 2.0,
+     "document": "pcbway-rails-fiducials",
+     "says": "If soldermask is used, it should not cover the clear area around the fiducial mark"
+    },
+    "clear_ratio": {
+     "value": 2.0,
+     "document": "pcbway-rails-fiducials",
+     "says": "with a minimum radius of 2R, where R is the radius of the fiducial mark"
+    },
+    "clear_of_silk": {
+     "value": true,
+     "document": "pcbway-rails-fiducials",
+     "says": "there should be no objects (such as copper or silkscreen) within the clear area"
+    },
+    "edge_mm": {
+     "value": 5.0,
+     "document": "pcbway-rails-fiducials",
+     "says": "The edge of the fiducial mark must be at least 5mm from the edge of the PCB"
+    },
+    "same_size": {
+     "value": true,
+     "document": "pcbway-rails-fiducials",
+     "says": "all fiducial marks on the same PCB must be of the same size"
+    }
+   },
+   "board": {
+    "count": {
+     "value": 3,
+     "document": "pcbway-rails-fiducials",
+     "says": "at least three fiducial marks arranged in an L shape"
+    },
+    "corners": {
+     "value": 3,
+     "document": "pcbway-rails-fiducials",
+     "says": "at least three fiducial marks arranged in an L shape",
+     "reading": "An L has its 3 marks in 3 different quarters of the board."
+    },
+    "rail_mm": {
+     "value": 3.0,
+     "document": "pcbway-rails-fiducials",
+     "says": "The width of a breakaway rail should be at least 3mm"
+    },
+    "tooling_hole_mm": {
+     "value": 2.0,
+     "document": "pcbway-rails-fiducials",
+     "says": "Tooling holes generally require a diameter of 2mm"
+    },
+    "tooling_holes": {
+     "value": 1,
+     "document": "pcbway-rails-fiducials",
+     "says": "breakaway rails, fiducial marks, and tooling holes",
+     "reading": "The page asks for tooling holes and gives no count for a board alone: 1 or more, not plated."
+    }
+   },
+   "panel": {
+    "count": {
+     "value": 3,
+     "document": "pcbway-assembly-panel",
+     "says": "usually there are 3 fiducial marks in each panel"
+    },
+    "corners": {
+     "value": 3,
+     "document": "pcbway-rails-fiducials",
+     "says": "at least three fiducial marks arranged in an L shape"
+    },
+    "opening_ratio": {
+     "value": 1.7,
+     "document": "pcbway-assembly-panel",
+     "says": "Marks diameter is 1.0mm with 1.7mm soldermask opening and placed in the middle of edge rails"
+    },
+    "clear_ratio": {
+     "value": 1.7,
+     "document": "pcbway-assembly-panel",
+     "says": "Marks diameter is 1.0mm with 1.7mm soldermask opening and placed in the middle of edge rails"
+    },
+    "edge_mm": {
+     "value": null,
+     "document": "pcbway-assembly-panel",
+     "says": "Marks diameter is 1.0mm with 1.7mm soldermask opening and placed in the middle of edge rails",
+     "reading": "The middle of a 5 mm rail is nearer the edge than the 5 mm of a board alone, so no distance is held on a panel."
+    },
+    "rail_mm": {
+     "value": 3.0,
+     "document": "pcbway-rails-fiducials",
+     "says": "The width of a breakaway rail should be at least 3mm"
+    },
+    "tooling_hole_mm": {
+     "value": 2.0,
+     "document": "pcbway-rails-fiducials",
+     "says": "Tooling holes generally require a diameter of 2mm"
+    },
+    "tooling_holes": {
+     "value": 4,
+     "document": "pcbway-assembly-panel",
+     "says": "Usually there are 4 mounting holes per panel"
+    },
+    "size_min_mm": {
+     "value": [
+      50,
+      50
+     ],
+     "document": "pcbway-assembly-panel",
+     "says": "Min panel for assembly can be 50*50mm and max can be 330*530mm"
+    },
+    "size_max_mm": {
+     "value": [
+      330,
+      530
+     ],
+     "document": "pcbway-assembly-panel",
+     "says": "Min panel for assembly can be 50*50mm and max can be 330*530mm"
+    }
+   },
+   "assembler_adds": {
+    "value": true,
+    "document": "pcbway-assembly-panel",
+    "says": "Panel design can be provided by you or we do the panel design according to your request"
+   },
+   "not_held": [
+    "Local marks by a fine-pitch part: the 2 pages do not ask for them.",
+    "The mark's flatness (15 microns) and its contrast: no board file holds them."
+   ]
+  },
+  "sierra-circuits": {
+   "name": "Sierra Circuits assembly",
+   "marks": {
+    "diameter_min_mm": {
+     "value": 1.0,
+     "document": "sierra-assembly-panel",
+     "says": "The diameter should be between 1 to 3 mm"
+    },
+    "diameter_max_mm": {
+     "value": 3.0,
+     "document": "sierra-assembly-panel",
+     "says": "The diameter should be between 1 to 3 mm"
+    },
+    "clear_ratio": {
+     "value": 2.0,
+     "document": "sierra-assembly-panel",
+     "says": "A clearance area similar to the diameter of the marker should be given around the marker",
+     "reading": "The page's words allow a wider ring; 2 diameters across is the least that leaves one."
+    },
+    "edge_mm": {
+     "value": 3.0,
+     "document": "sierra-assembly-panel",
+     "says": "A minimum clearance of at least 3 mm should be there from the edge of the board"
+    },
+    "no_paste": {
+     "value": true,
+     "document": "sierra-dfa-checklist",
+     "says": "a circular non-drilled copper layer without a solder mask on both the pad and stencil"
+    }
+   },
+   "board": {
+    "count": {
+     "value": 3,
+     "document": "sierra-assembly-panel",
+     "says": "3 global fiducials should be placed on the edges of the board"
+    },
+    "local": {
+     "value": 2,
+     "document": "sierra-assembly-panel",
+     "says": "2 local fiducials should be diagonally placed on the outside of the surface-mount component",
+     "reading": "The page asks for them at `any quad packaged SMT component`: a part with lands on its 4 sides."
+    }
+   },
+   "panel": {
+    "count": {
+     "value": 3,
+     "document": "sierra-assembly-panel",
+     "says": "3 global fiducials should be placed on the edges of the board"
+    }
+   },
+   "not_held": [
+    "Rails: the pages give no width.",
+    "Tooling holes: `There is no standard size for these holes`, and the page gives no count."
+   ]
+  }
+ }
+}

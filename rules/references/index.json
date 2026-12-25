@@ -5,6 +5,7 @@
     "rules/copper/*.json",
     "rules/interfaces/*.json",
     "rules/products/*.json",
+    "rules/assembly/*.json",
     "rules/*.kicad_dru",
     "rules/part-clearance.json",
     "rules/footprint-drawing.json",
@@ -1222,6 +1223,258 @@
         {
           "says": "it is essential to include clear silkscreen markings to enable unambiguous orientation verification",
           "for": "tools/polarity.py: an integrated circuit needs a mark"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-assembly-capabilities",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "PCB Assembly Capabilities",
+      "url": "https://jlcpcb.com/capabilities/pcb-assembly-capabilities",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Single sided placement (SMT/Thru-hole)",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Single PCB Size: 10x10mm - 470x500mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "PCB Panel Size: 10x10mm - 250x250mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Single PCB Size: 70x70mm - 460x500mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "PCB Panel Size: 70x70mm - 250x250mm",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-edge-rails-fiducials",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "How to Add Edge Rails and Fiducials for PCB Assembly Orders",
+      "url": "https://jlcpcb.com/help/article/how-to-add-edge-rails-fiducials-for-pcb-assembly-order",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The solder mask opening should be twice the diameter of the exposed copper pad",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Fiducial markers must maintain a minimum clearance of 3.35 mm from the board edge",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Three to four fiducial markers should be placed along the board edges",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "The minimum width of edge rails should be at least 5 mm",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-assembly-terms",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "Terms and Conditions of JLCPCB Assembly Service",
+      "url": "https://jlcpcb.com/help/article/terms-and-conditions-of-jlcpcb-assembly-service",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The distance between the body of the components and the edge of the board must be equal or greater than 2.5mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "we will help to add or modify them by default",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-pcba-issues",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "Common PCBA After-Sales Issues and FAQ",
+      "url": "https://jlcpcb.com/help/article/common-pcba-after-sales-issues-and-faq",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "For standard PCBA orders, we add 5 mm process rails on two sides of the PCB by default",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "two to three tooling holes are added, located near the PCB corners",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-fiducial-marks",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "Fiducial Marks in PCB and SMT Assembly",
+      "url": "https://jlcpcb.com/blog/fiducial-marks",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "This area should be equal in size to the solder mask clearance",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "a clear zone free of other copper features (traces, planes, vias, text) is necessary",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "They should be placed in an \"L\" configuration",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-pcb-fiducials",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "How Fiducial Markers Guarantee Perfect Alignment in Professional PCB Fabrication",
+      "url": "https://jlcpcb.com/blog/pcb-fiducials",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Range: 1.0 - 3.0 mm per fab guidelines",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "pcbway-rails-fiducials",
+      "kind": "web page",
+      "maker": "PCBWay",
+      "title": "PCB Panelization, Breakaway Rails, Fiducial Marks, Tooling Holes",
+      "url": "https://www.pcbway.com/helpcenter/design_instruction/PCB_Panelization__Breakaway_Rails__Fiducial_Marks__Tooling_Holes.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The minimum diameter of a fiducial mark is 1.0mm, and the maximum diameter is 3.0mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "If soldermask is used, it should not cover the clear area around the fiducial mark",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "with a minimum radius of 2R, where R is the radius of the fiducial mark",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "there should be no objects (such as copper or silkscreen) within the clear area",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "The edge of the fiducial mark must be at least 5mm from the edge of the PCB",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "all fiducial marks on the same PCB must be of the same size",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "at least three fiducial marks arranged in an L shape",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "The width of a breakaway rail should be at least 3mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Tooling holes generally require a diameter of 2mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "breakaway rails, fiducial marks, and tooling holes",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "pcbway-assembly-panel",
+      "kind": "web page",
+      "maker": "PCBWay",
+      "title": "Panel Requirements for Assembly",
+      "url": "https://www.pcbway.com/pcb_prototype/Panel_Requirements_for_Assembly.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "usually there are 3 fiducial marks in each panel",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Marks diameter is 1.0mm with 1.7mm soldermask opening and placed in the middle of edge rails",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Usually there are 4 mounting holes per panel",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Min panel for assembly can be 50*50mm and max can be 330*530mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Panel design can be provided by you or we do the panel design according to your request",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "sierra-assembly-panel",
+      "kind": "web page",
+      "maker": "Sierra Circuits",
+      "title": "Panel requirements for PCB assembly",
+      "url": "https://www.protoexpress.com/kb/panel-requirements-for-pcb-assembly/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The diameter should be between 1 to 3 mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "A clearance area similar to the diameter of the marker should be given around the marker",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "A minimum clearance of at least 3 mm should be there from the edge of the board",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "3 global fiducials should be placed on the edges of the board",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "2 local fiducials should be diagonally placed on the outside of the surface-mount component",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "sierra-dfa-checklist",
+      "kind": "web page",
+      "maker": "Sierra Circuits",
+      "title": "PCB Design for Assembly Checklist",
+      "url": "https://www.protoexpress.com/blog/pcb-design-for-assembly-checklist-important-checks-for-layout-engineers/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "a circular non-drilled copper layer without a solder mask on both the pad and stencil",
+          "for": "rules/assembly/assemblers.json"
         }
       ]
     }

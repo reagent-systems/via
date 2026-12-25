@@ -43,6 +43,7 @@ from pathlib import Path
 
 import clock
 import landpattern
+import fiducials
 import timings
 
 STAGES = ("generate", "place", "route", "erc", "drc", "legend", "sim")
@@ -202,6 +203,7 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
             + of("access.json")  # connector-access: tools/access.py
             + of("board-rules.json", "ratings.json")
             + landpattern.reads(folder)  # footprint-drawing: the parts list and the package drawings
+            + fiducials.files(folder)  # fiducials-tooling: who assembles the board, and what they ask
             + packs,
             via,
         ),
