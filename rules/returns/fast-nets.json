@@ -1,0 +1,151 @@
+{
+  "documents": {
+    "ti-spraar7j": {
+      "issuer": "Texas Instruments",
+      "number": "SPRAAR7J",
+      "title": "High-Speed Interface Layout Guidelines",
+      "revision": "J, November 2018, revised February 2023",
+      "url": "https://www.ti.com/lit/an/spraar7j/spraar7j.pdf",
+      "sha256": "4a14e9b00afc174f336386cf0097f3a5e7a6a367840331fbb22070053ec36f41",
+      "read": "2026-12-24"
+    },
+    "ti-szza009": {
+      "issuer": "Texas Instruments",
+      "number": "SZZA009",
+      "title": "PCB Design Guidelines For Reduced EMI",
+      "revision": "November 1999",
+      "url": "https://www.ti.com/lit/an/szza009/szza009.pdf",
+      "sha256": "317f4cb67ff85ae16c769592cabc0128e69f1eaff6a98747ef77be217564e6d2",
+      "read": "2026-12-24"
+    },
+    "ti-scaa082a": {
+      "issuer": "Texas Instruments",
+      "number": "SCAA082A",
+      "title": "High-Speed Layout Guidelines",
+      "revision": "November 2006, revised August 2017",
+      "url": "https://www.ti.com/lit/an/scaa082a/scaa082a.pdf",
+      "sha256": "24681796ac36e50f9c6ef5e0b98945b6236ddb9fa620da97597ba62a85990206",
+      "read": "2026-12-24"
+    },
+    "ti-slua618a": {
+      "issuer": "Texas Instruments",
+      "number": "SLUA618A",
+      "title": "Fundamentals of MOSFET and IGBT Gate Driver Circuits",
+      "revision": "March 2017, revised October 2018",
+      "url": "https://www.ti.com/lit/an/slua618a/slua618a.pdf",
+      "sha256": "d23f420a294804f4e62db64b1eace6069111ac3d06886ee37dbfef2c0239de87",
+      "read": "2026-12-24"
+    },
+    "ti-snva638a": {
+      "issuer": "Texas Instruments",
+      "number": "SNVA638A",
+      "title": "AN-2155 Layout Tips for EMI Reduction in DC / DC Converters",
+      "revision": "April 2012, revised April 2013",
+      "url": "https://www.ti.com/lit/an/snva638a/snva638a.pdf",
+      "sha256": "52e7f142d23e4e2cc41723f3c80e884f5e3cfca37c847ed2229017cf7784b1f0",
+      "read": "2026-12-24"
+    }
+  },
+  "limits": {
+    "gap": {
+      "document": "ti-spraar7j",
+      "where": "section 2.4, page 6: high-speed signals should be routed over a solid GND reference plane and not across a plane split or a void in it; TI does not recommend power planes as their reference"
+    },
+    "slot": {
+      "document": "ti-scaa082a",
+      "where": "section 1.6, page 9: with a slot in the ground plane the return current takes another way; section 2, page 12: do not route signals over a gap"
+    },
+    "hole": {
+      "document": "ti-szza009",
+      "where": "section 2.1.7, page 6: a row of separate holes in the plane is much better than a long slot"
+    },
+    "stitch": {
+      "max": 5.08,
+      "unit": "mm from the signal's via to a ground via, center to center",
+      "document": "ti-spraar7j",
+      "where": "section 2.4, page 8: keep the same GND reference from origination to termination, or stitch both GND planes with vias within 200 mils of the signal transition vias"
+    }
+  },
+  "kinds": {
+    "usb": {
+      "what": "a USB data pair",
+      "basis": {
+        "document": "ti-spraar7j",
+        "where": "table 1-1, page 2: DP and DM are critical signals"
+      },
+      "pairs": "(?:D|USB_?D?|USBD)(?P<lane>\\d*)_?(?P<side>[PNM+-])(?P<tail>\\d*)"
+    },
+    "serial": {
+      "what": "a differential pair of a serial interface",
+      "basis": {
+        "document": "ti-spraar7j",
+        "where": "table 1-1, pages 2 and 3: the SuperSpeed USB, SATA, PCIe, HDMI, SGMII and CSI pairs are critical signals"
+      },
+      "pairs": "(?:(?:SS|PE|PCIE|SATA|SGMII|CSI)?_?(?:TX|RX|TXC|RXC|TD|RD|PET|PER)|TMDS(?:_?(?:D|CLK|DATA))?|MDI|HDMI_(?:D|DATA|CLK|CLOCK)|CSI_?(?:D|CLK)|DSI_?(?:D|CLK))(?P<lane>\\d*)_?(?P<side>[PN+-])(?P<tail>\\d*)"
+    },
+    "clock": {
+      "what": "a clock",
+      "basis": {
+        "document": "ti-scaa082a",
+        "where": "abstract, page 1: high-speed signals, such as clock signals"
+      },
+      "names": "(?!SMB?(?:US)?CLK)(?:[A-Z0-9]*CLK|CLK(?:IN|OUT|I|O)?|S?CK|TCK|BCK|CLOCK)\\d*_?[PN+-]?",
+      "not_with": [
+        "I2C",
+        "SMB",
+        "SMBUS",
+        "EN",
+        "REQ",
+        "SEL",
+        "OE",
+        "DIS",
+        "DET",
+        "FLT",
+        "CFG"
+      ]
+    },
+    "data": {
+      "what": "a clocked data line",
+      "basis": {
+        "document": "ti-szza009",
+        "where": "section 2.6.3, page 16: any signal with clocked data; only signals with switching rates below 50 kHz can be left safely to the autorouter"
+      },
+      "names": "(?:[A-Z0-9]+_)*(?:MOSI|MISO|COPI|CIPO|(?:QSPI|OSPI|FSPI|QUADSPI)\\d?_?(?:SD|IO|DQ|D)\\d|(?:SD|SDIO|SDMMC|MMC|EMMC)\\d?_?(?:CMD|DAT[A]?\\d|D\\d)|(?:RG|SG|G|R)MII\\d?_(?:TX|RX)[A-Z0-9_]*|DQS?\\d+(?:_?[A-Z])?|(?:I2S|SAI|TDM|PCM|PDM)\\d?_?(?:SD|DIN|DOUT|DAT|DATA|D)\\d?)"
+    },
+    "oscillator": {
+      "what": "an oscillator's output",
+      "basis": {
+        "document": "ti-scaa082a",
+        "where": "abstract, page 1: high-speed signals, such as clock signals"
+      }
+    },
+    "switch": {
+      "what": "a switching node",
+      "basis": {
+        "document": "ti-snva638a",
+        "where": "section 3.1, page 7, and the table of results, page 8: cutting the ground plane beneath the switch node (layout 4 against 2) increases EMI"
+      }
+    },
+    "gate": {
+      "what": "the gate drive of a switching transistor",
+      "basis": {
+        "document": "ti-slua618a",
+        "where": "section 3.1, page 16: the ground plane is the low inductance path of the gate drive's ground return"
+      }
+    },
+    "declared": {
+      "what": "a net interfaces.json names",
+      "basis": {
+        "document": "ti-spraar7j",
+        "where": "section 2.4, page 6: high-speed signals over a solid GND reference plane"
+      }
+    }
+  },
+  "pins": {
+    "ground": "(?:[A-Z]{0,3}_?)(?:GND|VSS)[A-Z0-9_]*",
+    "switch": "(?:[A-Z0-9]+_)*(?:SW|LX|PH|PHASE|SWN|VSW|SWITCH)\\d*",
+    "gate": "G\\d?|GATE\\d?",
+    "supply": "(?:VDD|VCC|VS|V\\+|\\+V|VIN|SUPPLY)[A-Z0-9_]*",
+    "output": "(?:OUT|OUTPUT|O|Q)[+-]?"
+  }
+}

@@ -52,6 +52,7 @@ VERIFICATION = ".claude/skills/verification/SKILL.md"
 RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
+HIGHSPEED = ".claude/skills/highspeed/SKILL.md"
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
@@ -242,6 +243,13 @@ HINTS: list[tuple[str, str, str]] = [
         "Move or enlarge the text the line names in the design file. "
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
+    ),
+    (  # return-paths
+        r"^drc: return path (gap|via|not judged|not run)\b",
+        "A fast net has no whole ground under it. The line's last sentence says the fix. Pour ground "
+        "under the track, move what cuts the plane, or add a ground via. Edit the design file, then "
+        "route the board again.",
+        f'{HIGHSPEED}, "Steps"',
     ),
     (
         r"^sim: no sim/corners\.json",

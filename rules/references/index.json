@@ -2,6 +2,7 @@
   "rules": [
     "rules/ratings/*.json",
     "rules/board/*.json",
+    "rules/returns/*.json",
     "rules/copper/*.json",
     "rules/interfaces/*.json",
     "rules/products/*.json",
@@ -97,6 +98,42 @@
       "url": "https://www.ti.com/lit/an/spraar7j/spraar7j.pdf",
       "sha256": "4a14e9b00afc174f336386cf0097f3a5e7a6a367840331fbb22070053ec36f41",
       "read": "2026-11-17"
+    },
+    {
+      "id": "ti-scaa082a",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SCAA082A",
+      "names": ["SCAA082A"],
+      "title": "High-Speed Layout Guidelines",
+      "revision": "November 2006, revised August 2017",
+      "url": "https://www.ti.com/lit/an/scaa082a/scaa082a.pdf",
+      "sha256": "24681796ac36e50f9c6ef5e0b98945b6236ddb9fa620da97597ba62a85990206",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slua618a",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLUA618A",
+      "names": ["SLUA618A"],
+      "title": "Fundamentals of MOSFET and IGBT Gate Driver Circuits",
+      "revision": "March 2017, revised October 2018",
+      "url": "https://www.ti.com/lit/an/slua618a/slua618a.pdf",
+      "sha256": "d23f420a294804f4e62db64b1eace6069111ac3d06886ee37dbfef2c0239de87",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-snva638a",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SNVA638A",
+      "names": ["SNVA638A"],
+      "title": "AN-2155 Layout Tips for EMI Reduction in DC / DC Converters",
+      "revision": "April 2012, revised April 2013",
+      "url": "https://www.ti.com/lit/an/snva638a/snva638a.pdf",
+      "sha256": "52e7f142d23e4e2cc41723f3c80e884f5e3cfca37c847ed2229017cf7784b1f0",
+      "read": "2026-12-24"
     },
     {
       "id": "usb-20",
