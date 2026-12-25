@@ -14,10 +14,15 @@ starts KiCad's Python 1 time for a board (`tools/kicadchild.py python()`), besid
 
 `rules/references/index.json` has 4 new documents, 5 new values on 3 fab pages and 1 new glob
 (`rules/copper-defects.json`). `tests/test_references.py` counts 95 documents in 46 files: a merge with
-another check adds both counts (this check adds 4 and 1).
+another check adds both counts (this check adds 4 and 1). `tests/test_references_pages.py` lists the web pages:
+this check adds 2.
 
 `tools/blocks.py` `Block.finish` changed: a link between 2 pads turns square inside a pad.
-`tests/boards/block_battery.py` (ntc) and `tests/boards/block_i2c.py` draw 1 net by hand.
+`tests/boards/block_battery.py` (ntc, protect), `block_i2c.py`, `block_charger.py`, `block_buck.py` and
+`block_mcu.py` draw 1 or more links by hand, and the boards of pass-block-ntc, -protect, -charger, -i2c,
+-i2c-2x, -buck, -buck-2x and -mcu are routed again.
+Their schematics keep KiCad 10.0.9's library text (commit 0a47fa0): KiCad 10.0.8 writes 1 line of -charger and
+-protect otherwise, and the 2 tests that compare them fail there, as they do on the trunk.
 
 ## Skill text: `board-gates`, the DRC lines (`copper ...`)
 
@@ -30,7 +35,7 @@ the net, the layer, the place in mm, the limit with its document, and the step:
   by hand; the router keeps it.
 - `copper acute not judged`: a track enters a pad at a slant through its flat side. A warning; `--strict`
   fails on it. Bring it in square to the side, or through a corner of the pad.
-- `copper stub`: a track ends on nothing. End it on a pad, a via or a track, or take it out.
+- `copper stub`: a track ends on nothing, or runs on past its pad and folds back on itself. End it on a pad, a via or a track, or take it out.
 - `copper via`: a via joins copper on 1 layer. Join it on a second, or take it out.
 - `copper island`: copper that no pad is on, through every via. Give the pour a net, join it, or take it out.
 - `copper island not judged`: a drawn shape on no net that touches nothing. Put a mark on the silkscreen.
@@ -69,7 +74,8 @@ severity `warning`, and the DRC gate is red on warnings with `--strict` alone. `
 has no check that is on for an acute junction, a mask web, or a pour that fills nothing. A project file with
 `"track_dangling": "ignore"` passed `--strict` too. Shipped: 4 dangling vias on snapdragon-dev-board v0.2;
 acute track junctions on anc-speaker, fan-bulb's driver and light, snapdragon-dev-board and
-universal-controller; mask webs of 0.01 mm on fire-alarm-communicator's J4. The protect block drew its own
+universal-controller; on threadripper-matx v0.3 a track of /LED_BOOT that runs 1.7 mm past U2.26 and folds
+back, which KiCad takes for joined; mask webs of 0.01 mm on fire-alarm-communicator's J4. The protect block drew its own
 links pad middle to pad middle, 72 degrees to the tracks they met.
 
 Cost: published examples a fab's CAM engineer would send back.
@@ -82,7 +88,7 @@ what the gate does with it; a check the gate relies on is judged from the board,
 
 ## `STATUS.md`
 
-`tests/test_copperdefects.py`: 38 tests, 19 of them start KiCad. 11 new fixture boards (`pass-defect`,
+`tests/test_copperdefects.py`: 38 tests, 20 of them start KiCad. 11 new fixture boards (`pass-defect`,
 `fail-defect-*`). The integrator counts again after the merge.
 
 ## Known limits of the check
@@ -92,4 +98,7 @@ what the gate does with it; a check the gate relies on is judged from the board,
   the owner make it a failure: a roadmap candidate.
 - Notches at round pads, at the rounded corners of pads and along a pour's outline are not looked at.
 - Copper text, and drawn copper that touches a net's copper, are not judged as islands.
+- A stub that ends in a small ring of track has no loose end and is not found.
+- A pad that nothing connects (a test point on no net) makes the copper it stands on count as used.
+- A rule set from outside `rules/` (`Design.fab` with a path) is taken at its word for the least track.
 - Thin gaps between 2 pieces of 1 net (resist slivers) are not looked at.

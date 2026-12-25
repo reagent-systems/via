@@ -245,8 +245,8 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (  # copper-defects (tools/copperdefects.py)
         r"^drc: copper[: ]",
-        "Do what the end of the line says to the copper it names, in the design file: the points of "
-        "`d.track`, a `d.via`, a `d.zone`. A track the router drew: route again, or draw that link by hand.",
+        "Do what the end of the line says to the copper it names. It is a `d.track`, a `d.via` or a "
+        "`d.zone` of the design file. A track the router drew: route again, or draw that link by hand.",
         f'{GATES}, "Common violations"',
     ),
     (

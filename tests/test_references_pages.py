@@ -235,12 +235,15 @@ def test_the_index_refuses_a_value_with_no_text_but_dots(tmp_path, says):
 def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
     """The 2 pages rules/sierra-circuits-web.kicad_dru names, the 3 of the other fab rule files, and
     Samsung's part page, whose bytes differ on every fetch; and NIST's 3 pages, 2 CODATA values that
-    rules/interfaces/constants.json takes and DLMF 19.8 that tests/test_xsection.py cites."""
+    rules/interfaces/constants.json takes and DLMF 19.8 that tests/test_xsection.py cites. The 2 pages of
+    Sierra Circuits on stubbed vias and mask webs are named by rules/copper-defects.json."""
     docs = json.loads((ROOT / "rules" / "references" / "index.json").read_text(encoding="utf-8"))["documents"]
     pages = {d["url"] for d in docs if d["kind"] == "web page"}
     assert pages == {
         "https://www.protoexpress.com/products/online-pcb-manufacturing/",
         "https://www.protoexpress.com/kb/web-pcb-specs/",
+        "https://www.protoexpress.com/kb/dfm-rules/",
+        "https://www.protoexpress.com/blog/dfm-issues-pcb-manufacturing/",
         "https://jlcpcb.com/capabilities/pcb-capabilities",
         "https://www.pcbway.com/capabilities.html",
         "https://docs.oshpark.com/services/two-layer/",

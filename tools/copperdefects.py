@@ -614,7 +614,6 @@ class Copper:
                 p = k.SHAPE_POLY_SET(z.GetFilledPolysList(ly))
                 filled += p.OutlineCount()
                 if p.OutlineCount():
-                    p.Simplify()
                     self._add(z.GetNetCode(), ly, Item("pour", z, p))
             if on and not filled:
                 self.empty.append((z, on))
@@ -690,7 +689,10 @@ class Copper:
             if t.Type() == self.k.PCB_VIA_T:
                 continue
             at = self.k.VECTOR2I()
-            if joined.TestTrackEndpointDangling(t, False, at):
+            loose = joined.TestTrackEndpointDangling(t, False, at)
+            if not loose:
+                at = self._folded(t)
+            if loose or at is not None:
                 out.append(
                     {
                         "net": self.net(t.GetNetCode()),
@@ -701,6 +703,26 @@ class Copper:
                     }
                 )
         return out
+
+    def _folded(self, t):
+        """The end of the track `t` that only copper lying on `t` itself touches, else None. KiCad takes
+        a stub drawn 2 times, one on the other, for joined at both ends."""
+        key, half = (max(t.GetNetCode(), 0), t.GetLayer()), t.GetWidth() // 2
+        grown = None
+        for at in (t.GetStart(), t.GetEnd()):
+            for it in self.near(key, at, half):
+                if it.uuid == t.m_Uuid.AsString() or not it.poly.Contains(at, -1, half):
+                    continue
+                if it.kind != "track":
+                    break  # a pad, a via or a pour
+                grown = grown or self._drawn(t, t.GetLayer(), SLACK)
+                past = self.k.SHAPE_POLY_SET(it.poly)
+                past.BooleanSubtract(grown)
+                if past.OutlineCount():
+                    break  # a track that goes on
+            else:
+                return at
+        return None
 
     def vias(self):
         out = []

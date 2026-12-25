@@ -100,7 +100,9 @@ def test_a_slanted_pad_entry_is_named_and_fails_strict_alone(tmp_path):
 
 @needs_libs
 @pytest.mark.parametrize("variant", ["pass", "slant", *sorted(FIXTURES)])
-def test_the_fixtures_are_what_their_design_writes(variant):
+def test_the_fixtures_are_what_their_design_writes(variant, monkeypatch):
+    # No __pycache__ beside defect_board.py: a test lists the folders there.
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)
     import defect_board
 
     folder = BOARDS / ("pass-defect" if variant == "pass" else f"fail-defect-{variant}")
@@ -233,6 +235,15 @@ def test_a_neck_between_2_tracks_and_a_thin_point_are_slivers(tmp_path):
     found = measured(board(tmp_path, pad("P1", 5, 5), wedge))["sliver"]
     assert [f["kind"] for f in found] == ["point"]
     assert found[0]["at"] == pytest.approx([7.5, 5.0], abs=0.01)
+
+
+@pytest.mark.engine
+@needs_kicad
+def test_a_stub_drawn_twice_is_a_stub(tmp_path):
+    items = [pad("P1", 5, 5), pad("P2", 10, 5), seg(5, 5, 10, 5)]
+    twice = [seg(7, 5, 7, 8), seg(7, 8, 7, 5)]
+    assert {tuple(f["at"]) for f in measured(board(tmp_path, *items, *twice))["stub"]} == {(7.0, 8.0)}
+    assert measured(board(tmp_path, *items))["stub"] == []
 
 
 @pytest.mark.engine
