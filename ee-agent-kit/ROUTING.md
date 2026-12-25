@@ -59,6 +59,7 @@ already defines.
 | A battery product's protector, current sense, load switch, NTC, input fuse, debug header, I2C sensor or display connector; or 1 value to work out (a divider, a filter, a pull-up, a fuse) | `../.claude/skills/blocks/SKILL.md` | `blocks.protect`, `blocks.shunt`, `blocks.switch`, `blocks.ntc`, `blocks.guard`, `blocks.swd`, `blocks.sensor`, `blocks.display` (`tools/blocks_battery.py`), and the calculators of `tools/blockcalc.py`. `board-design` composes from these first. |
 | A board charges 1 lithium cell | `../.claude/skills/charger-block/SKILL.md` | `blocks.charger` in the design file: a BQ21040 with a BQ29700 and 2 CSD17313Q2, every value from the datasheets with its page. |
 | Requirements, a design review, an inspection (MIL-STD, DO-160), proof that a board meets its parts' ratings | `../.claude/skills/verification/SKILL.md` and `PROCESSES.md` P28 | The verification package: conditions, sourced requirements, cited nodal analysis per deck, traceability; `workcenter verify` checks it against a fresh run. |
+| Why a part, a value, a place or a track width of a generated board is what it is | `../WORKCENTER.md`, "The decision log" | `workcenter decisions <project> --part REF`: each choice of the last `workcenter design` run with its reason and its source. |
 
 ## Precedence
 

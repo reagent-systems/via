@@ -292,6 +292,10 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     rules around a route" that KiCad's DRC does not judge: no track on a
     plane layer, hand copper as drawn, the layers it was told. A DRC
     report of 0 unconnected and 0 errors is not that check (M344).
+18. A new choice in a block, the placer or the generator leaves its note
+    at the point it is made: a sum with its source in square brackets,
+    `decisions.pick(refs, where, missed)` for a part taken from a stock
+    (`tools/decisions.py`).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.

@@ -509,6 +509,11 @@ stock; do not write the block's parts by hand to get round it.
      in a deck or a calculation: each layer's thickness from the stackup
      (inner layers are often 15 µm, not 35), each via barrel, 20 °C or
      `--temp`. Never estimate it by habit (M93).
+
+   Run `workcenter decisions . --no-source`. Each entry is a choice nothing explains: a block's own
+   offset from its IC, Via's default track width on a net that carries current. For each on a power part
+   or a power net, open the datasheet's layout section, then state the choice in the design file: a
+   `placer.Rules` rule, or a net class with a width.
 6. **Gates.** `workcenter gates .` until GREEN. `workcenter render .` for
    the images: schematic, both faces, 3D top, bottom and isometric, and every
    layer on its own (`layers/`, `layers.png`); `--views spin` adds a GIF of
