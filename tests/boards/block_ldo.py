@@ -61,8 +61,9 @@ def build(amps: float) -> kicadgen.Design:
         pcb_at=(111.0, 108.0),
     )
     # A ground pour on both layers: SBVS320D asks the thermal pad of the WSON-6 on a large ground plane
-    # (table 4-1, page 3), and the pour reaches the pad the router does not.
-    d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")
+    # (table 4-1, page 3), and the pour reaches the pad the router does not. The spokes are narrow enough
+    # that each ground pad between 2 tracks still gets KiCad's 2.
+    d.zone("GND", layers=("F.Cu", "B.Cu"), thermal_gap=0.15, thermal_bridge=0.25)
     own = {
         "nets": {"GND": {"volts": [0, 0], "source": "the reference: J1 pin 2"}},
         "parts": {

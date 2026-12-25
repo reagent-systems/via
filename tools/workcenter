@@ -363,7 +363,11 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
     import legend
 
     text = legend.gate(project, data, strict, fab)
-    red = red or text["red"]
+    # check id "solderability": relief, tombstoning, mask webs, paste, vias in pads: tools/solderability.py.
+    import solderability
+
+    solder = solderability.gate(project, strict, fab)
+    red = red or text["red"] or solder["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -371,7 +375,7 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         f"({len(groups['unconnected_items'])} unconnected, {len(groups['schematic_parity'])} parity)"
         + (f", fab rules {Path(fab).stem}" if fab else "")
         + (f", {rules['summary']}" if rules else "")
-        + f", {text['summary']}",
+        + f", {text['summary']}{solder['said']}",
         {
             "fab": Path(fab).stem if fab else None,
             "counts": counts,
@@ -380,8 +384,9 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             ),
             **({"board_rules": rules} if rules else {}),
             "legend": text,
-            "failures": (rules["failures"] if rules else []) + text["failures"],
-            "warnings": (rules["warnings"] if rules else []) + text["warnings"],
+            "solderability": solder,
+            "failures": (rules["failures"] if rules else []) + text["failures"] + solder["failures"],
+            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + solder["warnings"],
         },
         [str(report)],
     )

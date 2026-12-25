@@ -117,6 +117,7 @@ tests/test_simgate.py,desktop,"SIM: the gate's soundness, its words and the bund
 tests/test_simneeds.py,posix,not on the desktop list; not run on Windows yet
 tests/test_simneeds_cli.py,posix,it runs a step's line in bash
 tests/test_simreuse.py,posix,"its stand-in ngspice is started by its first line; not run on Windows yet"
+tests/test_solderability.py,posix,not on the desktop list; not run on Windows yet
 tests/test_sources.py,posix,it makes symbolic links
 tests/test_standards.py,posix,not on the desktop list; not run on Windows yet
 tests/test_stock.py,posix,not on the desktop list; not run on Windows yet
