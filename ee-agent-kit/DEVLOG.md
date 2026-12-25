@@ -39,6 +39,34 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — A review of the train found 4 lines no document bears out, and 3 wrong counts and names
+
+An independent reviewer read the branch of v0.2.23 to v0.2.29 and called it not ready. The home page
+showed a line that said a level translator's pin is high-impedance in reset, with a microcontroller's
+guide as its document. The translator's own datasheet gives that pin a pull-up of 10 kohm. The levels
+table already held the pull-up, and the floating-inputs check did not read it.
+
+The check reads it now. The line is gone from Herald's run, and the count on the page went from 2 to 1.
+A bidirectional pin with no port's name is called bidirectional, and no reset is claimed for it.
+
+The decoupling check gave a shared capacitor to the part the netlist names first. It now gives it to
+the part it stands nearest to, as long as no part loses its only capacitor for it. On the controller's
+first version the line names D3 where it named D4. The check no longer holds a stick's potentiometer to
+a logic device's distance: that line is `not judged`. The lamp driver's 3 pins on the mains bus are
+stated from their 2 datasheets in the driver's `pins.json`: neither asks a capacitor at that pin. The
+tool itself still holds any other supply pin of a board that states nothing to the 7.62 mm.
+
+The changelog and STATUS.md said 23 parts where the levels table holds 27. 3 texts named files the join
+had replaced by `pins.json`. A test of `workcenter check` compares the order of the stages again. I
+made the first edit of the round with a replace script, against the brief: M428.
+
+What stays owed: P38 step 6. Nobody ran the 7 checks over KiCad's installed libraries, and 6 of the 7
+have fewer than 10 failing lines in the examples to read. The checks are not called sound until then.
+
+Evidence: branch release/0.2.23-train; `tests/test_floating_inputs.py` 82 passed and
+`tests/test_decoupling.py` 81 passed; `workcenter erc examples/fire-alarm-communicator/v0.1` and
+`workcenter drc examples/universal-controller/v0.1` print the lines the 2 pages show; M427 and M428.
+
 ## 2026-12-25 — The 7 checks of the pins ride 1 pull request as 7 releases, on top of the 13 before them
 
 The 7 checks of the entry below were cut from the `main` of before the release trains. The branch

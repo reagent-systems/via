@@ -621,7 +621,9 @@ Edit tool.
    own, not a command's of Via, the write is the Edit or the
    Write tool's, with a hook loaded or without one (M183). Where a
    brief asks for the Edit tool alone, a table goes in by hand too, or
-   the exception is asked for before the script runs (M426).
+   the exception is asked for before the script runs (M426). Read the
+   brief's rules for edits again before the first write of a round
+   (M428).
 6. Inside a quoted heredoc (`<<'EOF'`) the shell passes text through as
    written. Write no backslash escapes in it at all: `chr(10)` for a line
    break, real line breaks inside a triple-quoted string.
@@ -2270,7 +2272,13 @@ schematic for a fault no project declares (a row of `DRC_CHECKS` or
 4. Each line names the part, the place, the measure, the limit with its
    document, and the step. `tools/guide.py` has a hint for the start of
    every line, and the hint's heading exists in a skill. A line that asks
-   for a statement shows the whole of what to write.
+   for a statement shows the whole of what to write. A reason or a
+   number on a line comes from a document that speaks of that kind of
+   part: read the sentence, and where it speaks of another kind (a
+   microcontroller's reset for a translator's pin, a logic device's VCC
+   pin for a potentiometer's end) the line says only what the files show,
+   or it is `not judged`. Before a default reason is kept, read the
+   part's own entry in the tables the other checks hold (M427).
 5. A declaration the project lacks is `not judged`: a warning, and a
    failure with `--strict`. A fault read from the files alone fails
    without it. A board that holds adds nothing to the gate's line.

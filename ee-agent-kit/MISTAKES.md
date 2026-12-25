@@ -2566,3 +2566,15 @@ What happened: On the same train `rules/references/index.json` came out of the m
 Cost: none found: `workcenter references rules` counted 368 documents named and 368 in the index, and the 3 URLs the 2 sides gave 1 document under were put right by hand.
 Root cause: A rule of the brief was read as the process it names, and the process's own exception was taken without saying so first.
 Process: P9
+
+## M427 — 2026-12-25 — 2 checks of the pins gave a reason or a number from a document that does not speak of the part
+What happened: An independent review of the train of v0.2.23 read the 2 runs the site shows. `floating-inputs` said of a TXS0104E's I/O on Herald v0.1 `high-impedance in reset (a port pin is an input after a reset, as in TI SLAU272D ...)`. SLAU272D is a microcontroller's guide, and the part's own datasheet, SCES651K section 8.3.5, gives each I/O 10 kohm to its supply. The levels table already held that pull, and the check did not read it. `decoupling` gave C44 of universal-controller v0.1 to D3, the part the netlist names first, and asked for a capacitor by D4, which stands nearer to C44. It held the end of a thumbstick's potentiometer (pin name Y_VCC) and 3 pins on a rectified mains bus (an HV9961's VIN, an LNK3205's drain) to the 7.62 mm TI's SCBA007A measures at a logic device's VCC pin. The changelog and STATUS.md counted 23 parts in a levels table of 27, and 3 texts named `debug.json` and `decoupling.json`, files the join had replaced by `pins.json` (M423).
+Cost: 1 review round and 1 repair round: 2 rules narrowed, 1 dealing written again, 12 tests, 3 statements from 2 datasheets in fan-bulb's driver, 2 shown runs replaced.
+Root cause: The sweep of P38 step 6 counted lines and read them for a second line of 1 fault. Nobody read each line's reason against the document the line names and asked whether that document speaks of this part. A default reason (`in reset`) stood for every pin no table named. M424 is the same fault 1 round earlier.
+Process: P38
+
+## M428 — 2026-12-25 — A replace script edited tools/floating_inputs.py, where the brief asked for the Edit tool again
+What happened: The repair round's brief said: edit files with the Edit tool, not replace scripts (P9). The first change of the round, 11 places in `tools/floating_inputs.py`, went in by a script. The script counted each anchor before it wrote, wrote a new file and kept the mode, as P9 steps 2 and 3 ask. P9 step 5 puts 11 places in 1 file with the Edit tool, and M426 had named the same brief rule on the same day. Every later change of the round went in with the Edit tool.
+Cost: none found in the file: `git diff` was read line by line, and the file's 82 tests pass.
+Root cause: The brief's last sentence was read at the start and not again before the first write.
+Process: P9
