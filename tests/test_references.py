@@ -692,13 +692,14 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     22 not judged, 18 and 7 more. Check `decoupling` adds rules/decoupling.json, 4 (SCBA007A for 2 of its
     limits, SZZA009 and SPRABV2): 91 + 4 = 95 in 46 files. The check "floating-inputs" adds
     rules/floating-inputs.json, 5 (TI's notes SCBA004E and SLUA618A, the guide SLAU272D, and the 2
-    buffers' datasheets SCLS378P and SCES223U): 95 + 5 = 100 named in 46 + 1 = 47 files."""
+    buffers' datasheets SCLS378P and SCES223U): 95 + 5 = 100 named in 46 + 1 = 47 files. The power-up
+    check adds rules/power-up.json, 39 documents: 100 + 39 = 139 named in 47 + 1 = 48 files."""
     globs = json.loads(INDEX.read_text(encoding="utf-8"))["rules"]
     files = sorted({p for pattern in globs for p in ROOT.glob(pattern)})
     code, out = run("rules", *files)
     assert code == 0, out
     assert out.splitlines()[-1] == (
-        "references rules: 100 documents named in 47 files, 100 in the index, 0 not; 22 not judged"
+        "references rules: 139 documents named in 48 files, 139 in the index, 0 not; 22 not judged"
     )
 
 

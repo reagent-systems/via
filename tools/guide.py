@@ -52,8 +52,9 @@ VERIFICATION = ".claude/skills/verification/SKILL.md"
 RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
+POWER_UP = 'rules/README.md, "power-up.json, by part"'  # power-up-state
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
-OWN_FILES = ("design.py", "floating-inputs.json")  # what the ERC gate and the design step read beside them
+OWN_FILES = ("design.py", "floating-inputs.json", "power-up.json")  # what the ERC gate and the design step read beside them
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 # A path that is not there and ends like these is a file's name: a folder made under it is no project.
@@ -182,6 +183,23 @@ HINTS: list[tuple[str, str, str]] = [
         "Hold the input: add the resistor the line names to the design file and regenerate. Where the "
         "datasheet gives the pin its own pull, state it with its page, where the line says.",
         f'{GATES}, "Common violations"',
+    ),
+    (
+        r"^erc: power-up: not judged",
+        "Hold the pin with a resistor to a rail, in the design file. Its datasheet may say the part holds "
+        "it inside. Then write that, with the page, in power-up.json beside the schematic.",
+        POWER_UP,
+    ),
+    (
+        r"^erc: power-up: power-up\.json",
+        "Correct power-up.json at the entry the line names.",
+        POWER_UP,
+    ),
+    (
+        r"^erc: power-up: ",
+        "Do the last sentence of the line in the design file and write the schematic again. Never write a "
+        "level in power-up.json that the board does not want.",
+        POWER_UP,
     ),
     (r"^erc: power_pin_not_driven", "Add a PWR_FLAG symbol to the net.", f'{GATES}, "Common violations"'),
     (r"^erc: lib_symbol", "Update the symbol from its library.", f'{GATES}, "Common violations"'),

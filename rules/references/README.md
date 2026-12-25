@@ -92,6 +92,41 @@ An entry is 1 of 3 sorts:
 | `ti-slua618a` | application note | SLUA618A (MOSFET gate drivers) | March 2017, revised October 2018 |
 | `ti-scls378p` | datasheet | SCLS378P (SN74AHCT1G125) | August 1997, revised March 2024 |
 | `ti-sces223u` | datasheet | SCES223U (SN74LVC1G125) | April 1999, revised August 2026 |
+| `espressif-esp32-ds` | datasheet | ESP32 Series Datasheet | Version 5.3 |
+| `espressif-esp32-s2-ds` | datasheet | ESP32-S2 Series Datasheet | Version 1.9 |
+| `espressif-esp32-s3-wroom-1-ds` | datasheet | ESP32-S3-WROOM-1 Datasheet | Version 1.8 |
+| `espressif-esp32-c3-ds` | datasheet | ESP32-C3 Series Datasheet | Version 2.5 |
+| `espressif-esp32-c6-ds` | datasheet | ESP32-C6 Series Datasheet | Version 1.6 |
+| `espressif-esp8266-hdg` | application note | ESP8266 Hardware Design Guidelines | Version 2.8 |
+| `raspberrypi-rp2040-ds` | datasheet | RP2040 Datasheet | release 14, build of 2026-12-17 |
+| `raspberrypi-rp2350-ds` | datasheet | RP2350 Datasheet | release 9, build of 2026-11-19 |
+| `st-ds13560` | datasheet | DS13560 | Rev 6 |
+| `st-ds13252` | datasheet | DS13252 | Rev 8 |
+| `st-an2586` | application note | AN2586 | Rev 8 |
+| `st-an4488` | application note | AN4488 | Rev 7, October 2018 |
+| `st-an2606` | application note | AN2606 | Rev 71 |
+| `microchip-atmega328p` | datasheet | Atmel-7810 | 7810D-AVR-01/15 |
+| `ti-sbvs322c` | datasheet | SBVS322C | October 2017, revised March 2024 |
+| `diodes-ds39724` | datasheet | DS39724 | Rev. 2 - 2, June 2017 |
+| `ti-snvsa34e` | datasheet | SNVSA34E (LP5907-Q1) | September 2014, revised December 2019 |
+| `ti-snvsan3f` | datasheet | SNVSAN3F | August 2017, revised November 2020 |
+| `ti-slvsh28a` | datasheet | SLVSH28A | December 2022, revised April 2023 |
+| `ti-slvs520c` | datasheet | SLVS520C | March 2006, revised October 2015 |
+| `ti-slvsau6i` | datasheet | SLVSAU6I | June 2011, revised May 2026 |
+| `ti-slvsar1e` | datasheet | SLVSAR1E | January 2011, revised July 2015 |
+| `ti-slusc88c` | datasheet | SLUSC88C | March 2015, revised October 2022 |
+| `ti-slps669a` | datasheet | SLPS669A | March 2017, revised January 2018 |
+| `ti-slvs839h` | datasheet | SLVS839H | July 2008, revised October 2023 |
+| `ti-slvs632l` | datasheet | SLVS632L | January 2006, revised April 2026 |
+| `ti-slvsag7f` | datasheet | SLVSAG7F | November 2011, revised November 2021 |
+| `vantron-vosm6490` | datasheet | VOSM6490 Product Brief | V1.5 |
+| `espressif-esp32-schematic` | web page | no number (ESP32 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
+| `espressif-esp32-s2-schematic` | web page | no number (ESP32-S2 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
+| `espressif-esp32-s3-schematic` | web page | no number (ESP32-S3 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
+| `espressif-esp32-c3-schematic` | web page | no number (ESP32-C3 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
+| `espressif-esp32-c6-schematic` | web page | no number (ESP32-C6 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
+| `espressif-esptool-esp8266-boot` | web page | no number (esptool documentation: Boot Mode Selection - ESP8266) | read 2026-12-24 |
+| `st-an5096` | application note | AN5096 | Rev 4 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and
@@ -144,6 +179,11 @@ block does not read it yet.
 The 6 entries of the microcontroller block (`rules/blocks/mcu.json`,
 `tests/boards/library/facts/mcu-block.json`) were downloaded on 2026-11-17 under Via's name.
 `ti-slau278` and `ti-slau272d` are TI's user's guides, held by their SHA256 as a datasheet is.
+
+The 35 documents of `rules/power-up.json` were downloaded on 2026-12-24 and 25 under a generic client name. The
+number, title and revision of each are those of its first pages, and the SHA256 is that copy's. TI, Raspberry Pi
+and Espressif write a file again at the same URL, so `workcenter references fetch` can say `changed` for a
+copy whose pages say the same. The 5 schematic checklists and the esptool page are held by the text read.
 
 ## The 3 commands
 

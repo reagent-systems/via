@@ -610,8 +610,8 @@ def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_n
     bench, tmp_path, capsys
 ):
     """SIM reads more than sim/: the parts file and the library's facts for a deck's parts on their
-    makers' curves, and whatever a deck's text names, wherever it lies. DRC reads the parts file and the
-    facts too, for its `decoupling` lines."""
+    makers' curves, and whatever a deck's text names, wherever it lies. ERC's and DRC's checks of what
+    nobody declares read the parts file and the facts too, and each file the project states its own in."""
     model = tmp_path / "models" / "scale.lib"
     facts = tmp_path / "library" / "facts" / "caps.json"
     for path, text in ((model, ".param scale=1.0\n"), (facts, '{"parts": []}\n')):
@@ -635,6 +635,7 @@ def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_n
             ["design", "drc", "erc", "sim"],
         ),
         (bench.folder / "floating-inputs.json", '{"pins": {}}\n', ["design", "erc"]),
+        (bench.folder / "power-up.json", '{"pins": {}}\n', ["design", "erc"]),
         (bench.folder / "packs" / "own.json", '{"pack": "own", "more": 1}\n', ["design", "drc", "sim"]),
     ):
         path.write_text(text, encoding="utf-8")
