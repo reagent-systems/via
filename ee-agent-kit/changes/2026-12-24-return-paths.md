@@ -1,0 +1,2 @@
+### Added
+- The DRC gate finds a board's fast nets itself and holds each to an unbroken ground plane, declared or not: clocks, clocked data, USB and serial pairs, oscillator outputs, switching nodes and low-side gates, by the pins on them (`tools/returnpaths.py`, `rules/returns/fast-nets.json`). A line `return path gap` names a fast net over a split, a slot, a power pour or no ground at all; `return path via` a via that moves one to another plane with no ground via within 5.08 mm (TI SPRAAR7J section 2.4, page 8).

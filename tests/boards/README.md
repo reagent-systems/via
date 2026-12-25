@@ -79,6 +79,12 @@ behave in a known way.
 | `fail-highspeed-width` | `highspeed` fails on `width` alone, 2 lines | Both tracks are 0.2 mm wide, their centres 0.51 mm apart: a 0.31 mm gap, the gap its `interfaces.json` gives. The solver gives 0.2971 to 0.4368 mm for 81 to 99 ohm at that gap. |
 | `fail-highspeed-skew` | `highspeed` fails on `skew` and `gap`, 1 line each | USB_D_N steps 1 mm aside and back: 32.1136 mm against 30.1136 mm, 2 mm of skew against 1.27 mm (50 mil). The 1 mm of the step runs 1.2 mm apart, not the 0.2 mm its `interfaces.json` gives: a gap that fails. Its 2 legs, 1 mm each, have no partner: coupling not judged. |
 | `fail-highspeed-plane` | `highspeed` fails on `plane` alone, 2 lines | The plane on In1.Cu is 2 pours with a 1 mm gap at x = 120 to 121 mm; both tracks cross it. |
+| `pass-return-paths` | DRC pass with `--strict`: `return path (1 fast nets): 0 fail, 0 not judged` | The board of `return_paths.py`, 4 layers: an oscillator X1 whose output, /T1, goes on F.Cu over the ground on In1.Cu and by a via to B.Cu over the ground on In2.Cu, with a ground via 1 mm from it. Nothing declares /T1 fast. |
+| `fail-return-split` | DRC fail on 1 line, `return path gap`, 0 of KiCad's own | The plane on In1.Cu is 2 pours 0.3 mm apart under /T1. |
+| `fail-return-slot` | As `fail-return-split` | 4 vias of +3V3 1.2 mm apart in a row: the holes the plane keeps round them run together into 1 slot, and /T1 crosses it for 1.06 mm. |
+| `fail-return-power` | As `fail-return-split` | In1.Cu is poured with +3V3, between /T1 and its ground on In2.Cu. |
+| `fail-return-none` | DRC fail on 2 lines, `return path gap` on F.Cu and on B.Cu, 0 of KiCad's own | No pour at all: GND is a track. |
+| `fail-return-via` | DRC fail on 1 line, `return path via`, 0 of KiCad's own | The ground via beside /T1's via is left out: the nearest is 14.88 mm away, over the 5.08 mm of TI SPRAAR7J section 2.4, page 8. |
 | `library` | No board: the facts of the ratings fixtures' parts | `library/facts/`, found by `workcenter ratings` as a project's own library is: in a folder above the project. The regulator, the 2 buffers, the resistors, the bypass capacitors and the 2 inductors are real parts, each entry read from its maker's datasheet with the URL, the SHA256 and the pages. The 10 uF capacitors and the headers are made up, and their entries say so. `ti-tlv755p.json` is the thermal fixtures' regulator, with its thermal figures; no second reader has read it yet. `samsung-cl10a106kp8nnn.json` is the buck block's output capacitor, a real part: its entry is the one `fail-sim-bias` holds. The blocks' parts are real parts, each read from its maker's datasheet, and no second reader has read them yet: the USB-C block's receptacle, clamp and 4.7 uF capacitor (`gct-usb4115.json`, `ti-tpd2e2u06.json`, `samsung-cl10a475ko8nnn.json`), the I2C fixtures' TCA9534 (`ti-tca9534.json`), the charger block's charger, protector and transistor (`ti-bq21040.json`, `ti-bq2970.json`, `ti-csd17313q2.json`), and the microcontroller block's MSP430 and its crystals and capacitors (`ti-msp430fr572x.json`, `mcu-block.json`, whose made-up crystal and header say so). `made-up-i2c.json` is the I2C fixtures' connector, made up. `battery-blocks.json` holds the battery blocks' 13 parts: a second reader read each cited page of the 11 with a fetched document on 2026-12-10 and corrected 1 page (the Cortex debug connector's drawing is on page 2); the FH12 connector and the test pad have no document. |
 
 Symbols and footprints are embedded in the files, so no library tables are
@@ -105,6 +111,9 @@ The 4 high-speed fixtures are 1 design, `highspeed_pair.py`, with 1 fault plante
 track is drawn in the design; the boards are written, not routed:
 
     workcenter design tests/boards/<fixture>/design.py
+
+The 6 return path fixtures are 1 design, `return_paths.py`, with 1 fault planted in each of 5. Every
+track is drawn in the design; the boards are written, not routed.
 
 `kicad-cli` writes a `<name>.kicad_prl` next to the project when it runs.
 It is a KiCad side file with no design content and is ignored by git.
