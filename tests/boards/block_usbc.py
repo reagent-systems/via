@@ -36,6 +36,10 @@ def build(amps: float) -> kicadgen.Design:
         sheet="A4",
         # The library put J1's designator under its own courtyard, which the DRC gate's legend fails.
         place_designators=True,
+        # Whole ground under D+ and D-, which the DRC gate asks (tools/returnpaths.py): on 2 layers the
+        # route's own tracks on B.Cu cut the pour there.
+        copper_layers=4,
+        plane_layers=("In1.Cu",),
     )
     d.power_nets = {"VBUS": "VBUS", "GND": "GND"}
     # VBUS and GND arrive on J1: no power-output pin drives them.
@@ -57,6 +61,7 @@ def build(amps: float) -> kicadgen.Design:
         sch_at=(50.8, 88.9),
         pcb_at=(120.0, 121.0),
     )
+    d.zone("GND", layers=("In1.Cu",))
     own = {
         "nets": {"GND": {"volts": [0, 0], "source": "the reference: J1's GND pins and its shell"}},
         "parts": {

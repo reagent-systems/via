@@ -82,6 +82,15 @@ Cost: none found; the reading found 1 fault, a connector lettered X taken for a 
 Root cause: the same as M375: P9 was not read before the first edit.
 Process: P9
 
+### A fixture board committed before its gate ran on it
+What happened: `pass-block-buck` was routed again with its GND pour and committed after a session was
+interrupted, on the word of the pour check alone. R1 pin 1 (+3V3) had no copper to L1: 1 unconnected item.
+`tests/test_blocks.py` failed on it 1 hour later, and the board was routed again.
+Cost: 1 more engine run and 1 more commit.
+Root cause: the return path sweep reads fast nets only, and its 0 fail was taken for the DRC gate's.
+Process: the one for a fixture written again; step to add: run `workcenter drc <fixture> --strict` on
+each board written again before its commit.
+
 ## ee-agent-kit/PROCESSES.md
 
 In the process for adding a check or a gate, a step:
