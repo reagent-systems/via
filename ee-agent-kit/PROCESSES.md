@@ -527,7 +527,10 @@ When: every shell command.
    loop's own command line holds the pattern (M75). Wait on a file the job
    writes last, or on the PID it printed.
 4. Long jobs run in the background with a log file; foreground commands
-   stay under the tool's timeout.
+   stay under the tool's timeout. A health gate goes to the background by
+   the tool's own background run, never by `&` inside a command: a shell
+   with no job control starts a `&` command with SIGINT ignored, and the
+   tests that send SIGINT to a script then fail (M417).
 5. A helper given a worktree writes only under it. A path is built from the
    worktree, never from its parent; before the report, `git -C <worktree>
    status` and a listing of the parent show nothing of the helper's outside

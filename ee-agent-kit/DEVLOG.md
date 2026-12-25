@@ -79,11 +79,12 @@ newest version, 17 boards, the 7 checks print 578 failures (557 `solderability`,
 `edge-hole`, 2 `part-clearance`) and 75 lines not judged; the 5 lines `edge-hole` no longer prints are
 the hole check's. No board of `examples/` is changed.
 
-3 slips are M414 to M416: 2 groups of checks merged with nobody asking which of 2 names a fault, a
-pytest of 5 files started outside the engine lock, and a loop of `design` over fixture folders that
-wrote 7 board files nobody asked for.
+4 slips are M414 to M417: 2 groups of checks merged with nobody asking which of 2 names a fault, a
+pytest of 5 files started outside the engine lock, a loop of `design` over fixture folders that
+wrote 7 board files nobody asked for, and a health gate started with `&`, which failed 3 tests that
+send SIGINT.
 
-Evidence: branch release/0.2.16-train; `CHANGELOG.md`, `[0.2.16]` to `[0.2.22]`; M414 to M416;
+Evidence: branch release/0.2.16-train; `CHANGELOG.md`, `[0.2.16]` to `[0.2.22]`; M414 to M417;
 `workcenter drc --strict` on each of the 48 pass fixtures, read on 2026-12-25.
 
 ## 2026-12-25 — 7 checks of what nobody declares became 1 group: 1 table, 1 file, 1 line for 1 fault

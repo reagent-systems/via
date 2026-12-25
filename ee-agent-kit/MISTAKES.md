@@ -2506,3 +2506,9 @@ What happened: On the same train the fixtures of 7 generators were written again
 Cost: 14 files removed by name, and 1 edit of tests/boards/firmware_node.py, which now writes `mechanical.json` for the drawn board alone.
 Root cause: The loop took every folder a pattern matched. Which fixtures a generator writes, and with which command, stands in the generator's own first lines, and they were not read first.
 Process: P4
+
+## M417 — 2026-12-25 — `make verify` started with `&` from a shell command failed 3 tests that send SIGINT
+What happened: On the same train the last `make verify` was started as `( python3 tools/enginelock.py hold -- ... make verify & )` inside 1 shell command, so that it would wait in the line while other work went on. A shell with no job control starts such a command with SIGINT ignored, and every process under it keeps that. tests/test_install_apt.py::test_a_signal_to_the_script_ends_the_watched_apt and 2 tests of tests/test_lead.py send SIGINT to a script and ask for exit code 130; the scripts never got the signal. The same 3 tests pass when run from a foreground command, and fail when run alone behind `&`: `python3 -c "import signal; print(signal.getsignal(signal.SIGINT))"` prints 1, ignored, behind `&`.
+Cost: 3 failures in a 23 minute run that the change did not cause, each read and run again 2 ways.
+Root cause: P8 step 4 said to run a long job in the background and did not say how. `&` in a command is not the tool's own background run: it changes what a signal does to everything the job starts.
+Process: P8
