@@ -854,8 +854,9 @@ def highspeed_file() -> str:
     return "interfaces.json"
 
 
-def gate(project, strict: bool) -> dict:
-    """The DRC gate's part: red on a failure, and with --strict on what was not judged."""
+def gate(project, out, strict: bool, cli) -> dict:
+    """The DRC gate's part: red on a failure, and with --strict on what was not judged. `out` and `cli`
+    are the gate's, as every check of tools/workcenter's DRC_CHECKS takes them; this one reads neither."""
     try:
         fast, found = judge(project.pcb.read_text(encoding="utf-8"), project.dir)
     except (ValueError, OSError) as exc:

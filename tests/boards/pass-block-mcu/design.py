@@ -1,4 +1,5 @@
-"""pass-block-mcu: the mcu block of tests/boards/block_mcu.py; it passes over ABS07 and takes ABS25."""
+"""pass-block-mcu: the mcu block of tests/boards/block_mcu.py; it passes over ABS07 and takes ABS25.
+Its crystal is guarded by `block_mcu.oscillator`, which the DRC gate's crystal layout check judges."""
 
 from __future__ import annotations
 
@@ -11,4 +12,4 @@ import block_mcu  # noqa: E402
 
 
 def build():
-    return block_mcu.build([block_mcu.ABS07, block_mcu.ABS25])
+    return block_mcu.oscillator(block_mcu.build([block_mcu.ABS07, block_mcu.ABS25]))

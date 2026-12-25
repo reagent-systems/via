@@ -235,7 +235,9 @@ def test_the_index_refuses_a_value_with_no_text_but_dots(tmp_path, says):
 def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
     """The 2 pages rules/sierra-circuits-web.kicad_dru names, the 3 of the other fab rule files, and
     Samsung's part page, whose bytes differ on every fetch; and NIST's 3 pages, 2 CODATA values that
-    rules/interfaces/constants.json takes and DLMF 19.8 that tests/test_xsection.py cites."""
+    rules/interfaces/constants.json takes and DLMF 19.8 that tests/test_xsection.py cites; and Espressif's
+    4 pages that rules/crystal-layout.json takes its rules from."""
+    esp = "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest"
     docs = json.loads((ROOT / "rules" / "references" / "index.json").read_text(encoding="utf-8"))["documents"]
     pages = {d["url"] for d in docs if d["kind"] == "web page"}
     assert pages == {
@@ -248,4 +250,8 @@ def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
         "https://physics.nist.gov/cgi-bin/cuu/Value?z0",
         "https://physics.nist.gov/cgi-bin/cuu/Value?c",
         "https://dlmf.nist.gov/19.8",
+        f"{esp}/esp32s3/pcb-layout-design.html",
+        f"{esp}/esp32s3/schematic-checklist.html",
+        f"{esp}/esp32c6/pcb-layout-design.html",
+        f"{esp}/esp32c6/schematic-checklist.html",
     }

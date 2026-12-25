@@ -8,6 +8,7 @@ the block refuses it by equation 5 of TI SLAA322D. tests/test_blocks_mcu.py work
 
 from __future__ import annotations
 
+import json
 import uuid
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from pathlib import Path
 import blocks
 import kicadgen
 
+CITES = {"ti-slaa322d": "section 3, page 8", "ti-slase35": "section 5.13, note 9, page 22"}
 HERE = Path(__file__).resolve().parent
 C_0603 = "Capacitor_SMD:C_0603_1608Metric"
 C_0805 = "Capacitor_SMD:C_0805_2012Metric"
@@ -41,6 +43,12 @@ OTHERS = [
 ]
 # The board's own capacitance on each crystal pin: this fixture's estimate of its short traces, 1 pF.
 STRAY = 1e-12
+# What the crystal sees of it and of the pins: 1 pF and 2 pF on each pin, 2 pins in series.
+STRAY_SEEN = {
+    "value": 1.5e-12,
+    "where": "(2 pF + 1 pF) / 2: SLASE35C section 5.13, note 9, page 22, 2 pF on each pin; the tracks' 1 pF "
+    "on each pin is an estimate of this fixture",
+}
 # The supply: the output a TLV755P of 3.3 V holds, 3.2505 V to 3.3495 V (library/facts/ti-tlv755p.json). The
 # programming tool drives RST and TEST at the board's own supply, and `workcenter ratings` judges each net
 # at its own worst end: a supply 0.3 V wide or wider would put the top of it on RST beside DVCC at its
@@ -79,4 +87,29 @@ def build(crystals: list[blocks.Stock]) -> kicadgen.Design:
         "ratings.json": blocks.ratings_json("nasa-eee-inst-002", block.ratings, own),
         "parts.csv": blocks.parts_csv(block.rows),
     }
+    return d
+
+
+def oscillator(d: kicadgen.Design, up: float = 0.0, second: bool = True) -> kicadgen.Design:
+    """The crystal guarded as TI SLAA322D section 3, page 8, says: ground on the back under it, its 2 wires
+    drawn short and alike on the front with a capacitor at each end, no other track behind them; and the
+    stray capacitance the crystal's load is judged with, in crystals.json. For the fixtures of
+    crystal_board.py the crystal stands `up` mm further, or XOUT has no capacitor (`second` false)."""
+    d.zone("GND", layers=("B.Cu",))
+    for side in (1, -1) if second else (1,):  # each capacitor's own via to the ground pour, beside its pad
+        x, y = 117.0 + side * 7.0, 109.75 - up
+        d.track("GND", [(117.0 + side * 5.775, y), (x, y)], "F.Cu", width=0.3)
+        d.via("GND", x, y)
+    # AVSS (pin 23) stands between XOUT's wire and AVCC's: its own via, 1 mm up
+    d.track("GND", [(116.25, 115.0), (116.25, 114.2), (116.05, 114.0)], "F.Cu", width=0.2)
+    d.via("GND", 116.05, 114.0)
+    for net, side in (("U1_XIN", 1), ("U1_XOUT", -1)):
+        points = [(4.225, 109.75 - up), (1.6, 109.75 - up), (1.6, 112.0), (0.25, 113.35), (0.25, 115.0)]
+        points = points if second or side > 0 else points[1:]
+        d.track(net, [(round(117.0 + side * x, 4), y) for x, y in points], "F.Cu", width=0.2)
+    d.keepout([(110.5, 102.0 - up), (123.5, 102.0 - up), (123.5, 114.8), (116.5, 114.8), (116.5, 113.4),
+               (110.5, 113.4)], layers=("B.Cu",), name="crystal")  # fmt: skip
+    for x1, x2 in ((110.0, 114.3), (119.7, 124.0)):  # and none on the front between it and its capacitors
+        d.keepout([(x1, 102.0 - up), (x2, 102.0 - up), (x2, 108.9 - up), (x1, 108.9 - up)], name="crystal")
+    d.files["crystals.json"] = json.dumps({"Y1": {"stray_farads": STRAY_SEEN}}, indent=2) + "\n"
     return d

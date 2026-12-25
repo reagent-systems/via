@@ -1,0 +1,8 @@
+{
+  "Y1": {
+    "stray_farads": {
+      "value": 1.5e-12,
+      "where": "(2 pF + 1 pF) / 2: SLASE35C section 5.13, note 9, page 22, 2 pF on each pin; the tracks' 1 pF on each pin is an estimate of this fixture"
+    }
+  }
+}

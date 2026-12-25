@@ -346,14 +346,14 @@ def test_the_gate_is_red_on_a_failure_and_on_a_file_it_cannot_read(tmp_path):
     def project(folder: Path):
         return types.SimpleNamespace(dir=folder, pcb=next(folder.glob("*.kicad_pcb")))
 
-    held = returnpaths.gate(project(PASS), True)
+    held = returnpaths.gate(project(PASS), None, True, None)
     assert not held["red"] and held["summary"] == "return path (1 fast nets): 0 fail, 0 not judged"
-    failed = returnpaths.gate(project(BOARDS / "fail-return-via"), False)
+    failed = returnpaths.gate(project(BOARDS / "fail-return-via"), None, False, None)
     assert failed["red"] and len(failed["failures"]) == 1
-    quiet = returnpaths.gate(project(BOARDS / "pass-rc-divider"), True)
+    quiet = returnpaths.gate(project(BOARDS / "pass-rc-divider"), None, True, None)
     assert not quiet["red"] and quiet["summary"] == ""
     (tmp_path / "x.kicad_pcb").write_text("(kicad_pcb", encoding="utf-8")
-    broken = returnpaths.gate(project(tmp_path), False)
+    broken = returnpaths.gate(project(tmp_path), None, False, None)
     assert broken["red"] and broken["failures"][0].startswith("return path not run: ")
 
 

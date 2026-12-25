@@ -19,6 +19,7 @@ import contextlib
 import csv
 import datetime
 import hashlib
+import importlib
 import io
 import itertools
 import json
@@ -247,6 +248,27 @@ def timed(fn):
 # ------------------------------------------------------------------ gates
 
 
+# The checks of what nobody declares, by the gate that runs each: (module under tools/, its key in the
+# gate's details). Each module's gate() answers {red, summary, failures, warnings}.
+ERC_CHECKS = ()
+DRC_CHECKS = (("returnpaths", "return_paths"), ("crystal_layout", "crystal_layout"))
+
+
+def undeclared_checks(project: Project, out: Path, strict: bool, table: tuple) -> dict:
+    """The checks of 1 gate, run in the table's order: {red, summary, failures, warnings, parts}, `parts`
+    each check's own answer by its key. A board that holds adds nothing to the summary."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    found: dict = {"red": False, "summary": "", "failures": [], "warnings": [], "parts": {}}
+    for module, key in table:
+        part = importlib.import_module(module).gate(project, out, strict, sys.modules[__name__])
+        found["parts"][key] = part
+        found["red"] = found["red"] or part["red"]
+        found["summary"] += f", {part['summary']}" if part["summary"] else ""
+        found["failures"] += part["failures"]
+        found["warnings"] += part["warnings"]
+    return found
+
+
 @timed
 def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     if not project.sch:
@@ -364,11 +386,8 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     text = legend.gate(project, data, strict, fab)
     red = red or text["red"]
-    # return-paths: every fast net over an unbroken ground, declared or not: tools/returnpaths.py.
-    import returnpaths
-
-    returns = returnpaths.gate(project, strict)
-    red = red or returns["red"]
+    found = undeclared_checks(project, out, strict, DRC_CHECKS)
+    red = red or found["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -377,7 +396,7 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         + (f", fab rules {Path(fab).stem}" if fab else "")
         + (f", {rules['summary']}" if rules else "")
         + f", {text['summary']}"
-        + (f", {returns['summary']}" if returns["summary"] else ""),
+        + found["summary"],
         {
             "fab": Path(fab).stem if fab else None,
             "counts": counts,
@@ -386,9 +405,10 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             ),
             **({"board_rules": rules} if rules else {}),
             "legend": text,
-            "return_paths": returns,
-            "failures": (rules["failures"] if rules else []) + text["failures"] + returns["failures"],
-            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + returns["warnings"],
+            **found["parts"],
+            "undeclared_warnings": len(found["warnings"]),
+            "failures": (rules["failures"] if rules else []) + text["failures"] + found["failures"],
+            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + found["warnings"],
         },
         [str(report)],
     )

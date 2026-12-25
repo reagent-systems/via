@@ -88,6 +88,15 @@ An entry is 1 of 3 sorts:
 | `vishay-89020` | datasheet | 89020 (MSS1P2L, MSS1P3L) | 03-Aug-2020 |
 | `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
+| `st-an2867` | application note | AN2867 | Rev 25, 13-Oct-2026 |
+| `renesas-r01an7202` | application note | R01AN7202EJ0102 | Rev.1.02, Dec.23.25 |
+| `rpi-rp2350-hardware-design` | application note | RP-008280-DS | Release 3, build date 20/08/2026 |
+| `rpi-rp2040-hardware-design` | application note | RP-008279-DS | Release 2 |
+| `microchip-avr042` | application note | AVR042 | 2521R, 09/2016 |
+| `espressif-esp32s3-layout` | web page | ESP32-S3 Hardware Design Guidelines, PCB Layout Design | 2 values read on 2026-12-24 |
+| `espressif-esp32s3-schematic` | web page | ESP32-S3 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
+| `espressif-esp32c6-layout` | web page | ESP32-C6 Hardware Design Guidelines, PCB Layout Design | 2 values read on 2026-12-24 |
+| `espressif-esp32c6-schematic` | web page | ESP32-C6 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and
@@ -140,6 +149,10 @@ block does not read it yet.
 The 6 entries of the microcontroller block (`rules/blocks/mcu.json`,
 `tests/boards/library/facts/mcu-block.json`) were downloaded on 2026-11-17 under Via's name.
 `ti-slau278` and `ti-slau272d` are TI's user's guides, held by their SHA256 as a datasheet is.
+
+The 9 entries of the crystal layout check (`rules/crystal-layout.json`) were downloaded on 2026-12-24
+under Via's name. Renesas's link ends in `rev101` and serves Rev.1.02. Espressif's PDFs are built again
+with every change of their site, so its 4 pages are held as web pages by their values.
 
 ## The 3 commands
 
