@@ -49,6 +49,24 @@ An entry is 1 of 3 sorts:
 | `ti-scps197d` | datasheet | SCPS197D (TCA9534) | September 2014, revised October 2017 |
 | `ti-slaa322d` | application note | SLAA322D (MSP430 32-kHz crystal oscillators) | August 2006, revised July 2017 |
 | `ti-slase35` | datasheet | SLASE35C (MSP430FR572x) | May 2014, revised December 2017 |
+| `rpi-rp2040-hardware-design` | application note | Raspberry Pi (Hardware design with RP2040) | Release 2, built 20/08/2026 |
+| `rpi-rp2350-hardware-design` | application note | Raspberry Pi (Hardware design with RP2350) | Release 3, built 20/08/2026 |
+| `rpi-debug-connector` | application note | RP-003139-SP (Raspberry Pi 3-pin Debug Connector Specification) | 4 |
+| `st-an4989` | application note | AN4989 (STM32 microcontroller debug toolbox) | Rev 4, February 2026 |
+| `st-an5096` | application note | AN5096 (Getting started with STM32G0 MCUs hardware development) | Rev 4, December 2025 |
+| `microchip-ds50002751f` | user's guide | DS50002751F (MPLAB PICkit 4 In-Circuit Debugger User's Guide) | F, 2020 |
+| `microchip-avr042` | application note | AVR042 (Atmel-2521R) (AVR Hardware Design Considerations) | R, September 2016 |
+| `microchip-ds40001882l` | datasheet | DS40001882L (SAM D21/DA1 Family Data Sheet) | L, 2026 |
+| `atmel-7810d` | datasheet | 7810D-AVR-01/15 (ATmega328P Datasheet) | D, January 2015 |
+| `atmel-2586q` | datasheet | 2586Q-AVR-08/2013 (ATtiny25/V, ATtiny45/V, ATtiny85/V Datasheet) | Q, August 2013 |
+| `microchip-ds40002204a` | datasheet | DS40002204A (ATtiny1614/1616/1617 tinyAVR 1-series Data Sheet) | A, 2020 |
+| `espressif-esp32-download` | web page | ESP Hardware Design Guidelines, ESP32: Download Guidelines | 3 values read on 2026-12-24 |
+| `espressif-esp32s3-download` | web page | ESP Hardware Design Guidelines, ESP32-S3: Download Guidelines | 4 values read on 2026-12-24 |
+| `espressif-esp32s3-schematic` | web page | ESP Hardware Design Guidelines, ESP32-S3: Schematic Checklist | 3 values read on 2026-12-24 |
+| `espressif-esp32c3-download` | web page | ESP Hardware Design Guidelines, ESP32-C3: Download Guidelines | 4 values read on 2026-12-24 |
+| `espressif-esp32c3-schematic` | web page | ESP Hardware Design Guidelines, ESP32-C3: Schematic Checklist | 1 value read on 2026-12-24 |
+| `espressif-esp32c6-download` | web page | ESP Hardware Design Guidelines, ESP32-C6: Download Guidelines | 4 values read on 2026-12-24 |
+| `espressif-esp32c6-schematic` | web page | ESP Hardware Design Guidelines, ESP32-C6: Schematic Checklist | 1 value read on 2026-12-24 |
 | `ti-slau278` | user's guide | SLAU278AH (MSP430 hardware tools) | May 2009, revised March 2021 |
 | `ti-slau272d` | user's guide | SLAU272D (MSP430FR57xx family) | May 2011, revised March 2018 |
 | `abracon-abs25` | datasheet | ABS25 | REVISED: 09-30-19 |

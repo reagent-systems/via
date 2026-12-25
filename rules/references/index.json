@@ -13,6 +13,7 @@
     "rules/signals/*.json",
     "rules/buses/*.json",
     "rules/logic/*.json",
+    "rules/debug-access.json",
     "tests/boards/**/facts/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
@@ -1951,6 +1952,213 @@
       "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3-mini-1_mini-1u_datasheet_en.pdf",
       "sha256": "1ec72efff77670f5c7d61eece89550d543c50602871f460a27fbab4889a23159",
       "read": "2026-12-24"
+    },
+    {
+      "id": "rpi-rp2040-hardware-design",
+      "kind": "application note",
+      "maker": "Raspberry Pi",
+      "number": "no number",
+      "title": "Hardware design with RP2040",
+      "revision": "Release 2, built 20/08/2026",
+      "url": "https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf",
+      "sha256": "51c4f430153fcdbf3209d9b3b41662c8527ff0150bc25777e3fcd6f5221a1c19",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "rpi-rp2350-hardware-design",
+      "kind": "application note",
+      "maker": "Raspberry Pi",
+      "number": "no number",
+      "title": "Hardware design with RP2350",
+      "revision": "Release 3, built 20/08/2026",
+      "url": "https://datasheets.raspberrypi.com/rp2350/hardware-design-with-rp2350.pdf",
+      "sha256": "cef88bc7d87e67b4262ee15f2b94b03566667143f4e8daf6931828bef6408059",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "rpi-debug-connector",
+      "kind": "application note",
+      "maker": "Raspberry Pi",
+      "number": "RP-003139-SP",
+      "title": "Raspberry Pi 3-pin Debug Connector Specification",
+      "revision": "4",
+      "url": "https://datasheets.raspberrypi.com/debug/debug-connector-specification.pdf",
+      "sha256": "3172eab4da6271e3bfcbc5a081e2047ebd7caa9033f00566578839083b6beb4a",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "st-an4989",
+      "kind": "application note",
+      "maker": "STMicroelectronics",
+      "number": "AN4989",
+      "title": "STM32 microcontroller debug toolbox",
+      "revision": "Rev 4, February 2026",
+      "url": "https://www.st.com/resource/en/application_note/an4989-stm32-microcontroller-debug-toolbox-stmicroelectronics.pdf",
+      "sha256": "d15648bbb473b3ac35ec0572e3c32f5c85a3175494fa0614eb387ddd5a7bc8af",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds50002751f",
+      "kind": "user's guide",
+      "maker": "Microchip",
+      "number": "DS50002751F",
+      "title": "MPLAB PICkit 4 In-Circuit Debugger User's Guide",
+      "revision": "F, 2020",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/50002751F.pdf",
+      "sha256": "0b66f0c0daa3f7aa7e2966f6ae5f0d13d13eefb846489a70ec5aa32e6123cf05",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-avr042",
+      "kind": "application note",
+      "maker": "Microchip (Atmel)",
+      "number": "AVR042 (Atmel-2521R)",
+      "title": "AVR Hardware Design Considerations",
+      "revision": "R, September 2016",
+      "url": "https://ww1.microchip.com/downloads/en/Appnotes/atmel-2521-avr-hardware-design-considerations_applicationnote_avr042.pdf",
+      "sha256": "4b35d4f7b80c6056e2cad84a293767845e366fa7a59830f425b34b01b9d2facf",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds40001882l",
+      "kind": "datasheet",
+      "maker": "Microchip",
+      "number": "DS40001882L",
+      "title": "SAM D21/DA1 Family Data Sheet",
+      "revision": "L, 2026",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf",
+      "sha256": "cd6d39e3e5c2f2116cf99224a102f707444e0395f6faa7ddec75093bd249e394",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "atmel-7810d",
+      "kind": "datasheet",
+      "maker": "Microchip (Atmel)",
+      "number": "7810D-AVR-01/15",
+      "title": "ATmega328P Datasheet",
+      "revision": "D, January 2015",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf",
+      "sha256": "fb84858d0b12c695a12b13f0c74b962d81210247d440c7a24c0ed23dfabfdfaf",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "atmel-2586q",
+      "kind": "datasheet",
+      "maker": "Microchip (Atmel)",
+      "number": "2586Q-AVR-08/2013",
+      "title": "ATtiny25/V, ATtiny45/V, ATtiny85/V Datasheet",
+      "revision": "Q, August 2013",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-2586-AVR-8-bit-Microcontroller-ATtiny25-ATtiny45-ATtiny85_Datasheet.pdf",
+      "sha256": "0e3fa6a7d608de9b4403cf9fc12867a529cc891ab6a83f9be9ed0db595480837",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds40002204a",
+      "kind": "datasheet",
+      "maker": "Microchip",
+      "number": "DS40002204A",
+      "title": "ATtiny1614/1616/1617 tinyAVR 1-series Data Sheet",
+      "revision": "A, 2020",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/ATtiny1614-16-17-DataSheet-DS40002204A.pdf",
+      "sha256": "382df42b05acd53e1a34d0430c99116c6fee4f5a2a709aa085a2919b0d012bc2",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-download",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32",
+      "title": "ESP Hardware Design Guidelines, ESP32: Download Guidelines",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/download-guidelines.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "You can download firmware to ESP32 via UART.", "for": "rules/debug-access.json, esp32: its ways in"},
+        {"says": "check the log via the UART0 serial port", "for": "rules/debug-access.json, esp32: the UART is UART0"},
+        {"says": "pull GPIO0 high or leave it floating to make sure that the chip or module enters SPI Boot mode", "for": "rules/debug-access.json, esp32: the boot pin"}
+      ]
+    },
+    {
+      "id": "espressif-esp32s3-download",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-S3",
+      "title": "ESP Hardware Design Guidelines, ESP32-S3: Download Guidelines",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/download-guidelines.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "You can download firmware to ESP32-S3 via UART and USB.", "for": "rules/debug-access.json, esp32s3: its ways in"},
+        {"says": "check the log via the UART0 serial port", "for": "rules/debug-access.json, esp32s3: the UART is UART0"},
+        {"says": "pull GPIO0 high or leave it floating to make sure that the chip or module enters SPI Boot mode", "for": "rules/debug-access.json, esp32s3: the boot pin"},
+        {"says": "It is recommended that the user retains control of the strapping pins", "for": "rules/debug-access.json, esp32s3: the boot pin beside USB"}
+      ]
+    },
+    {
+      "id": "espressif-esp32s3-schematic",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-S3",
+      "title": "ESP Hardware Design Guidelines, ESP32-S3: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "GPIO19 and GPIO20 can be used as D- and D+ of USB respectively", "for": "rules/debug-access.json, esp32s3: the USB pins"},
+        {"says": "It is recommended to reserve series resistors (initial value can be 22/33 Ω)", "for": "rules/debug-access.json, series: usb"},
+        {"says": "It is recommended to connect a 499 Ω series resistor to the U0TXD line", "for": "rules/debug-access.json, series: uart"}
+      ]
+    },
+    {
+      "id": "espressif-esp32c3-download",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-C3",
+      "title": "ESP Hardware Design Guidelines, ESP32-C3: Download Guidelines",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c3/download-guidelines.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "You can download firmware to ESP32-C3 via UART and USB.", "for": "rules/debug-access.json, esp32c3: its ways in"},
+        {"says": "check the log via the UART0 serial port", "for": "rules/debug-access.json, esp32c3: the UART is UART0"},
+        {"says": "pull GPIO9 high or leave it floating to make sure that the chip or module enters SPI Boot mode", "for": "rules/debug-access.json, esp32c3: the boot pin"},
+        {"says": "It is recommended that the user retains control of the strapping pins", "for": "rules/debug-access.json, esp32c3: the boot pin beside USB"}
+      ]
+    },
+    {
+      "id": "espressif-esp32c3-schematic",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-C3",
+      "title": "ESP Hardware Design Guidelines, ESP32-C3: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c3/schematic-checklist.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "GPIO18 and GPIO19 can be used as D- and D+ of USB respectively", "for": "rules/debug-access.json, esp32c3: the USB pins"}
+      ]
+    },
+    {
+      "id": "espressif-esp32c6-download",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-C6",
+      "title": "ESP Hardware Design Guidelines, ESP32-C6: Download Guidelines",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/download-guidelines.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "You can download firmware to ESP32-C6 via UART and USB.", "for": "rules/debug-access.json, esp32c6: its ways in"},
+        {"says": "check the log via the UART0 serial port", "for": "rules/debug-access.json, esp32c6: the UART is UART0"},
+        {"says": "pull GPIO9 high or leave it floating to make sure that the chip or module enters SPI Boot mode", "for": "rules/debug-access.json, esp32c6: the boot pin"},
+        {"says": "It is recommended that the user retains control of the strapping pins", "for": "rules/debug-access.json, esp32c6: the boot pin beside USB"}
+      ]
+    },
+    {
+      "id": "espressif-esp32c6-schematic",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-C6",
+      "title": "ESP Hardware Design Guidelines, ESP32-C6: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/schematic-checklist.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "GPIO12 and GPIO13 can be used as D- and D+ of USB respectively", "for": "rules/debug-access.json, esp32c6: the USB pins"}
+      ]
     }
   ]
 }

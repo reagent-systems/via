@@ -254,7 +254,7 @@ ERC_CHECKS = (("floating_inputs", "floating_inputs"), ("powerup", "power_up"), (
     ("busaddr", "bus_addresses"),
     ("logiclevels", "logic_levels"),
 )
-DRC_CHECKS = (("decoupling", "decoupling"),)
+DRC_CHECKS = (("decoupling", "decoupling"), ("debugaccess", "debug_access"))
 
 
 def undeclared_checks(project: Project, out: Path, strict: bool, table: tuple) -> dict:

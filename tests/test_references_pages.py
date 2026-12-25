@@ -236,7 +236,9 @@ def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
     """The 2 pages rules/sierra-circuits-web.kicad_dru names, the 3 of the other fab rule files, and
     Samsung's part page, whose bytes differ on every fetch; and NIST's 3 pages, 2 CODATA values that
     rules/interfaces/constants.json takes and DLMF 19.8 that tests/test_xsection.py cites; and Espressif's
-    schematic checklist of 5 chips and its boot page of the ESP8266, which rules/power-up.json takes."""
+    schematic checklist of 5 chips and its boot page of the ESP8266, which rules/power-up.json takes, with
+    the download guidelines of 4 chips that rules/debug-access.json takes its ESP32 ways in from beside 3
+    of the same checklists: 1 entry for each page."""
     guidelines = "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest"
     docs = json.loads((ROOT / "rules" / "references" / "index.json").read_text(encoding="utf-8"))["documents"]
     pages = {d["url"] for d in docs if d["kind"] == "web page"}
@@ -256,4 +258,9 @@ def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
         ),
         "https://docs.espressif.com/projects/esptool/en/latest/esp8266/advanced-topics/"
         "boot-mode-selection.html",
+        *(
+            f"{guidelines}/{chip}/download-guidelines.html"
+            for chip in ("esp32", "esp32s3", "esp32c3", "esp32c6")
+        ),
     }
+    assert len(pages) == len([d for d in docs if d["kind"] == "web page"])
