@@ -99,6 +99,11 @@ def test_a_bare_hole_in_the_plated_file_and_a_plated_hole_in_the_other_each_fail
             "holes-NPTH.drl: it does not say that its holes are plated or that they are not",
         ),
         ("METRIC", "INCH", "holes-NPTH.drl: not in mm"),
+        (  # drilled a second time, wider: the board gets the wider hole
+            "T1\nX106.0Y-106.0\n",
+            "T2C4.000\nT1\nX106.0Y-106.0\nT2\nX106.0Y-106.0\n",
+            "holes-NPTH.drl: a 4 mm hole at (106, 106) is no hole of the board",
+        ),
     ],
 )
 def test_a_drill_file_that_is_not_the_board_s_fails_on_1_line(old, new, said):

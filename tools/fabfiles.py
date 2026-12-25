@@ -267,7 +267,7 @@ def drill_hits(files: dict[str, str], facts: dict) -> tuple[list[dict], list[str
 
 
 def check_drill(files: dict[str, str], facts: dict) -> list[str]:
-    """The drill files hold each hole of the board once in the file of its plating, at its place and size,
+    """The drill files hold each hole of the board in the file of its plating, at its place and size,
     and no other hole. A hole with no plating in the plated file gets a copper wall that joins every plane
     it passes to the screw; a plated hole in the other file joins nothing."""
     if not files:
@@ -294,14 +294,16 @@ def check_drill(files: dict[str, str], facts: dict) -> list[str]:
         if not near:
             lines.append(f"drill: {what} is in no drill file; the board drills it {hole['drill']:g} mm")
             continue
-        used |= {id(hit) for hit in near}
+        same = [hit for hit in near if _same_hole(hit, hole)]
+        # A second hole of another size at this place stays unused, and is named below.
+        used |= {id(hit) for hit in same or near}
         for hit in near:
             if hit["plated"] != hole["plated"]:
                 lines.append(
                     f"{hit['file']}: {what} is drilled {words[hit['plated']]}; the board says it is "
                     f"{words[hole['plated']]}"
                 )
-        if not any(_same_hole(hit, hole) for hit in near):
+        if not same:
             hit = near[0]
             lines.append(
                 f"{hit['file']}: {what} is {_hole_size(hit)}; the board says {_hole_size(hole)}"
