@@ -88,6 +88,9 @@ An entry is 1 of 3 sorts:
 | `vishay-89020` | datasheet | 89020 (MSS1P2L, MSS1P3L) | 03-Aug-2020 |
 | `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
+| `pcbway-trace-width` | web page | PCBWay, PCB Trace Width Calculator | 3 values read on 2026-12-24 |
+| `ti-slva959b` | application note | SLVA959B (the current of a via) | November 2018, revised October 2021 |
+| `samtec-tsw` | datasheet | TSW/HTSW catalog page (2.54 mm pin headers) | the PDF of November 2025 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and
