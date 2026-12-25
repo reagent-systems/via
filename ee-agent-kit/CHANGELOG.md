@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.25] - 2026-12-25
+### Added
+- The ERC gate works out the level each reset, boot-mode, strapping and enable pin takes while the board powers up, and holds it to the part's document: 33 part families with their pages in `rules/power-up.json` (ESP32 and its S2, S3, C3 and C6, ESP8266, RP2040, RP2350, STM32, MSP430FR57xx, ATmega328P, 13 regulators and power switches, and more). A pull or a load that starts the wrong boot mode, an enable or a reset that nothing holds, and a part held off for good each fail on 1 line with the pin, the net, the level, the page and the fix (`tools/powerup.py`).
+- `pins.json` beside a schematic, under "power-up-state", says what a datasheet says of a pin Via holds no rule for, or the level a project wants. An enable, a reset or a boot pin of an unknown part with nothing on it is `not judged`, and fails with `--strict`.
+
 ## [0.2.24] - 2026-12-25
 ### Added
 - `erc` and `gates` hold every input of a board at a level while its driver is off, in reset, unplugged or not fitted (`tools/floating_inputs.py`, on by default). A MOSFET's gate that only a microcontroller's pin, a connector or a part marked DNP reaches fails, with the resistor to add and the page of TI's application note. An IC's input that nothing on the board holds is not judged, 1 warning, and fails `--strict`, until the part's facts (`undriven`) or `pins.json` beside the schematic, under "floating-inputs", say what its datasheet gives the pin. A reset, a strap or an enable is left to `power-up-state`, and a line only open drains drive to `logic-levels`: 1 fault is 1 line.
