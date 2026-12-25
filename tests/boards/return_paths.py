@@ -13,7 +13,7 @@ the net fast, and its name, T1, says nothing: the check finds it at X1, an oscil
     power   In1.Cu is poured with +3V3, and T1 on F.Cu has its ground behind it, on In2.Cu;
             the ground via is left out, for it would join 1 plane alone
     none    no pour at all: GND is a track
-    via     the ground via beside the via of T1 is left out: the nearest is J1 pin 3, 14.88 mm away
+    via     the ground via beside the via of T1 is left out: the nearest is C1's, 13.48 mm away
 
 Every track is drawn here: the boards are written with `workcenter design`, not routed.
 """
@@ -61,6 +61,14 @@ def build(fault: str = "") -> kicadgen.Design:
           "Oscillator:Oscillator_SMD_Abracon_ASE-4Pin_3.2x2.5mm",
           sch_at=(101.6, 76.2), pcb_at=(134.0, 108.0),
           nets={"1": "+3V3", "2": "GND", "3": "T1", "4": "+3V3"})  # fmt: skip
+    # X1's own capacitor, which the DRC gate asks (tools/decoupling.py): level with Vdd on its left, its
+    # ground pad on a via of its own, on the line the ground track of the board with no plane runs along.
+    d.add("C1", "Device:C", "100n", "Capacitor_SMD:C_0603_1608Metric", sch_at=(88.9, 91.44),
+          pcb_at=(130.5, 107.95), pcb_rot=270.0, nets={"1": "+3V3", "2": "GND"})  # fmt: skip
+    d.designator("C1", 128.4, 107.95)  # on its left: X1's pads are on its right
+    d.track("+3V3", [(132.95, 107.175), (130.5, 107.175)], "F.Cu")
+    d.track("GND", [(130.5, 108.725), (130.5, 110.54)], "F.Cu")
+    d.via("GND", 130.5, 110.54)
     d.track("T1", [(135.05, 107.175), (135.05, 105.5), (118.0, 105.5)], "F.Cu")
     d.via("T1", 118.0, 105.5)
     d.track("T1", [(118.0, 105.5), (115.5, 108.0), (104.0, 108.0)], "B.Cu")

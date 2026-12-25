@@ -1,0 +1,7 @@
+{
+  "swapped-signals": {
+    "pins": {
+      "U1.19": {"as": "SWCLK", "from": "ST AN5096 Rev 4, section 4.3.3, figure 12, page 24: SWCLK is PA14"}
+    }
+  }
+}

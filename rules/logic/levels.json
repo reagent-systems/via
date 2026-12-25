@@ -1,0 +1,1039 @@
+{
+  "note": "The logic levels of parts, read off their datasheets: rules/logic/README.md says how.",
+  "documents": {
+    "ti-sces351": {
+      "document": "SCES351Y datasheet",
+      "revision": "July 2001, revised October 2025",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74lvc1g17.pdf",
+      "sha256": "74ff979da5dcaf2b3695cf9a500b46962bb8489033db989b5537ec5cef88c61d",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-sces579": {
+      "document": "SCES579J datasheet",
+      "revision": "June 2004, revised September 2017",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74aup1g17.pdf",
+      "sha256": "b59bfa5c4d9d6b4cd91efd46edec046b94670ebe894f3a46ce8089801ac3f36a",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-scps197d": {
+      "document": "SCPS197D datasheet",
+      "revision": "September 2014, revised October 2017",
+      "url": "https://www.ti.com/lit/ds/symlink/tca9534.pdf",
+      "sha256": "5e1ab781d3051f1af52a9c321f62b09d28b447448d56b962b35f9c8261994c04",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-sces296": {
+      "document": "SCES296AG datasheet",
+      "revision": "February 2000, revised October 2025",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74lvc1g07.pdf",
+      "sha256": "771bc49a138ebfe0adbb87aeffbfab1112cb74a742da38323331dd085cdbc4b1",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-scls378p": {
+      "document": "SCLS378P datasheet",
+      "revision": "August 1997, revised March 2024",
+      "url": "https://www.ti.com/lit/ds/scls378p/scls378p.pdf",
+      "sha256": "564b239f73ff629f960832fa7e1c64f6a651eea28f64115ecefcdb7af22ca416",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-scls116": {
+      "document": "SCLS116H datasheet",
+      "revision": "December 1982, revised December 2015",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74hc165.pdf",
+      "sha256": "15601c0a9237b670c223fcfd246ac500cdf5788b334260c03002da9ea0357d5f",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-sces651": {
+      "document": "SCES651K datasheet",
+      "revision": "June 2006, revised October 2023",
+      "url": "https://www.ti.com/lit/ds/symlink/txs0104e.pdf",
+      "sha256": "88295316d8d520f1b967af2ce9c7dc4b7491c1e647968728b9690c6514fb7b41",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-slusc88c": {
+      "document": "SLUSC88C datasheet",
+      "revision": "March 2015, revised October 2022",
+      "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
+      "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-slusbh1": {
+      "document": "SLUSBH1C datasheet",
+      "revision": "November 2013, revised December 2014",
+      "url": "https://www.ti.com/lit/ds/symlink/bq27441-g1.pdf",
+      "sha256": "8779b67adfe7683f4a142d582424f5a85f66645cdd912121836e172578f301e6",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-slvsau6i": {
+      "document": "SLVSAU6I datasheet",
+      "revision": "June 2011, revised May 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/tps2051c.pdf",
+      "sha256": "734f3265de6d4c489488e5c93f7d7203481c60c1892df0f835929ec97835d078",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-sbvs320": {
+      "document": "SBVS320D datasheet",
+      "revision": "November 2017, revised September 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/tlv755p.pdf",
+      "sha256": "96e2706d4b13656d2d550fdbb5be9861c56b058822109bb39a906d4ad1beb019",
+      "read": "2026-12-25",
+      "second_reader": "no"
+    },
+    "ti-slvsar1e": {
+      "document": "SLVSAR1E datasheet",
+      "revision": "January 2011, revised July 2015",
+      "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+      "sha256": "3e400e333f08f1b93ec99a2d52a6af2a864e88462cc892282208548d9e9f0de4",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-sbas640": {
+      "document": "SBAS640C datasheet",
+      "revision": "January 2018, revised June 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/drv5055.pdf",
+      "sha256": "015e2d6c8bfceaa9dea13ba856be0494023f34fb053a44779536540dce93a260",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-sllses1": {
+      "document": "SLLSES1E datasheet",
+      "revision": "December 2015, revised July 2025",
+      "url": "https://www.ti.com/lit/ds/symlink/hd3ss3220.pdf",
+      "sha256": "44ad645ff24f1bf27915a491df9af6d71812663cb14936a87b1e814ce8eeb108",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "microchip-ds21298": {
+      "document": "DS21298E datasheet",
+      "revision": "E, 2008",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/21298e.pdf",
+      "sha256": "89bc1e17c35e2bb1c7b8fbf0b775b3729ce9fe4d27f7e9c052a774757afc0c20",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "winbond-w25q128jv": {
+      "document": "W25Q128JV datasheet",
+      "revision": "Revision M, December 24, 2024",
+      "url": "https://www.winbond.com/resource-files/W25Q128JV%20RevM%2012242024%20Plus.pdf",
+      "sha256": "b51bb4303e17a17750c9cbcafc9a776dea842a8971d7cdd5edc70ff738efb1fe",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "st-lsm6dsl": {
+      "document": "DocID028475 datasheet",
+      "revision": "Rev 7, September 2017",
+      "url": "https://www.st.com/resource/en/datasheet/lsm6dsl.pdf",
+      "sha256": "3449f752fff3bc69023ef9da18698e8e14379e3a920093d003c867bea195bcf2",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "st-ds13560": {
+      "document": "DS13560 datasheet",
+      "revision": "Rev 6, February 2026",
+      "url": "https://www.st.com/resource/en/datasheet/stm32g0b1kb.pdf",
+      "sha256": "8433e47bc5da5cac459a1d3d5a6add183655061f5655d3c653248de65ca535c9",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "espressif-esp32-wroom-32e": {
+      "document": "ESP32-WROOM-32E Datasheet",
+      "revision": "Version 2.1",
+      "url": "https://documentation.espressif.com/esp32-wroom-32e_esp32-wroom-32ue_datasheet_en.pdf",
+      "sha256": "4c7a345d1c1bfec34c38665639e39a7f43b79a35a12f6adcc2c7c0f83850f8b8",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "espressif-esp32-s3-mini-1": {
+      "document": "ESP32-S3-MINI-1 Datasheet",
+      "revision": "Version 1.7",
+      "url": "https://documentation.espressif.com/esp32-s3-mini-1_mini-1u_datasheet_en.pdf",
+      "sha256": "1ec72efff77670f5c7d61eece89550d543c50602871f460a27fbab4889a23159",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "espressif-esp32-c6": {
+      "document": "ESP32-C6 Datasheet",
+      "revision": "Version 1.6",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf",
+      "sha256": "c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "raspberrypi-rp2040": {
+      "document": "RP2040 Datasheet",
+      "revision": "Release 14, 17 December 2026",
+      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "raspberrypi-rp2350": {
+      "document": "RP2350 Datasheet",
+      "revision": "Release 9, 19 November 2026",
+      "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+      "sha256": "b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "st-ds12991": {
+      "document": "DS12991 Rev 6 datasheet",
+      "revision": "Rev 6, June 2025",
+      "url": "https://www.st.com/resource/en/datasheet/stm32g030f6.pdf",
+      "sha256": "b86b1fa79171e8ed521745305bff03d43d75f07729c077e0c4e7badc896711d3",
+      "read": "2026-12-25",
+      "second_reader": "no"
+    },
+    "st-ds12992": {
+      "document": "DS12992 Rev 4 datasheet",
+      "revision": "Rev 4, June 2025",
+      "url": "https://www.st.com/resource/en/datasheet/stm32g031g8.pdf",
+      "sha256": "0e25cbbf2cd173845545b61b91a9a7011724b4e5bd7b00498176129d48684e99",
+      "read": "2026-12-25",
+      "second_reader": "no"
+    },
+    "nxp-pca9685": {
+      "document": "PCA9685 product data sheet",
+      "revision": "Rev. 4, 16 April 2015",
+      "url": "https://www.nxp.com/docs/en/data-sheet/PCA9685.pdf",
+      "sha256": "237d47f339cac4c3a0d56a5f0b4d3c93df71e3eb43f36ac57ea4ff38e6b2e585",
+      "read": "2026-12-25",
+      "second_reader": "no"
+    },
+    "espressif-esp32": {
+      "document": "ESP32 Series Datasheet",
+      "revision": "v5.3",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+      "sha256": "a7917e6b47528c9dcab06837a49d452e582751335797db879f1cf2d17cd29adf",
+      "read": "2026-12-25",
+      "second_reader": "no"
+    }
+  },
+  "parts": [
+    {
+      "mpns": ["SN74LVC1G17*"],
+      "values": ["SN74LVC1G17*", "74LVC1G17*"],
+      "source": "ti-sces351",
+      "note": "VT+ at its greatest and VT- at its least, from -40 C to 125 C",
+      "pins": [
+        {
+          "numbers": ["2"],
+          "role": "input",
+          "supply": "5",
+          "operating": [1.65, 5.5],
+          "in": [
+            {"supply": 1.65, "vih": 1.13, "vil": 0.35},
+            {"supply": 2.3, "vih": 1.56, "vil": 0.56},
+            {"supply": 3, "vih": 1.92, "vil": 0.89},
+            {"supply": 4.5, "vih": 2.74, "vil": 1.51},
+            {"supply": 5.5, "vih": 3.33, "vil": 1.88}
+          ],
+          "leak": 5e-06,
+          "page": 6
+        },
+        {
+          "numbers": ["4"],
+          "role": "output",
+          "supply": "5",
+          "operating": [1.65, 5.5],
+          "out": [
+            {"supply": [1.65, 5.5], "amps": 0.0001, "voh": {"times": 1, "plus": -0.1}, "vol": 0.1},
+            {"supply": 1.65, "amps": 0.004, "voh": 1.2, "vol": 0.45},
+            {"supply": 2.3, "amps": 0.008, "voh": 1.9, "vol": 0.3},
+            {"supply": 3, "amps": 0.016, "voh": 2.4, "vol": 0.4},
+            {"supply": 3, "amps": 0.024, "voh": 2.3, "vol": 0.55},
+            {"supply": 4.5, "amps": 0.032, "voh": 3.8, "vol": 0.55}
+          ],
+          "page": 6
+        }
+      ]
+    },
+    {
+      "mpns": ["SN74AUP1G17*"],
+      "values": ["SN74AUP1G17*", "74AUP1G17*"],
+      "source": "ti-sces579",
+      "note": "VT+ at its greatest and VT- at its least, from -40 C to 85 C",
+      "pins": [
+        {
+          "numbers": ["2"],
+          "role": "input",
+          "supply": "5",
+          "operating": [0.8, 3.6],
+          "in": [
+            {"supply": 0.8, "vih": 0.6, "vil": 0.1},
+            {"supply": 1.1, "vih": 0.9, "vil": 0.26},
+            {"supply": 1.4, "vih": 1.11, "vil": 0.39},
+            {"supply": 1.65, "vih": 1.29, "vil": 0.47},
+            {"supply": 2.3, "vih": 1.77, "vil": 0.69},
+            {"supply": 3, "vih": 2.29, "vil": 0.88}
+          ],
+          "page": 5
+        },
+        {
+          "numbers": ["4"],
+          "role": "output",
+          "supply": "5",
+          "operating": [0.8, 3.6],
+          "out": [
+            {"supply": [0.8, 3.6], "amps": 2e-05, "voh": {"times": 1, "plus": -0.1}, "vol": 0.1},
+            {"supply": 1.1, "amps": 0.0011, "voh": {"times": 0.7}, "vol": {"times": 0.3}},
+            {"supply": 1.4, "amps": 0.0017, "voh": 1.03, "vol": 0.37},
+            {"supply": 1.65, "amps": 0.0019, "voh": 1.3, "vol": 0.35},
+            {"supply": 2.3, "amps": 0.0023, "voh": 1.97, "vol": 0.33},
+            {"supply": 2.3, "amps": 0.0031, "voh": 1.85, "vol": 0.45},
+            {"supply": 3, "amps": 0.0027, "voh": 2.67, "vol": 0.33},
+            {"supply": 3, "amps": 0.004, "voh": 2.55, "vol": 0.45}
+          ],
+          "page": 6
+        }
+      ]
+    },
+    {
+      "mpns": ["SN74LVC1G07*"],
+      "values": ["SN74LVC1G07*", "74LVC1G07*"],
+      "source": "ti-sces296",
+      "pins": [
+        {
+          "numbers": ["2"],
+          "role": "input",
+          "supply": "5",
+          "operating": [1.65, 5.5],
+          "in": [
+            {"supply": [1.65, 1.95], "vih": {"times": 0.65}, "vil": {"times": 0.35}},
+            {"supply": [2.3, 2.7], "vih": 1.7, "vil": 0.7},
+            {"supply": [3, 3.6], "vih": 2, "vil": 0.8},
+            {"supply": [4.5, 5.5], "vih": {"times": 0.7}, "vil": {"times": 0.3}}
+          ],
+          "leak": 5e-06,
+          "page": [5, 6]
+        },
+        {
+          "numbers": ["4"],
+          "role": "open_drain",
+          "supply": "5",
+          "operating": [1.65, 5.5],
+          "out": [
+            {"supply": [1.65, 5.5], "amps": 0.0001, "vol": 0.1},
+            {"supply": 1.65, "amps": 0.004, "vol": 0.45},
+            {"supply": 2.3, "amps": 0.008, "vol": 0.3},
+            {"supply": 3, "amps": 0.016, "vol": 0.4},
+            {"supply": 3, "amps": 0.024, "vol": 0.55},
+            {"supply": 4.5, "amps": 0.032, "vol": 0.55}
+          ],
+          "leak": 1e-05,
+          "page": 6
+        }
+      ]
+    },
+    {
+      "mpns": ["SN74AHCT1G125*"],
+      "values": ["SN74AHCT1G125*", "74AHCT1G125*"],
+      "source": "ti-scls378p",
+      "note": "VOH and VOL are stated at VCC = 4.5 V, the least supply, where a CMOS output is weakest: they stand here for 4.5 V to 5.5 V",
+      "pins": [
+        {
+          "numbers": ["1", "2"],
+          "role": "input",
+          "supply": "5",
+          "in": [{"supply": [4.5, 5.5], "vih": 2, "vil": 0.8}],
+          "leak": 1e-06,
+          "page": [4, 5]
+        },
+        {
+          "numbers": ["4"],
+          "role": "output",
+          "supply": "5",
+          "out": [
+            {"supply": [4.5, 5.5], "amps": 5e-05, "voh": 4.4, "vol": 0.1},
+            {"supply": [4.5, 5.5], "amps": 0.008, "voh": 3.8, "vol": 0.44}
+          ],
+          "leak": 2.5e-06,
+          "page": 5
+        }
+      ]
+    },
+    {
+      "mpns": ["SN74HC165*"],
+      "values": ["SN74HC165*", "74HC165*"],
+      "source": "ti-scls116",
+      "note": "The electrical characteristics of SN74HC165 from -40 C to 125 C",
+      "pins": [
+        {
+          "numbers": ["1", "2", "3", "4", "5", "6", "10", "11", "12", "13", "14", "15"],
+          "role": "input",
+          "supply": "16",
+          "operating": [2, 6],
+          "in": [
+            {"supply": 2, "vih": 1.5, "vil": 0.5},
+            {"supply": 4.5, "vih": 3.15, "vil": 1.35},
+            {"supply": 6, "vih": 4.2, "vil": 1.8}
+          ],
+          "leak": 1e-06,
+          "page": [4, 5]
+        },
+        {
+          "numbers": ["7", "9"],
+          "role": "output",
+          "supply": "16",
+          "operating": [2, 6],
+          "out": [
+            {"supply": 2, "amps": 2e-05, "voh": 1.9, "vol": 0.1},
+            {"supply": 4.5, "amps": 2e-05, "voh": 4.4, "vol": 0.1},
+            {"supply": 6, "amps": 2e-05, "voh": 5.9, "vol": 0.1},
+            {"supply": 4.5, "amps": 0.004, "voh": 3.7, "vol": 0.33},
+            {"supply": 6, "amps": 0.0052, "voh": 5.2, "vol": 0.33}
+          ],
+          "page": 5
+        }
+      ]
+    },
+    {
+      "mpns": ["TXS0104E*"],
+      "values": ["TXS0104E*"],
+      "source": "ti-sces651",
+      "note": "Each I/O holds a 10 kohm pull-up to its own supply (page 20). VIL of an I/O is 0.15 V",
+      "pins": [
+        {
+          "names": ["OE"],
+          "role": "input",
+          "supply": "VCCA",
+          "in": [{"supply": [1.65, 3.6], "vih": {"times": 0.65}, "vil": {"times": 0.35}}],
+          "leak": 2e-06,
+          "page": [9, 10]
+        },
+        {
+          "names": ["A1", "A2", "A3", "A4"],
+          "role": "io",
+          "supply": "VCCA",
+          "in": [
+            {"supply": [1.65, 1.95], "vih": {"times": 1, "plus": -0.2}, "vil": 0.15},
+            {"supply": [2.3, 3.6], "vih": {"times": 1, "plus": -0.4}, "vil": 0.15}
+          ],
+          "out": [
+            {"supply": [1.65, 3.6], "amps": 2e-05, "voh": {"times": 0.8}},
+            {"supply": [1.65, 3.6], "amps": 0.001, "vol": 0.4}
+          ],
+          "leak": 2e-06,
+          "pull": 10000.0,
+          "page": [9, 10, 20]
+        },
+        {
+          "names": ["B1", "B2", "B3", "B4"],
+          "role": "io",
+          "supply": "VCCB",
+          "in": [{"supply": [2.3, 5.5], "vih": {"times": 1, "plus": -0.4}, "vil": 0.15}],
+          "out": [
+            {"supply": [2.3, 5.5], "amps": 2e-05, "voh": {"times": 0.8}},
+            {"supply": [2.3, 5.5], "amps": 0.001, "vol": 0.4}
+          ],
+          "leak": 2e-06,
+          "pull": 10000.0,
+          "page": [9, 10, 20]
+        }
+      ]
+    },
+    {
+      "mpns": ["TCA9534*"],
+      "values": ["TCA9534*"],
+      "source": "ti-scps197d",
+      "note": "The ports P0 to P7 are not entered: their VIL falls to 0.2 x VCC from 3 V up",
+      "pins": [
+        {
+          "names": ["SCL"],
+          "role": "input",
+          "supply": "VCC",
+          "in": [{"supply": [1.65, 5.5], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "leak": 1e-06,
+          "page": 5
+        },
+        {
+          "names": ["SDA"],
+          "role": "open_drain",
+          "supply": "VCC",
+          "in": [{"supply": [1.65, 5.5], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "out": [{"supply": [1.65, 5.5], "amps": 0.003, "vol": 0.4}],
+          "leak": 1e-06,
+          "page": [5, 6]
+        },
+        {
+          "names": ["INT"],
+          "role": "open_drain",
+          "supply": "VCC",
+          "out": [{"supply": [1.65, 5.5], "amps": 0.003, "vol": 0.4}],
+          "page": 6
+        }
+      ]
+    },
+    {
+      "mpns": ["BQ25895*"],
+      "values": ["BQ25895*"],
+      "source": "ti-slusc88c",
+      "pins": [
+        {
+          "names": ["OTG", "CE", "QON"],
+          "role": "input",
+          "in": [{"vih": 1.3, "vil": 0.4}],
+          "leak": 1e-06,
+          "page": 10
+        },
+        {"names": ["SCL"], "role": "input", "in": [{"vih": 1.3, "vil": 0.4}], "leak": 1e-06, "page": 10},
+        {
+          "names": ["SDA"],
+          "role": "open_drain",
+          "in": [{"vih": 1.3, "vil": 0.4}],
+          "out": [{"vol": 0.4, "amps": 0.005}],
+          "leak": 1e-06,
+          "page": 10
+        },
+        {
+          "names": ["INT", "STAT", "PG", "DSEL"],
+          "role": "open_drain",
+          "out": [{"vol": 0.4, "amps": 0.005}],
+          "leak": 1e-06,
+          "page": 10
+        },
+        {"names": ["D+", "D-", "ILIM", "TS", "BTST", "BAT", "SYS", "SW"], "role": "analog", "page": 10}
+      ]
+    },
+    {
+      "mpns": ["BQ27441*"],
+      "values": ["BQ27441*"],
+      "source": "ti-slusbh1",
+      "note": "VIH of SCL and SDA is 0.7 of the rail their pull-ups stand on. BIN and GPOUT are not entered",
+      "pins": [
+        {
+          "names": ["SCL"],
+          "role": "input",
+          "supply": "@pull-up",
+          "in": [{"supply": [1.0, 3.6], "vih": {"times": 0.7}, "vil": 0.6}],
+          "page": 6
+        },
+        {
+          "names": ["SDA"],
+          "role": "open_drain",
+          "supply": "@pull-up",
+          "in": [{"supply": [1.0, 3.6], "vih": {"times": 0.7}, "vil": 0.6}],
+          "out": [{"vol": 0.6, "amps": 0.003}],
+          "page": 6
+        },
+        {"names": ["SRP", "SRN"], "role": "analog", "page": 4}
+      ]
+    },
+    {
+      "mpns": ["TLV755*"],
+      "values": ["TLV755*"],
+      "source": "ti-sbvs320",
+      "note": "EN turns the regulator on from VHI, 1 V at the least, and off up to VLO, 0.3 V; the table holds from the input's least 1.45 V to 5.5 V",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "input",
+          "supply": "IN",
+          "in": [{"supply": [1.45, 5.5], "vih": 1, "vil": 0.3}],
+          "page": 6
+        }
+      ]
+    },
+    {
+      "mpns": ["TPS2051C*"],
+      "values": ["TPS2051C*"],
+      "source": "ti-slvsau6i",
+      "note": "EN rises through its threshold at 2 V at the most; it falls through it at 1 V less the greatest hysteresis of 0.2 V at the least",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "input",
+          "supply": "IN",
+          "in": [{"supply": [4.5, 5.5], "vih": 2, "vil": 0.8}],
+          "leak": 1e-06,
+          "page": 8
+        },
+        {
+          "names": ["FLT"],
+          "role": "open_drain",
+          "supply": "IN",
+          "out": [{"supply": [4.5, 5.5], "amps": 0.001, "vol": 0.2}],
+          "leak": 1e-06,
+          "page": 8
+        }
+      ]
+    },
+    {
+      "mpns": ["DRV8833*"],
+      "values": ["DRV8833*"],
+      "source": "ti-slvsar1e",
+      "note": "The leakage is the current of the pin's own pull-down at 3.3 V",
+      "pins": [
+        {
+          "names": ["SLEEP", "nSLEEP"],
+          "role": "input",
+          "in": [{"vih": 2.5, "vil": 0.5}],
+          "leak": 1.3e-05,
+          "page": 6
+        },
+        {
+          "names": ["AIN1", "AIN2", "BIN1", "BIN2"],
+          "role": "input",
+          "in": [{"vih": 2, "vil": 0.7}],
+          "leak": 3.3e-05,
+          "page": 6
+        },
+        {
+          "names": ["FAULT", "nFAULT"],
+          "role": "open_drain",
+          "out": [{"vol": 0.5, "amps": 0.005}],
+          "leak": 1e-06,
+          "page": 6
+        },
+        {"names": ["AISEN", "BISEN", "VCP"], "role": "analog", "page": 4}
+      ]
+    },
+    {
+      "mpns": ["DRV5055*"],
+      "values": ["DRV5055*"],
+      "source": "ti-sbas640",
+      "note": "A linear output: it carries no logic level",
+      "pins": [{"names": ["OUT"], "role": "analog", "page": 1}]
+    },
+    {
+      "mpns": ["HD3SS3220*"],
+      "values": ["HD3SS3220*"],
+      "source": "ti-sllses1",
+      "note": "PORT, ADDR, CURRENT_MODE and ENn_CC read 3 levels: they are strapped, and no logic output drives them",
+      "pins": [
+        {
+          "names": ["SDA/OUT1", "SCL/OUT2"],
+          "role": "open_drain",
+          "in": [{"vih": 1.05, "vil": 0.4}],
+          "out": [{"vol": 0.4, "amps": 0.0016}],
+          "page": 7
+        },
+        {
+          "names": ["INT_N/OUT3", "ID", "VCONN_FAULT_N", "DIR"],
+          "role": "open_drain",
+          "out": [{"vol": 0.4, "amps": 0.0016}],
+          "page": 7
+        },
+        {
+          "names": ["ENn_MUX"],
+          "role": "input",
+          "supply": "VCC33",
+          "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "leak": 1e-06,
+          "page": 7
+        },
+        {
+          "names": ["PORT", "ADDR", "CURRENT_MODE", "ENn_CC", "VBUS_DET", "CC1", "CC2", "RX*", "TX*"],
+          "role": "analog",
+          "page": [3, 7]
+        }
+      ]
+    },
+    {
+      "mpns": ["MCP3208*"],
+      "values": ["MCP3208*"],
+      "source": "microchip-ds21298",
+      "note": "VOH and VOL are stated at VDD = 4.5 V alone: nothing states them at 3.3 V",
+      "pins": [
+        {"names": ["CH0", "CH1", "CH2", "CH3", "CH4", "CH5", "CH6", "CH7"], "role": "analog", "page": 3},
+        {
+          "names": ["CS/SHDN", "CLK", "Din"],
+          "role": "input",
+          "supply": "VDD",
+          "in": [{"supply": [2.7, 5.5], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "leak": 1e-05,
+          "page": 3
+        },
+        {
+          "names": ["Dout"],
+          "role": "output",
+          "supply": "VDD",
+          "out": [{"supply": [4.5, 5.5], "amps": 0.001, "voh": 4.1, "vol": 0.4}],
+          "leak": 1e-05,
+          "page": 3
+        }
+      ]
+    },
+    {
+      "mpns": ["W25Q128JV*"],
+      "values": ["W25Q128JV*"],
+      "source": "winbond-w25q128jv",
+      "pins": [
+        {
+          "names": ["CLK", "CS"],
+          "role": "input",
+          "supply": "VCC",
+          "in": [{"supply": [2.7, 3.6], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "page": [60, 63]
+        },
+        {
+          "names": ["DI/IO0", "DO/IO1", "WP/IO2", "HOLD/RESET/IO3", "IO2", "IO3"],
+          "role": "io",
+          "supply": "VCC",
+          "in": [{"supply": [2.7, 3.6], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "out": [{"supply": [2.7, 3.6], "amps": 0.0001, "voh": {"times": 1, "plus": -0.2}, "vol": 0.2}],
+          "page": [60, 63]
+        }
+      ]
+    },
+    {
+      "mpns": ["LSM6DSL*"],
+      "values": ["LSM6DSL*"],
+      "source": "st-lsm6dsl",
+      "pins": [
+        {
+          "names": ["CS", "SCL"],
+          "role": "input",
+          "supply": "VDDIO",
+          "in": [{"supply": [1.62, 3.6], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "page": 24
+        },
+        {
+          "names": ["SDA", "SDO/SA0"],
+          "role": "io",
+          "supply": "VDDIO",
+          "in": [{"supply": [1.62, 3.6], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "out": [{"supply": [1.62, 3.6], "amps": 0.004, "voh": {"times": 1, "plus": -0.2}, "vol": 0.2}],
+          "page": 24
+        },
+        {
+          "names": ["INT1", "INT2"],
+          "role": "output",
+          "supply": "VDDIO",
+          "out": [{"supply": [1.62, 3.6], "amps": 0.004, "voh": {"times": 1, "plus": -0.2}, "vol": 0.2}],
+          "page": 24
+        }
+      ]
+    },
+    {
+      "mpns": ["STM32G0B1*"],
+      "values": ["STM32G0B1*"],
+      "source": "st-ds13560",
+      "note": "The levels of the FT_c pins, the weakest, for every pin: VIL 0.25 x VDDIOx under 2.7 V, and 2 mA or 1 mA of load where the others give 8 mA or 3 mA",
+      "pins": [
+        {
+          "names": ["P[A-F]*"],
+          "role": "io",
+          "supply": "VDD",
+          "in": [
+            {"supply": [1.7, 2.7], "vih": {"times": 0.7}, "vil": {"times": 0.25}},
+            {"supply": [2.7, 3.6], "vih": {"times": 0.7}, "vil": {"times": 0.3}}
+          ],
+          "out": [
+            {"supply": [2.7, 3.6], "amps": 0.002, "voh": {"times": 1, "plus": -0.4}, "vol": 0.4},
+            {"supply": [1.7, 3.6], "amps": 0.001, "voh": {"times": 1, "plus": -0.45}, "vol": 0.4}
+          ],
+          "leak": 3e-06,
+          "page": [93, 96]
+        }
+      ]
+    },
+    {
+      "mpns": ["STM32G030*"],
+      "values": ["STM32G030*"],
+      "source": "st-ds12991",
+      "note": "Table 48, page 61, and table 50, page 64, from VDDIO1 of 2.7 V up: the CMOS levels, the output at 6 mA, and the greatest leakage of the table, an FT_e pin's",
+      "pins": [
+        {
+          "names": ["P[A-F]*"],
+          "role": "io",
+          "supply": "VDD",
+          "in": [{"supply": [2.7, 3.6], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "out": [{"supply": [2.7, 3.6], "amps": 0.006, "voh": {"times": 1, "plus": -0.4}, "vol": 0.4}],
+          "leak": 5e-06,
+          "page": [61, 64]
+        }
+      ]
+    },
+    {
+      "mpns": ["STM32G031*"],
+      "values": ["STM32G031*"],
+      "source": "st-ds12992",
+      "note": "Table 51, page 71, and table 53, page 74, from VDDIO1 of 2.7 V up: the CMOS levels, the output at 8 mA, and the greatest leakage of the table, an FT_e pin's",
+      "pins": [
+        {
+          "names": ["P[A-F]*"],
+          "role": "io",
+          "supply": "VDD",
+          "in": [{"supply": [2.7, 3.6], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "out": [{"supply": [2.7, 3.6], "amps": 0.008, "voh": {"times": 1, "plus": -0.4}, "vol": 0.4}],
+          "leak": 5e-06,
+          "page": [71, 74]
+        }
+      ]
+    },
+    {
+      "mpns": ["PCA9685*"],
+      "values": ["PCA9685*"],
+      "source": "nxp-pca9685",
+      "note": "Table 14, page 38: SCL and SDA. The LED outputs, OE and the address pins are not entered",
+      "pins": [
+        {
+          "names": ["SCL"],
+          "role": "input",
+          "supply": "VDD",
+          "in": [{"supply": [2.3, 5.5], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "leak": 1e-06,
+          "page": 38
+        },
+        {
+          "names": ["SDA"],
+          "role": "open_drain",
+          "supply": "VDD",
+          "in": [{"supply": [2.3, 5.5], "vih": {"times": 0.7}, "vil": {"times": 0.3}}],
+          "out": [{"supply": [2.3, 5.5], "amps": 0.02, "vol": 0.4}],
+          "leak": 1e-06,
+          "page": 38
+        }
+      ]
+    },
+    {
+      "mpns": ["ESP32-WROOM-32D*"],
+      "values": ["ESP32-WROOM-32D*"],
+      "source": "espressif-esp32",
+      "note": "The module's pins are those of its ESP32-D0WD chip: table 5-3, page 52, at 3.3 V and 25 C. VOH and VOL carry no load in the table; the current is the typical one of the weakest power domain, VDD_SDIO, at the greatest drive",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "input",
+          "supply": "VDD",
+          "in": [{"supply": 3.3, "vih": {"times": 0.75}, "vil": 0.6}],
+          "leak": 5e-08,
+          "page": 52
+        },
+        {
+          "names": ["IO34", "IO35", "SENSOR_V*"],
+          "role": "input",
+          "supply": "VDD",
+          "in": [{"supply": 3.3, "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
+          "leak": 5e-08,
+          "page": 52
+        },
+        {
+          "names": ["IO*", "RXD0*", "TXD0*"],
+          "role": "io",
+          "supply": "VDD",
+          "in": [{"supply": 3.3, "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
+          "out": [{"supply": 3.3, "amps": 0.02, "voh": {"times": 0.8}, "vol": {"times": 0.1}}],
+          "leak": 5e-08,
+          "page": 52
+        }
+      ]
+    },
+    {
+      "mpns": ["ESP32-WROOM-32E*", "ESP32-WROOM-32UE*"],
+      "values": ["ESP32-WROOM-32E*", "ESP32-WROOM-32UE*"],
+      "source": "espressif-esp32-wroom-32e",
+      "note": "VOH and VOL carry no load in the table; the currents are the typical ones of the weakest power domain at the greatest drive (page 29)",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "input",
+          "supply": "VDD",
+          "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": 0.6}],
+          "leak": 5e-08,
+          "page": 29
+        },
+        {
+          "names": ["IO34", "IO35", "SENSOR_V*"],
+          "role": "input",
+          "supply": "VDD",
+          "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
+          "leak": 5e-08,
+          "page": 28
+        },
+        {
+          "names": ["IO*", "RXD0*", "TXD0*"],
+          "role": "io",
+          "supply": "VDD",
+          "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
+          "out": [{"supply": [3.0, 3.6], "amps": 0.02, "voh": {"times": 0.8}, "vol": {"times": 0.1}}],
+          "leak": 5e-08,
+          "page": [28, 29]
+        }
+      ]
+    },
+    {
+      "mpns": ["ESP32-S3-MINI-1*"],
+      "values": ["ESP32-S3-MINI-1*"],
+      "source": "espressif-esp32-s3-mini-1",
+      "note": "VOH and VOL are measured with a high-impedance load; the current is the typical one at the greatest drive",
+      "pins": [
+        {"names": ["USB_D*"], "role": "analog", "page": 27},
+        {
+          "names": ["EN"],
+          "role": "input",
+          "supply": "3V3",
+          "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
+          "leak": 5e-08,
+          "page": 27
+        },
+        {
+          "names": ["IO*", "RXD0", "TXD0"],
+          "role": "io",
+          "supply": "3V3",
+          "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
+          "out": [{"supply": [3.0, 3.6], "amps": 0.04, "voh": {"times": 0.8}, "vol": {"times": 0.1}}],
+          "leak": 5e-08,
+          "page": 27
+        }
+      ]
+    },
+    {
+      "mpns": ["ESP32-C6-MINI-1*"],
+      "values": ["ESP32-C6-MINI-1*"],
+      "source": "espressif-esp32-c6",
+      "note": "The chip of the module, whose own table gives the same levels. VOH and VOL are measured with a high-impedance load; the current is the typical one at the greatest drive",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "input",
+          "supply": "3V3",
+          "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
+          "leak": 5e-08,
+          "page": 65
+        },
+        {
+          "names": ["IO*", "RXD0", "TXD0"],
+          "role": "io",
+          "supply": "3V3",
+          "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
+          "out": [{"supply": [3.0, 3.6], "amps": 0.04, "voh": {"times": 0.8}, "vol": {"times": 0.1}}],
+          "leak": 5e-08,
+          "page": 65
+        }
+      ]
+    },
+    {
+      "mpns": ["RP2040*"],
+      "values": ["RP2040*"],
+      "source": "raspberrypi-rp2040",
+      "note": "Table 646. The load is the least of the 4 drive settings, 2 mA, which every setting gives",
+      "pins": [
+        {"names": ["USB_D*", "XIN", "XOUT"], "role": "analog", "page": [591, 593]},
+        {
+          "names": ["RUN", "SWCLK", "TESTEN"],
+          "role": "input",
+          "supply": "IOVDD",
+          "operating": [1.62, 3.63],
+          "in": [
+            {"supply": 1.8, "vih": {"times": 0.65}, "vil": {"times": 0.35}},
+            {"supply": 2.5, "vih": 1.7, "vil": 0.7},
+            {"supply": 3.3, "vih": 2.0, "vil": 0.8}
+          ],
+          "leak": 1e-06,
+          "page": [591, 592, 598]
+        },
+        {
+          "names": ["QSPI_SCLK", "QSPI_SS"],
+          "role": "output",
+          "supply": "IOVDD",
+          "operating": [1.62, 3.63],
+          "out": [
+            {"supply": 1.8, "amps": 0.002, "voh": 1.24, "vol": 0.3},
+            {"supply": 2.5, "amps": 0.002, "voh": 1.78, "vol": 0.4},
+            {"supply": 3.3, "amps": 0.002, "voh": 2.62, "vol": 0.5}
+          ],
+          "page": [591, 592, 598]
+        },
+        {
+          "names": ["GPIO*", "QSPI_SD*", "SWDIO"],
+          "role": "io",
+          "supply": "IOVDD",
+          "operating": [1.62, 3.63],
+          "in": [
+            {"supply": 1.8, "vih": {"times": 0.65}, "vil": {"times": 0.35}},
+            {"supply": 2.5, "vih": 1.7, "vil": 0.7},
+            {"supply": 3.3, "vih": 2.0, "vil": 0.8}
+          ],
+          "out": [
+            {"supply": 1.8, "amps": 0.002, "voh": 1.24, "vol": 0.3},
+            {"supply": 2.5, "amps": 0.002, "voh": 1.78, "vol": 0.4},
+            {"supply": 3.3, "amps": 0.002, "voh": 2.62, "vol": 0.5}
+          ],
+          "leak": 1e-06,
+          "page": [591, 592, 598]
+        }
+      ]
+    },
+    {
+      "mpns": ["RP2350*"],
+      "values": ["RP2350*"],
+      "source": "raspberrypi-rp2350",
+      "note": "The load is the least of the 4 drive settings, 2 mA, which every setting gives",
+      "pins": [
+        {"names": ["USB_D*", "XIN", "XOUT", "VREG*"], "role": "analog", "page": [1336, 1337]},
+        {
+          "names": ["RUN", "SWCLK"],
+          "role": "input",
+          "supply": "IOVDD",
+          "operating": [1.62, 3.63],
+          "in": [
+            {"supply": 1.8, "vih": {"times": 0.65}, "vil": {"times": 0.35}},
+            {"supply": 2.5, "vih": 1.7, "vil": 0.7},
+            {"supply": 3.3, "vih": 2.0, "vil": 0.8}
+          ],
+          "leak": 1e-06,
+          "page": [1336, 1340]
+        },
+        {
+          "names": ["QSPI_SCLK", "QSPI_SS"],
+          "role": "output",
+          "supply": "QSPI_IOVDD",
+          "operating": [1.62, 3.63],
+          "out": [
+            {"supply": 1.8, "amps": 0.002, "voh": 1.24, "vol": 0.3},
+            {"supply": 2.5, "amps": 0.002, "voh": 1.78, "vol": 0.4},
+            {"supply": 3.3, "amps": 0.002, "voh": 2.62, "vol": 0.5}
+          ],
+          "page": [1336, 1340]
+        },
+        {
+          "names": ["QSPI_SD*"],
+          "role": "io",
+          "supply": "QSPI_IOVDD",
+          "operating": [1.62, 3.63],
+          "in": [
+            {"supply": 1.8, "vih": {"times": 0.65}, "vil": {"times": 0.35}},
+            {"supply": 2.5, "vih": 1.7, "vil": 0.7},
+            {"supply": 3.3, "vih": 2.0, "vil": 0.8}
+          ],
+          "out": [
+            {"supply": 1.8, "amps": 0.002, "voh": 1.24, "vol": 0.3},
+            {"supply": 2.5, "amps": 0.002, "voh": 1.78, "vol": 0.4},
+            {"supply": 3.3, "amps": 0.002, "voh": 2.62, "vol": 0.5}
+          ],
+          "leak": 1e-06,
+          "page": [1336, 1340]
+        },
+        {
+          "names": ["GPIO*", "SWDIO"],
+          "role": "io",
+          "supply": "IOVDD",
+          "operating": [1.62, 3.63],
+          "in": [
+            {"supply": 1.8, "vih": {"times": 0.65}, "vil": {"times": 0.35}},
+            {"supply": 2.5, "vih": 1.7, "vil": 0.7},
+            {"supply": 3.3, "vih": 2.0, "vil": 0.8}
+          ],
+          "out": [
+            {"supply": 1.8, "amps": 0.002, "voh": 1.24, "vol": 0.3},
+            {"supply": 2.5, "amps": 0.002, "voh": 1.78, "vol": 0.4},
+            {"supply": 3.3, "amps": 0.002, "voh": 2.62, "vol": 0.5}
+          ],
+          "leak": 1e-06,
+          "page": [1336, 1340]
+        }
+      ]
+    }
+  ]
+}

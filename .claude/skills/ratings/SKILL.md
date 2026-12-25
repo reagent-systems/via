@@ -236,14 +236,20 @@ name share an entry, as `"numbers": ["2", "5"]`.
 |---|---|---|---|
 | `supply` | takes the part's current | `abs` | `operating`, `amps` |
 | `ground` | the part's reference | | |
-| `input`, `analog` | drives nothing | `abs` | `operating` |
-| `output`, `io` | swings between 2 of the part's pins | `abs`, `swing`: `["GND", "VCC"]` | `amps`, `operating` |
-| `open_drain` | pulls to 1 pin, or lets go: an open drain to ground, a current output from a supply pin | `abs`, `swing`: `["GND"]` | `amps`, `operating` |
+| `input`, `analog` | drives nothing | `abs` | `operating`, `undriven` |
+| `output`, `io` | swings between 2 of the part's pins | `abs`, `swing`: `["GND", "VCC"]` | `amps`, `operating`, `undriven` (an `io` pin) |
+| `open_drain` | pulls to 1 pin, or lets go: an open drain to ground, a current output from a supply pin | `abs`, `swing`: `["GND"]` | `amps`, `operating`, `undriven` |
 | `regulated` | a regulator's output, a reference's | `volts`, or `set_by` (its feedback pin) | `abs`, `amps`, `from` |
 | `feedback` | the tap of the divider that sets the output | `abs`, `volts` | `amps`, `from` |
 | `switched` | a converter's switch node | `abs`, `swing` | |
 | `nc` | not connected inside | | |
 
+- `undriven` is what the datasheet says of a signal pin with nothing driving it:
+  `{"held": "up", "page": 12}`. `held` is `up` or `down` (a pull inside the
+  part), `biased` (a bias of its own, as an amplifier's input), `open` (the
+  datasheet lets the pin stay open) or `floats`. Of an `io` pin it is the
+  pull the pin has in reset. The ERC gate's `floating-inputs` check reads
+  it; `ratings` does not.
 - `abs` is `[least, greatest]`. Each is a number, or
   `{"pin": "VCC", "plus": 0.5}` for a limit that follows another pin, or a
   list of both when 2 limits apply. The 2 ends written the other way

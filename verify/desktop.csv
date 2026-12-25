@@ -20,6 +20,7 @@ tests/test_boardrules.py,posix,not on the desktop list; not run on Windows yet
 tests/test_boardrules_drc.py,desktop,DRC: the rule packs of the fixture boards
 tests/test_boardrules_left.py,posix,not on the desktop list; not run on Windows yet
 tests/test_bringup.py,posix,not on the desktop list; not run on Windows yet
+tests/test_busaddr.py,posix,not on the desktop list; not run on Windows yet
 tests/test_bytes.py,posix,"its Git fixtures hold first lines and its stand-in kicad-cli writes one by hand; not run on Windows yet"
 tests/test_chipback.py,linux,the chip flow: its engines are installed on Ubuntu only
 tests/test_chipflow.py,linux,the chip flow: its engines are installed on Ubuntu only
@@ -48,7 +49,9 @@ tests/test_creepage_drc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_crystal_layout.py,posix,not on the desktop list; not run on Windows yet
 tests/test_crystal_layout_drc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_curve.py,posix,not on the desktop list; not run on Windows yet
+tests/test_debugaccess.py,posix,not on the desktop list; not run on Windows yet
 tests/test_decisions.py,posix,not on the desktop list; not run on Windows yet
+tests/test_decoupling.py,posix,not on the desktop list; not run on Windows yet
 tests/test_designfile.py,desktop,"design: a first design file, its traps and --route"
 tests/test_desktop.py,desktop,"this table, the stand-in engines and the run with no home folder; not proved on Windows: a stand-in's first line, the POSIX no-home start and the stand-in taskkill (their Windows twins run there)"
 tests/test_docs.py,posix,it runs the documents' commands in bash
@@ -74,6 +77,7 @@ tests/test_fields_solver.py,linux,workcenter fields: openEMS stays on Linux and 
 tests/test_fiducials.py,posix,not on the desktop list; not run on Windows yet
 tests/test_finish.py,posix,not on the desktop list; not run on Windows yet
 tests/test_firmwarepins.py,posix,not on the desktop list; not run on Windows yet
+tests/test_floating_inputs.py,posix,not on the desktop list; not run on Windows yet
 tests/test_forms.py,posix,not on the desktop list; not run on Windows yet
 tests/test_freqplan.py,desktop,SIM: the frequency plan
 tests/test_gate_rule.py,posix,it runs verify/verify.sh in bash
@@ -101,6 +105,7 @@ tests/test_layoutrules_drc.py,posix,not on the desktop list; not run on Windows 
 tests/test_lead.py,linux,"the lead's scripts need setsid, bash 4.2 and /proc"
 tests/test_lead_skills.py,posix,not on the desktop list; not run on Windows yet
 tests/test_legend.py,posix,not on the desktop list; not run on Windows yet
+tests/test_logiclevels.py,posix,not on the desktop list; not run on Windows yet
 tests/test_made.py,posix,it makes symbolic links
 tests/test_mcp.py,linux,the MCP server's tests read /proc and signal process groups
 tests/test_measured.py,posix,not on the desktop list; not run on Windows yet
@@ -115,7 +120,10 @@ tests/test_partdata.py,posix,not on the desktop list; not run on Windows yet
 tests/test_pictures.py,posix,"its stand-in engines are started by their first line; not run on Windows yet"
 tests/test_placement.py,posix,not on the desktop list; not run on Windows yet
 tests/test_placer.py,posix,not on the desktop list; not run on Windows yet
+tests/test_pins_group.py,posix,not on the desktop list; not run on Windows yet
+tests/test_pinsfile.py,posix,not on the desktop list; not run on Windows yet
 tests/test_polarity.py,posix,not on the desktop list; not run on Windows yet
+tests/test_powerup.py,posix,not on the desktop list; not run on Windows yet
 tests/test_procure_rows.py,posix,not on the desktop list; not run on Windows yet
 tests/test_product_name.py,posix,not on the desktop list; not run on Windows yet
 tests/test_pulls.py,posix,not on the desktop list; not run on Windows yet
@@ -137,6 +145,7 @@ tests/test_routeorder.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routerepeat.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routers.py,linux,"FreeRouting 1.9.0 under xvfb-run; its Windows time-limit test is a stand-in on Linux"
 tests/test_routing.py,posix,not on the desktop list; not run on Windows yet
+tests/test_signals.py,posix,not on the desktop list; not run on Windows yet
 tests/test_simfields.py,posix,not on the desktop list; not run on Windows yet
 tests/test_simgate.py,desktop,"SIM: the gate's soundness, its words and the bundle a deck leaves"
 tests/test_simneeds.py,posix,not on the desktop list; not run on Windows yet

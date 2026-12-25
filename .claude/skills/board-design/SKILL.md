@@ -464,6 +464,14 @@ stock; do not write the block's parts by hand to get round it.
    `workcenter stock . --boards <N> --assembler jlcpcb` (the `procurement`
    skill, "Stock before routing"). Take a part the assembler has first.
    Change a line it calls short now, or name an approved alternate.
+   Run `workcenter erc .` before the route too. It costs seconds, and it
+   names each crossed signal, each input nothing holds, each reset, strap
+   and enable with no state at power-up, 2 parts at 1 address and each
+   output the input it drives does not read (the `board-gates` skill,
+   "What nobody declares"). A crossing found after the route is a new
+   route. Stand each supply pin's capacitor beside the pin, its rail pad
+   turned to it, and put the debug header or the test pads down with the
+   microcontroller: the DRC gate measures both on the routed copper.
 5. **Route.** `workcenter design design.py --route --passes 60`. The
    router is `auto` when none is named: FreeRouting first, Tracewright
    after it left a connection open, Tracewright first from 60 connections

@@ -1,0 +1,47 @@
+{
+  "about": "The limits of tools/decoupling.py: each supply pin's capacitor, from its rail to its part's ground. Each number was read in the document its source names, on the day it says. A part's own datasheet comes before them: a project states its number in decoupling.json, with its page.",
+  "asked": {
+    "value": 1,
+    "where": "the summary, page 8: without the bypass capacitor a device can give false signals",
+    "source": {
+      "document": "Texas Instruments SCBA007A, The Bypass Capacitor in High-Speed Environments",
+      "revision": "November 1996",
+      "url": "https://www.ti.com/lit/an/scba007a/scba007a.pdf",
+      "sha256": "5012215b22c53ab6c006407b1430eedb857bffddcc96467d399c6b4014b4234a",
+      "read": "2026-12-24"
+    }
+  },
+  "away_mm": {
+    "value": 7.62,
+    "where": "figure 6, page 5, and the summary, page 8: 0.3 inch from the VCC pin the supply line rings, at the pin it does not",
+    "source": {
+      "document": "Texas Instruments SCBA007A, The Bypass Capacitor in High-Speed Environments",
+      "revision": "November 1996",
+      "url": "https://www.ti.com/lit/an/scba007a/scba007a.pdf",
+      "sha256": "5012215b22c53ab6c006407b1430eedb857bffddcc96467d399c6b4014b4234a",
+      "read": "2026-12-24"
+    }
+  },
+  "least_farads": {
+    "value": 1e-08,
+    "where": "section 2.2.4, page 10: 0.1 uF or 0.01 uF, the lesser of the 2",
+    "source": {
+      "document": "Texas Instruments SZZA009, PCB Design Guidelines For Reduced EMI",
+      "revision": "November 1999",
+      "url": "https://www.ti.com/lit/an/szza009/szza009.pdf",
+      "sha256": "317f4cb67ff85ae16c769592cabc0128e69f1eaff6a98747ef77be217564e6d2",
+      "read": "2026-12-24"
+    }
+  },
+  "balls_a_capacitor": {
+    "value": 2,
+    "where": "section 2, page 2: 1 capacitor for every 2 power pins of a ball grid array",
+    "source": {
+      "document": "Texas Instruments SPRABV2, General hardware design/BGA PCB design/BGA decoupling",
+      "revision": "February 2019",
+      "url": "https://www.ti.com/lit/an/sprabv2/sprabv2.pdf",
+      "sha256": "315c34e08f7e0e8a041a353dbaa29e589b20a0f77b227d7fd3d89c6bf074c31b",
+      "read": "2026-12-24"
+    }
+  }
+}

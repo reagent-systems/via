@@ -98,8 +98,22 @@ def build(amps: float) -> kicadgen.Design:
     d.track("U2_FETS", [(121.975, 114.35), (127.025, 114.35)])
     # GND from R1 under R2's other pad to R2, square: the router left R1's pad on 2 tracks 45 degrees apart.
     d.track("GND", [(111.825, 109.0), (111.825, 110.0), (114.825, 110.0), (114.825, 109.0)])
-    # GND the same way from U1 to C2, from R2 to R4 and from Q2 to J3.
-    d.track("GND", [(115.1375, 104.0), (116.6, 104.0), (116.6, 102.9), (119.775, 102.9), (119.775, 104.0)])
+    # C1 stands beside VIN and GND (tools/decoupling.py): +5V from U1's pin 6 over to C1's rail pad, and GND
+    # from pin 5 under C1 to its other pad, each square into its pad.
+    d.track("+5V", [(115.1375, 103.05), (118.225, 103.05), (118.225, 104.0)])
+    d.track("GND", [(115.1375, 104.0), (116.6, 104.0), (116.6, 105.1), (119.775, 105.1), (119.775, 104.0)])
+    # The ground of R4 on to that of Q2, square: the router left R4's pad at a slant for it.
+    d.track("GND", [(121.825, 111.0), (121.825, 112.8), (129.8, 112.8), (129.8, 115.65)])
+    # U2's DOUT to Q1's gate by hand, square out of each pad: down to a via, along the back under that
+    # ground, and up into the gate from below. The router left U2's pad at a slant.
+    d.track("U2_DOUT", [(124.425, 110.5), (124.425, 111.5)])
+    d.via("U2_DOUT", 124.425, 111.5)
+    d.track("U2_DOUT", [(124.425, 111.5), (124.425, 116.9), (120.025, 116.9)], layer="B.Cu")
+    d.via("U2_DOUT", 120.025, 116.9)
+    d.track("U2_DOUT", [(120.025, 116.9), (120.025, 115.65)])
+    # +BATT from U1's pin 2 straight to C2's rail pad, which faces it.
+    d.track("+BATT", [d.pad_at("U1", "2"), d.pad_at("C2", "1")])
+    # GND the same way from R2 to R4 and from Q2 to J3.
     d.track("GND", [(114.825, 110.0), (114.825, 111.0), (121.825, 111.0), (121.825, 110.0)])
     d.track("GND", [(128.975, 115.65), (129.8, 115.65), (129.8, 118.54), (137.0, 118.54)])
     own = {

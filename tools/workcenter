@@ -251,7 +251,14 @@ def timed(fn):
 
 # The checks of what nobody declares, by the gate that runs each: (module under tools/, its key in the
 # gate's details). Each module's gate() answers {red, summary, failures, warnings}.
-ERC_CHECKS = (("firmwarepins", "firmware_pins"),)
+ERC_CHECKS = (
+    ("firmwarepins", "firmware_pins"),
+    ("floating_inputs", "floating_inputs"),
+    ("powerup", "power_up"),
+    ("signals", "signals"),
+    ("busaddr", "bus_addresses"),
+    ("logiclevels", "logic_levels"),
+)
 DRC_CHECKS = (
     ("returnpaths", "return_paths"),
     ("crystal_layout", "crystal_layout"),
@@ -264,6 +271,8 @@ DRC_CHECKS = (
     ("edgeparts", "edge_hole"),
     ("solderability", "solderability"),
     ("fiducials", "assembly"),
+    ("decoupling", "decoupling"),
+    ("debugaccess", "debug_access"),
 )
 
 
@@ -273,14 +282,19 @@ def undeclared_checks(
     """The checks of 1 gate, run in the table's order: {red, summary, failures, warnings, parts}, `parts`
     each check's own answer by its key. A board that holds adds nothing to the summary. A check that holds
     a fab's published limit takes the fab the gate was asked for (`--fab`). A mechanical.json that is not
-    as tools/mechfile.py reads it is 1 failure, and no check of the gate runs on it."""
+    as tools/mechfile.py reads it, or a pins.json that is not as tools/pinsfile.py reads it, is 1 failure,
+    and no check of the gate runs on it."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
+    import pinsfile
+
     found: dict = {"red": False, "summary": "", "failures": [], "warnings": [], "parts": {}}
     if any(module in mechfile().CHECKS.values() for module, _ in table):
         try:
             mechfile().read(project.dir)
         except ValueError as exc:
             return found | {"red": True, "summary": ", mechanical.json: not read", "failures": [str(exc)]}
+    if refused := pinsfile.refused(project.dir):
+        return found | {"red": True, "summary": ", pins.json: not read", "failures": [refused]}
     for module, key in table:
         gate = importlib.import_module(module).gate
         more = {"fab": fab} if "fab" in inspect.signature(gate).parameters else {}
@@ -7834,6 +7848,14 @@ def mechfile():
     """tools/mechfile.py: mechanical.json, the 1 file a project states its mechanical facts in."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import mechfile as module
+
+    return module
+
+
+def logiclevels():
+    """tools/logiclevels.py: each output's levels against the input it drives (check logic-levels)."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import logiclevels as module
 
     return module
 

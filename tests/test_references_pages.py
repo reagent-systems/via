@@ -240,7 +240,10 @@ def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
     5 hardware design guides that rules/antennas/parts.json takes an antenna's clear room from, 2 of them
     rules/crystal-layout.json's too, with the 2 schematic checklists it takes its other rules from. The 2
     pages of Sierra Circuits on stubbed vias and mask webs are named by rules/copper-defects.json, and the
-    3 pages of JLCPCB and PCBWay on an assembler's files by rules/bom/assembly.json."""
+    3 pages of JLCPCB and PCBWay on an assembler's files by rules/bom/assembly.json. Espressif's
+    schematic checklist of 5 chips, 2 of them the crystal's, and its boot page of the ESP8266 are
+    rules/power-up.json's, and the download guidelines of 4 chips are those rules/debug-access.json takes
+    its ESP32 ways in from beside 3 of the same checklists: 1 entry for each page."""
     guide = "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest"
     chips = ("esp32", "esp32s2", "esp32s3", "esp32c3", "esp32c6")
     docs = json.loads((ROOT / "rules" / "references" / "index.json").read_text(encoding="utf-8"))["documents"]
@@ -261,13 +264,16 @@ def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
         "https://boltport.com/standards/asme-b18.6.3/slotted-pan-head-machine-screws/",
         "https://boltport.com/standards/asme-b18.3/hexagon-socket-head-cap-screws/",
         *(f"{guide}/{chip}/pcb-layout-design.html" for chip in chips),
-        f"{guide}/esp32s3/schematic-checklist.html",
-        f"{guide}/esp32c6/schematic-checklist.html",
+        *(f"{guide}/{chip}/schematic-checklist.html" for chip in chips),
+        "https://docs.espressif.com/projects/esptool/en/latest/esp8266/advanced-topics/"
+        "boot-mode-selection.html",
+        *(f"{guide}/{chip}/download-guidelines.html" for chip in ("esp32", "esp32s3", "esp32c3", "esp32c6")),
         "https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly",
         "https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly",
         "https://www.pcbway.com/assembly-file-requirements.html",
         *MECHANICAL_PAGES,
     }
+    assert len(pages) == len([d for d in docs if d["kind"] == "web page"])
 
 
 # The pages the 7 mechanical checks of the DRC gate cite: edge-hole-parts 3, part-clearance 1 (KiCad's

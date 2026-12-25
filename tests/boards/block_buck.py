@@ -69,22 +69,28 @@ def build(amps: float) -> kicadgen.Design:
         sch_at=(76.2, 76.2),
         pcb_at=(108.0, 106.0),
     )
-    # Whole ground under the switching node, which the DRC gate asks (tools/returnpaths.py).
+    # Whole ground under the switching node, which the DRC gate asks (tools/returnpaths.py). Each capacitor's
+    # way back to its part goes through it too (tools/decoupling.py).
     d.zone("GND", layers=("B.Cu",))
+    # C1 to VIN, drawn: left to itself the router joined C1 at the header's end, 11.5 mm round from VIN.
+    d.track("+5V", [d.pad_at("C1", "1"), d.pad_at("U1", "4")])
+    # C1 stands on end beside U1: its designator goes above it, clear of U1's pads.
+    c1 = d.pad_box("C1", "2")
+    d.designator("C1", (c1.x1 + c1.x2) / 2, c1.y1 - 1.05)
     # By hand, square into each pad: the router entered U1's pads at a slant (copper-defects,
-    # tools/copperdefects.py). The switch node from U1 to L1, and beside the small inductor +5V from U1's
-    # pin 1 to pin 4 and +3V3 from R1 to L1.
+    # tools/copperdefects.py). The switch node from U1 to L1 and +5V from U1's pin 1 to pin 4, and beside
+    # the small inductor +3V3 from R1 to L1.
     (sw, sw_y), (out, out_y) = (
         ((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2) for b in (d.pad_box("L1", "1"), d.pad_box("L1", "2"))
     )
+    d.track("+5V", [(112.8625, 107.05), (114.0, 107.05), (114.0, 108.95), (115.1375, 108.95)])
     if any(row.mpn == "SRN2010TA-2R2M" for row in block.rows):
-        d.track("+5V", [(112.8625, 107.05), (114.0, 107.05), (114.0, 108.95), (115.1375, 108.95)])
         up = d.pad_box("L1", "2").y1 - 0.6
         d.track(
             "+3V3", [(113.175, 103.0), (113.175, 102.0), (116.9, 102.0), (116.9, up), (out, up), (out, out_y)]
         )
     x = d.pad_box("L1", "1").x1 - 0.6
-    d.track("U1_SW", [(112.8625, 108.95), (112.8625, 109.9), (x, 109.9), (x, sw_y), (sw, sw_y)])
+    d.track("U1_SW", [(112.8625, 108.95), (112.8625, 110.3), (x, 110.3), (x, sw_y), (sw, sw_y)])
     own = {
         "nets": {"GND": {"volts": [0, 0], "source": "the reference: J1 pin 2"}},
         "parts": {

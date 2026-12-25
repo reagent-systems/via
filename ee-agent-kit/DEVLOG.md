@@ -39,6 +39,37 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — 7 checks of what nobody declares, joined on 1 branch: the pins of a schematic and its board
+
+A reader found a fault on a published board that every gate had passed. The owner asked what else a
+beginner would not get wrong and Via does not check. 7 helpers each built 1 check from main: decoupling,
+floating inputs, the state of reset and enable pins at power-up, crossed signals, bus addresses, logic
+levels, and a way in for a programmer and a probe. This entry is their joining on 1 branch.
+
+Joined, the 7 did not fit. They read 7 files of a project and asked 1 fact up to 3 times. 1 fault came out
+as 2 lines of 2 checks. The index held 15 documents under 2 ids each. Each check's fixtures printed the
+others' lines: 274 on 49 boards, 36 of them failures. 3 rules failed boards that no document says are
+wrong.
+
+Now a project states what its files cannot say in 1 file, `pins.json`, 1 part for each check. The pull
+inside a part is stated 1 time and serves 2 checks; a stated pull-up serves 3. A reset or an enable is the
+power-up check's line alone, and an open-drain line with no pull-up the logic check's alone. The 5 checks
+of ERC read 1 export of the netlist. Every line starts with its check's id, and a check with nothing to
+say adds nothing to a gate's line. A signal from a lower supply into a part of unknown levels is `not
+judged`, not a failure. A card socket is held to a capacitor and to no distance. 17 fixtures were written
+again, and the pack gained the STM32G0's reset pin and the TLV755P's enable levels, each read on its page.
+
+What stands open: with `--strict`, 6 of the 7 boards that hold for their own check are red on another
+check's `not judged` lines, because their real parts have no levels entry or a header drives a buffer.
+`tests/test_pins_group.py` counts each such line. 3 debug fixtures also fail the decoupling check. The
+site's page and the examples' pages print gate runs that the new lines change; this branch does not touch
+them.
+
+Evidence: branch `checks/group-schematic`; 564 tests in 9 files, 118 through KiCad; a project from
+`workcenter new` is GREEN on `gates --strict` with all 7 on; the sweep of 99 fixture projects and the 17
+boards of the examples' newest versions, in the branch's report; MISTAKES.md M419 to M424 here, numbered
+M377 to M382 on that branch.
+
 ## 2026-12-25 — A review of the 7 releases found a false alarm the site would have shown
 
 An independent reviewer read the branch `release/0.2.16-train` before its pull request. The solderability

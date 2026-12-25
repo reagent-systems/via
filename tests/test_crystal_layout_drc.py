@@ -66,8 +66,15 @@ def test_each_fault_fails_on_its_own_lines(tmp_path, variant, said):
     record = drc(BOARDS / f"fail-crystal-{variant}", tmp_path)
     assert record["status"] == "fail", record
     assert record["summary"].startswith("0 errors, 0 warnings (0 unconnected, 0 parity)")
-    assert record["summary"].endswith(f"crystal layout (Y1): {len(said)} fail, 0 not judged")
-    lines = record["details"]["failures"]
+    assert f"crystal layout (Y1): {len(said)} fail, 0 not judged" in record["summary"]
+    # The board with no ground pour under the crystal has 1 more line, of the check decoupling: with the
+    # pour gone, C4's way back to U1's ground is 28 mm of track. No other board has a line of another check.
+    also = [line for line in record["details"]["failures"] if line.startswith("decoupling: ")]
+    assert [line[:22] for line in also] == (["decoupling: return: C4"] if variant == "ground" else [])
+    assert record["summary"].endswith(
+        "decoupling: 1 fail, 0 not judged" if also else f"crystal layout (Y1): {len(said)} fail, 0 not judged"
+    )
+    lines = [line for line in record["details"]["failures"] if line not in also]
     assert len(lines) == len(said), lines
     for line, words in zip(lines, said, strict=True):
         assert words in line and line.endswith("]"), line

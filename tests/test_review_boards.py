@@ -72,17 +72,20 @@ def test_each_planted_fault_is_named_with_its_rule_source_value_and_place(tmp_pa
     # 3 of the lines not judged are the DRC gate's, of a folder that states nothing of its build: no part
     # number for the terminal block, the side its wires go in from, and who places the parts.
     assert "ratings.json beside the schematic" in first and "esd" not in first
-    assert "REVIEW FOUND FAULTS (4 errors, 0 warnings, 11 not confirmed, 4 not judged)" in first
+    # The ERC gate's checks of the pins add 1 error and 1 line not judged: U1's open EN is the power-up
+    # check's too, and U2's input comes from J1, open while nothing is plugged in.
+    assert "REVIEW FOUND FAULTS (5 errors, 0 warnings, 11 not confirmed, 5 not judged)" in first
     code, text = say(tmp_path / "lock", project)
-    assert code == 1 and "REVIEW FOUND FAULTS (6 errors, 0 warnings, 5 not judged)" in text, text
+    assert code == 1 and "REVIEW FOUND FAULTS (7 errors, 0 warnings, 6 not judged)" in text, text
     record = json.loads((project / "build" / "review" / "review.json").read_text(encoding="utf-8"))
     found = {f["rule"]: f for f in record["findings"]}
     assert set(found) == {
-        *("pin_not_connected", "pin_not_driven"),  # 1 fault: KiCad's 2 rules on U1's open EN
+        # 1 fault: KiCad's 2 rules on U1's open EN, and the power-up check, which names the level it needs
+        *("pin_not_connected", "pin_not_driven", "power-up-state"),
         *("clearance", "unconnected_items", "esd"),
         "capacitor.ceramic.voltage",
     }
-    assert len(record["findings"]) == 6
+    assert len(record["findings"]) == 7
 
     def place(rule: str) -> tuple:
         f = found[rule]
@@ -116,15 +119,18 @@ def test_the_clean_board_has_no_finding(tmp_path):
     # EXPORT's parts list (the 2 connectors have no part number, and no rule reads the 2 made-up numbers),
     # and 3 lines of the DRC gate's mechanical checks, for what a folder with no mechanical.json and no
     # part number for its terminal block does not say.
-    assert "REVIEW FOUND NO FAULT (11 not confirmed, 7 not judged)" in first
+    # 1 more since the ERC gate's checks of the pins: U2's input comes from J1, open while nothing is
+    # plugged in.
+    assert "REVIEW FOUND NO FAULT (11 not confirmed, 8 not judged)" in first
     code, text = say(tmp_path / "lock", project)
     record = json.loads((project / "build" / "review" / "review.json").read_text(encoding="utf-8"))
     assert code == 0 and record["findings"] == [] and record["unconfirmed"] == [], text
-    assert "REVIEW FOUND NO FAULT (8 not judged)" in text
+    assert "REVIEW FOUND NO FAULT (9 not judged)" in text
     # What is left is said: the terminal block's package drawing, the side its wires go in from and who
     # assembles the board; the regulator's circuit has no deck, and its junction only a deck can give;
     # and the parts list's 3 lines, which a person who buys the parts must settle.
-    assert [line.split(" (")[0] for line in record["unjudged"]] == [
+    assert [line.split(" (")[0].split(": nothing on the board")[0] for line in record["unjudged"]] == [
+        "erc: floating-inputs: U2 pin 2 on SIG_R: not judged",
         "drc: footprint-drawing: not judged: J1: no part number: write its row in parts.csv",
         "drc: access not judged: terminal block J1",
         "drc: assembly not judged: the front holds 7 surface-mount parts",

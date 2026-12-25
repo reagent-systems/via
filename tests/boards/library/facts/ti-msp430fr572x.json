@@ -16,7 +16,7 @@
      "abs": [-0.3, {"pin": "DVCC", "plus": 0.3}], "swing": ["DVSS", "DVCC"], "page": 14},
     {"numbers": ["7", "8", "9", "10"], "name": "PJ", "role": "io",
      "abs": [-0.3, {"pin": "DVCC", "plus": 0.3}], "swing": ["DVSS", "DVCC"], "page": 14},
-    {"numbers": ["11"], "name": "TEST", "role": "input", "abs": [-0.3, {"pin": "DVCC", "plus": 0.3}], "page": 14},
+    {"numbers": ["11"], "name": "TEST", "role": "input", "abs": [-0.3, {"pin": "DVCC", "plus": 0.3}], "page": 14, "undriven": {"held": "down", "page": 37}},
     {"numbers": ["12"], "name": "RST", "role": "input", "abs": [-0.3, {"pin": "DVCC", "plus": 0.3}], "page": 14},
     {"numbers": ["18"], "name": "VCORE", "role": "regulated", "volts": [1.5, 1.5], "from": "DVCC", "page": 26},
     {"numbers": ["19"], "name": "DVSS", "role": "ground"},
