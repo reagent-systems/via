@@ -1047,7 +1047,7 @@
           "for": "series of ESP32-S3, 40 MHz in rules/crystal-layout.json"
         },
         {
-          "says": "Equivalent series resistance (ESR) ≤ 70 kΩ",
+          "says": "Equivalent series resistance (ESR) ≤ 70 k",
           "for": "esr_most_ohms of ESP32-S3, 32.768 kHz in rules/crystal-layout.json"
         }
       ]
@@ -1085,7 +1085,7 @@
           "for": "series of ESP32-C6, 40 MHz in rules/crystal-layout.json"
         },
         {
-          "says": "Equivalent series resistance (ESR) ≤ 70 kΩ",
+          "says": "Equivalent series resistance (ESR) ≤ 70 k",
           "for": "esr_most_ohms of ESP32-C6, 32.768 kHz in rules/crystal-layout.json"
         }
       ]
