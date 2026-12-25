@@ -20,20 +20,27 @@ by default; **major** if breaking; out-of-band fixes = patch.
 3. Bump the version where the stack keeps it (manifest/plist/gradle/…).
 4. Commit `chore: release vX.Y.Z` on a branch; push it on `make check`;
    merge its pull request when `verdict` is green on its head (AGENTS.md).
-   The tag needs the whole gate on the tagged commit: a run of `ci.yml`
-   on that merge commit of `main` whose `full` job passed. A release
-   commit changes only documents, so `make scope` calls it `fast`, and
-   the push to `main` runs the `fast` job alone. So ask for a run by
-   hand, which is always `full`: `gh workflow run ci.yml --ref main`.
-   Find it with
-   `gh run list --workflow ci.yml --commit <sha> --event workflow_dispatch`,
-   and read its jobs:
-   `gh run view <id> --json jobs --jq '.jobs[] | select(.name == "full" or .name == "verdict") | .conclusion'`
-   prints `success` twice. Only then put the tag `vX.Y.Z` on `<sha>` and
-   push the tag. If `main` moved before the run started, the run tested
-   another commit: tag that commit after its own run, or run again.
-5. `release.yml` (CI.md) builds artifacts and publishes the GitHub
-   Release from the tag.
+   Several release commits may ride 1 pull request: each version gets its
+   own tag, on the merge commit of `main` that carried them.
+   Nobody pushes a tag. `tag.yml` (CI.md) puts `vX.Y.Z` on the first
+   commit of main's own line whose CHANGELOG.md holds the version's
+   heading, once a run of `ci.yml` on that exact commit, by a push or by
+   hand, passed its `full` job and its `verdict`. A release commit that
+   changes only documents is `fast` to `make scope`, and its push to
+   `main` runs no `full` job: ask for a run by hand, which is always
+   `full`, before `main` moves: `gh workflow run ci.yml --ref main`. The
+   end of that run starts `tag.yml`.
+5. `tag.yml` publishes the GitHub Release of each new tag, oldest first,
+   with the version's section of CHANGELOG.md as its text, then starts
+   `image.yml` on the tag. Read its run: 1 line per version says tagged,
+   already tagged, or not tagged and why. A red `verdict` (a macOS leg
+   with no runner) leaves the version untagged until a later run on that
+   commit is green: rerun its failed jobs.
+   By hand, for every version that has no tag yet:
+   `gh workflow run tag.yml`. To see what it would do, and write nothing:
+   `python3 tools/ci/tag_release.py tag --github <owner>/<name> --dry-run`
+   (`GITHUB_TOKEN` set, `origin/main` fetched).
+   The step is done when `git ls-remote --tags origin` shows `vX.Y.Z`.
 6. Verify the published artifact actually installs/runs. A release
    isn't done until it's been exercised.
 7. STATUS.md "Last release" gets the new tag; ROADMAP.md Shipped table
