@@ -88,6 +88,14 @@ An entry is 1 of 3 sorts:
 | `vishay-89020` | datasheet | 89020 (MSS1P2L, MSS1P3L) | 03-Aug-2020 |
 | `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
+| `usb-pd-r3.3` | standard | USB_PD_R3.3_V1.0_2026_10_16.pdf in USB_PD_R3.3_V1.0.zip | Release 3.3, Version 1.0, October 16, 2026 |
+| `gct-usb4105-spec` | datasheet | USB4105 product specification | Rev A3, 27/02/23 |
+| `jst-ph` | datasheet | ePH (PH connector) | the file of 2026-01-27 |
+| `jst-xh` | datasheet | eXH (XH connector) | the file of 2025-07-30 |
+| `jst-vh` | datasheet | eVH (VH connector) | the file of 2026-01-09 |
+| `molicel-p45b` | datasheet | INR-21700-P45B (80109) | Version 1.2 |
+| `molicel-p28a` | datasheet | INR-18650-P28A (80093) | V2 |
+| `onsemi-smpsrm` | application note | SMPSRM/D (Switch-Mode Power Supply Reference Manual) | Rev. 4, Apr-2014 |
 | `iso-7045-1994` | standard | ISO 7045:1994 (pan head screws) | second edition, 1994-04-01, iTeh's free preview |
 | `westfield-iso-7089` | datasheet | ISO 7089 product specification (plain washers) | the copy of 2026-12-24 |
 | `boltport-iso-4762` | web page | Boltport Fasteners, ISO 4762 socket head cap screws | 6 values read on 2026-12-24 |

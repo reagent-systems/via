@@ -55,6 +55,10 @@ same line and verdict into the report. With `--json`, stdout holds the
 gates' records alone, as before; the ratings line and the verdict line go
 to stderr.
 
+`workcenter review` ends in 1 of 5: `REVIEW CLEAN`, `REVIEW FOUND NO FAULT (N not confirmed, M not
+judged)`, `REVIEW FOUND NO ERROR (N warnings, ...)`, `REVIEW FOUND FAULTS (...)`, `REVIEW SKIPPED (...)`.
+Only the first says nothing was left aside. None of them is `GREEN`: a board is done by `gates`.
+
 `workcenter doctor` reports each engine as ok, absent or MISSING, or n/a
 (the xvfb row off Linux, where renders through Xvfb do not run). Its
 `kicad-python` and `pcbnew` rows are advisory: KiCad's own Python, asked
@@ -98,6 +102,8 @@ honestly passes it.
 | Container image | this repo | `workcenter image [--rev REV] [--json]`; `docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work ghcr.io/<owner>/via:<tag> workcenter gates .` | `.github/workflows/image.yml` (the Dockerfile runs `install.sh`) |
 | Engine lock | this repo | `tools/enginelock.py`: a long command (`design --route`, `gates`, `sim`, `measure`, `export`, `render`, `copper`, `highspeed`, `fields`, `mutate` and the others of docs/CONFIGURATION.md's table) waits its turn on the machine's engine lock and prints where it stands every 30 s; the others never wait. `make verify` holds it for the whole gate, and `make verify-site` for the whole fast gate. `WORKCENTER_LOCK=off` turns it off; `workcenter doctor` shows it; `python3 tools/enginelock.py hold -- <command>` puts any other command under it | the checkout |
 | Timing log | this repo | `tools/timings.py`: every `workcenter` command appends 1 JSON line to `<project>/build/timings.jsonl` when it ends (with `--out`, to that folder): the command, its arguments, start, wall seconds, exit code and its stages (`gates`: `erc`, `drc`, `sim`, `export`, `ratings`, `report`; `design`: `load`, `route`, `write`, `count`; `pictures`: each `render`, `spin` and `scene` it drew; `sim`: `deck <name>` and `corners <name> <group>` for each group of corners; `verify`: `package`, `sim`, `check`; `mutate`: `build` (the unmutated run), `control` (of a kept build) and `mutation <name>`; `docs`: `read`, `write`; `costs`: `board <id>`, `tables`; `sources`: `bom`, `check`; `ratings`: `netlist`, `judge`, `report`; `procure`: `bom`, `price`; `check`: `hash`, the design step's stages and each of `erc`, `drc` and `sim` it ran; `finish`: each step it started; a long command's `lock` wait), and what it came to (`result`, and `why`: each reason it is not a pass). A command run inside another (a gate inside `gates`, a `workcenter` command a `mutate` test starts) logs its stages into the outer command's line. `workcenter timings <folder>` prints the runs, failed runs, total, mean and longest seconds of each command and stage from every log at and under the folder; `workcenter timings <folder> --session` reads the same logs as sessions: machine seconds against the gaps between commands, the runs and failed runs of `design`, `design --route`, `drc` and `gates`, each reason of a failed run with its count, the time to the first GREEN, and the 5 longest gaps (`--break MINUTES`, default 60, splits sessions). `WORKCENTER_TIMINGS=off` turns it off; a log that cannot be written fails nothing | the checkout |
+| Decision log | this repo | `tools/decisions.py`: every `workcenter design` run whose board is kept writes `<project>/build/decisions.json` (with `--out DIR`, `DIR/build/`): 1 entry for each decision, with its reason, its source and what was not taken. `workcenter decisions <project>` lists it. It judges nothing and sends nothing. | the checkout |
+| Review | this repo | `workcenter review <project> [--fab NAME] [--strict] [--accept] [--propose]` (`tools/review.py`, `tools/reviewintake.py`): a KiCad project drawn by hand, with no design file, held to every gate. Writes `build/review/`: `proposal.json` (the facts the board does not state, for the engineer to correct), `review.md` and `review.json` (each finding with its rule, source and page, measured value, limit, part, net, layer, x and y in mm). `--accept` writes the corrected proposal into `ratings.json` and `board-rules.json` and runs no gate. Exit 0 with no error, 1 with an error, 2 with an engine missing. | the checkout |
 | scene | this repo | `tools/scene.py`: assembly scenes a project's script builds, run by `workcenter pictures` | the checkout; KiCad's `pcbnew` and FFmpeg by `install.sh` |
 | kistack | `641ade9` | `.claude/skills/kistack/SKILL.md` routes to `third_party/kistack/skills/`; `workcenter placement <check> <board> [args]` runs its placement checks | the checkout (vendored, `third_party/kistack/VENDORED.md`); shapely, numpy and pygerber by `install.sh` (PyPI) |
 | Board inspection | this repo | `workcenter inspect <view> <board> ...`, the views `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`, `holes` (KiCad's `pcbnew` and Pillow under the venv); `python3 tools/stretch.py <design.py> --cut X --grow G` | `install.sh` (part of the checkout; Pillow from PyPI) |
@@ -143,6 +149,7 @@ file: it needs nothing else.
 | `charger-block` | A board charges 1 lithium cell from a 5 V input: the cell's limits from its datasheet, the charge current, the load and the ambient, and `blocks.charger` until the design writes; then `workcenter ratings`, whose `not judged` lines go into the version's README, and the gates. |
 | `board-rules` | A routed board is to be held to a standard: each gap to the voltage between its nets and each track's width to its net's current, from `ratings.json`, with `board-rules.json` naming the pack; or to a fab's published limits. |
 | `standards` | A board is near release and someone asks what its product must meet: `product.json` names the kind, and `workcenter standards` lists each requirement of the kind's free documents as held by a gate, held by a named test, or not held. |
+| `feasible` | A new product, before any design work, or `workcenter next` names `feasibility.json`: `workcenter feasible` says FEASIBLE, or INFEASIBLE with what is required, what is available, the shortfall as a factor and ranked relaxations with their costs. |
 | `references` | A rule cites a standard or a datasheet: get the copy it was written from with `workcenter references fetch`, judge a file a person downloaded with `workcenter references check`, and keep `workcenter references rules` passing. |
 | `legend` | A board's labels must be legible and not overlap: each designator placed by the generator, every text held by the DRC gate to the fab's least size and the legend's rules. |
 | `now` | Several agents work at once and a maintainer follows them on the project board: 1 work card per piece of work with `workcenter now`, its `**Status:**` line Todo, In progress or Done, in 1 GitHub issue's body rewritten at each landing, block and health gate, or on the `status` branch with `--write`. |
@@ -156,6 +163,7 @@ file: it needs nothing else.
 | `fabrication` | The files a fab and an assembler take, each read back against the board, a panel from `panel.json`, and `workcenter measure`: the plan of measurements for the built board, from the project's own sim bounds. |
 | `kistack` | Placing parts, reviewing a schematic, a layout or the Gerbers, choosing a part's derating, a footprint or symbol, or a panel: it names the kistack skill for the step, and where this workcenter's rules win. |
 | `verification` | A human asks for requirements, a review, an inspection, or proof that a design meets its parts' ratings: the verification package of P28, checked by `workcenter verify`. |
+| `review` | A finished KiCad board with no design file is to be checked: the facts it does not state proposed, confirmed by the engineer and written, then every gate in 1 report. |
 
 ## Gates
 
@@ -729,6 +737,12 @@ exits 1. Ordering, assembling and measuring the board are the owner's acts;
 the plan's Reading column is theirs to fill. The `fabrication` skill is the
 procedure.
 
+Not a gate: `workcenter measured <project>` holds a built board's bench readings to SIM.
+`--template` writes `measurements.csv` for a person to fill. The command runs SIM, compares each reading
+with the corners' envelope and the bound, and writes `measured.json` beside it and
+`build/measure/measured.md`. It fills in no reading: with none, it says nothing was measured and exits 2.
+The `fabrication` skill is the procedure; `tools/measured.py`'s docstring is the record's format.
+
 Not a gate: `workcenter new <dir>` starts a board project
 (`tools/newboard.py`). It writes `design.py` from
 `templates/project/design.py` under the folder's name with a namespace of
@@ -905,6 +919,31 @@ and nothing written: a rule changed by hand, or a fab's source that moved
 since, could change the gates, so run `workcenter design` and the gates
 instead. A file that is already the design's is left as it is. `--check`
 does not compare the rule file.
+
+### The decision log
+
+`build/decisions.json` holds `schema` (1), `runs` (for `design`: the design file, the board's file and
+its SHA256, the schematic's SHA256), `no_source` (a count) and `decisions`, a list. Of an entry:
+
+| Field | What it is |
+|---|---|
+| `id` | The stage and what the decision is about: `placement/C3`, `track-width/%2B5V`, `block-value/U1/D`. Names are percent-encoded. It holds when the value changes: link to it |
+| `stage` | `part pick`, `block value`, `placement`, `routing order`, `track width`, `layer change` or `rule override` |
+| `command` | `design` or `stock`: each command replaces its own entries |
+| `what`, `reason` | 1 line each |
+| `source` | `{"kind", "text"}`; `kind` is `document`, `rule`, `design` (a line of the design file) or `command` (a flag); `null` where nothing states why |
+| `alternatives` | What was not taken, each with why; empty where the code knows none |
+| `refs`, `nets` | The parts and the nets it is about, nets with no leading `/` |
+| `widths_mm` | Of a track width: the widths it covers |
+
+A track of the board finds its entry by its net and width, a via by its net, a part by its reference. The
+file holds no time and no path of the machine, so 1 input writes 1 file. A route whose board was not kept
+writes none: the log of the board that stays is left. `source: null` is where Via guessed. It is no
+failure: `workcenter design` prints the count and its exit code does not change.
+
+`workcenter decisions <project>` prints the entries (`--part`, `--net`, `--stage`, `--id`, `--no-source`;
+`--json`), the counts per stage, and whether every part and track of the board has an entry. Exit 2: no
+log. Exit 1: a file that is no decision log.
 
 Not a gate: `workcenter ci [repo]` replays a repository's GitHub workflow
 here: every `run` step in order under `bash -e`, from the repository root,
@@ -1141,6 +1180,13 @@ of the project, nested ones too, runs its layout pack with 0 fail and 0
 not judged. Exit 1 with `--strict` when any is not held. It writes
 nothing. The `standards` skill is the procedure.
 
+Not a gate: `workcenter feasible <spec> [--list] [--json]` reads `feasibility.json` (the file, or the
+folder that holds it) and checks the product's power, runtime, voltages, temperatures, size and data
+rates against `rules/feasibility/limits.json`, where each limit names its document and page. Exit 0
+FEASIBLE, 1 INFEASIBLE, 2 when the spec cannot be judged. The same spec prints the same bytes. It runs
+no engine and writes nothing. `workcenter next` stops at a spec that is INFEASIBLE or cannot be judged.
+The `feasible` skill is the procedure.
+
 Not a gate: `workcenter verify <project>` checks the project's verification
 package (`PROCESSES.md` P28, the `verification` skill) in
 `<project>/verification/`: the files it must hold, a requirements table
@@ -1343,7 +1389,7 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
 | Install root | `/opt/workcenters/ee` on Linux and in the image; `~/Library/Application Support/via` on macOS; `%LOCALAPPDATA%\Via` on Windows (`WORKCENTER_ROOT`, `tools/hostos.py`) |
 | Engine environment | `/opt/workcenters/ee/env.sh` |
 | Tool cache | the session scratchpad; the engines write nothing outside the output directory |
-| Project output | `<project>/build/` (reports, `timings.jsonl`, `fab/`, `sim/`, `route/`, `render/`, `ratings/`, `board-rules/`, `measure/`, `fields/`, `copper/`, `highspeed/`) |
+| Project output | `<project>/build/` (reports, `timings.jsonl`, `decisions.json`, `fab/`, `sim/`, `route/`, `render/`, `ratings/`, `board-rules/`, `measure/`, `fields/`, `copper/`, `highspeed/`) |
 | Chip project output | `<project>/build/gates.json`, the report, and `<project>/build/chip/`: 1 folder for each gate that ran, and `hashes.json` with the hash of each file a gate wrote or judged. `<gate>/passed.json` is there when that gate passed: the hash of each file it read, taken before its engines started and held to the same bytes after, and of each file it hands on. The files of the project in it are those the gate finds by the text and those its engine says it read (Verilator's XML, the list Icarus Verilog writes, the rule Yosys writes): a header is in the record however the RTL names it. A file of the project is named from the project's folder (`rtl/top.v`, and `./chip/notes.v` for one under a folder `chip`) and a file the gates wrote from the output folder (`chip/layout/top.gds`), wherever `--out` points. EXPORT asks each of the 9 gates before it for that record and holds every file to it: the RTL and each header it includes, the benches and their bounds, the constraints, `chip.json`, the mapped netlist the layout was built from, and the layout's own files. A file of the project that came after a gate passed is refused too. `workcenter next` holds the files to the same records before it reads the report. `tapeout/` holds the files EXPORT hands out, `manifest.json` and the judging gates' reports; a gate that is asked to run takes it away, with the record of its own earlier pass. `render/` holds the pictures of `workcenter chip render`. The gates empty the folders under `<out>/chip`, and only in a folder they made: `--out` is refused when that folder is the project's, holds a file of it, or is there with files and without `hashes.json`. A path with white space is refused too. |
 
 ## Project requirements

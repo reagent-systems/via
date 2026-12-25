@@ -1,0 +1,15 @@
+{
+  "product": "A load of 5 kW on USB-C alone",
+  "sources": [
+    {
+      "name": "USB-C",
+      "port": "usb-pd-epr"
+    }
+  ],
+  "loads": [
+    {
+      "name": "drive",
+      "watts": 5000
+    }
+  ]
+}

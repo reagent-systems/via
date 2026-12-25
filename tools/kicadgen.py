@@ -46,6 +46,7 @@ from pathlib import Path
 
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
+import decisions  # noqa: E402  (tools/decisions.py: the run's decision log, standard library only)
 import hostos  # noqa: E402  (tools/hostos.py: the platform differences, standard library only)
 
 # KICAD_SYMBOL_DIR and KICAD_FOOTPRINT_DIR first, then (on macOS and Windows) KiCad's own KICAD10_
@@ -1364,6 +1365,7 @@ class Design:
         part.zone_connect = zone_connect
         part.sch_rot = sch_rot
         self.parts.append(part)
+        decisions.added(part)
         return part
 
     def model(
@@ -1733,6 +1735,7 @@ class Design:
         self._check_layer("track", layer, routing=True)
         pcb_net = self.pcb_net_name(net)
         w = self.class_of(pcb_net)["width"] if width is None else width
+        decisions.track(pcb_net, w)
         for a, b in zip(points, points[1:], strict=False):
             self.segments.append((pcb_net, (float(a[0]), float(a[1])), (float(b[0]), float(b[1])), w, layer))
 
@@ -1742,6 +1745,7 @@ class Design:
         """Place a via by hand, e.g. a ground stitch; the router keeps it."""
         pcb_net = self.pcb_net_name(net)
         spec = self.class_of(pcb_net)
+        decisions.via(pcb_net, (float(x), float(y)))
         self.vias.append(
             (
                 pcb_net,
@@ -1887,6 +1891,7 @@ class Design:
                 # The fixed tracks count, the routed ones are gone.
                 if self._via_fits(vx, vy, r, drill, pad.net, boxes) and _area_at(legend, vx, vy, r) is None:
                     self.vias.append((pad.net, (round(vx, 3), round(vy, 3)), spec["via"], drill))
+                    decisions.reserved(pad.net, (round(vx, 3), round(vy, 3)), name)
                     placed += 1
                     break
         return placed
@@ -2597,6 +2602,7 @@ class Design:
             "nets": list(nets),
             **({"route": "hand"} if route == "hand" else {}),
         }
+        decisions.net_class(name, width)
 
     def route_problems(self) -> list[str]:
         """The hand copper a router cannot be handed, 1 line each: the net, the item, what is wrong and

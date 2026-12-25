@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
 
+import decisions
 import ratings
 
 CITES = {
@@ -73,12 +74,16 @@ class Block:
     classes: dict[str, dict] = field(default_factory=dict)
     links: list[tuple[str, str, str, str]] = field(default_factory=list)  # ref, net, pad, pad
 
+    def __post_init__(self) -> None:
+        decisions.block(self)
+
     def place(self, rules) -> None:
         """The block's placement rules, added to a placer.Rules: its decoupling by its pins, its parts
         together, a sense resistor's amplifier by its sense pads."""
         for name, *args in self.placement:
             kwargs = args.pop() if args and isinstance(args[-1], dict) else {}
             getattr(rules, name)(*args, **kwargs)
+            decisions.block_rule(self.name, name, (*args, *kwargs.values()))
 
     def net_classes(self, d) -> None:
         """The block's net classes, added to the design: Design.net_class of each. A net another block's
@@ -408,6 +413,8 @@ def buck(  # noqa: PLR0913, PLR0915
         f"saturates at {ratings.si(f.data['amps_saturation'], 'A')}{carries} [{peak_where}]"
     )
     inductor = item
+    decisions.pick(coil, missed=missed)
+    decisions.pick(refs["bottom"], _where(chip, "r2"))
 
     # The divider: R2 as the datasheet gives it, R1 by equation 11 from the reference's typical value.
     # The output it sets is held to the output asked: the asked must lie in the span the reference's
@@ -501,7 +508,7 @@ def buck(  # noqa: PLR0913, PLR0915
         f"{ratings.si(count * farads, 'F')}, within {ratings.si(lo, 'F')} to {ratings.si(hi, 'F')} "
         f"[{_output_where(chip)}]"
     )
-    in_cap, kept_in = _input_cap(u, chip, caps, vin_high)
+    in_cap, kept_in = _input_cap(u, chip, caps, vin_high, refs["input"])
     in_where = _input_where(chip)
     sums.append(
         f"{refs['input']}: {ratings.si(ratings.part_value(in_cap[0].value), 'F')} of input capacitance, "
@@ -559,7 +566,7 @@ def _input_where(chip: dict) -> str:
     return f"{_where(chip, 'input_farads')}; {chip['dielectrics']['where']}"
 
 
-def _input_cap(u, chip, caps, vin_high):
+def _input_cap(u, chip, caps, vin_high, ref):
     """The input capacitor: the first stocked capacitor rated for the greatest input, of a dielectric the
     datasheet names, that holds the datasheet's input capacitance less its tolerance and, when its facts
     give it, at the value it keeps at the greatest input (TI SLVA477C section 6, page 5: the input
@@ -595,10 +602,12 @@ def _input_cap(u, chip, caps, vin_high):
                     f"{ratings.si(least, 'F')}"
                 )
                 continue
+            decisions.pick(ref, missed=missed)
             return (s, cf), f"keeps {ratings.si(each, 'F')} at {ratings.si(vin_high, 'V')} less its tolerance"
         if written < least * (1 - ratings.EPS):
             missed.append(f"{s.mpn}: {less} is {ratings.si(written, 'F')}, under {ratings.si(least, 'F')}")
             continue
+        decisions.pick(ref, missed=missed)
         return (s, cf), (
             f"{ratings.si(written, 'F')} less its tolerance; its value under {ratings.si(vin_high, 'V')} "
             "is not judged: its facts give none"
@@ -669,6 +678,7 @@ def _output_caps(u, chip, caps, vset, out_high, names):  # noqa: PLR0913
             elif count * farads < lo * (1 - ratings.EPS):
                 missed.append(f"{s.mpn}: {total}, under {ratings.si(lo, 'F')}")
             else:
+                decisions.pick(" ".join(names[:count]), missed=missed)
                 return (s, cf), count, asked, needed, each
     raise Refused(
         f"buck {u}: no stocked capacitor gives {ratings.si(asked, 'F')} of output capacitance for "

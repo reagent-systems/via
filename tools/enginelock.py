@@ -87,6 +87,7 @@ LONG = {
     "copper": "always",
     "highspeed": "always",
     "export": "always",
+    "review": "always",
     "design": "with --route",
     # `--init` too: it writes the package and then judges it, every deck and corner, as `verify` does.
     "verify": "always",
@@ -94,6 +95,8 @@ LONG = {
     "inspect": "inspect map only",
     # `measure` runs the project's whole sim, every deck and corner, as `sim` does (tools/measureplan.py).
     "measure": "always",
+    # bench-feedback: `measured` runs the same sim; its --template reads the decks' text and starts none.
+    "measured": "except --template",
     # `legend` starts no engine, but judges every text against every other: 6.14 s on basalt v0.3.
     "legend": "always",
     # `check` routes and runs 3 gates, and `finish` holds the turn for every command it starts
@@ -123,10 +126,12 @@ SHORT = (
     "references",
     "now",
     "standards",
+    "feasible",  # reads 1 spec and 4 tables, starts no engine (tools/feasible.py)
     "new",
     "image",  # reads 3 files at a commit with git and starts no engine: 0.22 s on 2026-11-18
     "timings",  # reads the timing logs under 1 folder (tools/timings.py)
     "mcp",  # a server that runs for a whole session; each command it starts takes the lock itself
+    "decisions",  # reads build/decisions.json and the board file, and starts no engine (tools/decisions.py)
 )
 
 
@@ -140,6 +145,8 @@ def is_long(args: argparse.Namespace) -> bool:
         return getattr(args, "chip_command", None) != "init"
     if cmd == "inspect":
         return getattr(args, "view", None) == "map"
+    if cmd == "measured":
+        return not getattr(args, "template", False)
     return LONG.get(cmd) == "always"
 
 

@@ -5,6 +5,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-25
+### Added
+- `workcenter feasible <spec>`: says before any design work whether a product can exist. It checks the power, runtime, size, data rates, voltages and temperatures of a `feasibility.json` against limits that each name their document and page (`rules/feasibility/`), and prints FEASIBLE, or INFEASIBLE with what is required, what is available, the shortfall as a factor and ranked relaxations with their costs. `workcenter next` stops at a `feasibility.json` that no design can meet.
+
+## [0.2.5] - 2026-12-25
+### Added
+- `workcenter review <project>` checks a KiCad 10 project that was drawn by hand, with no design file. It proposes the facts the board does not state (ground and power nets, the connectors that leave the device, the ESD protectors, each regulator's nets and input range) in `build/review/proposal.json`. You correct that file, and `--accept` writes it into `ratings.json` and `board-rules.json`; until then no check uses it. Then ERC, DRC with the board rules, the ratings, SIM and, on a board with no error, EXPORT run without stopping at the first red gate. 1 report, `build/review/review.md` and `review.json`, lists each finding with its rule, its source and page, the measured value, the limit, and the part, net, layer, x and y in mm. A rule of KiCad's own has no page: its source names the rule and your project's setting. The `review` skill gives the steps.
+
+## [0.2.4] - 2026-12-25
+### Added
+- A decision log: every `workcenter design` run writes `build/decisions.json`, 1 entry for each part taken, each value a block worked out, each part's place, the router, each net's track width and vias and each board rule set aside, with its reason, its source (the document and page, the rule, or the line of the design file) and what was not taken where the code knows it. An entry's id stays the same when its value changes. `workcenter stock` adds the part it found for each line. The board's own files are the same bytes as before.
+- `workcenter decisions <project>` lists the log, by `--part`, `--net`, `--stage`, `--id` or `--no-source`. A choice with no source is marked `NO SOURCE` and counted, there and in the design run's summary: it shows where Via guesses, such as a block's own offset from an IC or its default track width.
+
+## [0.2.3] - 2026-12-25
+### Added
+- `workcenter measured <project>` holds a built board's bench readings to its simulation. `--template` writes `measurements.csv`: a row for each deck measure a probe can read, and one for each test point no deck reads. The command says of each reading: inside the corners' envelope; inside the bound with the model off, and by how much; or outside the bound. A reading with no serial, date, ambient, condition or instrument is not taken, and with no file it says nothing was measured. `measured.json` keeps each reading with its prediction, and `measured.evidence()` hands it to a checker of a README's claims.
+### Fixed
+- `workcenter measure` plans `let vneg = -v(out)` with the probe on ground and the reference on `/OUT`. It planned the 2 the other way round, so a right board read the opposite of its span.
+
 ## [0.2.2] - 2026-12-24
 ### Added
 - The DRC gate measures the copper round every hole that joins no net, on every copper layer, the inner planes and the filled pours included, against the fab's published hole to copper, and prints 1 line a hole (`tools/holes.py`, `rules/holes.json`). KiCad held a pour 0.25 mm off a mounting hole and said nothing of the screw's head on it (M377).

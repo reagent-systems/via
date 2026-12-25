@@ -842,6 +842,12 @@ def next_step(cli, target: str, run_check=True) -> Step:
 
     if chipguide.is_chip(path):
         return chipguide.next_step(cli, target)
+    # A folder with a feasibility.json that no design can meet stops here (tools/feasible.py).
+    import feasible
+
+    stop = feasible.next_step(target)
+    if stop is not None:
+        return Step(*stop)
 
     def to_folder(file: Path, why: str) -> Step:
         """A file is no project: the answer names its folder, the one above sim/ for a deck. Taken

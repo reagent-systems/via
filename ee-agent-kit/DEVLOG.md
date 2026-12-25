@@ -39,6 +39,32 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — 4 releases ride 1 pull request: readings of a built board, the decision log, review, feasibility
+
+The owner asked for each piece of this night's work as its own release, by 07:30 UTC on 2026-12-25. This
+branch holds 4 pieces, and each has its merge, its documents and its release commit. v0.2.3 is
+`workcenter measured`. v0.2.4 is the decision log. v0.2.5 is `workcenter review`. v0.2.6 is
+`workcenter feasible`. v0.2.2, the hole check, reached `main` while this branch was put together, and the
+branch holds it by a merge of `main`. Its mistakes are M377 to M379, so the entries here start at M380.
+
+RELEASING.md step 4 asks for 1 pull request for each release commit. Here 4 release commits ride 1 pull
+request, for the deadline. No tag is pushed. A tag is the owner's to push, on the merge commit of `main`,
+after a `full` run of `ci.yml` passed on that commit; the 4 versions then share that commit.
+
+P14 step 1 asks for the whole of `tests/test_docs.py` after each landing. The machine carried dozens of
+helpers and a load of 100. The whole file gave no verdict in 18 minutes, so I ran a part of it by `-k`
+after each piece, and no test that starts an engine. CI is the gate for the rest. That choice let 4
+faults past 3 release commits (M382): a command with no row in the README, a command the engine lock did
+not class, a test that cited a document with no `CITES`, and a step of `workcenter next` that no test
+reached. Each has its own commit on this branch. Before the push the load fell to 5, and the whole of
+`tests/test_docs.py` passed without its engine tests, with `make lint` and `make kit`.
+
+I left 4 ready pieces out. `checks/bom-consistency`, `checks/current-paths` and `checks/input-protection`
+each change what the gates print on boards whose runs the site shows, and 2 of them fail example boards.
+`spec/profiles` changes the SIM gate and the gates' loop, and its engine tests did not run here.
+
+Evidence: branch release/0.2.3-train; `CHANGELOG.md`, `[0.2.3]` to `[0.2.6]`; M380 to M382.
+
 ## 2026-12-24 — Releases 0.2.1 and 0.2.2 ride 1 pull request
 
 The owner asked for each piece of tonight's work as its own release, by 07:30 UTC on 2026-12-25. 1 branch,

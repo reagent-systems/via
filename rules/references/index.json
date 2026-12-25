@@ -7,6 +7,7 @@
     "rules/interfaces/*.json",
     "rules/products/*.json",
     "rules/*.kicad_dru",
+    "rules/feasibility/*.json",
     "rules/blocks/*.json",
     "tests/boards/**/facts/*.json"
   ],
@@ -993,6 +994,97 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "usb-pd-r3.3",
+      "kind": "standard",
+      "issuer": "USB Implementers Forum (USB 3.0 Promoter Group)",
+      "number": "USB_PD_R3.3_V1.0_2026_10_16.pdf in USB_PD_R3.3_V1.0.zip",
+      "title": "Universal Serial Bus Power Delivery Specification",
+      "revision": "Release 3.3, Version 1.0, October 16, 2026",
+      "url": "https://www.usb.org/sites/default/files/USB_PD_R3.3_V1.0.zip",
+      "sha256": "a7d5f2ddfc8410e66c2c66af0e8a617c1fa60ceb105d2f6186e308ccd5e11699",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "gct-usb4105-spec",
+      "kind": "datasheet",
+      "maker": "GCT",
+      "number": "USB4105 product specification",
+      "title": "USB Type C Receptacle for USB2.0, SMT Type, PCB Top Mount",
+      "revision": "Rev A3, 27/02/23",
+      "url": "https://gct.co/files/specs/usb4105-spec.pdf",
+      "sha256": "372fe1bc0e0b1b4ce7e18b61514e967c7c2f883f0c7fe1f4586b567785ee9cd2",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "jst-ph",
+      "kind": "datasheet",
+      "maker": "J.S.T. Mfg. Co.",
+      "number": "ePH",
+      "title": "PH Connector, 2.0 mm pitch, wire to board",
+      "revision": "the file of 2026-01-27",
+      "url": "https://www.jst-mfg.com/product/pdf/eng/ePH.pdf",
+      "sha256": "447624f4f2f7d37c58c1eaa7ee314ad757fe7aff48f6186491ef6f69fbc00b96",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "jst-xh",
+      "kind": "datasheet",
+      "maker": "J.S.T. Mfg. Co.",
+      "number": "eXH",
+      "title": "XH Connector, 2.5 mm pitch, wire to board",
+      "revision": "the file of 2025-07-30",
+      "url": "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf",
+      "sha256": "9426b136902f11900825077535e5c65032b7fbc31ffb59c5e9e1f463bb20fb90",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "jst-vh",
+      "kind": "datasheet",
+      "maker": "J.S.T. Mfg. Co.",
+      "number": "eVH",
+      "title": "VH Connector, 3.96 mm pitch, wire to board",
+      "revision": "the file of 2026-01-09",
+      "url": "https://www.jst-mfg.com/product/pdf/eng/eVH.pdf",
+      "sha256": "d51e669c597988b20c0963daf5bef7356cbd2104c1f867e9107c6fa6cd2b899c",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "molicel-p45b",
+      "kind": "datasheet",
+      "maker": "E-One Moli Energy (Molicel)",
+      "number": "INR-21700-P45B (80109)",
+      "title": "Lithium-ion rechargeable battery INR-21700-P45B, product data sheet",
+      "revision": "Version 1.2",
+      "url": "https://www.molicel.com/wp-content/uploads/INR21700P45B_1.2_Product-Data-Sheet-of-INR-21700-P45B-80109.pdf",
+      "sha256": "8b08963c0a198fd391ed7e62388be12cbd14c38d7b587982f9800b15c6821b4a",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "molicel-p28a",
+      "kind": "datasheet",
+      "maker": "E-One Moli Energy (Molicel)",
+      "number": "INR-18650-P28A (80093)",
+      "title": "Lithium-ion rechargeable battery INR-18650-P28A",
+      "revision": "V2",
+      "url": "https://www.molicel.com/wp-content/uploads/INR18650P28A-V2-80093.pdf",
+      "sha256": "925e9522826d1136e4526eee907611434f784d126690d6c2400317378c2a5407",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "onsemi-smpsrm",
+      "kind": "application note",
+      "maker": "onsemi",
+      "number": "SMPSRM/D",
+      "names": [
+        "SMPSRM/D"
+      ],
+      "title": "Switch-Mode Power Supply Reference Manual",
+      "revision": "Rev. 4, Apr-2014",
+      "url": "https://www.onsemi.com/pub/collateral/smpsrm-d.pdf",
+      "sha256": "6e3c3f7aab568dc0a9ba033a4427b6e86985ecb53f863ac160635dcd3d4c84fa",
+      "read": "2026-12-24"
     },
     {
       "id": "iso-7045-1994",

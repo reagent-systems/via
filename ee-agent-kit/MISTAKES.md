@@ -2284,3 +2284,21 @@ What happened: The "Last release" line of STATUS.md for v0.2.1 went in through a
 Cost: about 50 minutes of a night with a deadline, and no verdict of test_docs.py from this machine for the first push.
 Root cause: P9 was read after the edit, not before it. The load of the machine was known before the run, and the run was not cut to the tests that start no engine (`-m "not engine"`, `WORKCENTER_NO_ENGINES=1`), which is what `make check` does.
 Process: P9
+
+## M380 — 2026-12-24 — The plan of measurements put the probes the wrong way round for a negated measure
+What happened: `workcenter measure` planned `let vneg = -v(out)` with the probe at /OUT and the reference at ground, beside a span and a prediction of the opposite sign. A right board would have read as a failed one. Found by reading `_read_let` while writing `workcenter measured`; `tests/test_measured.py::test_the_plan_of_measurements_swaps_them_too` failed on the old code.
+Cost: none known; no board was measured from such a plan.
+Root cause: `_shape` calls `-X` and `X` both "plain", and the sign was dropped with no test on a negated voltage. Now `measured.turned` swaps the 2 probes.
+Process: P18
+
+## M381 — 2026-12-24 — The feasibility gate's first code and tests went in by heredocs and replace scripts
+What happened: `tools/feasible.py`, its tests, fixtures, tables and the hooks in `tools/workcenter`, `tools/guide.py`, `tools/enginelock.py`, `tests/test_references.py` and the 2 lists under `verify/` were written through `cat > ... <<'E'` and `python3 - <<'E'`, in a session with several repositories where the hook does not load. P9 was read after that. Each replace script asserted its anchors; `git diff` and the whole of `tools/feasible.py` were then read back, which found 2 faults the tests had not: a cap that could raise a motor's stated cap, and a shortfall that bends standing before one that does not. Both got a test.
+Cost: none found beyond the 2 faults, which never left the branch.
+Root cause: AGENTS.md was read and PROCESSES.md was not opened before the first write.
+Process: P9
+
+## M382 — 2026-12-25 — 3 pieces rode a release train before the tests of the files they hooked into had run
+What happened: The train of 2026-12-25 merged `updates/bench-feedback`, `features/decision-log` and `spec/feasibility` and cut v0.2.3, v0.2.4 and v0.2.6 after each piece's own test file and a part of `tests/test_docs.py`. 4 faults stood. `measured` had no row in the README's table of commands. `decisions` was in neither `LONG` nor `SHORT` of `tools/enginelock.py`. `tests/test_decisions.py` cited SLVA477C with no `CITES`. The step `workcenter next` gives for a spec no design can meet had no project in `tests/test_guide.py`. A reading of `tests/test_docs.py`, runs of `tests/test_enginelock.py` and `tests/test_guide.py` and `workcenter references rules` found them after the release commits. Each got a commit of its own, before the push.
+Cost: 4 commits that stand after their piece's release commit; no CI run.
+Root cause: P14 step 1 asks for the whole of `tests/test_docs.py` and the tests of every file a landing touches, after each landing. With a load of 100 on the machine the whole file gave no verdict in 18 minutes, and a choice by `-k` took its place, without the tests of `tools/enginelock.py` and of the references.
+Process: P14

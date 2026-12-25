@@ -1,0 +1,591 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "feasibility.json, the spec `workcenter feasible` reads",
+  "description": "Units stand in each key's name. README.md says what each key means.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "product",
+    "sources",
+    "loads"
+  ],
+  "properties": {
+    "product": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "port"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "port": {
+                "enum": [
+                  "usb-2.0",
+                  "usb-3.2",
+                  "usb-c-1.5a",
+                  "usb-c-3a",
+                  "usb-pd-spr",
+                  "usb-pd-epr"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "limit_w": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "connector": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "jst-ph",
+                      "jst-xh",
+                      "usb4105",
+                      "jst-vh"
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/connector"
+                  }
+                ]
+              },
+              "contacts": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "name",
+              "volts",
+              "amps"
+            ],
+            "properties": {
+              "kind": {
+                "const": "dc"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "volts": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "amps": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "volts_max": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "connector": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "jst-ph",
+                      "jst-xh",
+                      "usb4105",
+                      "jst-vh"
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/connector"
+                  }
+                ]
+              },
+              "contacts": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "name",
+              "cell",
+              "series",
+              "parallel"
+            ],
+            "properties": {
+              "kind": {
+                "const": "battery"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "cell": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "inr-21700-p45b",
+                      "inr-18650-p28a"
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/cell"
+                  }
+                ]
+              },
+              "series": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "parallel": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "connector": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "jst-ph",
+                      "jst-xh",
+                      "usb4105",
+                      "jst-vh"
+                    ]
+                  },
+                  {
+                    "$ref": "#/$defs/connector"
+                  }
+                ]
+              },
+              "contacts": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    "loads": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "watts"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "watts": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "duty": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "efficiency": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "volts",
+              "amps"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "volts": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "amps": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "duty": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "efficiency": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "motor"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "motor": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "volts"
+                ],
+                "properties": {
+                  "volts": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "stall_amps": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "limit_amps": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "stall_amps"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "limit_amps"
+                    ]
+                  }
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "duty": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "efficiency": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "port"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "port": {
+                "enum": [
+                  "usb-2.0",
+                  "usb-3.2",
+                  "usb-c-1.5a",
+                  "usb-c-3a",
+                  "usb-pd-spr",
+                  "usb-pd-epr"
+                ]
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "duty": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "efficiency": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        ]
+      }
+    },
+    "runtime_h": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "w_mm",
+        "h_mm"
+      ],
+      "properties": {
+        "w_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "h_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "d_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "heat_w": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "board_celsius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "interfaces": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "interface",
+          "mbps"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "interface": {
+            "enum": [
+              "usb-2.0",
+              "usb-3.2-gen1",
+              "usb-3.2-gen2",
+              "usb-3.2-gen2x2"
+            ]
+          },
+          "mbps": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "celsius"
+      ],
+      "properties": {
+        "celsius": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      }
+    },
+    "converters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "topology",
+          "watts"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "topology": {
+            "enum": [
+              "boost",
+              "flyback"
+            ]
+          },
+          "watts": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "soft": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "propertyNames": {
+        "not": {
+          "enum": [
+            "power",
+            "battery-power",
+            "voltage",
+            "temperature"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "connector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "amps",
+        "volts",
+        "celsius",
+        "sheet"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "amps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "volts": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "celsius": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "sheet": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "volts",
+        "wh",
+        "amps",
+        "discharge_celsius",
+        "charge_celsius",
+        "diameter_mm",
+        "height_mm",
+        "sheet"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "volts": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "wh": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "amps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "discharge_celsius": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "charge_celsius": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "diameter_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sheet": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

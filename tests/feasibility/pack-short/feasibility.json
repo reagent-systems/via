@@ -1,0 +1,36 @@
+{
+  "product": "A handheld logger that is short of runtime, size and cold",
+  "sources": [
+    {
+      "name": "pack",
+      "kind": "battery",
+      "cell": "inr-18650-p28a",
+      "series": 2,
+      "parallel": 1,
+      "connector": "jst-xh"
+    }
+  ],
+  "loads": [
+    {
+      "name": "radio",
+      "watts": 30,
+      "duty": 0.1
+    },
+    {
+      "name": "screen",
+      "watts": 2
+    }
+  ],
+  "runtime_h": 8,
+  "size": {
+    "w_mm": 60,
+    "h_mm": 40,
+    "d_mm": 12
+  },
+  "environment": {
+    "celsius": [
+      -30,
+      45
+    ]
+  }
+}

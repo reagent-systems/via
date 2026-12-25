@@ -38,6 +38,7 @@ tests/test_corners.py,desktop,SIM: the corners of temperature and tolerance a de
 tests/test_creepage.py,posix,not on the desktop list; not run on Windows yet
 tests/test_creepage_drc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_curve.py,posix,not on the desktop list; not run on Windows yet
+tests/test_decisions.py,posix,not on the desktop list; not run on Windows yet
 tests/test_designfile.py,desktop,"design: a first design file, its traps and --route"
 tests/test_desktop.py,desktop,"this table, the stand-in engines and the run with no home folder; not proved on Windows: a stand-in's first line, the POSIX no-home start and the stand-in taskkill (their Windows twins run there)"
 tests/test_docs.py,posix,it runs the documents' commands in bash
@@ -52,6 +53,7 @@ tests/test_enginelock.py,desktop,"the engine lock every command takes (msvcrt on
 tests/test_fab.py,desktop,"DRC and EXPORT: a fab's rule set; not proved on Windows: a rule file's mode bits and a linked rule file"
 tests/test_fabexport.py,desktop,"EXPORT: the files for a fab and an assembler, read back"
 tests/test_fabfiles.py,posix,not on the desktop list; not run on Windows yet
+tests/test_feasible.py,posix,not on the desktop list; not run on Windows yet
 tests/test_fetch.py,posix,not on the desktop list; not run on Windows yet
 tests/test_fetch_checks.py,posix,not on the desktop list; not run on Windows yet
 tests/test_fields.py,linux,workcenter fields: openEMS stays on Linux and the image
@@ -86,6 +88,7 @@ tests/test_lead_skills.py,posix,not on the desktop list; not run on Windows yet
 tests/test_legend.py,posix,not on the desktop list; not run on Windows yet
 tests/test_made.py,posix,it makes symbolic links
 tests/test_mcp.py,linux,the MCP server's tests read /proc and signal process groups
+tests/test_measured.py,posix,not on the desktop list; not run on Windows yet
 tests/test_measureplan.py,posix,not on the desktop list; not run on Windows yet
 tests/test_mutate.py,posix,workcenter mutate runs each firmware test in bash
 tests/test_new.py,desktop,"next on a new board, and workcenter new; not proved on Windows: that no engine starts by its bare name, since such a start looks for <name>.exe and never reaches the .cmd stand-in"
@@ -106,6 +109,8 @@ tests/test_ratings_mutations.py,posix,not on the desktop list; not run on Window
 tests/test_references.py,posix,not on the desktop list; not run on Windows yet
 tests/test_references_code.py,posix,not on the desktop list; not run on Windows yet
 tests/test_references_pages.py,posix,not on the desktop list; not run on Windows yet
+tests/test_review.py,posix,not on the desktop list; not run on Windows yet
+tests/test_review_boards.py,posix,not on the desktop list; not run on Windows yet
 tests/test_route_open.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routebench.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routeguard.py,posix,not on the desktop list; not run on Windows yet

@@ -101,11 +101,15 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `WORKCENTER_TIMINGS` | `off`, a path, or empty | empty: `<project>/build/timings.jsonl` (`<out>/timings.jsonl` with `--out`; `design --out DIR`: `DIR/build/timings.jsonl`) | The timing log (`tools/timings.py`): 1 JSON line per command, written when it ends. `off` (or `0`, `no`, `false`) writes none; a path takes every command's line, those of commands that name no project folder (`doctor`, `fetch`) too, which are otherwise not logged. A firmware folder logs beside the board above it. A test session sets `off` (`tests/conftest.py`). A line that cannot be written is lost; the command's output and exit code are not changed. `workcenter timings <folder>` sums the logs. |
 | `WORKCENTER_TIMINGS_INTO` | a path | unset | Set by a logged `workcenter` command for the commands it starts (a `mutate` test command that runs `workcenter`): the inner command appends its line to that file and writes none of its own, and the outer line takes it as a stage `<command>` and its stages as `<command>: <stage>`. Not for a person to set. |
 | `--session` | timings | off | Read the logs as sessions: the machine's seconds against the gaps between commands (the agent's time), the runs and failed runs of `design`, `design --route`, `drc` and `gates`, each reason of a failed run with its count, the time to the first GREEN `gates`, and the 5 longest gaps with the command before and after each. |
+| `--part REF`, `--net NET`, `--stage STAGE`, `--id ID` | decisions | all | Only the entries about this part, this net (with or without KiCad's leading `/`), this stage (`track width` or `track-width`), or the 1 of this id. |
+| `--no-source` | decisions | off | Only the entries no document, rule or line of the design file explains. |
+| `--out DIR` | decisions | `<project>/build` | The output folder that holds `decisions.json`. |
 | `--break MINUTES` | timings --session | `60` | A gap longer than this starts a new session; the time away is in no session. |
 
 | Flag | Commands | Default | Use |
 |---|---|---|---|
 | `--json` | all | off | Machine-readable output. Read before the command or after it. `gates --json`: stdout holds the gates' records alone; the ratings line and the verdict line go to stderr. |
+| `--list` | feasible | off | Print the names the limit tables hold. |
 | `--out DIR` | gates, erc, drc, sim, export, autoroute, render, procure, sources, verify, ratings, copper, fields, highspeed; design; ci | `<project>/build`; design: the design file's folder (with `--check`, a temporary folder); ci: `<repo>/build/ci` | Where reports and artifacts go; for design, where the KiCad project is written; for ci, each step's script, `$GITHUB_ENV` file and log. |
 | `--strict` | gates, erc, drc, sim, export, render, procure, sources, verify, ratings, copper, standards, legend | off | Warnings fail the gate; for gates, ratings that are not held (`RED (ratings not held)`), for a project with a `ratings.json`; for ratings, a stress that was not judged; for copper, a net with a stated current, or named in `ratings.json`, that `copper.json` does not name, a pin of a judged net with no stated current, a pin of the entry's part that `from` does not name, a part's heat with no pad on the board, or a limit it does not state; for verify, a requirement whose verdict is FAIL or OPEN, and decks that ran without corners; for render, a part the 3D views draw without a body fails it; for procure, a line short of stock or a price older than 90 days; for sim, a model outside a `warn` bound (its datasheet), a project with no `sim/corners.json` or with decks that drive periodic sources and no `sim/frequency-plan.json`, a deck with no bound, a deck whose measures do not move with temperature, a part named like a board reference that no tolerance covers, and an operating point ngspice doubts (`singular matrix`), and a circuit the schematic implies that no deck answers (an I2C line with a pull-up, a regulator with a load stated in ratings.json; tools/simneeds.py); for sources, a datasheet kept as a note only, a file with no SHA256 or revision recorded, a model older than its datasheet, or a load check skipped; for standards, a requirement not held. |
 | `--parts FILE` | procure, sources, ratings | `<project>/parts.csv` | A parts CSV, repeatable; the first row whose Value and Footprint match a BOM line prices it (procure) or names its MPN (sources, ratings), and every row with no Footprint is an item off the board. Columns in the `procurement` skill. |
@@ -168,6 +172,9 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--boards LIST` | procure, costs | `1,10` | Units to price, comma-separated; each gets its cheapest order and totals per supplier; for costs, a column each in the totals table, the largest also judging stock. |
 | `--step` | gates, export | off | Also export a STEP model. |
 | `--fab NAME` | gates, drc, legend | none | Also check a fab's limits: a rule set in `rules/` (`sierra-circuits-web`, `jlcpcb-2layer`, `pcbway-standard`, `oshpark-2layer`) or a `.kicad_dru` path, laid over the project's own rules on a copy in `<out>/fab-<name>/`. A design file's `fab` field does the same for good (`rules/README.md`). |
+| `--fab FAB`, `--strict`, `--out OUT` | review | none; off; `<project>/build/review` | `--fab`: the review's DRC also checks a fab's limits, as `gates --fab` does. `--strict`: a warning, or a thing not judged or not confirmed, fails. `--out`: the folder of `proposal.json`, `review.md` and `review.json`. |
+| `--accept` | review | off | Write what the proposal file holds into `ratings.json` and `board-rules.json`, and run no gate; a value left null is left out, and an entry the project states already is kept. Not with `--propose`. |
+| `--propose` | review | off | Write the proposal file new, over the one that is there. Not with `--accept`. |
 | `--place OUT` | legend | none | Write a copy of the board to OUT (`.kicad_pcb`), every designator placed round its part; the project is not changed. |
 | `--show` | legend | off | Put every hidden designator back on the silkscreen first, where its footprint has it. |
 | `--dsn FILE` | autoroute | `<project>/<name>.dsn`, then `build/route/<name>.dsn` | Specctra DSN exported from KiCad. Absent means the command skips, unless `--apply` is given. |
@@ -195,6 +202,8 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--strict` (fields) | fields | off | A limit that is not judged fails the run. Without it the run exits 2 when no limit was held (`no limit stated: nothing judged`). |
 | `DESIGN` | bench | none: rebuild `bench.md` from `<out>` | The design files to route. |
 | `PROJECT` | measure | none | The project whose plan of measurements to write: `<out>/measure/plan.md` and `plan.json`, from a fresh SIM run. `--out DIR` names the output folder (default `<project>/build`). Exit 1 when a bound is not planned. |
+| `PROJECT` | measured | none | The project whose `measurements.csv` to hold to a fresh SIM run. Writes `<project>/measured.json` and `<out>/measure/measured.md`. `--out DIR` names the output folder (default `<project>/build`). |
+| `--template` | measured | off | Write `<project>/measurements.csv` to fill, or `<out>/measure/measurements.csv` when the project has one. Starts no engine and does not wait for the engine lock. |
 | `--timeout S` | autoroute, design, mutate | `600` autoroute; design: by the board's size, 120 s and 20 s for each pad-to-pad connection, 900 s at most; `600` mutate | Kill the router after S seconds; for mutate, a test run past it counts as caught (the tests did not pass). A `design --route` stopped at the limit of its size says the size and what to try. FreeRouting 1.9.0 is also stopped 5 s after a warning it logged while it read the board, when it has not started routing by then: it waits at a dialog there (`tools/routers.py`, `DIALOG_GRACE`). |
 | `--route` | design | off | Export the DSN, run FreeRouting, merge the session before writing. |
 | `--rounds N` | design | `4` | Route again, up to N rounds, with a via reserved beside each pad a pour lost. |
@@ -373,6 +382,7 @@ at each run.
 | `gates` | yes | 4.01 s; 14.39 s | pass-rc-divider; Last Hit v0.16 |
 | `sim` | yes: its length is the decks' and the corners' | 0.43 s; 11.15 s | pass-rc-divider; Last Hit v0.16 (12 decks) |
 | `measure` | yes: it runs the project's sim, every deck and corner, as `sim` does | 0.38 s; 11.47 s | pass-rc-divider; Last Hit v0.16 (12 decks) |
+| `measured` | yes, except `--template`: it runs the project's sim, every deck and corner, as `measure` does | not measured | |
 | `legend` | yes: it starts no engine, but judges every text against every other | 6.14 s; 14.95 s (`--show --place`); 0.26 s | a copy of basalt v0.3 (179 parts); the same; pass-legend-dense |
 | `export` | yes | 2.52 s; 4.98 s | pass-rc-divider; Last Hit v0.16 |
 | `render` | yes | 38.93 s | pass-rc-divider |
@@ -389,6 +399,7 @@ at each run.
 | `autoroute` | yes: FreeRouting, as `design --route` | not measured | |
 | `bench` | yes: it routes each board with each router | not measured | |
 | `ci` | yes: it replays a workflow, `make verify` among its steps | not measured | |
+| `review` | yes: it runs ERC, DRC, the ratings, SIM and, when none failed, EXPORT | not measured | |
 | `design` (no `--route`) | no | 1.51 s | pass-first-design |
 | `design --rules-only` | no | not measured | |
 | `drc` | no | 0.84 s; 1.21 s | pass-rc-divider; Last Hit v0.16 |
@@ -405,6 +416,8 @@ at each run.
 | `references` | no | 0.22 s (`check`) | tests/boards/references/pass/pack.json |
 | `docs` | no | 0.21 s | Last Hit v0.16 |
 | `diagram` | no | 0.21 s | Last Hit v0.16 |
+| `decisions` | no: it reads `build/decisions.json` and the board file | not measured | |
+| `feasible` | no | 0.44 s of CPU | tests/feasibility/pack-short |
 | `image` | no | 0.22 s | this tree, at HEAD |
 | `next` | no | 0.18 s | pass-rc-divider |
 | `new` | no | 0.17 s | an empty folder |
@@ -606,6 +619,34 @@ refused.
 | `ground` | list of nets | none | Ground nets: their connector pins need no protector, and they are judged by the 3:1 rule. |
 | `power` | list of nets | none | Power nets held to `ti-szza009-emi`'s 3:1. |
 
+## `build/review/proposal.json` (`workcenter review`)
+
+Written once; a later run keeps it, and `--propose` writes it new. No check reads it.
+
+| Key | Holds |
+|---|---|
+| `format` | 1 |
+| `project`, `how` | The project's name, and the steps in words. |
+| `made_from` | The SHA256 of each `.kicad_sch` and the `.kicad_pcb`. `--accept` refuses the file when 1 changed. |
+| `ground`, `power` | Net: `take` (true, false, or null for a question) and `why`. |
+| `connectors` | Reference: `leaves` (true, false or null) and `why`. |
+| `protectors` | Reference: `take` and `why`. |
+| `regulators` | Reference: `part`, `inputs`, `outputs` (each `pin`, `name`, `net`, and `volts` with `page` where the part's facts state them), `switch_nets` and `source`. For reading. |
+| `nets` | Net: `volts` (`[least, greatest]` or null), `source`, `why`. |
+| `loads` | Connector pin, as `J2.1`: `amps` (a number or null), `source`, `why`. |
+| `packs` | `ratings`: the derating pack. `layout`: the layout packs written into `board-rules.json`; `[]` writes no board rules. |
+
+## `build/review/review.json` (`workcenter review`)
+
+`format`, `project`, `verdict`, `code`, `gates`, `findings`, `unjudged`, `unconfirmed`, `notes`,
+`proposal`. A finding holds `gate`, `severity` (`error` or `warning`), `rule`, `text`, `source`, `page`
+(`""` for a rule of KiCad's own), `measured`, `limit`, `refs`, `nets`, `layer`, `at` (`[x, y]` in mm, or
+null) and `places`, the other places of the same finding.
+
+A check added to a gate needs no change in `tools/review.py`: a line under the gate's `failures` or
+`warnings`, as `fail <rule words> <REF.PIN> <net>: <value>, limit <limit> [<document>: <where>, page N]`,
+is read into these fields.
+
 ## `mounting.json` (beside a board, for `workcenter drc`, `gates` and `inspect holes`)
 
 `{"holes": {"<reference>": {...}}}`, and no other key. `Design.mounting_hole()` writes the file for a design. A key is a hole's reference, or `@x,y` (mm on the board) for a cutout on Edge.Cuts.
@@ -623,6 +664,10 @@ refused.
 |---|---|---|---|
 | `kind` | a file of `rules/products/` without `.json` | none (required) | The product kind whose requirements `workcenter standards` lists (`vaping-device-lithium-cell`). |
 | `tests` | object, requirement: [IDs] | none | The IDs of the verification package whose PASS in `verification/traceability.md` holds a requirement. |
+
+## `feasibility.json` (for `workcenter feasible`)
+
+The keys: `rules/feasibility/README.md`; the JSON Schema: `rules/feasibility/spec.schema.json`.
 
 ## `rules/holes.json` (for the DRC gate's hole check and `Design.mounting_hole()`)
 
