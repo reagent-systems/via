@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.13] - 2026-12-25
+### Added
+- The DRC gate holds every antenna to its maker's drawing (`tools/antennas.py`, `rules/antennas/parts.json`): no track, via, pad, pour or drawn copper on any layer, no other part and no hole in the room the maker keeps clear, no board material where the maker says to cut it away, the module's RF pins tied as its datasheet says, and a feed line of the maker's impedance on the board's own stackup with the footprints of its matching network. A module is known by its name or by the places of its pads, so a renamed footprint of another library is held too. 8 modules (7 of Espressif's, ST's STM32WB5MMG), Johanson's 2450AT18A100 and Quectel's BG95 have entries, each with its document and page. A radio part with no entry is not judged, which fails `--strict`, until `antennas.json` beside the board states its area and the document
+
 ## [0.2.12] - 2026-12-25
 ### Added
 - The DRC gate holds every crystal to the makers' documents (`tools/crystal_layout.py`, `rules/crystal-layout.json`), with no declaration to start it: each wire to the IC 10 mm at the most (Renesas R01AN7202), a load capacitor on each terminal and the load they make with the stray within 5 % of the crystal's, no signal under the crystal or across its wires unless a ground plane lies between, ground under it, each capacitor's ground by itself, the ESR or start margin, the drive level, and the RP2040's, RP2350's, ESP32-S3's and ESP32-C6's own rules. `crystals.json` states what no file says; what nobody states is `not judged`, which `--strict` fails.
