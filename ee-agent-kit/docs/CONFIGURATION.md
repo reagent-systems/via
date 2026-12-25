@@ -224,7 +224,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--plating MM` | inspect resistance | the board's hole plating (KiCad's default 0.02 mm) | The copper of each via barrel, round a hole the size of the via's drill. |
 | `--new BOARD` | inspect crossed | none | The board after the change: which of the nets that crossed the window it no longer connects (exit 1 on one). |
 | `--width PX` | render | `1600` | Image width; the schematic PNG is twice that, the GIF's frames at most 640. |
-| `--views LIST` | render | `schematic,2d,3d,layers` | What to draw, comma-separated, from `schematic`, `2d`, `3d`, `layers`, `spin`, or `all`. `layers` writes `render/layers/<layer>.png` for each layer with something on it and `render/layers.png`; `spin` writes `render/board-spin.gif`. |
+| `--views LIST` | render | `schematic,2d,3d,layers,isolation` | What to draw, comma-separated, from `schematic`, `2d`, `3d`, `layers`, `isolation`, `spin`, or `all`. `layers` writes `render/layers/<layer>.png` for each layer with something on it and `render/layers.png`; `isolation` writes `render/isolation/<layer>.png` for each copper layer of a board with a hole the hole check judges, and `render/isolation.png`; `spin` writes `render/board-spin.gif`. |
 | `--spin-frames N` | render | `36` | Frames in the turning GIF, 12 a second. |
 | `--spin-tilt DEG` | render | `-55` | The GIF's tilt about the board's x axis (kicad-cli `--rotate x`): `-55` looks down at the top face, `-125` up at the bottom face. |
 | `--spin-zoom Z` | render | `1.0` | The GIF's zoom; below 1 keeps long or tall parts in frame end-on. |
@@ -686,6 +686,7 @@ Via's own numbers for the legend; none is from a standard. The least height and 
 | `boards[].strict` | bool | `true` | A part the 3D views draw without a body fails the board (`render --strict`). |
 | `boards[].stills` | list | the five board views and `schematic.png` | The images of `build/render/` copied into `docs/`. |
 | `boards[].layers` | file name | `layers-<name>.png` | The layer sheet's name in `docs/`; `null` copies no layers. |
+| `boards[].isolation` | file name | `isolation-<name>.png` on a board with a hole the hole check judges, else absent | The isolation sheet's name in `docs/`, with 1 image a copper layer in `docs/isolation/`; absent copies none. |
 | `boards[].spins[]` | list | from above; from below too with parts on both faces | Each turning GIF: `as` (its name in `docs/`), `tilt`, `zoom`, `pivot`, `frames` (36). |
 | `scenes[].script` | path | each top-level script that imports `scene` | Run with the venv's Python from the version folder. |
 | `scenes[].what` | string | the script's docstring | What the script draws; `workcenter docs` lists the script with it. |

@@ -135,6 +135,16 @@ class Fab:
         tail = f"; {self.name} publishes none" if self.name else ""
         return Limit(mm, f"hole to copper, the least a fab publishes, {name}{tail}", not self.name)
 
+    def edge(self, layer: str, layers: int) -> Limit:
+        """The least copper to the board's own edge on `layer`. The generator keeps it (kicadgen.pullbacks,
+        edge_room) and the gate asks it (tools/isolation.py judge_edge)."""
+        if self.text:  # a rule file of the project's own
+            mm = kicadgen.fab_minimums(self.text).get("min_copper_edge_clearance")
+            if mm:
+                return Limit(mm, f"copper to the board's edge, {self.name}")
+        limit = self.copper("cutout", layer, layers)
+        return Limit(limit.mm, limit.why.replace("hole to copper", "copper to the board's edge"), limit.known)
+
     def position(self) -> Limit:
         """How far off its place the fab's drill may be."""
         for name, row in self._rows().items():
@@ -419,6 +429,7 @@ class Judged:
     layers: dict[str, dict]  # layer -> {least, net, what, limit, why}
     entry: Entry | None
     record: dict
+    joined: str = ""  # the net whose copper may reach the wall
 
 
 def match_cutouts(entries: dict[str, Entry], found: list[dict]) -> dict[str, str]:
@@ -457,6 +468,8 @@ def judge_hole(
         if others:
             net, (mm, what) = min(others.items(), key=lambda kv: (kv[1][0], kv[0]))
             row.update(least=mm, net=bare(net) or "no net", what=what)
+            if mm < limit.mm - SLACK:
+                row["short"] = True
         layers[layer] = row
         for net, (mm, what) in sorted(others.items(), key=lambda kv: kv[1][0]):
             if mm < limit.mm - SLACK:
@@ -492,7 +505,7 @@ def judge_hole(
         parts.append(f"{layer} {got} (least {said(row['limit'])})")
     verdict = "FAIL" if fails else "not judged" if unjudged else "held"
     line = f"hole {name}: {verdict}: " + ", ".join(parts)
-    return Judged(h["ref"], line, fails, unjudged, layers, entry, h)
+    return Judged(h["ref"], line, fails, unjudged, layers, entry, h, joined)
 
 
 def _fastener(name: str, h: dict, entry: Entry, bond: str) -> list[str]:
@@ -592,6 +605,7 @@ def check(pcb: Path, folder: Path, fab_name: str | None) -> dict:
     return {
         "summary": f"holes ({fab.label}): {len(judged)} measured, {len(failures)} fail, "
         f"{len(unjudged)} not judged",
+        "refs": refs,  # what the child was asked for: the sheets ask it for the same holes
         "lines": [j.line for j in judged],
         "failures": failures,
         "not_judged": unjudged,
@@ -605,6 +619,10 @@ def check(pcb: Path, folder: Path, fab_name: str | None) -> dict:
                 "mounting": j.ref in seen["mounting"] or j.entry is not None,
                 "layers": j.layers,
                 "failures": j.failures,
+                "not_judged": j.unjudged,
+                "joined": j.joined,
+                # The metal that bears on each face, by diameter: the circle of the isolation sheets.
+                "bearing": j.entry.bearing if j.entry else {},
             }
             for j in judged
         ],

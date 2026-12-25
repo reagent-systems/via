@@ -58,6 +58,23 @@ a person's.
 
 Evidence: branch fix/isolation-barriers; tests/test_isolation.py; M379.
 
+## 2026-12-24 — The generator keeps copper off every hole by itself, and the drill files are read back
+
+The new hole check says when copper is too near a hole. Now the generator does not draw it there. It works
+out the distance from the same table the check reads, and where the board's own rules ask for less it adds an
+area that no copper may enter. Both routers and the part placer get the same areas. A design can ask for more
+room round a hole. It cannot ask for less.
+
+What the check measures can be seen: 1 picture for each copper layer shows every hole, the metal that sits on
+it and the distance copper must keep, with copper that is too near in red. The fab gets a drawing that says
+of each mounting hole whether it is plated and what it is tied to.
+
+While doing this we found that we gave the fab 1 drill file with plated and bare holes mixed, told apart only
+by a comment, and that no check read it. There are 2 files now. The export fails when a hole is in the wrong
+one.
+
+Evidence: branch fix/isolation-generator; tests/test_holeroom.py, tests/test_holesheet.py; M382.
+
 ## 2026-12-24 — A reader found ground copper round holes our README called isolated; the gates now look
 
 A reader on X opened our published fire alarm board. Its README says nothing ties ground to the 4 mounting

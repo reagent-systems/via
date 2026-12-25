@@ -2296,3 +2296,15 @@ What happened: `make verify-site` on 2098e68 failed 2 tests. `test_sim_runs_agai
 Cost: 1 more commit, before any push.
 Root cause: tests/test_check.py holds tools/quickloop.py and was not run after that file's edit, or its failure was not read; the new test file was not run the way CI runs it before the commit.
 Process: P14
+
+## M382 — 2026-12-24 — The generator let a design turn a hole's distance down to 0, and the fab got 1 drill file with plated and bare holes mixed that nothing read
+What happened: Reading the generator for the hole check (M377) found 2 more ways to the same fault. (1) `Design.rules` lays a design's `min_hole_clearance` and `min_copper_edge_clearance` over the board's, and a `.kicad_dru` of the design's own goes over both: at 0 the pour ran to 0.001 mm from a hole's wall, and `router_keepoffs()`, the DSN's hole growth and the pour each had a number of their own. `examples/anc-speaker/v0.1` sets 0.18 mm, under the 0.2 mm the check asks of an outer layer. A part's pad could be placed under a screw's washer. (2) EXPORT ran `kicad-cli pcb export drill` with no option, which writes the plated and the unplated holes into 1 file; only a comment on each tool tells them apart, and the `fabrication` skill's own table said of the drill files "made, not read". A fab that plates every hole of such a file gives an isolated mounting hole a copper wall that joins each plane it meets.
+Cost: none known: no board was ordered from these files.
+Root cause: A distance lived in 4 places, each right by its own rule, and none was the check's. The drill file was taken for a Gerber: a file that is made and not judged. Now `Design.pullbacks()`, `bare_rooms()` and `edge_room()` read the check's own table (`tools/holes.py`), the routers, the via checks and the placer take them, and `tests/test_holeroom.py` writes a board whose rules are 0 and finds it held. EXPORT writes 2 drill files and holds every hole to the file of its plating (`fabfiles.check_drill`); a kicad-cli that writes 1 bare hole into the plated file fails the gate on 1 line (`tests/test_holesheet.py`).
+Process: P3
+
+## M383 — 2026-12-24 — A new test file was written by a shell command, and 1 of its places was judged by eye
+What happened: `tests/test_holeroom.py` was first written by a `cat` with a heredoc, against P9 step 7, in a session where the hook that refuses it is not loaded. 1 of its tests put a resistor 3.0 mm from a hole's centre and expected its far pad outside a room of 3.65 mm; the pad's near edge stands at 3.43 mm, and the test failed for its own number (P9 step 8). The later edits of the file, and `tests/test_holesheet.py`, went through the Edit and Write tools. `tests/test_holesheet.py` was written after the code it tests, not before it; each of its checks has a case that must fail.
+Cost: 1 test run.
+Root cause: P9 was read for its step 5 alone.
+Process: P9

@@ -164,7 +164,7 @@ file: it needs nothing else.
 | ERC | `workcenter erc <project>` | 0 errors in the ERC report | layout |
 | DRC | `workcenter drc <project>` | 0 errors, 0 unconnected items, 0 parity errors, 0 legend failures, 0 hole failures (every hole's distance to copper on every layer, and each mounting hole held to its entry in `mounting.json`), 0 isolation, edge and shell failures; with the project's fab rules (`<name>.kicad_dru`) when its design names a fab | export |
 | SIM | `workcenter sim <project>` | every `sim/*.cir` runs clean with no analysis aborted, every `*.expect.json` bound holds as written and at every corner of `sim/corners.json`, every overlap `sim/frequency-plan.json` shows is answered, every part `sim/thermal.json` names keeps its junction under its pack's derated limit at every run, every part of the board whose facts carry a thermal figure is named in `sim/thermal.json` (a warning; a failure with --strict), and every library model a deck includes is unchanged since its `sources.csv` row, and every I2C line with a pull-up and every regulator with a load stated in ratings.json has a deck that names it (a warning; a failure with --strict) | export |
-| EXPORT | `workcenter export <project>` | gerbers, drill, BOM, schematic PDF, placement file (each part at its place and rotation), an assembly page per side that holds a part (DNP parts hidden; each designator of that side drawn, read from the page's text), IPC-2581 produced, and each of the last 3 read back against the board; with `panel.json`, a KiKit panel of rows x cols boards in a closed outline at least their size, and its Gerbers | hand-off to fabrication |
+| EXPORT | `workcenter export <project>` | gerbers, drill, BOM, schematic PDF, placement file (each part at its place and rotation), an assembly page per side that holds a part (DNP parts hidden; each designator of that side drawn, read from the page's text), IPC-2581 and, for a board with a mounting hole or a bare hole, a hole drawing produced, and the drill files (plated and unplated holes apart) and each from the placement file on read back against the board; with `panel.json`, a KiKit panel of rows x cols boards in a closed outline at least their size, and its Gerbers | hand-off to fabrication |
 | ALL | `workcenter gates <project>` | the 4 gates above in order, none red, none skipped for a missing engine | a board is called done |
 
 `workcenter design` also lists every control input that can float while the
@@ -389,6 +389,14 @@ declared, with the sentence quoted. `workcenter inspect isolation <project>`
 prints the same without the gate. The `board-gates` skill, "Isolation", is the
 procedure.
 
+The generator holds the distances to a hole and to the edge without being asked: where a project's
+own KiCad rules would let a pour, a track or a via nearer a hole, a cutout or
+the edge, `workcenter design` writes a rule area there, and both routers and
+the placer are handed it. `workcenter render --views isolation` draws what the
+check measured, 1 sheet a copper layer, with short copper in red;
+`gates --report` writes it as a table; EXPORT writes `fab/hole-drawing.pdf` and
+fails when a hole is in the drill file of the other plating.
+
 Not a gate: `workcenter legend <project> [--fab NAME] [--place OUT] [--show] [--strict]` runs the same check from the board file, without KiCad. `--place OUT` writes a copy with every designator placed; the project is not changed. A design sets `place_designators = True` for `workcenter design` to place them on every write.
 
 `board-rules.json` also takes `layout`, a list of layout packs, with or
@@ -417,7 +425,7 @@ layer with the outline, bottom layers seen from below) with an overview sheet,
 the 3D board turning once round (`--spin-frames`, `--spin-tilt`, `--spin-zoom`,
 `--spin-pivot`;
 a minute or two of frames). `--views` takes any of schematic, 2d, 3d, layers,
-spin, or all. The 3D views and the GIF are drawn in the board stackup's
+isolation, spin, or all. The 3D views and the GIF are drawn in the board stackup's
 colours (its masks, silkscreens and finish). Its summary names every part the 3D views draw without a body
 (a footprint naming a model that is not on disk); `--strict` fails on one.
 A finished board version shows its layer sheets and a turning

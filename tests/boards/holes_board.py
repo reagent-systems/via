@@ -12,7 +12,8 @@ bond:   H1 said to be bonded to GND in a hole with no plating.
 unsaid: H1 with no mounting.json.
 slot:   a slot of 1.5 x 8 mm cut through a GND pour whose clearance to the edge is 0.
 
-The faulty boards place H1 with add(), which `workcenter design` refuses, so this script writes them all:
+The faulty boards place H1 with add(), which `workcenter design` refuses, and are written without the areas
+the generator adds round a hole (Design.pullbacks), so this script writes them all:
 
     python3 tests/boards/holes_board.py            # write the 6 fixtures
     python3 tests/boards/holes_board.py <variant> <folder>
@@ -41,12 +42,20 @@ RULES = {"plane": {"min_hole_clearance": 0.0}, "slot": {"min_copper_edge_clearan
 SAYS = {"plane": NO_METAL, "washer": ISOLATED, "bond": {**NO_METAL, "bond": "GND"}}
 
 
+class Unheld(kicadgen.Design):
+    """A design as the generator wrote it before it kept copper off a hole by itself: the faulty boards
+    hold what a board drawn by hand still can."""
+
+    def pullbacks(self) -> list[dict]:
+        return []
+
+
 def folder(variant: str) -> Path:
     return HERE / ("pass-holes" if variant == "pass" else f"fail-holes-{variant}")
 
 
 def build(variant: str) -> kicadgen.Design:
-    d = kicadgen.Design(
+    d = (kicadgen.Design if variant == "pass" else Unheld)(
         name="holes",
         namespace=uuid.uuid5(uuid.UUID("0b9c7a52-6d1e-4f38-9a47-3e5d8c2f1b60"), variant),
         outline=(100.0, 100.0, 140.0, 130.0),

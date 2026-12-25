@@ -743,16 +743,45 @@ def gates_report(
             lines += [""] + [f"- {line}" for line in held_on]
         blocks[f"decks {project.name}"] = "\n".join(lines)
     text = report.read_text(encoding="utf-8") if report.is_file() else f"# Gates report: {project.name}\n"
+    holed = holes_table((ran["drc"].details or {}).get("holes") or {}) if "drc" in ran else ""
+    # A report that has the table keeps it true: a board whose holes went away says so.
+    if holed or ("drc" in ran and f"<!-- workcenter holes {project.name} -->" in text):
+        blocks[f"holes {project.name}"] = holed or "No hole to judge."
     for name, body in blocks.items():
         if unclosed(text, name):
             raise SystemExit(f"{report}: `<!-- workcenter {name} -->` has no closing marker")
         text, n = fill_block(text, name, body)
         if not n:
-            heading = f"## {project.name}" if name.startswith("gates") else f"## Simulation: {project.name}"
+            words = {"gates": "", "decks": "Simulation: ", "holes": "Holes: "}
+            heading = f"## {words[name.split()[0]]}{project.name}"
             text = text.rstrip("\n") + f"\n\n{heading}\n\n" + wrap_block(name, body)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(text, encoding="utf-8")
     return list(blocks)
+
+
+def holes_table(found: dict) -> str:
+    """The DRC gate's hole check as a table: a row a hole, with the copper nearest its wall on each layer
+    beside the least the check asks. Empty for a board with no hole to judge; a check that did not run is
+    its own line."""
+    rows = found.get("holes") or []
+    if not rows:
+        return "\n".join(f"- {line}" for line in found.get("failures") or [])
+    lines = [
+        "| Hole | Drill, mm | What goes through it | Copper to the wall by layer, mm (least) | Result |",
+        "|---|---|---|---|---|",
+    ]
+    for h in rows:
+        near = [
+            f"{layer}: {'none near' if row['least'] is None else format(row['least'], '.3f')} "
+            f"({row['limit']:.3f})" + (f" {row['net']}" if row.get("short") else "")
+            for layer, row in h["layers"].items()
+        ]
+        size = " x ".join(f"{v:g}" for v in dict.fromkeys(h["drill"]))
+        says = h["says"] or ("not said in mounting.json" if h["mounting"] else "no fastener said")
+        verdict = "FAIL" if h["failures"] else "not judged" if h.get("not_judged") else "held"
+        lines.append(md_row([h["ref"], f"{size}, {h['kind']}", says, "; ".join(near), verdict]))
+    return "\n".join(lines)
 
 
 # ----------------------------------------------------------------- pictures
@@ -772,6 +801,17 @@ def both_faces(pcb: Path) -> bool:
     return layers == {"F", "B"}
 
 
+def has_holes(pcb: Path) -> bool:
+    """Whether the board has a hole the hole check judges, so that `render` draws its isolation sheets."""
+    import holes
+    import legend
+
+    try:
+        return holes.survey(legend.read_file(pcb))["any"]
+    except (ValueError, IndexError, TypeError):
+        return False  # no board KiCad would open: the render says so
+
+
 def default_manifest(vdir: Path) -> dict:
     boards = []
     for b in boards_of(vdir):
@@ -788,6 +828,7 @@ def default_manifest(vdir: Path) -> dict:
                 "strict": True,
                 "stills": [*STILLS, "schematic.png"],
                 "layers": f"layers-{b.label}.png",
+                **({"isolation": f"isolation-{b.label}.png"} if pcbs and has_holes(pcbs[0]) else {}),
                 "spins": spins,
             }
         )
@@ -998,9 +1039,10 @@ def folder_files(folder: Path, keep=lambda p: True) -> dict[str, str]:
 
 
 def board_sources(cli, project) -> dict:
-    """What a board's pictures are drawn from: its KiCad files and the bodies its board names."""
+    """What a board's pictures are drawn from: its KiCad files, what mounting.json says of its holes (the
+    isolation sheets) and the bodies its board names."""
     return {
-        "files": folder_files(project.dir, lambda p: p.suffix in KICAD_SUFFIXES),
+        "files": folder_files(project.dir, lambda p: p.suffix in KICAD_SUFFIXES or p.name == "mounting.json"),
         "bodies": body_files(cli, project),
     }
 
@@ -1140,6 +1182,10 @@ def cmd_pictures(args, cli) -> int:
             if b.get("layers"):
                 out.append((rdir / "layers.png", b["layers"]))
                 out += [(p, f"layers/{name}-{p.name}") for p in sorted((rdir / "layers").glob("*.png"))]
+            if b.get("isolation"):
+                out.append((rdir / "isolation.png", b["isolation"]))
+                sheets = sorted((rdir / "isolation").glob("*.png"))
+                out += [(p, f"isolation/{name}-{p.name}") for p in sheets]
             return out
 
         def draw() -> str:

@@ -18,7 +18,9 @@ All into `<out>/fab/` (`<project>/build/fab/` by default).
 
 | File | From | Read back for |
 |---|---|---|
-| `gerbers/*`, `gerbers/*.drl` | `kicad-cli pcb export gerbers`, `drill` | made, not read |
+| `gerbers/*` but the drill files | `kicad-cli pcb export gerbers` | made, not read |
+| `gerbers/<name>-PTH.drl`, `gerbers/<name>-NPTH.drl` | `kicad-cli pcb export drill --excellon-separate-th`: the plated holes in 1 file, the holes with no plating in the other | each hole of the board in the file of its plating, at its place and size (to 0.002 mm), a slot by its 2 ends; no hole the board has not. A blind via's own file is not read |
+| `hole-drawing.pdf` | Via (`tools/holesheet.py`), on a board with a mounting hole or a hole with no plating | a row for each of those holes, `PLATED` or `NOT PLATED` as its drill file has it, and `BONDED to <net>` or `ISOLATED` as `mounting.json` has it |
 | `placement.csv` | `kicad-cli pcb export pos --format csv --units mm --side both --exclude-dnp` | each placed part once, on the board's side, at the board's place and rotation (PosX = x, PosY = -y, Rot = rotation, to 0.001); no part the board keeps out; no 2 footprints with 1 reference |
 | `assembly-top.pdf`, `assembly-bottom.pdf` | `kicad-cli pcb export pdf` of F.Fab or B.Fab (mirrored) with the outline, DNP parts hidden (`--hide-DNP-footprints-on-fab-layers`); a side with no part has no page | the designator of each part of that side drawn on its page; no designator of a part of the other side or of a DNP part. Read from the drawn text, not from KiCad's property popups, which name each footprint plotted whether its designator is drawn or not |
 | `<name>.ipc2581.xml` | `kicad-cli pcb export ipc2581` | well-formed XML; each copper layer a CONDUCTOR layer; each net that has a pad; each placed part a Component on its side |
@@ -48,8 +50,11 @@ and where on the page a designator is drawn.
    | `- assembly-top.pdf: R24 is not drawn; ..., and its footprint holds no ${REFERENCE} text on a Fab layer` | The footprint draws no designator on its Fab layer, so the assembler cannot find the part on the page. Add a `${REFERENCE}` text on F.Fab (B.Fab for a back part) to the footprint in the project's library, as KiCad's own footprints have, and regenerate. |
    | `- assembly-top.pdf: R2 is not drawn; the board places it on the top` | The footprint has the text and the page does not draw it. Look at the page; report it with the board. |
    | `- assembly-top.pdf: C9 is drawn; the board says not fitted (DNP)` or `R2 is drawn; the board places it on the bottom` | The page shows a part the assembler must not fit on that side. Report it with the board. |
+   | `- <name>-PTH.drl: H1 at (x, y) is drilled plated; the board says it is not plated` (or the reverse) | The fab would plate a hole that must be bare, and its copper wall would join each plane it meets to the screw. Do not hand the files out. Report it with the board. |
+   | `- drill: H1 at (x, y) is in no drill file`, `... is 3 mm; the board says 3.2 mm` or `... is no hole of the board` | The drill files are not this board's. Run `workcenter export` again; if the line stays, report it with the board. |
+   | `- hole-drawing.pdf: ...` | The drawing and the drill files or `mounting.json` disagree. Report it: the drawing is Via's own. |
 
-2. Hand the fab `fab/gerbers/` and the assembler `placement.csv`,
+2. Hand the fab `fab/gerbers/` with `hole-drawing.pdf`, and the assembler `placement.csv`,
    `assembly-*.pdf` and `bom.csv`, or `<name>.ipc2581.xml` alone if they
    take IPC-2581.
 

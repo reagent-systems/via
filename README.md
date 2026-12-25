@@ -36,7 +36,7 @@ PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab
        hole H1: held: 3.2 mm bare hole, M3, washer on the front, standoff on the back, bond none, F.Cu nothing within 3.1 (least 2.051), B.Cu nothing within 3.1 (least 1.726)
        hole H2: held: 3.2 mm bare hole, M3, washer on the front, standoff on the back, bond none, F.Cu nothing within 3.1 (least 2.051), B.Cu nothing within 3.1 (least 1.726)
 PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
-PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.09s]
+PASS   export     8/8 outputs, 23 gerber files, 6 files read back  [53.36s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
 thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (6 parts; 5 with no facts entry, which `workcenter ratings` names)
 RATINGS not asked for: no ratings.json beside the schematic
@@ -457,6 +457,7 @@ images are drawn.
 | `tools/legend.py` | The legend check and the designator placer: `workcenter legend`, the DRC gate's legend lines, `Design.place_designators`. Standard library only. |
 | `tools/holes.py` | The hole check: the DRC gate's `hole` lines and `workcenter inspect holes`, every hole's distance to copper on each layer against `rules/holes.json`, and each mounting hole against the project's `mounting.json`. Standard library only; `tools/kicadchild.py` reads the board. |
 | `tools/isolation.py` | The isolation check: the DRC gate's `isolation`, `edge` and `shell` lines and `workcenter inspect isolation`. The barriers of `mounting.json` measured on every copper layer and each part across them named; copper at the board's edge; copper bare under a metal shell; a README's words of isolation with no barrier. Standard library only; `tools/kicadchild.py` reads the board. |
+| `tools/holesheet.py` | A board's holes drawn: the isolation sheets of `render` and `pictures`, and `fab/hole-drawing.pdf`, which EXPORT writes and reads back. Standard library only; `tools/kicadchild.py` gives the shapes. |
 | `tools/placer.py` | Parts placed by rules in a design file (`placer.place(d, rules)`): fixed parts, edges, sides, groups, `near` and decoupling rules, parts keep-outs; no courtyard overlap, the shortest airwire, the same board on every run, and 1 `place:` line from `workcenter design` for each rule that does not hold. Standard library only. |
 | `tools/image.py` | `workcenter image` and the image's own command line: the content tag of the toolchain's files, where CI's `full` job runs (`decide`), the record the Dockerfile writes (`record`), the check inside CI (`check`). Standard library only. |
 | `tools/mcpserver.py` | `workcenter mcp`: the MCP server on stdio. Each tool call runs `tools/workcenter` as a child; the reader answers `ping` and a cancel while a gate runs. Standard library only. |

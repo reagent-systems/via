@@ -489,18 +489,6 @@ def _pieces(ring: list, step: float = STEP) -> list[list]:
 # ---------------------------------------------------------------- the edge
 
 
-def edge_limit(fab: holes.Fab, layer: str, layers: int) -> holes.Limit:
-    """The least copper to the board's edge: the fab's, and the least any fab publishes with none named."""
-    if fab.name and fab.name not in fab.pack["fabs"]:  # a rule file of the project's own
-        mm = kicadgen.fab_minimums(fab.text).get("min_copper_edge_clearance")
-        if mm:
-            return holes.Limit(mm, f"copper to the board's edge, {fab.name}")
-    limit = fab.copper("cutout", layer, layers)
-    return holes.Limit(
-        limit.mm, limit.why.replace("hole to copper", "copper to the board's edge"), limit.known
-    )
-
-
 def judge_edge(rows: list[dict], names: list[str], fab: holes.Fab) -> tuple[list[str], list[str], dict]:
     """(failures, not judged, the least on each layer): copper to the board's own outline, every layer, from
     the child's `edge`. A cutout inside it is a hole to tools/holes.py."""
@@ -508,7 +496,7 @@ def judge_edge(rows: list[dict], names: list[str], fab: holes.Fab) -> tuple[list
     for row in rows:
         layer, mm = row["layer"], row["mm"]
         net = "no net" if holes.no_net(row["net"]) else holes.bare(row["net"])
-        limit = edge_limit(fab, layer, len(names))
+        limit = fab.edge(layer, len(names))
         found.setdefault(layer, {"least": mm, "net": net, "limit": limit.mm})
         if mm >= limit.mm - SLACK:
             continue
@@ -1066,7 +1054,7 @@ def check(project, fab_name: str | None) -> dict:
         "pcb": str(project.pcb),
         "bodies": sorted({*facts, *declared.bodies}),
         "polygons": bool(declared.barriers),
-        "reach": edge_limit(fab, "F.Cu", 2).mm + SHOWN,
+        "reach": fab.edge("F.Cu", 2).mm + SHOWN,
     }
     board = read_board(answer := kicadchild.run("copper", asked), root)
     fab = holes.fab_of(fab_name, board.copper)

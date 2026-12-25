@@ -201,6 +201,13 @@ classes.
    strip bare on every copper layer, and name each part that crosses it
    with its rating. A board with nothing to keep apart has no barrier,
    and its README then does not speak of isolation (M379).
+9. A distance a check holds is one the generator keeps by itself, from the
+   same table, and the routers and the placer are handed the same number.
+   A new check of the board's copper lands with what makes a generated
+   board hold it, and with a test that turns the project's own rule down
+   to 0 and finds the board still held. What a hole is (plated or not) is
+   read back from the file the fab drills by, not from the board alone
+   (M382).
 
 Done when: ERC 0/0 and DRC shows only unconnected items before the first
 route, `workcenter design` reports no via problem, the via-free areas

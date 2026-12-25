@@ -72,8 +72,8 @@ NGSPICE = find_program(NGSPICE_CANDIDATES)
 EXIT_PASS, EXIT_FAIL, EXIT_SKIP = 0, 1, 2
 GATE_ORDER = ("erc", "drc", "sim", "export")
 # What `render` can draw; the turning GIF takes a minute or two, so it is drawn only when asked for.
-RENDER_VIEWS = ("schematic", "2d", "3d", "layers", "spin")
-DEFAULT_VIEWS = ("schematic", "2d", "3d", "layers")
+RENDER_VIEWS = ("schematic", "2d", "3d", "layers", "isolation", "spin")
+DEFAULT_VIEWS = ("schematic", "2d", "3d", "layers", "isolation")
 # Technical layers drawn one per image after the copper, front before back.
 LAYER_IMAGES = (
     "F.Silkscreen",
@@ -2603,7 +2603,7 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
     gerbers.mkdir(exist_ok=True)
     jobs: list[tuple[str, list[str], Path]] = [
         ("gerbers", [KICAD_CLI, "pcb", "export", "gerbers", "--output", f"{gerbers}/", project.pcb], gerbers),
-        ("drill", [KICAD_CLI, "pcb", "export", "drill", "--output", f"{gerbers}/", project.pcb], gerbers),
+        ("drill", drill_command(gerbers, project.pcb), gerbers),
     ]
     if project.sch:
         jobs.append(
@@ -2647,10 +2647,25 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
         else:
             failures.append(name)
             lines.append(f"{name}: {Path(str(cmd[0])).name} exit {proc.returncode}, wrote no {expect.name}")
+    # The hole drawing needs no engine: tools/holesheet.py writes it, and it is read back against the
+    # drill files. A board whose every hole is a pad's or a via's has none.
+    import holesheet
+
+    drawing = fab / "hole-drawing.pdf"
+    drawing.unlink(missing_ok=True)
+    drew = int(bool(holesheet.drawn_holes(facts)))
+    if drew:
+        entries = holesheet.write_drawing(project, facts, drawing)
+        hits, _ = fabfiles().drill_hits(drill_files(gerbers), facts)
+        lines += holesheet.check_drawing(drawing.read_bytes(), facts, entries, hits, drawing.name)
+        artifacts.append(str(drawing))
     gerber_files = sorted(p.name for p in gerbers.iterdir()) if gerbers.is_dir() else []
     details["gerber_files"] = gerber_files
-    read = sum(1 for name, _, _ in jobs if name in READ_BACK and name not in failures)
-    summary = f"{len(jobs) - len(failures)}/{len(jobs)} outputs, {len(gerber_files)} gerber files"
+    read = sum(1 for name, _, _ in jobs if name in READ_BACK and name not in failures) + drew
+    read += len(drill_files(gerbers)) if "drill" not in failures else 0
+    summary = (
+        f"{len(jobs) - len(failures) + drew}/{len(jobs) + drew} outputs, {len(gerber_files)} gerber files"
+    )
     summary += f", {read} files read back"
     not_judged = ""
     if (project.dir / "panel.json").is_file():
@@ -2666,6 +2681,19 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
     if not_judged:
         summary += f"; panel not judged: {not_judged}"
     return Result("export", status, summary, details, artifacts)
+
+
+def drill_command(gerbers: Path, pcb: Path) -> list:
+    """kicad-cli's drill files, the plated holes and the holes with no plating in 1 file each: in KiCad's
+    1 merged file only a comment tells them apart. An earlier run's drill files are taken away first, or a
+    merged one would stay beside the 2."""
+    for old in gerbers.glob("*.drl"):
+        old.unlink()
+    return [KICAD_CLI, "pcb", "export", "drill", "--excellon-separate-th", "--output", f"{gerbers}/", pcb]
+
+
+def drill_files(gerbers: Path) -> dict[str, str]:
+    return {p.name: p.read_text(encoding="utf-8") for p in sorted(gerbers.glob("*.drl"))}
 
 
 def fabfiles():
@@ -2725,6 +2753,8 @@ def read_back(name: str, path: Path, facts: dict) -> list[str]:
         return ff.check_assembly(path.read_bytes(), facts, name.removeprefix("assembly-"), path.name)
     if name == "ipc2581":
         return ff.check_ipc2581(path.read_text(encoding="utf-8"), facts, path.name)
+    if name == "drill":
+        return ff.check_drill(drill_files(path), facts)
     return []
 
 
@@ -2770,10 +2800,16 @@ def export_panel(project: Project, fab: Path, facts: dict) -> tuple[dict, list[s
     lines, info = fabfiles().check_panel(
         board.read_text(encoding="utf-8"), facts, layout["rows"], layout["cols"], board.name
     )
-    for name, sub in (("gerbers", "gerbers"), ("drill", "drill")):
-        made = run([KICAD_CLI, "pcb", "export", sub, "--output", f"{gerbers}/", board], cwd=folder)
+    for name, cmd in (
+        ("gerbers", [KICAD_CLI, "pcb", "export", "gerbers", "--output", f"{gerbers}/", board]),
+        ("drill", drill_command(gerbers, board)),
+    ):
+        made = run(cmd, cwd=folder)
         if made.returncode != 0:
             lines.append(f"panel {name}: kicad-cli exit {made.returncode}")
+        elif name == "drill":
+            whole = fabfiles().board_facts(board.read_text(encoding="utf-8"))
+            lines += fabfiles().check_drill(drill_files(gerbers), whole)
     details = {"python": py, "file": str(board), "rows": layout["rows"], "cols": layout["cols"], **info}
     details["gerber_files"] = sorted(p.name for p in gerbers.iterdir())
     return details, lines, ""
@@ -3079,9 +3115,9 @@ def png_size(png: Path) -> tuple[int, int]:
     return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
 
 
-def layer_sheet(plotted: list[tuple[str, Path]], rdir: Path) -> tuple[Path, int]:
+def layer_sheet(plotted: list[tuple[str, Path]], rdir: Path, folder: str = "layers") -> tuple[Path, int]:
     """An SVG that lays the layer images out in a grid, each under its name, for rsvg-convert to flatten.
-    The images are referenced from `layers/`, below the sheet, which librsvg allows."""
+    The images are referenced from `folder`, below the sheet, which librsvg allows."""
     w0, h0 = png_size(plotted[0][1])
     cols = max(1, min(len(plotted), round(math.sqrt(len(plotted) * 1.6 * h0 / w0))))
     cell_w = 600 if w0 >= h0 else 250
@@ -3105,9 +3141,9 @@ def layer_sheet(plotted: list[tuple[str, Path]], rdir: Path) -> tuple[Path, int]
         )
         parts.append(
             f'<image x="{x}" y="{y + label}" width="{cell_w}" height="{round(cell_w * h / w)}" '
-            f'xlink:href="layers/{png.name}"/>'
+            f'xlink:href="{folder}/{png.name}"/>'
         )
-    sheet = rdir / "layers.svg"
+    sheet = rdir / f"{folder}.svg"
     sheet.write_text("\n".join([*parts, "</svg>"]) + "\n", encoding="utf-8")
     return sheet, width
 
@@ -3271,6 +3307,31 @@ def gate_render(
         if plotted:
             sheet, sheet_w = layer_sheet(plotted, rdir)
             to_png(sheet, rdir / "layers.png", sheet_w, LAYER_BACKGROUND)
+            sheet.unlink()
+    if project.pcb and "isolation" in views:
+        # What the DRC gate's hole check measured, drawn: tools/holesheet.py. A board with no hole to judge
+        # has no sheet, and a check that could not run is the DRC gate's to fail: here it is a skip.
+        import holesheet
+
+        idir = rdir / "isolation"
+        shutil.rmtree(idir, ignore_errors=True)
+        (rdir / "isolation.png").unlink(missing_ok=True)
+        try:
+            sheets, _ = holesheet.isolation(project)
+        except (ValueError, OSError, RuntimeError, holesheet.kicadchild.Missing) as exc:
+            sheets = {}
+            skipped.append(f"isolation: {exc}")
+        plotted = []
+        for layer, drawn_svg in sheets.items():
+            idir.mkdir(exist_ok=True)
+            svg, png = (idir / f"{layer.replace('.', '-')}{ext}" for ext in (".svg", ".png"))
+            svg.write_text(drawn_svg, encoding="utf-8")
+            if to_png(svg, png, width, LAYER_BACKGROUND):
+                plotted.append((layer, png))
+            svg.unlink()
+        if plotted:
+            sheet, sheet_w = layer_sheet(plotted, rdir, "isolation")
+            to_png(sheet, rdir / "isolation.png", sheet_w, LAYER_BACKGROUND)
             sheet.unlink()
     if project.pcb and "spin" in views:
         ffmpeg = shutil.which("ffmpeg")

@@ -68,7 +68,9 @@ tests/test_guide_ratings.py,posix,not on the desktop list; not run on Windows ye
 tests/test_harvest.py,posix,not on the desktop list; not run on Windows yet
 tests/test_highspeed.py,posix,not on the desktop list; not run on Windows yet
 tests/test_highspeed_drc.py,posix,not on the desktop list; not run on Windows yet
+tests/test_holeroom.py,posix,not on the desktop list; not run on Windows yet
 tests/test_holes.py,posix,not on the desktop list; not run on Windows yet
+tests/test_holesheet.py,posix,not on the desktop list; not run on Windows yet
 tests/test_hostos.py,desktop,"the platform layer: every difference between Linux, macOS and Windows; not proved off Linux: kill_tree's end of a grandchild (/proc) and the match with today's code"
 tests/test_image.py,linux,the Linux container image
 tests/test_inspect.py,posix,not on the desktop list; not run on Windows yet

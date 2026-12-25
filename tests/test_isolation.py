@@ -430,7 +430,7 @@ def test_a_rule_file_of_the_project_s_own_gives_its_own_distance(tmp_path):
         '(version 1)\n(rule "edge"\n\t(constraint edge_clearance (min 0.4mm))\n)\n', encoding="utf-8"
     )
     fab = holes.fab_of(str(rules), ["F.Cu", "B.Cu"])
-    limit = isolation.edge_limit(fab, "F.Cu", 2)
+    limit = fab.edge("F.Cu", 2)
     assert (limit.mm, limit.known) == (0.4, True)
 
 
