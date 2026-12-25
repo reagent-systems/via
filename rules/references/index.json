@@ -7,6 +7,7 @@
     "rules/products/*.json",
     "rules/*.kicad_dru",
     "rules/blocks/*.json",
+    "rules/logic/*.json",
     "tests/boards/**/facts/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
@@ -952,6 +953,256 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "ti-sces296",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCES296AG",
+      "names": [
+        "SCES296AG"
+      ],
+      "title": "SN74LVC1G07 Single Buffer/Driver With Open-Drain Output",
+      "revision": "February 2000, revised October 2025",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74lvc1g07.pdf",
+      "sha256": "771bc49a138ebfe0adbb87aeffbfab1112cb74a742da38323331dd085cdbc4b1",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-scls378",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCLS378P",
+      "names": [
+        "SCLS378P"
+      ],
+      "title": "SN74AHCT1G125 Single Bus Buffer Gate With 3-State Output",
+      "revision": "August 1997, revised March 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74ahct1g125.pdf",
+      "sha256": "564b239f73ff629f960832fa7e1c64f6a651eea28f64115ecefcdb7af22ca416",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-scls116",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCLS116H",
+      "names": [
+        "SCLS116H"
+      ],
+      "title": "SNx4HC165 8-Bit Parallel-Load Shift Registers",
+      "revision": "December 1982, revised December 2015",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74hc165.pdf",
+      "sha256": "15601c0a9237b670c223fcfd246ac500cdf5788b334260c03002da9ea0357d5f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sces651",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCES651K",
+      "names": [
+        "SCES651K"
+      ],
+      "title": "TXS0104E 4-Bit Bidirectional Voltage-Level Translator for Open-Drain and Push-Pull Applications",
+      "revision": "June 2006, revised October 2023",
+      "url": "https://www.ti.com/lit/ds/symlink/txs0104e.pdf",
+      "sha256": "88295316d8d520f1b967af2ce9c7dc4b7491c1e647968728b9690c6514fb7b41",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slusc88",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLUSC88C",
+      "names": [
+        "SLUSC88C"
+      ],
+      "title": "BQ25895 I2C Controlled Single Cell 5-A Fast Charger with MaxCharge for High Input Voltage and Adjustable Voltage 3.1-A Boost Operation",
+      "revision": "March 2015, revised October 2022",
+      "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
+      "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slusbh1",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLUSBH1C",
+      "names": [
+        "SLUSBH1C"
+      ],
+      "title": "bq27441-G1 System-Side Impedance Track Fuel Gauge",
+      "revision": "November 2013, revised December 2014",
+      "url": "https://www.ti.com/lit/ds/symlink/bq27441-g1.pdf",
+      "sha256": "8779b67adfe7683f4a142d582424f5a85f66645cdd912121836e172578f301e6",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvsau6",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLVSAU6I",
+      "names": [
+        "SLVSAU6I"
+      ],
+      "title": "TPS20xxC and TPS20xxC-2 Current Limited, Power-Distribution Switches",
+      "revision": "June 2011, revised May 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/tps2051c.pdf",
+      "sha256": "734f3265de6d4c489488e5c93f7d7203481c60c1892df0f835929ec97835d078",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvsar1",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLVSAR1E",
+      "names": [
+        "SLVSAR1E"
+      ],
+      "title": "DRV8833 Dual H-Bridge Motor Driver",
+      "revision": "January 2011, revised July 2015",
+      "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+      "sha256": "3e400e333f08f1b93ec99a2d52a6af2a864e88462cc892282208548d9e9f0de4",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sbas640",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SBAS640C",
+      "names": [
+        "SBAS640C"
+      ],
+      "title": "DRV5055 Ratiometric Linear Hall-Effect Sensor",
+      "revision": "January 2018, revised June 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/drv5055.pdf",
+      "sha256": "015e2d6c8bfceaa9dea13ba856be0494023f34fb053a44779536540dce93a260",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sllses1",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLLSES1E",
+      "names": [
+        "SLLSES1E"
+      ],
+      "title": "HD3SS3220 USB Type-C DRP Port Controller with SuperSpeed 2:1 MUX",
+      "revision": "December 2015, revised July 2025",
+      "url": "https://www.ti.com/lit/ds/symlink/hd3ss3220.pdf",
+      "sha256": "44ad645ff24f1bf27915a491df9af6d71812663cb14936a87b1e814ce8eeb108",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds21298",
+      "kind": "datasheet",
+      "maker": "Microchip Technology",
+      "number": "DS21298E",
+      "title": "MCP3204/3208 2.7V 4-Channel/8-Channel 12-Bit A/D Converters with SPI Serial Interface",
+      "revision": "E, 2008",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/21298e.pdf",
+      "sha256": "89bc1e17c35e2bb1c7b8fbf0b775b3729ce9fe4d27f7e9c052a774757afc0c20",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "winbond-w25q128jv",
+      "kind": "datasheet",
+      "maker": "Winbond",
+      "number": "W25Q128JV",
+      "title": "W25Q128JV 3V 128M-bit Serial Flash Memory with Dual/Quad SPI",
+      "revision": "Revision M, December 24, 2024",
+      "url": "https://www.winbond.com/resource-files/W25Q128JV%20RevM%2012242024%20Plus.pdf",
+      "sha256": "b51bb4303e17a17750c9cbcafc9a776dea842a8971d7cdd5edc70ff738efb1fe",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "st-docid028475",
+      "kind": "datasheet",
+      "maker": "STMicroelectronics",
+      "number": "DocID028475",
+      "title": "LSM6DSL iNEMO inertial module: always-on 3D accelerometer and 3D gyroscope",
+      "revision": "Rev 7, September 2017",
+      "url": "https://www.st.com/resource/en/datasheet/lsm6dsl.pdf",
+      "sha256": "3449f752fff3bc69023ef9da18698e8e14379e3a920093d003c867bea195bcf2",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "st-ds13560",
+      "kind": "datasheet",
+      "maker": "STMicroelectronics",
+      "number": "DS13560",
+      "title": "STM32G0B1xB/xC/xE Arm Cortex-M0+ 32-bit MCU",
+      "revision": "Rev 6, February 2026",
+      "url": "https://www.st.com/resource/en/datasheet/stm32g0b1kb.pdf",
+      "sha256": "8433e47bc5da5cac459a1d3d5a6add183655061f5655d3c653248de65ca535c9",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-wroom-32e",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-WROOM-32E Datasheet",
+      "title": "ESP32-WROOM-32E, ESP32-WROOM-32UE Datasheet",
+      "revision": "Version 2.1",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-wroom-32e_esp32-wroom-32ue_datasheet_en.pdf",
+      "sha256": "4c7a345d1c1bfec34c38665639e39a7f43b79a35a12f6adcc2c7c0f83850f8b8",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-s3",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-S3 Datasheet",
+      "title": "ESP32-S3 Series Datasheet",
+      "revision": "Version 2.2",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
+      "sha256": "2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-s3-mini-1",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-S3-MINI-1 Datasheet",
+      "title": "ESP32-S3-MINI-1, ESP32-S3-MINI-1U Datasheet",
+      "revision": "Version 1.7",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3-mini-1_mini-1u_datasheet_en.pdf",
+      "sha256": "1ec72efff77670f5c7d61eece89550d543c50602871f460a27fbab4889a23159",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-c6-mini-1",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-C6-MINI-1 Datasheet",
+      "title": "ESP32-C6-MINI-1, ESP32-C6-MINI-1U Datasheet",
+      "revision": "Version 1.5",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6-mini-1_mini-1u_datasheet_en.pdf",
+      "sha256": "26691033f31cbebf623842c16624e61151b152533c13a850c091c8e858c510a2",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "raspberrypi-rp2040",
+      "kind": "datasheet",
+      "maker": "Raspberry Pi",
+      "number": "RP2040 Datasheet",
+      "title": "RP2040 Datasheet: A microcontroller by Raspberry Pi",
+      "revision": "Release 14, 17 December 2026",
+      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "raspberrypi-rp2350",
+      "kind": "datasheet",
+      "maker": "Raspberry Pi",
+      "number": "RP2350 Datasheet",
+      "title": "RP2350 Datasheet: A microcontroller by Raspberry Pi",
+      "revision": "Release 9, 19 November 2026",
+      "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+      "sha256": "b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537",
+      "read": "2026-12-24"
     }
   ]
 }

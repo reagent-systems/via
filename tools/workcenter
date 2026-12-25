@@ -273,11 +273,20 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     violations = [v for sheet in data.get("sheets", []) for v in sheet.get("violations", [])]
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
+    # logic-levels: each output's levels, held to what the input it drives reads: tools/logiclevels.py.
+    logic = logiclevels().gate(project, out, strict, sys.modules[__name__])
     return Result(
         "erc",
-        "fail" if red else "pass",
-        f"{counts['error']} errors, {counts['warning']} warnings",
-        {"counts": counts, "first": first_violations(violations)},
+        "fail" if red or logic["red"] else "pass",
+        f"{counts['error']} errors, {counts['warning']} warnings"
+        + (f", {logic['summary']}" if logic["summary"] else ""),
+        {
+            "counts": counts,
+            "first": first_violations(violations),
+            "logic_levels": logic,
+            "failures": logic["failures"],
+            "warnings": logic["warnings"],
+        },
         [str(report)],
     )
 
@@ -7661,6 +7670,14 @@ def doctools():
     """tools/doctools.py: docs, costs, pictures, version, diagram and the gates report."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import doctools as module
+
+    return module
+
+
+def logiclevels():
+    """tools/logiclevels.py: each output's levels against the input it drives (check logic-levels)."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import logiclevels as module
 
     return module
 

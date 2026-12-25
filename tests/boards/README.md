@@ -34,6 +34,13 @@ behave in a known way.
 | `fail-ratings-decoupling` | `ratings` fails on 1 line, `needs.capacitor` | C1 is left out. The regulator's supply pin has no capacitor, and its datasheet asks for 4.7 uF. |
 | `fail-ratings-inductor` | `ratings` fails on 1 line, `inductor.current` | L1 is a 2.0 x 1.6 mm part that saturates at 1.26 A. At the least output the ripple is (5.25 - 3.199) x 3.199 / (5.25 x 0.9) / (1.35e6 x 1.76e-6) = 0.584 A; the 1.1 A load and half of it is 1.392 A. |
 | `fail-ratings-bias` | `ratings` fails on 1 line, `needs.capacitor` | C3 is left out. C2, 10 uF less 20 %, keeps 0.50 - 0.12 x 0.440 = 0.447 of its value at 3.440 V: 3.58 uF. The 2 bypass capacitors have no curve and give 0.11 uF each at the most: 3.80 uF, under the 5 uF the datasheet asks for. |
+| `pass-logic-levels` | ERC pass with `--strict`: `logic-levels: 3 held, 0 fail, 0 not judged` | The board of `logic_node.py`, schematic only: a 3.3 V buffer into another through 33 ohm, that one into a 5 V part with TTL inputs, and an open drain at 1.8 V with its pull-up to 3.3 V. |
+| `fail-logic-supply` | ERC fail on 1 line of `logic-levels`, 0 of KiCad's own | U1 stands on +1V8: its high is 1.7 V at the least, and U2 at 3.3 V reads one from 2.08 V. |
+| `fail-logic-five-volt` | ERC fail on 1 line of `logic-levels`, 0 of KiCad's own | U5 at 5 V has CMOS inputs, which read a high from 3.5 V; U2 at 3.3 V gives 3.2 V. |
+| `fail-logic-pull-up` | ERC fail on 1 line of `logic-levels` and on KiCad's `pin_not_driven` | R2 is left out: nothing pulls the open-drain line up. |
+| `fail-logic-pull-rail` | ERC fail on 1 line of `logic-levels`, 0 of KiCad's own | R2 goes to +1V8: the line's high is 1.65 V, under U4's 2.08 V. |
+| `fail-logic-divider` | ERC fail on 1 line of `logic-levels`, 0 of KiCad's own | 2.2k holds U2's input up through U1's 10k: U1's low is 2.79 V there, over U2's 1.01 V. |
+| `fail-logic-unknown` | ERC fail on 1 line of `logic-levels`, 1 not judged, 0 of KiCad's own | A signal pulled up to 1.8 V enters a part at 3.3 V whose levels nothing states. |
 | `fail-sim-thermal` | SIM fail on 1 line, `thermal: U1`, at 85 C | 1 deck, no board: a TLV75533PDBVR from 5 V to 3.3 V into a 33 ohm CRCW2512 of 1 % and -100 ppm/K. `sim/thermal.json` names U1 and the ECSS pack: 110 C, the lower of 110 C and 150 C - 40 C. As written, at 25 C, U1 dissipates 1.7 x 0.1 + 5 x 40e-6 = 0.1702 W and its junction is 25 + 231.1 x 0.1702 = 64.33 C. At 85 C with R1 1 % low it dissipates 0.17295 W and its junction is 124.97 C. |
 | `pass-sim-thermal` | SIM pass with `--strict` | The same deck with its hot end at 60 C: 99.87 C at the worst corner, under 110 C. |
 | `references` | No board: `workcenter references rules` passes on `pass/` and fails on 1 line in each `fail-*` folder | `index.json` holds 1 note made up for the tests, AN-17. `pass/` names it from a pack and from a facts file, and has 1 part with no document. `fail-lacks/` names Rev. C, whose SHA256 the index lacks. `fail-url/` names AN-17 at another URL. `fail-no-sha/` names its URL and no SHA256. `fail-index/index.json` leaves out the revision. |
@@ -83,6 +90,9 @@ behave in a known way.
 
 Symbols and footprints are embedded in the files, so no library tables are
 needed to run them. `build/` output is ignored by git.
+
+The 7 logic fixtures are 1 design, `logic_node.py`, with 1 fault planted in each of 6. They are written as
+the ratings fixtures below are, `logic.kicad_sch` and `logic.kicad_pro` in place of `node.*`.
 
 The 6 ratings fixtures are 1 design, `ratings_node.py`, with 1 fault
 planted in each of 5. A fixture's `design.py` names its fault; its

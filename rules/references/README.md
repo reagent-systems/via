@@ -88,6 +88,26 @@ An entry is 1 of 3 sorts:
 | `vishay-89020` | datasheet | 89020 (MSS1P2L, MSS1P3L) | 03-Aug-2020 |
 | `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
+| `ti-sces296` | datasheet | SCES296AG (SN74LVC1G07, the logic levels) | February 2000, revised October 2025 |
+| `ti-scls378` | datasheet | SCLS378P (SN74AHCT1G125, the logic levels) | August 1997, revised March 2024 |
+| `ti-scls116` | datasheet | SCLS116H (SNx4HC165 8-Bit Parallel-Load Shift Registers, the logic levels) | December 1982, revised December 2015 |
+| `ti-sces651` | datasheet | SCES651K (TXS0104E 4-Bit Bidirectional Voltage-Level Translator for Open-Drain and Push-Pull Applications, the logic levels) | June 2006, revised October 2023 |
+| `ti-slusc88` | datasheet | SLUSC88C (BQ25895 I2C Controlled, the logic levels) | March 2015, revised October 2022 |
+| `ti-slusbh1` | datasheet | SLUSBH1C (bq27441-G1 System-Side Impedance Track Fuel Gauge, the logic levels) | November 2013, revised December 2014 |
+| `ti-slvsau6` | datasheet | SLVSAU6I (TPS20xxC and TPS20xxC-2 Current Limited, Power-Distribution Switches, the logic levels) | June 2011, revised May 2026 |
+| `ti-slvsar1` | datasheet | SLVSAR1E (DRV8833 Dual H-Bridge Motor Driver, the logic levels) | January 2011, revised July 2015 |
+| `ti-sbas640` | datasheet | SBAS640C (DRV5055 Ratiometric Linear Hall-Effect Sensor, the logic levels) | January 2018, revised June 2026 |
+| `ti-sllses1` | datasheet | SLLSES1E (HD3SS3220 USB Type-C DRP Port Controller with SuperSpeed 2, the logic levels) | December 2015, revised July 2025 |
+| `microchip-ds21298` | datasheet | DS21298E (MCP3204/3208 2.7V 4-Channel/8-Channel 12-Bit A/D Converters with SPI Serial Interface, the logic levels) | E, 2008 |
+| `winbond-w25q128jv` | datasheet | W25Q128JV (W25Q128JV 3V 128M-bit Serial Flash Memory with Dual/Quad SPI, the logic levels) | Revision M, December 24, 2024 |
+| `st-docid028475` | datasheet | DocID028475 (LSM6DSL iNEMO inertial module, the logic levels) | Rev 7, September 2017 |
+| `st-ds13560` | datasheet | DS13560 (STM32G0B1xB/xC/xE Arm Cortex-M0+ 32-bit MCU, the logic levels) | Rev 6, February 2026 |
+| `espressif-esp32-wroom-32e` | datasheet | ESP32-WROOM-32E Datasheet (ESP32-WROOM-32E, ESP32-WROOM-32UE Datasheet, the logic levels) | Version 2.1 |
+| `espressif-esp32-s3` | datasheet | ESP32-S3 Datasheet (ESP32-S3 Series Datasheet, the logic levels) | Version 2.2 |
+| `espressif-esp32-s3-mini-1` | datasheet | ESP32-S3-MINI-1 Datasheet (ESP32-S3-MINI-1, ESP32-S3-MINI-1U Datasheet, the logic levels) | Version 1.7 |
+| `espressif-esp32-c6-mini-1` | datasheet | ESP32-C6-MINI-1 Datasheet (ESP32-C6-MINI-1, ESP32-C6-MINI-1U Datasheet, the logic levels) | Version 1.5 |
+| `raspberrypi-rp2040` | datasheet | RP2040 Datasheet (RP2040 Datasheet, the logic levels) | Release 14, 17 December 2026 |
+| `raspberrypi-rp2350` | datasheet | RP2350 Datasheet (RP2350 Datasheet, the logic levels) | Release 9, 19 November 2026 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and
@@ -140,6 +160,10 @@ block does not read it yet.
 The 6 entries of the microcontroller block (`rules/blocks/mcu.json`,
 `tests/boards/library/facts/mcu-block.json`) were downloaded on 2026-11-17 under Via's name.
 `ti-slau278` and `ti-slau272d` are TI's user's guides, held by their SHA256 as a datasheet is.
+
+The 20 datasheets of `rules/logic/levels.json` that joined on 2026-12-24 were downloaded that day, each from its
+maker's site; the title and the revision of each are those of its first pages, and the SHA256 is that copy's.
+Microchip's site refused EMC2305's datasheet (HTTP 403), and its levels are not in the table.
 
 ## The 3 commands
 

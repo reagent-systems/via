@@ -193,8 +193,10 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
     sim += walk(facts) if facts else []
     shelf = walk(library.parent) if library else []
     named = deck_reads(cli, folder)
+    # logic-levels: ERC also reads the parts' logic levels and facts, and what logic.json states
+    levels = cli.logiclevels().files(folder)
     return {
-        "erc": fingerprint(of("*.kicad_sch", "*.kicad_pro", "sym-lib-table"), via),
+        "erc": fingerprint(of("*.kicad_sch", "*.kicad_pro", "sym-lib-table") + levels, via),
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
             + of("board-rules.json", "ratings.json")
@@ -483,7 +485,7 @@ def judge(cli, name: str, project, out: Path) -> list[dict]:
     status = result.status if result.status in ("pass", "fail", "skip") else "error"
     failures = list(result.details.get("failures", []))
     if name == "erc":
-        lines = violation_lines(out / "erc.json", ()) if status == "fail" else []
+        lines = violation_lines(out / "erc.json", ()) + failures if status == "fail" else []
         return [
             row("erc", status, result.summary, lines, result.seconds, report=str(out / "erc.json"), **more)
         ]
