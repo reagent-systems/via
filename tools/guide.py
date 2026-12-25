@@ -243,6 +243,19 @@ HINTS: list[tuple[str, str, str]] = [
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
     ),
+    # connector-access: tools/access.py
+    (
+        r"^drc: access (access\.json|not run|not judged)",
+        "Write in access.json, beside the board, what the line asks for. The line gives the key. Take a "
+        "mating side from the maker's drawing. Never state a thing to pass: a part in the wrong place moves.",
+        f'{GATES}, "Common violations"',
+    ),
+    (
+        r"^drc: access ",
+        "In the design file, move or turn the part the line names. Its mouth stands at an edge the user "
+        "reaches, and nothing stands before it or over it. Then route again with `design --route`.",
+        f'{GATES}, "Common violations"',
+    ),
     (
         r"^sim: no sim/corners\.json",
         "Write sim/corners.json: the temperature range from the requirement it comes from and each part's "
@@ -548,6 +561,7 @@ def hint(gate: str, line: str) -> tuple[str, str]:
 def inputs_of(project) -> list[Path]:
     """The files a gates report is made from: when one is newer than the report, the report is stale."""
     found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
+    found += [p for p in (project.dir / "access.json",) if p.is_file()]  # connector-access: tools/access.py
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
     return sorted(found)

@@ -1,0 +1,43 @@
+{
+  "about": "What tools/access.py reads a part's purpose and its mating side from: words in the footprint's name, description and keywords and in the part's value. No limit is here: how far a board may reach under a plug comes from the footprint's own drawn board edge, which is its maker's layout, or from access.json with the maker's document.",
+  "documents": {
+    "gct-usb4085": "sheet 2 of 3, Recommended PCB Layout: the board ends at a line behind the receptacle's mouth; Plug and Receptacle Mating View: a mated plug's body stands 2.10 mm off the mouth, in front of it and below the board's face",
+    "usb-typec-r2.5": "section 3.10.3, Cable Mating Considerations, page 146 of the PDF: the receptacle's place, the product's surfaces and the plug's overmold decide whether the plug seats",
+    "jst-ph": "page 1, assembly layout, side entry type: the plug's housing slides whole into the header, so it needs free board as long as the header before the mouth"
+  },
+  "connector_ref": "^(J|P|X|CN|CON|HDR|TB|USB)\\d",
+  "connector_libraries": ["Connector", "TerminalBlock"],
+  "connector_words": "receptacle|\\bconnectors?\\b|\\bjack\\b|\\bplug\\b|terminal ?block|card (socket|slot|holder)|sim holder|barrel ?jack",
+  "connector_pins": "^(Pin_\\d+|SHIELD\\d*|MountPin\\d*)$",
+  "not_a_connector": {
+    "words": "crystal|resonator|oscillator|solder ?wire|soldered wire|test ?point|net ?tie|fiducial|mounting ?hole|solder ?jumper",
+    "footprints": ["Package_", "Resistor_", "Capacitor_", "Inductor_", "Diode_", "Crystal", "Oscillator"],
+    "why": "A chip's package takes no plug, whatever its symbol is. A crystal named X1, a wire's solder joint, a test point: nothing is plugged in."
+  },
+  "not_a_users": {
+    "words": "\\bffc\\b|\\bfpc\\b|flat ?flex|board[ -]to[ -]board|\\bmezzanine\\b|\\bm\\.?2\\b|\\bngff\\b|mini ?pci ?e|\\bso-?dimm\\b",
+    "why": "A flat flex, a board-to-board connector and a module that lies over the board are joined once, when the product is assembled. The flex folds over the parts beside it or runs in over the board to a display that lies on it, and the module reaches over the board to its own standoff."
+  },
+  "kinds": [
+    {"kind": "card slot", "class": "card", "words": "\\b(micro|mini)?_?-?(sd|sim|mmc)([ _-]?(hc|card))?\\b|(micro|nano|mini)_?-?sim|microsd|cf-?card|memory card|smart ?card", "geometry": false, "why": "a card slot's contacts are soldered at the mouth on some parts and behind the card on others, so their place says nothing"},
+    {"kind": "terminal block", "class": "wire", "words": "terminal ?_?block", "geometry": false, "why": "a terminal block's pins stand near its middle: the footprint does not say which face takes the wire"},
+    {"kind": "USB port", "class": "panel", "words": "\\busb", "pins": ["CC1", "CC2"], "geometry": true},
+    {"kind": "video port", "class": "panel", "words": "hdmi|display ?port|\\bdvi\\b|\\bvga\\b", "geometry": true},
+    {"kind": "network or phone port", "class": "panel", "words": "\\brj-?(9|10|11|12|14|25|45)", "geometry": true},
+    {"kind": "power jack", "class": "panel", "words": "barrel ?_?jack|dc ?(power )?jack|iec ?60320|\\bc14\\b", "geometry": true},
+    {"kind": "audio jack", "class": "panel", "words": "(3\\.5|2\\.5|6\\.35) ?mm.*jack|jack.*(3\\.5|2\\.5|6\\.35) ?mm|headphone|\\bxlr\\b", "geometry": true},
+    {"kind": "D-sub port", "class": "panel", "words": "d-?sub", "geometry": true},
+    {"kind": "coaxial port", "class": "panel", "words": "\\b(sma|bnc|mcx|smb)\\b", "geometry": true}
+  ],
+  "other_connector": {"kind": "connector", "class": "cable", "geometry": true},
+  "up_words": "vertical|\\bvert\\b|top[ -]?entry|straight|\\bhinged\\b|u\\.fl",
+  "side_words": "horizontal|right[ -]?angle|\\bangled\\b|side[ -]?(entry|push|actuated|operated|view|emitting|look(ing|er)?)|edge[ -]?mount",
+  "board_ends_at_line_words": "edge[ _-]?mount|mid[ _-]?mount|straddle|_plug_|\\bplug\\b.*usb|usb.*\\bplug\\b",
+  "drawn_edge_words": "\\b(pcb|board)\\b.*\\bedges?\\b",
+  "mount_pads": "^(MP\\d*|SH\\d*|S\\d*|G\\d*|SHIELD)$",
+  "button": {"libraries": ["Button_Switch", "Switch"], "ref": "^(SW|BTN|KEY|PB)\\d", "words": "push ?_?button|tactile|\\btact\\b|slide switch|toggle switch|key ?switch"},
+  "light": {"libraries": ["LED_"], "ref": "^(LED|D|DS)\\d", "words": "\\bleds?\\b"},
+  "display": {"libraries": ["Display"], "words": "\\b(oled|lcd|e-?paper|7[ -]segment)\\b"},
+  "reverse_words": "reverse[ -]?mount",
+  "lets_through_words": "light ?_?pipe|light ?guide|\\blens\\b|diffuser|key ?cap"
+}
