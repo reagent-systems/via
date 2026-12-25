@@ -626,13 +626,19 @@ def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_n
     assert bench.calls == []
     for path, text, ran in (
         (model, ".param scale=1.2\n", ["sim"]),
-        (facts, '{"parts": [1]}\n', ["sim"]),
-        (bench.folder / "parts.csv", "Value,Footprint,MPN\n10u,C_0603,OTHER-PART\n", ["design", "sim"]),
+        # ERC's check of floating inputs reads the facts, the parts file and what the project states
+        (facts, '{"parts": [1]}\n', ["erc", "sim"]),
+        (
+            bench.folder / "parts.csv",
+            "Value,Footprint,MPN\n10u,C_0603,OTHER-PART\n",
+            ["design", "erc", "sim"],
+        ),
+        (bench.folder / "floating-inputs.json", '{"pins": {}}\n', ["design", "erc"]),
         (bench.folder / "packs" / "own.json", '{"pack": "own", "more": 1}\n', ["design", "drc", "sim"]),
     ):
         path.write_text(text, encoding="utf-8")
         bench.check()
-        assert bench.calls == ran, path
+        assert sorted(bench.calls) == ran, path
         bench.check()
         assert bench.calls == [], path
 
