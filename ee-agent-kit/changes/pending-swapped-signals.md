@@ -12,7 +12,8 @@ For the integrator. Each heading names the document its text goes to. Delete thi
   `failures` and `warnings` to these lists.
 - `tools/guide.py`: 3 hints before the legend's, and `signals.json` among `inputs_of`.
 - `tools/quickloop.py`: `signals.json` in the ERC stage's hash, and the gate's failure lines in its row.
-- `rules/references/index.json`: 7 datasheets and the glob `rules/signals/*.json`.
+- `rules/references/index.json`: 6 datasheets, 1 reference manual and the glob `rules/signals/*.json`. `tests/test_references.py`: the count of
+  documents named, 91 in 45 files, is 102 in 46.
 
 ## WORKCENTER.md, the gates table, the ERC row, and a paragraph after the legend's
 

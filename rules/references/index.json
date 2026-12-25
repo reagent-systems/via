@@ -1011,17 +1011,17 @@
       "read": "2026-12-24"
     },
     {
-      "id": "espressif-esp32-s3",
-      "kind": "datasheet",
+      "id": "espressif-esp32-s3-trm",
+      "kind": "user's guide",
       "maker": "Espressif Systems",
-      "number": "ESP32-S3 Series Datasheet",
+      "number": "ESP32-S3 Technical Reference Manual",
       "names": [
-        "ESP32-S3 Series Datasheet"
+        "ESP32-S3 Technical Reference Manual"
       ],
-      "title": "ESP32-S3 Series Datasheet",
-      "revision": "Version 2.2",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
-      "sha256": "2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f",
+      "title": "ESP32-S3 Technical Reference Manual",
+      "revision": "Version 1.8",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_technical_reference_manual_en.pdf",
+      "sha256": "4484bf8a69035ec42a731c58c64ada6fbd1f1618c5559409f134d9ea083f444f",
       "read": "2026-12-24"
     },
     {

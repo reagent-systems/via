@@ -92,7 +92,7 @@ An entry is 1 of 3 sorts:
 | `raspberrypi-rp2350` | datasheet | RP2350 Datasheet | Release 9, build 19/11/2026 |
 | `espressif-esp32` | datasheet | ESP32 Series Datasheet | Version 5.3 |
 | `espressif-esp32-s2` | datasheet | ESP32-S2 Series Datasheet | Version 1.9 |
-| `espressif-esp32-s3` | datasheet | ESP32-S3 Series Datasheet | Version 2.2 |
+| `espressif-esp32-s3-trm` | user's guide | ESP32-S3 Technical Reference Manual | Version 1.8 |
 | `espressif-esp32-c3` | datasheet | ESP32-C3 Series Datasheet | Version 2.5 |
 | `espressif-esp32-c6` | datasheet | ESP32-C6 Series Datasheet | Version 1.6 |
 
