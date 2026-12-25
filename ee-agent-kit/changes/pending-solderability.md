@@ -8,6 +8,8 @@ fixtures and the changelog line are in the same branch.
 `gate_drc` in `tools/workcenter`, under the comment `check id "solderability"`: 1 import, 1 call after the
 legend's, `solder["red"]` in `red`, `solder["said"]` in the summary (empty on a board with nothing to say, so
 no test's summary line moves), `details["solderability"]`, and its lines in `failures` and `warnings`.
+`judgment_keys` in `tools/quickloop.py` holds `solder.json` in the DRC stage's files, so `workcenter check`
+runs DRC again when it changes. `README.md` has the module's row.
 `workcenter next` names the DRC gate as it does for any DRC failure. The module's own command, without
 KiCad: `python3 tools/solderability.py <board.kicad_pcb> [--fab <name>] [--strict]`.
 
@@ -83,7 +85,7 @@ New text:
 
 ## STATUS.md counts
 
-`tests/test_solderability.py`: 67 tests, 6 of them with kicad-cli. 6 new fixture boards, 5 regenerated
+`tests/test_solderability.py`: 71 tests, 6 of them with kicad-cli. 6 new fixture boards, 5 regenerated
 (`pass-layout`, `fail-layout-esd`, `-emi`, `-tee`) or refilled (`pass-block-ldo`, `pass-block-ldo-2x`) with
 thermal relief. Index: 4 documents and 7 page values added.
 
@@ -111,3 +113,12 @@ thermal relief. Index: 4 documents and 7 page values added.
 Held: `examples/fan-bulb/v0.1/brain`, `ear` and `light`. Of the fixtures only `inspect-four-layer` fails (3:
 J1.3, R2, C1 solid on 2 zones); no test gates it, and its inspection numbers are of that copper, so it stays.
 Before: `pass-layout`, `fail-layout-*` and `pass-block-ldo*` failed too, and are poured with relief here.
+
+## What can still fool it (candidates for the roadmap)
+
+- `ratings.json` with a current that is not the pin's: the gate takes the number, and the ratings gate asks
+  only for its source.
+- `solder.json` with a source nobody ordered: it is text, and the fab's rule alone is held against it.
+- A pad marked a test point, a fiducial or a press-fit pin that is none.
+- Heat sunk by wide tracks or a solid via beside the pad: only filled zones and drawn copper shapes count.
+- 2 pads of unlike size, or tracks of unlike width: no free document read gives a number for either.

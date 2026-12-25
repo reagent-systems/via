@@ -367,6 +367,12 @@ def _part(fp, margin: dict, ids: dict[str, str]) -> Part:
     for s in fp[1:]:
         if isinstance(s, list) and str(s[0]).startswith("fp_") and legend._layer(s) in ("F.Paste", "B.Paste"):
             part.openings += [(legend._layer(s), c) for c in _drawn(s, place)]
+    contacts = [p for p in part.pads if p.kind == "connect"]
+    placed = "exclude_from_pos_files" not in part.attr and "dnp" not in part.attr
+    couple = placed and len(part.pads) == 2 and len({p.number for p in part.pads}) == 2
+    for p in contacts:  # an edge finger gets no paste, and a placed part of 2 pads is no edge connector
+        if couple or p.on("F.Paste") or p.on("B.Paste"):
+            p.kind = "smd"
     part.stencil = [p for p in part.pads if not any(p.on(f"{s}.Cu") for s in "FB")]
     part.stakes = [p for p in part.pads if p.kind == "thru_hole" and p.drill]
     for p in part.pads:
@@ -811,6 +817,8 @@ def tombstone(board: Board, rules: dict, joins: Relief) -> list[Finding]:
                     Finding("not judged", "tombstone", f"{line}. Fix: draw the body on the Fab layer.")
                 )
             continue
+        if not any(_pasted(part, p) > 0 for p in pads):
+            continue  # a solder jumper: nothing stands on its pads, and a placed part fails `paste`
         solid = [(p, joins.solid(p)) for p in pads]
         if len([1 for _, s in solid if s]) != 1:
             continue

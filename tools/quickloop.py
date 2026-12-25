@@ -198,6 +198,7 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
             + of("board-rules.json", "ratings.json")
+            + of("solder.json")  # check id "solderability": tools/solderability.py
             + packs,
             via,
         ),

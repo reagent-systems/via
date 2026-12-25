@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -27,6 +28,7 @@ CITES = {
 sys.path.insert(0, str(ROOT / "tools"))
 import kicadgen  # noqa: E402
 import legend  # noqa: E402
+import quickloop  # noqa: E402
 import solderability as sold  # noqa: E402
 
 WAYS = ("relief", "tombstone", "web", "paste", "via")
@@ -144,6 +146,26 @@ def test_a_chip_is_told_by_its_drawing_not_its_library(tmp_path):
     assert heads(judged(text, tmp_path)) == [("tombstone", "X9 pad 2")]
 
 
+def test_a_solder_jumper_has_no_part_to_stand_up(tmp_path):
+    """KiCad's own SolderJumper: 2 pads of bare copper, no paste, nothing placed on them."""
+    text = edit(text_of("fail-solder-tombstone"), "C1", ' "F.Paste"', "")
+    text = edit(text, "C1", "(attr smd)", "(attr exclude_from_pos_files exclude_from_bom)")
+    assert judged(text, tmp_path) == []
+
+
+@pytest.mark.parametrize("way", ["tombstone", "via"])
+def test_a_pad_called_an_edge_contact_is_judged_by_its_paste(way, tmp_path):
+    """KiCad's `connect` pad is an edge finger, which gets no paste: with paste, or as 1 of the 2 pads of a
+    placed part, it is a surface-mount pad under another name."""
+    ref = {"tombstone": "C1", "via": "C2"}[way]
+    text = re.sub(r'(\(pad "\d") smd ', r"\1 connect ", text_of(f"fail-solder-{way}"))
+    assert [h for h in heads(judged(text, tmp_path)) if h[1].startswith(ref)]
+    bare = edit(text_of("pass-solder"), ref, ' "F.Paste"', "")
+    a, b = footprint(bare, ref)
+    bare = bare[:a] + re.sub(r'(\(pad "\d") smd ', r"\1 connect ", bare[a:b]) + bare[b:]
+    assert set(heads(judged(bare, tmp_path))) == {("paste", f"{ref} pad 1"), ("paste", f"{ref} pad 2")}
+
+
 def test_the_fill_is_read_and_not_the_setting(tmp_path):
     """A pad that says `zone_connect 1` over a fill that runs along its whole edge is solid."""
     text = text_of("fail-solder-tombstone")
@@ -256,6 +278,22 @@ def test_the_board_files_own_word_for_a_filled_via(tmp_path):
 def test_a_statement_with_no_source_is_refused(data, tmp_path):
     with pytest.raises(ValueError, match=r"^solder\.json: "):
         judged(text_of("pass-solder"), statement(tmp_path, data))
+
+
+def test_check_runs_drc_again_when_the_statement_changes(tmp_path):
+    """`workcenter check` skips a judgment whose files are the ones its last pass read."""
+    cli = types.SimpleNamespace(
+        find_sources=lambda folder: None,
+        ratings=lambda: types.SimpleNamespace(find_facts=lambda folder: None),
+        simreuse=lambda: None,
+    )
+    keys = [quickloop.judgment_keys(cli, tmp_path, "via")]
+    for source in ("the order", "line 2 of the order"):
+        text = json.dumps({"filled_vias": {"source": source}})
+        (tmp_path / "solder.json").write_text(text, encoding="utf-8")
+        keys.append(quickloop.judgment_keys(cli, tmp_path, "via"))
+    assert len({k["drc"] for k in keys}) == 3
+    assert len({k["erc"] for k in keys}) == 1
 
 
 def test_a_thermal_pads_open_via_is_held_to_the_makers_drill(tmp_path):
