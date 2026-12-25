@@ -59,7 +59,7 @@ panel that the fab or the assembler draws is in no file the gate reads.
 
 ## `ee-agent-kit/STATUS.md`
 
-| Copper and parts near an edge, a V-cut, a tab or a hole | 🚧 | `tools/edgeparts.py`, `rules/edge-hole-parts.json`, `tests/test_edgeparts.py` (COUNT tests), fixtures `pass-edge-hole` and 5 `fail-edge-hole-*`. Not run here: a panel made by KiKit, which this machine lacks; the panel check is tested on a hand-written panel board. |
+| Copper and parts near an edge, a V-cut, a tab or a hole | 🚧 | `tools/edgeparts.py`, `rules/edge-hole-parts.json`, `tests/test_edgeparts.py` (49 tests), fixtures `pass-edge-hole` and 5 `fail-edge-hole-*`. Not run here: a panel made by KiKit, which this machine lacks; the panel check is tested on a hand-written panel board. |
 
 ## `ee-agent-kit/MISTAKES.md`, 2 entries
 
@@ -85,5 +85,6 @@ Process: P9, steps 5 and 7.
   summary of a clean board stand unchanged.
 - `legend.gate` and `edgeparts.gate` each parse the board. On `examples/threadripper-matx/v0.3` (45 MB) that parse is most
   of the check's time. If several of the new checks parse it too, give them 1 parsed board.
+- `python3 tools/ci/changes.py check`, and so `make verify`, refuses this file's name. It passes once this file is gone.
 - `rules/references/index.json`: 5 new entries, 3 values more for `jlcpcb-pcb-capabilities`, and
   `rules/edge-hole-parts.json` in the `rules` globs.

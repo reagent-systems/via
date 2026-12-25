@@ -461,8 +461,9 @@ def test_the_drc_gate_on_the_fixtures(name, tmp_path):
 
 @needs_libs
 @pytest.mark.parametrize("name", FIXTURES)
-def test_the_fixture_is_what_its_design_writes(name):
-    sys.path.insert(0, str(BOARDS))
+def test_the_fixture_is_what_its_design_writes(name, monkeypatch):
+    monkeypatch.setattr(sys, "dont_write_bytecode", True)  # a test lists the folders beside edge_hole.py
+    monkeypatch.syspath_prepend(str(BOARDS))
     import edge_hole
 
     variant = name.removeprefix("fail-edge-hole-") if name.startswith("fail") else "pass"
