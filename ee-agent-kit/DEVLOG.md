@@ -39,6 +39,31 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — 4 releases ride 1 pull request: readings of a built board, the decision log, review, feasibility
+
+The owner asked for each piece of this night's work as its own release, by 07:30 UTC on 2026-12-25. This
+branch holds 4 pieces, and each has its merge, its documents and its release commit. v0.2.3 is
+`workcenter measured`. v0.2.4 is the decision log. v0.2.5 is `workcenter review`. v0.2.6 is
+`workcenter feasible`. The branch holds no v0.2.2: that number belongs to the hole check, whose release
+commit waits on the branch release/0.2.1-b. Its mistakes are M377 to M379 there, so the entries here
+start at M380.
+
+RELEASING.md step 4 asks for 1 pull request for each release commit. Here 4 release commits ride 1 pull
+request, for the deadline. No tag is pushed. A tag is the owner's to push, on the merge commit of `main`,
+after a `full` run of `ci.yml` passed on that commit; the 4 versions then share that commit.
+
+P14 step 1 asks for the whole of `tests/test_docs.py` after each landing. The machine carried dozens of
+helpers and a load of 100. The whole file gave no verdict in 18 minutes, so I ran a part of it by `-k`
+after each piece, and no test that starts an engine. CI is the gate for the rest. That choice let 3
+faults past 2 release commits (M382): a command with no row in the README, a command the engine lock did
+not class, and a test that cited a document with no `CITES`. Each has its own commit on this branch.
+
+I left 4 ready pieces out. `checks/bom-consistency`, `checks/current-paths` and `checks/input-protection`
+each change what the gates print on boards whose runs the site shows, and 2 of them fail example boards.
+`spec/profiles` changes the SIM gate and the gates' loop, and its engine tests did not run here.
+
+Evidence: branch release/0.2.3-train; `CHANGELOG.md`, `[0.2.3]` to `[0.2.6]`; M380 to M382.
+
 ## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
 
 Main's Windows run failed 1 test of the engine lock: a run started 2 shells deep inside the lock's holder
