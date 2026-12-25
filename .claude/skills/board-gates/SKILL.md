@@ -137,6 +137,95 @@ gate runs use the quick loop: `check`, `check`, `check`, `gates`,
    SET UP`. Its last lines list what a person must still do: read them
    into the report.
 
+## The mechanical checks
+
+The DRC gate also judges what nobody declares, with no engine: 7 checks read the board, the schematic and
+`parts.csv`. Each prints 1 line for each fault. A board that holds adds nothing to the gate's line. What a
+check cannot read it does not judge: that line is a warning, and a failure with `--strict`.
+
+| Line starts | The check | It holds |
+|---|---|---|
+| `footprint-drawing:` | `tools/landpattern.py` | Each part's pads to its maker's package drawing. |
+| `polarity` | `tools/polarity.py` | A mark of pin 1, the + or the cathode on each part that fits 2 ways round. |
+| `part-clearance` | `tools/partclearance.py` | Bodies: over the edge, in each other, in a plug's way, too high. |
+| `access` | `tools/access.py` | Each port, card slot, button and light where its user reaches it. |
+| `edge-hole` | `tools/edgeparts.py` | Copper and parts near the edge, a V-cut or a tab, and a ceramic capacitor near a screw hole. |
+| `solderability` | `tools/solderability.py` | Thermal relief, 2 equal pads on a chip, paste, vias in pads. |
+| `assembly` | `tools/fiducials.py` | Fiducial marks, free edges and tooling holes, as the assembler asks. |
+
+Each line names the part, the place, the distance, the limit with its document, and what to do. Do that in
+the design file, then generate and route the board again. Never turn a KiCad check down to pass.
+
+What the board cannot say goes into 1 file, `mechanical.json` beside the board. Each check reads its own
+part of it, under its own id. Write only the part a line asks for:
+
+```json
+{
+  "part-clearance": {
+    "enclosure": {"above_mm": 8.0, "below_mm": 2.5, "source": "<the case's drawing, page>"},
+    "heights": {"C12": {"mm": 7.7, "source": "<datasheet, page>"}},
+    "overhang": {"SW1": {"mm": 0.6, "source": "<drawing, page: the lever passes the edge>"}},
+    "mates": {"J4": {"length_mm": 6.3, "source": "<the plug's drawing, page>"}}
+  },
+  "connector-access": {
+    "user_edges": {"right": "the case's port", "left": "the wire opening"},
+    "user_side": {"front": "the lid has the button and the light"},
+    "inside": {"J7": "the cell's lead, joined once at assembly"},
+    "faces": {"J2": {"faces": "bottom", "document": "<drawing, page>"}}
+  },
+  "edge-hole-parts": {"not_a_screw_hole": {"TP4": "a wire is soldered in it"}},
+  "solderability": {"filled_vias": {"source": "<the order's line: filled and capped>"}},
+  "fiducials-tooling": {"assembler": "jlcpcb-standard"}
+}
+```
+
+A design file writes it: `d.files["mechanical.json"] = json.dumps({...}, indent=2) + "\n"`. Take each number
+and each side from the maker's drawing. A statement the board contradicts fails. 1 fact is stated 1 time:
+
+- The side a plug comes from is `faces` under `connector-access`. `part-clearance` takes it from there.
+- A body that its maker has hang over the edge is `overhang` under `part-clearance`. `edge-hole` then leaves
+  that part's own pads alone.
+- `footprint-drawing` asks for a part number in `parts.csv`, and for a drawing in `library/packages/` where Via
+  holds none (the `ratings` skill, "A package drawing"). `polarity` asks for no statement.
+- Copper too near a hole that joins no net is a `hole` line ("Mounting holes"), and too little solder mask
+  between 2 pads is a `copper mask` line. `edge-hole` and `solderability` have no second line for either.
+
+| Line | Do |
+|---|---|
+| `footprint-drawing: <ref> ...: <part> does not fit the footprint` | Take the footprint drawn for that package, or order the part in this footprint's package. |
+| `footprint-drawing: not judged: ...` | Write the part's row in `parts.csv` with its MPN, or its package drawing. |
+| `polarity missing`, `hidden` | Take the KiCad library's footprint, or print the mark with `d.text("1", x, y)` beside the pad, clear of every part. |
+| `polarity wrong pin` | Open the datasheet. Correct the symbol's pin numbers or the footprint. Never move the mark to pass. |
+| `polarity zero` | Turn the project's own footprint in its library until pin 1 is upper left. |
+| `part-clearance off-board`, `overhang`, `bodies`, `leads` | Move the part by the distance the line gives. |
+| `part-clearance edge` | Put the connector's drawn `PCB Edge` line on the board's edge, its mouth outwards. |
+| `part-clearance blocked`, `plugs` | Move the part out of the plug's way, or the 2 connectors apart. |
+| `part-clearance height` | A lower part, the other face, or more space in the enclosure. |
+| `access inward`, `blocked` | Turn the port to its edge. Move what stands before its mouth. |
+| `access edge`, `side` | Move the part to an edge or a side the user has, or state that edge or side. |
+| `access covered` | Move the button or the light out from under the shield, the lid or the heat sink. |
+| `access buried` | Move the mouth to the edge, or state the maker's figure under `setback`. |
+| `edge-hole copper-...` | Pull the copper back: raise the design's edge clearance, then route and fill again. |
+| `edge-hole part-...`, `ceramic-...` | Move the part away from the V-cut, the tab or the screw hole. Lay a ceramic capacitor along a break line. |
+| `solderability relief`, `tombstone` | Leave the zone's thermal relief on: `d.zone("GND", ...)` with no `connect="solid"`. |
+| `solderability paste` | The maker's stencil drawing for the exposed pad. |
+| `solderability via` | Move the via off the pad, or order the vias filled and capped and state it. |
+| `assembly ...` | The `fabrication` skill, "Steps for marks, rails and tooling holes". |
+| `... not judged: ...`, `... stated: ...` | Write or correct the part of `mechanical.json` the line names. Never state a thing to pass. |
+
+Notes that save a round:
+
+- A cable's connector inside the product (a JST header) has no user. `access` asks nothing of it.
+  `part-clearance` holds its plug's way by the plug's length, from the maker's drawing.
+- A flat flex, a board-to-board joint and an M.2 socket are joined over the board. No plug's way is held.
+- A board with a mounting hole is mounted in something. State `enclosure`, or `{"none": "<why>"}`.
+- A V-cut is 1 straight line from side to side on a user layer, with the text `V-CUT` on that layer. Or
+  `panel.json` with `"cuts": {"type": "vcuts"}`. A tab is a row of 3 or more holes with no plating.
+- A part marked on the Fab layer alone passes `polarity`. Send `fab/assembly-top.pdf` with the order.
+- The gate does not know an assembler's own turn of each part. Check the assembler's preview before you pay.
+- 5 of the checks run alone, with no engine: `python3 tools/<module>.py <board.kicad_pcb>` for
+  `landpattern`, `polarity`, `partclearance`, `access` and `solderability`.
+
 ## Common violations and the fix that addresses them
 
 | Gate | Type | Fix |

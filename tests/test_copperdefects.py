@@ -64,12 +64,20 @@ def say(*args: object) -> tuple[int, str]:
 
 @pytest.mark.engine
 @needs_kicad
-def test_pass_defect_passes_strict(tmp_path):
-    code, text = say("--json", "drc", BOARDS / "pass-defect", "--out", tmp_path, "--strict")
+def test_pass_defect_fails_strict_on_the_missing_part_number_alone(tmp_path):
+    """The copper holds with --strict, and so does the gate but for 1 line of another check: U1 is a
+    made-up 8-pin part with no part number, and the check footprint-drawing holds no drawing of it."""
+    code, text = say("--json", "drc", BOARDS / "pass-defect", "--out", tmp_path)
     assert code == 0, text
-    found = json.loads(text)[0]["details"]["copper_defects"]
+    code, text = say("--json", "drc", BOARDS / "pass-defect", "--out", tmp_path, "--strict")
+    details = json.loads(text)[0]["details"]
+    found = details["copper_defects"]
     assert found["label"] == "no fab named: held to the least of the 4 fabs Via knows"
     assert (found["red"], found["failures"], found["warnings"]) == (False, [], [])
+    assert code == 1 and details["failures"] == [
+        "footprint-drawing: not judged: U1: no part number: write its row in parts.csv "
+        "(Value, Footprint, MPN)"
+    ], text
 
 
 @pytest.mark.engine

@@ -1,0 +1,16 @@
+{
+  "holes": {
+    "H1": {
+      "fastener": "M2",
+      "front": "pan head",
+      "back": "insulated",
+      "bond": "none"
+    },
+    "H2": {
+      "fastener": "M2",
+      "front": "pan head",
+      "back": "insulated",
+      "bond": "none"
+    }
+  }
+}

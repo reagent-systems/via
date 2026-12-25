@@ -344,6 +344,26 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     gate's (M397). Run it before any test reads that board too: a test
     run that waits behind a route starts only when `design` exited 0 and
     that `drc` passed (M401).
+23. Before the first part is placed, state in `mechanical.json` what the
+    board goes into: the space its enclosure leaves, or that it has none;
+    the edges and the side its user reaches; who assembles it (the
+    `board-gates` skill, "The mechanical checks"). Put each edge
+    connector's drawn `PCB Edge` line on the board's edge, its mouth
+    outwards, and leave its plug's way free. Leave room for 3 fiducial
+    marks a side where a machine places the parts (M404, M407).
+24. A zone keeps its thermal relief. KiCad's `starved_thermal` is answered
+    by a narrower relief or by a track of the pad's own, never by
+    `connect="solid"`. A pin that needs solid copper has its current in
+    `ratings.json` (M409).
+25. Copper keeps the fab's published distance from the edge and from a
+    hole with no plating, whatever the project's own minimum is. A ceramic
+    capacitor stands 5 mm from a screw hole and from a break line, or lies
+    along the line (M408).
+26. A fixture is written again by the command its generator's first
+    lines give, 1 fixture at a time or by a list of names, never by a
+    loop over every folder a pattern matches. `git status --short
+    tests/boards` after the run shows no file a fixture did not hold
+    before (M416).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -507,7 +527,10 @@ When: every shell command.
    loop's own command line holds the pattern (M75). Wait on a file the job
    writes last, or on the PID it printed.
 4. Long jobs run in the background with a log file; foreground commands
-   stay under the tool's timeout.
+   stay under the tool's timeout. A health gate goes to the background by
+   the tool's own background run, never by `&` inside a command: a shell
+   with no job control starts a `&` command with SIGINT ignored, and the
+   tests that send SIGINT to a script then fail (M417).
 5. A helper given a worktree writes only under it. A path is built from the
    worktree, never from its parent; before the report, `git -C <worktree>
    status` and a listing of the parent show nothing of the helper's outside
@@ -538,7 +561,11 @@ When: every shell command.
    `pytest` run of tests not marked `engine`, over more than the files a
    change touches: some start a long command with a stand-in for the
    engine, and that command waits in the line. The whole folder is
-   `make verify-site`, which holds the lock for them (M399).
+   `make verify-site`, which holds the lock for them (M399). 1 touched
+   file can hold such a test (tests/test_guide.py starts `gates`): a
+   bare `pytest` of any size runs under `timeout`, and when it stands
+   still, `python3 tools/enginelock.py state` is read before anything
+   else (M415).
 10. A gate run on a fixture board where it lies leaves kicad-cli's
     `.kicad_prl` beside it, whatever `--out` says. Before the tests run,
     `git status --short --ignored tests/boards` shows what such runs
@@ -1584,6 +1611,15 @@ written for the project, or a 3D body comes from a vendor.
     firmware's code with a host test, before the deck's bounds are judged.
     A bus deck said "both strings at full current" over a load that was 1
     string's, and no firmware held the 2 strings to it (M210).
+12. Before a part is placed, hold its footprint to the package drawing of
+    its datasheet: its row in `parts.csv` carries its MPN, and `workcenter
+    drc` prints no `footprint-drawing` line for it. A footprint is never
+    chosen by the name of its size. A part Via holds no drawing of gets
+    its drawing in `library/packages/` (the `ratings` skill, "A package
+    drawing") (M405).
+13. A footprint of the project's own is drawn with pin 1 upper left at
+    rotation 0, and with a mark of pin 1, the + or the cathode on the
+    silkscreen outside the body and on the Fab layer (M406).
 
 Done when: `workcenter sources` passes for every board of the version, each
 model a deck uses has its datasheet rows as `warn` bounds, each loop deck
@@ -1900,6 +1936,9 @@ a task.
     writes a ref there), and every number in a commit message or a note
     counted from the run. A break is written in the helper's notes, and
     the lead names it in the round's MISTAKES entry (M323).
+20. A helper stops a run by the process id it started it with, never by a
+    pattern (`pkill -f <a board's name>`): on a shared machine the pattern
+    matches the other helpers' runs of the same fixture (M411).
 
 Done when: every report is read, each helper's changes are merged or
 removed, and `git worktree list` shows only what is still in use.
@@ -2147,3 +2186,54 @@ message to the owner.
 Done when: the docs tests pass on every post in `blog/`, the page passes
 `WEBSITE-WRITING.md`'s checklist, and a message has none of `TONE.md`
 rule 10's patterns.
+
+## P38 — A check of what nobody declares
+
+When: adding, changing or merging a check that reads a board or a
+schematic for a fault no project declares (a row of `DRC_CHECKS` or
+`ERC_CHECKS` in `tools/workcenter`).
+
+1. Name the 1 owner of each fault before the code. Run the other checks
+   of the gate on the new check's fail fixtures: a fault 2 checks see has
+   1 line, the other check leaves it, and its docstring says to whom
+   (M412). Before a group of checks is merged into a branch that holds
+   other checks, run the gate of the merged tree on every fail fixture
+   of both sides, and read each fixture's lines for 2 that name 1 fault
+   (M414).
+2. A fact 2 checks need is read by 1 function: what a connector is and
+   which side its plug comes from (`tools/access.py`), where a part's body
+   is and which plugs a document sizes (`tools/mechfile.py`). A fact a
+   project states stands in 1 key of `mechanical.json`, under the id of
+   the check that owns it. No check gets a statement file of its own
+   (M412).
+3. Every number comes from a document of the references index, with its
+   place. Open the document (`workcenter references fetch --to <folder>
+   <id>`) and read the number before the rule is kept. Where no document
+   gives a number, the rule holds a property, or it does not judge and
+   asks for the maker's figure. A comparison with the part's own size is
+   a number too. 1 document has 1 entry of the index (M412).
+4. Each line names the part, the place, the measure, the limit with its
+   document, and the step. `tools/guide.py` has a hint for the start of
+   every line, and the hint's heading exists in a skill. A line that asks
+   for a statement shows the whole of what to write.
+5. A declaration the project lacks is `not judged`: a warning, and a
+   failure with `--strict`. A fault read from the files alone fails
+   without it. A board that holds adds nothing to the gate's line.
+6. Sweep every fixture under `tests/boards` and each example's newest
+   version with every check of the gate, not with the new one alone. A
+   pass fixture has no line of any check, and a fail fixture has its own
+   check's lines alone, or its row in `tests/boards/README.md` says which
+   other lines it has and why. Each false alarm gets a test (M412).
+   A rule that reads pads or holes also runs over every footprint of
+   KiCad's libraries (`/usr/share/kicad/footprints`), before its
+   release: read each footprint it fails, and put the rule right with a
+   fixture, or name the footprints left in `STATUS.md` (M418).
+7. Run every path 1 time with its engine before the merge: the gate
+   through `workcenter drc`, EXPORT's part on a panel KiKit made, the
+   module's own command, and a new project from `workcenter new` to
+   `gates --strict`. A test that waited on a lock and never ran is no
+   evidence (M413).
+
+Done when: the sweep's table has no false alarm, each engine test of the
+check has passed 1 time on the merged tree, and a new project is GREEN on
+`gates --strict`.

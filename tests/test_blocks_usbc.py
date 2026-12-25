@@ -760,10 +760,11 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     fixture's ratings: the gates read that record. The fixture is copied beside the fixtures' shared
     library, and the record is written into the copy. The CC deck's worst corners are the hand sums.
 
-    2 warnings, each of which fails a strict run. C1 holds its maker's data (it is held to its rating by
+    3 warnings, each of which fails a strict run. C1 holds its maker's data (it is held to its rating by
     its DC bias curve in `ratings`), and the CC deck runs no capacitor, so no deck runs C1 on that data
-    (roadmap item 4's `not judged` line). And EXPORT's parts list does not judge the board's 3 headers,
-    which have no part number."""
+    (roadmap item 4's `not judged` line). EXPORT's parts list does not judge the board's 3 headers,
+    which have no part number. And the DRC gate's check of each part's package holds no drawing of the
+    receptacle, GCT's USB4115-03-C."""
     boards = tmp_path / "boards"
     boards.mkdir()
     (boards / "library").symlink_to(BOARDS / "library")
@@ -782,9 +783,13 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     assert run.returncode == 0, run.stdout + run.stderr
     said = run.stderr.splitlines()
     assert said[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", run.stderr
-    assert said[-1].startswith("GREEN with 2 warnings"), run.stderr
+    assert said[-1].startswith("GREEN with 3 warnings"), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
+    assert records["drc"]["details"]["warnings"] == [
+        "footprint-drawing: not judged: J1: no package drawing of USB4115-03-C: write "
+        "library/packages/<maker>-<package>.json (the ratings skill, A package drawing)"
+    ]
     # The second warning is EXPORT's: the board's 3 headers are no part of the block, and its parts file
     # gives them no number.
     assert records["export"]["details"]["warnings"] == [
@@ -799,7 +804,8 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
         "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, holes (no "
         "fab named): 2 measured, 0 fail, 0 not judged, "  # J1's 2 pegs
-        "return path (2 fast nets): 0 fail, 0 not judged"
+        "return path (2 fast nets): 0 fail, 0 not judged, "
+        "packages: 5 held to their part's drawing, 3 to the size their footprint names, 0 fail, 1 not judged"
     )
     runs = json.loads((tmp_path / "sim" / "corners" / "cc" / "runs.json").read_text(encoding="utf-8"))
     for name, (low, high) in SPANS.items():

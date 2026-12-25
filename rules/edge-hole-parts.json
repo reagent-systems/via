@@ -1,0 +1,171 @@
+{
+  "about": "Least distances from copper and from parts to the board's edge, a V-cut, a mouse bite and a screw hole, as fabs, assemblers and capacitor makers publish them (tools/edgeparts.py). Copper to a hole is the hole check's, in rules/holes.json. `by` is a fab's rule set in rules/ (its file name) or the publisher; a board that names a fab is held to that fab's number, and to the least published where the fab gives none.",
+  "documents": {
+    "jlcpcb-pcb-capabilities": {
+      "title": "JLCPCB, PCB Manufacturing & Assembly Capabilities",
+      "url": "https://jlcpcb.com/capabilities/pcb-capabilities",
+      "read": "2026-12-24"
+    },
+    "jlcpcb-panelization": {
+      "title": "JLCPCB help, PCB Panelization",
+      "url": "https://jlcpcb.com/help/article/pcb-panelization",
+      "read": "2026-12-24"
+    },
+    "jlcpcb-depaneling": {
+      "title": "JLCPCB, Achieving Clean PCB Separation",
+      "url": "https://jlcpcb.com/blog/achieving-clean-pcb-depaneling",
+      "read": "2026-12-24"
+    },
+    "oshpark-two-layer": {
+      "title": "OSH Park, 2 Layer Prototype Service",
+      "url": "https://docs.oshpark.com/services/two-layer/",
+      "read": "2026-12-24"
+    },
+    "mcl-component-edge": {
+      "title": "Millennium Circuits, PCB Component-to-Edge Clearance",
+      "url": "https://www.mclpcb.com/?p=6791",
+      "read": "2026-12-24"
+    },
+    "vishay-49088": {
+      "title": "Vishay 49088, Coping with the Risk of Board Flexure Damage to Multilayer Ceramic Capacitors",
+      "url": "https://www.vishay.com/docs/49088/49088_technicalpaper.pdf",
+      "read": "2026-12-24",
+      "sha256": "7978e5f69f03b6276fad9c5b2feb791022719067fb78e7d0e533013b5b4480fa"
+    },
+    "knowles-board-flex": {
+      "title": "Knowles Precision Devices, Flexibility of Multilayer Ceramic Capacitors",
+      "url": "https://www.knowlescapacitors.com/getattachment/Products/Capacitors/SMDCap/Technical-Article-5mm-Board-Flex-(002).pdf?lang=en-US",
+      "read": "2026-12-24",
+      "sha256": "3a25711f095adbf72e62ae4dfa317ab3ed1d97d55586ba4e74ca39afef56c383"
+    }
+  },
+  "limits": {
+    "copper-edge": {
+      "fix": "pull the copper back from the edge: raise the design's edge_clearance (min_copper_edge_clearance) to this and route and fill again; a part whose maker has it hang over the edge is stated in mechanical.json under \"part-clearance\", `overhang`",
+      "published": [
+        {
+          "by": "jlcpcb-2layer",
+          "mm": 0.2,
+          "document": "jlcpcb-pcb-capabilities",
+          "where": "Board outline, routed",
+          "says": "Copper clearance from routed board edges: ≧0.2 mm"
+        },
+        {
+          "by": "oshpark-2layer",
+          "mm": 0.381,
+          "document": "oshpark-two-layer",
+          "where": "Board Edge Keepout",
+          "says": "15mil (0.381) from nominal board edge"
+        }
+      ]
+    },
+    "copper-vcut": {
+      "fix": "pull the copper back from the V-cut, or cut that side with a router in place of the V-cut",
+      "published": [
+        {
+          "by": "jlcpcb-2layer",
+          "mm": 0.4,
+          "document": "jlcpcb-pcb-capabilities",
+          "where": "V-Cut, item 1",
+          "says": "Copper clearance from V-cut board edges: ≧0.4 mm"
+        }
+      ]
+    },
+    "copper-bite": {
+      "fix": "move the track or the via, or move the tab to a side with none",
+      "published": [
+        {
+          "by": "Millennium Circuits",
+          "mm": 3.18,
+          "document": "mcl-component-edge",
+          "where": "Breakout Tab Clearances",
+          "says": "The recommended minimum for components and traces is 0.125 inches (3.18 millimeters) from the mouse-bite holes."
+        }
+      ]
+    },
+    "part-vcut": {
+      "fix": "move the part in from the V-cut, or cut that side with a router in place of the V-cut",
+      "published": [
+        {
+          "by": "jlcpcb-2layer",
+          "mm": 1.0,
+          "document": "jlcpcb-depaneling",
+          "where": "V-Scoring, Edge clearance for components",
+          "says": "minimum 1.0 mm recommended from the V-score line"
+        },
+        {
+          "by": "Millennium Circuits",
+          "mm": 1.27,
+          "document": "mcl-component-edge",
+          "where": "V-groove score line",
+          "says": "Minimum 0.05 inches (1.27 millimeters) Component body to score line center"
+        }
+      ]
+    },
+    "part-bite": {
+      "fix": "move the part away from the tab, or move the tab",
+      "published": [
+        {
+          "by": "Millennium Circuits",
+          "mm": 3.18,
+          "document": "mcl-component-edge",
+          "where": "Breakout tab with mouse bites",
+          "says": "Minimum 0.125 inches (3.18 millimeters) Component body to perforation holes"
+        }
+      ]
+    },
+    "ceramic-vcut": {
+      "fix": "move the capacitor in and lay it along the line, cut that side with a router in place of the V-cut, or fit a part with soft terminations and state it in mechanical.json under \"edge-hole-parts\", `soft_termination`",
+      "published": [
+        {
+          "by": "Millennium Circuits",
+          "mm": 3.18,
+          "document": "mcl-component-edge",
+          "where": "V-groove score line",
+          "says": "Use 0.125 inches (3.18 millimeters) for multilayer ceramic chip capacitors (MLCCs)"
+        }
+      ]
+    },
+    "ceramic-zone": {
+      "fix": "turn the capacitor a quarter so its 2 ends lie along the line, or move it past this distance",
+      "published": [
+        {
+          "by": "Vishay",
+          "mm": 5.0,
+          "document": "vishay-49088",
+          "where": "page 2, Design for Reducing Board Flexure",
+          "says": "These usually require a 5-mm space between a board's edge and a ceramic capacitor. Standards also typically indicate the orientation of the mounted capacitor relative to the board edge—parallel to the edge is usually better"
+        }
+      ]
+    },
+    "ceramic-bite": {
+      "fix": "move the capacitor away from the tab, move the tab, or fit a part with soft terminations and state it in mechanical.json under \"edge-hole-parts\", `soft_termination`",
+      "published": [
+        {
+          "by": "Millennium Circuits",
+          "mm": 6.35,
+          "document": "mcl-component-edge",
+          "where": "Breakout tab with mouse bites",
+          "says": "Use 0.250 inches (6.35 millimeters) for taller parts and MLCCs"
+        }
+      ]
+    },
+    "ceramic-hole": {
+      "fix": "move the capacitor out of the zone round the screw, or fit a part with soft terminations and state it in mechanical.json under \"edge-hole-parts\", `soft_termination`",
+      "published": [
+        {
+          "by": "Knowles",
+          "mm": 5.0,
+          "document": "knowles-board-flex",
+          "where": "page 3, Figure 3",
+          "says": "Stress zone is typically with 5mm of PCB edge or fixing point."
+        }
+      ]
+    }
+  },
+  "vcut_line": {
+    "document": "jlcpcb-panelization",
+    "where": "JLCPCB help, PCB Panelization, V-cut item 4: \"The V-cut line must cross the whole panel\"; https://jlcpcb.com/help/article/pcb-panelization, read 2026-12-24",
+    "fix": "draw the V-cut as 1 straight line, level or upright, from side to side of the board"
+  }
+}

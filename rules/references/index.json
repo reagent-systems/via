@@ -8,6 +8,7 @@
     "rules/crystal-layout.json",
     "rules/interfaces/*.json",
     "rules/products/*.json",
+    "rules/assembly/*.json",
     "rules/*.kicad_dru",
     "rules/feasibility/*.json",
     "rules/blocks/*.json",
@@ -15,7 +16,12 @@
     "rules/antennas/*.json",
     "rules/copper-defects.json",
     "rules/firmware/*.json",
-    "rules/bom/*.json"
+    "rules/bom/*.json",
+    "rules/part-clearance.json",
+    "rules/footprint-drawing.json",
+    "rules/polarity-marks.json",
+    "rules/edge-hole-parts.json",
+    "rules/solderability.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
   "numbers": [
@@ -481,6 +487,10 @@
         {
           "says": "Legend should have minimum 5 mils (0.005″) trace width",
           "for": "sierra-web: legend text stroke 5 mil"
+        },
+        {
+          "says": "All vias in such boards will be filled with non-conductive filling.",
+          "for": "solderability: a board with vias in pads has its vias filled"
         }
       ]
     },
@@ -530,7 +540,17 @@
         },
         {"says": "Impedance Tolerance ±10%", "for": "antennas/parts.json: the tolerance a built feed line is held to (read 2026-12-24)"},
         {"says": "Soldermask bridge 0.10mm", "for": "copper-defects: mask web 0.10 mm, read 2026-12-24"},
-        {"says": "Min. pad spacing: 0.13 mm (black, white)", "for": "copper-defects: mask web in black and white 0.13 mm, read 2026-12-24"}
+        {"says": "Min. pad spacing: 0.13 mm (black, white)", "for": "copper-defects: mask web in black and white 0.13 mm, read 2026-12-24"},
+        {"says": "Dimension tolerance for routed board edges: ±0.2 mm (regular precision)", "for": "part-clearance: a body or an edge line within 0.2 mm of the board's edge is on it (read 2026-12-24)"},
+        {"says": "Copper clearance from V-cut board edges: ≧0.4 mm", "for": "edge-hole-parts: copper to a V-cut 0.4 mm"},
+        {
+          "says": "Recommended diameter of mouse bite is 0.5mm-0.8mm; Recommended distance between the two mouse-bites is 0.2-0.3mm.",
+          "for": "edge-hole-parts: what is taken for a mouse bite"
+        },
+        {
+          "says": "This process is the default for 6-layer and above multilayer boards. ... Compatible with via diameters from 0.15 to 0.55 mm.",
+          "for": "solderability: filled and capped vias, on every board of 6 layers and more, holes 0.15 to 0.55 mm"
+        }
       ]
     },
     {
@@ -578,6 +598,86 @@
       ]
     },
     {
+      "id": "jlcpcb-panelization",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "PCB Panelization (help centre)",
+      "url": "https://jlcpcb.com/help/article/pcb-panelization",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The V-cut line must cross the whole panel",
+          "for": "edge-hole-parts: a V-cut line runs from side to side"
+        },
+        {
+          "says": "The V-cut line can only be a vertical or horizontal straight line.",
+          "for": "edge-hole-parts: a V-cut line is level or upright"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-depaneling",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "Achieving Clean PCB Separation: The Benefits of Professional Depaneling",
+      "url": "https://jlcpcb.com/blog/achieving-clean-pcb-depaneling",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "minimum 1.0 mm recommended from the V-score line",
+          "for": "edge-hole-parts: a part to a V-cut 1.0 mm"
+        }
+      ]
+    },
+    {
+      "id": "mcl-component-edge",
+      "kind": "web page",
+      "maker": "Millennium Circuits Limited (MCL)",
+      "title": "What Is PCB Component-to-Edge Clearance?",
+      "url": "https://www.mclpcb.com/?p=6791",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Minimum 0.05 inches (1.27 millimeters)",
+          "for": "edge-hole-parts: a part to a V-cut 1.27 mm"
+        },
+        {
+          "says": "Use 0.125 inches (3.18 millimeters) for multilayer ceramic chip capacitors (MLCCs)",
+          "for": "edge-hole-parts: a ceramic capacitor to a V-cut 3.18 mm"
+        },
+        {
+          "says": "The recommended minimum for components and traces is 0.125 inches (3.18 millimeters) from the mouse-bite holes.",
+          "for": "edge-hole-parts: a part or a track to a mouse bite 3.18 mm"
+        },
+        {
+          "says": "Use 0.250 inches (6.35 millimeters) for taller parts and MLCCs",
+          "for": "edge-hole-parts: a ceramic capacitor to a mouse bite 6.35 mm"
+        }
+      ]
+    },
+    {
+      "id": "vishay-49088",
+      "kind": "application note",
+      "maker": "Vishay",
+      "title": "Coping with the Risk of Board Flexure Damage to Multilayer Ceramic Capacitors",
+      "number": "49088",
+      "revision": "no revision printed; printed from the web 2011-03-11",
+      "url": "https://www.vishay.com/docs/49088/49088_technicalpaper.pdf",
+      "sha256": "7978e5f69f03b6276fad9c5b2feb791022719067fb78e7d0e533013b5b4480fa",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "knowles-board-flex",
+      "kind": "application note",
+      "maker": "Knowles Precision Devices",
+      "title": "Flexibility of Multilayer Ceramic Capacitors",
+      "number": "Technical Article 5mm Board Flex (002)",
+      "revision": "no revision printed",
+      "url": "https://www.knowlescapacitors.com/getattachment/Products/Capacitors/SMDCap/Technical-Article-5mm-Board-Flex-(002).pdf?lang=en-US",
+      "sha256": "3a25711f095adbf72e62ae4dfa317ab3ed1d97d55586ba4e74ca39afef56c383",
+      "read": "2026-12-24"
+    },
+    {
       "id": "oshpark-two-layer",
       "kind": "web page",
       "maker": "OSH Park",
@@ -604,6 +704,10 @@
         {
           "says": "Minimum soldermask web 4 mil (0.1016mm)",
           "for": "copper-defects: mask web 4 mil, read 2026-12-24"
+        },
+        {
+          "says": "Filled+Plated Vias (via-in-pad) No",
+          "for": "solderability: no via is filled"
         }
       ]
     },
@@ -755,6 +859,17 @@
       "url": "https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf",
       "sha256": "a133b86ea3d3c3d34667339b92d3b5e98d541d10e9775d63e7cdfa153794f4ed",
       "read": "2026-11-17"
+    },
+    {
+      "id": "gct-usb4085",
+      "kind": "datasheet",
+      "maker": "GCT",
+      "number": "USB4085",
+      "title": "USB4085, USB 2.0 Type C Receptacle, Dip Type, PCB Top Mount (drawing)",
+      "revision": "revision B, 28/02/23",
+      "url": "https://gct.co/Files/Drawings/USB4085.pdf",
+      "sha256": "39afb82c5104579e8c2db4f4e758825c48cab1c4b06d4c61c62056470ff09e9e",
+      "read": "2026-12-24"
     },
     {
       "id": "gct-usb4115",
@@ -1029,6 +1144,17 @@
       "url": "https://www.vishay.com/docs/89020/mss1p3l.pdf",
       "sha256": "98690fff8d326798845e37476d741488f3a543250febcc7b2b6dbd01f544a736",
       "read": "2026-12-10"
+    },
+    {
+      "id": "diodes-ds31275",
+      "kind": "datasheet",
+      "maker": "Diodes Incorporated",
+      "number": "DS31275 Rev. 6 - 2",
+      "title": "DESD5V0S1BA low capacitance bidirectional TVS diode",
+      "revision": "December 2023",
+      "url": "https://www.diodes.com/assets/Datasheets/DESD5V0S1BA.pdf",
+      "sha256": "ec951c927a147af77967ca78561b8fc452f24280ca6619b4920c0884c2a8ca8e",
+      "read": "2026-12-25"
     },
     {
       "id": "diodes-ds36196",
@@ -1691,15 +1817,39 @@
       "read": "2026-12-24"
     },
     {
-      "id": "sullins-11635",
+      "id": "jst-esh",
       "kind": "datasheet",
-      "maker": "Sullins Connector Solutions",
-      "number": "11635",
-      "title": "Header male .100 pitch, straight, part number _R_C___S__N-RC (drawing 11635)",
-      "revision": "E, 04/09/2015",
-      "url": "https://drawings-pdf.s3.amazonaws.com/11635.pdf",
-      "sha256": "41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a",
-      "read": "2026-12-18"
+      "maker": "JST",
+      "number": "eSH",
+      "title": "SH connector, 1.0 mm pitch/Disconnectable Crimp style connectors",
+      "revision": "the copy of 2021",
+      "url": "https://www.jst.com/wp-content/uploads/2021/01/eSH-new.pdf",
+      "sha256": "4ad9c1d0da1476a47d33d86e8b5af856a490b62561789df84492ba426fb73631",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "kicad-klc-f5.3",
+      "kind": "web page",
+      "maker": "KiCad",
+      "number": "KLC F5.3",
+      "title": "KiCad Library Conventions, F5.3 Courtyard layer requirements",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/master/content/footprint/F5/F5.3.adoc",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "The courtyard should include any extra required clearance for mating connectors (for example).", "for": "part-clearance: a top-entry connector's plug is held by KiCad's courtyard check"}
+      ]
+    },
+    {
+      "id": "ecss-q-st-70-61c",
+      "kind": "standard",
+      "maker": "ECSS",
+      "number": "ECSS-Q-ST-70-61C",
+      "names": ["ECSS-Q-ST-70-61C"],
+      "title": "Space product assurance - High reliability assembly for surface mount and through hole connections",
+      "revision": "8 April 2022",
+      "url": "https://ecss.nl/wp-content/uploads/2022/04/ECSS-Q-ST-70-61C(8April2022).pdf",
+      "sha256": "6ad9d65a628ceef66486b2bf5dbec25a9a974b8487e5a40a6f83a09d6f1957e8",
+      "read": "2026-12-24"
     },
     {
       "id": "yageo-rc-l",
@@ -1711,6 +1861,17 @@
       "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
       "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
       "read": "2026-12-24"
+    },
+    {
+      "id": "sullins-11635",
+      "kind": "datasheet",
+      "maker": "Sullins Connector Solutions",
+      "number": "11635",
+      "title": "Header male .100 pitch, straight, part number _R_C___S__N-RC (drawing 11635)",
+      "revision": "E, 04/09/2015",
+      "url": "https://drawings-pdf.s3.amazonaws.com/11635.pdf",
+      "sha256": "41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a",
+      "read": "2026-12-18"
     },
     {
       "id": "jlcpcb-bom-file",
@@ -1771,6 +1932,475 @@
         {
           "says": "Quantity Per Part Number",
           "for": "rules/bom/assembly.json: quantity"
+        }
+      ]
+    },
+    {
+      "id": "sullins-11636",
+      "kind": "datasheet",
+      "maker": "Sullins Connector Solutions",
+      "number": "11636",
+      "title": "Header .100 pitch, 2 rows, straight, part number _R_C___D__N-RC (drawing 11636)",
+      "revision": "F, 10/21/2016",
+      "url": "https://drawings-pdf.s3.amazonaws.com/11636.pdf",
+      "sha256": "cd2c137f886b38bfaa59cf485d8a804c8c9af82761f4616c8c8d3bc085f1e68a",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "murata-grm155r71c104ka88",
+      "kind": "datasheet",
+      "maker": "Murata",
+      "number": "GRM155R71C104KA88-01A",
+      "title": "Chip Multilayer Ceramic Capacitors for General Purpose, reference sheet of GRM155R71C104KA88",
+      "revision": "June 2026",
+      "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R71C104KA88-01A-EN_PDF_CERAMICCAPACITORSMD",
+      "sha256": "530d3a4bf8e67af48379d3d027c23f87d1433a5c59abc51d313dada0d9e4b031",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "murata-grm188r61e106ka73",
+      "kind": "datasheet",
+      "maker": "Murata",
+      "number": "GRM188R61E106KA73-01A",
+      "title": "Chip Multilayer Ceramic Capacitors for General Purpose, reference sheet of GRM188R61E106KA73",
+      "revision": "June 2026",
+      "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM188R61E106KA73-01A-EN_PDF_CERAMICCAPACITORSMD",
+      "sha256": "3b5ccb36ad0a94d9d36d69da8c468dc22a112892435fd7cbd4c9638079f0c67f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "murata-grm21br61e106ka73",
+      "kind": "datasheet",
+      "maker": "Murata",
+      "number": "GRM21BR61E106KA73-01A",
+      "title": "Chip Multilayer Ceramic Capacitors for General Purpose, reference sheet of GRM21BR61E106KA73",
+      "revision": "June 2026",
+      "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM21BR61E106KA73-01A-EN_PDF_CERAMICCAPACITORSMD",
+      "sha256": "230139e352266243a7075d09e68fc2cc4eab110c66618349a327ee7401f4e3ea",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "murata-grm31cr61c476me44",
+      "kind": "datasheet",
+      "maker": "Murata",
+      "number": "GRM31CR61C476ME44-01A",
+      "title": "Chip Multilayer Ceramic Capacitors for General Purpose, reference sheet of GRM31CR61C476ME44",
+      "revision": "June 2026",
+      "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM31CR61C476ME44-01A.pdf",
+      "sha256": "24361f85e68da05b404cf37514ed362a00af02ae3f26134bd3fa80711d86d427",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "klc-f5.1",
+      "kind": "standard",
+      "issuer": "KiCad Library Team",
+      "number": "KLC F5.1",
+      "names": [
+        "KLC F5.1"
+      ],
+      "title": "KiCad Library Convention F5.1, Silkscreen layer requirements",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/content/footprint/F5/F5.1.adoc",
+      "sha256": "511299f28891ca4e50debd766a4c246d355eea92b2d9199726a42ff89350f1b6",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "klc-f5.2",
+      "kind": "standard",
+      "issuer": "KiCad Library Team",
+      "number": "KLC F5.2",
+      "names": [
+        "KLC F5.2"
+      ],
+      "title": "KiCad Library Convention F5.2, Fabrication layer requirements",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/content/footprint/F5/F5.2.adoc",
+      "sha256": "cba05b850188e3c3362e9bb7d0f267515f9b70be384bc57bf720e88efaedc0c6",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "klc-f4.2",
+      "kind": "standard",
+      "issuer": "KiCad Library Team",
+      "number": "KLC F4.2",
+      "names": [
+        "KLC F4.2"
+      ],
+      "title": "KiCad Library Convention F4.2, Pin 1 should be located at the top left",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/content/footprint/F4/F4.2.adoc",
+      "sha256": "13fb7b3afe47f74f333f19da05ef7498b2bf325eb4884d8f3be9e63606eb0fa5",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "klc-s6.1-refdes",
+      "kind": "standard",
+      "issuer": "KiCad Library Team",
+      "number": "KLC S6.1",
+      "names": [
+        "KLC S6.1"
+      ],
+      "title": "KiCad Library Convention S6.1, Component Reference Designator (its table)",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/layouts/shortcodes/refdes.html",
+      "sha256": "df3d7af291c812aba36e539cbf8808ecdd14715be3f5001ceae4840d18e5ead7",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "bittele-dfa",
+      "kind": "application note",
+      "maker": "Bittele Electronics",
+      "number": "Rigid PCB Design For Assembly Guide",
+      "names": [
+        "Rigid PCB Design For Assembly Guide"
+      ],
+      "title": "Rigid PCB Design For Assembly Guide",
+      "revision": "Updated: February 24, 2025",
+      "url": "https://www.7pcb.com/Upload_file/DFA_Guidelines.pdf",
+      "sha256": "e15a265916547a60a10a884ac2598734bf00167c835f5b2711da7acd9bb62918",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "pcbway-smt-ordering",
+      "kind": "web page",
+      "maker": "PCBWay",
+      "number": "SMT ordering guide",
+      "title": "The Necessary Files & Info for Assembly Orders",
+      "url": "https://www.pcbway.com/smt_ordering_guide.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Please add polarity cathode or anode mark and pin 1 in silkscreen layer.",
+          "for": "tools/polarity.py: the rule missing"
+        },
+        {
+          "says": "If you do not want this information to be printed on the board, please send an individual assembly drawing file",
+          "for": "tools/polarity.py: a mark on the Fab layer alone passes and is said"
+        },
+        {
+          "says": "THT designators can be excluded",
+          "for": "tools/polarity.py: rotation 0 is held on surface-mount parts alone"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-polarity",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "number": "help article",
+      "title": "Component Polarity & Orientation Identification Guide",
+      "url": "https://jlcpcb.com/help/article/component-polarity-and-orientation-identification-guide",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "When designing PCB pads and silkscreen, clear polarity markings must be included.",
+          "for": "tools/polarity.py: a tantalum capacitor needs a mark"
+        },
+        {
+          "says": "it is essential to include clear silkscreen markings to enable unambiguous orientation verification",
+          "for": "tools/polarity.py: an integrated circuit needs a mark"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-assembly-capabilities",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "PCB Assembly Capabilities",
+      "url": "https://jlcpcb.com/capabilities/pcb-assembly-capabilities",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Single sided placement (SMT/Thru-hole)",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Single PCB Size: 10x10mm - 470x500mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "PCB Panel Size: 10x10mm - 250x250mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Single PCB Size: 70x70mm - 460x500mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "PCB Panel Size: 70x70mm - 250x250mm",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-edge-rails-fiducials",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "How to Add Edge Rails and Fiducials for PCB Assembly Orders",
+      "url": "https://jlcpcb.com/help/article/how-to-add-edge-rails-fiducials-for-pcb-assembly-order",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The solder mask opening should be twice the diameter of the exposed copper pad",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Fiducial markers must maintain a minimum clearance of 3.35 mm from the board edge",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Three to four fiducial markers should be placed along the board edges",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "The minimum width of edge rails should be at least 5 mm",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-assembly-terms",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "Terms and Conditions of JLCPCB Assembly Service",
+      "url": "https://jlcpcb.com/help/article/terms-and-conditions-of-jlcpcb-assembly-service",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The distance between the body of the components and the edge of the board must be equal or greater than 2.5mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "we will help to add or modify them by default",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-pcba-issues",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "Common PCBA After-Sales Issues and FAQ",
+      "url": "https://jlcpcb.com/help/article/common-pcba-after-sales-issues-and-faq",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "For standard PCBA orders, we add 5 mm process rails on two sides of the PCB by default",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "two to three tooling holes are added, located near the PCB corners",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-fiducial-marks",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "Fiducial Marks in PCB and SMT Assembly",
+      "url": "https://jlcpcb.com/blog/fiducial-marks",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "This area should be equal in size to the solder mask clearance",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "a clear zone free of other copper features (traces, planes, vias, text) is necessary",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "They should be placed in an \"L\" configuration",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-pcb-fiducials",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "How Fiducial Markers Guarantee Perfect Alignment in Professional PCB Fabrication",
+      "url": "https://jlcpcb.com/blog/pcb-fiducials",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Range: 1.0 - 3.0 mm per fab guidelines",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "pcbway-rails-fiducials",
+      "kind": "web page",
+      "maker": "PCBWay",
+      "title": "PCB Panelization, Breakaway Rails, Fiducial Marks, Tooling Holes",
+      "url": "https://www.pcbway.com/helpcenter/design_instruction/PCB_Panelization__Breakaway_Rails__Fiducial_Marks__Tooling_Holes.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The minimum diameter of a fiducial mark is 1.0mm, and the maximum diameter is 3.0mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "If soldermask is used, it should not cover the clear area around the fiducial mark",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "with a minimum radius of 2R, where R is the radius of the fiducial mark",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "there should be no objects (such as copper or silkscreen) within the clear area",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "The edge of the fiducial mark must be at least 5mm from the edge of the PCB",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "all fiducial marks on the same PCB must be of the same size",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "at least three fiducial marks arranged in an L shape",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "The width of a breakaway rail should be at least 3mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Tooling holes generally require a diameter of 2mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "breakaway rails, fiducial marks, and tooling holes",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "pcbway-assembly-panel",
+      "kind": "web page",
+      "maker": "PCBWay",
+      "title": "Panel Requirements for Assembly",
+      "url": "https://www.pcbway.com/pcb_prototype/Panel_Requirements_for_Assembly.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "usually there are 3 fiducial marks in each panel",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Marks diameter is 1.0mm with 1.7mm soldermask opening and placed in the middle of edge rails",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Usually there are 4 mounting holes per panel",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Min panel for assembly can be 50*50mm and max can be 330*530mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "Panel design can be provided by you or we do the panel design according to your request",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "sierra-assembly-panel",
+      "kind": "web page",
+      "maker": "Sierra Circuits",
+      "title": "Panel requirements for PCB assembly",
+      "url": "https://www.protoexpress.com/kb/panel-requirements-for-pcb-assembly/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The diameter should be between 1 to 3 mm",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "A clearance area similar to the diameter of the marker should be given around the marker",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "A minimum clearance of at least 3 mm should be there from the edge of the board",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "3 global fiducials should be placed on the edges of the board",
+          "for": "rules/assembly/assemblers.json"
+        },
+        {
+          "says": "2 local fiducials should be diagonally placed on the outside of the surface-mount component",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "sierra-dfa-checklist",
+      "kind": "web page",
+      "maker": "Sierra Circuits",
+      "title": "PCB Design for Assembly Checklist",
+      "url": "https://www.protoexpress.com/blog/pcb-design-for-assembly-checklist-important-checks-for-layout-engineers/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "a circular non-drilled copper layer without a solder mask on both the pad and stencil",
+          "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "fct-tombstone-2021",
+      "kind": "report",
+      "issuer": "FCT Assembly and BlueRing Stencils",
+      "number": "SMTA International 2021",
+      "title": "What Do You Want on Your Tombstone?",
+      "revision": "presented at SMTA International 2021",
+      "url": "https://fctsolder.com/wp-content/uploads/2022/02/2021-SMTAI-What-Do-You-Want-On-Your-Tombstone.pdf",
+      "sha256": "611701a60c9c9be997b97b6a46e94b9c0933555b70bfb6057f7b583543096e1d",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slua271c",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLUA271C",
+      "title": "QFN and SON PCB Attachment",
+      "revision": "June 2002, revised December 2023",
+      "url": "https://www.ti.com/lit/an/slua271c/slua271c.pdf",
+      "sha256": "4693fd4df14f57f67088d881b9509a56db4a084a333caac53f81bc5c800b23ce",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "eurocircuits-tombstoning",
+      "kind": "web page",
+      "maker": "Eurocircuits",
+      "title": "PCB Assembly Guidelines, Tombstoning",
+      "url": "https://www.eurocircuits.com/technical-guidelines/pcb-assembly-guidelines/tombstoning/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Large copper areas act as Heatsinks and therefore connecting a component pad to one as in the graphics above would most likely result in Tombstoning. To solve this issue ensure a track of a similar size is connected to both pads",
+          "for": "solderability: the 2 pads of a chip part, 1 on a plane"
+        }
+      ]
+    },
+    {
+      "id": "eurocircuits-solder-escape",
+      "kind": "web page",
+      "maker": "Eurocircuits",
+      "title": "PCB Assembly Guidelines, Solder Escape/Wick",
+      "url": "https://www.eurocircuits.com/technical-guidelines/pcb-assembly-guidelines/solder-escape-wick/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The problem is that Solder will flow from the SMD Pad into the Via Hole resulting in a dry or weak Solder joint of the SMD pad.",
+          "for": "solderability: an open via in a soldered pad"
         }
       ]
     }

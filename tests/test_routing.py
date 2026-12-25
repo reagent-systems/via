@@ -227,7 +227,7 @@ def inner_drill_board() -> kicadgen.Design:
         pcb_at=(102.0, 102.0),
         nets={"1": "GND"},
     )
-    d.zone("GND", layers=("In1.Cu",), connect="solid")
+    d.zone("GND", layers=("In1.Cu",))  # thermal relief: the DRC gate fails a plated pin solid on a plane
     d.place_designators = True  # the library puts J3's over the top edge, J1's and RT0's under J3
     return d
 

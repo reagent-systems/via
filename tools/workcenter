@@ -20,6 +20,7 @@ import csv
 import datetime
 import hashlib
 import importlib
+import inspect
 import io
 import itertools
 import json
@@ -256,6 +257,13 @@ DRC_CHECKS = (
     ("crystal_layout", "crystal_layout"),
     ("antennas", "antennas"),
     ("copperdefects", "copper_defects"),
+    ("landpattern", "footprint_drawing"),
+    ("polarity", "polarity"),
+    ("partclearance", "part_clearance"),
+    ("access", "access"),
+    ("edgeparts", "edge_hole"),
+    ("solderability", "solderability"),
+    ("fiducials", "assembly"),
 )
 
 
@@ -263,13 +271,19 @@ def undeclared_checks(
     project: Project, out: Path, strict: bool, table: tuple, fab: str | None = None
 ) -> dict:
     """The checks of 1 gate, run in the table's order: {red, summary, failures, warnings, parts}, `parts`
-    each check's own answer by its key. A board that holds adds nothing to the summary. `fab`: the fab
-    rule set the run names, for a check whose gate() takes one."""
+    each check's own answer by its key. A board that holds adds nothing to the summary. A check that holds
+    a fab's published limit takes the fab the gate was asked for (`--fab`). A mechanical.json that is not
+    as tools/mechfile.py reads it is 1 failure, and no check of the gate runs on it."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     found: dict = {"red": False, "summary": "", "failures": [], "warnings": [], "parts": {}}
+    if any(module in mechfile().CHECKS.values() for module, _ in table):
+        try:
+            mechfile().read(project.dir)
+        except ValueError as exc:
+            return found | {"red": True, "summary": ", mechanical.json: not read", "failures": [str(exc)]}
     for module, key in table:
         gate = importlib.import_module(module).gate
-        more = {"fab": fab} if "fab" in gate.__code__.co_varnames[: gate.__code__.co_argcount] else {}
+        more = {"fab": fab} if "fab" in inspect.signature(gate).parameters else {}
         part = gate(project, out, strict, sys.modules[__name__], **more)
         found["parts"][key] = part
         found["red"] = found["red"] or part["red"]
@@ -2696,6 +2710,11 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
             summary += f", panel {panel['rows']} x {panel['cols']} boards"
             summary += f", {panel['width']:g} x {panel['height']:g} mm"
             artifacts.append(panel["file"])
+            # fiducials-tooling: the panel's marks, rails and tooling holes, as its assembler asks.
+            sys.path.insert(0, str(SRC_DIR / "tools"))
+            import fiducials
+
+            lines += fiducials.panel_gate(project.dir, Path(panel["file"]))
     # check bom-consistency: the parts list, the placement file and the board agree (tools/bomcheck.py).
     bom = bomcheck().gate(project, out, strict, sys.modules[__name__])
     lines += bom["failures"]
@@ -2821,6 +2840,11 @@ def export_panel(project: Project, fab: Path, facts: dict) -> tuple[dict, list[s
     lines, info = fabfiles().check_panel(
         board.read_text(encoding="utf-8"), facts, layout["rows"], layout["cols"], board.name
     )
+    # edge-hole-parts: the panel's own V-cuts and mouse bites, against its copper and its parts.
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import edgeparts
+
+    lines += edgeparts.panel_lines(board, project.dir, project.name)
     for name, sub in (("gerbers", "gerbers"), ("drill", "drill")):
         made = run([KICAD_CLI, "pcb", "export", sub, "--output", f"{gerbers}/", board], cwd=folder)
         if made.returncode != 0:
@@ -7802,6 +7826,14 @@ def doctools():
     """tools/doctools.py: docs, costs, pictures, version, diagram and the gates report."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import doctools as module
+
+    return module
+
+
+def mechfile():
+    """tools/mechfile.py: mechanical.json, the 1 file a project states its mechanical facts in."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import mechfile as module
 
     return module
 

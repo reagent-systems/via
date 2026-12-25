@@ -1,0 +1,115 @@
+{
+  "about": "What tools/solderability.py holds a board's pads to. Every number comes from a document of `documents`, at the place `where` names; a rule with no number holds a property.",
+  "documents": {
+    "ecss-q-st-70-12c-rev1": {
+      "issuer": "European Cooperation for Space Standardization (ECSS)",
+      "number": "ECSS-Q-ST-70-12C Rev.1",
+      "title": "Space product assurance - Design rules for printed circuit boards",
+      "revision": "30 April 2025",
+      "url": "https://ecss.nl/wp-content/uploads/2025/05/ECSS-Q-ST-70-12C-Rev.1(30April2025).pdf",
+      "sha256": "c3063bf2145ec866e9d59a7b6580c2dc1a635c7289d0a57c456c21c92c7a2f7d",
+      "read": "2026-12-24"
+    },
+    "fct-tombstone-2021": {
+      "issuer": "FCT Assembly and BlueRing Stencils",
+      "number": "SMTA International 2021",
+      "title": "What Do You Want on Your Tombstone?",
+      "revision": "2021",
+      "url": "https://fctsolder.com/wp-content/uploads/2022/02/2021-SMTAI-What-Do-You-Want-On-Your-Tombstone.pdf",
+      "sha256": "611701a60c9c9be997b97b6a46e94b9c0933555b70bfb6057f7b583543096e1d",
+      "read": "2026-12-24"
+    },
+    "eurocircuits-tombstoning": {
+      "issuer": "Eurocircuits",
+      "title": "PCB Assembly Guidelines, Tombstoning",
+      "url": "https://www.eurocircuits.com/technical-guidelines/pcb-assembly-guidelines/tombstoning/",
+      "read": "2026-12-24"
+    },
+    "eurocircuits-solder-escape": {
+      "issuer": "Eurocircuits",
+      "title": "PCB Assembly Guidelines, Solder Escape/Wick",
+      "url": "https://www.eurocircuits.com/technical-guidelines/pcb-assembly-guidelines/solder-escape-wick/",
+      "read": "2026-12-24"
+    },
+    "ti-slua271c": {
+      "issuer": "Texas Instruments",
+      "number": "SLUA271C",
+      "title": "QFN and SON PCB Attachment",
+      "revision": "June 2002, revised December 2023",
+      "url": "https://www.ti.com/lit/an/slua271c/slua271c.pdf",
+      "sha256": "4693fd4df14f57f67088d881b9509a56db4a084a333caac53f81bc5c800b23ce",
+      "read": "2026-12-24"
+    },
+    "jlcpcb-pcb-capabilities": {
+      "issuer": "JLCPCB",
+      "title": "PCB Manufacturing & Assembly Capabilities",
+      "url": "https://jlcpcb.com/capabilities/pcb-capabilities",
+      "read": "2026-12-24"
+    },
+    "oshpark-two-layer": {
+      "issuer": "OSH Park",
+      "title": "2 Layer Prototype Service",
+      "url": "https://docs.oshpark.com/services/two-layer/",
+      "read": "2026-12-24"
+    },
+    "sierra-web-pcb-specs": {
+      "issuer": "Sierra Circuits",
+      "title": "Web PCB specs",
+      "url": "https://www.protoexpress.com/kb/web-pcb-specs/",
+      "read": "2026-12-24"
+    }
+  },
+  "relief": {
+    "property": "a component's plated through-hole pad meets a copper plane by thermal relief",
+    "cite": "ecss-q-st-70-12c-rev1",
+    "where": "requirement ECSS-Q-ST-70-12_1200331, page 148",
+    "says": "Thermal relief shall be designed between component PTH and copper planes."
+  },
+  "plane": {
+    "property": "the 2 pads of a chip part are not one on a plane and one on a track",
+    "cite": "eurocircuits-tombstoning",
+    "where": "Pads Connected to Large Copper Areas",
+    "says": "Large copper areas act as Heatsinks and therefore connecting a component pad to one as in the graphics above would most likely result in Tombstoning. To solve this issue ensure a track of a similar size is connected to both pads"
+  },
+  "chip": {
+    "most_length_mm": 3.2,
+    "cite": "fct-tombstone-2021",
+    "where": "abstract, page 1: the passive components these defects typically occur with, the longest of them the 1206 imperial (3216 metric, 3.2 mm long)",
+    "says": "These defects typically occur with passive components (e.g. 1206, 0805, 0603 Imperial components)"
+  },
+  "paste": {
+    "most_share": 1.0,
+    "cite": "ti-slua271c",
+    "where": "4.4, page 11",
+    "says": "Typically, the solder-paste coverage is approximately 50% to 70% of the pad area. Designing an aperture that prints solder 1:1 with the exposed pad results in excessive metal volume that can \"float\" the part and cause opens and other manufacturing defects."
+  },
+  "soldered": {
+    "property": "the exposed pad of a package gets solder",
+    "cite": "ti-slua271c",
+    "where": "3.4.1, page 7",
+    "says": "The center thermal pad, however, should always be soldered to the board for mechanical strength and reliability."
+  },
+  "thermal_via": {
+    "most_drill_mm": 0.3,
+    "cite": "ti-slua271c",
+    "where": "3.4.1, page 7",
+    "says": "0,3 mm diameter drill holes are recommended as a starting point, but a smaller via offers less risk of solder volume loss."
+  },
+  "open_via": {
+    "property": "no open via hole in a soldered pad's mask opening",
+    "cite": "eurocircuits-solder-escape",
+    "where": "Via Hole in SMD Pad",
+    "says": "The problem is that Solder will flow from the SMD Pad into the Via Hole resulting in a dry or weak Solder joint of the SMD pad."
+  },
+  "fabs": {
+    "jlcpcb-2layer": {
+      "fill": {"offered": true, "always_from_layers": 6, "least_drill_mm": 0.15, "most_drill_mm": 0.55, "cite": "jlcpcb-pcb-capabilities", "where": "Soldermask, JLCPCB Via-in-Pad Process", "says": "This process is the default for 6-layer and above multilayer boards. Compatible with via diameters from 0.15 to 0.55 mm."}
+    },
+    "oshpark-2layer": {
+      "fill": {"offered": false, "cite": "oshpark-two-layer", "where": "Filled+Plated Vias (via-in-pad)", "says": "No"}
+    },
+    "sierra-circuits-web": {
+      "fill": {"offered": true, "always_from_layers": 1, "cite": "sierra-web-pcb-specs", "where": "Via-in-Pad Features", "says": "All vias in such boards will be filled with non-conductive filling."}
+    }
+  }
+}

@@ -16,6 +16,7 @@ in the fixture's own firmware/ (tests/boards/README.md). The pins, by table 12 o
 
 from __future__ import annotations
 
+import json
 import uuid
 
 # `workcenter design` puts Via's tools/ on the import path before it loads a design file.
@@ -80,13 +81,19 @@ def build(fault: str = "") -> kicadgen.Design:
           pcb_at=(119.0, 121.0), nets={"1": "GND", "2": "LED_A"})  # fmt: skip
     if not fault:
         draw(d)
+        # mechanical.json: who places the surface-mount parts, which the DRC gate asks (tools/fiducials.py).
+        why = "a fixture of the gates: nobody builds it"
+        by_hand = {"fiducials-tooling": {"assembler": "by hand", "why": why}}
+        d.files["mechanical.json"] = json.dumps(by_hand, indent=2) + "\n"
     return d
 
 
 def draw(d: kicadgen.Design) -> None:
     """The board's copper: every track drawn, none routed; GND poured on both faces and on both inner
     layers, which carry nothing else."""
-    d.zone("GND", layers=("F.Cu", "In1.Cu", "In2.Cu", "B.Cu"), connect="solid")
+    # Thermal relief: the DRC gate fails a plated pin and 1 end of a chip part joined solid to a pour
+    # (solderability, tools/solderability.py).
+    d.zone("GND", layers=("F.Cu", "In1.Cu", "In2.Cu", "B.Cu"), thermal_gap=0.15, thermal_bridge=0.25)
     d.track("GND", [(126.8625, 118.95), (125.4, 118.95)], "F.Cu")
     d.via("GND", 125.4, 118.95)
     d.track("GND", [(116.1375, 111.675), (118.6, 111.675)], "F.Cu")
@@ -139,18 +146,19 @@ def draw(d: kicadgen.Design) -> None:
         ],
         "F.Cu",
     )
-    d.track("BTN", [(129.1375, 118.95), (128.8, 119.0), (128.6, 118.8)], "F.Cu")
-    d.via("BTN", 128.6, 118.8)
-    d.track("BTN", [(128.6, 118.8), (128.4, 118.8), (125.8, 116.2)], "B.Cu")
+    # U2's 2 vias stand beside its pads, not in them: an open via in a pad drains its solder (solderability).
+    d.track("BTN", [(129.1375, 118.95), (130.4, 118.95)], "F.Cu")
+    d.via("BTN", 130.4, 118.95)
+    d.track("BTN", [(130.4, 118.95), (128.55, 118.95), (125.8, 116.2)], "B.Cu")
     d.via("BTN", 125.8, 116.2)
     d.track(
         "BTN", [(125.8, 116.2), (125.4, 116.2), (122.9, 113.7), (122.0, 113.7), (121.8625, 113.625)], "F.Cu"
     )
     d.track("UART1_TX", [(121.8625, 109.075), (135.4, 109.1), (137.0, 107.5)], "F.Cu")
-    d.track("BTN_IN", [(126.8625, 118.0), (126.5, 118.0), (126.4, 118.1)], "F.Cu")
-    d.via("BTN_IN", 126.4, 118.1)
+    d.track("BTN_IN", [(126.8625, 118.0), (125.6, 118.0)], "F.Cu")
+    d.via("BTN_IN", 125.6, 118.0)
     d.track(
-        "BTN_IN", [(126.4, 118.1), (126.6, 118.1), (128.0, 119.5), (128.3, 119.5), (128.6, 119.8)], "B.Cu"
+        "BTN_IN", [(125.6, 118.0), (126.5, 118.0), (128.0, 119.5), (128.3, 119.5), (128.6, 119.8)], "B.Cu"
     )
     d.via("BTN_IN", 128.6, 119.8)
     d.track("BTN_IN", [(128.6, 119.8), (130.0, 119.8), (132.175, 122.0)], "F.Cu")

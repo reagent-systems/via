@@ -104,7 +104,7 @@ def build(variant: str) -> kicadgen.Design:
         )
     for part in d.parts:  # rows 2.54 mm apart leave no room for a designator between them
         part.hide_ref = True
-    d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")
+    d.zone("GND", layers=("F.Cu", "B.Cu"))
     # VBUS: J1.1 to D1.1, D1.1 to C1.1 (C1's pad 1 stands 0.9125 mm below its centre, turned 90 degrees).
     d1 = (tvs_x["VBUS"] - 1.05, ROWS["VBUS"])
     c1 = (c1_x, c1_y + 0.9125)

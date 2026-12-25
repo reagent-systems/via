@@ -39,6 +39,104 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — A review of the 7 releases found a false alarm the site would have shown
+
+An independent reviewer read the branch `release/0.2.16-train` before its pull request. The solderability
+check called the 12 thermal vias of KiCad's own ESP32-WROOM-32E footprint pins: its ground pad is 9
+squares with the vias in the gaps between them, and the rule knew a via only by the land it stands in. A
+small hole of the pad's own number between 2 of its lands is now a via. A hole a lead fits, one of another
+number and one beside the lands still fail, each by a test.
+
+This corrects the entry below: 5 of the 557 `solderability` lines in its sweep were false, those of
+Rosetta v0.3, so the sweep counts 552, and 573 in all. Rosetta v0.1's shown run lost its 5 lines too, and
+its site page was written again. The rule was then run over every footprint KiCad ships, 15468 of them. 10
+still join a plated hole solid by their own drawing, and `STATUS.md` names them.
+
+The entry below counts 14 pass fixtures that fail `--strict`. 2 more do, on KiCad's own parity warnings:
+`pass-edge-hole` on 4 and `pass-footprint` on 5. The new fixture is the 15th with a part Via holds no
+drawing of.
+
+Evidence: `tests/boards/pass-solder-split`; `tests/test_solderability.py`, 69 passed; M418 with P38 step 6;
+`ee-agent-kit/changes/2026-12-25-split-exposed-pad-vias.md`.
+
+## 2026-12-25 — The 7 mechanical checks ride 1 pull request as 7 releases, and 3 faults lose their second line
+
+The 7 checks of the entry below were cut from the `main` of before the release trains. The branch
+`release/0.2.16-train` merges them into `release/0.2.10-train` at d811acb, which holds `main` at 417e518
+and the 6 checks of the layout, and cuts 1 release for each: v0.2.16 bodies and plugs, v0.2.17 the edge
+and the screw hole, v0.2.18 the package drawing, v0.2.19 the orientation marks, v0.2.20 solderability,
+v0.2.21 fiducial marks, v0.2.22 the reach of ports and buttons.
+
+The 2 groups of checks had never met. Together they named 3 faults 2 times each: copper at a hole,
+copper at the wall of a cutout, and a narrow web of solder mask. The check that was there first keeps
+each. `edge-hole` now holds the outline alone, and `solderability` has 4 rules where it had 5. 3 of the
+mechanical checks looked for a project's parts list by themselves; they ask `ratings.parts_files`, as
+every check does. The DRC gate runs 11 checks from its 1 table, and a line not judged is a warning in a
+plain run and a failure with `--strict`, for all of them.
+
+Our own fixtures were put right. 6 boards of the layout checks joined their ground pins solid to the
+pours, which `solderability` fails: they stand on thermal relief, and pass-firmware-pins has 2 vias
+beside a pad where they stood in it. 14 boards of the mechanical checks placed a screw hole as a plain
+part, which the hole check fails: each is a `mounting_hole()` call. A board with a mounting hole states
+that it stands in the open, and a board with surface-mount parts that it is assembled by hand. The
+template states both, so a new project is GREEN with `--strict`. 42 fixtures were written again.
+
+1 line is left on 14 pass fixtures with `--strict`: `footprint-drawing: not judged`, for a part Via
+holds no package drawing of: a TSSOP, a radio module, an oscillator, a coaxial connector, an LED. Each
+row of `tests/boards/README.md` says so, and 4 tests that asked for a strict pass or counted the
+warnings name that line. No drawing was written for a fixture: that asks for each maker's sheet, read.
+
+The whole health gate found what the checks' own tests could not: 5 boards drawn inside
+`tests/test_kicadgen.py` and `tests/test_routing.py` joined ground solid to a pour, as the skill once
+taught. They stand on thermal relief now. 2 of them show the generator stitching a walled-off pad, and
+got a board 4 mm wider, so that the pad's relief and the via fit inside the ring. The review of the
+2 hand-drawn boards counts 3 more lines it could not judge: no assembler, no part number for the
+terminal block, and nothing that says where its wires go in.
+
+The runs the documents show were made again. The site's page shows Herald with 52 more lines, of
+`solderability`, and Rosetta's timeline 19 more. Both were RED before. In the sweep of each example's
+newest version, 17 boards, the 7 checks print 578 failures (557 `solderability`, 14 `polarity`, 5
+`edge-hole`, 2 `part-clearance`) and 75 lines not judged; the 5 lines `edge-hole` no longer prints are
+the hole check's. No board of `examples/` is changed.
+
+4 slips are M414 to M417: 2 groups of checks merged with nobody asking which of 2 names a fault, a
+pytest of 5 files started outside the engine lock, a loop of `design` over fixture folders that
+wrote 7 board files nobody asked for, and a health gate started with `&`, which failed 3 tests that
+send SIGINT.
+
+Evidence: branch release/0.2.16-train; `CHANGELOG.md`, `[0.2.16]` to `[0.2.22]`; M414 to M417;
+`workcenter drc --strict` on each of the 48 pass fixtures, read on 2026-12-25.
+
+## 2026-12-25 — 7 checks of what nobody declares became 1 group: 1 table, 1 file, 1 line for 1 fault
+
+A reader found a basic fault on a published example with every gate GREEN. The owner asked for 1 check
+for each such thing. 7 helpers built 7 mechanical checks, each on its own branch: pads against the maker's
+package drawing, orientation marks, bodies and plugs, the reach of ports and buttons, copper and parts at
+the edge, pads that cannot be soldered, and fiducial marks. Merged, they named 1 fault up to 3 times and
+asked a project for 5 files. We gave each fault 1 owner, put every statement in `mechanical.json`, and had
+the checks share 1 reading of a connector, a body and the board. We opened the documents again: 35 of 36
+were as cited, 1 address was gone, and 2 rules held numbers no document gives, which we dropped. The first
+real KiKit panel failed the panel check on the assembler's own 5 mm rail; the check now measures from the
+panel's outermost sides. A new project from `workcenter new` is GREEN on `gates --strict` with all 7 on.
+The examples are not: their gates are RED until their own agents fix them.
+
+What the sweep found in each example's newest version (17 boards, `tools/<module>.py` with no engine):
+
+| Board | Failures | Not judged |
+|---|---|---|
+| `anc-speaker/v0.1` | `edge-hole copper-hole` 5: the GND pour 0.180 mm from the holes of MIC1, SW1 and J2, 0.2 mm asked. `edge-hole ceramic-hole` 3: C15, C6 and C9 at 3.208, 4.649 and 4.934 mm from screw hole H1, 5 mm asked. `solderability` 20: 4 relief, 16 tombstone. | 7: the enclosure, SW1 over the edge, J2's mating side, 2 user edges, part numbers, the assembler |
+| `fan-bulb/v0.1` brain, ear, light | 0 | 3 each: part numbers, the assembler |
+| `fan-bulb/v0.1` driver | `solderability` 4: 3 relief (C2, C3, C4 pad 2), 1 via | 3 |
+| `fire-alarm-communicator/v0.1` | `solderability` 52: 8 relief, 42 tombstone, 2 vias | 7: the enclosure, J6's board 1.50 mm past its drawn edge, the wire side of 5 terminal blocks, part numbers, the assembler |
+| `ring-mouse/v0.5`, 8 tiles | `polarity missing` 14: the 1x8 edge joints mark no pin 1. `solderability` 73: 64 relief on the joints' pins, 9 vias in pads on radio, which its README orders filled | 16: part numbers, the assembler, and E1 on touch |
+| `snapdragon-dev-board/v0.2` | `part-clearance overhang` 2: headers J2 and J3 hang 0.25 mm over the edge, 0.2 mm allowed. `solderability` 49: 9 relief, 40 tombstone | 19: 17 parts with no drawing, J4's mating side, the assembler |
+| `threadripper-matx/v0.3` | `solderability` 327: 114 relief, 47 tombstone, 15 paste, 151 vias | 6: the enclosure, 2 heat sinks' heights, the slots' mating side, part numbers, the assembler |
+| `universal-controller/v0.3` | `edge-hole ceramic-hole` 2: C62 4.092 mm from H4, C58 4.610 mm from H3. `solderability` 32 relief | 8: the enclosure, U3's antenna over the edge, J1 and J2's board 1.50 mm past their drawn edge, 2 side buttons, the user's side, part numbers, the assembler |
+
+Evidence: `checks/group-mechanical`; 403 tests in 8 files passed with KiCad 10.0.8 and KiKit 1.8.1;
+`workcenter references fetch`, 35 kept and 1 gone; the sweep's lines by `tools/mechfile.py`'s 5 parts and
+the 7 modules' gates on 2026-12-25; MISTAKES.md M404 to M413 here, numbered M377 to M386 on that branch.
+
 ## 2026-12-25 — 6 of the 7 checks ride 1 pull request as 6 releases, and the seventh waits on its branch
 
 The 7 checks of the entry below were cut from the `main` of before the release trains. The branch

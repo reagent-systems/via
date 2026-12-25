@@ -369,6 +369,52 @@ rating.
 - The capacitors between 2 nets are shared: each need takes its own, in
   the order of the parts, and the one that finds too little left fails.
 
+## A package drawing
+
+The DRC gate holds each part's pads to its maker's package drawing (`tools/landpattern.py`; its lines start
+`footprint-drawing:`). The part number comes from the part's row in `parts.csv`, else from the footprint's
+MPN property. Each lead of the drawing must stand on the pad of its own number.
+
+| The line says | Do |
+|---|---|
+| `<part number> does not fit the footprint <name>` | Open the drawing the line names. Take the footprint drawn for that package, or order the part in the package of this footprint. Never edit the pads by hand. Generate the board again. |
+| `the footprint <name> is not what it says` | The pads are not those of the package in the name. Take KiCad's own footprint, or rename yours to what it is. |
+| `no part number` | Write the part's row in `parts.csv`: Value, Footprint, MPN. |
+| `no package drawing of <part number>` | Write `library/packages/<maker>-<package>.json`, as below. |
+| `its parts.csv row says copper` | Supplier `none` is for copper alone. Write the part number. |
+
+A chip resistor, a chip capacitor and a pin header with no part number are held to the size their
+footprint's name states. Every other part with no drawing is `not judged`: a warning, and a failure with
+`--strict`.
+
+An entry for a part whose datasheet names a package Via holds (the ids in `rules/footprint-drawing.json`):
+
+```json
+{"uses": "ti-dbv0005a", "orders": ["TLV9061IDBV?"], "page": "<page>",
+ "source": {"document": "TLV9061 datasheet, SBOS839N", "revision": "July 2026",
+            "url": "https://www.ti.com/lit/ds/symlink/tlv9061.pdf", "sha256": "<64 hex digits>",
+            "read": "<date>", "second_reader": "no"}}
+```
+
+`page` is the page of the ordering table that gives the part number its package. For another package write,
+in place of `uses`: `drawing` (its name), `page`, `style`, and 1 shape. Every size is in mm as the drawing
+prints it, 1 number or `[least, greatest]`, seen from above with x to the right and y down:
+
+- `two`: `length`, `width`, `terminal` (left out where the sheet gives none).
+- `dual`: `left` and `right` (lead numbers from the top down, `null` for a gap), `pitch`, `span` (over the
+  leads), `foot`, `width`.
+- `quad`: `count`, `pitch`, `span`, `foot`, `width`. Lead 1 is the top one on the left; they run against
+  the clock.
+- `leads`: each lead's `number`, `at`, `size`, and `out`, its direction away from the body.
+- `row`: `pitch`, `pin` and `rows` of a header, with style `through-hole`; `#` in an order stands for its
+  pins a row.
+
+`under` lists the exposed pads: `number` (the symbol's), `size`, `at`. Many drawings show the bottom: turn
+them over first. `style` is the joint of ECSS-Q-ST-70-61C: `chip`, `bottom`, `l-inward`, `plane`,
+`flat-lead`, `no-lead`, `gull-wing`. `land` is the maker's own land pattern (`page`, `pads`), with
+`tolerance` only where the drawing states one: the pads are then held to it. Have the entry read a second
+time, as a part's facts.
+
 ## What it does not judge
 
 Transients, ripple current, a part's temperature, the current in a pin or

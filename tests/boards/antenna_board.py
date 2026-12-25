@@ -19,6 +19,7 @@ feed is 0.36 mm wide, 0.2104 mm over In1.Cu.
 
 from __future__ import annotations
 
+import json
 import sys
 import uuid
 from pathlib import Path
@@ -26,6 +27,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import kicadgen  # noqa: E402
 
+# mechanical.json: who places the surface-mount parts, which the DRC gate asks (tools/fiducials.py).
+BY_HAND = (
+    json.dumps(
+        {"fiducials-tooling": {"assembler": "by hand", "why": "a fixture of the gates: nobody builds it"}},
+        indent=2,
+    )
+    + "\n"
+)
 CITES = {
     "espressif-esp32-c3-mini-1": "figure 11-1, the body and pads the ESP32-C6-MINI-1 has too",
     "johanson-2450at18a100": "pages 1 and 2",
@@ -60,7 +69,7 @@ def module(variant: str) -> kicadgen.Design:
     pins = {str(n): "GND" for n in (1, 2, 11, 14, *range(36, 54))} | {"3": "+3V3", "8": "EN"}
     d.add(
         "U1", "RF_Module:ESP32-C6-MINI-1", "ESP32-C6-MINI-1-N4", "RF_Module:ESP32-C6-MINI-1",
-        sch_at=(127.0, 76.2), pcb_at=(X, Y), nets=pins,
+        sch_at=(127.0, 76.2), pcb_at=(X, Y), nets=pins, zone_connect=2,
     )  # fmt: skip
     d.add(
         "C1",
@@ -85,7 +94,10 @@ def module(variant: str) -> kicadgen.Design:
             "J2", "Connector_Generic:Conn_01x02", "3V3 OUT", f"{HEADER}_Horizontal",
             sch_at=(50.8, 88.9), pcb_at=(X + 14.0, EDGE + 3.0), pcb_rot=90, nets={"1": "GND", "2": "GND"},
         )  # fmt: skip
-    d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")
+    # Thermal relief: the DRC gate fails a plated pin and 1 end of a chip part joined solid to a pour
+    # (solderability, tools/solderability.py). The module's own pins may be solid: zone_connect on U1.
+    d.zone("GND", layers=("F.Cu", "B.Cu"), thermal_gap=0.15, thermal_bridge=0.25)
+    d.files["mechanical.json"] = BY_HAND
     supply = (X - 5.9, Y - 2.4)
     d.track("+3V3", [supply, (X - 8.0, Y - 2.4), (X - 8.0, Y + 9.0), (X - 6.0, Y + 11.0)], "F.Cu", width=0.4)
     d.track("+3V3", [(X - 6.0, Y + 11.0), (X - 4.0, Y + 9.0), (X - 1.775, Y + 9.0)], "F.Cu", width=0.4)
@@ -152,6 +164,7 @@ def chip(variant: str) -> kicadgen.Design:
     stop = 125.5 if variant == "ground" else 118.0
     plane = [(100.5, 100.5), (stop, 100.5), (stop, 111.5), (100.5, 111.5)]
     d.zone("GND", layers=("In1.Cu", "B.Cu"), polygon=plane, connect="solid")
+    d.files["mechanical.json"] = BY_HAND
     for part in d.parts:  # the fixture is about copper: no designator to place
         part.hide_ref = True
     return d

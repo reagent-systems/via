@@ -69,10 +69,12 @@ def confirmed(name: str, tmp_path: Path) -> tuple[Path, str]:
 def test_each_planted_fault_is_named_with_its_rule_source_value_and_place(tmp_path):
     project, first = confirmed("fail-review", tmp_path)
     # Before the engineer confirms a fact, the 2 faults that need one are not judged, and the run says so.
+    # 3 of the lines not judged are the DRC gate's, of a folder that states nothing of its build: no part
+    # number for the terminal block, the side its wires go in from, and who places the parts.
     assert "ratings.json beside the schematic" in first and "esd" not in first
-    assert "REVIEW FOUND FAULTS (4 errors, 0 warnings, 11 not confirmed, 1 not judged)" in first
+    assert "REVIEW FOUND FAULTS (4 errors, 0 warnings, 11 not confirmed, 4 not judged)" in first
     code, text = say(tmp_path / "lock", project)
-    assert code == 1 and "REVIEW FOUND FAULTS (6 errors, 0 warnings, 2 not judged)" in text, text
+    assert code == 1 and "REVIEW FOUND FAULTS (6 errors, 0 warnings, 5 not judged)" in text, text
     record = json.loads((project / "build" / "review" / "review.json").read_text(encoding="utf-8"))
     found = {f["rule"]: f for f in record["findings"]}
     assert set(found) == {
@@ -110,15 +112,22 @@ def test_each_planted_fault_is_named_with_its_rule_source_value_and_place(tmp_pa
 
 def test_the_clean_board_has_no_finding(tmp_path):
     project, first = confirmed("pass-review", tmp_path)
-    # Not judged before the facts are confirmed: the regulator's circuit, which has no deck, and 3 lines of
-    # EXPORT's parts list (the 2 connectors have no part number, and no rule reads the 2 made-up numbers).
-    assert "REVIEW FOUND NO FAULT (11 not confirmed, 4 not judged)" in first
+    # Not judged before the facts are confirmed: the regulator's circuit, which has no deck, 3 lines of
+    # EXPORT's parts list (the 2 connectors have no part number, and no rule reads the 2 made-up numbers),
+    # and 3 lines of the DRC gate's mechanical checks, for what a folder with no mechanical.json and no
+    # part number for its terminal block does not say.
+    assert "REVIEW FOUND NO FAULT (11 not confirmed, 7 not judged)" in first
     code, text = say(tmp_path / "lock", project)
     record = json.loads((project / "build" / "review" / "review.json").read_text(encoding="utf-8"))
     assert code == 0 and record["findings"] == [] and record["unconfirmed"] == [], text
-    # What is left is said: the regulator's circuit has no deck, and its junction only a deck can give;
+    assert "REVIEW FOUND NO FAULT (8 not judged)" in text
+    # What is left is said: the terminal block's package drawing, the side its wires go in from and who
+    # assembles the board; the regulator's circuit has no deck, and its junction only a deck can give;
     # and the parts list's 3 lines, which a person who buys the parts must settle.
     assert [line.split(" (")[0] for line in record["unjudged"]] == [
+        "drc: footprint-drawing: not judged: J1: no part number: write its row in parts.csv",
+        "drc: access not judged: terminal block J1",
+        "drc: assembly not judged: the front holds 7 surface-mount parts",
         "sim: U1",
         "sim: thermal: U1",
         "export: bom: not judged: 2 lines of the parts list with no part number, so nobody can buy the part",

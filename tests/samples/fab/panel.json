@@ -1,11 +1,13 @@
-// A KiKit preset: 2 by 2 boards, tabs with mouse bites, rails on top and bottom.
-// The distances are kistack's preferred starting values
-// (third_party/kistack/skills/panelize/SKILL.md, "Preferred starting values"):
-// a 2 mm gap between boards, 3 mm tabs, 0.5 mm mouse-bite drills 0.8 mm apart,
-// a 5 mm frame 2 mm from the array.
+// A KiKit preset: 2 by 2 boards cut by V-cuts, rails on top and bottom.
+// A 2 mm strip between boards and a 5 mm frame 2 mm from the array are kistack's preferred starting
+// values (third_party/kistack/skills/panelize/SKILL.md, "Preferred starting values").
+// The cuts are V-cuts and not kistack's tabs with mouse bites: a part and a track keep 3.18 mm from a
+// mouse bite and a ceramic capacitor 6.35 mm (rules/edge-hole-parts.json), which a board of 25 mm with a
+// tab in the middle of each side does not have. A V-cut asks 1.0 mm of a part and 3.18 mm of a ceramic
+// capacitor.
 {
   "layout": { "type": "grid", "rows": 2, "cols": 2, "space": "2mm" },
-  "tabs": { "type": "fixed", "width": "3mm" },
-  "cuts": { "type": "mousebites", "drill": "0.5mm", "spacing": "0.8mm", "offset": "0mm" },
+  "tabs": { "type": "full" },
+  "cuts": { "type": "vcuts" },
   "framing": { "type": "railstb", "width": "5mm", "space": "2mm" }
 }

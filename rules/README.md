@@ -24,7 +24,15 @@ minimum, and raises each rule it keeps to the board's own setting where that is 
 `ratings/` is another kind of rule set: derating standards as packs for `workcenter ratings`
 (`ratings/README.md`). `board/` holds board rule packs from standards: the gap for a net's voltage and
 the width and vias for its current, which `workcenter drc` judges when a project names one
-(`board/README.md`).
+(`board/README.md`). `assembly/` holds what 3 assemblers publish about fiducial marks, edge rails and
+tooling holes, which `workcenter drc` holds a board to and `export` a panel (`assembly/README.md`).
+
+6 files at this level hold what the other mechanical checks of the DRC gate read, each number with its
+document and its place: `footprint-drawing.json` (package drawings and the joint limits of
+ECSS-Q-ST-70-61C), `polarity-marks.json`, `part-clearance.json` (a routed edge's tolerance and the plugs
+whose size a document gives), `edge-hole-parts.json`, `solderability.json`, and `access.json`, which holds
+the words a connector, a button and a light are read by and no limit. What a project states for these
+checks is in its `mechanical.json` (`tools/mechfile.py`).
 
 `holes.json` holds what a fab publishes of a hole and KiCad's rules do not hold: how near its wall copper may
 come on each layer, how far off its place the drill may be, and the metal that bears on a board at a

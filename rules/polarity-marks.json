@@ -1,0 +1,66 @@
+{
+  "about": "What tools/polarity.py holds a part's orientation mark to: a published convention or an assembler's published request, each with its document. Where no document gives a number the check holds a property (a mark is there or not, seen or not, at the right pad or not).",
+  "documents": {
+    "klc-f5.1": {
+      "issuer": "KiCad Library Team",
+      "number": "KLC F5.1",
+      "title": "KiCad Library Convention F5.1, Silkscreen layer requirements",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/content/footprint/F5/F5.1.adoc",
+      "sha256": "511299f28891ca4e50debd766a4c246d355eea92b2d9199726a42ff89350f1b6",
+      "read": "2026-12-24"
+    },
+    "klc-f5.2": {
+      "issuer": "KiCad Library Team",
+      "number": "KLC F5.2",
+      "title": "KiCad Library Convention F5.2, Fabrication layer requirements",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/content/footprint/F5/F5.2.adoc",
+      "sha256": "cba05b850188e3c3362e9bb7d0f267515f9b70be384bc57bf720e88efaedc0c6",
+      "read": "2026-12-24"
+    },
+    "klc-f4.2": {
+      "issuer": "KiCad Library Team",
+      "number": "KLC F4.2",
+      "title": "KiCad Library Convention F4.2, Pin 1 should be located at the top left",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/content/footprint/F4/F4.2.adoc",
+      "sha256": "13fb7b3afe47f74f333f19da05ef7498b2bf325eb4884d8f3be9e63606eb0fa5",
+      "read": "2026-12-24"
+    },
+    "klc-s6.1-refdes": {
+      "issuer": "KiCad Library Team",
+      "number": "KLC S6.1",
+      "title": "KiCad Library Convention S6.1, Component Reference Designator (its table)",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/layouts/shortcodes/refdes.html",
+      "sha256": "df3d7af291c812aba36e539cbf8808ecdd14715be3f5001ceae4840d18e5ead7",
+      "read": "2026-12-24"
+    },
+    "bittele-dfa": {
+      "maker": "Bittele Electronics",
+      "number": "Rigid PCB Design For Assembly Guide",
+      "title": "Rigid PCB Design For Assembly Guide",
+      "revision": "Updated: February 24, 2025",
+      "url": "https://www.7pcb.com/Upload_file/DFA_Guidelines.pdf",
+      "sha256": "e15a265916547a60a10a884ac2598734bf00167c835f5b2711da7acd9bb62918",
+      "read": "2026-12-24"
+    }
+  },
+  "smallest_mark_mm": {
+    "value": 0.25,
+    "unit": "mm across",
+    "document": "klc-f5.1",
+    "where": "Polarity marking / Pin-1 designator: For small packages (0201 diodes, ...) a 0.25mm dot should be used. The smallest mark the convention names; a difference smaller than it between the 2 ways round is not a mark"
+  },
+  "any_way_round": {
+    "value": ["R", "RN", "RT", "RV", "C", "L", "FB", "F", "SW", "JP", "TJ", "TP", "H", "FD", "Y"],
+    "document": "klc-s6.1-refdes",
+    "where": "the table of designators. The split is Via's: a part of these kinds works turned half round, unless its symbol, its footprint or its row in parts.csv says it is polarised"
+  },
+  "one_way_round": {
+    "value": ["D", "Z", "Q", "U", "BT", "K", "T", "TC", "DS", "LS", "M", "MK", "AE", "FL", "J", "P", "A"],
+    "document": "klc-s6.1-refdes",
+    "where": "the table of designators. The split is Via's: a part of these kinds does not work turned half round"
+  }
+}

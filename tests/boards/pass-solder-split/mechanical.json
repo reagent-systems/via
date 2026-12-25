@@ -1,0 +1,14 @@
+{
+  "part-clearance": {
+    "overhang": {
+      "U1": {
+        "mm": 6.25,
+        "source": "ESP32-WROOM-32E datasheet, version 2.1, figure 13, page 43: the antenna area, 18 x 6.19 mm"
+      }
+    }
+  },
+  "fiducials-tooling": {
+    "assembler": "by hand",
+    "why": "a fixture of the gates: nobody builds it"
+  }
+}
