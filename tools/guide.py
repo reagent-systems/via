@@ -243,6 +243,12 @@ HINTS: list[tuple[str, str, str]] = [
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
     ),
+    (  # the check debug-access, tools/debugaccess.py
+        r"^drc: debug-access: ",
+        "In the design file, bring each signal the line names to a connector or a Connector:TestPoint. "
+        "Take off what loads it. Where the line asks for a statement, write it in debug.json.",
+        f'{GATES}, "Common violations"',
+    ),
     (
         r"^sim: no sim/corners\.json",
         "Write sim/corners.json: the temperature range from the requirement it comes from and each part's "

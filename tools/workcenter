@@ -364,6 +364,11 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     text = legend.gate(project, data, strict, fab)
     red = red or text["red"]
+    # debug-access: a way in to each programmable part, and a place to probe each rail: tools/debugaccess.py.
+    import debugaccess
+
+    access = debugaccess.gate(project, strict)
+    red = red or access["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -371,7 +376,7 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         f"({len(groups['unconnected_items'])} unconnected, {len(groups['schematic_parity'])} parity)"
         + (f", fab rules {Path(fab).stem}" if fab else "")
         + (f", {rules['summary']}" if rules else "")
-        + f", {text['summary']}",
+        + f", {text['summary']}{access['summary']}",
         {
             "fab": Path(fab).stem if fab else None,
             "counts": counts,
@@ -380,8 +385,9 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             ),
             **({"board_rules": rules} if rules else {}),
             "legend": text,
-            "failures": (rules["failures"] if rules else []) + text["failures"],
-            "warnings": (rules["warnings"] if rules else []) + text["warnings"],
+            "debug_access": access,
+            "failures": (rules["failures"] if rules else []) + text["failures"] + access["failures"],
+            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + access["warnings"],
         },
         [str(report)],
     )

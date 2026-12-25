@@ -38,6 +38,7 @@ tests/test_corners.py,desktop,SIM: the corners of temperature and tolerance a de
 tests/test_creepage.py,posix,not on the desktop list; not run on Windows yet
 tests/test_creepage_drc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_curve.py,posix,not on the desktop list; not run on Windows yet
+tests/test_debugaccess.py,posix,not on the desktop list; not run on Windows yet
 tests/test_designfile.py,desktop,"design: a first design file, its traps and --route"
 tests/test_desktop.py,desktop,"this table, the stand-in engines and the run with no home folder; not proved on Windows: a stand-in's first line, the POSIX no-home start and the stand-in taskkill (their Windows twins run there)"
 tests/test_docs.py,posix,it runs the documents' commands in bash
