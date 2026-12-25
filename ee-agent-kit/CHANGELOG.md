@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.28] - 2026-12-25
+### Added
+- The ERC gate holds each output's levels to what the input it drives reads (`logic-levels`): the least high a driver gives at its supply and its load, through the resistors on the way, against the receiver's VIH; the greatest low against its VIL; and a pull-up, to a rail the receiver reads high, on a line only open-drain outputs drive. A 1.8 V output into a 3.3 V CMOS input fails, with both datasheets, pages and the fix on the line. The levels of 23 parts and families stand in `rules/logic/levels.json`; a project adds its own parts in `library/logic/`, and states in `pins.json`, under "logic-levels", what the board cannot say. What nothing states is `not judged` and fails `--strict`: a part's levels, and a signal from a lower supply into a part whose levels nothing states, which has a line of its own with the 2 voltages.
+
 ## [0.2.27] - 2026-12-25
 ### Added
 - The ERC gate fails 2 parts that answer at 1 I2C address, 2 SPI parts on 1 chip select, and 2 outputs or 2 regulators on 1 net (`tools/busaddr.py`). A part's address comes from its datasheet's table in `rules/buses/addresses.json` and from the nets its address pins stand on, through series resistors, level translators and I2C switches; an address UM10204 reserves fails too. What the schematic cannot say (what a connector holds, a part in no table) is stated once in the project's `pins.json`, under "bus-addresses"; unstated, it is `not judged`: a warning, and a failure with `--strict`. 6 fixtures, `tests/boards/pass-bus` and 5 `fail-bus-*`.
