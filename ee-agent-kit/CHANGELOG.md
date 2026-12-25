@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.11] - 2026-12-25
+### Added
+- The DRC gate finds a board's fast nets itself and holds each to an unbroken ground plane, declared or not: clocks, clocked data, USB and serial pairs, oscillator outputs, switching nodes and low-side gates, by the pins on them (`tools/returnpaths.py`, `rules/returns/fast-nets.json`). A line `return path gap` names a fast net over a split, a slot, a power pour or no ground at all; `return path via` a via that moves one to another plane with no ground via within 5.08 mm (TI SPRAAR7J section 2.4, page 8).
+
 ## [0.2.10] - 2026-12-25
 ### Added
 - `.github/workflows/tag.yml` tags each release by itself: once CI's `full` and `verdict` passed on the commit of `main` that brought a version, the version gets its tag, its GitHub Release with its section of the changelog, and its image. `gh workflow run tag.yml` does it for every version that has no tag yet; `tools/ci/tag_release.py tag --dry-run` says what it would do.
