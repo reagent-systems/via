@@ -1386,8 +1386,8 @@ def judge_project(project, folder: Path, cli, asked: tuple[Path, ...] = ()) -> l
 
 
 def gate(project, out: Path, strict: bool, cli) -> dict:
-    """The ERC gate's part: red on a failure, and with --strict on what was not judged. A board where no
-    power enters gives no summary."""
+    """The ERC gate's part: red on a failure, and with --strict on what was not judged. A board that holds
+    gives no summary; its `findings` name each entry and what holds it."""
     try:
         found = judge_project(project, out / "power-entry", cli)
     except (ValueError, OSError) as exc:
@@ -1401,10 +1401,7 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
         }
     fails = [f.line for f in found if f.status == "fail"]
     unjudged = [f.line for f in found if f.status == "not judged"]
-    held = sum(f.status == "hold" for f in found)
-    summary = (
-        f"power entry: {len(fails)} fail, {len(unjudged)} not judged" if fails or unjudged or held else ""
-    )
+    summary = f"power entry: {len(fails)} fail, {len(unjudged)} not judged" if fails or unjudged else ""
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
         "summary": summary,
