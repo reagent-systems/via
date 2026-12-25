@@ -699,13 +699,17 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     rules/antennas/parts.json, 15; the copper defects rules/copper-defects.json, 4 (3 documents, ECSS
     named again in a `where`); the firmware's pins the 3 files of rules/firmware/, 1 each; the parts
     list the 2 files of rules/bom/, 23:
-    114 + 5 + 17 + 15 + 4 + 3 + 23 = 181 named in 49 + 1 + 1 + 1 + 1 + 3 + 2 = 58 files."""
+    114 + 5 + 17 + 15 + 4 + 3 + 23 = 181 named in 49 + 1 + 1 + 1 + 1 + 3 + 2 = 58 files. The 7 mechanical
+    checks of the DRC gate add 6 rule files with documents (rules/part-clearance.json,
+    footprint-drawing.json, polarity-marks.json, edge-hole-parts.json, solderability.json and
+    assembly/assemblers.json; rules/access.json holds words and cites none): the command counts 66 and
+    6 more, and 0 more not judged: 181 + 66 = 247 named in 58 + 6 = 64 files."""
     globs = json.loads(INDEX.read_text(encoding="utf-8"))["rules"]
     files = sorted({p for pattern in globs for p in ROOT.glob(pattern)})
     code, out = run("rules", *files)
     assert code == 0, out
     assert out.splitlines()[-1] == (
-        "references rules: 181 documents named in 58 files, 181 in the index, 0 not; 22 not judged"
+        "references rules: 247 documents named in 64 files, 247 in the index, 0 not; 22 not judged"
     )
 
 

@@ -54,6 +54,7 @@ PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
 MOUNTING = f'{GATES}, "Mounting holes"'
 HIGHSPEED = ".claude/skills/highspeed/SKILL.md"
+FABRICATION = ".claude/skills/fabrication/SKILL.md"
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
 # EXPORT holds the parts list to the board, and DRC a mounting hole to mounting.json.
 INPUT_NAMES = ("design.py", "parts.csv", "bom.json", "mounting.json")
@@ -303,6 +304,78 @@ HINTS: list[tuple[str, str, str]] = [
         "`d.mounting_hole()`, or draw a `d.keepout(..., pours=True)` round another hole. Never name a "
         "smaller fastener than the one that is used.",
         MOUNTING,
+    ),
+    # The mechanical checks of the DRC gate (tools/mechfile.py names their part of mechanical.json). A line
+    # that asks for a statement, then the line of each check that names a fault.
+    (
+        r"^drc: (footprint-drawing|polarity): not run\b",
+        "Correct the file the line names: the board, parts.csv, or a drawing under library/packages. "
+        "Then run the gates again.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: (part-clearance|access|edge-hole|solderability|assembly):? "
+        r"(not run|stated|statement)\b|^drc: mechanical\.json",
+        "Correct mechanical.json as the line says. Each check reads its part of the file, under its own id. "
+        "Where the file and the board disagree, the maker's drawing decides.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: (part-clearance|access|edge-hole|assembly) not judged\b",
+        "Write the fact the line asks for in mechanical.json beside the board, under the id the line names. "
+        "Take each number and each side from the part's drawing. Never state a thing to pass.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: footprint-drawing: not judged: ",
+        "Give the part its row in parts.csv with its MPN. For a part Via holds no drawing of, write "
+        "library/packages/<maker>-<package>.json from the maker's package drawing.",
+        f'{RATINGS}, "A package drawing"',
+    ),
+    (
+        r"^drc: footprint-drawing: ",
+        "Take the footprint drawn for the part's package, or order the part in the package of this "
+        "footprint. Then generate the board again. The line names the drawing.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: polarity (missing|hidden|wrong pin|zero|levels|not judged): ",
+        "For `wrong pin`, compare the pin numbers of the symbol, the footprint and the datasheet first. "
+        "Give the part the KiCad library's footprint, whose silkscreen marks the pad. "
+        "Or print the mark beside the pad with `d.text`, clear of every part.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: part-clearance height: ",
+        "Take a lower part, move it to the other face, or give the enclosure more space there.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: part-clearance (off-board|overhang|edge|blocked|plugs|bodies|leads): ",
+        "Move the part in the design file by the distance the line gives. Then route the board again.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: access ",
+        "In the design file, move or turn the part the line names. Its mouth stands at an edge the user "
+        "reaches, and nothing stands before it or over it. Then route again with `design --route`.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: edge-hole ",
+        "Do what the line says after `Fix:` in the design file. Then route and fill the board again.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: solderability (relief|tombstone|web|paste|via|judged)\b",
+        "Do what the line's last sentence says, in the design file. Then route and fill the board again.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^(drc|export): .*assembly (mark|marks|local|sides|rails|edge|size|tooling): ",
+        "Do what the line's last part says. The change goes into the design file or panel.json. "
+        "mechanical.json states who assembles the board, and stays true.",
+        f'{FABRICATION}, "Steps for marks, rails and tooling holes"',
     ),
     (
         r"^sim: no sim/corners\.json",
@@ -635,6 +708,9 @@ def inputs_of(project) -> list[Path]:
     import firmwarepins  # firmware-pins: the ERC gate reads the firmware's sources too
 
     found += firmwarepins.inputs(project.dir)
+    import mechfile
+
+    found += mechfile.files(project.dir)  # stated after the gates, mechanical.json asks for them again
     return sorted(found)
 
 

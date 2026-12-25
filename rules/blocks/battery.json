@@ -362,7 +362,7 @@
           "maker": "Vishay",
           "value": "SMF5V0A",
           "symbol": "Device:D_Zener",
-          "footprint": "Diode_SMD:D_SOD-123F",
+          "footprint": "Diode_SMD:D_SMF",
           "pins": {
             "K": "1",
             "A": "2"

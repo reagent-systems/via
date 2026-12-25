@@ -4,7 +4,8 @@
 (`rules/ratings/*.json`) and of the board rule pack (`rules/board/*.json`), the documents of the
 constants of `workcenter copper` (`rules/copper/*.json`, the copper-defects check's
 `rules/copper-defects.json`, a table `documents: {id: {...}}`), the
-documents of the fast interfaces (`rules/interfaces/*.json`, the same table), the fab pages of the fab
+documents of the fast interfaces (`rules/interfaces/*.json`, the same table), those of the solderability
+rules (`rules/solderability.json`, the same table), the fab pages of the fab
 rule files (`rules/*.kicad_dru`), the datasheets of the fixtures' facts (`tests/boards/**/facts/*.json`),
 and each document the tools and the tests cite in their code (`tools/*.py`, `tools/workcenter`,
 `tests/*.py`, `tests/boards/*.py`, the lead's tools `ee-agent-kit/lead/*.py`). A document served in a zip (usb.org's specifications) is held by the
@@ -44,6 +45,7 @@ An entry is 1 of 3 sorts:
 | `ti-slps260` | datasheet | SLPS260E (CSD17313Q2, the charger block's transistors) | March 2010, revised September 2015 |
 | `usb-typec-r2.5` | standard | USB Type-C Cable and Connector Specification (a zip) | Release 2.5, March 2026 |
 | `ti-sllseg9c` | datasheet | SLLSEG9C (TPD2E2U06) | June 2013, revised December 2019 |
+| `gct-usb4085` | datasheet | USB4085 (a drawing) | revision B, 28/02/23 |
 | `gct-usb4115` | datasheet | USB4115 (a drawing) | revision B, 17/12/25 |
 | `samsung-cl10a475ko8nnn` | datasheet | CL10A475KO8NNN (the maker's page) | the page as fetched on 2026-11-17 |
 | `ti-slva689a` | application note | SLVA689A (I2C pull-ups) | February 2015, revised October 2026 |
@@ -66,15 +68,20 @@ An entry is 1 of 3 sorts:
 | `hammerstad-jensen-1980` | paper | IEEE MTT-S Int. Microwave Symp. Digest 1980 | pp. 407-409 |
 | `incropera-heat-and-mass-transfer` | book | Fundamentals of Heat and Mass Transfer | edition not named where cited |
 | `pozar-microwave-engineering-4` | book | Microwave Engineering | 4th edition |
-| `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17 |
-| `sierra-web-pcb-specs` | web page | Sierra Circuits, Web PCB specs | 4 values read on 2026-11-17 |
+| `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17, 1 on 2026-12-24 |
+| `sierra-web-pcb-specs` | web page | Sierra Circuits, Web PCB specs | 4 values read on 2026-11-17, 1 on 2026-12-24 |
 | `sierra-dfm-handbook` | application note | The Designer's Handbook for DFM (Sierra Circuits) | 2019 |
 | `epec-top-10-checks` | application note | Top 10 Printed Circuit Board Design Checks (Epec) | January 2021 |
 | `sierra-dfm-rules` | web page | Sierra Circuits, DFM Rules | 1 value read on 2026-12-24 |
 | `sierra-dfm-issues` | web page | Sierra Circuits, DFM Issues to Check Before PCB Manufacturing | 1 value read on 2026-12-24 |
-| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 15 values read on 2026-12-24 |
-| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 13 values read on 2026-12-24 |
-| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 8 values read on 2026-12-24 |
+| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 21 values read on 2026-12-24 |
+| `jlcpcb-panelization` | web page | JLCPCB help, PCB Panelization | 2 values read on 2026-12-24 |
+| `jlcpcb-depaneling` | web page | JLCPCB, Achieving Clean PCB Separation | 1 value read on 2026-12-24 |
+| `mcl-component-edge` | web page | Millennium Circuits, PCB Component-to-Edge Clearance | 4 values read on 2026-12-24 |
+| `vishay-49088` | application note | 49088 | no revision printed; printed from the web 2011-03-11 |
+| `knowles-board-flex` | application note | Technical Article 5mm Board Flex (002) | no revision printed |
+| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 15 values read on 2026-12-24 |
+| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 10 values read on 2026-12-24 |
 | `nist-codata-2022-z0` | web page | NIST, CODATA Value: characteristic impedance of vacuum | 2 values read on 2026-11-17 |
 | `nist-codata-2022-c` | web page | NIST, CODATA Value: speed of light in vacuum | 2 values read on 2026-11-17 |
 | `nist-dlmf-19.8` | web page | NIST DLMF, section 19.8 | 1 value read on 2026-11-17 |
@@ -141,6 +148,29 @@ An entry is 1 of 3 sorts:
 | `jlcpcb-bom-file` | web page | Bill of Materials (BOM) File for PCB Assembly | 4 values read on 2026-12-24 |
 | `jlcpcb-cpl-file` | web page | Pick & Place File for PCB Assembly | 2 values read on 2026-12-24 |
 | `pcbway-assembly-files` | web page | PCB Assembly File Requirements | 2 values read on 2026-12-24 |
+| `jst-esh` | datasheet | eSH (JST's SH connector) | the copy of 2021 |
+| `kicad-klc-f5.3` | web page | KiCad Library Conventions, F5.3 | 1 value read on 2026-12-24 |
+| `klc-f5.1` | standard | KLC F5.1 | commit 6e8cbad9, 2026-10-04 |
+| `klc-f5.2` | standard | KLC F5.2 | commit 6e8cbad9, 2026-10-04 |
+| `klc-f4.2` | standard | KLC F4.2 | commit 6e8cbad9, 2026-10-04 |
+| `klc-s6.1-refdes` | standard | KLC S6.1 | commit 6e8cbad9, 2026-10-04 |
+| `bittele-dfa` | application note | Rigid PCB Design For Assembly Guide | Updated: February 24, 2025 |
+| `pcbway-smt-ordering` | web page | PCBWay, The Necessary Files & Info for Assembly Orders | 3 values read on 2026-12-24 |
+| `jlcpcb-polarity` | web page | JLCPCB, Component Polarity & Orientation Identification Guide | 2 values read on 2026-12-24 |
+| `jlcpcb-assembly-capabilities` | web page | JLCPCB, PCB Assembly Capabilities | 5 values read on 2026-12-24 |
+| `jlcpcb-edge-rails-fiducials` | web page | JLCPCB, How to Add Edge Rails and Fiducials for PCB Assembly Orders | 4 values read on 2026-12-24 |
+| `jlcpcb-assembly-terms` | web page | JLCPCB, Terms and Conditions of JLCPCB Assembly Service | 2 values read on 2026-12-24 |
+| `jlcpcb-pcba-issues` | web page | JLCPCB, Common PCBA After-Sales Issues and FAQ | 2 values read on 2026-12-24 |
+| `jlcpcb-fiducial-marks` | web page | JLCPCB, Fiducial Marks in PCB and SMT Assembly | 3 values read on 2026-12-24 |
+| `jlcpcb-pcb-fiducials` | web page | JLCPCB, How Fiducial Markers Guarantee Perfect Alignment in Professional PCB Fabrication | 1 value read on 2026-12-24 |
+| `pcbway-rails-fiducials` | web page | PCBWay, PCB Panelization, Breakaway Rails, Fiducial Marks, Tooling Holes | 10 values read on 2026-12-24 |
+| `pcbway-assembly-panel` | web page | PCBWay, Panel Requirements for Assembly | 5 values read on 2026-12-24 |
+| `sierra-assembly-panel` | web page | Sierra Circuits, Panel requirements for PCB assembly | 5 values read on 2026-12-24 |
+| `sierra-dfa-checklist` | web page | Sierra Circuits, PCB Design for Assembly Checklist | 1 value read on 2026-12-24 |
+| `ti-slua271c` | application note | SLUA271C (QFN and SON PCB attachment) | June 2002, revised December 2023 |
+| `fct-tombstone-2021` | report | SMTA International 2021 (What Do You Want on Your Tombstone?) | 2021 |
+| `eurocircuits-tombstoning` | web page | Eurocircuits, PCB Assembly Guidelines, Tombstoning | 1 value read on 2026-12-24 |
+| `eurocircuits-solder-escape` | web page | Eurocircuits, PCB Assembly Guidelines, Solder Escape/Wick | 1 value read on 2026-12-24 |
 
 The 8 entries from `iso-7045-1994` to `keystone-m65-p76` joined on 2026-12-24 with `rules/holes.json`, the
 diameters of the metal round a mounting hole; each copy was fetched that day under Via's own name, and

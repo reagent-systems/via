@@ -1,0 +1,20 @@
+{
+  "packages": [
+    {
+      "uses": "vishay-vj0805",
+      "orders": ["FIXTURE-10U-16V"],
+      "source": {"document": "no datasheet: a part made up for the fixtures of tests/boards, of the size its footprint names"}
+    },
+    {
+      "uses": "vishay-vj0603",
+      "orders": ["FIXTURE-10U-6V3"],
+      "source": {"document": "no datasheet: a part made up for the fixtures of tests/boards, of the size its footprint names"}
+    },
+    {
+      "uses": "sullins-pin-header-2.54",
+      "orders": ["FIXTURE-HEADER-I2C"],
+      "pins": 2,
+      "source": {"document": "no datasheet: a 2-pin header made up for the I2C block's fixtures"}
+    }
+  ]
+}

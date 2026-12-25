@@ -1,4 +1,5 @@
 file,runs,reason
+tests/test_access.py,posix,not on the desktop list; not run on Windows yet
 tests/test_antennas.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blockcalc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks.py,posix,not on the desktop list; not run on Windows yet
@@ -56,6 +57,7 @@ tests/test_doctor_platforms.py,posix,"its stand-in engines are shell scripts; it
 tests/test_doctor_requirements.py,desktop,"doctor: the Python environment against requirements.txt; not proved on Windows: doctor's venv probe, which reads venv\Scripts\python.exe there (a stand-in cannot be an .exe)"
 tests/test_done.py,desktop,next: the one definition of done
 tests/test_dsnbench.py,posix,not on the desktop list; not run on Windows yet
+tests/test_edgeparts.py,posix,not on the desktop list; not run on Windows yet
 tests/test_engine_lookup.py,desktop,"the 1 lookup of kicad-cli for design --route's count and the never-worse guard; not proved on Windows: the simulated macOS and Windows layouts (a first-line stand-in), and design --route whole (the stand-in router is Linux's java)"
 tests/test_engine_marker.py,linux,"the engine guard's cases start timeout, env -u and flock as on Ubuntu"
 tests/test_enginelock.py,desktop,"the engine lock every command takes (msvcrt on Windows); not proved on Windows: a run killed by SIGKILL, the engines left after a stop (/proc), the lock folder's user id, and the macOS and Windows stand-in tests, which need Linux or POSIX"
@@ -69,6 +71,7 @@ tests/test_fields.py,linux,workcenter fields: openEMS stays on Linux and the ima
 tests/test_fields_measures.py,linux,workcenter fields: openEMS stays on Linux and the image
 tests/test_fields_rerun.py,linux,workcenter fields: openEMS stays on Linux and the image
 tests/test_fields_solver.py,linux,workcenter fields: openEMS stays on Linux and the image
+tests/test_fiducials.py,posix,not on the desktop list; not run on Windows yet
 tests/test_finish.py,posix,not on the desktop list; not run on Windows yet
 tests/test_firmwarepins.py,posix,not on the desktop list; not run on Windows yet
 tests/test_forms.py,posix,not on the desktop list; not run on Windows yet
@@ -91,6 +94,7 @@ tests/test_install_windows.py,desktop,"install.ps1, workcenter.cmd and their pin
 tests/test_java.py,linux,"its stand-in javas are shell scripts; the JDK layouts of macOS and Windows are held there by fixtures on Linux"
 tests/test_kicadchild.py,desktop,"design --route's pour stitching, run as a child under KiCad's own Python; not proved off Linux: the in-process byte test, which needs pcbnew in Via's venv"
 tests/test_kicadgen.py,desktop,design: the generator behind workcenter design
+tests/test_landpattern.py,posix,not on the desktop list; not run on Windows yet
 tests/test_layoutlock.py,posix,not on the desktop list; not run on Windows yet
 tests/test_layoutrules.py,posix,not on the desktop list; not run on Windows yet
 tests/test_layoutrules_drc.py,posix,not on the desktop list; not run on Windows yet
@@ -101,14 +105,17 @@ tests/test_made.py,posix,it makes symbolic links
 tests/test_mcp.py,linux,the MCP server's tests read /proc and signal process groups
 tests/test_measured.py,posix,not on the desktop list; not run on Windows yet
 tests/test_measureplan.py,posix,not on the desktop list; not run on Windows yet
+tests/test_mechfile.py,posix,not on the desktop list; not run on Windows yet
 tests/test_mutate.py,posix,workcenter mutate runs each firmware test in bash
 tests/test_new.py,desktop,"next on a new board, and workcenter new; not proved on Windows: that no engine starts by its bare name, since such a start looks for <name>.exe and never reaches the .cmd stand-in"
 tests/test_no_home.py,posix,no home folder is a container's case (M299); Windows always sets USERPROFILE
 tests/test_now.py,posix,its scratch git trees use shell scripts and file modes
+tests/test_partclearance.py,posix,not on the desktop list; not run on Windows yet
 tests/test_partdata.py,posix,not on the desktop list; not run on Windows yet
 tests/test_pictures.py,posix,"its stand-in engines are started by their first line; not run on Windows yet"
 tests/test_placement.py,posix,not on the desktop list; not run on Windows yet
 tests/test_placer.py,posix,not on the desktop list; not run on Windows yet
+tests/test_polarity.py,posix,not on the desktop list; not run on Windows yet
 tests/test_procure_rows.py,posix,not on the desktop list; not run on Windows yet
 tests/test_product_name.py,posix,not on the desktop list; not run on Windows yet
 tests/test_pulls.py,posix,not on the desktop list; not run on Windows yet
@@ -135,6 +142,7 @@ tests/test_simgate.py,desktop,"SIM: the gate's soundness, its words and the bund
 tests/test_simneeds.py,posix,not on the desktop list; not run on Windows yet
 tests/test_simneeds_cli.py,posix,it runs a step's line in bash
 tests/test_simreuse.py,posix,"its stand-in ngspice is started by its first line; not run on Windows yet"
+tests/test_solderability.py,posix,not on the desktop list; not run on Windows yet
 tests/test_sources.py,posix,it makes symbolic links
 tests/test_standards.py,posix,not on the desktop list; not run on Windows yet
 tests/test_stock.py,posix,not on the desktop list; not run on Windows yet
