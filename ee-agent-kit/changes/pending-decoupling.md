@@ -55,7 +55,8 @@ capacitor, or draw the track with `d.track`, and route again.
 The DRC gate holds every supply pin to its decoupling capacitor
 (`tools/decoupling.py`, limits in `rules/decoupling.json`). Nothing is
 declared: a supply pin is one the symbol types Power input, or names VCC, VDD
-or V+, or the part's facts call `supply`; a ground is a net a pin named GND,
+or V+, or types Passive and names VIN or VBAT, or the part's facts call
+`supply`; a ground is a net a pin named GND,
 VSS or EP stands on.
 
 | Line | What to do |
@@ -85,6 +86,15 @@ page first. Each entry is printed as a warning on every run.
 `rules.decouple("U2", "C4", within=1.0)` places the capacitor; the DRC gate
 judges it on the routed copper, under 7.62 mm of track.
 
+## Skill `blocks`: how the blocks hold the check
+
+A block stands each capacitor on the side of its pin with the rail pad turned
+to it: `blocks.buck` under VIN, `blocks.ldo` on the side its package has IN
+and OUT, `blocks.mcu` on each side of the part. Give a board that takes a
+block a ground pour, `d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")`:
+without it a capacitor's way back to its part can be long, and `decoupling
+return` says so.
+
 ## CONFIGURATION.md: a row for a project's files
 
 | File | Key | Meaning |
@@ -98,7 +108,7 @@ judges it on the routed copper, under 7.62 mm of track.
 
 ## STATUS.md: a row
 
-| Decoupling (`workcenter drc`'s `decoupling` lines) | 🚧 | `tools/decoupling.py`, `rules/decoupling.json`, 7 fixtures of `tests/boards/decoupling_board.py`, `tests/test_decoupling.py` (60 tests). Not held: a capacitor's kind (a ceramic or an electrolytic), a regulator's output pins (`workcenter ratings` holds those whose facts state the need), a part's own count and value where its facts state none. A pour is crossed in a straight line, so a slot in it is not seen. |
+| Decoupling (`workcenter drc`'s `decoupling` lines) | 🚧 | `tools/decoupling.py`, `rules/decoupling.json`, 7 fixtures of `tests/boards/decoupling_board.py`, `tests/test_decoupling.py` (65 tests). Not held: a capacitor's kind (a ceramic or an electrolytic), a regulator's output pins (`workcenter ratings` holds those whose facts state the need), a part's own count and value where its facts state none. A pour is crossed in a straight line, so a slot in it is not seen. |
 
 ## AGENTS.md: invariant 14
 

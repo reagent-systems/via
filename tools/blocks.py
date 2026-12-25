@@ -524,8 +524,9 @@ def buck(  # noqa: PLR0913, PLR0915
           pcb_at=(px + 6.0, py - 3.0), nets={"1": vout_net, "2": fb})  # fmt: skip
     d.add(refs["bottom"], "Device:R", bottom[0].value, bottom[0].footprint, sch_at=(sx + 66.04, sy + 15.24),
           pcb_at=(px + 9.0, py - 3.0), nets={"1": fb, "2": gnd})  # fmt: skip
+    # The input capacitor stands under VIN, its rail pad 1st: tools/decoupling.py holds the way between them.
     d.add(refs["input"], "Device:C", in_cap[0].value, in_cap[0].footprint, sch_at=(sx, sy + 7.62),
-          pcb_at=(px + 1.0, py + 6.0), nets={"1": vin_net, "2": gnd})  # fmt: skip
+          pcb_at=(px + 8.1, py + 6.4), nets={"1": vin_net, "2": gnd})  # fmt: skip
     for k, ref in enumerate(outs):
         d.add(ref, "Device:C", out_cap[0].value, out_cap[0].footprint,
               sch_at=(sx + 83.82 + 12.7 * k, sy + 7.62), pcb_at=(px + 22.0, py + 3.0 * k),

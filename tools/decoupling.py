@@ -43,6 +43,8 @@ STATED = "decoupling.json"
 GROUND_RE = re.compile(r"(?:[A-Z]{0,3}GND[A-Z0-9]*|[AD]?VSS[A-Z0-9]*|EP|EPAD|0V)")
 # A supply pin by its name, for a symbol that calls it passive: VCC, VDD, AVDD, VDDIO, VCCA, V+.
 SUPPLY_RE = re.compile(r"[A-Z]{0,3}(?:VDD|VCC)[A-Z0-9]*|V\+")
+# An input rail by its name, on a pin the symbol calls passive: typed Input, VIN is a signal to measure.
+INPUT_RAIL_RE = re.compile(r"[AP]?VIN\d*|VBAT[A-Z0-9]*")
 # A power switch's source: its own reference, which the symbol calls a power input.
 SOURCE_NAMES = ("S", "SOURCE")
 BALL_RE = re.compile(r"[A-Z]{1,2}\d{1,2}")
@@ -256,6 +258,7 @@ def rails_of(net: ratings.Netlist, facts: dict[str, ratings.Facts]) -> tuple[lis
             if (
                 (n.kind == "power_in" and name not in SOURCE_NAMES)
                 or (n.kind != "power_out" and SUPPLY_RE.fullmatch(name))
+                or (n.kind in ("passive", "unspecified") and INPUT_RAIL_RE.fullmatch(name))
                 or _facts_name(facts.get(ref), n.pin) == "supply"
                 or (n.kind == "passive" and name in named and name not in ("", *SOURCE_NAMES))
             ):

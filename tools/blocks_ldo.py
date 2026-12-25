@@ -449,10 +449,13 @@ def ldo(  # noqa: PLR0913
         pin_nets[p["PAD"]] = gnd
     d.add(u, chip["symbol"], chip["value"], chip["footprint"], sch_at=(sx + 25.4, sy),
           pcb_at=(px + 6.0, py), nets=pin_nets)  # fmt: skip
+    # Each capacitor stands on the side of its pin: IN is on the left of a SOT-23-5, on the right of a WSON-6.
+    pin_x = {pad.number: pad.x for pad in d.fp(chip["footprint"]).pads}
+    in_x, out_x = (1.5, 10.5) if pin_x[p["IN"]] < pin_x[p["OUT"]] else (10.5, 1.5)
     d.add(refs["input"], "Device:C", in_cap.value, in_cap.footprint, sch_at=(sx, sy + 7.62),
-          pcb_at=(px + 1.5, py), nets={"1": vin_net, "2": gnd})  # fmt: skip
+          pcb_at=(px + in_x, py), nets={"1": vin_net, "2": gnd})  # fmt: skip
     d.add(refs["output"], "Device:C", out_cap.value, out_cap.footprint, sch_at=(sx + 50.8, sy + 7.62),
-          pcb_at=(px + 10.5, py), nets={"1": vout_net, "2": gnd})  # fmt: skip
+          pcb_at=(px + out_x, py), nets={"1": vout_net, "2": gnd})  # fmt: skip
 
     rows = blocks.rows_of([(blocks.Stock(chip["maker"], item.mpn, chip["value"], chip["footprint"]), 1),
                            (in_cap, 1), (out_cap, 1)])  # fmt: skip

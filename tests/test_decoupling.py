@@ -306,6 +306,18 @@ def test_a_symbol_that_calls_its_supply_passive_is_read_by_the_name(name):
     assert rules(judge(part, cap("C1", 30, 10))) == [("far", "U1")]
 
 
+@pytest.mark.parametrize("name", ["VIN", "PVIN", "VBAT", "VIN1"])
+def test_an_input_rail_a_symbol_calls_passive_is_a_supply(name):
+    part = ic("U1", 10, 10, names=(name, "GND", "A"), kinds=("passive", "passive", "passive"))
+    assert rules(judge(part)) == [("missing", "U1")]
+
+
+def test_a_signal_input_named_vin_is_no_supply():
+    """A converter's or a comparator's analog input: the symbol types it Input."""
+    part = ic("U1", 10, 10, names=("VIN", "GND", "A"), kinds=("input", "passive", "passive"))
+    assert judge(part) == ([], [])
+
+
 def test_a_symbol_with_no_names_is_not_judged():
     part = ic("U1", 10, 10, names=("1", "2", "3"), kinds=("passive", "passive", "passive"))
     found = judge(part, cap("C1", 12, 10))
@@ -420,6 +432,7 @@ needs_kicad = pytest.mark.skipif(
 )
 
 
+@pytest.mark.engine
 @needs_kicad
 def test_the_sound_board_passes_strict(tmp_path):
     code, result = drc("pass-decoupling", tmp_path, "--strict")
@@ -427,6 +440,7 @@ def test_the_sound_board_passes_strict(tmp_path):
     assert result["details"]["decoupling"]["summary"] == "decoupling: 0 fail, 0 not judged"
 
 
+@pytest.mark.engine
 @needs_kicad
 @pytest.mark.parametrize("fault", FAULTS)
 def test_each_planted_fault_fails_the_drc_gate_alone(fault, tmp_path):
