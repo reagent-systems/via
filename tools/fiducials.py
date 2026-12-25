@@ -7,14 +7,15 @@ solder mask round them, on each side that holds surface-mount parts. A conveyor 
 opposite edges. Neither is a net, so ERC and DRC say nothing when they are missing.
 
 The parts, the marks, the holes and the edge are read from the board file. The 1 thing no file can say is
-who assembles the board, and a project states it in `assembly.json`:
+who assembles the board, and a project states it in `mechanical.json` under "fiducials-tooling"
+(tools/mechfile.py):
 
     {"assembler": "jlcpcb-standard"}                          a service of rules/assembly/assemblers.json
     {"assembler": "jlcpcb-standard", "rails": "assembler"}    the service adds the rails and their marks
     {"assembler": "house.json"}                               the project's own rules, in the same form
     {"assembler": "by hand", "why": "5 boards for the bench"} no machine places a part
 
-A board with surface-mount parts and no assembly.json is not judged: 1 line, which fails a --strict run.
+A board with surface-mount parts and no such statement is not judged: 1 line, which fails a --strict run.
 
 A mark is a footprint that says it is one (its library name, its tags or its designator, or KiCad's fiducial
 property on its pad), or a lone round undrilled pad on no net, whatever it is called. A mark that breaks a
@@ -59,7 +60,7 @@ Point = tuple[float, float]
 
 
 class Fault(ValueError):
-    """An assembly.json or a rule file the check cannot take: the line names the file and the key."""
+    """A statement or a rule file the check cannot take: the line names the file and the key."""
 
 
 @dataclass

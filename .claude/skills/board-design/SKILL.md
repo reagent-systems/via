@@ -297,16 +297,33 @@ stock; do not write the block's parts by hand to get round it.
      goes to the Fab layer with a line. `d.designator("U1", x, y, angle)`
      fixes one by hand. `workcenter legend .` judges every text without
      KiCad (the `legend` skill).
-   - `d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")` for a
-     ground pour on both faces. The router treats it as a plane and routes
-     no ground track; KiCad fills it when the design is written. Prefer
-     solid connections on a dense board: thermal spokes get starved
-     between 0402 pads and the DRC reports each one.
+   - `d.zone("GND", layers=("F.Cu", "B.Cu"))` for a ground pour on both
+     faces: thermal relief, the default. The router treats it as a plane
+     and routes no ground track; KiCad fills it when the design is written.
+     The DRC gate fails a through-hole pin joined solid to a plane (its
+     plated hole cannot be soldered) and a chip part with 1 pad solid on a
+     pour and the other on a track (it stands up in reflow). A pad between
+     2 tracks may get 1 spoke, and KiCad then says `starved_thermal`:
+     narrow the relief (`thermal_gap=0.15, thermal_bridge=0.25`), or put
+     `zone_connect=0` on the part and join the pad with a track of its own
+     and a via. Never answer it with `connect="solid"`. An exposed pad and
+     an IC's pins may be solid: `zone_connect=2` on that part alone. A pin
+     that carries more than 4 spokes do stays solid: state its current in
+     `ratings.json` (`"J2.2": {"amps": 12, "source": ...}`).
+   - `d.files["mechanical.json"]` states what the board cannot say of its
+     build, before a part is placed: the space the enclosure leaves, the
+     edges and the side the user reaches, who assembles the board (the
+     `board-gates` skill, "The mechanical checks"). Then place ports,
+     terminal blocks, card slots, buttons and lights first: a port's drawn
+     `PCB Edge` line on the board's edge, its mouth outwards, nothing
+     before it. Keep ceramic capacitors 5 mm from a screw hole and a break
+     line. Leave room for 3 fiducial marks a side where a machine places
+     the parts (the `fabrication` skill).
    - Four layers, when two cannot route the board: `copper_layers=4` on
      `Design` (set it first; tracks, zones and keepouts check their layer
      against it) adds `In1.Cu` and `In2.Cu` and a 1.6 mm stackup. A ground
      plane is `plane_layers=("In1.Cu",)` with `d.zone("GND",
-     layers=("In1.Cu",), connect="solid")`: no track goes there, the router
+     layers=("In1.Cu",))`: no track goes there, the router
      never sees it, and KiCad clears every other-net via when it fills it.
      Every through pad and via of the net lands on the plane, so each top or
      bottom island needs one via, and a face pour can be cut freely. The

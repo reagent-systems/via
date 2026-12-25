@@ -339,7 +339,12 @@ def test_a_chips_package_takes_no_plug():
 
 def test_a_crystal_and_a_flat_flex_are_no_users_parts():
     assert judge(part("X1", (20, 24, 180), name="Crystal:X", descr="Crystal")) == []
-    assert judge(part("J1", (20, 24, 180), name="Connector_FFC-FPC:FH12", descr="FFC connector")) == []
+    flex = part("J1", (20, 24, 180), name="Connector_FFC-FPC:FH12", descr="FFC connector")
+    assert judge(flex) == []
+    # A flex folds over the board and a module lies on it: joined once at assembly, and no cable's plug.
+    assert access.connector(access.read_item(kicadgen.parse(flex)), RULES).klass == access.JOINED
+    header = access.read_item(kicadgen.parse(part("J1", (20, 24, 180), **HEADER)))
+    assert access.connector(header, RULES).klass == "cable"
 
 
 SAID = [

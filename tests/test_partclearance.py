@@ -293,6 +293,38 @@ def test_the_stated_plug_length_decides(copy):
     assert "blocked" in rules(said(1.8)) and not any("blocked" in f for f in said(1.6)["failures"])
 
 
+def test_a_flex_or_a_modules_socket_has_no_plug_that_slides_in(copy):
+    """J2 named a flat-flex connector, R1 still 1.71 mm before it: a flex folds over the board, so nothing
+    is in its way and nothing asks how long its plug is. An M.2 module lies over the board to its standoff
+    in the same way (examples/threadripper-matx/v0.3, J8 and J9)."""
+    got = copy(
+        "blocked", lambda text: text.replace("Connector_JST:JST_SH_SM04B", "Connector_FFC-FPC:FFC_SM04B")
+    )
+    assert not any("blocked" in line for line in got["failures"]), got["failures"]
+
+
+def test_a_users_connector_whose_side_nothing_says_is_asked_1_time_and_not_failed_over_the_edge():
+    """An audio jack's contacts run along its barrel, so they do not say where its mouth is, and its barrel
+    passes the board's edge by design (examples/anc-speaker/v0.1, J2). connector-access asks for the side;
+    this check asks nothing and fails nothing until it is known."""
+    path = kicadgen.FOOTPRINT_DIR / "Connector_Audio.pretty" / "Jack_3.5mm_PJ320D_Horizontal.kicad_mod"
+    if not path.is_file():
+        pytest.skip("KiCad's library Connector_Audio is not installed")
+    node = kicadgen.parse(path.read_text(encoding="utf-8"))
+    node[1] = kicadgen.Q("Connector_Audio:Jack_3.5mm_PJ320D_Horizontal")
+    node.append(["at", "5", "15"])
+    edge = kicadgen.parse('(gr_rect (start 0 0) (end 40 30) (layer "Edge.Cuts"))')
+    root = [kicadgen.Q("kicad_pcb"), edge, node]
+    over = [p for p in pc.read_items(root)[0].body if p[0] < -0.2]
+    assert over  # its body is more than the tolerance over the left edge
+    assert pc.judge(root, pc.read_pack(), {}) == []
+    asked, _ = access.judge(root, access.Stated(), access.read_rules())
+    assert [f.status for f in asked] == ["not judged"] and "audio jack" in asked[0].line
+    # Stated, its barrel is over the edge its plug comes from, and that is no overhang.
+    said = access.Stated(faces={"REF**": {"faces": "left", "document": "the drawing"}})
+    assert pc.judge(root, pc.read_pack(), {}, None, said) == []
+
+
 def test_a_stated_plug_shorter_than_its_makers_drawing_fails(copy):
     row = {"length_mm": 1.5, "source": "x"}
     got = copy("blocked", statement=lambda s: s.update(mates={"J2": row}))

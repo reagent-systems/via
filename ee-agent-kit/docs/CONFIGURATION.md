@@ -107,7 +107,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 |---|---|---|---|
 | `--json` | all | off | Machine-readable output. Read before the command or after it. `gates --json`: stdout holds the gates' records alone; the ratings line and the verdict line go to stderr. |
 | `--out DIR` | gates, erc, drc, sim, export, autoroute, render, procure, sources, verify, ratings, copper, fields, highspeed; design; ci | `<project>/build`; design: the design file's folder (with `--check`, a temporary folder); ci: `<repo>/build/ci` | Where reports and artifacts go; for design, where the KiCad project is written; for ci, each step's script, `$GITHUB_ENV` file and log. |
-| `--strict` | gates, erc, drc, sim, export, render, procure, sources, verify, ratings, copper, standards, legend | off | Warnings fail the gate; for gates, ratings that are not held (`RED (ratings not held)`), for a project with a `ratings.json`; for ratings, a stress that was not judged; for copper, a net with a stated current, or named in `ratings.json`, that `copper.json` does not name, a pin of a judged net with no stated current, a pin of the entry's part that `from` does not name, a part's heat with no pad on the board, or a limit it does not state; for verify, a requirement whose verdict is FAIL or OPEN, and decks that ran without corners; for render, a part the 3D views draw without a body fails it; for procure, a line short of stock or a price older than 90 days; for sim, a model outside a `warn` bound (its datasheet), a project with no `sim/corners.json` or with decks that drive periodic sources and no `sim/frequency-plan.json`, a deck with no bound, a deck whose measures do not move with temperature, a part named like a board reference that no tolerance covers, and an operating point ngspice doubts (`singular matrix`), and a circuit the schematic implies that no deck answers (an I2C line with a pull-up, a regulator with a load stated in ratings.json; tools/simneeds.py); for sources, a datasheet kept as a note only, a file with no SHA256 or revision recorded, a model older than its datasheet, or a load check skipped; for standards, a requirement not held. |
+| `--strict` | gates, erc, drc, sim, export, render, procure, sources, verify, ratings, copper, standards, legend | off | Warnings fail the gate; for gates and drc, what a mechanical check of the DRC gate did not judge (a part with no package drawing, a board with surface-mount parts that states no assembler, a mounted board that states no enclosure, a connector whose mating side nothing says); for gates, ratings that are not held (`RED (ratings not held)`), for a project with a `ratings.json`; for ratings, a stress that was not judged; for copper, a net with a stated current, or named in `ratings.json`, that `copper.json` does not name, a pin of a judged net with no stated current, a pin of the entry's part that `from` does not name, a part's heat with no pad on the board, or a limit it does not state; for verify, a requirement whose verdict is FAIL or OPEN, and decks that ran without corners; for render, a part the 3D views draw without a body fails it; for procure, a line short of stock or a price older than 90 days; for sim, a model outside a `warn` bound (its datasheet), a project with no `sim/corners.json` or with decks that drive periodic sources and no `sim/frequency-plan.json`, a deck with no bound, a deck whose measures do not move with temperature, a part named like a board reference that no tolerance covers, and an operating point ngspice doubts (`singular matrix`), and a circuit the schematic implies that no deck answers (an I2C line with a pull-up, a regulator with a load stated in ratings.json; tools/simneeds.py); for sources, a datasheet kept as a note only, a file with no SHA256 or revision recorded, a model older than its datasheet, or a load check skipped; for standards, a requirement not held. |
 | `--parts FILE` | procure, sources, ratings | `<project>/parts.csv` | A parts CSV, repeatable; the first row whose Value and Footprint match a BOM line prices it (procure) or names its MPN (sources, ratings), and every row with no Footprint is an item off the board. Columns in the `procurement` skill. |
 | `--init` | ratings | off | Write `ratings.json` beside the schematic, with the pack `nasa-eee-inst-002` and no net, when there is none; never over a file that exists. Nothing is judged, and no output folder is made. |
 | `--facts-skeleton REF` (`--facts REF`) | ratings | none | Write an entry of facts to fill for 1 part of the schematic: its part number or its symbol, a kind guessed from its reference, every pin of its symbol grouped by name with a role guessed from its KiCad type, the source (document, URL, revision, SHA256) from the part's datasheet row of `library/sources.csv`, and `FILL` in every number, page and date, which the loader refuses at its place. Printed, or written to `--out FILE.json` (an `--out` ending in `.json`), never over a file that is there. Nothing is judged: the netlist it reads is left in `<out>/ratings/`, with no record and no page of a run. |
@@ -590,6 +590,42 @@ refused.
 | Field | Type | Default | Use |
 |---|---|---|---|
 | the file | KiKit preset, JSON with `//` comments | none: no panel | Asks EXPORT for a panel through KiKit 1.8.1's `doPanelization`, its Gerbers and drill files, and a check of the count of boards against rows x cols and of a closed outline at least their size. Only a `grid` layout is judged. Without KiKit the panel is not judged and EXPORT is SKIPPED, exit 2. `tests/samples/fab/panel.json` holds kistack's starting values with their source. |
+
+## `mechanical.json` (beside a board, for `workcenter drc`, `export`, `gates` and `check`)
+
+What the board cannot say of its build, 1 part for each check under the check's id. `tools/mechfile.py`
+reads it and refuses a part no check reads, a key that stands 2 times and a part that is no object; each
+check holds every key of its own part. A design file writes it with `d.files["mechanical.json"]`. `check`
+runs DRC again when it changes, and `next` asks for the gates again. No flag and no environment variable
+belongs to these checks.
+
+| Part | Key | Value | Use |
+|---|---|---|---|
+| `part-clearance` | `enclosure` | `{"above_mm", "below_mm", "source"}`, or `{"none": "<why>"}` | The space free over each face. A board with a mounting hole and no `enclosure` is not judged. |
+| `part-clearance` | `heights` | reference, value or footprint: `{"mm", "source"}`, with `tail_mm` (a through-hole part's leads out of the other face) and `over_mm` (the space under a heat sink or a shield) | Each part's height under a stated enclosure. |
+| `part-clearance` | `overhang` | reference: `{"mm", "source"}` | A body its maker has hang over the edge. Held to the length it hangs. `edge-hole` then leaves that part's own pads alone. |
+| `part-clearance` | `mates` | reference: `{"length_mm", "width_mm", "edge_mm", "source"}`, or `{"none": "<why>"}` | A plug's size where `rules/part-clearance.json` holds none; `edge_mm`, how far the board goes past the edge the footprint draws, where that is meant; `none` for a connector nothing plugs into. |
+| `connector-access` | `user_edges` | `{"right": "<what of the product is there>"}`: right, left, top, bottom | The user's parts face more than 1 edge. A part at another edge then fails. |
+| `connector-access` | `user_side` | `{"front": "<why>"}`, `back`, or both | Buttons, lights, displays or upright ports stand on both faces. |
+| `connector-access` | `inside` | reference: why no user reaches it | A port used at assembly or service alone. A connector `board-rules.json` lists under `inside` counts too. |
+| `connector-access` | `faces` | reference or footprint: `{"faces", "document"}`; the side of the footprint as its library draws it at 0 degrees, or `up` | The mating side, where the footprint does not say it. Read by `part-clearance` too. |
+| `connector-access` | `setback` | reference: `{"mm", "document"}` | How far a port may stand behind its edge, the maker's figure. Refused where the footprint draws the board's edge. |
+| `connector-access` | `openings` | reference: why its plug has room there | A mouth at a cutout with board past it. |
+| `edge-hole-parts` | `not_a_screw_hole` | reference: reason | A plated hole that takes a wire. |
+| `edge-hole-parts` | `soft_termination` | reference: `{"mpn", "document"}` | A ceramic capacitor with soft terminations; the MPN is held to the board's or `parts.csv`'s. |
+| `solderability` | `filled_vias` | `{"source": "<the order's line>"}` | The board is ordered with its vias filled and capped. A fab whose rule offers no fill, or not that hole, fails the via all the same. |
+| `fiducials-tooling` | `assembler` | a service of `rules/assembly/assemblers.json` (`jlcpcb-economic`, `jlcpcb-standard`, `pcbway`, `sierra-circuits`), a `.json` file of the project's own rules, or `by hand` | Who assembles the board. Required for a board with surface-mount parts. |
+| `fiducials-tooling` | `rails` | `assembler` | The assembler adds the rails and the marks on them. Refused for a service whose pages do not say it adds them. |
+| `fiducials-tooling` | `why` | text; required with `by hand` | Who places the parts, and how many boards. |
+
+The other files these checks read: `parts.csv` beside the board, else the nearest `parts/catalog.csv` above
+(the part numbers `footprint-drawing` holds, and a capacitor's MPN); `library/packages/*.json` in the
+project's folder or a folder above (the `ratings` skill, "A package drawing"); `ratings.json` (a pin's
+`amps` allows a solid pad where 4 spokes do not carry it); `panel.json` (`cuts.type`, `layout` and
+`framing.type` say which sides are V-cuts, and EXPORT holds the panel's marks, rails, size and tooling
+holes to the stated assembler). The rule files, each limit with its document: `rules/footprint-drawing.json`,
+`rules/polarity-marks.json`, `rules/part-clearance.json`, `rules/access.json` (words alone, no limit),
+`rules/edge-hole-parts.json`, `rules/solderability.json`, `rules/assembly/assemblers.json`.
 
 ## `board-rules.json` (beside a board, for `workcenter drc` and `gates`)
 

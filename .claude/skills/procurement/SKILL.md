@@ -115,7 +115,8 @@ change.
    Then `ratings` must hold with the alternate what it holds with the primary.
    An alternate with no facts is `not judged` and is never asked for.
    The alternate stands on the primary's row, so the row names 1 footprint
-   for both. Via reads no package drawing: check the land pattern yourself.
+   for both. The DRC gate holds the row's own part number to its package
+   drawing, and not an alternate's: check an alternate's land pattern yourself.
    A line that passes by an alternate warns of it, and `--strict` fails on
    the warning until the checked alternate is the row's own part.
 7. Keep `stock.json` with the project. `workcenter stock <project> --judge`

@@ -308,7 +308,7 @@ HINTS: list[tuple[str, str, str]] = [
         r"^(drc|export): .*assembly (mark|marks|local|sides|rails|edge|size|tooling): ",
         "Do what the line's last part says. The change goes into the design file or panel.json. "
         "mechanical.json states who assembles the board, and stays true.",
-        f'{FABRICATION}, "Steps for the fab files"',
+        f'{FABRICATION}, "Steps for marks, rails and tooling holes"',
     ),
     (
         r"^sim: no sim/corners\.json",

@@ -2266,3 +2266,63 @@ What happened: CI run 50798295622 on main (ce4499e), the `desktop windows-latest
 Cost: 1 red desktop leg on main and a question about the lock that the failure could not answer without the artifact.
 Root cause: The test gave 1 deadline of 5 s to a chain of 6 process starts that runs after the child ends, as if it were 1 state, and on failure printed only that it waited. Now each process of the chain leaves a mark (its name, pid, parent's pid and the ticket variable it was handed), the wait gives up only 5 s after the last mark (`until_moving`), and a failure prints the marks with their times (each mark's parent is the mark before it: the chain the lock reads where there is a /proc), the notices of A's tree, each run's stderr, the tickets and `enginelock.py state`. A run of A's tree that queues writes its waiting line to its own notice file, and the test fails at once with "the lock queued a run of A's tree as a stranger", as it does when B starts first. With a lost chain, with a lost variable, and with 7 s of no step the test fails with that evidence; with 3 s at each of 2 steps it passes, where the old wait failed. No earlier timing failure of this test is recorded; run 46067841222 failed it on macOS for an unquoted path (754f5ed).
 Process: P18
+
+## M377 — 2026-12-25 — Every gate was GREEN on boards whose parts hung off the board, stood in a plug's way or faced into the board
+What happened: A reader opened a published example and found a basic fault with every gate GREEN. Via judged what a design declares. KiCad's DRC compares courtyards on 1 side and copper to the edge. Nothing read a part's body over the edge, a part before a connector's mouth, a lead under a body on the other side, a height, or which way a port faces: `fail-part-clearance-bodies`, 2 parts in 1 place, has 0 KiCad errors, and a USB port turned into the middle of a board passed. The `board-loop` checklist had "Every connector and control is reachable at the edge" as a line no gate reads. The sweep of 2026-12-25 found the 2 headers of `examples/snapdragon-dev-board/v0.2` 0.25 mm over the edge, and 5 boards that state nothing of an enclosure, an edge or a plug where the board cannot say it.
+Cost: a reader's doubt of the published examples; 2 new checks (`part-clearance`, `connector-access`), 16 fixtures and 110 tests.
+Root cause: The gates checked what a designer declared. What every engineer knows is declared by nobody, so it was on no list.
+Process: P4
+
+## M378 — 2026-12-25 — Parts stood on footprints of another package with every gate GREEN
+What happened: The block fixtures put Bourns SRN2010TA on `L_0805_2012Metric` (pads 2.12 mm apart, leads 1.4 mm; a comment called it the nearest KiCad has) and Vishay SMF5V0A on `D_SOD-123F` (pads 2.8 mm apart, leads 3.1 mm). KiCad's library holds `L_Wuerth_MAPI-2010` and `D_SMF`, which fit. KiCad's DRC and parity compare the board with the schematic and the library, not with the part, and the procurement skill said "Via reads no package drawing: check the land pattern yourself".
+Cost: 2 fixtures corrected and routed again; the check `footprint-drawing` with 52 drawings read from 28 documents. Of the 7 examples only 1 names part numbers, so 6 are not judged.
+Root cause: A footprint was chosen by the name of its size, and nothing held it to the maker's drawing.
+Process: P27
+
+## M379 — 2026-12-25 — No gate asked whether a part shows which way round it goes
+What happened: Via judged each text of the silkscreen and never a line, a dot or a chevron of it. A board whose IC has no pin 1 mark, or whose LED is marked at its anode, was GREEN. The 8 tiles of `examples/ring-mouse/v0.5` have 1x8 edge joints with no pin 1 mark on any layer: 14 lines.
+Cost: no built board is known to have failed of it; the check `polarity-marks`, 6 fixtures and 58 tests.
+Root cause: The same as M377: a thing every engineer does without saying it was in no list.
+Process: P27
+
+## M380 — 2026-12-25 — No gate asked for fiducial marks, free edges or tooling holes
+What happened: A board with surface-mount parts and no fiducial mark, or with parts to its edges on all 4 sides, passed every gate. The router's code knew a fiducial as a drawing to skip; nothing asked for 1. Of the 17 boards of the examples' newest versions 16 have surface-mount parts and state no assembler, and 1 has marks.
+Cost: none known; no example was assembled. The check `fiducials-tooling`, 13 fixtures and 68 tests.
+Root cause: The same as M377. The 1 thing no file can say, who assembles the board, was asked nowhere.
+Process: P4
+
+## M381 — 2026-12-25 — Copper and parts at the edge, a V-cut, a tab and a screw hole were held to the project's own minimums alone
+What happened: KiCad's DRC held copper to the edge and to holes at the minimum the project wrote. A fab's published number applied only when the board named that fab. Nothing read a V-cut, a mouse bite or a ceramic capacitor beside a break line or a screw. In `examples/anc-speaker/v0.1` the ground pour is 0.180 mm from 5 holes with no plating, where JLCPCB asks 0.2 mm, and 3 ceramic capacitors stand inside 5 mm of a screw hole; `examples/universal-controller/v0.3` has 2 more.
+Cost: 10 true lines on 2 published examples; the check `edge-hole-parts`, 5 fixtures and 47 tests.
+Root cause: The same as M377, and a limit taken from the project's own file instead of the fab's page.
+Process: P4
+
+## M382 — 2026-12-25 — The skill told every design to join its pins solid to the planes
+What happened: `board-design` step 2 preferred `connect="solid"`, because KiCad's `starved_thermal` failed relief on dense boards. Every example followed it. The sweep of 2026-12-25 counts 557 `solderability` lines on 14 of the 17 boards of the examples' newest versions: 234 of relief, 145 of tombstoning, 163 of vias in pads, 15 of paste. KiCad has no check for a pad that is joined too well.
+Cost: every example to be poured and gated again; the skill's text replaced; the check `solderability`, 6 fixtures and 71 tests.
+Root cause: A rule KiCad does check was satisfied by breaking one it does not, and the skill taught the fix as a rule.
+Process: P4
+
+## M383 — 2026-12-25 — The 7 mechanical checks were written by replace scripts and heredocs, their first tests too, and not test first
+What happened: 5 of the 7 helpers wrote their module, their hooks in tools/workcenter, tools/guide.py and tools/quickloop.py, their first tests and their fixtures' design files through `python3 - <<'EOF'` and `cat > ... <<'EOF'`, the slip of M370, M373 and M375. 3 wrote the module before its tests, and proved the tests afterwards by planting faults. The merge did the same: the hook of the table, the readers of `mechanical.json`, the fixtures' statement files and most test changes went in through replace scripts that asserted each anchor, and 6 `parts.csv` files through `printf`.
+Cost: 1 replace broke a module, and its tests caught it; none found in the merge. Recorded because the rule says every slip is.
+Root cause: P9 was read after the first edit, not before it, by 6 agents in 1 round. The hook that refuses a Bash write under tests/ does not load in a session with several repositories.
+Process: P9
+
+## M384 — 2026-12-25 — A `pkill -f` by a board's name stopped other helpers' runs
+What happened: The builder of `footprint-drawing` stopped its own route with `pkill -f` and the fixture's name. The pattern also matched other helpers' routes of the same fixture on the shared machine.
+Cost: other helpers' engine runs ended with a SIGTERM they did not send; 2 helpers report runs lost that way.
+Root cause: A run was stopped by a pattern over the machine, not by the process id it was started with.
+Process: P31
+
+## M385 — 2026-12-25 — 7 checks built apart named 1 fault 2 and 3 times, read 1 fact 2 ways and held numbers no document gives
+What happened: Each helper built 1 check on its own branch. Merged, a body over the edge had 3 lines (`part-clearance overhang`, `edge-hole part-edge`, and a statement in 2 files). A USB port too far in had 2 (`part-clearance edge`, `access buried`), a part before a connector 2, 2 bodies in 1 place 2. 2 modules each decided what a connector is and which side its plug comes from, and disagreed on 16 of 144 library footprints. A project had 5 statement files. `connector-access` failed a cable's connector by a plug length read from a picture, and a port by "further than its own body is deep", over a stated figure too. JST's PH datasheet stood in the index 2 times, 1 of them at an address that now answers 404. 5 footprint bodies were read by 5 copies of 1 rule. The sweep after the merge found 2 false alarms the split had made: an audio jack's barrel and a card slot over their own edge.
+Cost: 1 day of an integrator; 3 fixtures removed; `part-edge`, the cable's `blocked`, the depth rule and the plug's side under `mates` dropped; `examples/universal-controller/v0.3` J9 no longer failed by the picture's number.
+Root cause: A brief for each check and none for the faults between them. No step asked who owns a fault before the code, or held a number to an opened document.
+Process: P38
+
+## M386 — 2026-12-25 — A check's panel path, its own command and a new project had never run when the checks were called done
+What happened: The helper of `fiducials-tooling` waited 3 hours on the engine lock and never saw EXPORT hold a KiKit panel. On the first run with KiKit 1.8.1 the pass fixture failed 7 lines: a mark on JLCPCB's own 5 mm rail stood 0.65 mm from the rail's inner side, which the check took for the board's edge. `edge-hole-parts` did not read a KiKit preset with `//` comments and called it not judged. No helper ran `workcenter new` to the gates: the template stated no assembler, so a new project was RED with `--strict`, and tests/test_designfile.py would have failed. After the merge changed each gate's arguments, `python3 tools/partclearance.py <board>` raised a TypeError until it was run.
+Cost: 3 faults found by running 3 commands 1 time each.
+Root cause: Tests that waited on a shared lock were reported as not run and the check was handed on. No step said that every path runs 1 time with its engine before a merge.
+Process: P38

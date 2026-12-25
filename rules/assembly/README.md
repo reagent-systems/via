@@ -1,7 +1,8 @@
 # Assemblers
 
 `assemblers.json` holds what 3 assemblers publish about fiducial marks, edge rails and tooling holes, as 4
-services. `tools/fiducials.py` holds a board to the service its project names in `assembly.json`: in the DRC
+services. `tools/fiducials.py` holds a board to the service its project names in `mechanical.json`, under
+`fiducials-tooling`: in the DRC
 gate for the board, in EXPORT for the panel of a `panel.json`. Each limit is an object:
 
 - `value`: the number, `true`, or `null` for a limit a panel does not take over from the board;

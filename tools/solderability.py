@@ -18,7 +18,7 @@ and its place there; a rule with no number holds a property.
     via        an open via's hole in the mask opening of a pad that gets paste: the solder drains into it.
                A blind via does not drain. In an exposed pad a hole up to the maker's own size may stay open.
                A via is filled where the board file says `filling yes` and `capping yes`, where the fab
-               fills it on every board of that many layers, or where solder.json states it; a fab that makes
+               fills it on every board of that many layers, or where the project states it; a fab that makes
                no filled via, or none of that size, fails it all the same.
     judged     what could not be judged, with the reason: --strict fails on it
 
@@ -26,7 +26,8 @@ A pad is solid where the zone's copper runs along its edge for longer than a spo
 walked GAP_MM out, the least spacing a fab in rules/ makes: a relief gap narrower than that is no gap. A zone
 with no fill is judged by what KiCad would fill: the pad's, the footprint's and the zone's connection.
 
-solder.json, beside the board, states the 1 thing no file of the board does where the generator wrote it:
+mechanical.json, beside the board, states under "solderability" (tools/mechfile.py) the 1 thing no file of
+the board does where the generator wrote it:
     {"filled_vias": {"source": "the order: epoxy filled and capped"}}
 
 `gate` is the DRC gate's part (tools/workcenter). Standard library only.
@@ -1099,7 +1100,7 @@ def vias(board: Board, rules: dict, fab: str | None, stated: str | None) -> tupl
 
 
 def read_statement(project: Path | None) -> str | None:
-    """solder.json's statement that the board is ordered with its vias filled and capped."""
+    """The project's statement that the board is ordered with its vias filled and capped."""
     data = mechfile.section(project, ID) if project else None
     if data is None:
         return None

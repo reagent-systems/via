@@ -68,6 +68,68 @@ and where on the page a designator is drawn.
    | `- panel...: no outline on Edge.Cuts (its box is 0 x 0 mm)` | KiKit wrote no frame or board edge. Read its messages and the preset's `framing` and `cuts`. |
    | `- panel...: the panel is W x H mm; 2 x 2 boards of w x h mm need at least ...` | The panel's outline is smaller than its boards. Look at the panel in KiCad; fix the preset. |
 
+## Steps for marks, rails and tooling holes
+
+A pick-and-place machine finds the board by its fiducial marks, and a conveyor grips 2 opposite edges.
+The DRC gate holds the board to what its assembler publishes (`tools/fiducials.py`; its lines start
+`assembly`), and EXPORT holds the panel. Do this before the route: a mark needs room.
+
+1. Ask the owner who assembles the board. State it in `mechanical.json` beside the board, under
+   `fiducials-tooling` (the `board-gates` skill, "The mechanical checks"):
+
+   | Who | Write under `"fiducials-tooling"` |
+   |---|---|
+   | JLCPCB, Economic PCBA | `{"assembler": "jlcpcb-economic"}`: 1 side, no mark asked |
+   | JLCPCB, Standard PCBA | `{"assembler": "jlcpcb-standard"}` |
+   | JLCPCB or PCBWay, who add the rails and the marks on them | add `"rails": "assembler"`, and choose it on the order |
+   | PCBWay | `{"assembler": "pcbway"}` |
+   | Sierra Circuits | `{"assembler": "sierra-circuits"}` |
+   | Another house | `{"assembler": "house.json"}`, its rules in the form of `rules/assembly/README.md` |
+   | A person, with no machine | `{"assembler": "by hand", "why": "..."}` |
+
+   Never write `by hand` to pass the gate. The template of `workcenter new` states it for its first board:
+   change that line when a machine places the parts.
+
+2. Without `"rails": "assembler"` or a panel, add the marks in the design file: symbol
+   `Mechanical:Fiducial`, footprint `Fiducial:Fiducial_1mm_Mask2mm`, references FID1 and on. Put 3 on each
+   side that has surface-mount parts, near 3 corners, their centres 5.5 mm or more from the edge. That
+   holds all 4 services.
+
+3. For a panel, set these in `panel.json` for a 5 mm rail:
+
+   ```json
+   "framing": { "type": "railstb", "width": "5mm", "space": "2mm" },
+   "tooling": { "type": "4hole", "hoffset": "10mm", "voffset": "2.5mm", "size": "2mm" },
+   "fiducials": { "type": "3fid", "hoffset": "3.85mm", "voffset": "3.85mm", "coppersize": "1mm", "opening": "2mm" }
+   ```
+
+   A mark's distance is measured from the panel's outermost sides, where the conveyor's clamp is. The
+   fixture `pass-fiducials-panel` is this panel, made by KiKit and held by EXPORT.
+
+4. Run `workcenter drc <project>`, then `workcenter export <project>`:
+
+   | The line says | Do |
+   |---|---|
+   | `assembly not judged: ... nothing says who places them` | Step 1. |
+   | `assembly not judged: ... stands in a pour that holds no copper yet` | Route again: `workcenter design <file> --route` fills the pours. |
+   | `assembly stated: ...` | The statement, or the rules file it names, is wrong as the line says. |
+   | `assembly marks: the back of the board holds ... under 3` | Step 2 for that side, or step 3 when the line comes from the panel. |
+   | `assembly marks: ... stand in 2 of its 4 quarters` | Move a mark to a third corner. |
+   | `assembly mark: FID3 at (x, y) ...` | That mark is wrong: under the mask, too small, too near the edge, or with a track, a pour, a via, a hole or legend in its circle. Do what the line's end says. A mark that fails is not counted. |
+   | `assembly local: U1 ...` | Add 2 marks on opposite corners outside U1. |
+   | `assembly sides: ...` | Move the parts named to 1 side, or state a service that places both. |
+   | `assembly rails: the board has no 2 opposite edges ...` | Move the parts named, make a panel with a frame, or state `"rails": "assembler"` and choose it on the order. |
+   | `assembly rails: ... adds rails on 2 opposite edges, and no 2 opposite edges are free` | Parts hang over edges on both axes. Move 1 inside, or design the panel's frame yourself. |
+   | `assembly edge: ...` | Move the bodies named in, or add rails. |
+   | `assembly size: ...` | Under the least: make a panel. Over the most: another service. |
+   | `assembly tooling: ...` | Add a hole with no plating of 2 mm or more, or `tooling` in `panel.json`. |
+
+5. A DRC line that ends `N vias in pads to order filled and capped` is a line of the order: the Gerbers do
+   not say it. Name the vias to the fab, as the `source` under `solderability` in `mechanical.json` says.
+
+Done when: `workcenter drc <project> --strict` prints no `assembly` line, and with a `panel.json` the export
+line passes.
+
 ## Steps for the plan of measurements
 
 1. Run `workcenter measure <project>`. It runs SIM fresh, then writes

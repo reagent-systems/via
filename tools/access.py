@@ -4,7 +4,7 @@ can reach it.
 
 The mating side of a part is read from its footprint, never assumed. In this order:
 
-    access.json     the side the maker's drawing gives, stated once with the document (`faces`)
+    a statement     the side the maker's drawing gives, stated once with the document (`faces`)
     a drawn edge    the footprint's own `PCB Edge` line, its maker's layout: the plug comes from over it
     the name        "vertical", "top entry" or "hinged" in the name, description or keywords: from above
     the contacts    a right-angle connector is soldered behind its mouth, so its body reaches further
@@ -19,7 +19,7 @@ A part none of the 4 decides is not judged, and --strict fails on it. The rules:
     buried     a port, a card slot or a side button further behind its edge than the maker's figure the
                project states (`setback`). With no figure stated it is not judged: no number of Via's
                says how far a plug, a card or a finger reaches
-    edge       a part that faces an edge access.json does not name as the user's
+    edge       a part that faces an edge the project does not name as the user's (`user_edges`)
     side       a button, a light, a display or an upright port on the side that is not the user's
     covered    a button, a light, a display or an upright port under a cover: a heat sink, a shield, a
                lid. 2 bodies in 1 place that are no cover are part-clearance's `bodies`
@@ -64,6 +64,7 @@ WORDS = {"right": (1.0, 0.0), "left": (-1.0, 0.0), "bottom": (0.0, 1.0), "top": 
 UP = "up"
 # A part that stands over others by design, on posts or on their tops (tools/partclearance.py reads it too).
 COVER_RE = re.compile(r"heat[-_ ]?sink|shield(?![a-z])|cover(?![a-z])|(?:^|[_:])lid(?![a-z])", re.I)
+JOINED = "joined"  # a flex that folds over the board, a module that lies on it to its own standoff
 USERS = ("panel", "card", "wire")  # the classes a user reaches; a `cable` may stay in the product
 ELSEWHERE = "board-rules.json names it under `inside`"
 KEYS = {
@@ -79,7 +80,7 @@ Point = tuple[float, float]
 
 
 class Refusal(ValueError):
-    """access.json, or the rules, say something the tool does not take."""
+    """The project's statement, or the rules, say something the tool does not take."""
 
 
 # ---------------------------------------------------------------- what is stated
@@ -110,7 +111,8 @@ def _said(where: str, value: object) -> str:
 
 
 def read_stated(folder: Path) -> Stated:
-    """The project's access.json, and the connectors its board-rules.json already names as `inside`."""
+    """What the project states under "connector-access" in mechanical.json, and the connectors its
+    board-rules.json already names as `inside`."""
     out = Stated()
     data = mechfile.section(folder, ID)
     if data is not None:
@@ -291,7 +293,9 @@ def _library(item: Item, names: list[str]) -> bool:
 
 def connector(item: Item, rules: dict) -> Use | None:
     """What a plug, a card or a wire goes into, a user's or not: the 1 reading of "a connector" the checks
-    share. A flat flex, a board-to-board joint and a module's socket are connectors of the class `cable`."""
+    share. A flat flex, a board-to-board joint and a module's socket are of the class `joined`: put
+    together once, over the board, when the product is assembled. Another connector no user reaches is of
+    the class `cable`."""
     if _has(rules["not_a_connector"]["words"], item) or not fitted(item):
         return None
     package = item.name.startswith(tuple(rules["not_a_connector"]["footprints"]))
@@ -304,7 +308,7 @@ def connector(item: Item, rules: dict) -> Use | None:
         return None
     o = rules["other_connector"]
     if _has(rules["not_a_users"]["words"], item):
-        return Use(o["kind"], o["class"], o["geometry"])
+        return Use(o["kind"], JOINED, o["geometry"])
     for k in rules["kinds"]:
         if _has(k["words"], item) or ("pins" in k and set(k["pins"]) <= item.pins):
             return Use(k["kind"], k["class"], k["geometry"], k.get("why", ""))
@@ -774,7 +778,7 @@ def gate(project, out, strict: bool, cli=None) -> dict:
 def main(argv: list[str] | None = None) -> int:
     """The check alone, on 1 board file, with no engine: 0 held, 1 red, 2 refused."""
     ap = argparse.ArgumentParser(prog="access", description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("board", help="a .kicad_pcb; its folder's access.json is read")
+    ap.add_argument("board", help="a .kicad_pcb; its folder's mechanical.json is read")
     ap.add_argument("--strict", action="store_true", help="what was not judged fails too")
     args = ap.parse_args(argv)
     pcb = Path(args.board)

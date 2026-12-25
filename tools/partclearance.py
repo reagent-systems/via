@@ -544,10 +544,13 @@ def judge(
             )
     mouths: dict[int, Mouth] = {}
     unknown: dict[int, str] = {}
+    open_: set[int] = set()  # the connectors whose mating side nothing says, asked for here or by access
     for n, item in enumerate(items):
         row = said.get("mates", {}).get(item.ref)
         if not item.body or item.flat or not (item.connector or row):
             continue
+        if item.use and item.use.klass == access.JOINED and not row:
+            continue  # a flex or a module lies over the board: no plug slides in along it
         if row:
             lies = _mates_lie(item, row, pack)
             found += lies
@@ -555,6 +558,7 @@ def judge(
         item.use = item.use or access.Use("connector", "cable")  # stated to mate: a connector
         got = mouth(item, pack, row, facing(item, reach_, rules))
         if isinstance(got, str):
+            open_.add(n)
             # connector-access asks the side of a part its user reaches: 1 question, asked 1 time.
             if not item.users or item.ref in reach_.inside:
                 unknown[n] = got
@@ -586,7 +590,7 @@ def judge(
             Found("overhang", "the board has no outline on Edge.Cuts: no body can be held to it", False)
         )
     else:
-        found += _over_edge(items, mouths, unknown, edges, pack, said.get("overhang", {}))
+        found += _over_edge(items, mouths, open_, edges, pack, said.get("overhang", {}))
         found += _at_edge(items, mouths, edges, pack, said.get("mates", {}), reach_)
     found += _in_the_way(items, mouths, edges, pack, reach_)
     found += _meet(items, said.get("heights", {}))
@@ -1129,8 +1133,8 @@ def main(argv: list[str] | None = None) -> int:
     for name in sys.argv[1:] if argv is None else argv:
         pcb = Path(name).resolve()
         sch, pro = (p if p.is_file() else None for p in map(pcb.with_suffix, (".kicad_sch", ".kicad_pro")))
-        got = gate(SimpleNamespace(pcb=pcb, dir=pcb.parent, sch=sch, pro=pro), False)
-        print(f"{name}: {got['summary']}")
+        got = gate(SimpleNamespace(pcb=pcb, dir=pcb.parent, sch=sch, pro=pro), None, False)
+        print(f"{name}: {got['counts']}")
         for line in got["failures"] + got["warnings"]:
             print(f"  - {line}")
         red = red or got["red"]

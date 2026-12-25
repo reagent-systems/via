@@ -689,14 +689,16 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     ti-tlv755p-drv.json, 1 (SBVS320D): 69 + 3 + 1 = 73 named in 41 + 2 = 43 files, 14 + 1 = 15 not
     judged. The blocks of a small battery product add rules/blocks/battery.json and the facts of their
     parts, tests/boards/library/facts/battery-blocks.json: the command counts 91 named in 45 files and
-    22 not judged, 18 and 7 more. The part-clearance check adds rules/part-clearance.json, 6 documents
-    (JLCPCB's page, 2 usb.org specifications, GCT's drawing and JST's 2 datasheets) and 0 not judged."""
+    22 not judged, 18 and 7 more. The 7 mechanical checks of the DRC gate add 6 rule files with documents
+    (rules/part-clearance.json, footprint-drawing.json, polarity-marks.json, edge-hole-parts.json,
+    solderability.json and assembly/assemblers.json; rules/access.json holds words and cites none): the
+    command counts 157 named in 51 files, 66 and 6 more, and 0 more not judged."""
     globs = json.loads(INDEX.read_text(encoding="utf-8"))["rules"]
     files = sorted({p for pattern in globs for p in ROOT.glob(pattern)})
     code, out = run("rules", *files)
     assert code == 0, out
     assert out.splitlines()[-1] == (
-        "references rules: 97 documents named in 46 files, 97 in the index, 0 not; 22 not judged"
+        "references rules: 157 documents named in 51 files, 157 in the index, 0 not; 22 not judged"
     )
 
 
