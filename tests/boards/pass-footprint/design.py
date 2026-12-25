@@ -1,0 +1,14 @@
+"""pass-footprint: each part on the footprint of its package (tests/boards/footprint_parts.py)."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.dont_write_bytecode = True  # no __pycache__ beside footprint_parts.py: a test lists the folders there
+import footprint_parts  # noqa: E402
+
+
+def build():
+    return footprint_parts.build("pass")

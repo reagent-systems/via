@@ -162,7 +162,7 @@
         "read": "2026-12-10",
         "second_reader": "2026-12-10"
       },
-      "note": "Page 2: SMF5V0A stands off 5 V, breaks down from 6.40 V to 7.1 V at 10 mA and clamps at 9.2 V at the most with 21.7 A (10/1000 us). The bar marks the cathode, page 1; KiCad's Diode_SMD:D_SOD-123F has the cathode on pad 1"
+      "note": "Page 2: SMF5V0A stands off 5 V, breaks down from 6.40 V to 7.1 V at 10 mA and clamps at 9.2 V at the most with 21.7 A (10/1000 us). The bar marks the cathode, page 1; KiCad's Diode_SMD:D_SMF has the cathode on pad 1"
     },
     {
       "kind": "diode.rectifier",

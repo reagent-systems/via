@@ -7,6 +7,7 @@
     "rules/products/*.json",
     "rules/*.kicad_dru",
     "rules/part-clearance.json",
+    "rules/footprint-drawing.json",
     "rules/blocks/*.json",
     "tests/boards/**/facts/*.json"
   ],
@@ -956,6 +957,17 @@
       "read": "2026-12-10"
     },
     {
+      "id": "diodes-ds31275",
+      "kind": "datasheet",
+      "maker": "Diodes Incorporated",
+      "number": "DS31275 Rev. 6 - 2",
+      "title": "DESD5V0S1BA low capacitance bidirectional TVS diode",
+      "revision": "December 2023",
+      "url": "https://www.diodes.com/assets/Datasheets/DESD5V0S1BA.pdf",
+      "sha256": "ec951c927a147af77967ca78561b8fc452f24280ca6619b4920c0884c2a8ca8e",
+      "read": "2026-12-25"
+    },
+    {
       "id": "diodes-ds36196",
       "kind": "datasheet",
       "maker": "Diodes Incorporated",
@@ -1010,6 +1022,95 @@
       "values": [
         {"says": "The courtyard should include any extra required clearance for mating connectors (for example).", "for": "part-clearance: a top-entry connector's plug is held by KiCad's courtyard check"}
       ]
+    },
+    {
+      "id": "ecss-q-st-70-61c",
+      "kind": "standard",
+      "maker": "ECSS",
+      "number": "ECSS-Q-ST-70-61C",
+      "names": ["ECSS-Q-ST-70-61C"],
+      "title": "Space product assurance - High reliability assembly for surface mount and through hole connections",
+      "revision": "8 April 2022",
+      "url": "https://ecss.nl/wp-content/uploads/2022/04/ECSS-Q-ST-70-61C(8April2022).pdf",
+      "sha256": "6ad9d65a628ceef66486b2bf5dbec25a9a974b8487e5a40a6f83a09d6f1957e8",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "yageo-rc-l",
+      "kind": "datasheet",
+      "maker": "YAGEO",
+      "number": "PYu-RC_Group_51_RoHS_L",
+      "title": "General purpose chip resistors, RC_L series",
+      "revision": "V.14, November 14, 2025",
+      "url": "https://yageogroup.com/content/datasheet/asset/file/PYU-RC_GROUP_51_ROHS_L",
+      "sha256": "7b6f0ae72708ca4b38126f84b5407a3e970a94cb60bc1a0afdaeb25a23d839bb",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "sullins-11635",
+      "kind": "datasheet",
+      "maker": "Sullins Connector Solutions",
+      "number": "11635",
+      "title": "Header male .100 pitch, straight, part number _R_C___S__N-RC (drawing 11635)",
+      "revision": "E, 04/09/2015",
+      "url": "https://drawings-pdf.s3.amazonaws.com/11635.pdf",
+      "sha256": "41696a19c6a386a77cb4cafc3c3b32f7800866476c37c2e98f04f510b1d8bc0a",
+      "read": "2026-12-18"
+    },
+    {
+      "id": "sullins-11636",
+      "kind": "datasheet",
+      "maker": "Sullins Connector Solutions",
+      "number": "11636",
+      "title": "Header .100 pitch, 2 rows, straight, part number _R_C___D__N-RC (drawing 11636)",
+      "revision": "F, 10/21/2016",
+      "url": "https://drawings-pdf.s3.amazonaws.com/11636.pdf",
+      "sha256": "cd2c137f886b38bfaa59cf485d8a804c8c9af82761f4616c8c8d3bc085f1e68a",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "murata-grm155r71c104ka88",
+      "kind": "datasheet",
+      "maker": "Murata",
+      "number": "GRM155R71C104KA88-01A",
+      "title": "Chip Multilayer Ceramic Capacitors for General Purpose, reference sheet of GRM155R71C104KA88",
+      "revision": "June 2026",
+      "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM155R71C104KA88-01A-EN_PDF_CERAMICCAPACITORSMD",
+      "sha256": "530d3a4bf8e67af48379d3d027c23f87d1433a5c59abc51d313dada0d9e4b031",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "murata-grm188r61e106ka73",
+      "kind": "datasheet",
+      "maker": "Murata",
+      "number": "GRM188R61E106KA73-01A",
+      "title": "Chip Multilayer Ceramic Capacitors for General Purpose, reference sheet of GRM188R61E106KA73",
+      "revision": "June 2026",
+      "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM188R61E106KA73-01A-EN_PDF_CERAMICCAPACITORSMD",
+      "sha256": "3b5ccb36ad0a94d9d36d69da8c468dc22a112892435fd7cbd4c9638079f0c67f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "murata-grm21br61e106ka73",
+      "kind": "datasheet",
+      "maker": "Murata",
+      "number": "GRM21BR61E106KA73-01A",
+      "title": "Chip Multilayer Ceramic Capacitors for General Purpose, reference sheet of GRM21BR61E106KA73",
+      "revision": "June 2026",
+      "url": "https://pim.murata.com/asset/pim4/ceramicCapacitorSMD/GRM21BR61E106KA73-01A-EN_PDF_CERAMICCAPACITORSMD",
+      "sha256": "230139e352266243a7075d09e68fc2cc4eab110c66618349a327ee7401f4e3ea",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "murata-grm31cr61c476me44",
+      "kind": "datasheet",
+      "maker": "Murata",
+      "number": "GRM31CR61C476ME44-01A",
+      "title": "Chip Multilayer Ceramic Capacitors for General Purpose, reference sheet of GRM31CR61C476ME44",
+      "revision": "June 2026",
+      "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM31CR61C476ME44-01A.pdf",
+      "sha256": "24361f85e68da05b404cf37514ed362a00af02ae3f26134bd3fa80711d86d427",
+      "read": "2026-12-24"
     }
   ]
 }

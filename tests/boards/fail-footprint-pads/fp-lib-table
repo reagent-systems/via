@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Made")(type "KiCad")(uri "${KIPRJMOD}/made.pretty")(options "")(descr ""))
+)
