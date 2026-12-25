@@ -491,5 +491,9 @@ MUTATIONS = [
     ('FL07 skeleton', 'tools/ratings.py', 'entry |= {key: FILL for key in ("volts", "farads", "tolerance", "dielectric")}', 'pass'),
     ('AS01 stated fill', 'tools/ratings.py', '                if (ref, piece) in project.fill:', '                if False:'),
     ('FL03 unfilled', 'tools/ratings.py', 'named = path[-1:] == ("pins",) and', 'named = False and'),
+    ('MH01 judge hole', 'tools/ratings.py', 'startswith("Mechanical:MountingHole")', 'startswith("Mechanical:")'),
+    ('MH02 judge hole', 'tools/ratings.py', 'and len(part.pins) <= 1', 'and len(part.pins) <= 2'),
+    ('MH03 judge hole', 'tools/ratings.py', "models[ref] = Model()  # a fastener's", "pass  # a fastener's"),
+    ('MH04 judge hole', 'tools/ratings.py', 'and len(part.pins) <= 1', 'and not part.pins'),
 ]
 # fmt: on

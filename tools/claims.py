@@ -10,10 +10,12 @@ holds each to an entry of claims.json beside the README:
                  "evidence": {"deck": "divider", "measure": "vout", "min": 2.45, "max": 2.55}}]}
 
 The evidence is run again, never taken from a record: a gate, a deck's measure at every corner, the
-ratings, a datasheet's fact, a mounting hole, a requirement of the verification package, the firmware's
-own tests. Every number of the quote must be a value that evidence holds. A sentence that says a board
-was built, measured or certified needs build-record.json, and the first section says the board is a
-design that has not been built until there is one.
+ratings, a datasheet's fact, a mounting hole, a barrier (tools/isolation.py), a requirement of the
+verification package, the firmware's own tests. A version of several boards (`v0.1/driver/`) has 1 README
+over them, and each entry of the claims.json beside it names its `board`. Every
+number of the quote must be a value that evidence holds. A sentence that says a board was built, measured
+or certified needs build-record.json, and the first section says the board is a design that has not been
+built until there is one.
 
 What it cannot do: it does not understand a sentence. That a deck's measure is the one the sentence
 speaks of is the author's to choose and a reviewer's to read; the run prints each sentence beside its
@@ -45,6 +47,7 @@ README = "README.md"
 REPORT = "docs/gates.md"  # the one document `gates --report` writes blocks into
 NOT_VERIFIED = "none: not verified"
 FILL = "fill"
+SHOWN = 5  # open lines `gates` prints for a README with no claims.json; `claims` prints every one
 EVIDENCE_KEYS = {  # a form's own key -> the other keys it takes
     "gate": {"check", "line"},
     "deck": {"measure", "min", "max"},
@@ -53,6 +56,7 @@ EVIDENCE_KEYS = {  # a form's own key -> the other keys it takes
     "facts": {"mpn", "at"},
     "stated": {"at"},
     "hole": set(),
+    "barrier": set(),
     "part": set(),
     "board": set(),
     "requirement": set(),
@@ -64,6 +68,8 @@ APART = {"isolated", "floating", "bare", "no-join", "join-absent", "apart", "gap
 # KiCad's own rules, and the text on the board: none of them measures what a sentence of isolation says.
 # KiCad's hole clearance was held on the board whose README started this check (M377).
 NOT_ISOLATION = {"violations", "unconnected_items", "schematic_parity", "legend"}
+VERSION_RE = re.compile(r"v\d+(\.\d+)*$")  # a version's folder, whose README speaks for the boards in it
+KICAD = ("*.kicad_pro", "*.kicad_sch", "*.kicad_pcb")
 
 
 class Refusal(ValueError):
@@ -380,10 +386,24 @@ class Entry:
     kind: str
     evidence: object
     page: str = README
+    boards: list[str] = field(default_factory=list)  # the boards of a version whose checks hold it
 
     @property
     def open(self) -> bool:
         return self.evidence == NOT_VERIFIED
+
+
+def home(project) -> Path | None:
+    """The folder whose README speaks of the board: its own, or the version's over it (`v0.1/` over
+    `v0.1/driver/`) when it has none. A version folder that is a board itself holds its README in its own
+    run. None when no README speaks of the board."""
+    folder, above = project.dir, project.dir.parent
+    if (folder / README).is_file() or (folder / FILE).is_file():
+        return folder
+    if VERSION_RE.match(above.name) and (above / README).is_file():
+        if not any(p for pattern in KICAD for p in above.glob(pattern)):
+            return above
+    return None
 
 
 def read_file(path: Path) -> tuple[list[str], list[Entry]]:
@@ -409,7 +429,7 @@ def read_file(path: Path) -> tuple[list[str], list[Entry]]:
         for key in ("quote", "kind", "evidence"):
             if key not in row:
                 raise Refusal(f"{FILE}: claim {i} has no `{key}`")
-        extra = set(row) - {"quote", "kind", "evidence", "in", "why"}
+        extra = set(row) - {"quote", "kind", "evidence", "in", "why", "board"}
         if extra:
             raise Refusal(f"{FILE}: claim {i}: `{sorted(extra)[0]}` is no key here")
         if row["kind"] not in PACK["kinds"]:
@@ -418,8 +438,12 @@ def read_file(path: Path) -> tuple[list[str], list[Entry]]:
             )
         if not isinstance(row["quote"], str) or not isinstance(row.get("in", README), str):
             raise Refusal(f"{FILE}: claim {i}: quote and in are text")
+        boards = row.get("board", [])
+        boards = [boards] if isinstance(boards, str) else boards
+        if not isinstance(boards, list) or not all(isinstance(b, str) and b for b in boards):
+            raise Refusal(f"{FILE}: claim {i}: board is the folder of a board, or a list of them")
         quote = " ".join(inline(row["quote"]).split())
-        entries.append(Entry(quote, row["kind"], row["evidence"], row.get("in", README)))
+        entries.append(Entry(quote, row["kind"], row["evidence"], row.get("in", README), boards))
     return documents, entries
 
 
@@ -579,6 +603,8 @@ def _gate(runs: Runs, e: dict, entry: Entry, _page) -> tuple[str, list[float]]:
             )
         if check == "holes":
             raise Refusal('name the holes themselves: {"hole": ["H1", ...]}')
+        if check == "isolation":
+            raise Refusal('name the barrier itself: {"barrier": "<its name in mounting.json>"}')
         if not e.get("line"):
             raise Refusal(f"name the `line` of {check} that speaks of it")
     result = runs.gate(name)
@@ -714,8 +740,8 @@ def _hole(runs: Runs, e: dict, entry: Entry, page: Page) -> tuple[str, list[floa
         h = found.get(ref)
         if h is None:
             raise Refusal(f"the drc gate measured no mounting hole {ref}")
-        if h["failures"]:
-            raise Refusal(f"hole {ref} fails: {h['failures'][0]}")
+        if open_ := h["failures"] + h.get("not_judged", []):
+            raise Refusal(f"hole {ref} is not held: {open_[0]}")
         bond = (named.get(ref) or {}).get("bond")
         if apart and bond != "none":
             raise Refusal(
@@ -736,6 +762,24 @@ def _hole(runs: Runs, e: dict, entry: Entry, page: Page) -> tuple[str, list[floa
         if left:
             raise Refusal(f"the sentence says holes and its evidence leaves out {', '.join(left)}")
     return "drc holes: " + ", ".join(said), values
+
+
+def _barrier(runs: Runs, e: dict, _entry, _page) -> tuple[str, list[float]]:
+    """A barrier of mounting.json: the DRC gate measured the copper between its 2 groups and it holds."""
+    found = runs.gate("drc").details.get("isolation") or {}
+    named = {b["name"]: b for b in found.get("barriers", [])}
+    said, values = [], []
+    for name in _names(e["barrier"]):
+        barrier = named.get(name)
+        if barrier is None:
+            raise Refusal(f"the drc gate measured no barrier {name!r}: mounting.json declares none so called")
+        if open_ := [*barrier["failures"], *found.get("warnings", [])]:
+            raise Refusal(f"barrier {name} is not held: {open_[0]}")
+        said += [ln for ln in found["lines"] if ln.startswith(f"isolation {name}: held")]
+        values += barrier["asked"] + [
+            v["least"] for v in barrier["layers"].values() if v["least"] is not None
+        ]
+    return "drc " + "; ".join(said), values
 
 
 def _symbols(runs: Runs) -> list[dict[str, str]]:
@@ -881,6 +925,7 @@ FORMS = {
     "facts": _facts,
     "stated": _stated,
     "hole": _hole,
+    "barrier": _barrier,
     "part": _part,
     "board": _board,
     "requirement": _requirement,
@@ -922,6 +967,18 @@ class Verdict:
     claims: list[dict] = field(default_factory=list)
     inputs: dict[str, str] = field(default_factory=dict)
     init: list[dict] = field(default_factory=list)  # the entries `--init` would add
+    home: Path | None = None  # the folder of the README
+    undeclared: str = ""  # the 1 line for a README with no claims.json beside it
+
+    @property
+    def lines(self) -> list[str]:
+        """What `gates` prints: every open line, or, for a README nobody wrote a claims.json for, that file's
+        absence and the first of them."""
+        every = [*self.failures, *self.warnings]
+        if not self.undeclared:
+            return every
+        more = len(every) - SHOWN
+        return [self.undeclared, *every[:SHOWN], *([f"and {more} more"] if more > 0 else [])]
 
     @property
     def held(self) -> bool:
@@ -1008,10 +1065,11 @@ def judge(  # noqa: PLR0912, PLR0915
     project, out: Path, cli, strict: bool, results: list | None = None, run: bool = True
 ) -> Verdict:
     """The project's README held to claims.json. `run` False reads the words alone: no evidence runs."""
-    folder = project.dir
-    got = Verdict((folder / README).is_file() or (folder / FILE).is_file())
-    if not got.asked:
+    folder = home(project)
+    got = Verdict(folder is not None, home=folder)
+    if folder is None:
         return got
+    board = "" if folder == project.dir else project.dir.name  # of a version of several boards
     runs = Runs(project, out, cli, results)
     pages: list[Page] = []
     record = None
@@ -1023,7 +1081,7 @@ def judge(  # noqa: PLR0912, PLR0915
         record = read_record(folder / RECORD_FILE)
     except (Refusal, OSError, UnicodeDecodeError) as exc:
         got.failures.append(str(exc))
-        _note(got, folder, pages, runs)
+        _note(got, project.dir, pages, runs)
         return got
     got.failures += _status(pages[0], record) + problems + [p for page in pages for p in page.problems]
     by_name = {p.name: p for p in pages}
@@ -1034,6 +1092,11 @@ def judge(  # noqa: PLR0912, PLR0915
             if page is None:
                 raise Refusal(f"{entry.page} is no document of the project: link it, or name it in documents")
             spans = _spans(page, entry.quote)
+            if board and not entry.boards:
+                raise Refusal(f'the README speaks of several boards: name the `board` of "{entry.quote}"')
+            for name in entry.boards:
+                if not board or not any(p for pattern in KICAD for p in (folder / name).glob(pattern)):
+                    raise Refusal(f"board {name!r} is no board under the README")
         except Refusal as exc:
             got.failures.append(f"claim {i}: {exc}")
             continue
@@ -1041,6 +1104,9 @@ def judge(  # noqa: PLR0912, PLR0915
         row = {"quote": entry.quote, "in": entry.page, "kind": entry.kind, "evidence": entry.evidence}
         row |= {"held": False, "said": ""}
         got.claims.append(row)
+        if board and board not in entry.boards:
+            row["said"] = f"held by the run of {', '.join(entry.boards)}"
+            continue
         if entry.open:
             row["said"] = NOT_VERIFIED
             for span in spans:
@@ -1082,7 +1148,16 @@ def judge(  # noqa: PLR0912, PLR0915
             got.failures.append(f'claim {i}: {why} ("{entry.quote}")')
     for page in pages:
         _words(got, page, [(e, s) for e, p, s in placed if p is page], record)
-    _note(got, folder, pages, runs)
+    if board:
+        for row in got.init:
+            row["board"] = board
+    if got.failures and not (folder / FILE).is_file():
+        got.undeclared = (
+            f"no {FILE} beside {os.path.relpath(folder / README, project.dir).replace(os.sep, '/')}: "
+            f"{len(got.failures)} open in it, and no check is named for a sentence that promises something "
+            "or gives a number; `workcenter claims <project> --init` writes an entry to fill for each"
+        )
+    _note(got, project.dir, pages, runs)
     return got
 
 
@@ -1132,10 +1207,12 @@ def _sha(path: Path) -> str:
 
 
 def _note(got: Verdict, folder: Path, pages: list[Page], runs: Runs) -> None:
-    """The files the verdict rests on by hash, "" for one that is not there: `next` reads them."""
-    files = [folder / n for n in (README, FILE, RECORD_FILE, *(p.name for p in pages))]
+    """The files the verdict rests on by hash, "" for one that is not there: `next` reads them. Each path is
+    from the board's `folder`."""
+    assert got.home
+    files = [got.home / n for n in (README, FILE, RECORD_FILE, *(p.name for p in pages))]
     # docs/gates.md is written after the claims are judged, by the same command.
-    files = [f for f in (*files, *runs.read) if f != folder / REPORT]
+    files = [f for f in (*files, *runs.read) if f != got.home / REPORT]
     got.inputs = {os.path.relpath(f, folder).replace(os.sep, "/"): _sha(f) for f in files}
 
 
@@ -1156,7 +1233,7 @@ def state(project) -> tuple[str, str]:
     """What `next` asks: ("", "") when nothing is left, ("rerun", why) when no record speaks of the files
     there now, ("open", the first line) when the last run left one."""
     folder = project.dir
-    if not (folder / README).is_file() and not (folder / FILE).is_file():
+    if home(project) is None:
         return "", ""
     path = folder / "build" / FILE
     if not path.is_file():
@@ -1183,8 +1260,8 @@ def cmd_claims(args, cli) -> int:
     project = cli.find_project(args.project)
     if args.init or args.text:
         got = judge(project, project.dir, cli, args.strict, run=False)
-        if args.init:
-            return _init(project.dir, got)
+        if args.init and got.home:
+            return _init(got.home, got)
     else:
         out = cli.out_dir_for(project, args.out)
         got = judge(project, out, cli, args.strict)
@@ -1192,7 +1269,8 @@ def cmd_claims(args, cli) -> int:
             write(got, out)
     cli.timings.note(result="held" if got.held else "not held", why=[*got.failures, *got.warnings][:5])
     if args.json:
-        print(json.dumps({"held": got.held, **{k: v for k, v in vars(got).items() if k != "init"}}, indent=2))
+        kept = {k: v for k, v in vars(got).items() if k not in ("init", "home")}
+        print(json.dumps({"held": got.held, **kept}, indent=2))
     else:
         for row in got.claims:
             if row["held"]:

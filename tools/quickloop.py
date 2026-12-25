@@ -199,10 +199,8 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
             + of("board-rules.json", "ratings.json", "mounting.json")
-            # The README's words of isolation, a version's README over a board of it, and the barriers of
-            # the version's other boards; the facts that name a metal shell, with the parts file that says
-            # which part has them (tools/isolation.py).
-            + of("README.md", "../README.md", "../*/mounting.json")
+            # The facts that name a metal shell, with the parts file that says which part has them
+            # (tools/isolation.py). A README is read by `claims`, which no stage here runs.
             + (shells + of("parts.csv") if shells else [])
             + packs,
             via,

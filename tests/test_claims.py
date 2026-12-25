@@ -383,6 +383,136 @@ def test_a_barrier_check_of_the_drc_gate_is_evidence_by_its_line(tmp_path):
     assert "0.1 mm" in with_({"gate": "drc", "check": "barriers", "line": "PORT_A"})[0]
 
 
+@pytest.mark.parametrize(
+    "word",
+    ["isolated", "Isolation", "galvanically", "galvanic", "earth fault", "floating", "creepage", "clearance",
+     "SELV", "mains", "double insulated", "double-insulated", "reinforced"],
+)  # fmt: skip
+def test_each_word_of_a_safety_standard_asks_for_an_entry(word):
+    said = f"The panel's 0 V is {word} here."
+    page = claims.scan(f"It is small. {said} It is red.")
+    found = [h for h in page.hits if "isolation" in h.kinds]
+    assert found and {page.where(page.sentence(h.start)) for h in found} == {f"README.md:1: {said}"}
+
+
+def test_what_is_no_sentence_of_the_author_s_is_not_read():
+    text = "What remains is unisolatedly dull.\n\n<!-- mains -->\n[the note](https://example.com/isolation.html)\n"
+    assert claims.scan(text).hits == []
+
+
+def test_a_sentence_over_2_lines_and_a_cell_of_a_table_are_quoted_whole():
+    page = claims.scan(
+        "- The 4 holes are\n  isolated from GND.\n- Next.\n\n| Why | What |\n|---|---|\n| Mains | none |\n"
+    )
+    said = [page.text[slice(*page.sentence(h.start))] for h in page.hits]
+    assert list(dict.fromkeys(said)) == ["The 4 holes are isolated from GND.", "Mains"]
+
+
+def barred(cli, failures=(), warnings=()):
+    """The 4 gates' results of a board with 1 barrier, as tools/isolation.py writes it."""
+    results = passes(cli)
+    head = "isolation line to logic: " + ("FAIL" if failures else "held")
+    results[1].details["isolation"] = {
+        "red": bool(failures),
+        "summary": "isolation: 1 barrier",
+        "lines": [f"{head}: LINE against GND: F.Cu 6.000 (least 3)"],
+        "failures": list(failures),
+        "warnings": list(warnings),
+        "barriers": [
+            {
+                "name": "line to logic",
+                "asked": [3.0, 4.0],
+                "layers": {"F.Cu": {"least": 6.0, "limit": 3.0}, "In1.Cu": {"least": None, "limit": 3.0}},
+                "failures": list(failures),
+            }
+        ],
+    }
+    return results
+
+
+def test_a_barrier_the_gate_measured_is_evidence_and_holds_its_own_numbers(tmp_path):
+    cli = load_cli()
+    body = "The mains side is isolated from the logic by 6 mm of bare laminate."
+    entry = {"quote": body, "kind": "isolation", "evidence": {"barrier": "line to logic"}}
+    proj = make(tmp_path, body, [entry])
+    got = judged(proj, barred(cli), cli=cli)
+    assert got.held, got.failures
+    assert "isolation line to logic: held" in got.claims[0]["said"]
+    assert "no barrier 'line to logic'" in judged(proj, passes(cli), cli=cli).failures[0]
+    short = "isolation line to logic: In1.Cu: LINE is 1.000 mm from GND"
+    assert short in judged(proj, barred(cli, failures=[short]), cli=cli).failures[0]
+    open_ = "isolation not judged: the pour of GND on In1.Cu is not filled"
+    assert open_ in judged(proj, barred(cli, warnings=[open_]), cli=cli).failures[0]
+    wrong = body.replace("6 mm", "8 mm")
+    (proj / "README.md").write_text(f"# P\n\n{STATUS}\n## What\n\n{wrong}\n", encoding="utf-8")
+    (proj / "claims.json").write_text(json.dumps({"claims": [{**entry, "quote": wrong}]}), encoding="utf-8")
+    assert "does not hold 8 mm" in judged(proj, barred(cli), cli=cli).failures[0]
+
+
+def test_a_hole_nobody_spoke_for_is_no_evidence(tmp_path):
+    body = "The holes are isolated."
+    proj = make(tmp_path, body, [{"quote": body, "kind": "isolation", "evidence": {"hole": "H1"}}])
+    cli = load_cli()
+    unsaid = {**hole("H1"), "not_judged": ["hole H1: H1 is a mounting hole and the project does not say"]}
+    assert "is not held: hole H1: H1 is a mounting hole" in judged(proj, passes(cli, [unsaid])).failures[0]
+
+
+def version(tmp_path: Path, body: str, entries: list | None) -> dict[str, Path]:
+    """A version of 2 boards, each in a folder of its own with no README, and the README over them."""
+    over = tmp_path / "v0.1"
+    for name in ("driver", "logic"):
+        (over / name / "sim").mkdir(parents=True)
+        (over / name / f"{name}.kicad_pro").write_text("{}", encoding="utf-8")
+    (over / "README.md").write_text(f"# V\n\n{STATUS}\n## What\n\n{body}\n", encoding="utf-8")
+    if entries is not None:
+        (over / "claims.json").write_text(json.dumps({"claims": entries}), encoding="utf-8")
+    return {name: over / name for name in ("driver", "logic")}
+
+
+def test_a_version_s_readme_speaks_for_each_of_its_boards(tmp_path):
+    body = "The mains stay in the driver."
+    boards = version(tmp_path, body, None)
+    for folder in boards.values():
+        got = judged(folder)
+        assert got.asked and any(f'"mains" has no entry in claims.json: {body}' in ln for ln in got.failures)
+        assert "../README.md" in got.undeclared
+    entry = {"quote": body, "kind": "isolation", "evidence": {"barrier": "line to logic"}}
+    over = tmp_path / "v0.1"
+    cli = load_cli()
+
+    def with_(**more) -> dict:
+        (over / "claims.json").write_text(json.dumps({"claims": [{**entry, **more}]}), encoding="utf-8")
+        return {name: judged(folder, barred(cli), cli=cli) for name, folder in boards.items()}
+
+    assert "name the `board`" in with_()["driver"].failures[0]
+    assert "'gone' is no board" in with_(board="gone")["driver"].failures[0]
+    got = with_(board="driver")
+    assert got["driver"].held and got["driver"].claims[0]["held"]
+    assert got["logic"].held and got["logic"].claims[0]["said"] == "held by the run of driver"
+    assert not judged(boards["driver"], passes(cli), cli=cli).held  # the driver's own run lacks the barrier
+    # A board with a README of its own is held to that one, and a version that is a board holds its own.
+    (boards["logic"] / "README.md").write_text(f"# L\n\n{STATUS}\n", encoding="utf-8")
+    assert judged(boards["logic"], cli=cli).claims == []
+    (over / "whole.kicad_pro").write_text("{}", encoding="utf-8")
+    assert not judged(boards["driver"], cli=cli).asked
+
+
+def test_init_writes_beside_the_version_s_readme_and_names_the_board(tmp_path):
+    boards = version(tmp_path, "The holes are isolated.", None)
+    ran = claims_cli(boards["driver"], "--init")
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    data = json.loads((tmp_path / "v0.1" / "claims.json").read_text(encoding="utf-8"))
+    assert [(c["quote"], c["board"]) for c in data["claims"]] == [("The holes are isolated.", "driver")]
+    assert not (boards["driver"] / "claims.json").exists()
+
+
+def test_a_readme_with_no_claims_file_is_1_line_and_the_first_open_sentences(tmp_path):
+    body = "\n\n".join(f"Hole {k} is isolated." for k in range(8))
+    got = judged(make(tmp_path, body, None))
+    assert got.lines[0].startswith("no claims.json beside README.md: 8 open in it")
+    assert len(got.lines) == 7 and got.lines[-1] == "and 3 more"
+
+
 # ------------------------------------------------------- built, tested, certified
 
 

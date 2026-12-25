@@ -10,7 +10,9 @@ mask between, which is no insulation. The DRC gate (tools/workcenter) asks this 
                     distance from its wall to copper of any net, on every copper layer, the inner planes
                     and the filled pours included, is not under what the project's fab publishes.
     mounting hole   `mounting.json` beside the board says what goes through it and what it is bonded to.
-                    A mounting hole with no entry fails. Round one with an entry:
+                    One with no entry is `not judged`, a warning that fails with --strict; copper that the
+                    least metal of its own screw would stand on fails without it (least_metal). Round one
+                    with an entry:
                     outer layer   no copper of another net from the wall out to the edge of the metal that
                                   bears there, the screw pushed against the wall and the hole drilled as
                                   far off as the fab allows: (bearing diameter - screw diameter) / 2 +
@@ -53,7 +55,7 @@ import legend
 ROOT = Path(__file__).resolve().parent.parent
 PACK = ROOT / "rules" / "holes.json"
 PROJECT_FILE = "mounting.json"
-OTHER_KEYS = ("barriers", "bodies", "not_isolation")  # of the file, for tools/isolation.py
+OTHER_KEYS = ("barriers", "bodies")  # of the file, for tools/isolation.py
 OUTER = ("F.Cu", "B.Cu")
 FACES = {"F.Cu": "front", "B.Cu": "back"}
 BEARINGS = ("pan head", "socket head", "washer", "standoff")
@@ -338,6 +340,21 @@ def keep_out(entry: Entry, kind: str, layer: str, layers: int, fab: Fab) -> Limi
     return limit
 
 
+def least_metal(drill: float, pack: dict) -> Entry | None:
+    """What stands in for the entry of a mounting hole that has none: the largest screw of the table that
+    passes the hole, under the smallest metal the table gives for it on either face, tied to nothing. Copper
+    under that is under any metal the hole's owner could name. None where no screw passes."""
+    fits = {name: f["screw"] for name, f in pack["fasteners"].items() if f["screw"] <= drill}
+    if not fits:
+        return None
+    name = max(fits, key=lambda n: fits[n])
+    sizes = pack["fasteners"][name]
+    # A standoff's row is there only where a maker gives one.
+    kinds = [b for b in BEARINGS if ("standoff_hex" if b == "standoff" else b) in sizes]
+    metal, mm = min((_bearing(name, "front", b, name, sizes) for b in kinds), key=lambda found: found[1])
+    return Entry(name, metal, metal, screw=sizes["screw"], bearing=dict.fromkeys(OUTER, mm))
+
+
 # ---------------------------------------------------------------- the board's file
 
 
@@ -425,7 +442,8 @@ class Judged:
     ref: str
     line: str  # the 1 line the gate prints
     failures: list[str]
-    unjudged: list[str]  # under another fab's distance, where the board's own publishes none
+    # A mounting hole nobody spoke for; copper under another fab's distance where the board's publishes none.
+    unjudged: list[str]
     layers: dict[str, dict]  # layer -> {least, net, what, limit, why}
     entry: Entry | None
     record: dict
@@ -450,6 +468,7 @@ def judge_hole(
     h: dict, entry: Entry | None, mounting: bool, copper: list[str], fab: Fab, reach: float, name: str
 ) -> Judged:
     """A hole of the child's answer held to its limits, called `name` in its lines."""
+    stand_in = least_metal(min(h["drill"]), fab.pack) if mounting and entry is None else None
     size = "x".join(f"{v:g}" for v in dict.fromkeys(h["drill"]))
     fails: list[str] = []
     unjudged: list[str] = []
@@ -458,11 +477,14 @@ def judge_hole(
     # Copper that may reach the wall: the net the entry ties the hole to, or, with no entry, its pad's own.
     joined = bond or ("" if entry or no_net(h["net"]) else bare(h["net"]))
     for layer in copper:
+        held_to = entry or stand_in
         limit = (
-            keep_out(entry, h["kind"], layer, len(copper), fab)
-            if entry
+            keep_out(held_to, h["kind"], layer, len(copper), fab)
+            if held_to
             else fab.copper(h["kind"], layer, len(copper))
         )
+        if stand_in and layer in OUTER:
+            limit.why += f"; {stand_in.fastener} is the largest screw that passes, and no metal of it is less"
         others = {n: v for n, v in h["near"][layer].items() if not joined or bare(n) != joined}
         row = {"least": None, "net": "", "what": "", "limit": round(limit.mm, 4), "why": limit.why}
         if others:
@@ -482,7 +504,7 @@ def judge_hole(
                 else:
                     unjudged.append(f"hole not judged: {line}: ask the fab, or keep the copper that far off")
     if mounting and entry is None:
-        fails.insert(
+        unjudged.insert(
             0,
             f"hole {name}: {h['ref']} is a mounting hole and the project does not say what goes through it "
             f"or what it is bonded to: write its entry in {PROJECT_FILE}",
@@ -583,7 +605,10 @@ def check(pcb: Path, folder: Path, fab_name: str | None) -> dict:
         }
     n = len(copper)
     limits = [fab.copper(kind, ly, n).mm for kind in ("bare", "plated", "cutout") for ly in copper]
-    for entry in entries.values():
+    stand_ins = []
+    if any(ref not in entries for ref in seen["mounting"]):
+        stand_ins = [least_metal(f["screw"], fab.pack) for f in fab.pack["fasteners"].values()]
+    for entry in [*entries.values(), *stand_ins]:
         limits += [keep_out(entry, kind, ly, n, fab).mm for kind in ("bare", "plated") for ly in copper]
     reach = math.ceil((max(limits) + REACH) * 10) / 10
     refs = sorted({*seen["mounting"], *(k for k in entries if not k.startswith("@"))} & seen["refs"])

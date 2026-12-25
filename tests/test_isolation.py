@@ -1,5 +1,6 @@
 """The DRC gate's isolation check (tools/isolation.py): the barriers a project declares, measured on its
-copper; copper at the board's edge and bare under a metal shell; and a README's words of isolation.
+copper; and copper at the board's edge and bare under a metal shell. What a README says of isolation is held
+by tests/test_claims.py.
 
 A published example said its panel's 0 V was tied to nothing, with every gate GREEN and no check behind the
 sentence (M379). The fixtures of tests/boards/barrier_board.py hold a barrier breached on an inner layer, a
@@ -325,10 +326,7 @@ def test_the_hole_check_reads_the_same_file_and_refuses_a_key_of_neither(tmp_pat
     file.write_text(json.dumps({"barriers": {}}), encoding="utf-8")
     assert holes.read_project(tmp_path) == ({}, [])
     file.write_text(json.dumps({"holes": {}, "barrier": {}}), encoding="utf-8")
-    assert (
-        "no key barrier; the keys are holes, barriers, bodies, not_isolation"
-        in holes.read_project(tmp_path)[1][0]
-    )
+    assert "no key barrier; the keys are holes, barriers, bodies" in holes.read_project(tmp_path)[1][0]
 
 
 def test_a_shell_in_a_connector_s_facts_names_its_pads_and_its_page():
@@ -340,67 +338,6 @@ def test_a_shell_in_a_connector_s_facts_names_its_pads_and_its_page():
     assert ratings._facts("f", row).data["shell"]["pads"] == ["5"]
     with pytest.raises(ratings.Refusal, match="shell"):
         ratings._facts("f", {**row, "shell": {"pads": ["5"]}})
-
-
-# ------------------------------------------------------------------ the README
-
-
-@pytest.mark.parametrize(
-    "word",
-    ["isolated", "Isolation", "galvanically", "galvanic", "earth fault", "floating", "creepage", "clearance",
-     "SELV", "mains", "double insulated", "double-insulated", "reinforced"],
-)  # fmt: skip
-def test_each_word_of_isolation_with_no_barrier_fails_with_its_sentence(tmp_path, word):
-    said = f"The panel's 0 V is {word} here."
-    (tmp_path / "README.md").write_text(f"# Board\n\nIt is small. {said} It is red.\n", encoding="utf-8")
-    fails, _ = isolation.judge_readme(tmp_path, isolation.Declared())
-    assert fails == [
-        f'isolation README.md: "{said}" says {word}, and mounting.json declares no barrier: nothing '
-        "measured it"
-    ]
-    barrier = isolation.read_barrier("x", {"a": {"nets": ["A"]}, "b": {"nets": ["B"]}, "clearance": TWO})
-    assert isolation.judge_readme(tmp_path, isolation.Declared([barrier])) == ([], [])
-
-
-def test_what_is_no_sentence_of_the_author_s_is_not_read(tmp_path):
-    (tmp_path / "README.md").write_text(
-        "What remains is unisolatedly dull.\n\n```text\nclearance 0.2\n```\n\n<!-- mains -->\n"
-        "<!-- workcenter gates -->\n| drc | clearance |\n<!-- /workcenter gates -->\n"
-        "[the note](https://example.com/isolation.html)\n",
-        encoding="utf-8",
-    )
-    assert isolation.judge_readme(tmp_path, isolation.Declared()) == ([], [])
-
-
-def test_a_sentence_over_2_lines_and_a_cell_of_a_table_are_quoted_whole(tmp_path):
-    (tmp_path / "README.md").write_text(
-        "- The 4 holes are\n  isolated from GND.\n- Next.\n\n| Why | What |\n|---|---|\n| Mains | none |\n",
-        encoding="utf-8",
-    )
-    fails, _ = isolation.judge_readme(tmp_path, isolation.Declared())
-    assert [f.split('"')[1] for f in fails] == ["The 4 holes are isolated from GND.", "Mains"]
-
-
-def test_a_sentence_that_claims_no_barrier_is_named_with_why_and_printed(tmp_path):
-    (tmp_path / "README.md").write_text("Tracks keep 0.2 mm clearance.\n", encoding="utf-8")
-    declared = isolation.Declared(not_isolation={"0.2 mm clearance": "the fab's spacing"})
-    fails, lines = isolation.judge_readme(tmp_path, declared)
-    assert fails == [] and lines == [
-        'isolation README.md: "Tracks keep 0.2 mm clearance.": no claim of a barrier: the fab\'s spacing'
-    ]
-    (tmp_path / "README.md").write_text("Small.\n", encoding="utf-8")
-    assert "stands in no sentence" in isolation.judge_readme(tmp_path, declared)[0][0]
-
-
-def test_a_version_s_readme_speaks_for_each_of_its_boards(tmp_path):
-    board, other = tmp_path / "v0.1" / "driver", tmp_path / "v0.1" / "logic"
-    board.mkdir(parents=True)
-    other.mkdir()
-    (tmp_path / "v0.1" / "README.md").write_text("The mains stay in the driver.\n", encoding="utf-8")
-    assert 'isolation ../README.md: "The mains' in isolation.judge_readme(board, isolation.Declared())[0][0]
-    row = {"a": {"nets": ["A"]}, "b": {"nets": ["B"]}, "clearance": TWO}
-    (other / "mounting.json").write_text(json.dumps({"barriers": {"x": row}}), encoding="utf-8")
-    assert isolation.judge_readme(board, isolation.Declared()) == ([], [])
 
 
 # ------------------------------------------------------------------ the edge
@@ -499,18 +436,18 @@ def test_the_fixtures_are_what_their_script_writes(tmp_path):
 
 
 @needs_kicad
-def test_a_readme_and_an_unfilled_pour_reach_the_gate(tmp_path):
+def test_an_unfilled_pour_reaches_the_gate_and_fails_strict(tmp_path):
     folder = tmp_path / "b"
     shutil.copytree(BOARDS / "fail-barrier-edge", folder, ignore=shutil.ignore_patterns("build"))
-    (folder / "README.md").write_text("The 2 grounds are isolated.\n", encoding="utf-8")
     pcb = folder / "barrier.kicad_pcb"
     root = kicadgen.parse(pcb.read_text(encoding="utf-8"))
     for zone in kicadgen.children(root, "zone"):
         kicadgen.remove_children(zone, {"filled_polygon"})
     pcb.write_text(kicadgen.dumps(root), encoding="utf-8")
     got = isolation.gate(project(folder), False, None)
-    assert got["red"] and [f.split('"')[1] for f in got["failures"]] == ["The 2 grounds are isolated."]
+    assert not got["red"] and got["failures"] == []
     assert len(got["warnings"]) == 1 and "the pour of GND on In2.Cu is not filled" in got["warnings"][0]
+    assert isolation.gate(project(folder), True, None)["red"]
 
 
 @needs_kicad
@@ -554,7 +491,6 @@ def test_next_answers_each_line_of_the_check():
         for line in lines:
             assert '"Isolation"' in guide.hint("drc", line)[1], line
     assert "`bridges`" in guide.hint("drc", FAULTS["bridge"][0])[0]
-    assert "declare the barrier" in guide.hint("drc", 'isolation README.md: "x" says mains, and')[0]
     assert "Fill the zones" in guide.hint("drc", "isolation not judged: the pour of GND")[0]
     assert "at the entry" not in guide.hint("drc", "edge In1.Cu: copper of GND")[0]
 

@@ -1923,6 +1923,11 @@ def _outputs(net, of, models, project, out, notes) -> tuple[dict, dict]:  # noqa
     return rails, fed
 
 
+def _is_hole(part: Part) -> bool:
+    """Whether a part is KiCad's symbol of a mounting hole: no pin, or the 1 pin of its pad."""
+    return part.symbol.startswith("Mechanical:MountingHole") and len(part.pins) <= 1
+
+
 def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Project, pack: Pack) -> Report:
     """Every stress of every part against its limit. A part with no facts, a net with no span and a
     number nothing gives are findings of their own: not judged, with the reason."""
@@ -1930,14 +1935,24 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
     notes: list[str] = []
     of: dict[str, Facts] = {}
     models: dict[str, Model] = {}
+    bored: list[str] = []
     for ref, part in net.parts.items():
         found = facts_of(facts, part, mpns.get(ref, ""))
+        if found is None and _is_hole(part):
+            bored.append(ref)
+            models[ref] = Model()  # a fastener's pad drives nothing
+            continue
         if found is None:
             name = mpns.get(ref) or f"a part with no part number ({part.symbol})"
             out.append(Finding("not judged", ref, "facts", f"{ref} {part.value}: no facts for {name}"))
             continue
         of[ref] = found
         models[ref] = model_of(found, part)
+    if bored:
+        notes.append(
+            f"{', '.join(bored)}: mounting holes, which carry no rating; the DRC gate holds them to "
+            "mounting.json"
+        )
     for found in {id(f): f for f in of.values()}.values():  # what an entry says its facts leave out
         if "note" in found.data:
             refs = ", ".join(ref for ref, f in of.items() if f is found)

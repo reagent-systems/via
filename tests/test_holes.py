@@ -161,8 +161,9 @@ def test_a_distance_at_its_limit_holds_and_1_under_it_fails():
 
 def test_a_plated_hole_s_own_net_may_reach_it_until_its_entry_says_isolated():
     near = {"F": {"GND": [0.0, "the pour"], "/V": [2.5, "a track"]}}
-    said = judged(None, "plated", "GND", mounting=True, **near).failures
-    assert len(said) == 1 and "does not say what goes through it" in said[0]
+    said = judged(None, "plated", "GND", mounting=True, **near)
+    assert said.failures == []
+    assert len(said.unjudged) == 1 and "does not say what goes through it" in said.unjudged[0]
     said = judged(
         None, "plated", "GND", entry=holes.read_entry("J1", ISOLATED), mounting=True, **near
     ).failures
@@ -239,11 +240,68 @@ FAULTS = {
     "washer on a 3 mm screw against the wall + 0.0508 drill position, the least a fab publishes, "
     "oshpark-2layer)",
     "bond": "hole H1: it is bonded to GND and is not plated: nothing joins the fastener to GND",
-    "unsaid": "hole H1: H1 is a mounting hole and the project does not say what goes through it or what it "
-    "is bonded to: write its entry in mounting.json",
+    "unsaid": "hole H1: In1.Cu: copper of GND (the pour) is 0.251 mm from the wall, under 0.253 mm (0.1778 "
+    "hole to copper + 0.075 drill position, the least a fab publishes, pcbway-standard)",
     "slot": "hole cutout @130.75,115: F.Cu: copper of GND (the pour) is 0.001 mm from the wall, under 0.200 "
     "mm (hole to copper, the least a fab publishes, jlcpcb-2layer)",
 }
+
+
+UNSAID = (
+    "hole H1: H1 is a mounting hole and the project does not say what goes through it or what it is bonded "
+    "to: write its entry in mounting.json"
+)
+
+
+def stripped(tmp_path: Path, board: str) -> Path:
+    """A copy of a fixture whose board has no pour and which has no mounting.json."""
+    folder = tmp_path / "bare"
+    shutil.copytree(BOARDS / board, folder, ignore=shutil.ignore_patterns("build", "mounting.json"))
+    pcb = folder / "holes.kicad_pcb"
+    root = kicadgen.parse(pcb.read_text(encoding="utf-8"))
+    pours = [z for z in kicadgen.children(root, "zone") if kicadgen.child(z, "keepout") is None]
+    assert pours
+    for zone in pours:
+        root.remove(zone)
+    pcb.write_text(kicadgen.dumps(root), encoding="utf-8")
+    return folder
+
+
+@needs_kicad
+def test_a_hole_nobody_spoke_for_is_a_warning_and_fails_strict(tmp_path):
+    """No copper is near it, so nothing is known to be wrong: it is said, and the board is not done."""
+    folder = stripped(tmp_path, "fail-holes-unsaid")
+    found = holes.check(folder / "holes.kicad_pcb", folder, None)
+    assert (found["failures"], found["not_judged"]) == ([], [UNSAID])
+    assert "hole H1: not judged: 3.2 mm bare hole, a mounting hole with no entry" in found["lines"][0]
+    project = type("P", (), {"pcb": folder / "holes.kicad_pcb", "dir": folder, "name": "holes"})
+    plain, strict = holes.gate(project, False, None), holes.gate(project, True, None)
+    assert (plain["red"], plain["warnings"]) == (False, [UNSAID])
+    assert (strict["red"], strict["failures"]) == (True, [UNSAID])
+
+
+@needs_kicad
+def test_a_hole_nobody_spoke_for_is_held_to_the_least_metal_of_its_screw(tmp_path):
+    """The board with 0.2505 mm of GND round H1 on F.Cu, and no word of what goes through the hole."""
+    folder = tmp_path / "b"
+    shutil.copytree(
+        BOARDS / "fail-holes-washer", folder, ignore=shutil.ignore_patterns("build", "mounting.json")
+    )
+    found = holes.check(folder / "holes.kicad_pcb", folder, None)
+    assert len(found["failures"]) == 1 and found["not_judged"] == [UNSAID]
+    assert found["failures"][0].startswith(
+        "hole H1: F.Cu: copper of GND (the pour) is 0.251 mm from the wall, under 1.351 mm (a 5.6 mm pan "
+        "head on a 3 mm screw against the wall + 0.0508 drill position"
+    )
+
+
+def test_the_least_metal_is_the_smallest_the_table_gives_the_largest_screw_that_passes():
+    pack = holes.read_pack()
+    got = holes.least_metal(3.2, pack)
+    assert (got.fastener, got.front, got.back, got.bond) == ("M3", "pan head", "pan head", "none")
+    assert got.bearing == {"F.Cu": 5.6, "B.Cu": 5.6}  # a socket head has 5.68, a standoff 6.35
+    assert holes.least_metal(2.9, pack).fastener == "#4"  # 2.8448 mm
+    assert holes.least_metal(1.9, pack) is None
 
 
 @needs_kicad
@@ -497,7 +555,7 @@ def test_next_answers_each_line_of_the_check():
         do, read = guide.hint("drc", line)
         assert "Mounting holes" in read, variant
         assert "mounting_hole()" in do
-    assert "it writes the entry" in guide.hint("drc", FAULTS["unsaid"])[0]
+    assert "it writes the entry" in guide.hint("drc", UNSAID)[0]
     unfilled = "hole not judged: the pour of GND on In1.Cu is not filled, so its distance to a hole"
     assert "Fill the zones" in guide.hint("drc", unfilled)[0]
     assert "at the entry" in guide.hint("drc", "hole mounting.json H1: says no bond")[0]

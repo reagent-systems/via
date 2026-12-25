@@ -272,13 +272,6 @@ HINTS: list[tuple[str, str, str]] = [
         MOUNTING,
     ),
     (
-        r"^drc: isolation \S*README\.md",
-        "To keep the sentence, declare the barrier under `barriers` in mounting.json, with its distances "
-        "and their document. Else take the sentence out. A sentence that claims no barrier goes under "
-        "`not_isolation` with why.",
-        ISOLATION,
-    ),
-    (
         r"^drc: isolation .*(`bridges` does not name it|joins nothing across|in neither group)",
         "Take the part off the barrier, or name it under the barrier's `bridges`. There, give its reason, "
         "its rating and the rating's document. Put a net of neither group in the group it belongs to.",

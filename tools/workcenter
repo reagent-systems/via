@@ -7767,7 +7767,7 @@ def cmd_gates(args) -> int:
         if ran:
             for line in told.not_verified:
                 print(f"       not verified: {line}")
-            for line in told.failures + told.warnings:
+            for line in told.lines:
                 print(f"       - claims: {line}")
     if args.report:
         # The one file a gate run writes outside `out`: named by the user, only between its markers.

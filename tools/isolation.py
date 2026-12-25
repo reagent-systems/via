@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """isolation — the barriers a project says its board has, measured on its copper; the copper at the board's
-edge; the copper under a metal shell; and a README's words of isolation with no barrier behind them.
+edge; and the copper under a metal shell.
 
 KiCad's DRC holds 1 clearance between any 2 nets. It does not know that the nets left of a line are at mains
 or on a panel's own 0 V, that a screw is part of the cabinet, or that a capacitor across the line undoes it.
@@ -15,8 +15,8 @@ The DRC gate (tools/workcenter) asks this module too, after tools/holes.py:
                 Asked of every board.
     shell       a connector's metal shell or another metal body: copper of another net bare of solder mask
                 under it fails. Asked of every board.
-    README      a sentence that says isolated, mains, creepage and the like (WORDS) on a project with no
-                barrier fails, quoted.
+
+What a README says of isolation is held to these lines by `workcenter claims` (tools/claims.py).
 
 mounting.json, beside `holes` (tools/holes.py):
 
@@ -28,8 +28,7 @@ mounting.json, beside `holes` (tools/holes.py):
          "creepage": {"mm": 1.5, "source": "<...>", "slot_mm": 1.0},
          "laminate": {"mm": 0.4, "source": "<...>"},
          "bridges": {"C9": {"why": "<...>", "rating": "<...>", "source": "<...>"}}}},
-     "bodies": {"J7": {"pads": ["2"], "source": "<drawing, page>"}},
-     "not_isolation": {"<words of a README sentence>": "<why it claims no barrier>"}}
+     "bodies": {"J7": {"pads": ["2"], "source": "<drawing, page>"}}}
 
 `nets` takes names and patterns; `*` is every net the other group does not take. `chassis` is every fastener
 of `holes`, each metal shell that is on no net of the other group, and the sides under `edges`, where metal
@@ -47,7 +46,6 @@ import fnmatch
 import heapq
 import json
 import math
-import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -66,13 +64,6 @@ SIDES = ("left", "right", "top", "bottom")
 SLACK = 0.006
 STEP = 0.5  # mm of the outline judged as 1 place: a way round the edge is read short by this at the most
 SHOWN = 1.0  # how far past its limit a distance is still looked for, to print it, mm
-# The words that say a board isolates something. Each is a whole word, in any case of letters.
-WORDS = re.compile(
-    r"\b(isolated|isolation|galvanic(?:ally)?|earth[ -]faults?|floating|creepage|clearances?|SELV|mains|"
-    r"double[ -]insulat(?:ed|ion)|reinforced)\b",
-    re.IGNORECASE,
-)
-VERSION_RE = re.compile(r"v\d+(\.\d+)*$")
 
 
 class Refusal(ValueError):
@@ -112,7 +103,6 @@ class Barrier:
 class Declared:
     barriers: list[Barrier] = field(default_factory=list)
     bodies: dict[str, dict] = field(default_factory=dict)
-    not_isolation: dict[str, str] = field(default_factory=dict)
 
 
 def _text(where: str, value: object) -> str:
@@ -210,7 +200,7 @@ def read_barrier(name: str, value: object) -> Barrier:
 
 
 def read_project(folder: Path) -> tuple[Declared, list[str]]:
-    """The barriers, the metal bodies and the sentences of the project's mounting.json, and 1 line for each
+    """The barriers and the metal bodies of the project's mounting.json, and 1 line for each
     that cannot be read. A file that is no object is tools/holes.py's to refuse."""
     out, bad = Declared(), []
     try:
@@ -229,88 +219,15 @@ def read_project(folder: Path) -> tuple[Declared, list[str]]:
             try:
                 if key == "barriers":
                     out.barriers.append(read_barrier(name, row))
-                elif key == "bodies":
+                else:
                     said = _object(where, row, ("source",), ("pads",))
                     _text(f"{where}: source", said["source"])
                     out.bodies[name] = {
                         "pads": _names(f"{where}: pads", said["pads"]) if "pads" in said else []
                     }
-                else:
-                    out.not_isolation[_text(where, name)] = _text(where, row)
             except Refusal as exc:
                 bad.append(str(exc))
     return out, bad
-
-
-# ---------------------------------------------------------------- the README
-
-
-def sentences(text: str) -> list[str]:
-    """The sentences of a Markdown text: no fenced code, no comment, nothing between 2 comments of
-    `workcenter`, which a command fills. A cell of a table is a text of its own."""
-    text = re.sub(r"<!-- (workcenter [\w -]+?) -->.*?<!-- /\1 -->", "\n\n", text, flags=re.S)
-    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
-    text = re.sub(r"^( {0,3})(```+|~~~+).*?^ {0,3}\2[^\n]*$", "\n", text, flags=re.S | re.M)
-    text = re.sub(r"\]\([^)\s]*(?:\s+\"[^\"]*\")?\)", "]", text)  # a link's target says nothing
-    blocks, run = [], []
-    for line in [*text.splitlines(), ""]:
-        row = line.strip()
-        starts = re.match(r"([-*+]|\d+[.)])\s|[#>|]", row)
-        if (not row or starts) and run:
-            blocks.append(" ".join(run))
-            run = []
-        if row.startswith("|"):
-            blocks += [cell.strip() for cell in row.strip("|").split("|")]
-        elif row:
-            run.append(re.sub(r"^([-*+]|\d+[.)]|#+|>)\s+", "", row))
-    out = []
-    for block in blocks:
-        out += [s.strip() for s in re.split(r"(?<=[.!?])\s+(?=[\"'`*(\[]*[A-Z0-9])", block) if s.strip()]
-    return out
-
-
-def readmes(folder: Path) -> list[Path]:
-    """The README of a board: the one beside it, and its version folder's when the board lies in a folder
-    of the version (`v0.1/driver/`)."""
-    found = [folder / "README.md"]
-    if VERSION_RE.match(folder.parent.name) and not VERSION_RE.match(folder.name):
-        found.append(folder.parent / "README.md")
-    return [p for p in found if p.is_file()]
-
-
-def judge_readme(folder: Path, declared: Declared) -> tuple[list[str], list[str]]:
-    """(failures, lines): each sentence that speaks of isolation on a project that states no barrier. A
-    version's README is answered by a barrier of any of its boards."""
-    failures, lines = [], []
-    spent: set[str] = set()
-    for path in readmes(folder):
-        kin = [] if path.parent == folder else sorted(p.parent for p in path.parent.glob(f"*/{PROJECT_FILE}"))
-        barred = bool(declared.barriers) or any(read_project(d)[0].barriers for d in kin)
-        name = path.name if path.parent == folder else f"../{path.name}"
-        for said in sentences(path.read_text(encoding="utf-8", errors="replace")):
-            found = list(dict.fromkeys(m.group(0) for m in WORDS.finditer(said)))
-            if not found:
-                continue
-            words = " ".join(said.split())
-            why = next((k for k in declared.not_isolation if " ".join(k.split()) in words), None)
-            if why is not None:
-                spent.add(why)
-                if not barred:
-                    lines.append(
-                        f'isolation {name}: "{words}": no claim of a barrier: {declared.not_isolation[why]}'
-                    )
-            elif not barred:
-                failures.append(
-                    f'isolation {name}: "{words}" says {", ".join(found)}, and {PROJECT_FILE} declares no '
-                    "barrier: nothing measured it"
-                )
-    failures += [
-        f'isolation {PROJECT_FILE} not_isolation: "{k}" stands in no sentence of the README that speaks of '
-        "isolation"
-        for k in declared.not_isolation
-        if k not in spent
-    ]
-    return failures, lines
 
 
 # ---------------------------------------------------------------- the copper
@@ -1041,12 +958,11 @@ def _stands(head: str, group: Group, board: Board, things: list[Thing]) -> str:
 
 
 def check(project, fab_name: str | None) -> dict:
-    """The board held to its barriers, its edge and its shells, and its README to its barriers: {summary,
-    lines, failures, not_judged, edge, barriers}. Raises when it cannot run."""
+    """The board held to its barriers, its edge and its shells: {summary, lines, failures, not_judged, edge,
+    barriers}. Raises when it cannot run."""
     declared, failures = read_project(project.dir)
     failures = [f"isolation {line}" for line in failures]
-    said, lines = judge_readme(project.dir, declared)
-    failures += said
+    lines: list[str] = []
     root = legend.read_file(project.pcb)
     facts = facts_shells(project, root)
     fab = holes.fab_of(fab_name, list(holes.OUTER))
@@ -1075,7 +991,9 @@ def check(project, fab_name: str | None) -> dict:
             got = judge_barrier(barrier, board, metal, shells, entries, cuts)
             lines += [got["line"], *got["lines"]]
             failures += got["failures"]
-            barriers.append({"name": barrier.name, "layers": got["layers"], "failures": got["failures"]})
+            asked = [lim.mm for lim in (barrier.clearance, barrier.creepage, barrier.laminate) if lim]
+            row = {"name": barrier.name, "asked": asked, "layers": got["layers"], "failures": got["failures"]}
+            barriers.append(row)
     if board.outline or declared.barriers:
         unjudged += [
             f"isolation not judged: the pour of {holes.bare(z['net']) or 'no net'} on "
