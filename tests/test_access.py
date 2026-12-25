@@ -30,10 +30,6 @@ import access_board  # noqa: E402
 import guide  # noqa: E402
 import kicadgen  # noqa: E402
 
-CITES = {
-    "gct-usb4085": "sheet 2 of 3: the board ends 2.51 mm behind the mouth",
-    "usb-typec-r2.5": "section 3.10.3, page 146",
-}
 RULES = access.read_rules()
 LIBRARY = kicadgen.FOOTPRINT_DIR
 engine = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")
@@ -215,8 +211,9 @@ DRAWN += '(fp_line (start -5 4) (end 5 4) (layer "Dwgs.User"))'
 
 
 def test_a_port_reaches_its_edge():
-    """The body is 8 mm deep. With its mouth 1 mm behind the edge and no drawn edge, nothing says it may:
-    not judged, until the maker's figure is stated. 9 mm behind it, it is buried, whatever is stated."""
+    """With its mouth 1 mm behind the edge and no drawn edge, nothing says it may: not judged, until the
+    maker's figure is stated, and then held to it. No number of Via's stands in for the figure: 9 mm
+    behind the edge it is still asked for."""
     assert judge(part("J1", (20, 25, 0))) == []
     assert rules_of(judge(part("J1", (20, 23, 0)))) == ["not judged"]
     said = {"setback": {"J1": {"mm": 1.0, "document": "d"}}}
@@ -226,11 +223,9 @@ def test_a_port_reaches_its_edge():
         line.startswith("access buried: ")
         and 'the board reaches 0.10 mm past the 1 mm mechanical.json under "connector-access" states' in line
     )
-    (line,) = judge(part("J1", (20, 15, 0)), setback={"J1": {"mm": 30.0, "document": "d"}})
-    assert (
-        line.startswith("access buried: ")
-        and "9.00 mm behind it, further than its own body is deep (8.00 mm)" in line
-    )
+    (line,) = judge(part("J1", (20, 15, 0)))
+    assert line.startswith("access not judged: ") and "its mouth stands 9.00 mm behind it" in line
+    assert judge(part("J1", (20, 15, 0)), setback={"J1": {"mm": 9.0, "document": "d"}}) == []
 
 
 def test_a_plugs_own_room_is_left_to_part_clearance():

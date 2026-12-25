@@ -34,13 +34,13 @@
       "sha256": "4ad9c1d0da1476a47d33d86e8b5af856a490b62561789df84492ba426fb73631",
       "read": "2026-12-24"
     },
-    "jst-eph": {
-      "issuer": "JST",
+    "jst-ph": {
+      "issuer": "J.S.T. Mfg. Co.",
       "number": "ePH",
-      "title": "PH connector, 2.0 mm pitch/Disconnectable Crimp style connectors",
-      "revision": "the copy of 2021",
-      "url": "https://www.jst.com/wp-content/uploads/2021/01/ePH-new.pdf",
-      "sha256": "1ad260cebec5780216c7ae52c1b4740f2ccb662eab974e98593a0bb82759c89e",
+      "title": "PH Connector",
+      "revision": "no revision printed; the copy of 2026-12-24",
+      "url": "https://www.jst-mfg.com/product/pdf/eng/ePH.pdf",
+      "sha256": "447624f4f2f7d37c58c1eaa7ee314ad757fe7aff48f6186491ef6f69fbc00b96",
       "read": "2026-12-24"
     }
   },
@@ -88,7 +88,7 @@
       "family": "JST PH",
       "footprint": "JST_PH_S\\d+B",
       "length_mm": 2.0,
-      "document": "jst-eph",
+      "document": "jst-ph",
       "where": "PC board layout and Assembly layout, Side entry type, page 1: the mated pair is 9.6 mm long and the header 7.6 mm, so the housing stands 2.0 mm out of the mouth"
     }
   ]

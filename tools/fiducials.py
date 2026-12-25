@@ -371,18 +371,9 @@ def _part(fp: list) -> Placed | None:
     if not lands and (not plated or _flag(fp, "exclude_from_pos_files")):
         return None
     origin = _place(fp)
-    body: list[Point] = []
-    for layer in ("Fab", "CrtYd"):
-        body = body or [
-            lg.to_board(*origin, *p) for s in _shapes(fp, "fp_", f"{side}.{layer}") for p in lg._path(s)
-        ]
-    for p in [] if body else pads:
-        at = [float(a) for a in atoms(child(p, "at"))]
-        w, h = lg._xy(child(p, "size"))
-        cx, cy = lg.to_board(*origin, at[0], at[1])
-        body += lg._pad_corners(cx, cy, w, h, at[2] if len(at) > 2 else 0.0)
+    body, _ = mechfile.body(fp)
     centres = [lg._xy(child(p, "at")) for p in lands]
-    return Placed(_ref(fp), side, bool(lands), lg._hull(body), centres, *origin)
+    return Placed(_ref(fp), side, bool(lands), body, centres, *origin)
 
 
 def _outer(edges: list[tuple[Point, Point]]) -> list[tuple[Point, Point]]:
@@ -1017,9 +1008,9 @@ def gate(project, out, strict: bool, cli=None) -> dict:
         sides = " and ".join(SIDES[s] for s in "FB" if judge.smd(s))
         judge.unjudged.append(
             f"assembly not judged: the {sides} holds {len(smd)} surface-mount parts ({_names(smd, 4)}) and "
-            f"nothing says who places them: state it in {FILE}, beside the board: "
-            f'{{"assembler": "<name>"}} with 1 of {", ".join(sorted(services()))}, or '
-            f'{{"assembler": "{BY_HAND}", "why": "..."}}'
+            f"nothing says who places them: write {mechfile.FILE} beside the board, "
+            f'{{"{ID}": {{"assembler": "<name>"}}}} with 1 of {", ".join(sorted(services()))}, or '
+            f'{{"{ID}": {{"assembler": "{BY_HAND}", "why": "..."}}}}'
         )
     if said is None:
         label = "no assembler stated" if smd else "no surface-mount part"

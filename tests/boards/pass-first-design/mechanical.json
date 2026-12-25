@@ -1,6 +1,6 @@
 {
   "fiducials-tooling": {
     "assembler": "by hand",
-    "why": "a fixture of the gates: nobody builds it"
+    "why": "a first board: 3 chip parts, 1 iron"
   }
 }

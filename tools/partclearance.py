@@ -247,24 +247,15 @@ def read_items(root: list, lib_ids: dict[str, str] | None = None) -> list[Item]:
             node=node,
             dnp="dnp" in atoms(child(node, "attr") or ["attr"]),
         )
-        court, fab, copper = [], [], []
-        for shape in node[1:]:
-            if not isinstance(shape, list) or not str(shape[0]).startswith("fp_"):
-                continue
-            if str(shape[0]).startswith("fp_text"):
-                continue
-            points = [legend.to_board(*origin, *p) for p in legend._path(shape)]
-            layer = legend._layer(shape)
-            if layer.endswith(".CrtYd"):
-                court += points
-            elif layer.endswith(".Fab"):
-                fab += points
+        item.body, item.drawn = mechfile.body(node)
+        item.fenced = any(
+            isinstance(s, list) and str(s[0]).startswith("fp_") and legend._layer(s).endswith(".CrtYd")
+            for s in node[1:]
+        )
         lands = [p for p in children(node, "pad") if "smd" in [str(a) for a in p[2:4]]]
         for pad in children(node, "pad"):
             pat = legend._numbers(pad, "at", f"{ref} pad {pad[1]}")
             cx, cy = legend.to_board(*origin, pat[0], pat[1])
-            w, h = legend._xy(child(pad, "size") or ["size", "0", "0"])
-            copper += legend._pad_corners(cx, cy, w, h, pat[2] if len(pat) > 2 else 0.0)
             number = str(pad[1])
             if not MECHANICAL_PAD_RE.match(number):
                 item.pads.append((cx, cy))
@@ -275,11 +266,6 @@ def read_items(root: list, lib_ids: dict[str, str] | None = None) -> list[Item]:
                 item.leads.append((number, cx, cy, min(drill[:2])))
         if HOLE_RE.search(item.name) or FLAT_RE.search(item.name):
             item.leads = []
-        for name, points in (("body", fab), ("courtyard", court), ("pads", copper)):
-            if points:
-                item.body, item.drawn = legend._hull(points), name
-                break
-        item.fenced = bool(court)
         out.append(item)
     return out
 

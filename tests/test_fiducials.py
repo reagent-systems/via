@@ -116,7 +116,7 @@ def test_every_line_names_what_where_the_limit_its_page_and_the_fix():
     for name in FIXTURES:
         for line in gate(BOARDS / name)["failures"]:
             if line.startswith("assembly not judged"):
-                assert 'mechanical.json under "fiducials-tooling"' in line
+                assert 'write mechanical.json beside the board, {"fiducials-tooling": {"assembler": ' in line
                 assert "jlcpcb-standard" in line and "by hand" in line
                 continue
             assert line.rpartition(": ")[2].strip(), line

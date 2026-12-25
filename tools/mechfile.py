@@ -28,7 +28,9 @@ edge is `overhang` under "part-clearance", and edge-hole-parts and fiducials-too
 check leaves it. footprint-drawing reads the project's own package drawings (`library/packages/`), and
 polarity-marks asks for no statement.
 
-`board()` is the 1 parse of a .kicad_pcb the checks of 1 gate run share. Standard library only.
+`board()` is the 1 parse of a .kicad_pcb the checks of 1 gate run share, `body()` the 1 reading of where a
+part's body is, and `plug()` the 1 table of the plugs whose size a document gives. What a connector is and
+which side its plug comes from are tools/access.py's (`connector`, `facing`). Standard library only.
 """
 
 from __future__ import annotations
@@ -40,6 +42,9 @@ from pathlib import Path
 
 import legend
 import ratings
+from kicadgen import atoms, child, children
+
+Point = tuple[float, float]
 
 FILE = "mechanical.json"
 PLUGS = Path(__file__).resolve().parent.parent / "rules" / "part-clearance.json"
@@ -99,6 +104,32 @@ def plug(name: str, text: str, pack: dict | None = None) -> dict | None:
         pack = json.loads(PLUGS.read_text(encoding="utf-8"))
     said = f"{name.split(':')[-1]} {text}"
     return next((p for p in pack["plugs"] if re.search(p["footprint"], said, re.IGNORECASE)), None)
+
+
+def body(node: list) -> tuple[list[Point], str]:
+    """Where a part's body is on the board, and what says so: the convex hull of its Fab drawing (`body`), of
+    its courtyard where it draws no body (`courtyard`), of its pads where it draws neither (`pads`). Either
+    face's layer counts, a text is no drawing, and 2 points or 1 line are no body."""
+    at = [float(a) for a in atoms(child(node, "at") or ["at", "0", "0"])]
+    origin = (at[0], at[1], at[2] if len(at) > 2 else 0.0)
+    drawn: dict[str, list[Point]] = {"Fab": [], "CrtYd": []}
+    for shape in node[1:]:
+        if not isinstance(shape, list) or not str(shape[0]).startswith("fp_"):
+            continue
+        key = legend._layer(shape).rpartition(".")[2]
+        if key in drawn and not str(shape[0]).startswith("fp_text"):
+            drawn[key] += [legend.to_board(*origin, *p) for p in legend._path(shape)]
+    for key, what in (("Fab", "body"), ("CrtYd", "courtyard")):
+        hull = legend._hull(drawn[key])
+        if len(hull) > 2:
+            return hull, what
+    corners: list[Point] = []
+    for pad in children(node, "pad"):
+        pat = [float(a) for a in atoms(child(pad, "at") or ["at", "0", "0"])]
+        w, h = legend._xy(child(pad, "size") or ["size", "0", "0"])
+        cx, cy = legend.to_board(*origin, pat[0], pat[1])
+        corners += legend._pad_corners(cx, cy, w, h, pat[2] if len(pat) > 2 else 0.0)
+    return legend._hull(corners), "pads"
 
 
 _BOARDS: dict[str, tuple[str, list]] = {}

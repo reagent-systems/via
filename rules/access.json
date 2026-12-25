@@ -1,10 +1,5 @@
 {
-  "about": "What tools/access.py reads a part's purpose and its mating side from: words in the footprint's name, description and keywords and in the part's value. No limit is here: how far a board may reach under a plug comes from the footprint's own drawn board edge, which is its maker's layout, or from access.json with the maker's document.",
-  "documents": {
-    "gct-usb4085": "sheet 2 of 3, Recommended PCB Layout: the board ends at a line behind the receptacle's mouth; Plug and Receptacle Mating View: a mated plug's body stands 2.10 mm off the mouth, in front of it and below the board's face",
-    "usb-typec-r2.5": "section 3.10.3, Cable Mating Considerations, page 146 of the PDF: the receptacle's place, the product's surfaces and the plug's overmold decide whether the plug seats",
-    "jst-ph": "page 1, assembly layout, side entry type: the plug's housing slides whole into the header, so it needs free board as long as the header before the mouth"
-  },
+  "about": "What tools/access.py reads a part's purpose and its mating side from: words in the footprint's name, description and keywords and in the part's value. No limit is here and no document is cited: how far a board may reach under a plug is tools/partclearance.py's to hold (rules/part-clearance.json), or the maker's figure the project states under \"connector-access\" in mechanical.json (`setback`).",
   "connector_ref": "^(J|P|X|CN|CON|HDR|TB|USB)\\d",
   "connector_libraries": ["Connector", "TerminalBlock"],
   "connector_words": "receptacle|\\bconnectors?\\b|\\bjack\\b|\\bplug\\b|terminal ?block|card (socket|slot|holder)|sim holder|barrel ?jack",

@@ -16,8 +16,9 @@ A part none of the 4 decides is not judged, and --strict fails on it. The rules:
 
     blocked    another part's body stands between the mouth and the edge the mouth faces
     inward     more board lies in front of the mouth than behind it: the connector faces into the board
-    buried     a port, a card slot or a side button further from its edge than its own body is deep, or
-               further than the maker's figure the project states (`setback`)
+    buried     a port, a card slot or a side button further behind its edge than the maker's figure the
+               project states (`setback`). With no figure stated it is not judged: no number of Via's
+               says how far a plug, a card or a finger reaches
     edge       a part that faces an edge access.json does not name as the user's
     side       a button, a light, a display or an upright port on the side that is not the user's
     covered    a button, a light, a display or an upright port under a cover: a heat sink, a shield, a
@@ -56,18 +57,11 @@ ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "rules" / "access.json"
 ID = "connector-access"
 STATED = mechfile.label(ID)
-# The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
-CITES = {
-    "gct-usb4085": "sheet 2 of 3: the board's edge in the recommended layout, and the mated plug's body",
-    "usb-typec-r2.5": "section 3.10.3, page 146: what decides whether a plug seats",
-    "jst-ph": "page 1, assembly layout, side entry type: the plug's housing slides whole into the header",
-}
 NEAR = 1e-3  # KiCad writes nanometres; 2 lines closer than this are 1 line
 SIDES = {"F": "front", "B": "back"}
 # A side of a footprint as its library draws it, and an edge of the board as the editor shows it.
 WORDS = {"right": (1.0, 0.0), "left": (-1.0, 0.0), "bottom": (0.0, 1.0), "top": (0.0, -1.0)}
 UP = "up"
-SEATS = " (USB Type-C R2.5, 3.10.3, page 146)"
 # A part that stands over others by design, on posts or on their tops (tools/partclearance.py reads it too).
 COVER_RE = re.compile(r"heat[-_ ]?sink|shield(?![a-z])|cover(?![a-z])|(?:^|[_:])lid(?![a-z])", re.I)
 USERS = ("panel", "card", "wire")  # the classes a user reaches; a `cable` may stay in the product
@@ -215,14 +209,6 @@ def word(u: Point) -> str:
     return max(WORDS, key=lambda w: WORDS[w][0] * u[0] + WORDS[w][1] * u[1])
 
 
-def _drawn(node: list, layers: tuple[str, ...]) -> list[Point]:
-    out: list[Point] = []
-    for shape in node[1:]:
-        if isinstance(shape, list) and str(shape[0]).startswith("fp_") and legend._layer(shape) in layers:
-            out += legend._path(shape)
-    return out
-
-
 def _words(said: list[str]) -> str:
     """Words as a pattern reads them: a name's _ and : are spaces, and it stands there as written too. A
     link's own letters (`..._sd.pdf`) say nothing of the part."""
@@ -259,13 +245,8 @@ def read_item(node: list) -> Item:
             item.pads.append((str(pad[1]), legend._pad_box(pat[0], pat[1], *size, angle), soldered))
         elif soldered:
             item.pads.append(("", legend._pad_box(pat[0], pat[1], *size, angle), True))
-    for layers, what in ((("F.Fab", "B.Fab"), "body"), (("F.CrtYd", "B.CrtYd"), "courtyard")):
-        item.body = legend._hull(_drawn(node, layers))
-        if len(item.body) > 2:
-            item.body_from = what
-            return item
-    item.body = legend._hull([(x, y) for _, b, _ in item.pads for x in (b[0], b[2]) for y in (b[1], b[3])])
-    item.body_from = "pads"
+    hull, item.body_from = mechfile.body(node)  # 1 reading of a body for every check, on the board
+    item.body = legend._hull([legend.to_local(at[0], at[1], rot, *p) for p in hull])
     return item
 
 
@@ -635,8 +616,6 @@ class Bench:
     def sideways(self, item: Item, use: Use, said: str, face: Facing) -> None:
         path = look(self.board, item, face.way, self.items)
         edge = word(item.turned(face.way))
-        mouth, back, *_ = _strip(item, face.way)
-        deep = mouth - back
         said += f": faces the {edge} edge (read from {face.why})"
         inside = f'or, where no user reaches it, name it in {STATED} under "inside" with why'
         asked = "fail"
@@ -670,13 +649,12 @@ class Bench:
                 f"it: it faces into the board. Turn it by 180 degrees, {inside}",
                 asked,
             )
-        elif use.klass == "wire" or self.at_the_edge(item, use, said, face, path.ahead, (mouth, deep), edge):
+        elif use.klass == "wire" or self.at_the_edge(item, said, face, path.ahead, edge):
             self.edges.setdefault(edge, []).append(item.ref)
 
-    def at_the_edge(self, item, use, said, face, ahead: float, body: tuple[float, float], edge: str) -> bool:
+    def at_the_edge(self, item, said, face, ahead: float, edge: str) -> bool:
         """A port, a card slot, a side button or a side light: its mouth, `ahead` mm behind the edge."""
-        mouth, deep = body
-        limit, source = self.limit(item, face, mouth)
+        limit, source = self.limit(item)
         theirs = face.line is not None or mechfile.plug(item.name, item.shape) is not None
         if face.line is not None and self.stated.of("setback", item):
             self.tell(
@@ -686,33 +664,26 @@ class Bench:
             )
         elif theirs:
             return True  # the plug's room before this mouth is part-clearance's `edge`: 1 line for 1 fault
-        elif ahead > deep + NEAR:
-            self.tell(
-                "buried",
-                f"{said} and its mouth stands {_mm(ahead)} behind it, further than its own body is deep "
-                f"({_mm(deep)}): move it to the edge, or, where nobody uses it, name it in {STATED} under "
-                '"inside" with why',
-            )
-        elif limit is None and use.klass == "panel" and ahead > NEAR:
+        elif limit is None and ahead > NEAR:
             self.tell(
                 "buried",
                 f"{said}, its mouth stands {_mm(ahead)} behind it, and its footprint draws no board edge "
                 "that says how far it may: move its mouth to the edge, or state the maker's figure in "
-                f'{STATED}: "setback": {{"{item.ref}": {{"mm": <mm>, "document": "<drawing, page>"}}}}',
+                f'{STATED}: "setback": {{"{item.ref}": {{"mm": <mm>, "document": "<drawing, page>"}}}}; '
+                'where nobody uses it, name it under "inside" with why',
                 "not judged",
             )
         elif limit is not None and ahead > limit + NEAR:
-            seats = SEATS if use.kind == "USB port" else ""
             self.tell(
                 "buried",
-                f"{said} and the board reaches {_mm(ahead - limit)} past {source}: the plug's body needs "
-                f"that room to seat{seats}. Move it {_mm(ahead - limit)} towards the {edge} edge",
+                f"{said} and the board reaches {_mm(ahead - limit)} past {source}: the plug, the card or "
+                f"the finger needs that room. Move it {_mm(ahead - limit)} towards the {edge} edge",
             )
         else:
             return True
         return False
 
-    def limit(self, item: Item, face: Facing, mouth: float) -> tuple[float | None, str]:
+    def limit(self, item: Item) -> tuple[float | None, str]:
         """How far the board may reach past the mouth (under 0: it ends behind it), and what says so."""
         if row := self.stated.of("setback", item):
             return row["mm"], f"the {row['mm']:g} mm {STATED} states ({row['document']})"

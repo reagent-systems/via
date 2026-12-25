@@ -11,6 +11,7 @@ The `.kicad_*` files are output. Change this file and run the command again; nev
 
 from __future__ import annotations
 
+import json
 import uuid
 
 # `workcenter design` puts Via's tools/ on the import path before it loads this file.
@@ -118,4 +119,11 @@ def build() -> kicadgen.Design:
         pcb_at=(110.0, 114.0),
         nets={"1": "OUT", "2": "GND"},
     )
+    # What the board cannot say of its build goes into mechanical.json, 1 part for each check of the DRC
+    # gate that asks, under the check's id (the board-gates skill, "The mechanical checks"). This board has
+    # surface-mount parts, so the gate asks who places them: a machine needs fiducial marks and free edges.
+    # Name your assembler in place of "by hand" (jlcpcb-standard, pcbway, sierra-circuits, or a file of its
+    # rules) before a machine places the board, and the gate holds the board to what that assembler asks.
+    stated = {"fiducials-tooling": {"assembler": "by hand", "why": "a first board: 3 chip parts, 1 iron"}}
+    d.files["mechanical.json"] = json.dumps(stated, indent=2) + "\n"
     return d

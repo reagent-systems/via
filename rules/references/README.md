@@ -97,7 +97,6 @@ An entry is 1 of 3 sorts:
 | `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
 | `jst-esh` | datasheet | eSH (JST's SH connector) | the copy of 2021 |
-| `jst-eph` | datasheet | ePH (JST's PH connector) | the copy of 2021 |
 | `kicad-klc-f5.3` | web page | KiCad Library Conventions, F5.3 | 1 value read on 2026-12-24 |
 | `klc-f5.1` | standard | KLC F5.1 | commit 6e8cbad9, 2026-10-04 |
 | `klc-f5.2` | standard | KLC F5.2 | commit 6e8cbad9, 2026-10-04 |

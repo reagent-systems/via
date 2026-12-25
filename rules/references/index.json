@@ -1123,17 +1123,6 @@
       "read": "2026-12-24"
     },
     {
-      "id": "jst-eph",
-      "kind": "datasheet",
-      "maker": "JST",
-      "number": "ePH",
-      "title": "PH connector, 2.0 mm pitch/Disconnectable Crimp style connectors",
-      "revision": "the copy of 2021",
-      "url": "https://www.jst.com/wp-content/uploads/2021/01/ePH-new.pdf",
-      "sha256": "1ad260cebec5780216c7ae52c1b4740f2ccb662eab974e98593a0bb82759c89e",
-      "read": "2026-12-24"
-    },
-    {
       "id": "kicad-klc-f5.3",
       "kind": "web page",
       "maker": "KiCad",

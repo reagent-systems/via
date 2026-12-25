@@ -66,10 +66,11 @@ STATEMENT = mechfile.label(ID)
 # KiCad draws an arc of a fill as chords up to this far off it (board design settings, max_error 0.005 mm).
 TOL = 0.005
 CELL = 2.0  # mm, the grid the distances are looked up in; it bounds the work, not the result
-# The smallest hole KiCad's MountingHole library draws, MountingHole_2.1mm (KiCad 10.0.8). A smaller hole is a
-# screw's when its footprint says so.
-FIXING_MM = 2.1
-FIXING_MAX_MM = 8.0  # a round cutout wider than this is a window, not a screw's hole
+# The smallest and the largest hole KiCad's MountingHole library draws, MountingHole_2mm and
+# MountingHole_8.4mm_M8 (KiCad 10.0.8). A hole of another size is a screw's when its footprint says so; a
+# round cutout that says nothing and is wider is a window.
+FIXING_MM = 2.0
+FIXING_MAX_MM = 8.4
 BITE_MM = 1.0  # a mouse bite's widest hole, and the widest wall between 2 of a row (JLCPCB: 0.5 to 0.8 mm)
 # "NO V-CUT, ROUTE ONLY" asks for none.
 VCUT_RE = re.compile(
@@ -466,7 +467,6 @@ def _footprint(board: Board, node, names, copper, drawn, vlayers) -> None:
     def place(p: Point) -> Point:
         return legend.to_board(fx, fy, rot, *p)
 
-    layers: dict[str, list[Point]] = {}
     for item in node[1:]:
         if not isinstance(item, list) or not str(item[0]).startswith("fp_"):
             continue
@@ -475,8 +475,6 @@ def _footprint(board: Board, node, names, copper, drawn, vlayers) -> None:
                 vlayers.setdefault(legend._layer(item), f'text "{item[2]}" of {ref}')
             continue
         drawn(item, place, "", f"copper drawn in {ref}", ref)
-        key = legend._layer(item)[2:]
-        layers.setdefault(key, []).extend(place(p) for p in legend._path(item))
     pads = children(node, "pad")
     more = [props.get(k, "") for k in ("Description", "ki_description", "ki_keywords", "Dielectric")]
     descr = [str(a) for h in ("descr", "tags") for a in atoms(child(node, h) or [h])]
@@ -534,8 +532,10 @@ def _footprint(board: Board, node, names, copper, drawn, vlayers) -> None:
     ends = [p for v in middle.values() for p in v]
     axis = (ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]) if len(ends) == 2 else None
     # A courtyard stands off the body, so a footprint with 1 contact and no body (a test point) is its pad.
-    body = layers.get("Fab") or (layers.get("CrtYd") if len(middle) > 1 else None) or corners
-    hull = legend._hull(body) if body else []
+    # A body with no drawing is its pads' copper, each pad with its round ends.
+    hull, read = mechfile.body(node)
+    if read == "pads" or (read == "courtyard" and len(middle) <= 1):
+        hull = legend._hull(corners) if corners else []
     if not hull or not ends:
         return
     board.parts.append(
