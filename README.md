@@ -36,15 +36,18 @@ PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab
 PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
 PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.09s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
-thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (4 parts; 3 with no facts entry, which `workcenter ratings` names)
+thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (4 parts; 1 with no facts entry, which `workcenter ratings` names)
+LIFECYCLE held: 0 active by the maker's word, 3 by a datasheet with no warning; 3 by a row whose page is not here; 3 with no second source named
 RATINGS not asked for: no ratings.json beside the schematic
 GREEN: divider  report /home/user/via/tests/boards/pass-first-design/build/gates.json
 
 $ workcenter gates tests/boards/fail-drc-clearance
 PASS   erc        0 errors, 0 warnings  [0.3s]
-FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged  [0.65s]
+FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, copper defects (no fab named: held to the least of the 4 fabs Via knows): 1 fail, 0 not judged  [0.77s]
        - error: clearance: Clearance violation ( clearance 0.2000 mm; actual 0.0500 mm)
        - warning: track_dangling: Track has unconnected end
+       - copper stub: net /GND, F.Cu, at (116.500, 112.650) mm: a track 2.500 mm long ends on nothing [Sierra Circuits, The Designer's Handbook for DFM, page 67: "Stubs in copper layers", connected on 1 side and unterminated on the other]: end the track on a pad, a via or a track of its net, or take it out
+LIFECYCLE not asked for: no part has a part number, and no part is an IC or a semiconductor
 RATINGS not asked for: no ratings.json beside the schematic
 RED: rc_divider  report /home/user/via/tests/boards/fail-drc-clearance/build/gates.json
 ```
@@ -280,8 +283,12 @@ A first board starts in a folder of its own outside this checkout:
 workcenter new ~/divider                         # design.py from the template, .gitignore, .gitattributes, parts.csv, library/sources.csv
 workcenter next ~/divider                        # the one next step: here, the design
 workcenter design ~/divider/design.py --route    # the KiCad project, routed (router: auto took FreeRouting 1.9.0 first: ...)
-workcenter gates ~/divider --strict              # GREEN, and SIM has no deck to run yet
+workcenter gates ~/divider                       # GREEN with 1 warning: no part has its maker's number yet, and SIM has no deck to run
 ```
+
+`workcenter next ~/divider` then names each step to `gates --strict` GREEN: a row in `parts.csv` for each
+line of the parts list, with the maker's part number, and for each number a reading of its maker's word
+(`workcenter lifecycle ~/divider --read <MPN> --url <the maker's page>`; the `procurement` skill).
 
 The router is `auto` unless `--router` names one: FreeRouting first, Tracewright where FreeRouting leaves
 a connection open or the board is dense, and its `router:` line says which ran and why. A route that
