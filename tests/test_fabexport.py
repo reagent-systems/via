@@ -85,7 +85,8 @@ def test_export_writes_a_placement_file_ipc2581_and_an_assembly_drawing_that_agr
     assert conductors == {"F.Cu", "B.Cu"}
     assert {e.get("net") for e in root.iter() if e.get("net") is not None} == {"VCC", "/OUT", "GND"}
     page = (fab / "assembly-top.pdf").read_bytes()
-    assert set(fabfiles.PDF_REF.findall(page)) == {b"C1", b"J1", b"R1", b"R2"}
+    # The page draws the 2 mounting holes too; the placement file leaves them out: nobody places a hole.
+    assert set(fabfiles.PDF_REF.findall(page)) == {b"C1", b"J1", b"R1", b"R2", b"H1", b"H2"}
     assert {"C1", "J1", "R1", "R2"} <= set(fabfiles.drawn_words(page))
     # no part on the back, so no page for it
     assert not (fab / "assembly-bottom.pdf").exists()

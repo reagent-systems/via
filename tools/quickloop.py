@@ -197,7 +197,7 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
         "erc": fingerprint(of("*.kicad_sch", "*.kicad_pro", "sym-lib-table"), via),
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
-            + of("board-rules.json", "ratings.json")
+            + of("board-rules.json", "ratings.json", "mounting.json")
             + packs,
             via,
         ),
@@ -502,6 +502,9 @@ def judge(cli, name: str, project, out: Path) -> list[dict]:
     lines = violation_lines(out / "drc.json", groups) if status == "fail" else []
     lines += [f for f in failures if f not in inked]
     kicad = result.summary.split(", legend (")[0]
+    bored = result.details.get("holes") or {}
+    if bored.get("lines") or bored.get("failures"):
+        kicad += f", {bored['summary']}"
     return [
         row(
             "drc",
