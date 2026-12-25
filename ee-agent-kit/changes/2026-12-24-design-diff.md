@@ -1,3 +1,0 @@
-### Added
-- `workcenter diff <project>` says what changed on a board since the last commit, or from any commit, build folder or board file (`--against`): parts added, removed, moved, turned or with another value or footprint, each net's tracks with their length and width before and after, vias, zones and renamed nets. A redrawn file with the same board is no change. It writes `diff.json`, a Markdown file and a picture with the changes marked into `build/diff/`, and each change carries the ids of the decision log's entries that name it, where a project has a log.
-- `tools/ci/diffcomment.py` writes the diff of every board a branch changed as 1 Markdown file for a pull request; the workflow posts it, the tool does not.
