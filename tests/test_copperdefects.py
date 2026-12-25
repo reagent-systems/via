@@ -64,7 +64,7 @@ def say(*args: object) -> tuple[int, str]:
 
 @pytest.mark.engine
 @needs_kicad
-def test_pass_defect_passes_strict(tmp_path):
+def test_pass_defect_fails_strict_on_the_missing_part_number_alone(tmp_path):
     """The copper holds with --strict, and so does the gate but for 1 line of another check: U1 is a
     made-up 8-pin part with no part number, and the check footprint-drawing holds no drawing of it."""
     code, text = say("--json", "drc", BOARDS / "pass-defect", "--out", tmp_path)
