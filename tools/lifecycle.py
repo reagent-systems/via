@@ -318,7 +318,8 @@ def read_schematic(path: Path, seen: set[Path] | None = None) -> dict[str, Fitte
         return {}
     seen.add(path.resolve())
     out: dict[str, Fitted] = {}
-    for node in kicadgen.parse(path.read_text(encoding="utf-8")):
+    text = path.read_text(encoding="utf-8")
+    for node in kicadgen.parse(text) if text.strip() else []:
         if not isinstance(node, list) or not node:
             continue
         if node[0] == "sheet":

@@ -986,7 +986,7 @@ def next_step(cli, target: str, run_check=True) -> Step:
         return Step(
             "Choose a part its maker calls active. Change it in the design file and the parts file.",
             lifecycle,
-            f"LIFECYCLE failed: {lives.failures[0]}",
+            f"LIFECYCLE failed: {lives.failures[0].split('. A new design')[0]}",
             f'{PROCUREMENT}, "A part\'s lifecycle"',
             "the last line starts with LIFECYCLE HELD",
         )

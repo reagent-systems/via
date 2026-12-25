@@ -567,6 +567,13 @@ def test_no_sentence_of_a_hint_or_of_a_step_is_over_20_words(tmp_path, monkeypat
 
     answer(stocked("short", {"mouser": {"state": "ok", "stock": 2, "offers": []}}))
     answer(stocked("unasked", {"mouser": {"state": "timeout", "why": "no answer in 20 s"}}))
+    # the lifecycle (tools/lifecycle.py): a part its maker ended, before the gates; a part with no reading
+    for name in ("fail-lifecycle-obsolete", "fail-lifecycle-unread"):
+        fixture = tmp_path / name
+        shutil.copytree(CLI.parents[1] / "tests" / "boards" / name, fixture)
+        (fixture / "design.py").unlink()  # a design file is a step of its own
+        report(fixture, passed if isinstance(passed, list) else [passed])
+        answer(fixture)
 
     texts = [do for _, do, _ in guide.HINTS]
     texts += [text for step in steps for text in (step.next, step.why, step.done_when)]
