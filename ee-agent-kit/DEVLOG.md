@@ -39,6 +39,46 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — The 7 mechanical checks ride 1 pull request as 7 releases, and 3 faults lose their second line
+
+The 7 checks of the entry below were cut from the `main` of before the release trains. The branch
+`release/0.2.16-train` merges them into `release/0.2.10-train` at d811acb, which holds `main` at 417e518
+and the 6 checks of the layout, and cuts 1 release for each: v0.2.16 bodies and plugs, v0.2.17 the edge
+and the screw hole, v0.2.18 the package drawing, v0.2.19 the orientation marks, v0.2.20 solderability,
+v0.2.21 fiducial marks, v0.2.22 the reach of ports and buttons.
+
+The 2 groups of checks had never met. Together they named 3 faults 2 times each: copper at a hole,
+copper at the wall of a cutout, and a narrow web of solder mask. The check that was there first keeps
+each. `edge-hole` now holds the outline alone, and `solderability` has 4 rules where it had 5. 3 of the
+mechanical checks looked for a project's parts list by themselves; they ask `ratings.parts_files`, as
+every check does. The DRC gate runs 11 checks from its 1 table, and a line not judged is a warning in a
+plain run and a failure with `--strict`, for all of them.
+
+Our own fixtures were put right. 6 boards of the layout checks joined their ground pins solid to the
+pours, which `solderability` fails: they stand on thermal relief, and pass-firmware-pins has 2 vias
+beside a pad where they stood in it. 14 boards of the mechanical checks placed a screw hole as a plain
+part, which the hole check fails: each is a `mounting_hole()` call. A board with a mounting hole states
+that it stands in the open, and a board with surface-mount parts that it is assembled by hand. The
+template states both, so a new project is GREEN with `--strict`. 42 fixtures were written again.
+
+1 line is left on 14 pass fixtures with `--strict`: `footprint-drawing: not judged`, for a part Via
+holds no package drawing of: a TSSOP, a radio module, an oscillator, a coaxial connector, an LED. Each
+row of `tests/boards/README.md` says so, and 3 tests that asked for a strict pass name that line. No
+drawing was written for a fixture: that asks for each maker's sheet, read.
+
+The runs the documents show were made again. The site's page shows Herald with 52 more lines, of
+`solderability`, and Rosetta's timeline 19 more. Both were RED before. In the sweep of each example's
+newest version, 17 boards, the 7 checks print 578 failures (557 `solderability`, 14 `polarity`, 5
+`edge-hole`, 2 `part-clearance`) and 75 lines not judged; the 5 lines `edge-hole` no longer prints are
+the hole check's. No board of `examples/` is changed.
+
+3 slips are M414 to M416: 2 groups of checks merged with nobody asking which of 2 names a fault, a
+pytest of 5 files started outside the engine lock, and a loop of `design` over fixture folders that
+wrote 7 board files nobody asked for.
+
+Evidence: branch release/0.2.16-train; `CHANGELOG.md`, `[0.2.16]` to `[0.2.22]`; M414 to M416;
+`workcenter drc --strict` on each of the 48 pass fixtures, read on 2026-12-25.
+
 ## 2026-12-25 — 7 checks of what nobody declares became 1 group: 1 table, 1 file, 1 line for 1 fault
 
 A reader found a basic fault on a published example with every gate GREEN. The owner asked for 1 check
