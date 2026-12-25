@@ -39,6 +39,40 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — The 7 checks of the pins ride 1 pull request as 7 releases, on top of the 13 before them
+
+The 7 checks of the entry below were cut from the `main` of before the release trains. The branch
+`release/0.2.23-train` merges them into `release/0.2.16-train` at f4dc50d, which holds the 6 checks of the
+layout and the 7 mechanical ones, and cuts 1 release for each: v0.2.23 decoupling, v0.2.24 floating
+inputs, v0.2.25 the state at power-up, v0.2.26 swapped signals, v0.2.27 bus addresses, v0.2.28 logic
+levels, v0.2.29 the way in for a programmer and a probe.
+
+The 2 sides had built the same thing 2 times: a table of checks for each gate. They are 1 table now, 6
+checks in ERC and 13 in DRC, and a line not judged is a warning in a plain run and a failure with
+`--strict` for all of them. The references index holds 226 documents; 11 that both sides had added keep
+1 entry, and 1 datasheet that stood under 2 ids has 1.
+
+Each side's boards met the other side's checks for the first time. The group's block fixtures joined
+their pours solid, which the solderability check fails: they keep their thermal relief, the buck's input
+capacitor stands on end beside VIN, and the charger's 2 capacitors stand each on the side of its pin. The
+base's 2 ESP32 boards could not be programmed and had no capacitor at their reset pin: each has a
+capacitor by its supply pin, 1 at EN and 3 bare test pads now. The return path board's oscillator has
+its own capacitor. The debug boards ran a debug clock over a back full of tracks: they have 4 layers.
+The buffers' inputs on a header have a pull-down.
+
+The known gap of the group was that 6 of its 7 boards that hold were red with `--strict`. 3 hold both
+gates with `--strict` now, under all 20 checks. We read 4 datasheets for the levels table: STM32G030,
+STM32G031, PCA9685 and the ESP32 of the WROOM-32D. 4 boards keep a line: the signals board 4 (2
+datasheets fetched and not read, 2 that their makers' sites refused), the bus board 1, the floating board
+1 where 2 datasheets leave a level open, and the debug board 1 for a part number nobody wrote.
+
+What was not done: the 7 checks were not run over KiCad's own libraries, which P38 step 6 asks before a
+release. `pass-footprint` fails ERC on its regulator's open enable. The whole health gate was not run.
+
+Evidence: branch release/0.2.23-train; `CHANGELOG.md`, `[0.2.23]` to `[0.2.29]`; `workcenter references
+rules`: 368 documents named in 71 files, 368 in the index; 24 test files with KiCad 10.0.8, 1443 passed
+and 1 failed, which was put right; M425 and M426.
+
 ## 2026-12-25 — 7 checks of what nobody declares, joined on 1 branch: the pins of a schematic and its board
 
 A reader found a fault on a published board that every gate had passed. The owner asked what else a

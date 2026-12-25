@@ -53,14 +53,14 @@ behave in a known way.
 | `fail-solder-paste` | DRC fail on 2 lines of `solderability paste`, 0 of KiCad's own | 1 opening over all of U1's exposed pad, and none over R1.2. |
 | `fail-solder-via` | DRC fail on 1 line of `solderability via`, 0 of KiCad's own | An open 0.3 mm via in C2's GND pad. |
 | `pass-solder-split` | DRC pass with no `solderability` line; 1 warning of KiCad's (`silk_edge_clearance`: the module's outline crosses the board's edge) and 1 of `footprint-drawing` (`not judged: U1: no part number`), which fail `--strict` | The board of `solder_board.py`, `split()`: an ESP32-WROOM-32E on KiCad's own footprint, its antenna past the board's edge. Its ground pad, 39, is 9 squares of 0.9 mm with 12 plated holes of 0.2 mm in the gaps between them, each joined solid to the GND pours by the footprint. The holes are thermal vias, no pins (M418). |
-| `pass-decoupling` | DRC pass with `--strict` | The board of `decoupling_board.py`, 2 layers, every track drawn in the design: 2 SN74LVC1G17 on +3V3, each with 100 nF beside its VCC pin and a via to the ground pour by the capacitor. |
+| `pass-decoupling` | DRC pass with `--strict` | The board of `decoupling_board.py`, 2 layers, every track drawn in the design: 2 SN74LVC1G17 on +3V3, each with 100 nF beside its VCC pin and a via to the ground pour by the capacitor, and R1, 100 k, from the input on J2 to ground. ERC passes with `--strict` too. |
 | `fail-decoupling-missing` | DRC fail on 2 lines, `decoupling missing`, 0 of KiCad's own | C1 and C2 are left out: +3V3 has no capacitor to GND at U1 or at U2. |
 | `fail-decoupling-far` | DRC fail on 1 line, `decoupling far`, 0 of KiCad's own | C1 stands 11 mm from U1's VCC pin. The nearest is then U2's C2, 9.34 mm of track away; under 7.62 mm is asked (`rules/decoupling.json`). |
 | `fail-decoupling-long` | DRC fail on 1 line, `decoupling far`, 0 of KiCad's own | C1 stands beside U1's VCC pin and its track goes 30 mm round to it. |
 | `fail-decoupling-shared` | DRC fail on 1 line, `decoupling shared`, 0 of KiCad's own | C2 is left out and C1 stands between the 2 VCC pins, within reach of both: 1 capacitor for 2 parts. |
 | `fail-decoupling-value` | DRC fail on 2 lines, `decoupling value`, 0 of KiCad's own | C1 and C2 are 1 pF; 10 nF is the least. |
 | `fail-decoupling-return` | DRC fail on 1 line, `decoupling return`, 0 of KiCad's own | C1's ground pad reaches the ground pour by 11.8 mm of track. |
-| `pass-debug-access` | DRC and ERC pass with `--strict`; `debug-access` finds 1 part with a way in | The board of `debug_board.py`: an STM32G030F6P6 with SWDIO, SWCLK, NRST, 3.3 V and ground on the 5-pin header J1 (ST AN5096, figure 12, page 24). Written by `workcenter design` from its `design.py`; the tracks stand in `debug_tracks.py`. |
+| `pass-debug-access` | DRC and ERC pass, ERC with `--strict` too; DRC with `--strict` fails on 1 line, `footprint-drawing: not judged: U1: no part number`; `debug-access` finds 1 part with a way in | The board of `debug_board.py`, 4 layers with 2 ground planes inside, under the debug clock: an STM32G030F6P6 with SWDIO, SWCLK, NRST, 3.3 V and ground on the 5-pin header J1 (ST AN5096, figure 12, page 24). Written by `workcenter design` from its `design.py`; the tracks stand in `debug_tracks.py`. |
 | `fail-debug-way-in` | DRC fail on 1 line of `debug-access` and 1 of `decoupling`, 0 of KiCad's own | SWCLK goes from U1 pin 19 to its pull-down R1 and nowhere else; J1 pin 3 is open. C1 stands 7.71 mm of track from U1's VDD. |
 | `fail-debug-load` | DRC fail on 1 line of `debug-access`, 0 of KiCad's own | C2, 100 nF, hangs on SWCLK (Raspberry Pi 3-pin Debug Connector Specification, page 2). |
 | `fail-debug-boot` | DRC fail on 1 line of `debug-access` and 1 of `decoupling` (C1 is 15.51 mm of track from the module's 3V3), 0 of KiCad's own | An ESP32-C3-WROOM-02 with its UART on J1 and its boot pin IO9 on the pull-up R2 alone: the download mode cannot be entered (Espressif's Download Guidelines). |
@@ -260,8 +260,12 @@ what `workcenter design` writes from it, with no board, and a test compares.
 The 49 fixtures of the 7 checks of what nobody declares (`*-decoupling*`, `*-floating-*`, `*-power-up*`,
 `*-signals*`, `*-bus*`, `*-logic-*`, `*-debug-*`) run through ERC and DRC with all 7 on. Each row above
 says what its own check makes of a board. `tests/test_pins_group.py` counts every line the other 6 print
-on it: `pass-debug-access` alone holds with `--strict` under all 7, and the others carry `not judged`
-lines, most for a real part with no entry in `rules/logic/levels.json` or a buffer's input on a header.
+on it. With the 13 other checks of the 2 gates on too, `pass-decoupling`, `pass-logic-levels` and
+`pass-power-up` hold ERC and DRC with `--strict`. 4 keep a `not judged` line: `pass-signals` 4 and
+`pass-bus` 1, for a real part with no entry in `rules/logic/levels.json`; `pass-floating-inputs` 1, where
+the 2 datasheets of U2 and U4 leave a low level open; `pass-debug-access` 1 of `footprint-drawing`, for U1's
+part number. The fail boards with a microcontroller also print `firmware pins: not judged`, and those with
+a board `footprint-drawing` and `assembly` lines, where their folder states neither.
 
 The 7 power-up fixtures are 1 design, `power_up.py`, with 1 fault planted in each of 6. Each holds the
 `power_up.kicad_sch` and `power_up.kicad_pro` that `workcenter design tests/boards/<fixture>/design.py
