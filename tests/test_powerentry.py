@@ -257,6 +257,18 @@ def test_a_fuse_is_held_to_what_the_connector_carries(value, carries, says):
     assert line.startswith(says)
 
 
+def test_a_header_no_file_rates_is_held_to_the_table_current_paths_holds_it_to():
+    """1 fact, 1 place: KiCad's 2.54 mm pin header carries what rules/copper/current-paths.json gives it
+    (Samtec TSW, page 1: 4.3 A a pin), in this check as in current-paths. A stated `carries` comes first."""
+    entry = pe.Stated(entries={"J1": {"from": "adapter", "why": "a mains adapter"}})
+    header = {"J1": (HEADER, "IN", GOOD["J1"][2])}
+    assert not [s for s in bad(without(**header), entry) if "over-current" in s]
+    found = judged(without(F1=("fuse", "5A", GOOD["F1"][2]), **header), entry)
+    (line,) = [f.line for f in found if f.status == "fail"]
+    start = "input-protection: J1 pin 1 (+12V): over-current: F1 is 5 A and the connector carries 4.3 A"
+    assert line.startswith(start) and "Samtec" in line and "page 1" in line
+
+
 def test_the_sources_own_limit_stands_for_a_fuse_and_holds_one_over_it():
     limited = STATED.entries["J1"] | {"limited": CARRIES | {"amps": 0.4}}
     stated = pe.Stated(entries={"J1": limited})

@@ -38,12 +38,12 @@ WRONG = {
         ("every track crosses at the joint", "[SLYT512: page 1 and figure 3"),
     ),
     "fail-ground-return": (
-        "fail ground GND: U1.3 (108.94, 103) on F.Cu reaches the GND pour only through C3.1 (111.05, 103)",
+        "fail ground GND: U1.3 (108.94, 103) on F.Cu reaches the GND pour only through U2.3 (116.94, 103)",
         ("put a via of GND at U1.3", "[SZZA009: section 2.2.1"),
     ),
     "fail-ground-thread": (
-        "fail ground GND on F.Cu: the piece of the pour at (109.97, 103.93) carries the return of C3, U1 and "
-        "hangs on the rest of GND by the via at (110, 104.8) alone",
+        "fail ground GND on F.Cu: the piece of the pour at (113.33, 103.93) carries the return of C3, U1, U2 "
+        "and hangs on the rest of GND by the via at (110, 104.8) alone",
         ("limit: 2 ways", "[SZZA009: section 2.2.1"),
     ),
     "fail-ground-neck": (
@@ -236,6 +236,18 @@ def test_the_other_side_of_the_board_is_held_as_well(tmp_path, name):
     board.write_text(head + "\n\t(setup" + tail, encoding="utf-8")
     turned = [f.replace("F.Cu", "X.Cu").replace("B.Cu", "F.Cu").replace("X.Cu", "B.Cu") for f in before]
     assert lines(folder) == turned
+
+
+def test_a_return_through_a_passive_parts_pad_is_a_way_of_its_own(tmp_path):
+    """SZZA009 section 2.2.1 speaks of active components in a chain: U1's ground pin taken to its own
+    capacitor's pad, whose via carries both, is no chain of 2 of them. U1.3's via is taken out and its
+    track ends on C3.1."""
+    track = (
+        r"\(start 108\.9375 103\)\n\t\t\(end 108\.9375 105\)",
+        "(start 108.9375 103)\n\t\t(end 111.0875 103)",
+    )
+    folder = project(tmp_path, TIED, track, (r"\n\t\(via\n\t\t\(at 108\.9375 105\).*?\n\t\)", ""))
+    assert lines(folder) == []
 
 
 def test_a_pour_that_is_not_filled_is_not_judged(tmp_path):

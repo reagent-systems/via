@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import battery
+import currentpaths
 import powerfile
 import ratings
 from ratings import Refusal
@@ -902,6 +903,17 @@ class Judge:
         m = AMPS_RE.search(self.c.net.parts[ref].value)
         return float(m[1]) / (1000 if m[2] else 1) if m else None
 
+    def contact(self, e: Entry) -> dict | None:
+        """What 1 contact of the entry's connectors carries where no file states it: the row current-paths
+        holds the same footprint to (rules/copper/current-paths.json), the least of them, or nothing when
+        1 of the connectors has no row."""
+        limits = currentpaths.read_limits()
+        rows = [limits.contact(self.c.net.parts[ref].footprint) for ref in e.connectors]
+        if not rows or None in rows:
+            return None
+        amps, where = min(rows)
+        return {"amps": amps, "document": where, "where": "the rule file rules/copper/current-paths.json"}
+
     def sizes(self, e: Entry, fuses: list[str], copper) -> list[Verdict]:
         """Each fuse under what the connector, the source and the tracks carry."""
         out = []
@@ -919,8 +931,11 @@ class Judge:
                     "rated over it"
                 )
                 out.append(Verdict("fail", said, f.source))
-            for key, what in (("carries", "the connector carries"), ("limited", "the source gives")):
-                held = e.stated.get(key)
+            contact = e.stated.get("carries") or self.contact(e)
+            for held, what in (
+                (contact, "the connector carries"),
+                (e.stated.get("limited"), "the source gives"),
+            ):
                 if held is not None and amps > held["amps"]:
                     said = (
                         f"{ref} is {amps:g} A and {what} {held['amps']:g} A: fit a fuse of "
@@ -928,7 +943,7 @@ class Judge:
                         "or less"
                     )
                     out.append(Verdict("fail", said, f"{held['document']}, {held['where']}"))
-            if "carries" not in e.stated:
+            if contact is None:
                 said = (
                     f"{ref} is {amps:g} A, and nothing says what {'/'.join(e.connectors)} carries: state "
                     f"`carries` in {PROJECT_FILE} from its datasheet"

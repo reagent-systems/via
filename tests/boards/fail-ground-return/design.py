@@ -1,4 +1,4 @@
-"""`fail-ground-return`: a ground pad that returns through another part's pad.
+"""`fail-ground-return`: a ground pad that returns through the pad of another part with a power pin.
 
 The board of `tests/boards/ground_board.py`, variant `return`."""
 

@@ -320,8 +320,8 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (
         r"^drc: current-paths: not judged: ",
-        "State the current the line asks for, from the part's datasheet with its page: in power.json, under "
-        '"current-paths", as the line writes it.',
+        "State what the line asks for, from the part's datasheet with its page. "
+        'It goes in power.json, under "current-paths", as the line writes it.',
         "rules/copper/README.md",
     ),
     (

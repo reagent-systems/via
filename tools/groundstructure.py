@@ -721,7 +721,6 @@ class Copper:
 
     def __init__(self, board: Board, net: str):
         self.net, self.left = net, board.left
-        self.single = {p.ref for p in board.parts if len(p.pads) == 1}
         self.pours = [p for p in board.pours if p.net == net and len(p.points) > 2]
         self.pads = [p for p in board.pads if p.net == net]
         self.vias = [v for v in board.vias if v.net == net]
@@ -824,8 +823,8 @@ class Copper:
 
 
 def pour_findings(copper: Copper, active: set[str], cite) -> list[Finding]:
-    """Orphan pieces; pads of the parts in `active` that reach the pour only through another part; pieces
-    such a part shares with another that hang on 1 via."""
+    """Orphan pieces; pads of the parts in `active` that reach the pour only through another of them;
+    pieces 2 such parts share that hang on 1 via."""
     out: list[Finding] = []
     net = leaf(copper.net)
     for i, pour in enumerate(copper.pours):
@@ -839,12 +838,12 @@ def pour_findings(copper: Copper, active: set[str], cite) -> list[Finding]:
             )
             out.append(Finding("fail", text, cite("orphan")))
     for i, pad in enumerate(copper.pads):
-        blocked = _through(copper, ("pad", i)) if pad.ref in active else None
+        blocked = _through(copper, ("pad", i), active) if pad.ref in active else None
         if blocked is not None:
             text = (
                 f"ground {net}: {pad.name} on {pad.layers[0]} reaches the {net} pour only through "
-                f"{copper.label(blocked)}, another part's pad; limit: a way of its own for "
-                f"a part with a power pin and for a connector; put a via of {net} at "
+                f"{copper.label(blocked)}, the pad of another part with a power pin; limit: a way of its "
+                f"own for a part with a power pin and for a connector; put a via of {net} at "
                 f"{pad.ref}.{pad.number}"
             )
             out.append(Finding("fail", text, cite("own_path")))
@@ -852,14 +851,16 @@ def pour_findings(copper: Copper, active: set[str], cite) -> list[Finding]:
         out += [
             _thread(copper, i, *found, cite)
             for i in range(len(copper.pours))
-            if (found := _exit(copper, i)) and active & set(found[1])
+            if (found := _exit(copper, i)) and len(active & set(found[1])) > 1
         ]
     return out
 
 
-def _through(copper: Copper, start: tuple) -> tuple | None:
-    """The pad of another part a pad's way to the pour goes through, or None when it has a way of its own.
-    A pad that itself stands in the pour is the pour. No way at all is KiCad's open connection."""
+def _through(copper: Copper, start: tuple, active: set[str]) -> tuple | None:
+    """The pad of another part of `active` a pad's way to the pour goes through, or None when it has a way
+    of its own. The document speaks of active components in a chain: a capacitor's or a resistor's pad on
+    the way is copper like a track. A pad that itself stands in the pour is the pour. No way at all is
+    KiCad's open connection."""
     ref = copper.pads[start[1]].ref
 
     def foreign(node: tuple) -> set[tuple]:
@@ -867,9 +868,9 @@ def _through(copper: Copper, start: tuple) -> tuple | None:
         return {n for n in copper.near[node] if n[0] == "pad" and other(n)}
 
     def other(node: tuple) -> bool:
-        """A pad of another part, one that carries a return: a part of 1 pad (a test point) has none."""
+        """A pad of another active part that does not itself stand in the pour."""
         its = copper.pads[node[1]].ref
-        return its != ref and its not in copper.single and not _in_pour(copper, node)
+        return its != ref and its in active and not _in_pour(copper, node)
 
     seen, queue, others = {start}, [start], []
     while queue:

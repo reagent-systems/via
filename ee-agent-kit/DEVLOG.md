@@ -53,16 +53,25 @@ stated in 1 part is read by the others, every line starts with its check's id, a
 1 netlist. Every pass fixture of the 6 passes both gates with `--strict` and all 6 on.
 
 The sweep over the newest version of each of the 7 examples found true faults on boards that were GREEN: 3
-USB ports that meet more than 10 uF, 3 lithium cells with no cut-off on the board and no stated pack, 14
-ground pins that return through another part's pad, and regulators whose input capacitor stands far from
-its pin or behind a via on 4 boards. The examples were not changed: the list goes to their owners.
+USB ports that meet more than 10 uF, 3 lithium cells with no cut-off on the board and no stated pack, and
+regulators whose input capacitor stands far from its pin or behind a via on 4 boards. The examples were not
+changed: the list goes to their owners.
 
-Not shown here: a whole `gates` run. The machine's engine lock had 25 runs waiting, so ERC and DRC ran alone
-on every fixture and every example, and the tests that run `gates` are left to CI.
+A second reading, with the cited pages open, took 14 lines back. The sweep had called 14 ground pins that
+return through another part's pad true faults. Every one went through a capacitor's, a resistor's or a
+switch's pad, most through the part's own decoupling capacitor, and the cited section of TI SZZA009 speaks
+of active components in a chain. The rule now fails a return through the pad of another part with a power
+pin, and a pour 2 such parts share on 1 via. The same reading found a clamp taken for a way of the supply
+on the guard block's board, and a connector's rating asked for by 1 check and known to another.
 
-Evidence: branch `checks/group-power`; 315 tests of the 6 checks' files passed, 45 of them on kicad-cli
-10.0.8; the sweep of 123 projects (106 fixtures and the 17 boards of the 7 examples) with `workcenter erc` and `drc`;
-MISTAKES.md M377 to M382.
+Not shown here: a whole `gates` run. The machine's engine lock had 20 to 25 runs waiting, so ERC and DRC ran
+alone on every fixture and every example, and the tests that run `gates` are left to CI. A new project's
+board (`tests/boards/pass-first-design`, the template's own design) passes `erc --strict` and `drc --strict`
+with no line of the 6.
+
+Evidence: branch `checks/group-power`; 318 tests of the 6 checks' files passed, 45 of them on kicad-cli
+10.0.8; the sweep of 123 projects (106 fixtures and the 17 boards of the 7 examples) with `workcenter erc` and `drc`,
+and the 17 boards again after the second reading; MISTAKES.md M377 to M383.
 
 ## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
 

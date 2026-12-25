@@ -360,6 +360,7 @@ def ohms_of(comp: Comp) -> float | None:
     return ratings.part_value(comp.value)
 
 
+CLAMP = re.compile(r"^D_(Zener|TVS)\w*$")  # KiCad's own symbols of a clamp
 CHANNEL = {"D": "d", "S": "s", "C": "d", "E": "s", "DRAIN": "d", "SOURCE": "s"}
 
 
@@ -368,6 +369,12 @@ def passes(comp: Comp) -> list[tuple[str, str, bool]]:
     if comp.dnp:
         return []
     kind, nets = kind_of(comp), comp.nets()
+    if kind == "diode" and (
+        comp.facts.kind == "diode.clamp"
+        if comp.facts is not None
+        else CLAMP.match(comp.symbol.partition(":")[2])
+    ):
+        return []  # a Zener or a TVS conducts in a fault alone: what stands behind it is no load
     if comp.facts is not None and kind in ("diode", "transistor"):
         model = ratings.model_of(comp.facts, comp.part())
         at = {p.number: p.net for p in comp.pins}

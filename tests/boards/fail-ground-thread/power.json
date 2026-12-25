@@ -20,6 +20,10 @@
       "U1.2": {
         "amps": 0.1,
         "source": "0.1 A at the most, this fixture's own requirement"
+      },
+      "U2.2": {
+        "amps": 0.1,
+        "source": "0.1 A at the most, this fixture's own requirement"
       }
     }
   }

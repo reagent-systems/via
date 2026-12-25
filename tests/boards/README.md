@@ -110,8 +110,8 @@ behave in a known way.
 | `fail-ground-floating` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | `pass-ground-apart` with no such statement: no part joins GND and GNDA. |
 | `fail-ground-loop` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | A 2nd net tie, NT2, 8 mm from NT1. |
 | `fail-ground-crossing` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | SIG crosses the split at (120, 108.54), 3.46 mm from NT1. |
-| `fail-ground-return` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | U1's ground pad has no via: it returns through C3's pad. |
-| `fail-ground-thread` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | U1 and C3 share a pour on F.Cu that 1 via joins to B.Cu. |
+| `fail-ground-return` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | U1's ground pad has no via: it returns through the pad of U2, a 2nd part with a power pin. The same return through a capacitor's pad is no fault. |
+| `fail-ground-thread` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | U1, U2 and C3 share a pour on F.Cu that 1 via joins to B.Cu. |
 | `fail-ground-neck` | DRC fail on 1 line of `ground-structure`; KiCad warns of the cut's open end | A VIN track cuts the plane to a neck of 0.55 mm; GND's net class asks 0.8 mm. |
 | `fail-ground-strip` | DRC fail on 1 line of `ground-structure`; KiCad warns of the cut's open ends | The same neck, 4 mm long: over the 3 to 1 of SZZA009 section 2.1.1 for 2 layers. |
 | `fail-ground-lie` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | `power.json` says the 2 grounds are kept apart, and NT1 joins them. |
@@ -125,14 +125,25 @@ behave in a known way.
 | `fail-power-source` | ERC fail on 1 line, `power-sequence: source` | `power.json` states a source that starts into 1 uF. |
 | `fail-power-undeclared` | ERC pass with 1 warning; fail with `--strict` | A header feeds the board, and no file says what its source starts into. |
 | `pass-regulator` | DRC pass with `--strict` | The board of `regulator_board.py`: a TPS54233 from 12 V to 3.3 V, its diode outside, 2 layers. C1 stands 0.63 mm from VIN. |
-| `fail-regulator-<rule>` | DRC fail on 1 line of `regulator-layout`, the rule of the name | The same board with 1 thing changed, as the docstring of `regulator_board.py` lists: `capacitor`, `close`, `loop`, `ground`, `diode`, `output`, `under`, `switch-node`, `sense`, `divider`, `area`. `fail-regulator-area` also has 1 error and 1 warning of KiCad's own, where its 8 mm of switch node meets the board's edge. |
+| `fail-regulator-capacitor` | DRC fail on 1 line, `regulator-layout: capacitor` | The same board with 1 thing changed, as each of these 11: C1 stands on B.Cu. |
+| `fail-regulator-close` | DRC fail on 1 line, `regulator-layout: close` | C1 stands 5.23 mm from VIN: a 2nd C1 fits between them (limit 3.90 mm). |
+| `fail-regulator-loop` | DRC fail on 1 line, `regulator-layout: loop` | C1 reaches VIN through 2 vias and B.Cu. |
+| `fail-regulator-ground` | DRC fail on 1 line, `regulator-layout: ground` | No GND pour on F.Cu: C1's ground reaches U1's by vias and B.Cu. |
+| `fail-regulator-diode` | DRC fail on 1 line, `regulator-layout: diode` | D1 stands 8.84 mm from PH (limit 7.50 mm). |
+| `fail-regulator-output` | DRC fail on 1 line, `regulator-layout: output` | No C2. |
+| `fail-regulator-under` | DRC fail on 1 line, `regulator-layout: under` | The feedback net runs on B.Cu under L1. |
+| `fail-regulator-switch-node` | DRC fail on 1 line, `regulator-layout: switch-node` | The feedback net runs on B.Cu across the switch node. |
+| `fail-regulator-sense` | DRC fail on 1 line, `regulator-layout: sense` | R1 takes 3.3 V at L1's pad, before C2. |
+| `fail-regulator-divider` | DRC fail on 1 line, `regulator-layout: divider` | R1 and R2 stand nearer L1 than the VSENSE pin. |
+| `fail-regulator-area` | DRC fail on 1 line, `regulator-layout: area`, with 1 error and 1 warning of KiCad's own | 96.6 mm2 of the switch node's copper lie above L1 (limit 24.1 mm2); its 8 mm of switch node meets the board's edge. |
 
 Each fixture of the 6 checks of what nobody declares (`tools/powerfile.py`) holds a `power.json`, written by
 hand. Beside what its own check reads, it states what the other 5 ask of the same board, as the fixture's own
 made-up requirement: what feeds its header, what its source starts into, what its loads take. So each pass
 board passes `erc --strict` and `drc --strict` with all 6 on, and each fail board fails on its own line alone.
 2 fixtures leave 1 thing unstated on purpose: `fail-power-entry-header` and `fail-power-undeclared`.
-`pass-block-guard` holds no `power.json`: `current-paths` does not judge its path (1 warning).
+`pass-block-guard` states its cell's header and its 0.5 A: its fuse is held to the 4.3 A of a 2.54 mm pin, the table
+`current-paths` holds the same header to, and its gate clamp D2 is no way for the supply.
 
 Symbols and footprints are embedded in the files, so no library tables are
 needed to run them. `build/` output is ignored by git.

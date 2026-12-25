@@ -8,8 +8,10 @@ apart:     holds. No tie, no track across, and power.json says why the 2 are kep
 floating:  `apart` with no such statement: no part joins the 2 grounds.
 loop:      a 2nd net tie, NT2, at (120, 104).
 crossing:  SIG runs straight and crosses at (120, 108.54), 3.46 mm from NT1.
-return:    U1's ground pad has no via; a track takes it to C3's pad, whose via carries both.
-thread:    U1 and C3 stand in a pour of their own on F.Cu, which 1 via joins to B.Cu.
+return:    a 2nd supervisor, U2, at (116, 103). U1's ground pad has no via; a track takes it to U2's pad,
+           whose via carries both: 2 active parts in a chain. (The same track to C3's pad, a capacitor's,
+           is no fault: tests/test_groundstructure.py changes `tie` so.)
+thread:    U1, C3 and U2 stand in a pour of their own on F.Cu, which 1 via joins to B.Cu.
 neck:      a VIN track on B.Cu parts U1 and C3 from the rest but for 119.8 - 119.25 = 0.55 mm of pour, and
            GND's net class asks 0.8 mm. The pour's edge is at 119.8, the track ends at 118.9 with 0.15 mm
            of half width and 0.2 mm of clearance.
@@ -64,6 +66,9 @@ def build(variant: str) -> kicadgen.Design:
     add("C2", "Device:C", "100n", C0805, (132.0, 103.0), {"1": "GNDA", "2": "VREF"}, 4)
     add("R1", "Device:R", "10k", R0805, (112.0, 116.0), {"1": "SIG", "2": "GND"}, 5)
     add("R2", "Device:R", "10k", R0805, (128.0, 116.0), {"1": "GNDA", "2": far}, 6)
+    chained = variant in ("return", "thread")
+    if chained:
+        add("U2", "Power_Supervisor:MCP101-300D", "MCP101-300D", SOT23, (116.0, 103.0), super_nets, 9)
     ties = [] if split else [("NT1", 112.0)]
     ties += [("NT2", 104.0)] if variant == "loop" else []
     for i, (ref, y) in enumerate(ties):
@@ -95,12 +100,15 @@ def build(variant: str) -> kicadgen.Design:
         ("GND", 111.0875, 103.0): (111.0875, 105.0),
         ("GND", 108.9375, 103.0): (108.9375, 105.0),
     }
+    if chained:  # VIN to U2.2, clear of C3.2 and of U2.1
+        d.track("VIN", [(112.9125, 101.0), (113.9, 101.0), (113.9, 103.95), (115.0625, 103.95)], "F.Cu")
     if variant == "return":
         del vias[("GND", 108.9375, 103.0)]
-        d.track("GND", [(108.9375, 103.0), (111.0875, 103.0)], "F.Cu")
+        vias[("GND", 116.9375, 103.0)] = (118.5, 103.0)
+        d.track("GND", [(108.9375, 103.0), (108.9375, 106.5), (116.9375, 106.5), (116.9375, 103.0)], "F.Cu")
     if variant == "thread":
         del vias[("GND", 108.9375, 103.0)], vias[("GND", 111.0875, 103.0)]
-        square = [(108.5, 102.2), (111.5, 102.2), (111.5, 105.6), (108.5, 105.6)]
+        square = [(108.5, 102.2), (118.2, 102.2), (118.2, 105.6), (108.5, 105.6)]
         d.zone("GND", layers=("F.Cu",), polygon=square, connect="solid")
         d.via("GND", 110.0, 104.8)
     for (net, x, y), at in vias.items():

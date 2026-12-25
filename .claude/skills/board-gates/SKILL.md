@@ -170,7 +170,7 @@ nothing to the gate's line.
 | ERC | `input-protection` | A way in for power with nothing against a reversed source, no fuse or limit, or no clamp where the source is over 5.5 V | `rules/power/README.md` |
 | ERC | `power-sequence` | More than 10 uF on a USB port's VBUS; a source, a fuse or a load switch charged over its limit at switch-on; a part whose supplies come up in the wrong order; a pin held up while its part is off | `rules/power/README.md` |
 | ERC | `battery-safety` | A cell with no hardware cut-off, no interrupter, a connector that takes it reversed, a charger over its limits, a path that charges it with no charger | `rules/battery/README.md` |
-| DRC | `ground-structure` | 2 grounds no part joins or that meet at 2 parts, a track across the split, an orphan pour, a ground pad that returns through another part's pad, a plane piece behind a neck | `rules/ground-structure.json` |
+| DRC | `ground-structure` | 2 grounds no part joins or that meet at 2 parts, a track across the split, an orphan pour, a ground pad of a part with a power pin that returns through the pad of another such part (a capacitor's pad on the way is no fault), a plane piece behind a neck | `rules/ground-structure.json` |
 | DRC | `regulator-layout` | A switching regulator's input capacitor or diode away from its pin or behind a via, its feedback under the inductor or taken at the inductor, its switch node's copper past its pads | `rules/regulators/README.md` |
 | DRC | `current-paths` | A track, a via, a pour's neck or a connector's contact on a supply's path or its return that carries less than the loads beyond it | `rules/copper/README.md` |
 
@@ -241,7 +241,8 @@ the document.
 
 1 fact is stated 1 time. A connector under `entries` with `from` other than `cell` is no cell to
 battery-safety. A cell under `cells` is left by input-protection to battery-safety for a reversed cell and
-its interrupter. Both are sources to current-paths, and an entry's `carries` is its contact's rating there.
+its interrupter. Both are sources to current-paths, and an entry's `carries` is its contact's rating there. A connector
+with no `carries` is held by both checks to its footprint's row of `rules/copper/current-paths.json`, where it has one.
 Stating a connector as fed by a board and as a cell fails.
 
 ## Checks

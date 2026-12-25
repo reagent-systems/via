@@ -1858,6 +1858,14 @@ a task.
     document has 1 entry in the index. A fixture whose statement is the
     thing under test (a line that must stay `not judged`) is named
     before any statement is added to the fixtures (M381, M382).
+21. A helper's check is read again with its documents open before its
+    sweep is reported. For each kind of failing line, read the cited
+    page against 1 board that fails: the sentence must say that this
+    board is wrong, not only stand on the page. A line the sentence does
+    not cover is a false alarm, and the rule is narrowed to what the
+    sentence says. A board that must pass and prints a warning is read
+    until the cause is the board's or the check's; it is never recorded
+    as left (M383).
 
 Done when: every report is read, each helper's changes are merged or
 removed, and `git worktree list` shows only what is still in use.

@@ -456,7 +456,7 @@ net the board lacks, and a statement the board contradicts are refused on 1 line
 | `regulator-layout` | `parts` | object, IC: `switch`, `input`, `output`, `ground`, `feedback` (pins by number or name), `source` | none | The pins of a regulator whose symbol does not name them. |
 | | `not_regulators` | object, inductor: why | none | An inductor on a pin nothing names, which is no regulator's. |
 | `current-paths` | `currents` | object, `U3.1` or a part: `amps`, `source` | none: the path is `not judged` | The most a pin takes. 0 is refused for a supply input, and a number that differs from `ratings.json`'s for the same pin. |
-| | `contacts` | object, connector: `amps`, `source` | Samtec's 4.3 A for KiCad's 2.54 mm pin headers | What 1 contact carries. An entry's `carries` under `input-protection` stands for it. |
+| | `contacts` | object, connector: `amps`, `source` | Samtec's 4.3 A for KiCad's 2.54 mm pin headers | What 1 contact carries. An entry's `carries` under `input-protection` stands for it, and `input-protection` holds a fuse to the default's row where no `carries` is stated. |
 | | `sources` | object, connector: what feeds it | the `entries` of `input-protection` and the `cells` of `battery-safety` | A connector a supply comes in by. |
 
 The rules of the 6 checks: `rules/power/entry.json`, `rules/power/power-sequence.json`, `rules/battery/limits.json`,

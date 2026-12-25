@@ -8,6 +8,8 @@ Vias: a 0.3 mm hole is 11.8 mil, the table's 12 mil row, 0.84 A: 2 A asks 3.
 
 from __future__ import annotations
 
+import importlib.machinery
+import importlib.util
 import json
 import math
 import re
@@ -38,6 +40,16 @@ LIMITS = currentpaths.read_limits()
 def lines(folder: Path) -> list[str]:
     """The check's lines for a board, no engine started."""
     return [f.line for f in currentpaths.judge(folder, next(folder.glob("*.kicad_pcb")), [])]
+
+
+def cli():
+    """tools/workcenter as a module, for the gate's own reading of a parts file."""
+    name = "workcenter_cli_paths"
+    if name not in sys.modules:
+        loader = importlib.machinery.SourceFileLoader(name, str(CLI))
+        sys.modules[name] = importlib.util.module_from_spec(importlib.util.spec_from_loader(name, loader))
+        loader.exec_module(sys.modules[name])
+    return sys.modules[name]
 
 
 def copy(name: str, to: Path) -> Path:
@@ -161,13 +173,7 @@ def test_a_regulators_path_is_found_with_no_statement_of_it(tmp_path):
     """The 2x buck's 1 A, on its fixture's tracks narrowed to 0.25 mm: the output from U1 through its
     inductor, by the pins' types and the parts' facts alone. Its return is a pour on both faces, which no
     track's width narrows: the return holds, and fail-current-return is the board whose return fails."""
-    import importlib.machinery
-    import importlib.util
-
-    loader = importlib.machinery.SourceFileLoader("workcenter_cli_paths", str(CLI))
-    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
-    sys.modules[loader.name] = module
-    loader.exec_module(module)
+    module = cli()
     folder = copy("pass-block-buck-2x", tmp_path)
     shutil.copytree(BOARDS / "library", folder / "library", dirs_exist_ok=True)
     project = types.SimpleNamespace(dir=folder, pcb=next(folder.glob("*.kicad_pcb")))
@@ -299,6 +305,29 @@ def test_a_thin_branch_under_its_own_load_fails_beside_a_great_trunk():
     g.link(nodes[1], tap, "copper", 0.1 * 0.035, ("track", "F.Cu", 0.1, (1, 1), "/A"))
     cuts, _ = currentpaths.judge_flow(g, [nodes[0]], [(nodes[2], 4.0), (tap, 0.6)], LIMITS)
     assert [(c.amps, c.lost) for c in cuts] == [(0.6, [1])]
+
+
+def test_a_clamp_is_no_way_for_a_supply():
+    """A Zener or a TVS conducts in a fault alone: the gate resistor behind the guard's clamp D2 is no
+    load of the supply, and the board whose copper carries its 0.5 A says nothing."""
+    folder = BOARDS / "pass-block-guard"
+    project = types.SimpleNamespace(dir=folder, pcb=folder / "guard.kicad_pcb")
+    found = currentpaths.gate(project, None, False, cli())
+    assert found["failures"] + found["warnings"] == []
+    q = types.SimpleNamespace(number="1", name="K", net="/VSYS")
+    r = types.SimpleNamespace(number="2", name="A", net="/G")
+    clamp = types.SimpleNamespace(
+        dnp=False,
+        facts=None,
+        ref="D2",
+        symbol="Device:D_Zener",
+        footprint="",
+        pins=[q, r],
+        nets=lambda: ["/VSYS", "/G"],
+    )
+    assert currentpaths.passes(clamp) == []
+    clamp.symbol = "Device:D_Schottky"
+    assert currentpaths.passes(clamp) == [("/G", "/VSYS", True)]
 
 
 def test_copper_that_joins_nothing_is_said_not_to_join():
