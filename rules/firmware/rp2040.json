@@ -1,0 +1,387 @@
+{
+  "part": "RP2040",
+  "matches": "\\bRP2040",
+  "document": {
+    "issuer": "Raspberry Pi",
+    "number": "RP2040 Datasheet",
+    "title": "RP2040 Datasheet",
+    "revision": "build date 17/12/2026",
+    "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+    "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+    "read": "2026-12-24"
+  },
+  "where": "section 1.4.3, table 2, pages 13 and 14 (the functions F1 to F9); table 1, page 12 (GPIOx/ADCy)",
+  "default": ["SWDIO", "SWCLK", "USB_DM", "USB_DP"],
+  "pins": {
+    "GPIO0": {
+      "af": {
+        "F1": "SPI0 RX",
+        "F2": "UART0 TX",
+        "F3": "I2C0 SDA",
+        "F4": "PWM0 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB OVCUR DET"
+      }
+    },
+    "GPIO1": {
+      "af": {
+        "F1": "SPI0 CSn",
+        "F2": "UART0 RX",
+        "F3": "I2C0 SCL",
+        "F4": "PWM0 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS DET"
+      }
+    },
+    "GPIO2": {
+      "af": {
+        "F1": "SPI0 SCK",
+        "F2": "UART0 CTS",
+        "F3": "I2C1 SDA",
+        "F4": "PWM1 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS EN"
+      }
+    },
+    "GPIO3": {
+      "af": {
+        "F1": "SPI0 TX",
+        "F2": "UART0 RTS",
+        "F3": "I2C1 SCL",
+        "F4": "PWM1 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB OVCUR DET"
+      }
+    },
+    "GPIO4": {
+      "af": {
+        "F1": "SPI0 RX",
+        "F2": "UART1 TX",
+        "F3": "I2C0 SDA",
+        "F4": "PWM2 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS DET"
+      }
+    },
+    "GPIO5": {
+      "af": {
+        "F1": "SPI0 CSn",
+        "F2": "UART1 RX",
+        "F3": "I2C0 SCL",
+        "F4": "PWM2 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS EN"
+      }
+    },
+    "GPIO6": {
+      "af": {
+        "F1": "SPI0 SCK",
+        "F2": "UART1 CTS",
+        "F3": "I2C1 SDA",
+        "F4": "PWM3 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB OVCUR DET"
+      }
+    },
+    "GPIO7": {
+      "af": {
+        "F1": "SPI0 TX",
+        "F2": "UART1 RTS",
+        "F3": "I2C1 SCL",
+        "F4": "PWM3 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS DET"
+      }
+    },
+    "GPIO8": {
+      "af": {
+        "F1": "SPI1 RX",
+        "F2": "UART1 TX",
+        "F3": "I2C0 SDA",
+        "F4": "PWM4 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS EN"
+      }
+    },
+    "GPIO9": {
+      "af": {
+        "F1": "SPI1 CSn",
+        "F2": "UART1 RX",
+        "F3": "I2C0 SCL",
+        "F4": "PWM4 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB OVCUR DET"
+      }
+    },
+    "GPIO10": {
+      "af": {
+        "F1": "SPI1 SCK",
+        "F2": "UART1 CTS",
+        "F3": "I2C1 SDA",
+        "F4": "PWM5 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS DET"
+      }
+    },
+    "GPIO11": {
+      "af": {
+        "F1": "SPI1 TX",
+        "F2": "UART1 RTS",
+        "F3": "I2C1 SCL",
+        "F4": "PWM5 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS EN"
+      }
+    },
+    "GPIO12": {
+      "af": {
+        "F1": "SPI1 RX",
+        "F2": "UART0 TX",
+        "F3": "I2C0 SDA",
+        "F4": "PWM6 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB OVCUR DET"
+      }
+    },
+    "GPIO13": {
+      "af": {
+        "F1": "SPI1 CSn",
+        "F2": "UART0 RX",
+        "F3": "I2C0 SCL",
+        "F4": "PWM6 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS DET"
+      }
+    },
+    "GPIO14": {
+      "af": {
+        "F1": "SPI1 SCK",
+        "F2": "UART0 CTS",
+        "F3": "I2C1 SDA",
+        "F4": "PWM7 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS EN"
+      }
+    },
+    "GPIO15": {
+      "af": {
+        "F1": "SPI1 TX",
+        "F2": "UART0 RTS",
+        "F3": "I2C1 SCL",
+        "F4": "PWM7 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB OVCUR DET"
+      }
+    },
+    "GPIO16": {
+      "af": {
+        "F1": "SPI0 RX",
+        "F2": "UART0 TX",
+        "F3": "I2C0 SDA",
+        "F4": "PWM0 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS DET"
+      }
+    },
+    "GPIO17": {
+      "af": {
+        "F1": "SPI0 CSn",
+        "F2": "UART0 RX",
+        "F3": "I2C0 SCL",
+        "F4": "PWM0 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS EN"
+      }
+    },
+    "GPIO18": {
+      "af": {
+        "F1": "SPI0 SCK",
+        "F2": "UART0 CTS",
+        "F3": "I2C1 SDA",
+        "F4": "PWM1 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB OVCUR DET"
+      }
+    },
+    "GPIO19": {
+      "af": {
+        "F1": "SPI0 TX",
+        "F2": "UART0 RTS",
+        "F3": "I2C1 SCL",
+        "F4": "PWM1 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS DET"
+      }
+    },
+    "GPIO20": {
+      "af": {
+        "F1": "SPI0 RX",
+        "F2": "UART1 TX",
+        "F3": "I2C0 SDA",
+        "F4": "PWM2 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F8": "CLOCK GPIN0",
+        "F9": "USB VBUS EN"
+      }
+    },
+    "GPIO21": {
+      "af": {
+        "F1": "SPI0 CSn",
+        "F2": "UART1 RX",
+        "F3": "I2C0 SCL",
+        "F4": "PWM2 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F8": "CLOCK GPOUT0",
+        "F9": "USB OVCUR DET"
+      }
+    },
+    "GPIO22": {
+      "af": {
+        "F1": "SPI0 SCK",
+        "F2": "UART1 CTS",
+        "F3": "I2C1 SDA",
+        "F4": "PWM3 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F8": "CLOCK GPIN1",
+        "F9": "USB VBUS DET"
+      }
+    },
+    "GPIO23": {
+      "af": {
+        "F1": "SPI0 TX",
+        "F2": "UART1 RTS",
+        "F3": "I2C1 SCL",
+        "F4": "PWM3 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F8": "CLOCK GPOUT1",
+        "F9": "USB VBUS EN"
+      }
+    },
+    "GPIO24": {
+      "af": {
+        "F1": "SPI1 RX",
+        "F2": "UART1 TX",
+        "F3": "I2C0 SDA",
+        "F4": "PWM4 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F8": "CLOCK GPOUT2",
+        "F9": "USB OVCUR DET"
+      }
+    },
+    "GPIO25": {
+      "af": {
+        "F1": "SPI1 CSn",
+        "F2": "UART1 RX",
+        "F3": "I2C0 SCL",
+        "F4": "PWM4 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F8": "CLOCK GPOUT3",
+        "F9": "USB VBUS DET"
+      }
+    },
+    "GPIO26": {
+      "af": {
+        "F1": "SPI1 SCK",
+        "F2": "UART1 CTS",
+        "F3": "I2C1 SDA",
+        "F4": "PWM5 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS EN"
+      },
+      "functions": ["ADC0"]
+    },
+    "GPIO27": {
+      "af": {
+        "F1": "SPI1 TX",
+        "F2": "UART1 RTS",
+        "F3": "I2C1 SCL",
+        "F4": "PWM5 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB OVCUR DET"
+      },
+      "functions": ["ADC1"]
+    },
+    "GPIO28": {
+      "af": {
+        "F1": "SPI1 RX",
+        "F2": "UART0 TX",
+        "F3": "I2C0 SDA",
+        "F4": "PWM6 A",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS DET"
+      },
+      "functions": ["ADC2"]
+    },
+    "GPIO29": {
+      "af": {
+        "F1": "SPI1 CSn",
+        "F2": "UART0 RX",
+        "F3": "I2C0 SCL",
+        "F4": "PWM6 B",
+        "F5": "SIO",
+        "F6": "PIO0",
+        "F7": "PIO1",
+        "F9": "USB VBUS EN"
+      },
+      "functions": ["ADC3"]
+    }
+  }
+}

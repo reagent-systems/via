@@ -250,7 +250,7 @@ def timed(fn):
 
 # The checks of what nobody declares, by the gate that runs each: (module under tools/, its key in the
 # gate's details). Each module's gate() answers {red, summary, failures, warnings}.
-ERC_CHECKS = ()
+ERC_CHECKS = (("firmwarepins", "firmware_pins"),)
 DRC_CHECKS = (
     ("returnpaths", "return_paths"),
     ("crystal_layout", "crystal_layout"),
@@ -303,11 +303,18 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     violations = [v for sheet in data.get("sheets", []) for v in sheet.get("violations", [])]
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
+    found = undeclared_checks(project, out, strict, ERC_CHECKS)
     return Result(
         "erc",
-        "fail" if red else "pass",
-        f"{counts['error']} errors, {counts['warning']} warnings",
-        {"counts": counts, "first": first_violations(violations)},
+        "fail" if red or found["red"] else "pass",
+        f"{counts['error']} errors, {counts['warning']} warnings" + found["summary"],
+        {
+            "counts": counts,
+            "first": first_violations(violations),
+            **found["parts"],
+            "failures": found["failures"],
+            "warnings": found["warnings"],
+        },
         [str(report)],
     )
 
@@ -7524,9 +7531,11 @@ def warning_count(result: Result) -> int:
     """The warnings a gate named and did not fail on: ERC's and DRC's by severity, a list elsewhere."""
     counts = result.details.get("counts")
     if isinstance(counts, dict):
-        if "warning" in counts:
-            return int(counts["warning"])
-        return sum(int(c.get("warning", 0)) for c in counts.values() if isinstance(c, dict))
+        if "warning" in counts:  # ERC: KiCad's own, and what its checks of what nobody declares did not judge
+            return int(counts["warning"]) + len(result.details.get("warnings", []))
+        # DRC: KiCad's own by group, and the same checks' lines on the board.
+        kicad = sum(int(c.get("warning", 0)) for c in counts.values() if isinstance(c, dict))
+        return kicad + int(result.details.get("undeclared_warnings", 0))
     return len(result.details.get("warnings", []))
 
 

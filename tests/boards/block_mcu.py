@@ -91,6 +91,8 @@ def build(crystals: list[blocks.Stock]) -> kicadgen.Design:
     d.files = {
         "ratings.json": blocks.ratings_json("nasa-eee-inst-002", block.ratings, own),
         "parts.csv": blocks.parts_csv(block.rows),
+        # firmware-pins: the ERC gate asks for the firmware's pin map of every microcontroller
+        "firmware-pins.json": '{"U1": {"no_firmware": "a fixture of the mcu block: none is written"}}\n',
     }
     return d
 

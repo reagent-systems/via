@@ -63,6 +63,7 @@ tests/test_fields_measures.py,linux,workcenter fields: openEMS stays on Linux an
 tests/test_fields_rerun.py,linux,workcenter fields: openEMS stays on Linux and the image
 tests/test_fields_solver.py,linux,workcenter fields: openEMS stays on Linux and the image
 tests/test_finish.py,posix,not on the desktop list; not run on Windows yet
+tests/test_firmwarepins.py,posix,not on the desktop list; not run on Windows yet
 tests/test_forms.py,posix,not on the desktop list; not run on Windows yet
 tests/test_freqplan.py,desktop,SIM: the frequency plan
 tests/test_gate_rule.py,posix,it runs verify/verify.sh in bash
