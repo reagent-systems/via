@@ -310,7 +310,7 @@ def test_each_faulty_board_fails_on_its_hole_and_kicad_finds_nothing(variant, tm
     code, fails, text = drc(BOARDS / f"fail-holes-{variant}", tmp_path)
     assert code == 1, text
     assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in text
-    assert fails == [FAULTS[variant]]
+    assert fails == [FAULTS[variant], *([f"warning: {UNSAID}"] if variant == "unsaid" else [])]
 
 
 @needs_libs
