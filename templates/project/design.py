@@ -138,6 +138,12 @@ def build() -> kicadgen.Design:
     # surface-mount parts, so the gate asks who places them: a machine needs fiducial marks and free edges.
     # Name your assembler in place of "by hand" (jlcpcb-standard, pcbway, sierra-circuits, or a file of its
     # rules) before a machine places the board, and the gate holds the board to what that assembler asks.
-    stated = {"fiducials-tooling": {"assembler": "by hand", "why": "a first board: 3 chip parts, 1 iron"}}
+    # A board with a mounting hole is mounted in or on something, so the gate asks how much space that
+    # leaves over and under it. State it from the enclosure's drawing in place of "none":
+    # {"above_mm": 8.0, "below_mm": 2.5, "source": "<drawing, page>"}.
+    stated = {
+        "part-clearance": {"enclosure": {"none": "a first board: it stands on 2 standoffs in the open"}},
+        "fiducials-tooling": {"assembler": "by hand", "why": "a first board: 3 chip parts, 1 iron"},
+    }
     d.files["mechanical.json"] = json.dumps(stated, indent=2) + "\n"
     return d
