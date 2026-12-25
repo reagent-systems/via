@@ -54,9 +54,11 @@ after a `full` run of `ci.yml` passed on that commit; the 4 versions then share 
 
 P14 step 1 asks for the whole of `tests/test_docs.py` after each landing. The machine carried dozens of
 helpers and a load of 100. The whole file gave no verdict in 18 minutes, so I ran a part of it by `-k`
-after each piece, and no test that starts an engine. CI is the gate for the rest. That choice let 3
-faults past 2 release commits (M382): a command with no row in the README, a command the engine lock did
-not class, and a test that cited a document with no `CITES`. Each has its own commit on this branch.
+after each piece, and no test that starts an engine. CI is the gate for the rest. That choice let 4
+faults past 3 release commits (M382): a command with no row in the README, a command the engine lock did
+not class, a test that cited a document with no `CITES`, and a step of `workcenter next` that no test
+reached. Each has its own commit on this branch. Before the push the load fell to 5, and the whole of
+`tests/test_docs.py` passed without its engine tests, with `make lint` and `make kit`.
 
 I left 4 ready pieces out. `checks/bom-consistency`, `checks/current-paths` and `checks/input-protection`
 each change what the gates print on boards whose runs the site shows, and 2 of them fail example boards.

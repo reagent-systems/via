@@ -2279,8 +2279,8 @@ Cost: none found beyond the 2 faults, which never left the branch.
 Root cause: AGENTS.md was read and PROCESSES.md was not opened before the first write.
 Process: P9
 
-## M382 — 2026-12-25 — 2 pieces rode a release train before the tests of the files they hooked into had run
-What happened: The train of 2026-12-25 merged `updates/bench-feedback` and `features/decision-log` and cut v0.2.3 and v0.2.4 after each piece's own test file and, for the second, a part of `tests/test_docs.py`. 3 faults stood. `measured` had no row in the README's table of commands. `decisions` was in neither `LONG` nor `SHORT` of `tools/enginelock.py`. `tests/test_decisions.py` cited SLVA477C with no `CITES`. A reading of `tests/test_docs.py`, a run of `tests/test_enginelock.py` and `workcenter references rules` found them 1 and 2 pieces later. Each got a commit of its own after the release commit of its piece, before the push.
-Cost: 3 commits that stand after their piece's release commit; no CI run.
+## M382 — 2026-12-25 — 3 pieces rode a release train before the tests of the files they hooked into had run
+What happened: The train of 2026-12-25 merged `updates/bench-feedback`, `features/decision-log` and `spec/feasibility` and cut v0.2.3, v0.2.4 and v0.2.6 after each piece's own test file and a part of `tests/test_docs.py`. 4 faults stood. `measured` had no row in the README's table of commands. `decisions` was in neither `LONG` nor `SHORT` of `tools/enginelock.py`. `tests/test_decisions.py` cited SLVA477C with no `CITES`. The step `workcenter next` gives for a spec no design can meet had no project in `tests/test_guide.py`. A reading of `tests/test_docs.py`, runs of `tests/test_enginelock.py` and `tests/test_guide.py` and `workcenter references rules` found them after the release commits. Each got a commit of its own, before the push.
+Cost: 4 commits that stand after their piece's release commit; no CI run.
 Root cause: P14 step 1 asks for the whole of `tests/test_docs.py` and the tests of every file a landing touches, after each landing. With a load of 100 on the machine the whole file gave no verdict in 18 minutes, and a choice by `-k` took its place, without the tests of `tools/enginelock.py` and of the references.
 Process: P14
