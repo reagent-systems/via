@@ -1,4 +1,5 @@
 file,runs,reason
+tests/test_antennas.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blockcalc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks_battery.py,posix,not on the desktop list; not run on Windows yet
@@ -7,6 +8,7 @@ tests/test_blocks_i2c.py,posix,it makes symbolic links
 tests/test_blocks_ldo.py,posix,it makes symbolic links
 tests/test_blocks_mcu.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks_usbc.py,posix,it makes symbolic links
+tests/test_bomcheck.py,posix,not on the desktop list; not run on Windows yet
 tests/test_board.py,posix,its stand-in gh is a shell script
 tests/test_board_gates_workflow.py,linux,"GitHub's board-gates workflow, which installs with apt on Ubuntu"
 tests/test_boarddiff.py,posix,not on the desktop list; not run on Windows yet
@@ -38,9 +40,12 @@ tests/test_ci_scope.py,linux,"CI's scope of a change, run in bash as the Ubuntu 
 tests/test_ci_tag_release.py,linux,"the releases' tags, put on by an Ubuntu job; its steps run in bash"
 tests/test_clock.py,posix,not on the desktop list; not run on Windows yet
 tests/test_copper.py,posix,not on the desktop list; not run on Windows yet
+tests/test_copperdefects.py,posix,not on the desktop list; not run on Windows yet
 tests/test_corners.py,desktop,SIM: the corners of temperature and tolerance a deck runs at
 tests/test_creepage.py,posix,not on the desktop list; not run on Windows yet
 tests/test_creepage_drc.py,posix,not on the desktop list; not run on Windows yet
+tests/test_crystal_layout.py,posix,not on the desktop list; not run on Windows yet
+tests/test_crystal_layout_drc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_curve.py,posix,not on the desktop list; not run on Windows yet
 tests/test_decisions.py,posix,not on the desktop list; not run on Windows yet
 tests/test_designfile.py,desktop,"design: a first design file, its traps and --route"
@@ -65,6 +70,7 @@ tests/test_fields_measures.py,linux,workcenter fields: openEMS stays on Linux an
 tests/test_fields_rerun.py,linux,workcenter fields: openEMS stays on Linux and the image
 tests/test_fields_solver.py,linux,workcenter fields: openEMS stays on Linux and the image
 tests/test_finish.py,posix,not on the desktop list; not run on Windows yet
+tests/test_firmwarepins.py,posix,not on the desktop list; not run on Windows yet
 tests/test_forms.py,posix,not on the desktop list; not run on Windows yet
 tests/test_freqplan.py,desktop,SIM: the frequency plan
 tests/test_gate_rule.py,posix,it runs verify/verify.sh in bash
@@ -92,6 +98,7 @@ tests/test_lead.py,linux,"the lead's scripts need setsid, bash 4.2 and /proc"
 tests/test_lead_skills.py,posix,not on the desktop list; not run on Windows yet
 tests/test_legend.py,posix,not on the desktop list; not run on Windows yet
 tests/test_made.py,posix,it makes symbolic links
+tests/test_lifecycle.py,posix,not on the desktop list; not run on Windows yet
 tests/test_mcp.py,linux,the MCP server's tests read /proc and signal process groups
 tests/test_measured.py,posix,not on the desktop list; not run on Windows yet
 tests/test_measureplan.py,posix,not on the desktop list; not run on Windows yet
@@ -116,6 +123,7 @@ tests/test_references_code.py,posix,not on the desktop list; not run on Windows 
 tests/test_references_pages.py,posix,not on the desktop list; not run on Windows yet
 tests/test_review.py,posix,not on the desktop list; not run on Windows yet
 tests/test_review_boards.py,posix,not on the desktop list; not run on Windows yet
+tests/test_returnpaths.py,posix,not on the desktop list; not run on Windows yet
 tests/test_route_open.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routebench.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routeguard.py,posix,not on the desktop list; not run on Windows yet

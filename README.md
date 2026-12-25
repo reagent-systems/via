@@ -39,14 +39,17 @@ PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
 PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.09s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
 thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (6 parts; 5 with no facts entry, which `workcenter ratings` names)
+LIFECYCLE held: 0 active by the maker's word, 3 by a datasheet with no warning; 3 by a row whose page is not here; 3 with no second source named
 RATINGS not asked for: no ratings.json beside the schematic
 GREEN: divider  report /home/user/via/tests/boards/pass-first-design/build/gates.json
 
 $ workcenter gates tests/boards/fail-drc-clearance
 PASS   erc        0 errors, 0 warnings  [0.3s]
-FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged  [0.65s]
+FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, copper defects (no fab named: held to the least of the 4 fabs Via knows): 1 fail, 0 not judged  [0.77s]
        - error: clearance: Clearance violation ( clearance 0.2000 mm; actual 0.0500 mm)
        - warning: track_dangling: Track has unconnected end
+       - copper stub: net /GND, F.Cu, at (116.500, 112.650) mm: a track 2.500 mm long ends on nothing [Sierra Circuits, The Designer's Handbook for DFM, page 67: "Stubs in copper layers", connected on 1 side and unterminated on the other]: end the track on a pad, a via or a track of its net, or take it out
+LIFECYCLE not asked for: no part has a part number, and no part is an IC or a semiconductor
 RATINGS not asked for: no ratings.json beside the schematic
 RED: rc_divider  report /home/user/via/tests/boards/fail-drc-clearance/build/gates.json
 ```
@@ -282,8 +285,12 @@ A first board starts in a folder of its own outside this checkout:
 workcenter new ~/divider                         # design.py from the template, .gitignore, .gitattributes, parts.csv, library/sources.csv
 workcenter next ~/divider                        # the one next step: here, the design
 workcenter design ~/divider/design.py --route    # the KiCad project, routed (router: auto took FreeRouting 1.9.0 first: ...)
-workcenter gates ~/divider --strict              # GREEN, and SIM has no deck to run yet
+workcenter gates ~/divider                       # GREEN with 1 warning: no part has its maker's number yet, and SIM has no deck to run
 ```
+
+`workcenter next ~/divider` then names each step to `gates --strict` GREEN: a row in `parts.csv` for each
+line of the parts list, with the maker's part number, and for each number a reading of its maker's word
+(`workcenter lifecycle ~/divider --read <MPN> --url <the maker's page>`; the `procurement` skill).
 
 The router is `auto` unless `--router` names one: FreeRouting first, Tracewright where FreeRouting leaves
 a connection open or the board is dense, and its `router:` line says which ran and why. A route that
@@ -301,7 +308,7 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 50 commands</summary>
+<summary>The 51 commands</summary>
 
 | Command | What |
 |---|---|
@@ -342,6 +349,7 @@ has every flag.
 | `render`, `pictures` | Images of the schematic, the board, every layer; turning GIFs; assembly scenes. |
 | `procure`, `costs` | Price a board's parts; price every board of every version. |
 | `stock` | Search each parts line's stock, price breaks and lifecycle live, before routing, with no key needed: an official API where its key is set, and JLCPCB's parts library with none. `stock.json` keeps each answer and the verdicts on the user's machine, and `--judge` reads it with no network. An approved alternate counts. |
+| `lifecycle` | Hold each fitted part to its maker's own word: obsolete, last time buy or not recommended for new designs fails, and a part with no reading of its maker's page is not judged. `--read <MPN> --url <page>` asks the page once, keeps it and writes its row. `gates` and `next` read the same files and ask nobody. |
 | `sources`, `fetch`, `curve` | Check each part's datasheet and model; fetch one, or keep one a person downloaded, and refuse a web page saved as a PDF; read a curve from a PDF. |
 | `mutate` | Prove a firmware's host tests can fail. |
 | `ci` | Replay a repository's GitHub workflow here. |
@@ -458,12 +466,18 @@ images are drawn.
 | `tools/blockcalc.py` | The sums a block makes, as plain functions: a divider, a shunt, an LDO's dropout and junction, a capacitor, a buck's output capacitor, a fuse, an NTC's table, an RC corner, a pull-up; each returns the standard value, its error and the formula's source. |
 | `tools/blocks_ldo.py` | `blocks.ldo`: a fixed-output linear regulator and its 2 capacitors, by TI SLVA079 and the TLV755P datasheet. |
 | `tools/fabfiles.py`, `tools/panel.py` | EXPORT's files read back against the board: the placement file, the assembly pages, IPC-2581 and the panel. `panel.py` runs KiKit's panelization under `KIKIT_PYTHON`. |
+| `tools/bomcheck.py` | EXPORT's parts list held to the schematic, the board and the placement file, each part number read by its maker's own rule (`rules/bom/`). Standard library only. |
 | `tools/measureplan.py` | `workcenter measure`: the plan of measurements from the decks' bounds and the board's nets. Standard library only. |
 | `tools/measured.py` | `workcenter measured`: a built board's bench readings (`measurements.csv`, from `--template`) held to the decks' corners and bounds, and the record of both, `measured.json`. Standard library only. |
 | `tools/bringup.py` | `workcenter bringup`: the first power-on checklist, and the record `gates` adds for a rail no probe can reach. Standard library only. |
 | `tools/now.py` | `workcenter now`: the work card of 1 piece of work, and `record`, which `verify/verify.sh` runs on exit to leave the gate's verdict in `build/verify.json`. Standard library only. |
 | `tools/board.py`, `.github/workflows/board.yml` | The workflow Board: each issue titled `Work card: ...` stands on the owner's project board in the column its `**Status:**` line names, and a closed card is Done. Once a day and by hand (`--all`) it walks every card and puts right the ones that stand wrong. Standard library only; it needs the repository secret `BOARD_TOKEN`. |
+| `tools/firmwarepins.py` | A part of the ERC gate: the firmware's pin map against the netlist, and each pin's function against the maker's table in `rules/firmware/`. Standard library only. |
 | `tools/highspeed.py` | `workcenter highspeed`: the board's stackup, its fast pairs' widths, gaps, lengths, skew, vias and planes against `rules/interfaces/`, and the KiCad rules file. Standard library only. |
+| `tools/returnpaths.py` | The return path check of the DRC gate: finds the fast nets (clocks, clocked data, USB and serial pairs, oscillator outputs, switching nodes, low-side gates) by their pins and holds each to an unbroken ground plane and to a ground via where it changes planes, by `rules/returns/fast-nets.json`. Standard library only. |
+| `tools/copperdefects.py` | The check copper-defects of the DRC gate: acute track junctions, stubs, dangling vias, floating copper, empty pours, slivers and mask webs, read from the board file with KiCad's `pcbnew` in a child process. |
+| `tools/antennas.py` | The antenna check of the DRC gate: each radio module's, chip antenna's and coaxial connector's keep-out of copper, parts and board, its pins and its feed, held to the maker's drawing in `rules/antennas/parts.json` or to the project's `antennas.json`. Standard library only. |
+| `tools/lifecycle.py` | `workcenter lifecycle` and the `LIFECYCLE` line of `gates`: each fitted part's number against its maker's own word, read from `lifecycle.csv`, the kept pages and the datasheets `library/sources.csv` names; `rules/lifecycle/statuses.json` holds what each word means. Standard library only; it starts no engine. |
 | `tools/legend.py` | The legend check and the designator placer: `workcenter legend`, the DRC gate's legend lines, `Design.place_designators`. Standard library only. |
 | `tools/boarddiff.py` | `workcenter diff`: 2 states of a board compared by meaning, from the board files alone, and the picture of what changed. Standard library only. |
 | `tools/holes.py` | The hole check: the DRC gate's `hole` lines and `workcenter inspect holes`, every hole's distance to copper on each layer against `rules/holes.json`, and each mounting hole against the project's `mounting.json`. Standard library only; `tools/kicadchild.py` reads the board. |
@@ -480,6 +494,7 @@ images are drawn.
 | `tools/boardroute.py` | `workcenter autoroute --apply`: a hand-drawn `.kicad_pcb` and its `.kicad_pro` read into kicadgen's DSN writer, the route written back into the board file in place (a kept track or via byte for byte). Standard library and `tools/kicadgen.py`. |
 | `tools/boardrules.py` | `workcenter drc` with a `board-rules.json`: a board held to a standard's rule pack, each gap to its nets' voltage and each track's width to its net's current; each net's vias to its current, against the wall `board-rules.json` states (`via_wall` or `hdi`). Standard library only. |
 | `tools/layoutrules.py` | `workcenter drc` with layout packs under `layout` in `board-rules.json`: ESD at each connector that leaves the device (TI SLVA680A) and power and ground traces at most 3:1 on a 2-layer board (TI SZZA009), measured along the copper. Standard library only. |
+| `tools/crystal_layout.py` | `workcenter drc`, on every board: a crystal's wires, load capacitors, ground, start margin and drive level, held to the makers' documents in `rules/crystal-layout.json`; what no file says stands in the project's `crystals.json`. Standard library only. |
 | `tools/creepage.py` | `workcenter drc` with `creepage` in `board-rules.json`: clearance and creepage between each pair of nets on F.Cu and B.Cu, held to the voltage between them by a creepage pack (MIL-HDBK-454C table 69-I, TI SLUP419). Standard library only. |
 | `tools/review.py` | `workcenter review`: every gate on a hand-drawn project, each violation and each line of a gate as 1 finding with its rule, source, measured value and place. Standard library only. |
 | `tools/reviewintake.py` | The intake of `workcenter review`: ground and power nets, connectors, ESD protectors and regulators proposed from the netlist, the board and the facts files, and the 2 files `--accept` writes. Standard library only. |

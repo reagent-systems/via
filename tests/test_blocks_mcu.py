@@ -544,7 +544,7 @@ def test_the_block_hands_its_supply_and_its_parts_to_ratings():
         }
     }
     assert [(r.value, r.mpn, r.qty) for r in block.rows] == [
-        ("MSP430FR5720", "MSP430FR5720IRGE", 1),
+        ("MSP430FR5720", "MSP430FR5720IRGER", 1),
         ("32.768k ABS25", "ABS25-32.768KHZ-12-T", 1),
         ("22p", "VJ0603A220JXAAC", 2),
         ("10u 16V", "FIXTURE-10U-16V", 1),

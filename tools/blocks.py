@@ -102,10 +102,20 @@ class Block:
 
     def finish(self, d) -> None:
         """The block's own tracks, drawn once its parts stand where they stay (after placer.place): each
-        link joins 2 pads of 1 part that the router is known to leave apart."""
+        link joins 2 pads of 1 part that the router is known to leave apart. Where the pads' middles are
+        on no common line the track turns square inside 1 of the 2 pads, so that it leaves that pad and
+        enters the other through a side at 90 degrees: a straight line between them cut the pads' sides
+        at a slant (copper-defects, tools/copperdefects.py)."""
         for ref, net, a, b in self.links:
             one, two = d.pad_box(ref, a), d.pad_box(ref, b)
-            d.track(net, [((box.x1 + box.x2) / 2, (box.y1 + box.y2) / 2) for box in (one, two)])
+            (x1, y1), (x2, y2) = (((box.x1 + box.x2) / 2, (box.y1 + box.y2) / 2) for box in (one, two))
+            turns = [
+                (x, y)
+                for x, y in ((x1, y2), (x2, y1))
+                if any(box.x1 <= x <= box.x2 and box.y1 <= y <= box.y2 for box in (one, two))
+            ]
+            square = x1 == x2 or y1 == y2
+            d.track(net, [(x1, y1), *([] if square else turns[:1]), (x2, y2)])
 
 
 def join(name: str, *parts: Block) -> Block:

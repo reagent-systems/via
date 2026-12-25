@@ -2,7 +2,8 @@
 
 `index.json` names each document a rule of Via cites: the standards of the rating packs
 (`rules/ratings/*.json`) and of the board rule pack (`rules/board/*.json`), the documents of the
-constants of `workcenter copper` (`rules/copper/*.json`, a table `documents: {id: {...}}`), the
+constants of `workcenter copper` (`rules/copper/*.json`, the copper-defects check's
+`rules/copper-defects.json`, a table `documents: {id: {...}}`), the
 documents of the fast interfaces (`rules/interfaces/*.json`, the same table), the fab pages of the fab
 rule files (`rules/*.kicad_dru`), the datasheets of the fixtures' facts (`tests/boards/**/facts/*.json`),
 and each document the tools and the tests cite in their code (`tools/*.py`, `tools/workcenter`,
@@ -67,9 +68,13 @@ An entry is 1 of 3 sorts:
 | `pozar-microwave-engineering-4` | book | Microwave Engineering | 4th edition |
 | `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17 |
 | `sierra-web-pcb-specs` | web page | Sierra Circuits, Web PCB specs | 4 values read on 2026-11-17 |
-| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 12 values read on 2026-12-24 |
-| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 11 values read on 2026-12-24 |
-| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 7 values read on 2026-12-24 |
+| `sierra-dfm-handbook` | application note | The Designer's Handbook for DFM (Sierra Circuits) | 2019 |
+| `epec-top-10-checks` | application note | Top 10 Printed Circuit Board Design Checks (Epec) | January 2021 |
+| `sierra-dfm-rules` | web page | Sierra Circuits, DFM Rules | 1 value read on 2026-12-24 |
+| `sierra-dfm-issues` | web page | Sierra Circuits, DFM Issues to Check Before PCB Manufacturing | 1 value read on 2026-12-24 |
+| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 15 values read on 2026-12-24 |
+| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 13 values read on 2026-12-24 |
+| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 8 values read on 2026-12-24 |
 | `nist-codata-2022-z0` | web page | NIST, CODATA Value: characteristic impedance of vacuum | 2 values read on 2026-11-17 |
 | `nist-codata-2022-c` | web page | NIST, CODATA Value: speed of light in vacuum | 2 values read on 2026-11-17 |
 | `nist-dlmf-19.8` | web page | NIST DLMF, section 19.8 | 1 value read on 2026-11-17 |
@@ -104,12 +109,48 @@ An entry is 1 of 3 sorts:
 | `brighton-best-sae-washers` | datasheet | SAE Flat Washers (ASME B18.21.1 type A narrow) | published 2020 |
 | `keystone-m65-p75` | datasheet | Catalog M65, page 75 (inch standoffs) | M65, the PDF of 2015-06-26 |
 | `keystone-m65-p76` | datasheet | Catalog M65, page 76 (metric standoffs) | M65, the page as fetched on 2026-12-24 |
+| `st-an2867` | application note | AN2867 | Rev 25, 13-Oct-2026 |
+| `renesas-r01an7202` | application note | R01AN7202EJ0102 | Rev.1.02, Dec.23.25 |
+| `rpi-rp2350-hardware-design` | application note | RP-008280-DS | Release 3, build date 20/08/2026 |
+| `rpi-rp2040-hardware-design` | application note | RP-008279-DS | Release 2 |
+| `microchip-avr042` | application note | AVR042 | 2521R, 09/2016 |
+| `espressif-guide-esp32s3` | web page | Hardware Design Guidelines, esp32s3: PCB Layout Design (the crystal's and the antenna's rules) | 4 values read on 2026-12-24 |
+| `espressif-esp32s3-schematic` | web page | ESP32-S3 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
+| `espressif-guide-esp32c6` | web page | Hardware Design Guidelines, esp32c6: PCB Layout Design (the crystal's and the antenna's rules) | 4 values read on 2026-12-24 |
+| `espressif-esp32c6-schematic` | web page | ESP32-C6 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
+| `ti-product-life-cycle` | web page | Texas Instruments, Product life cycle | 5 values read on 2026-12-24 |
+| `nxp-product-lifecycle` | web page | NXP, Product Lifecycle | 3 values read on 2026-12-24 |
+| `ti-scaa082a` | application note | SCAA082A | November 2006, revised August 2017 |
+| `ti-slua618a` | application note | SLUA618A | March 2017, revised October 2018 |
+| `ti-snva638a` | application note | SNVA638A | April 2012, revised April 2013 |
+| `espressif-esp32-wroom-32e` | datasheet | ESP32-WROOM-32E | Version 2.1 |
+| `espressif-esp32-s3-wroom-1` | datasheet | ESP32-S3-WROOM-1 | Version 1.8 |
+| `espressif-esp32-c3-wroom-02` | datasheet | ESP32-C3-WROOM-02 | Version 1.7 |
+| `espressif-esp32-c3-mini-1` | datasheet | ESP32-C3-MINI-1 | Version 2.3 |
+| `espressif-esp32-s2-mini-1` | datasheet | ESP32-S2-MINI-1 | Version 1.6 |
+| `espressif-esp32-s3-mini-1` | datasheet | ESP32-S3-MINI-1 | Version 1.7 |
+| `st-ds13252` | datasheet | DS13252 (STM32WB5MMG) | Rev 8, June 2025 |
+| `quectel-bg95-hardware-design` | user's guide | BG95 Series Hardware Design | Version 1.3, 2021-01-08 |
+| `johanson-2450at18a100` | datasheet | 2450AT18A100E-AEC | 12/22/2017, Ver 1.0 |
+| `espressif-guide-esp32` | web page | Hardware Design Guidelines, esp32: PCB Layout Design | 2 values read on 2026-12-24 |
+| `espressif-guide-esp32s2` | web page | Hardware Design Guidelines, esp32s2: PCB Layout Design | 2 values read on 2026-12-24 |
+| `espressif-guide-esp32c3` | web page | Hardware Design Guidelines, esp32c3: PCB Layout Design | 2 values read on 2026-12-24 |
+| `raspberrypi-rp2040` | datasheet | RP2040 Datasheet | build date 17/12/2026 |
+| `st-ds12991` | datasheet | DS12991 Rev 6 (STM32G030) | Rev 6, June 2025 |
+| `espressif-esp32` | datasheet | ESP32 Series Datasheet v5.3 | v5.3 |
+| `sullins-11635` | datasheet | 11635 (a straight male header, 2.54 mm) | E, 04/09/2015 |
+| `yageo-rc-l` | datasheet | PYu-RC_Group_51_RoHS_L | V.14, November 14, 2025 |
+| `jlcpcb-bom-file` | web page | Bill of Materials (BOM) File for PCB Assembly | 4 values read on 2026-12-24 |
+| `jlcpcb-cpl-file` | web page | Pick & Place File for PCB Assembly | 2 values read on 2026-12-24 |
+| `pcbway-assembly-files` | web page | PCB Assembly File Requirements | 2 values read on 2026-12-24 |
+| `samsung-mlcc-status` | web page | Samsung Electro-Mechanics, MLCC product search, the Status filter | 3 values read on 2026-12-24 |
 
-The last 8 entries joined on 2026-12-24 with `rules/holes.json`, the diameters of the metal round a mounting
-hole; each copy was fetched that day under Via's own name, and `workcenter references check` called each
-`same`. ISO 7045's table was read from the page itself. ISO 4762, ISO 7089 and the 3 ASME standards are sold:
-their numbers stand here as a maker's or a seller's free table gives them, and no copy of the standard was
-read. The 3 fab pages of the same day gave every value they gave on 2026-11-17, and the new ones.
+The 8 entries from `iso-7045-1994` to `keystone-m65-p76` joined on 2026-12-24 with `rules/holes.json`, the
+diameters of the metal round a mounting hole; each copy was fetched that day under Via's own name, and
+`workcenter references check` called each `same`. ISO 7045's table was read from the page itself. ISO 4762,
+ISO 7089 and the 3 ASME standards are sold: their numbers stand here as a maker's or a seller's free table
+gives them, and no copy of the standard was read. The 3 fab pages of the same day gave every value they
+gave on 2026-11-17, and the new ones.
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and
@@ -162,6 +203,10 @@ block does not read it yet.
 The 6 entries of the microcontroller block (`rules/blocks/mcu.json`,
 `tests/boards/library/facts/mcu-block.json`) were downloaded on 2026-11-17 under Via's name.
 `ti-slau278` and `ti-slau272d` are TI's user's guides, held by their SHA256 as a datasheet is.
+
+The 9 entries of the crystal layout check (`rules/crystal-layout.json`) were downloaded on 2026-12-24
+under Via's name. Renesas's link ends in `rev101` and serves Rev.1.02. Espressif's PDFs are built again
+with every change of their site, so its 4 pages are held as web pages by their values.
 
 ## The 3 commands
 

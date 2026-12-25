@@ -2350,3 +2350,57 @@ What happened: The edits of 10 documents and tables for `tag.yml`, a few lines i
 Cost: none found; recorded because the rule says every slip is.
 Root cause: speed was put before P9 step 5.
 Process: P9
+
+## M391 — 2026-12-24 — Fast nets nobody declared were never held to a ground plane
+What happened: `workcenter highspeed` judges a pair's reference plane, and only for the nets a project writes in `interfaces.json`; `gates` does not run it. A board with a split plane under its clock passed `workcenter drc --strict` (tests/boards/fail-return-split on the code of 6a2e60e). 4 of Via's own fixtures (pass-block-buck, pass-block-buck-2x, pass-block-usbc, pass-block-swd) had no ground plane at all; examples/snapdragon-dev-board v0.2 moves 2 SuperSpeed pairs between 2 planes with no ground via beside them; examples/threadripper-matx v0.3 runs 108 DDR5 nets on In6.Cu between 2 supply pours.
+Cost: a class of fault an engineer's first checklist holds, on boards published as passing.
+Root cause: the check waited for a declaration, and nothing failed when none was made. Now `tools/returnpaths.py` finds the fast nets by their pins in the DRC gate.
+Process: P3
+
+## M392 — 2026-12-24 — No gate looked at a crystal
+What happened: 6 of Via's published example boards carry a crystal, and 5 of them break the makers' layout rules with no gate to say so: `universal-controller` v0.1 to v0.3 run XOUT over 29 to 58 mm of wire, with other signals crossing it; `fan-bulb` v0.1's brain runs XTAL_P over 11.2 mm and 2 vias, with no series part; `snapdragon-dev-board` v0.1 runs SWCLK between the crystal and its capacitors, which its v0.2 does not. Via's own `pass-block-mcu` ran XIN over 20 mm and 2 vias with no ground under the crystal: `blocks.mcu` worked the load and the start margin out and placed the crystal on the IC's other side.
+Cost: found by the owner's question of what a beginner knows and Via does not check.
+Root cause: the crystal's rules were in 1 block's own check, so a design that did not call the block was held to none, and the block checked its values and not its place. Now `tools/crystal_layout.py` judges every crystal in the DRC gate, and the block places the crystal beside its pins.
+Process: P4
+
+## M393 — 2026-12-24 — A ground plane under the antenna of a published example, and every gate GREEN
+What happened: every version of `examples/ring-mouse` (v0.1 to v0.5) pours GND on In1.Cu under the antenna of U1, an STM32WB5MMG; v0.1 on B.Cu too. ST's datasheet (DS13252 Rev 8, figure 4, page 11) draws no copper there. `v0.5/radio/design.py` says "a ground plane cut away under the antenna" and draws a rule area named `antenna` on 4 layers. The plane is there all the same: the code that cuts the pour's polygon leaves it whole, and the rule area lets pours through. ERC and DRC passed. The same module's ANT_IN and RF_OUT (pins 58 and 59) are tied to each other; section 6.1, page 10, asks for GND.
+Cost: 5 published versions of a radio board whose antenna stands over a ground plane.
+Root cause: 3 things. `Design.keepout()` writes `(copperpour allowed)`, as its docstring says, so KiCad's DRC never compares a pour with it. `kicadgen._footprint_instance` drops the `(zone ...)` rule areas a library footprint carries: KiCad's own footprint of this module holds the antenna's area, and the board file made from it does not. And no gate asked where the copper is: the design file's comment was the only claim. Now `tools/antennas.py` reads the filled copper of the board file and holds it to the maker's drawing.
+Process: P4
+
+## M394 — 2026-12-24 — A pin plan was a table in a README, and nothing held the firmware to the board
+What happened: Via read the schematic, the board and the decks, and never the firmware. P16 asks for a pin plan and for "the firmware's pin set-up from the same table"; no command compared them. A board whose firmware had the LED and the button on each other's pin was GREEN with `--strict`, ERC with 0 errors and 0 warnings: `tests/boards/fail-firmware-net` and 5 more, run with the tools of 6a2e60e. In no example with a microcontroller does the firmware name 1 pin.
+Cost: none known; no such board was ordered.
+Root cause: the gates check what a designer declared, and P16 was a step a person reads. Now `tools/firmwarepins.py` compares the 2 in the ERC gate.
+Process: P16
+
+## M395 — 2026-12-24 — KiCad's warnings on stubs, dangling vias and floating copper passed as GREEN, and nothing looked for acid traps
+What happened: `track_dangling`, `via_dangling`, `isolated_copper` and `copper_sliver` have KiCad's default severity `warning`, and the DRC gate is red on warnings with `--strict` alone. `min_connection` and `min_track_width` are 0 in the project file Via writes, so with no fab named a 0.08 mm track passed. KiCad has no check that is on for an acute junction, a mask web, or a pour that fills nothing. A project file with `"track_dangling": "ignore"` passed `--strict` too. Shipped: 4 dangling vias on snapdragon-dev-board v0.2; acute track junctions on anc-speaker, fan-bulb's driver and light, snapdragon-dev-board and universal-controller; on threadripper-matx v0.3 a track of /LED_BOOT that runs 1.7 mm past U2.26 and folds back, which KiCad takes for joined; mask webs of 0.01 mm on fire-alarm-communicator's J4. The protect block drew its own links pad middle to pad middle, 72 degrees to the tracks they met.
+Cost: published examples a fab's CAM engineer would send back.
+Root cause: the gate took KiCad's severities as the list of what matters. A default made for a person who reads the warnings was read by a program that counts errors. Now `tools/copperdefects.py` judges the copper from the board file.
+Process: P3
+
+## M396 — 2026-12-24 — A board could be GREEN with a parts list that does not build it
+What happened: `gates` never read `parts.csv`. KiCad's parity check calls a Value, a DNP mark or a BOM mark that differs between schematic and board a warning, and says nothing of a fitted part left out of the placement file: a copy of `pass-block-i2c` with U1 marked `exclude_from_pos_files` gave `0 errors, 0 warnings` on 2026-12-24. `procure`, which no gate runs, matches rows and never reads the number: a 0402 number on a 0603 footprint passed. Via's own microcontroller block bought `MSP430FR5720IRGE`, which SLASE35C's package option addendum (page 100) does not list as orderable.
+Cost: none on a built board; 1 part number of a block corrected.
+Root cause: the parts list was a file of `procure`'s, outside every gate. Now EXPORT holds it to the schematic, the board and the placement file (`tools/bomcheck.py`).
+Process: P25
+
+## M397 — 2026-12-24 — Parts their makers warn against stood in Via's own fixtures and in an example, and no gate said so
+What happened: `pass-block-buck` fits Bourns SRN2010TA-2R2M, and its facts' own note said "The datasheet says the series is not recommended for new designs" since 2026-11-17. `pass-block-usbc`, `pass-block-switch` and `pass-block-display` fit Samsung CL10A475KO8NNN, NRND on Samsung's page (2026-12-24). `examples/threadripper-matx/v0.3` fits TI CSD95490Q5MC, NOT RECOMMENDED FOR NEW DESIGNS on TI's page (2026-12-24).
+Cost: none on a built board; 4 fixtures and 1 example to change. The fixtures still fit those parts: their `gates` run is `RED (lifecycle not held)`, and their tests say so.
+Root cause: `stock` reads a seller's lifecycle word only on a run with a live source; nothing asked for the maker's. A reader who wrote the warning into a note had no gate to hand it to. Now `workcenter lifecycle` and the `LIFECYCLE` line of `gates` do.
+Process: P25
+
+## M398 — 2026-12-24 — A fixture board committed before its gate ran on it
+What happened: `pass-block-buck` was routed again with its GND pour and committed after a session was interrupted, on the word of the return path check alone. R1 pin 1 (+3V3) had no copper to L1: 1 unconnected item. `tests/test_blocks.py` failed on it 1 hour later, and the board was routed again (426786a, corrected by 6c5f58a).
+Cost: 1 more engine run and 1 more commit.
+Root cause: the return path sweep reads fast nets only, and its 0 fail was taken for the DRC gate's.
+Process: P4
+
+## M399 — 2026-12-25 — 6 checks and their merge went in by heredocs and replace scripts, tests among them
+What happened: The code, rules, tests and fixtures' design files of the checks return-paths, crystal-layout, antenna-keepout, firmware-pins and part-lifecycle were first written through `cat > ... <<'E'` and changed through `python3 - <<'E'` replace scripts and `sed -i`, against P9 steps 5 and 7, each in a session with several repositories where the hook does not load; 2 of the modules (crystal-layout, part-lifecycle) were written before their tests, and bom-consistency's tests after its module. The merge of the 7 branches did the same: the conflicts of tools/workcenter, tools/guide.py, tests/test_references.py and tests/test_references_pages.py, the gates' new arguments in tools/returnpaths.py, tools/antennas.py, tools/copperdefects.py and tools/firmwarepins.py, `ratings.parts_files` and 4 calls in tests/test_returnpaths.py and tests/test_copperdefects.py were written by replace scripts. Each script asserted its anchors before it wrote; 2 `sed` edits of the antenna check and 2 of the firmware check did not.
+Cost: none found by the tests; the reading after it found 1 fault in return-paths (a connector lettered X taken for a crystal) and 1 in part-lifecycle (`Names` of `F` passed for `F*`).
+Root cause: the slip of M370, M373 and M375 a fourth time: P9 was read after the first edit, not before it, by 6 helpers and by the session that merged them. From the point it was read, edits went through the Edit and Write tools.
+Process: P9

@@ -54,6 +54,7 @@
   "ics": [
     {
       "mpn": "MSP430FR5720IRGE",
+      "order": "MSP430FR5720IRGER",
       "maker": "Texas Instruments",
       "value": "MSP430FR5720",
       "symbol": "MCU_Texas_MSP430:MSP430FR5720IRGE",

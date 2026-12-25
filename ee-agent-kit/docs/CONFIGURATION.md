@@ -120,7 +120,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--list` | lock | off | Print the locks and write nothing. |
 | `--all` | unlock | off | Take out every lock; the file goes with the last one. `design.lock.json` (`<design file's stem>.lock.json`) is written by `workcenter lock` alone, and committed. |
 | `--out DIR` | gates, erc, drc, sim, export, autoroute, render, procure, sources, verify, ratings, copper, fields, highspeed; design; ci | `<project>/build`; design: the design file's folder (with `--check`, a temporary folder); ci: `<repo>/build/ci` | Where reports and artifacts go; for design, where the KiCad project is written; for ci, each step's script, `$GITHUB_ENV` file and log. |
-| `--strict` | gates, erc, drc, sim, export, render, procure, sources, verify, ratings, copper, standards, legend, bringup | off | Warnings fail the gate; for gates, ratings that are not held (`RED (ratings not held)`), for a project with a `ratings.json`, and a rail with no pad to measure at; for bringup, a line that is not planned (a supply with no current limit, a rail with no span, a part with no facts); for ratings, a stress that was not judged; for copper, a net with a stated current, or named in `ratings.json`, that `copper.json` does not name, a pin of a judged net with no stated current, a pin of the entry's part that `from` does not name, a part's heat with no pad on the board, or a limit it does not state; for verify, a requirement whose verdict is FAIL or OPEN, and decks that ran without corners; for render, a part the 3D views draw without a body fails it; for procure, a line short of stock or a price older than 90 days; for sim, a model outside a `warn` bound (its datasheet), a project with no `sim/corners.json` or with decks that drive periodic sources and no `sim/frequency-plan.json`, a deck with no bound, a deck whose measures do not move with temperature, a part named like a board reference that no tolerance covers, and an operating point ngspice doubts (`singular matrix`), and a circuit the schematic implies that no deck answers (an I2C line with a pull-up, a regulator with a load stated in ratings.json; tools/simneeds.py); for sources, a datasheet kept as a note only, a file with no SHA256 or revision recorded, a model older than its datasheet, or a load check skipped; for standards, a requirement not held. |
+| `--strict` | gates, erc, drc, sim, export, render, procure, sources, verify, ratings, copper, standards, legend, bringup, lifecycle | off | Warnings fail the gate; for erc, drc, export and gates, each `not judged` line of a check nobody declares (`firmware pins: not judged`, `return path not judged`, `crystal ... not judged`, `not judged antenna`, `copper ... not judged`, `bom: not judged`); for gates and lifecycle, a part with no reading of its maker's word (`RED (lifecycle not judged)`); for gates, ratings that are not held (`RED (ratings not held)`), for a project with a `ratings.json`, and a rail with no pad to measure at; for bringup, a line that is not planned (a supply with no current limit, a rail with no span, a part with no facts); for ratings, a stress that was not judged; for copper, a net with a stated current, or named in `ratings.json`, that `copper.json` does not name, a pin of a judged net with no stated current, a pin of the entry's part that `from` does not name, a part's heat with no pad on the board, or a limit it does not state; for verify, a requirement whose verdict is FAIL or OPEN, and decks that ran without corners; for render, a part the 3D views draw without a body fails it; for procure, a line short of stock or a price older than 90 days; for sim, a model outside a `warn` bound (its datasheet), a project with no `sim/corners.json` or with decks that drive periodic sources and no `sim/frequency-plan.json`, a deck with no bound, a deck whose measures do not move with temperature, a part named like a board reference that no tolerance covers, and an operating point ngspice doubts (`singular matrix`), and a circuit the schematic implies that no deck answers (an I2C line with a pull-up, a regulator with a load stated in ratings.json; tools/simneeds.py); for sources, a datasheet kept as a note only, a file with no SHA256 or revision recorded, a model older than its datasheet, or a load check skipped; for standards, a requirement not held. |
 | `--parts FILE` | procure, sources, ratings | `<project>/parts.csv` | A parts CSV, repeatable; the first row whose Value and Footprint match a BOM line prices it (procure) or names its MPN (sources, ratings), and every row with no Footprint is an item off the board. Columns in the `procurement` skill. |
 | `--init` | ratings | off | Write `ratings.json` beside the schematic, with the pack `nasa-eee-inst-002` and no net, when there is none; never over a file that exists. Nothing is judged, and no output folder is made. |
 | `--facts-skeleton REF` (`--facts REF`) | ratings | none | Write an entry of facts to fill for 1 part of the schematic: its part number or its symbol, a kind guessed from its reference, every pin of its symbol grouped by name with a role guessed from its KiCad type, the source (document, URL, revision, SHA256) from the part's datasheet row of `library/sources.csv`, and `FILL` in every number, page and date, which the loader refuses at its place. Printed, or written to `--out FILE.json` (an `--out` ending in `.json`), never over a file that is there. Nothing is judged: the netlist it reads is left in `<out>/ratings/`, with no record and no page of a run. |
@@ -424,6 +424,7 @@ at each run.
 | `inspect` (all views but `map`) | no | 0.47 s (`list`) | Last Hit v0.16 |
 | `now` | no | 0.26 s (it refused: no `--item`) | this tree |
 | `standards` | no | 0.24 s | pass-layout with a `product.json` |
+| `lifecycle` | no: it reads the schematic and the kept pages itself | 0.36 s | pass-lifecycle |
 | `references` | no | 0.22 s (`check`) | tests/boards/references/pass/pack.json |
 | `docs` | no | 0.21 s | Last Hit v0.16 |
 | `diagram` | no | 0.21 s | Last Hit v0.16 |
@@ -498,6 +499,8 @@ part by `mpn` or `mpns` and whose `source.sha256` is a row of
 | Field | Type | Default | Use |
 |---|---|---|---|
 | `interfaces` | list | none (required) | Each entry: `interface`, a file of `rules/interfaces/` without `.json` (`usb2`, `usb3`, `ti-am57xx-usb2`, `ti-am57xx-usb3`); `nets`, the pair's 2 nets; optional `gap` (mm, above 0). The command measures each pair's gap on the board and fails a `gap` the board does not have. An empty list is refused. |
+
+The DRC gate reads its nets too: each is held to an unbroken ground (`tools/returnpaths.py`), beside the fast nets the gate finds by itself.
 
 ## `build/verify.json` (written by `make verify`)
 
@@ -692,6 +695,102 @@ Every number is a document's, each named in `rules/references/index.json`. A num
 | `fabs` | object, a rule set's name: its page's numbers | the 4 fabs of `rules/` | mm from a hole's wall to copper, `outer_` and `inner_` with `bare`, `plated` or `any` (`by_layers`: by the board's count of copper layers), `cutout`, and `position`, how far off the drill may be. A board that names no fab takes the least; one whose fab publishes no number is `not judged` under the least any fab publishes. |
 | `bearings` | object | 4 kinds | The document and the place of each kind's diameters, metric and inch. |
 | `fasteners` | object, a size: mm | 11 sizes | `screw`, the greatest diameter of a `pan head`, a `socket head` and a `washer`, `standoff_hex` across flats (the corners bear), and `footprint`, KiCad's clearance hole that `mounting_hole()` takes. |
+
+## The project files of the checks nobody declares
+
+ERC, DRC and EXPORT find what they judge by themselves. Each file below is optional and states only what the
+check could not read: a figure from a document, with the place it stands in. A statement that contradicts
+what Via holds from the maker is refused, and no file switches a check off. A statement's own key for its
+source is `document` (the maker's document and its number) with `where` (section, page, table or figure);
+`crystals.json` writes both in 1 `where`.
+
+### `bom.json` (beside a board, for EXPORT and for every check that asks a part's number)
+
+| Key | Holds |
+|---|---|
+| `parts` | The parts files, by paths from the project's folder. Default: `parts.csv` beside the board, else the repository's `parts/version/<id>.csv` and `parts/catalog.csv`. EXPORT, `lifecycle`, the crystal's and the antenna's check read the same files (`ratings.parts_files`). |
+| `packages.<MPN>` | `package` and `document`, and `value` for a passive part: what a number no rule of `rules/bom/part-numbers.json` reads says. A number a rule reads is never overruled by it. |
+
+`rules/bom/part-numbers.json` (`series`) holds how a maker's number says its package, value, tolerance and
+voltage, with the document; `rules/bom/assembly.json` (`requirements`) what JLCPCB and PCBWay ask of the
+list and the placement file.
+
+### `crystals.json` (beside a board, for `workcenter drc` and `gates`)
+
+An object: a crystal's reference, then its figures. Each figure is `{"value": <number>, "where": "<text>"}`;
+`where` names a section, page, table or figure, or says `measured` or `estimate`. A reference that is no
+crystal of the board fails.
+
+| Key | Unit | What it is |
+|---|---|---|
+| `stray_farads` | F | Cs in CL = C1 x C2 / (C1 + C2) + Cs: the pins and the tracks, as the crystal sees them. Not taken where the IC's maker states another one, unless it is `measured`; refused under what the pins alone hold |
+| `internal_load_farads` | F | The load the IC holds inside, as the crystal sees it |
+| `esr_most_ohms` | ohm | The greatest ESR the IC's datasheet allows |
+| `allowance_ohms` | ohm | The oscillation allowance (negative resistance): 3 times the loaded ESR under 400 kHz, 5 times above |
+| `gm_siemens` | A/V | The oscillator's transconductance: 5 times gmcrit |
+| `gm_crit_most_siemens` | A/V | The greatest critical transconductance the datasheet allows |
+| `drive_watts` | W | The power in the crystal, held to its facts' `watts_drive` |
+
+An IC in `rules/crystal-layout.json` (RP2040, RP2350, MSP430FR572x, ESP32-S3, ESP32-C6, Renesas RX and RA)
+needs only what its row lacks.
+
+### `antennas.json` (beside a board, for `workcenter drc` and `gates`)
+
+| Key | What it says |
+|---|---|
+| `antennas.<reference>.antenna` | the antenna's box `[x1, y1, x2, y2]` in mm, in the footprint's own frame; with `net`, on the board |
+| `antennas.<reference>.clear` | the mm the maker keeps clear round it: 1 number, or `left`, `right`, `front`, `back` (front is the y1 side) |
+| `antennas.<reference>.keeps_out` | `copper`, and `parts` and `board` where the maker says so |
+| `antennas.<reference>.net` | an antenna drawn in copper: its own net, which may be in the area |
+| `antennas.<reference>.document`, `.where` | the maker's document, and the figure and page |
+| `no_antenna.<reference>.why`, `.document`, `.where` | a radio part that carries no antenna |
+
+An entry of `rules/antennas/parts.json` and a footprint's own rule area are held whatever this file says.
+
+### `firmware-pins.json` (beside a schematic, for `workcenter erc` and `gates`)
+
+An object by the microcontroller's reference; each value an object of these keys.
+
+| Key | Values | Default | Effect |
+|---|---|---|---|
+| `map` | a list of files | every source of the firmware folder | The files that hold this part's pin map. Needed with 2 microcontrollers. A header no source includes fails. |
+| `nets` | `{name: net}` | the net of the same name | A name whose net is called otherwise. Fails where the schematic has a net of the name's own. |
+| `use` | `{name: in, out, inout or a function}` | read from the sources' calls and the name | What the pin does. Fails where a call says otherwise. |
+| `unused` | `{net: reason}` | none | A wired net the firmware never touches. Fails where the firmware names it. |
+| `table` | a file | the tables in `rules/firmware/` | The maker's pin table of a part Via has none of. |
+| `no_firmware` | a reason | none | The part has no firmware here. Stands alone; fails where the project's firmware names pins and no other part runs it. |
+
+### `rules/copper-defects.json` (for the DRC gate)
+
+| Key | Meaning |
+|---|---|
+| `acute.degrees` | The least angle of bare board between 2 tracks of a net: 90 (Epec, check #4, page 8). `acute.pad_where` is what a slanted pad entry's line says. |
+| `via.layers` | The least count of layers a via joins: 2 (Sierra Circuits, DFM Rules). |
+| `stub`, `floating`, `sliver` | The document each line names; each is a property with no number. The least width of copper is the `track_width` of the fab's rule set in `rules/`. |
+| `mask_web.<fab>` | The fab's least web of solder mask in mm, `colors` it holds for, and `other_mm` for any other mask colour. The board's colour is its stackup's; none named is green. |
+
+A board that names no fab (`Design.fab`, `--fab`) is held to the least of the fabs Via knows: 0.1 mm of
+copper and 0.1 mm of mask web in green (JLCPCB).
+
+## `workcenter lifecycle` and `lifecycle.csv`
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--parts FILE` | the project's parts files, as `bom.json` above names them | the parts files (repeatable) |
+| `--strict` | off | what is not judged fails the run |
+| `--read MPN` | | read the maker's word for a part; `MPN*` is each number that starts so |
+| `--url URL` | | with `--read`: the maker's product page, datasheet or change notice |
+| `--file FILE` | | with `--read`: the page a person downloaded from `--url` |
+| `--names TEXT` | the MPN | with `--read`: the text the page names the part by |
+| `--no-keep` | off | with `--read`: write the row and keep no file |
+| `--again` | off | ask each row's page again and judge what it says now; writes no row |
+| `--out DIR` | `<project>/build` | `lifecycle/report.json` goes there |
+
+`lifecycle.csv` (in the project, or in `library/` at or above it): `MPN`, `Names` (the name the document
+prints; the MPN starts with it), `Status` (`active`, `none stated`, `preview`, `nrnd`, `last buy`,
+`obsolete`), `Words` (the maker's own), `URL`, `File` (from the CSV's folder; empty where the page is not
+kept), `SHA256`, `Read`. `rules/lifecycle/statuses.json` holds what each status word means, by the makers'
+own pages. `lifecycle` never takes the engine lock: it starts no engine.
 
 ## `rules/legend.json` (for `workcenter legend` and the DRC gate)
 

@@ -220,6 +220,11 @@ Spy-Bi-Wire header. `tests/boards/block_mcu.py` is a whole example.
                       nets=("+3V3", "GND"), stock=STOCK, facts=FACTS,
                       sch_at=(50.8, 63.5), pcb_at=(105.0, 102.0))
    ```
+
+   The block's `stray` is the board's capacitance on each pin. The DRC gate asks what the crystal
+   sees: half of the pin's plus the board's, (2 pF + `stray`) / 2 on an MSP430FR572x. Write it as
+   `stray_farads` in `crystals.json`, as `tests/boards/block_mcu.py` does, and pour ground under the
+   crystal. The block places the crystal beside its 2 pins.
 3. Run `workcenter design design.py`. What it prints:
    - `mcu U1: no stocked crystal starts with a safety factor of 3: ...`:
      each crystal is named with the reason. `SF = ... under 3`: stock a

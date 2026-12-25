@@ -53,7 +53,10 @@ RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
 MOUNTING = f'{GATES}, "Mounting holes"'
+HIGHSPEED = ".claude/skills/highspeed/SKILL.md"
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
+# EXPORT holds the parts list to the board, and DRC a mounting hole to mounting.json.
+INPUT_NAMES = ("design.py", "parts.csv", "bom.json", "mounting.json")
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 # A path that is not there and ends like these is a file's name: a folder made under it is no project.
@@ -185,6 +188,18 @@ HINTS: list[tuple[str, str, str]] = [
         f'{GATES}, "Common violations"',
     ),
     (r"^erc: power_pin_not_driven", "Add a PWR_FLAG symbol to the net.", f'{GATES}, "Common violations"'),
+    # firmware-pins: the lines of tools/firmwarepins.py, a part of the ERC gate
+    (
+        r"^erc: firmware pins: not judged: ",
+        "Write the 1 thing the line asks for: the firmware's pin map, or a statement in firmware-pins.json.",
+        'rules/firmware/README.md, "What the check asks"',
+    ),
+    (
+        r"^erc: firmware pins: ",
+        "The firmware and the schematic differ on the pin the line names. Correct the one that is wrong: the "
+        "firmware's pin map, or the net in the design file.",
+        'rules/firmware/README.md, "What the check asks"',
+    ),
     (r"^erc: lib_symbol", "Update the symbol from its library.", f'{GATES}, "Common violations"'),
     (
         r"^erc: simulation_model_issue",
@@ -250,6 +265,19 @@ HINTS: list[tuple[str, str, str]] = [
         "Move or enlarge the text the line names in the design file. "
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
+    ),
+    (  # return-paths
+        r"^drc: return path (gap|via|not judged|not run)\b",
+        "A fast net has no whole ground under it. The line's last sentence says the fix. Pour ground "
+        "under the track, move what cuts the plane, or add a ground via. Edit the design file, then "
+        "route the board again.",
+        f'{HIGHSPEED}, "Steps"',
+    ),
+    (  # copper-defects (tools/copperdefects.py)
+        r"^drc: copper[: ]",
+        "Do what the end of the line says to the copper it names. It is a `d.track`, a `d.via` or a "
+        "`d.zone` of the design file. A track the router drew: route again, or draw that link by hand.",
+        f'{GATES}, "Common violations"',
     ),
     (
         r"^drc: hole (\S+|cutout \S+): \S+ is a mounting hole and the project does not say",
@@ -553,6 +581,27 @@ HINTS: list[tuple[str, str, str]] = [
         f"{VERIFICATION}",
     ),
     (r"^verify: ", "Correct the verification package as the line says.", f"{VERIFICATION}"),
+    # check bom-consistency: EXPORT's lines about the parts list (tools/bomcheck.py)
+    (
+        r"^export: bom: not judged: .*with no part number",
+        "Choose a part for each line named. Write its row in parts.csv: the schematic's Value and "
+        "Footprint, the maker and the maker's whole part number. A parts file kept elsewhere is named in "
+        "bom.json, under `parts`.",
+        f'{PROCUREMENT}, "Inputs"',
+    ),
+    (
+        r"^export: bom: not judged: .*nothing Via holds gives the (package|value)",
+        "Read the maker's document of the part. Write the number in bom.json, under `packages`, with its "
+        "`package` and its `document`. Name the page there. A resistor, a capacitor or an inductor takes "
+        "its `value` too.",
+        f'{PROCUREMENT}, "Inputs"',
+    ),
+    (
+        r"^export: bom: ",
+        "Do what the line's last words say. Correct the parts file, or the design file and regenerate the "
+        "board from it. A number, a package or a value is never written to pass.",
+        f'{PROCUREMENT}, "Inputs"',
+    ),
     (r"", f"Read the gate's report, then fix the design. {RULE}", f'{GATES}, "Steps"'),
 ]
 
@@ -580,13 +629,12 @@ def hint(gate: str, line: str) -> tuple[str, str]:
 
 def inputs_of(project) -> list[Path]:
     """The files a gates report is made from: when one is newer than the report, the report is stale."""
-    found = [
-        p
-        for p in project.dir.iterdir()
-        if p.suffix in INPUT_SUFFIXES or p.name in ("design.py", "mounting.json")
-    ]
+    found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name in INPUT_NAMES]
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
+    import firmwarepins  # firmware-pins: the ERC gate reads the firmware's sources too
+
+    found += firmwarepins.inputs(project.dir)
     return sorted(found)
 
 
@@ -1022,6 +1070,17 @@ def next_step(cli, target: str, run_check=True) -> Step:
             f'{PROCUREMENT}, "Stock before routing"',
             "the last line starts with STOCK HELD",
         )
+    # part-lifecycle: a part its maker ended comes before the gates too, for the same reason.
+    lives = cli.lifecycle().state(cli, project)
+    lifecycle = f"{wc} lifecycle {quoted}"
+    if lives.failures:
+        return Step(
+            "Choose a part its maker calls active. Change it in the design file and the parts file.",
+            lifecycle,
+            f"LIFECYCLE failed: {lives.failures[0].split('. A new design')[0]}",
+            f'{PROCUREMENT}, "A part\'s lifecycle"',
+            "the last line starts with LIFECYCLE HELD",
+        )
     report = project.dir / "build" / "gates.json"
     gates = f"{wc} gates {quoted}"
     # A board generated without --route has nets with no copper: the gates would fail on each. The
@@ -1124,6 +1183,14 @@ def next_step(cli, target: str, run_check=True) -> Step:
             f"STOCK not held: {stocked.why}",
             f'{PROCUREMENT}, "Stock before routing"',
             "the last line is STOCK HELD",
+        )
+    if lives.unjudged:  # part-lifecycle
+        return Step(
+            "Read the maker's word for each part that has no reading.",
+            f"{lifecycle} --strict",
+            f"LIFECYCLE not judged: {lives.unjudged[0]}",
+            f'{PROCUREMENT}, "A part\'s lifecycle"',
+            "the last line is LIFECYCLE HELD",
         )
     package = project.dir / "verification"
     if package.is_dir():

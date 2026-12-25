@@ -202,6 +202,17 @@ classes.
    holds it. Where nothing does, add the check, or write that nothing
    holds it. A default a KiCad rule is happy with is not evidence for the
    sentence (M377).
+8. Give each fast net (a clock, a USB or serial pair, a switching node, a
+   flash chip's lines) a ground plane on the next layer before the route:
+   `workcenter drc` prints `return path gap` for one that has none (M391).
+9. For each check of an engine that a gate relies on, write down whether
+   it is on, at what severity, and what the gate does with it. A check
+   the gate relies on is judged from the board, not from the engine's
+   severity: KiCad's warnings on stubs, dangling vias and floating copper
+   are failures of the DRC gate's `copper` lines (M395).
+10. A check that needs a declaration has a second half that finds what
+    should have been declared and was not. A project that says nothing
+    gets a fail or a `not judged` line, never silence (M391).
 
 Done when: ERC 0/0 and DRC shows only unconnected items before the first
 route, `workcenter design` reports no via problem, the via-free areas
@@ -319,6 +330,18 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     lock what they changed (`workcenter lock <project> REF...`, `--net
     NET` for copper). `design` writes the board over, and only a lock
     brings the edit back.
+20. A crystal stands beside its 2 pins before anything else is placed:
+    its wires under 10 mm, its capacitors at its pads, ground under it, a
+    keepout over it on the other layers. `workcenter drc` prints `crystal
+    layout` (M392).
+21. A claim in a design file's comment about where copper is not ("cut
+    away under", "kept clear of") is checked on the filled board file, by
+    a gate or a test, before the board is called done. A rule area made by
+    `Design.keepout()` does not stop a pour: give the pour a polygon that
+    ends there (M393).
+22. Run `workcenter drc <fixture> --strict` on each fixture board written
+    again, before its commit: 0 fail of 1 check's own sweep is not the DRC
+    gate's (M398).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -1065,7 +1088,10 @@ When: choosing or changing which MCU pin carries which signal.
    takes no positive injection, and in analog mode at most 4 V (DS14693
    Table 21 note 3). No clamp diode is assumed that the datasheet does not
    draw (M68).
-4. Write the firmware's pin set-up from the same table and build it.
+4. Write the firmware's pin map from the same table, 1 name to a net, and
+   build it. Run `workcenter erc`: its `firmware pins` lines hold the map
+   to the netlist and each function to the maker's table. A part with no
+   table in `rules/firmware/` gets one from its datasheet first (M394).
 5. Give every control input a level while the MCU is in reset: a gate, an
    enable, a switch, an I2C line that only an MCU pin drives floats until
    firmware sets that pin. Set `check_pulls = True` in the design file;
@@ -1077,8 +1103,9 @@ When: choosing or changing which MCU pin carries which signal.
 
 Done when: the README's pin table names the function of every used pin,
 the shared-resource checks are written next to it, the firmware that
-configures those pins compiles, and `workcenter design` reports no
-`pull:` line for a design with `check_pulls`.
+configures those pins compiles, `workcenter design` reports no
+`pull:` line for a design with `check_pulls`, and `workcenter erc
+--strict` prints `0 fail, 0 not judged` for `firmware pins`.
 
 ## P17 — Copper the tools add
 
@@ -1215,7 +1242,8 @@ the shape are in the suite.
 When: replacing a part with another (a cell, a connector, a regulator, a
 switch) or changing its rating.
 
-1. List every value on the board chosen from the old part's ratings:
+1. Read the new part's lifecycle first (P25 step 4). Then list every
+   value on the board chosen from the old part's ratings:
    charge current, current limits and sense ranges, cut-off voltages,
    fuse ratings, thermal budget, pull values that assume its thresholds.
 2. Recompute each from the new part's datasheet and write the value and
@@ -1421,18 +1449,27 @@ writing a parts file (the `procurement` skill).
 3. One part per value and footprint, meeting the strictest use on every
    board that names it (voltage, dielectric, power), read from the design's
    notes.
-4. Record what the page shows: the supplier number of the cut tape or bulk
+4. Read the maker's word before the part enters a design: `workcenter
+   lifecycle <project> --read <MPN> --url <the maker's page>`. A part the
+   maker calls not recommended for new designs, last time buy or obsolete
+   is not chosen, and a warning found while reading a datasheet for its
+   facts is handed to the same command, never left in a note (M397).
+5. Record what the page shows: the supplier number of the cut tape or bulk
    packaging, every price break, the stock (0 when out of stock, the expected
    date in the note), the date read and the URL. No price from memory or a
    search snippet.
-5. A part the supplier does not carry gets the supplier that does, or no
+6. A part the supplier does not carry gets the supplier that does, or no
    price and a note saying where it was looked for; never a part with
    another footprint without a design change.
-6. `workcenter procure` prices the BOM; its "Not priced", "Short of stock"
+7. Give each fitted part its row in the parts file, with the maker's whole
+   part number, before the gates. `gates --strict` fails while 1 part has
+   no number, or a number nothing has read (M396).
+8. `workcenter procure` prices the BOM; its "Not priced", "Short of stock"
    and "Prices to check again" lists go into the report.
 
 Done when: every priced row in the parts file has the URL it was read from
-and the date, and the report carries `procure`'s totals and its three lists.
+and the date, the report carries `procure`'s totals and its three lists,
+and `workcenter lifecycle <project> --strict` ends with `LIFECYCLE HELD`.
 
 ## P26 — A feature the user reaches
 

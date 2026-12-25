@@ -1,0 +1,12 @@
+{
+ "parts": [
+  "parts.csv",
+  "headers.csv"
+ ],
+ "packages": {
+  "FIXTURE-HEADER-I2C": {
+   "package": "PinHeader_1x02_P2.54mm_Vertical",
+   "document": "no document: a header made up for the fixtures"
+  }
+ }
+}

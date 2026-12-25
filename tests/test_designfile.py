@@ -124,6 +124,13 @@ def test_the_template_generates_routes_and_passes_erc_and_drc(tmp_path):
     )
     assert not re.search(r"^  (part|pull|via|sim|island): ", r.stdout, re.M), r.stdout
     assert (tmp_path / "divider.kicad_sch").is_file() and (tmp_path / "divider.kicad_pcb").is_file()
+    shutil.copy(FIXTURE / "parts.csv", tmp_path)  # the part numbers, which a strict run asks for
+    # And the readings of their makers' documents, as `workcenter lifecycle --read` writes them where there
+    # is a network: the 3 rows of the fixtures' library that hold these 3 numbers.
+    read = (FIXTURE.parent / "library" / "lifecycle.csv").read_text(encoding="utf-8").splitlines()
+    held = [row for row in read[1:] if row.split(",")[0] in ("PREC003SAAN-RC", "CRCW0603*", "VJ0603*")]
+    assert len(held) == 3
+    (tmp_path / "lifecycle.csv").write_text("\n".join([read[0], *held]) + "\n", encoding="utf-8")
     gates = run("--json", "gates", tmp_path, "--strict")
     assert gates.returncode == 0, gates.stdout + gates.stderr
     status = {record["gate"]: record["status"] for record in json.loads(gates.stdout)}

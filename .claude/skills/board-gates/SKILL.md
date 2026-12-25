@@ -158,6 +158,124 @@ gate runs use the quick loop: `check`, `check`, `check`, `gates`,
 | SIM | `ngspice exit` | Read `build/sim/<deck>.log` at its first error line. |
 | SIM | `not judged: the I2C lines ...` or `not judged: U1 (...) feeds the loads ...` | The board asks for a deck it has not got. Step 6. |
 | SIM | `<deck>.cir:<n>: still says fill: ...` | A copied template: write the value line `n` names, then delete the line. |
+| ERC | `firmware pins: ...` | The firmware's pin map and the schematic differ. "The firmware's pins". |
+| DRC | `return path gap`, `return path via` | A fast net has no whole ground under it. The `highspeed` skill, "The DRC gate's return path lines". |
+| DRC | `crystal ...` | A crystal is placed, loaded or guarded against its makers' documents. "A crystal". |
+| DRC | `fail antenna ...`, `not judged antenna ...` | Something is in an antenna's keep-out, or its feed is wrong. "An antenna". |
+| DRC | `copper ...` | Copper a fab cannot etch cleanly, or that does nothing. "Copper defects". |
+| EXPORT | `bom: ...` | The parts list, the placement file and the board disagree. Do what the line's last words say; the `procurement` skill, "The parts list is held by EXPORT". |
+| gates | `LIFECYCLE not held`, `LIFECYCLE not judged` | A part's maker has ended it or warns against it, or no reading of the maker's page is held. The `procurement` skill, "A part's lifecycle". |
+
+## What the gates check that nobody declares
+
+ERC, DRC and EXPORT each run checks that need no declaration: they find the microcontroller, the crystal,
+the antenna, the fast nets and the copper themselves. A line they fail on is a fault read from the
+project's files, and it fails a plain run. A line that starts `not judged` names what the check could not
+read: 1 warning in a plain run, a failure with `--strict`. The answer to `not judged` is the fact the
+line asks for, with its document, never a figure written to make the line go away. A board the check has
+nothing to say about gets no text on its gate's line.
+
+### The firmware's pins
+
+ERC reads the firmware's pin map and the netlist, and holds each to the other.
+
+1. Write 1 name for each net wired to a GPIO, in `firmware/pins.h`: the net's own name, with PIN before or
+   after it. `#define PIN_LED 5` for net LED on GPIO5; `#define LED_Pin GPIO_PIN_5` with
+   `#define LED_GPIO_Port GPIOA` for net LED on PA5.
+2. Run `workcenter erc <project>` and act on the first line of `firmware pins:`.
+
+| The line says | Do |
+|---|---|
+| `which carries net X; net Y is on PA5, pin 12` | Decide which is right by the pin plan in the README. Write that pin in the firmware, or move the net in the design file. |
+| `2 signals on U1 pin 12` | Give 1 of the 2 names the pin that carries its net. |
+| `has no PC6` | The package lacks that GPIO. Read the pin on the schematic. |
+| `has no UART1 TX ... is on GPIO4, GPIO8` | Move the net to a pin the line names, in the design file and in the firmware. |
+| `is an input only` | Move the net to a pin that can drive. |
+| `is an output on net X too` | 2 outputs on 1 net: read the pin, or change over the 2 nets (TX to RX). |
+| `the firmware names no signal there` | Add the name to the map. A net the firmware never touches goes under `unused` in `firmware-pins.json`, with the reason. |
+| `no net on U1 is called PIN_X` | Check the pin first. Only when the 2 are 1 signal, state it under `nets`. |
+| `on the symbol and ... on the TSSOP20 package` | The symbol is wrong. Take the maker's. |
+| `not judged: what the firmware does with ...` | Write each pin's use under `use`. |
+| `not judged: Via has no table` | Write the part's table from its datasheet, `rules/firmware/README.md`. |
+| `not judged: ... is a microcontroller and its firmware ...` | Write the map. `no_firmware` is for a part that ships without firmware of this project's. |
+
+Never state a net under `nets` to silence a line before the pin was read on the schematic. The check
+cannot see a pin set through registers or the project's own functions until `use` states it, and it reads
+no Arduino board numbers (D5, A0).
+
+### A crystal
+
+The DRC gate finds a crystal by its library, its symbol, its reference with a frequency, its facts, or
+as the part between the 2 oscillator pins of 1 IC.
+
+- `Y1.1 /XIN: 22.6 mm of wire to U1.20, limit 10 mm`: move the crystal beside its pins, then route again.
+  In a design file place it first, before the decoupling, and draw the 2 wires with `d.track`.
+- `no load capacitor to ground`: 1 capacitor from each terminal to ground, fitted, not DNP. If the IC holds
+  the load inside, state `internal_load_farads` in `crystals.json`.
+- `its load is A + B of stray = C, and it asks D`: change both capacitors to the value the line names.
+- `signals run under it` or `across its wires`: route the named nets round it. `d.keepout` on the other
+  layers over the crystal and its capacitors keeps the router out. A layer behind a ground pour is not held.
+- `no ground pour lies under it` or `the ground pour under it has a gap`: `d.zone("GND", layers=("B.Cu",))`,
+  and no track through it under the crystal.
+- `its ground runs through C9.2`: a via to the ground plane at the capacitor's own ground pad.
+- `a test point on the crystal's wire`: take it off.
+- `no resistor in series`, `a via on`, `its pads stand`: the IC maker's own rule, named in the line.
+- `its ESR is`, `times its loaded ESR`, `it needs a gm of`: take a crystal of lower ESR or load.
+- `not judged ... no facts of kind crystal`: write the crystal's facts into `library/facts` (`hertz`,
+  `ohms_esr`, `farads_load`, `farads_shunt` or `farads_shunt_max`, `watts_drive`, `terminals`) and its part
+  number into the parts file.
+- `not judged ... state ... in crystals.json`: the figure is in the IC's datasheet, or it is measured. The
+  file's `where` is printed with it.
+
+Not held: a guard ring, how far the 2 wires differ in length, a power track under the crystal.
+
+### An antenna
+
+The DRC gate finds a radio module by its value, its footprint's name, its part number or its pads, and a
+chip antenna or a coaxial connector by its feed.
+
+| Line | What to do |
+|---|---|
+| `fail antenna copper` | End that copper outside the 4 corners the line gives. For a pour, give `d.zone(...)` a `polygon` that stops there: `d.keepout(...)` does not stop a pour. |
+| `fail antenna board` | Move the module until its antenna hangs over the board's edge, or cut the board away between the corners. |
+| `fail antenna parts` | Move the part, the screw or the connector out of the corners. A battery and a metal housing are not on the board file: keep them out by the same distance yourself. |
+| `fail antenna pin` | Put the pin on the net the line names. |
+| `fail antenna matching` | Add the footprints of a pi network beside the antenna: 1 part in series (0 ohm until tuned), 1 to ground on each side of it. |
+| `fail antenna impedance` | Change the track's width the way the line says, and run again. |
+| `fail antenna connector` | Cut the plane of the next layer away under the connector's signal pad. |
+| `not judged antenna` | Read the maker's keep-out drawing and state it in `antennas.json` with its document and page. |
+| `not judged antenna impedance` | Ground is poured beside the feed: name the net in `fields.json` and run `workcenter fields`. |
+
+### Copper defects
+
+The DRC gate reads the board's copper and mask with KiCad's geometry. Each line names the net, the layer,
+the place in mm, the limit with its document, and the step.
+
+- `copper acute`: 2 tracks of a net with less than 90 degrees of bare board between them. Bring one in
+  square, or turn the corner in 45 degree steps, in the points of `d.track`. A branch at 45 degrees off a
+  straight track is one: leave the track square, then turn. A router's track: route again, or draw that net
+  by hand; the router keeps it.
+- `copper acute not judged`: a track enters a pad at a slant through its flat side. Bring it in square to
+  the side, or through a corner of the pad.
+- `copper stub`: a track ends on nothing, or runs on past its pad and folds back on itself. End it on a
+  pad, a via or a track, or take it out.
+- `copper via`: a via joins copper on 1 layer. Join it on a second, or take it out.
+- `copper island`: copper that no pad is on, through every via. Give the pour a net, join it, or take it out.
+- `copper island not judged`: a drawn shape on no net that touches nothing. Put a mark on the silkscreen.
+- `copper empty`: a pour that fills nothing. Fill the board (`workcenter design`), move the pour or take it out.
+- `copper sliver`: a track, a pour's `min_thickness`, a neck or a point under the fab's least track. Widen it.
+- `copper mask`: 2 mask openings with a web under the fab's least. Move the pads apart, open the mask less,
+  or let the openings run together (`solder_mask_min_width` in KiCad's board setup).
+- `copper kicad`: KiCad's own check of one of these, a failure whatever its severity.
+- `copper silenced`: a severity `ignore`, an exclusion or a rule turns one of KiCad's checks off. Take it out
+  and mend the copper it hid.
+
+### The lifecycle line
+
+`gates` prints a `LIFECYCLE` line above the stock's and the ratings'. `LIFECYCLE not held` is RED in any
+run: the line names the part, the maker's words and the page. `LIFECYCLE not judged` is 1 warning, and
+`RED (lifecycle not judged)` with `--strict`. `LIFECYCLE not asked for`: no part has a number and none is
+an IC or a semiconductor. The step for each is the `procurement` skill, "A part's lifecycle".
 
 ## Mounting holes
 

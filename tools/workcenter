@@ -19,6 +19,7 @@ import contextlib
 import csv
 import datetime
 import hashlib
+import importlib
 import io
 import itertools
 import json
@@ -247,6 +248,37 @@ def timed(fn):
 # ------------------------------------------------------------------ gates
 
 
+# The checks of what nobody declares, by the gate that runs each: (module under tools/, its key in the
+# gate's details). Each module's gate() answers {red, summary, failures, warnings}.
+ERC_CHECKS = (("firmwarepins", "firmware_pins"),)
+DRC_CHECKS = (
+    ("returnpaths", "return_paths"),
+    ("crystal_layout", "crystal_layout"),
+    ("antennas", "antennas"),
+    ("copperdefects", "copper_defects"),
+)
+
+
+def undeclared_checks(
+    project: Project, out: Path, strict: bool, table: tuple, fab: str | None = None
+) -> dict:
+    """The checks of 1 gate, run in the table's order: {red, summary, failures, warnings, parts}, `parts`
+    each check's own answer by its key. A board that holds adds nothing to the summary. `fab`: the fab
+    rule set the run names, for a check whose gate() takes one."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    found: dict = {"red": False, "summary": "", "failures": [], "warnings": [], "parts": {}}
+    for module, key in table:
+        gate = importlib.import_module(module).gate
+        more = {"fab": fab} if "fab" in gate.__code__.co_varnames[: gate.__code__.co_argcount] else {}
+        part = gate(project, out, strict, sys.modules[__name__], **more)
+        found["parts"][key] = part
+        found["red"] = found["red"] or part["red"]
+        found["summary"] += f", {part['summary']}" if part["summary"] else ""
+        found["failures"] += part["failures"]
+        found["warnings"] += part["warnings"]
+    return found
+
+
 @timed
 def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     if not project.sch:
@@ -273,11 +305,18 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     violations = [v for sheet in data.get("sheets", []) for v in sheet.get("violations", [])]
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
+    found = undeclared_checks(project, out, strict, ERC_CHECKS)
     return Result(
         "erc",
-        "fail" if red else "pass",
-        f"{counts['error']} errors, {counts['warning']} warnings",
-        {"counts": counts, "first": first_violations(violations)},
+        "fail" if red or found["red"] else "pass",
+        f"{counts['error']} errors, {counts['warning']} warnings" + found["summary"],
+        {
+            "counts": counts,
+            "first": first_violations(violations),
+            **found["parts"],
+            "failures": found["failures"],
+            "warnings": found["warnings"],
+        },
         [str(report)],
     )
 
@@ -370,6 +409,8 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     bored = holes.gate(project, strict, fab)
     red = red or bored["red"]
+    found = undeclared_checks(project, out, strict, DRC_CHECKS, fab=fab)
+    red = red or found["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -379,7 +420,8 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         + (f", {rules['summary']}" if rules else "")
         + f", {text['summary']}"
         # A board with no hole to judge says nothing of holes.
-        + (f", {bored['summary']}" if bored["lines"] or bored["failures"] else ""),
+        + (f", {bored['summary']}" if bored["lines"] or bored["failures"] else "")
+        + found["summary"],
         {
             "fab": Path(fab).stem if fab else None,
             "counts": counts,
@@ -389,8 +431,16 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             **({"board_rules": rules} if rules else {}),
             "legend": text,
             "holes": bored,
-            "failures": (rules["failures"] if rules else []) + text["failures"] + bored["failures"],
-            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + bored["warnings"],
+            **found["parts"],
+            "undeclared_warnings": len(found["warnings"]),
+            "failures": (rules["failures"] if rules else [])
+            + text["failures"]
+            + bored["failures"]
+            + found["failures"],
+            "warnings": (rules["warnings"] if rules else [])
+            + text["warnings"]
+            + bored["warnings"]
+            + found["warnings"],
         },
         [str(report)],
     )
@@ -2646,6 +2696,14 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
             summary += f", panel {panel['rows']} x {panel['cols']} boards"
             summary += f", {panel['width']:g} x {panel['height']:g} mm"
             artifacts.append(panel["file"])
+    # check bom-consistency: the parts list, the placement file and the board agree (tools/bomcheck.py).
+    bom = bomcheck().gate(project, out, strict, sys.modules[__name__])
+    lines += bom["failures"]
+    artifacts += bom["artifacts"]
+    details["warnings"] = bom["warnings"]
+    details["bom"] = bom["summary"]
+    if bom["failures"] or bom["warnings"]:
+        summary += f", {bom['summary']}"
     details["failures"] = lines
     status = "fail" if lines else ("skip" if not_judged else "pass")
     if not_judged:
@@ -2657,6 +2715,14 @@ def fabfiles():
     """tools/fabfiles.py: EXPORT's files read back against the board."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import fabfiles as module
+
+    return module
+
+
+def bomcheck():
+    """tools/bomcheck.py: the parts list held to the schematic, the board and the placement file."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import bomcheck as module
 
     return module
 
@@ -7549,9 +7615,11 @@ def warning_count(result: Result) -> int:
     """The warnings a gate named and did not fail on: ERC's and DRC's by severity, a list elsewhere."""
     counts = result.details.get("counts")
     if isinstance(counts, dict):
-        if "warning" in counts:
-            return int(counts["warning"])
-        return sum(int(c.get("warning", 0)) for c in counts.values() if isinstance(c, dict))
+        if "warning" in counts:  # ERC: KiCad's own, and what its checks of what nobody declares did not judge
+            return int(counts["warning"]) + len(result.details.get("warnings", []))
+        # DRC: KiCad's own by group, and the same checks' lines on the board.
+        kicad = sum(int(c.get("warning", 0)) for c in counts.values() if isinstance(c, dict))
+        return kicad + int(result.details.get("undeclared_warnings", 0))
     return len(result.details.get("warnings", []))
 
 
@@ -7561,6 +7629,7 @@ def gates_verdict(
     strict: bool = False,
     stock_open: bool = False,
     stock_expired: bool = False,
+    lifecycle=None,
 ) -> tuple[str, int]:
     """A run's verdict and its exit code. GREEN says every gate that had something to run passed. It
     names the count of warnings beside the word, never behind it, and the gates that had nothing to
@@ -7571,7 +7640,9 @@ def gates_verdict(
     warning of a GREEN run, and a strict run is `RED (ratings not held)`. `stock_open`: the project has a
     stock.json that does not say STOCK HELD (stock.state): 1 warning too, and `RED (stock not held)`
     for a strict run. `stock_expired`: the record said STOCK HELD and is only too old; that is 1
-    warning and never RED. A record that was not held stays `stock_open` at any age."""
+    warning and never RED. A record that was not held stays `stock_open` at any age. `lifecycle`: the
+    project's lifecycle.Lives (check part-lifecycle): a part its maker ended or warns against is RED in
+    any run; one with no reading is 1 warning, and `RED (lifecycle not judged)` for a strict run."""
     statuses = {r.status for r in results}
     absent = [r.gate.upper() for r in results if r.status == "skip" and r.details.get("engine_missing")]
     if statuses & {"fail", "error"}:
@@ -7580,11 +7651,16 @@ def gates_verdict(
         return f"SKIPPED ({', '.join(absent)}: engine missing)", EXIT_SKIP
     if "pass" not in statuses:
         return "SKIPPED", EXIT_SKIP
+    if lifecycle and lifecycle.failures:  # part-lifecycle
+        return "RED (lifecycle not held)", EXIT_FAIL
     if ratings_open and strict:
         return "RED (ratings not held)", EXIT_FAIL
     if stock_open and strict and not stock_expired:
         return "RED (stock not held)", EXIT_FAIL
-    warnings = sum(warning_count(r) for r in results) + int(ratings_open) + int(stock_open)
+    unread = bool(lifecycle and lifecycle.unjudged)  # part-lifecycle
+    if unread and strict:
+        return "RED (lifecycle not judged)", EXIT_FAIL
+    warnings = sum(warning_count(r) for r in results) + int(ratings_open) + int(stock_open) + int(unread)
     idle = [r.gate for r in results if r.status == "skip"]
     said = "GREEN" + (f" with {warnings} warning{'' if warnings == 1 else 's'}" if warnings else "")
     return said + (f" (nothing to run for: {', '.join(idle)})" if idle else ""), EXIT_PASS
@@ -7692,12 +7768,16 @@ def cmd_gates(args) -> int:
         rated = guide().ratings_state(sys.modules[__name__], project)
     # The same for a project with a stock.json: the gates read the record, and ask no source.
     stocked = stock().state(sys.modules[__name__], project)
+    # part-lifecycle: each fitted part against its maker's own word, from files; it asks nobody.
+    with timings.stage("lifecycle"):
+        lives = lifecycle().state(sys.modules[__name__], project)
     said, code = gates_verdict(
         results,
         rated.asked and not rated.held,
         args.strict,
         stocked.asked and not stocked.held,
         stocked.expired,
+        lives,
     )
     named = hostos.shell_word(str(args.project))
     emit(results, args, out)
@@ -7725,7 +7805,7 @@ def cmd_gates(args) -> int:
     # With --json, stdout holds the gates' records alone, and the 2 lines go to stderr.
     last = (rated.line(named), f"{said}: {project.name}  report {out / 'gates.json'}")
     # A project with no stock.json gets no line for it: the line above the verdict stays the ratings'.
-    for line in ((stocked.line(named),) if stocked.asked else ()) + last:
+    for line in (lives.line(named), *((stocked.line(named),) if stocked.asked else ()), *last):
         print(line, file=sys.stderr if args.json else sys.stdout)
     return code
 
@@ -7766,6 +7846,14 @@ def stock():
     """tools/stock.py: `stock`, each parts line against the suppliers' stock, read into a snapshot."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import stock as module
+
+    return module
+
+
+def lifecycle():
+    """tools/lifecycle.py: `lifecycle`, each part against its maker's word (check part-lifecycle)."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import lifecycle as module
 
     return module
 
@@ -8264,6 +8352,7 @@ def command(argv: list[str] | None = None) -> int:
     chipflow().register(sub, sys.modules[__name__])
     ratings().register(sub, sys.modules[__name__])
     stock().register(sub, sys.modules[__name__])
+    lifecycle().register(sub, sys.modules[__name__])
     references().register(sub, sys.modules[__name__])
     routebench().register(sub, sys.modules[__name__])
     fields().register(sub, sys.modules[__name__])

@@ -762,7 +762,10 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
 
     1 warning, which fails a strict run: C1 holds its maker's data (it is held to its rating by its DC
     bias curve in `ratings`), and the CC deck runs no capacitor, so no deck runs C1 on that data
-    (roadmap item 4's `not judged` line)."""
+    (roadmap item 4's `not judged` line).
+
+    The 4 gates pass and the run is RED all the same: Samsung's page of C1, read on 2026-12-24, gives its
+    status as NRND (check part-lifecycle), and the block's stock still names it."""
     boards = tmp_path / "boards"
     boards.mkdir()
     (boards / "library").symlink_to(BOARDS / "library")
@@ -778,10 +781,11 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
         text=True,
         check=False,
     )
-    assert run.returncode == 0, run.stdout + run.stderr
+    assert run.returncode == 1, run.stdout + run.stderr
     said = run.stderr.splitlines()
+    assert said[-3].startswith("LIFECYCLE not held: C1 CL10A475KO8NNN: its maker says nrnd"), run.stderr
     assert said[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", run.stderr
-    assert said[-1].startswith("GREEN with 1 warning"), run.stderr
+    assert said[-1].startswith("RED (lifecycle not held)"), run.stderr
     records = {r["gate"]: r for r in json.loads(run.stdout)}
     assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
     assert records["sim"]["details"]["warnings"] == [
@@ -791,7 +795,8 @@ def test_the_fixture_is_routed_and_its_gates_are_green(tmp_path):
     assert records["drc"]["summary"] == (
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
         "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, holes (no "
-        "fab named): 2 measured, 0 fail, 0 not judged"  # J1's 2 pegs
+        "fab named): 2 measured, 0 fail, 0 not judged, "  # J1's 2 pegs
+        "return path (2 fast nets): 0 fail, 0 not judged"
     )
     runs = json.loads((tmp_path / "sim" / "corners" / "cc" / "runs.json").read_text(encoding="utf-8"))
     for name, (low, high) in SPANS.items():

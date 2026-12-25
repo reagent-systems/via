@@ -573,6 +573,13 @@ def test_no_sentence_of_a_hint_or_of_a_step_is_over_20_words(tmp_path, monkeypat
 
     answer(stocked("short", {"mouser": {"state": "ok", "stock": 2, "offers": []}}))
     answer(stocked("unasked", {"mouser": {"state": "timeout", "why": "no answer in 20 s"}}))
+    # the lifecycle (tools/lifecycle.py): a part its maker ended, before the gates; a part with no reading
+    for name in ("fail-lifecycle-obsolete", "fail-lifecycle-unread"):
+        fixture = tmp_path / name
+        shutil.copytree(CLI.parents[1] / "tests" / "boards" / name, fixture)
+        (fixture / "design.py").unlink()  # a design file is a step of its own
+        report(fixture, passed if isinstance(passed, list) else [passed])
+        answer(fixture)
 
     texts = [do for _, do, _ in guide.HINTS]
     texts += [text for step in steps for text in (step.next, step.why, step.done_when)]
@@ -1007,7 +1014,8 @@ def test_next_walks_a_failing_project_to_its_corner_and_a_passing_one_to_done(tm
 
 def test_a_finished_board_is_told_what_proves_it_and_given_no_command(tmp_path):
     proj = tmp_path / "divider"
-    shutil.copytree(BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build"))
+    # Without its parts file: a part number asks for its maker's word (`lifecycle`), which is a step too.
+    shutil.copytree(BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build", "parts.csv"))
     gates = ("erc", "drc", "sim", "export")
     report(proj, [record(gate, "pass", {"failures": [], "warnings": []}) for gate in gates])
     code, step = ask(proj)
@@ -1035,7 +1043,8 @@ def test_a_project_with_a_ratings_file_is_held_to_it_first_and_whole_before_it_i
     """A failure of the schematic comes before the board's gates: a part that changes takes its routes
     with it. What is left not judged comes after them, and the project is not done until it is judged."""
     proj = tmp_path / "divider"
-    shutil.copytree(BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build"))
+    # Without its parts file: the records below name the files a run with none read.
+    shutil.copytree(BOARDS / "pass-rc-divider", proj, ignore=shutil.ignore_patterns("build", "parts.csv"))
     (proj / "ratings.json").write_text('{"pack": "nasa-eee-inst-002", "nets": {}}', encoding="utf-8")
     ratings = f"workcenter ratings {proj}"
     code, step = ask(proj)
