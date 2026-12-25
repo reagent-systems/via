@@ -71,7 +71,7 @@ and its input loop and sense line are drawn by hand before the router runs. `pyt
 ## STATUS.md test counts
 
 `tests/test_reglayout.py`: 63 tests, 2 of them on kicad-cli. 12 new fixtures under `tests/boards`:
-`pass-regulator` and 11 `fail-regulator-<rule>`. `rules/references/index.json`: 3 new documents; the rule files name 95 in 46 files.
+`pass-regulator` and 11 `fail-regulator-<rule>`. `rules/references/index.json`: 3 new documents; the rule files name 94 in 46 files.
 
 ## tests/boards/README.md rows
 
