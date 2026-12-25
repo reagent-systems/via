@@ -174,9 +174,16 @@ def test_a_panel_whose_python_is_no_file_is_not_judged_and_the_board_still_is(tm
 @pytest.mark.skipif(kikit_python() is None, reason="no Python here imports KiKit (set KIKIT_PYTHON)")
 def test_a_panel_of_2_by_2_boards_is_made_and_read_back(tmp_path):
     """The preset asks for 2 by 2 boards 2 mm apart and 5 mm rails 2 mm off the top and bottom:
-    2 x 25 + 2 = 52 mm wide, 2 x 20 + 2 + 2 x (5 + 2) = 56 mm high."""
+    2 x 25 + 2 = 52 mm wide, 2 x 20 + 2 + 2 x (5 + 2) = 56 mm high. The panel is made and read back whole,
+    and EXPORT then fails it on what edge-hole-parts finds on it (tools/edgeparts.py): the preset's tabs
+    put mouse bites 2.48 mm from the header J1 of 2 boards, where 3.18 mm is asked, and 5.354 mm from the
+    ceramic capacitor C1 of each of the 4, where 6.35 mm is asked. The starter board is 25 x 20 mm."""
     code, result = export(project(tmp_path, panel=True), tmp_path / "out", {"KIKIT_PYTHON": kikit_python()})
-    assert code == 0 and result["status"] == "pass", result
+    assert code == 1 and result["status"] == "fail", result
+    found = sorted(line.split(": ")[0] for line in result["details"]["failures"])
+    assert found == ["edge-hole ceramic-bite"] * 4 + ["edge-hole part-bite"] * 2, result["details"]["failures"]
+    near = sorted({line.split(" is ")[1].split(" from ")[0] for line in result["details"]["failures"]})
+    assert near == ["2.480 mm", "5.354 mm"]
     panel_dir = tmp_path / "out" / "fab" / "panel"
     text = (panel_dir / "divider-panel.kicad_pcb").read_text(encoding="utf-8")
     facts = fabfiles.board_facts((FIXTURE / "divider.kicad_pcb").read_text(encoding="utf-8"))
@@ -203,7 +210,9 @@ def test_export_imports_no_python_module_of_the_board_or_of_the_working_director
     plant(folder, marker)
     code, result = export(folder, tmp_path / "out", {"KIKIT_PYTHON": kikit_python()}, cwd=tmp_path)
     assert not marker.exists(), marker.read_text(encoding="utf-8")
-    assert code == 0 and result["status"] == "pass", result
+    # The panel is made; what fails EXPORT is the starter board's parts by the preset's mouse bites.
+    assert code == 1 and result["details"]["panel"]["boards"] == 4, result
+    assert all(line.startswith("edge-hole ") for line in result["details"]["failures"]), result
     assert "panel 2 x 2 boards, 52 x 56 mm" in result["summary"], result["summary"]
 
 

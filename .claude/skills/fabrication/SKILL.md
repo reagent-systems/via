@@ -56,7 +56,12 @@ and where on the page a designator is drawn.
 3. For a panel, put `panel.json` in the project: a KiKit preset. Start from
    `tests/samples/fab/panel.json` (kistack's starting values, with their
    source); read `third_party/kistack/skills/panelize/SKILL.md` before you
-   change a section. Run `workcenter export <project>` again:
+   change a section. EXPORT holds the panel's parts and copper to their
+   distance from its mouse bites and V-cuts (the `edge-hole` lines): on a
+   board as small as the starter, 25 x 20 mm, the sample's tabs stand
+   2.48 mm from the header and 5.35 mm from the ceramic capacitor, and
+   EXPORT fails on both. Move the parts, or cut with V-cuts
+   (`"cuts": {"type": "vcuts"}`). Run `workcenter export <project>` again:
 
    | The line says | Do |
    |---|---|
