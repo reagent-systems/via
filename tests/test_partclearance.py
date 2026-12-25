@@ -23,6 +23,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+import access  # noqa: E402
 import guide  # noqa: E402
 import kicadgen  # noqa: E402
 import legend  # noqa: E402
@@ -38,21 +39,22 @@ FAILS = {
     "bodies": ("bodies: L1 ", "and R1 (Resistor_SMD:R_0603_1608Metric)"),
     "leads": ("leads: J3 ", "the lead of pad 1 and 3 more"),
     "height": ("height: C1 ", "it is 7.70 mm high"),
-    "stated": ("stated: ", "has a plug come from top into J1"),
+    "stated": ("stated: ", "has no plug go into J1, and it is a USB Type-C receptacle"),
 }
 # The fixtures' documents: USB Type-C, figure 3-3; JST's eSH, page 1; JLCPCB's outline tolerance.
 
 
-def gate(folder: Path, strict: bool = True) -> dict:
-    return pc.gate(
-        SimpleNamespace(
-            dir=folder,
-            pcb=folder / "clearance.kicad_pcb",
-            sch=folder / "clearance.kicad_sch",
-            pro=folder / "clearance.kicad_pro",
-        ),
-        strict,
+def project(folder: Path) -> SimpleNamespace:
+    return SimpleNamespace(
+        dir=folder,
+        pcb=folder / "clearance.kicad_pcb",
+        sch=folder / "clearance.kicad_sch",
+        pro=folder / "clearance.kicad_pro",
     )
+
+
+def gate(folder: Path, strict: bool = True) -> dict:
+    return pc.gate(project(folder), None, strict)
 
 
 def fixture(variant: str) -> Path:
@@ -61,9 +63,11 @@ def fixture(variant: str) -> Path:
 
 @pytest.fixture
 def copy(tmp_path):
-    """A fixture's copy, its board's text changed by `change`, judged with --strict."""
+    """A fixture's copy, its board's text changed by `change`, judged with --strict. `statement` changes
+    what the copy states under "part-clearance" (False: nothing), `reach` is what it states under
+    "connector-access". `copy.folder` is the last copy."""
 
-    def make(variant: str, change=lambda text: text, statement=None, pro=None) -> dict:
+    def make(variant: str, change=lambda text: text, statement=None, pro=None, reach=None) -> dict:
         folder = tmp_path / variant
         shutil.rmtree(folder, ignore_errors=True)
         shutil.copytree(fixture(variant), folder, ignore=shutil.ignore_patterns("build", "__pycache__"))
@@ -71,13 +75,13 @@ def copy(tmp_path):
         before = pcb.read_text(encoding="utf-8")
         pcb.write_text(change(before), encoding="utf-8")
         path = folder / "mechanical.json"
-        said = json.loads(path.read_text(encoding="utf-8"))
-        if statement is None:
-            pass
-        elif statement(said) is False:
-            path.unlink()
-        else:
-            path.write_text(json.dumps(said), encoding="utf-8")
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if statement is not None and statement(data["part-clearance"]) is False:
+            del data["part-clearance"]
+        if reach is not None:
+            data["connector-access"] = reach
+        path.write_text(json.dumps(data), encoding="utf-8")
+        make.folder = folder
         if pro:
             file = folder / "clearance.kicad_pro"
             data = json.loads(file.read_text(encoding="utf-8"))
@@ -104,7 +108,8 @@ def test_the_pass_board_passes_strict():
     got = gate(PASS)
     assert got == {
         "red": False,
-        "summary": "part-clearance: 0 fail, 0 not judged",
+        "summary": "",
+        "counts": "part-clearance: 0 fail, 0 not judged",
         "failures": [],
         "warnings": [],
     }
@@ -161,18 +166,23 @@ def test_a_receptacle_whose_edge_text_is_gone_is_held_by_its_body(copy):
     assert rules(got) == ["edge"]
 
 
-def test_a_connector_that_shows_nothing_is_not_judged_and_strict_fails(copy):
+def test_a_receptacle_that_names_no_plug_is_asked_for_its_makers_figure(copy):
+    """J1 with no drawn edge, no name and no description of a plug the rule file holds: no document says how
+    far the board may reach under its plug, so `edge` has nothing to hold. Its mouth is still read, from its
+    contacts, and connector-access asks for the maker's figure: with --strict the board fails."""
+
     def strip(text):
         text = text.replace('"PCB Edge"', '"x"').replace(
             "USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal", "Thing"
         )
         return re.sub(r'\((descr|tags) "USB[^"]*"\)', r'(\1 "")', text)
 
-    got = copy("pass", strip)
-    asked = (
-        "blocked: J1 (Connector_USB:Thing): its footprint does not say if the plug comes from above or from"
-    )
-    assert got["red"] and any(f"part-clearance not judged: {asked}" in f for f in got["failures"])
+    got = copy("edge", strip)
+    assert "edge" not in rules(got)
+    (line,) = access.gate(project(copy.folder), None, True)["failures"]
+    assert line.startswith("access not judged: USB port J1 (Connector_USB:Thing)")
+    assert "faces the bottom edge (read from its contacts" in line
+    assert "its mouth stands 5.00 mm behind" in line
 
 
 def test_the_other_side_of_the_board_is_held_too(copy):
@@ -250,20 +260,19 @@ def test_an_overhang_is_held_to_what_the_project_states(copy):
     assert rules(got) == ["stated"] and "it hangs 0.00 mm" in got["failures"][0]
 
 
-@pytest.mark.parametrize(
-    ("row", "says"),
-    [
-        ({"to": "up"}, "a side-entry one"),
-        ({"to": "left"}, "come from the bottom"),
-    ],
-)
-def test_a_line_the_footprint_contradicts_fails(copy, row, says):
-    got = copy("edge", statement=lambda s: s.update(mates={"J1": dict(row, source="x")}))
-    assert "stated" in rules(got) and any(says in f for f in got["failures"])
+@pytest.mark.parametrize("faces", ["up", "left"])
+def test_a_mating_side_the_footprint_contradicts_does_not_move_the_mouth(copy, faces):
+    """The side a plug comes from is stated under "connector-access", 1 time for both checks. J1's footprint
+    draws the board's edge at its bottom: connector-access fails the statement, and this check judges the
+    drawing, so the board 5 mm past the mouth still fails."""
+    got = copy("edge", reach={"faces": {"J1": {"faces": faces, "document": "x"}}})
+    assert rules(got) == ["edge"]
+    said = access.gate(project(copy.folder), None, True)
+    assert [line.split(":")[0] for line in said["failures"]] == ["access stated"]
 
 
 def test_a_connector_said_to_have_no_plug_while_its_footprint_draws_one_fails(copy):
-    got = copy("edge", statement=lambda s: s.update(mates={"J1": {"to": "none", "source": "x"}}))
+    got = copy("edge", statement=lambda s: s.update(mates={"J1": {"none": "x"}}))
     assert got["red"] and any("has no plug go into J1, and it is a USB Type-C" in f for f in got["failures"])
 
 
@@ -271,11 +280,11 @@ def test_the_stated_plug_length_decides(copy):
     """J2 as a connector of no family the rule file holds: R1 stands 1.71 mm in front of it."""
 
     def said(length):
-        row = {"to": "right", "source": "x"} | ({"length_mm": length} if length else {})
+        rows = {"J2": {"length_mm": length, "source": "x"}} if length else {}
         return copy(
             "blocked",
             lambda text: text.replace("JST_SH_SM04B", "Mine"),
-            lambda s: s.update(mates={"J2": row}),
+            lambda s: s.update(mates=rows),
         )
 
     blocked = [f for f in said(None)["failures"] if "blocked" in f]
@@ -285,7 +294,7 @@ def test_the_stated_plug_length_decides(copy):
 
 
 def test_a_stated_plug_shorter_than_its_makers_drawing_fails(copy):
-    row = {"to": "right", "length_mm": 1.5, "source": "x"}
+    row = {"length_mm": 1.5, "source": "x"}
     got = copy("blocked", statement=lambda s: s.update(mates={"J2": row}))
     assert sorted(rules(got)) == ["blocked", "stated"] and "a JST SH plug's is 2.0" in "".join(
         got["failures"]
@@ -298,7 +307,8 @@ def test_a_stated_plug_shorter_than_its_makers_drawing_fails(copy):
         ({"enclosure": {"above_mm": 9.0}}, "enclosure: no below_mm"),
         ({"enclosure": {"none": ""}}, "enclosure: none is empty"),
         ({"enclosure": {"above_mm": -1, "below_mm": 3, "source": "x"}}, "above_mm is -1"),
-        ({"mates": {"J1": {"to": "north", "source": "x"}}}, "to is 'north'"),
+        ({"mates": {"J1": {"to": "bottom", "source": "x"}}}, "'to' is not 1 of"),
+        ({"mates": {"J1": {"source": "x"}}}, "mates J1: it gives no size"),
         ({"overhang": {"C1": {"mm": 1.0}}}, "overhang C1: no source"),
         ({"overhang": {"C9": {"mm": 1.0, "source": "x"}}}, "the board has no C9"),
         ({"accept": {}}, "'accept' is not 1 of"),
@@ -349,9 +359,18 @@ def footprint(lib: str, name: str) -> pc.Item:
         ("Connector_Audio", "Jack_3.5mm_PJ320D_Horizontal", None),  # its pads run along its length
     ],
 )
-def test_the_mouth_is_read_from_the_body_and_the_pads(lib, name, way):
-    item = footprint(lib, name)
-    assert pc.entry(item, pc.read_pack()) == "side" and pc.leans(item) == way
+def test_the_mouth_is_read_as_connector_access_reads_it(lib, name, way):
+    """1 reading for both checks: tools/access.py's, from the contacts where nothing is drawn or stated."""
+    assert mating_side(footprint(lib, name)) == way
+
+
+def mating_side(item: pc.Item) -> str | None:
+    """The side a footprint's plug comes from, as the board's edges are named, or up."""
+    rules_ = access.read_rules()
+    item.seen = access.read_item(item.node)
+    item.use = access.connector(item.seen, rules_)
+    face = pc.facing(item, access.Stated(), rules_)
+    return face.way if face.way in (None, access.UP) else access.word(item.seen.turned(face.way))
 
 
 def test_a_thermal_via_is_no_lead():
@@ -387,7 +406,7 @@ def test_next_answers_each_rule_and_the_drc_gate_reads_the_statement():
         do = next(do for pattern, do, _ in guide.HINTS if re.search(pattern, line))
         assert "mechanical.json" in do or "part" in do, (rule, do)
     text = (ROOT / "tools" / "quickloop.py").read_text(encoding="utf-8")
-    assert '"mechanical.json"' in text  # `check` judges the DRC again when the statement changes
+    assert "+ mechfile.files(folder)" in text  # `check` judges the DRC again when the statement changes
 
 
 def test_every_number_of_the_rule_file_names_a_document_of_the_index():
@@ -402,20 +421,29 @@ def test_every_number_of_the_rule_file_names_a_document_of_the_index():
 @pytest.mark.engine
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")
 def test_kicads_own_drc_passes_the_board_and_the_gate_fails_it(tmp_path):
-    """KiCad has nothing to say about any of the fail boards; 1 goes through the gate, and the pass board."""
-    for name, code in (("pass-part-clearance", 0), ("fail-part-clearance-bodies", 1)):
-        asked = ["drc", BOARDS / name, "--out", tmp_path / name, "--strict"]
-        run = subprocess.run(
+    """KiCad has nothing to say about any of the fail boards; 1 goes through the gate, and the pass board.
+    With --strict the pass board fails on 1 line of another check: no drawing holds C1, J1 and J2 to their
+    footprints (footprint-drawing), which is a warning without it."""
+
+    def drc(name: str, *more: str) -> subprocess.CompletedProcess:
+        asked = ["drc", BOARDS / name, "--out", tmp_path / "-".join((name, *more)), *more]
+        return subprocess.run(
             [sys.executable, ROOT / "tools/workcenter", *asked], capture_output=True, text=True, check=False
         )
+
+    for name, code in (("pass-part-clearance", 0), ("fail-part-clearance-bodies", 1)):
+        run = drc(name)
         assert run.returncode == code, run.stdout + run.stderr
         assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in run.stdout
         assert ("part-clearance bodies: L1" in run.stdout) == bool(code)
         assert ("part-clearance" in run.stdout) == bool(code)
+    strict = drc("pass-part-clearance", "--strict")
+    named = [line.strip() for line in strict.stdout.splitlines() if line.strip().startswith("- ")]
+    assert strict.returncode == 1 and len(named) == 1, strict.stdout
+    assert named[0].startswith("- footprint-drawing: not judged: C1, J1, J2: no part number")
 
 
 def test_a_fixture_with_a_vertical_receptacle_says_nothing():
-    """GCT's USB4115 of the USB-C block: the library's text does not say vertical, GCT's drawing does."""
+    """GCT's USB4115 of the USB-C block: the library's description says `VERT RCPT`, a plug from above."""
     item = footprint("Connector_USB", "USB_C_Receptacle_GCT_USB4115-03-C")
-    assert pc.entry(item, pc.read_pack()) == pc.UP
-    assert pc.entry(item, {"entries": []}) is None
+    assert mating_side(item) == access.UP

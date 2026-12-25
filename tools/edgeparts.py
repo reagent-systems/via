@@ -9,9 +9,6 @@ Read from the .kicad_pcb alone, whatever the project file's severities and minim
     copper-bite    a track or a via too near a row of mouse-bite holes
     part-vcut      a part's body over a V-cut line or nearer it than the assembler states
     part-bite      a part's body too near a mouse bite
-    part-edge      a part off the board, or its body over the edge. A 2-pad chip over the edge is a failure; a
-                   side-entry connector or an antenna's module belongs there; any other part is not judged
-                   until the project states why it does (a switch's lever)
     ceramic-vcut, ceramic-bite
                    a ceramic chip capacitor under its own, larger distance from a break line, and across
                    the line (not along it) inside the zone the capacitor makers name
@@ -36,14 +33,16 @@ What is read, and how:
                name does not say tantalum, polymer, electrolytic or film
     body       the hull of the part's Fab drawing (its courtyard, then its pads, where it has none)
 
-What cannot be read a project states once, in `edge-hole.json` beside the board, each with its reason:
+What cannot be read a project states once, in `mechanical.json` beside the board under "edge-hole-parts"
+(tools/mechfile.py), each with its reason:
 
-    {"at_edge": {"SW1": "slide switch, its lever passes the edge"},
-     "not_a_screw_hole": {"TP4": "a wire is soldered in it"},
+    {"not_a_screw_hole": {"TP4": "a wire is soldered in it"},
      "soft_termination": {"C7": {"mpn": "GRJ188R61E106KE11", "document": "https://..."}}}
 
-A statement the board contradicts is a failure. A part marked DNP or left out of the BOM is held too: its
-lands are on the board, and the next order fits it. Standard library only; no engine.
+A part's body over the edge is the check part-clearance's (`overhang`, tools/partclearance.py), and so is
+the statement that a part belongs there: the copper of a part stated under its `overhang` is not held to
+the edge here. A statement the board contradicts is a failure. A part marked DNP or left out of the BOM is
+held too: its lands are on the board, and the next order fits it. Standard library only; no engine.
 """
 
 from __future__ import annotations
@@ -56,11 +55,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import legend
+import mechfile
 from kicadgen import atoms, child, children
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "rules" / "edge-hole-parts.json"
-STATEMENT = "edge-hole.json"
+ID = "edge-hole-parts"
+OWN = ("not_a_screw_hole", "soft_termination")  # the keys of the check's part of mechanical.json
+STATEMENT = mechfile.label(ID)
 # KiCad draws an arc of a fill as chords up to this far off it (board design settings, max_error 0.005 mm).
 TOL = 0.005
 CELL = 2.0  # mm, the grid the distances are looked up in; it bounds the work, not the result
@@ -79,10 +81,6 @@ NOT_CERAMIC_RE = re.compile(
     r"tantal|polymer|electrolytic|film|supercap|\bCP_|CP_Elec|C_Elec|Capacitor_Tantalum", re.IGNORECASE
 )
 SCREW_RE = re.compile(r"mounting.?hole|screw|stand-?off|spacer", re.IGNORECASE)
-# A part whose library says it belongs at the edge: a connector with a side entry, a module with an antenna.
-AT_EDGE_RE = re.compile(
-    r"^Connector|USB|RJ\d\d|HDMI|SMA_|BNC|receptacle|jack|microSD|RF_Module|antenna", re.IGNORECASE
-)
 CERAMIC_RE = re.compile(r"(^|[:_])C_\d{4}|Capacitor_SMD|MLCC|ceramic", re.IGNORECASE)
 INDUCTOR_LIKE_RE = re.compile(r"(^|[:_])(R|L|D|LED|FB|F|Fuse|Diode)_", re.IGNORECASE)
 
@@ -139,10 +137,6 @@ class Part:
     @property
     def chip(self) -> bool:
         return self.axis is not None and self.smd
-
-    @property
-    def side_entry(self) -> bool:
-        return bool(AT_EDGE_RE.search(self.said)) and "vertical" not in self.name.lower()
 
     @property
     def ceramic(self) -> bool:
@@ -666,26 +660,23 @@ class Limits:
 
 
 def read_statement(folder: Path) -> tuple[dict, list[str]]:
-    path = folder / STATEMENT
-    empty = {"at_edge": {}, "not_a_screw_hole": {}, "soft_termination": {}}
-    if not path.is_file():
+    """The check's part of mechanical.json, and a line for each thing in it the tool cannot take."""
+    hangs = (mechfile.section(folder, "part-clearance") or {}).get("overhang")
+    empty = {"at_edge": dict(hangs) if isinstance(hangs, dict) else {}}
+    empty |= {"not_a_screw_hole": {}, "soft_termination": {}}
+    data = mechfile.section(folder, ID)
+    if data is None:
         return empty, []
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return empty, [f"edge-hole statement: {path.name}: {exc}"]
-    if not isinstance(data, dict):
-        return empty, [f"edge-hole statement: {path.name}: an object of {', '.join(empty)} is asked"]
     bad = [
-        f"edge-hole statement: {path.name}: {k!r} is not one of {', '.join(empty)}"
+        f"edge-hole statement: {STATEMENT}: {k!r} is not one of {', '.join(OWN)}"
         for k in data
-        if k not in empty
+        if k not in OWN
     ]
     out = dict(empty)
-    for key in ("at_edge", "not_a_screw_hole", "soft_termination"):
+    for key in OWN:
         rows = data.get(key, {})
         if not isinstance(rows, dict):
-            bad.append(f"edge-hole statement: {path.name}: {key} is an object, designator to reason")
+            bad.append(f"edge-hole statement: {STATEMENT}: {key} is an object, designator to reason")
             continue
         kept = {}
         for ref, why in rows.items():
@@ -697,7 +688,7 @@ def read_statement(folder: Path) -> tuple[dict, list[str]]:
             if ok:
                 kept[ref] = why
             else:
-                bad.append(f"edge-hole statement: {path.name}: {key} of {ref} needs {want}")
+                bad.append(f"edge-hole statement: {STATEMENT}: {key} of {ref} needs {want}")
         out[key] = kept
     return out, bad
 
@@ -709,7 +700,9 @@ def panel_vcuts(folder: Path, box) -> tuple[list[Line], list[str]]:
     if box is None or not path.is_file():
         return [], []
     try:
-        preset = json.loads(path.read_text(encoding="utf-8"))
+        # KiKit reads a preset with comments (commentjson): a line that starts with // says nothing.
+        lines = path.read_text(encoding="utf-8").splitlines()
+        preset = json.loads("\n".join("" if ln.lstrip().startswith("//") else ln for ln in lines))
         cuts, layout, framing = (preset.get(k) or {} for k in ("cuts", "layout", "framing"))
         if cuts.get("type") != "vcuts":
             return [], []
@@ -781,8 +774,8 @@ def judge(board: Board, limits: Limits, stated: dict | None = None, name: str = 
             fix=limits.data["vcut_line"]["fix"] + f" ({limits.data['vcut_line']['where']})",
         )
 
-    # A 2-pad chip has no business at the edge: a statement for one fails below and excuses nothing.
-    at_edge = {p.ref for p in board.parts if p.ref in stated["at_edge"] and not p.chip}
+    # A part part-clearance has stated as hanging over the edge: its lands stand where its maker put them.
+    at_edge = {p.ref for p in board.parts if p.ref in stated.get("at_edge", {})}
     # Copper: the least distance of each net on each layer to the edge, a V-cut, a bare hole, a bite.
     vshapes = [Shape([v.a, v.b]) for v in board.vcuts]
     bare = [h for h in board.holes if not h.plated and h.part]
@@ -867,7 +860,6 @@ def judge(board: Board, limits: Limits, stated: dict | None = None, name: str = 
         else:
             fixing.append(h)
 
-    edge_near = Near(board.edges, 1e-6)
     for part in board.parts:
         body = Shape(part.body, 0.0, True)
         kind = "ceramic capacitor" if part.ceramic else "part"
@@ -906,29 +898,9 @@ def judge(board: Board, limits: Limits, stated: dict | None = None, name: str = 
                         f"{who} is {g:.3f} mm from {h.what} at {_at(h.where)}, a screw's",
                         limits.get("ceramic-hole"),
                     )
-        if part.ref in stated["at_edge"]:
-            if part.chip:
-                fail(
-                    "statement",
-                    f"{STATEMENT} says {part.ref} belongs at the edge, and it is a 2-pad chip",
-                    fix=f"take {part.ref} out of at_edge and move it inside",
-                )
-            else:
-                continue
-        over = _over(board, part, edge_near)
-        if not over or (part.side_entry and over != "off the board"):
-            continue
-        if part.chip or over == "off the board":
-            fail("part-edge", f"{who} lies {over}", fix=limits.data["part_edge"]["fix"])
-        else:
-            unjudged(
-                "part-edge",
-                f"{who} lies {over}. Fix: move it inside, or state in {STATEMENT} under at_edge why it "
-                "belongs there (a switch's lever, a display's tail)",
-            )
     known = {p.ref for p in board.parts} | {h.ref for h in board.holes}
-    for key, rows in stated.items():
-        for ref in rows:
+    for key in OWN:
+        for ref in stated.get(key, {}):
             if ref not in known:
                 fail(
                     "statement",
@@ -936,33 +908,6 @@ def judge(board: Board, limits: Limits, stated: dict | None = None, name: str = 
                     fix="take it out or correct the designator",
                 )
     return out
-
-
-def _over(board: Board, part: Part, near: Near) -> str:
-    """Where the body lies when it is not inside: over the edge by more than 0.01 mm, or off the board."""
-    cx = sum(p[0] for p in part.body) / len(part.body)
-    cy = sum(p[1] for p in part.body) / len(part.body)
-    shrunk = []
-    for x, y in part.body:
-        k = max(0.0, 1 - 0.01 / (math.hypot(x - cx, y - cy) or 1.0))
-        shrunk.append((cx + (x - cx) * k, cy + (y - cy) * k))
-
-    # Clear of every edge, so wholly on the board or wholly off it: a ray from it crosses the edge an odd
-    # number of times when it is on the board.
-    def on(x: float, y: float) -> bool:
-        crossed = 0
-        for s in board.edges:
-            for (x0, y0), (x1, y1) in segments(s):
-                if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
-                    crossed += 1
-        return bool(crossed % 2)
-
-    # By its corners: a part that bridges a slot, or whose lands stand round one, has each of them on the
-    # board. A part with none on it lies off the board, unless the edge runs through it.
-    held = [on(*p) for p in shrunk] if board.box else [True]
-    if all(held):
-        return ""
-    return "over the board's edge" if any(held) or near.of(Shape(shrunk)) else "off the board"
 
 
 def _soft(part: Part, rows: dict, fail) -> bool:
@@ -1001,7 +946,7 @@ def plain_edge(board: Board, limits: Limits) -> str:
     )
 
 
-def gate(project, strict: bool, fab: str | None) -> dict:
+def gate(project, out, strict: bool, cli=None, fab: str | None = None) -> dict:
     """The DRC gate's part: the project's board, its statement and the V-cuts its panel.json asks for."""
     try:
         limits = Limits(fab or legend.fab_named(project.dir, project.name))
@@ -1014,7 +959,7 @@ def gate(project, strict: bool, fab: str | None) -> dict:
     except (ValueError, OSError) as exc:
         return {
             "red": True,
-            "summary": ", edge-hole: not run",
+            "summary": "edge-hole: not run",
             "failures": [f"edge-hole: not run: {exc}"],
             "warnings": [],
         }
@@ -1023,7 +968,7 @@ def gate(project, strict: bool, fab: str | None) -> dict:
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
         # Said only when there is something to say: a board that holds keeps the summary it had.
-        "summary": f", edge-hole: {len(fails)} fail, {len(unjudged)} not judged" if fails or unjudged else "",
+        "summary": f"edge-hole: {len(fails)} fail, {len(unjudged)} not judged" if fails or unjudged else "",
         "failures": fails + (unjudged if strict else []),
         "warnings": [] if strict else unjudged,
         "note": note,
@@ -1039,7 +984,7 @@ def load(pcb: Path, folder: Path) -> Board:
     """The board, each part with no MPN of its own given the one the project's parts.csv holds for its value
     and footprint."""
     try:
-        board = read_board(legend.read_file(pcb))
+        board = read_board(mechfile.board(pcb))
     except legend.Refusal as exc:
         raise exc if str(exc).startswith(f"{pcb}: ") else legend.Refusal(f"{pcb}: {exc}") from exc
     if (folder / "parts.csv").is_file():

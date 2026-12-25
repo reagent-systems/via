@@ -375,7 +375,7 @@ def test_a_part_nothing_describes_is_not_judged_and_fails_strict(tmp_path):
     assert rules(v) == [("X1", "kind", "not judged")]
     (tmp_path / "x.kicad_pcb").write_text(f"(kicad_pcb {fp('X1', CHIP, CHIP_BODY)})", encoding="utf-8")
     project = type("P", (), {"pcb": tmp_path / "x.kicad_pcb", "sch": None})()
-    loose, strict = polarity.gate(project, False), polarity.gate(project, True)
+    loose, strict = polarity.gate(project, None, False), polarity.gate(project, None, True)
     assert (loose["red"], len(loose["warnings"]), loose["failures"]) == (False, 1, [])
     assert (strict["red"], strict["warnings"], len(strict["failures"])) == (True, [], 1)
 
@@ -419,7 +419,7 @@ def test_next_answers_a_polarity_line_with_the_footprint_or_the_text(rule):
 
     do, read = guide.hint("drc", f"polarity {rule}: U1 at (1, 1) mm on F.SilkS: the reason")
     assert "KiCad library's" in do and "d.text" in do
-    assert "tools/polarity.py" in read
+    assert read == '.claude/skills/board-gates/SKILL.md, "The mechanical checks"'
 
 
 def test_the_rule_file_cites_each_document_the_code_names():

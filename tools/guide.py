@@ -244,58 +244,71 @@ HINTS: list[tuple[str, str, str]] = [
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
     ),
-    # check part-clearance (tools/partclearance.py): the line itself gives the distance and the way.
+    # The mechanical checks of the DRC gate (tools/mechfile.py names their part of mechanical.json). A line
+    # that asks for a statement, then the line of each check that names a fault.
     (
-        r"^drc: part-clearance not judged: (blocked|edge|overhang|height|bodies): ",
-        "Write the fact the line asks for in mechanical.json beside the board. The line shows the form. "
-        "Take each number from the part's drawing or the enclosure's.",
-        f'{GATES}, "Common violations"',
+        r"^drc: (part-clearance|access|edge-hole|solderability|assembly|polarity|footprint-drawing):? "
+        r"(not run|stated|statement)\b|^drc: mechanical\.json",
+        "Correct mechanical.json as the line says. Each check reads its part of the file, under its own id. "
+        "Where the file and the board disagree, the maker's drawing decides.",
+        f'{GATES}, "The mechanical checks"',
     ),
     (
-        r"^drc: part-clearance stated: ",
-        "Correct mechanical.json as the line says, or move the part. The part's drawing decides.",
-        f'{GATES}, "Common violations"',
+        r"^drc: (part-clearance|access|edge-hole|assembly) not judged\b",
+        "Write the fact the line asks for in mechanical.json beside the board, under the id the line names. "
+        "Take each number and each side from the part's drawing. Never state a thing to pass.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: footprint-drawing: not judged: ",
+        "Give the part its row in parts.csv with its MPN. For a part Via holds no drawing of, write "
+        "library/packages/<maker>-<package>.json from the maker's package drawing.",
+        f'{RATINGS}, "A package drawing"',
+    ),
+    (
+        r"^drc: footprint-drawing: ",
+        "Take the footprint drawn for the part's package, or order the part in the package of this "
+        "footprint. Then generate the board again. The line names the drawing.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^drc: polarity (missing|hidden|wrong pin|zero|levels|not judged): ",
+        "For `wrong pin`, compare the pin numbers of the symbol, the footprint and the datasheet first. "
+        "Give the part the KiCad library's footprint, whose silkscreen marks the pad. "
+        "Or print the mark beside the pad with `d.text`, clear of every part.",
+        f'{GATES}, "The mechanical checks"',
     ),
     (
         r"^drc: part-clearance height: ",
         "Take a lower part, move it to the other face, or give the enclosure more space there.",
-        f'{GATES}, "Common violations"',
+        f'{GATES}, "The mechanical checks"',
     ),
     (
         r"^drc: part-clearance (off-board|overhang|edge|blocked|plugs|bodies|leads): ",
         "Move the part in the design file by the distance the line gives. Then route the board again.",
-        f'{GATES}, "Common violations"',
-    ),
-    # connector-access: tools/access.py
-    (
-        r"^drc: access (access\.json|not run|not judged)",
-        "Write in access.json, beside the board, what the line asks for. The line gives the key. Take a "
-        "mating side from the maker's drawing. Never state a thing to pass: a part in the wrong place moves.",
-        f'{GATES}, "Common violations"',
+        f'{GATES}, "The mechanical checks"',
     ),
     (
         r"^drc: access ",
         "In the design file, move or turn the part the line names. Its mouth stands at an edge the user "
         "reaches, and nothing stands before it or over it. Then route again with `design --route`.",
-        f'{GATES}, "Common violations"',
+        f'{GATES}, "The mechanical checks"',
     ),
-    (  # polarity-marks
-        r"^drc: polarity (missing|hidden|wrong pin|zero|levels|not judged): ",
-        "For `wrong pin`, compare the pin numbers of the symbol, the footprint and the datasheet first. "
-        "Give the part the KiCad library's footprint, whose silkscreen marks the pad. "
-        "Or print the mark beside the pad with `d.text`, clear of every part.",
-        "tools/polarity.py",
+    (
+        r"^drc: edge-hole ",
+        "Do what the line says after `Fix:` in the design file. Then route and fill the board again.",
+        f'{GATES}, "The mechanical checks"',
     ),
-    (  # fiducials-tooling
-        r"^(drc|export): .*assembly (stated|not judged|mark|marks|local|sides|rails|edge|size|tooling): ",
+    (
+        r"^drc: solderability (relief|tombstone|web|paste|via|judged)\b",
+        "Do what the line's last sentence says, in the design file. Then route and fill the board again.",
+        f'{GATES}, "The mechanical checks"',
+    ),
+    (
+        r"^(drc|export): .*assembly (mark|marks|local|sides|rails|edge|size|tooling): ",
         "Do what the line's last part says. The change goes into the design file or panel.json. "
-        "assembly.json states who assembles the board, and stays true.",
+        "mechanical.json states who assembles the board, and stays true.",
         f'{FABRICATION}, "Steps for the fab files"',
-    ),
-    (  # edge-hole-parts
-        r"^drc: edge-hole",
-        "Do what the line says after `Fix:` in the design file, or state the reason in edge-hole.json.",
-        f'{GATES}, "Common violations"',
     ),
     (
         r"^sim: no sim/corners\.json",
@@ -602,12 +615,11 @@ def hint(gate: str, line: str) -> tuple[str, str]:
 def inputs_of(project) -> list[Path]:
     """The files a gates report is made from: when one is newer than the report, the report is stale."""
     found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
-    found += [p for p in (project.dir / "access.json",) if p.is_file()]  # connector-access: tools/access.py
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
-    import fiducials
+    import mechfile
 
-    found += fiducials.files(project.dir)  # fiducials-tooling: stated after the gates, it asks for them again
+    found += mechfile.files(project.dir)  # stated after the gates, mechanical.json asks for them again
     return sorted(found)
 
 

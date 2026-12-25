@@ -328,17 +328,17 @@ def test_a_statement_that_lies_fails():
     assert rules(found) == [("ceramic-hole", "fail"), ("statement", "fail")]
     soft["soft_termination"]["C1"]["mpn"] = "CL10B104KB8NNNC"
     assert judged(hole("H1", 120, 115), near, stated=soft) == []
-    r1 = chip("R1", 100.5, 110, lib="Resistor_SMD:R_0603", value="1k")
-    assert rules(judged(r1, stated={"at_edge": {"R1": "it is fine there"}})) == [
-        ("copper-edge", "fail"), ("part-edge", "fail"), ("statement", "fail")
-    ]  # fmt: skip
-    assert rules(judged(stated={"at_edge": {"J9": "its mouth passes the edge"}})) == [("statement", "fail")]
 
 
-def test_a_part_over_the_edge_or_off_the_board():
+def test_a_body_over_the_edge_is_part_clearances_and_its_copper_is_held_here():
+    """A part's body over the board's edge is 1 fault with 1 owner: part-clearance's `overhang` and
+    `off-board`. This check holds the copper: R1's pad 1 lies on the edge. A part part-clearance has stated
+    as hanging over the edge (`at_edge` here) has its lands where its maker put them."""
     r = "Resistor_SMD:R_0603"
-    assert ("part-edge", "fail") in rules(judged(chip("R1", 100.5, 110, lib=r, value="1k")))
-    assert rules(judged(chip("R1", 90, 110, lib=r, value="1k"))) == [("part-edge", "fail")]
+    r1 = chip("R1", 100.5, 110, lib=r, value="1k")
+    assert rules(judged(r1)) == [("copper-edge", "fail")]
+    assert judged(r1, stated={"at_edge": {"R1": {"mm": 0.3, "source": "the maker's drawing"}}}) == []
+    assert judged(chip("R1", 90, 110, lib=r, value="1k")) == []  # off the board: part-clearance's
 
     def big(lib):
         pads = "".join(f'(pad "{n}" smd rect (at 2 {n}) (size 0.3 0.3) (layers "F.Cu"))' for n in (1, 2, 3))
@@ -356,10 +356,7 @@ def test_a_part_over_the_edge_or_off_the_board():
     )
     assert judged(slot, seat) == []  # its lands stand round a slot: its middle is off the board, it is not
     assert judged(big("Connector_USB:USB_C_Receptacle_X")) == []  # a receptacle's mouth passes the edge
-    assert rules(judged(big("Button_Switch_SMD:SW_X"))) == [("part-edge", "not judged")]
-    assert (
-        judged(big("Button_Switch_SMD:SW_X"), stated={"at_edge": {"J1": "its lever passes the edge"}}) == []
-    )
+    assert judged(big("Button_Switch_SMD:SW_X")) == []  # and a switch's lever: part-clearance asks why
 
 
 def test_a_pour_that_is_not_filled_and_a_board_with_no_outline_are_not_judged():
@@ -400,26 +397,31 @@ def test_the_gate_counts_strict_and_reads_the_statement(tmp_path):
         encoding="utf-8",
     )
     project = SimpleNamespace(dir=tmp_path, name="x", pcb=pcb)
-    loose, strict = edgeparts.gate(project, False, None), edgeparts.gate(project, True, None)
+    loose, strict = edgeparts.gate(project, None, False), edgeparts.gate(project, None, True)
     assert (loose["red"], strict["red"]) == (False, True)
-    assert loose["summary"] == ", edge-hole: 0 fail, 1 not judged" and len(loose["warnings"]) == 1
+    assert loose["summary"] == "edge-hole: 0 fail, 1 not judged" and len(loose["warnings"]) == 1
     assert "1 ceramic capacitors stand within 5 mm of the edge (C2)" in loose["note"]
-    (tmp_path / "edge-hole.json").write_text('{"not_a_screw_hole": {"TP4": "wire"}}', encoding="utf-8")
-    assert "needs a reason in words" in edgeparts.gate(project, False, None)["failures"][0]
-    (tmp_path / "edge-hole.json").write_text(
-        '{"not_a_screw_hole": {"TP4": "a wire is soldered in it"}}', encoding="utf-8"
-    )
-    held = edgeparts.gate(project, True, None)
+
+    def state(part: dict) -> None:
+        text = json.dumps({"edge-hole-parts": part})
+        (tmp_path / "mechanical.json").write_text(text, encoding="utf-8")
+
+    state({"not_a_screw_hole": {"TP4": "wire"}})
+    assert "needs a reason in words" in edgeparts.gate(project, None, False)["failures"][0]
+    state({"at_edge": {"C2": "it is fine there"}})
+    assert "'at_edge' is not one of" in edgeparts.gate(project, None, False)["failures"][0]
+    state({"not_a_screw_hole": {"TP4": "a wire is soldered in it"}})
+    held = edgeparts.gate(project, None, True)
     assert not held["red"] and held["summary"] == ""
     # The MPN of a statement is held to parts.csv where the board carries none.
     (tmp_path / "parts.csv").write_text(
         "Value,Footprint,MPN\n100n,Capacitor_SMD:C_0603_1608Metric,CL10B104KB8NNNC\n", encoding="utf-8"
     )
     said = {"C1": {"mpn": "GRJ188R71H104KE11", "document": "its datasheet"}}
-    (tmp_path / "edge-hole.json").write_text(json.dumps({"soft_termination": said}), encoding="utf-8")
-    assert "the board's C1 is CL10B104KB8NNNC" in edgeparts.gate(project, False, None)["failures"][0]
+    state({"soft_termination": said})
+    assert "the board's C1 is CL10B104KB8NNNC" in edgeparts.gate(project, None, False)["failures"][0]
     pcb.write_text("(nonsense)", encoding="utf-8")
-    assert "not run" in edgeparts.gate(project, False, None)["failures"][0]
+    assert "not run" in edgeparts.gate(project, None, False)["failures"][0]
 
 
 FIXTURES = {
@@ -427,11 +429,6 @@ FIXTURES = {
     "fail-edge-hole-vcut": ["edge-hole ceramic-vcut: ceramic capacitor C1"],
     "fail-edge-hole-tab": ["edge-hole ceramic-bite: ceramic capacitor C1"],
     "fail-edge-hole-screw": ["edge-hole ceramic-hole: ceramic capacitor C1"],
-    "fail-edge-hole-over": [
-        "edge-hole copper-edge: pad 1 of R1",
-        "edge-hole copper-edge: pad 2 of R1",
-        "edge-hole part-edge: part R1",
-    ],
     "fail-edge-hole-copper": ["edge-hole copper-edge: track of net /SIG"],
 }
 

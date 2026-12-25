@@ -112,7 +112,7 @@ def test_a_part_nobody_could_judge_is_said_and_fails_a_strict_gate():
     class Project:
         dir, pcb = BOARDS / "fail-footprint-unjudged", BOARDS / "fail-footprint-unjudged" / "parts.kicad_pcb"
 
-    loose, strict = lp.gate(Project, False), lp.gate(Project, True)
+    loose, strict = lp.gate(Project, None, False), lp.gate(Project, None, True)
     assert (loose["red"], loose["failures"], strict["red"], strict["warnings"]) == (False, [], True, [])
     assert loose["warnings"] == strict["failures"]
     assert loose["warnings"] == [
@@ -387,10 +387,14 @@ def test_the_drc_gate_is_red_on_the_package_alone(name, tmp_path):
     code, record = gate(name, tmp_path)
     assert (code, record["status"]) == (1, "fail"), record
     assert record["summary"].startswith("0 errors, "), record["summary"]
-    assert (
-        record["details"]["failures"]
-        == lp.run_board(BOARDS / name / "parts.kicad_pcb", BOARDS / name)["fails"]
-    )
+    lines = record["details"]["failures"]
+    own = [line for line in lines if line.startswith("footprint-drawing")]
+    assert own == lp.run_board(BOARDS / name / "parts.kicad_pcb", BOARDS / name)["fails"]
+    # The footprints of the board's own library mark no pin 1, and 1 is numbered from below: the check of
+    # the orientation marks names each (tools/polarity.py). The board of library footprints fails on its own.
+    others = sorted(line.split(":")[0] for line in lines if line not in own)
+    marks = ["polarity missing", "polarity missing", "polarity missing", "polarity zero"]
+    assert others == (marks if name == "fail-footprint-pads" else [])
 
 
 @needs_kicad
@@ -400,5 +404,6 @@ def test_the_drc_gate_passes_the_board_that_fits(tmp_path):
     code, record = gate("pass-footprint", tmp_path)
     assert (code, record["status"]) == (0, "pass"), record
     assert "packages" not in record["summary"]
-    assert record["details"]["packages"]["summary"].startswith("packages: 6 held to their part's drawing")
+    counts = record["details"]["footprint_drawing"]["counts"]
+    assert counts.startswith("packages: 6 held to their part's drawing")
     assert (record["details"]["failures"], record["details"]["warnings"]) == ([], [])

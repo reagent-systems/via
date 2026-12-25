@@ -25,15 +25,6 @@
       "sha256": "7988165f315c7f5ac67ba5e0b0867a937fb8923ed76f06b8e522a34f619e85cb",
       "read": "2026-12-24"
     },
-    "gct-usb4115": {
-      "issuer": "GCT",
-      "number": "USB4115",
-      "title": "USB4115, USB3.2 Gen2 Type C Receptacle, Vertical, SMT, H=9.30mm (drawing)",
-      "revision": "revision B, 17/12/25",
-      "url": "https://gct.co/files/drawings/usb4115.pdf",
-      "sha256": "8e3448f72b96e77b0952160bfa76d54c034a7c7ce783411cfc70492e8d1b90dc",
-      "read": "2026-11-17"
-    },
     "jst-esh": {
       "issuer": "JST",
       "number": "eSH",
@@ -59,15 +50,6 @@
     "where": "Outline Features, Routed: Dimension tolerance for routed board edges: ±0.2 mm (regular precision)",
     "why": "A body or a maker's edge line this near the board's edge cannot be told from one on it on the built board."
   },
-  "entries": [
-    {
-      "about": "a footprint of a block of Via's whose library entry says neither vertical nor horizontal",
-      "footprint": "USB_C_Receptacle_GCT_USB4115",
-      "entry": "up",
-      "document": "gct-usb4115",
-      "where": "the drawing's title: Vertical, SMT, H=9.30mm"
-    }
-  ],
   "plugs": [
     {
       "family": "USB Type-C",

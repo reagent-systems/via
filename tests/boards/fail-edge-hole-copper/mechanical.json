@@ -1,0 +1,11 @@
+{
+  "part-clearance": {
+    "enclosure": {
+      "none": "a fixture of the gates: it is mounted in nothing"
+    }
+  },
+  "fiducials-tooling": {
+    "assembler": "by hand",
+    "why": "a fixture of the gates: nobody builds it"
+  }
+}

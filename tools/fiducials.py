@@ -34,11 +34,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import legend as lg
+import mechfile
 from kicadgen import atoms, child, children
 
 ROOT = Path(__file__).resolve().parent.parent
 PACK = ROOT / "rules" / "assembly" / "assemblers.json"
-FILE = "assembly.json"
+ID = "fiducials-tooling"
+FILE = mechfile.label(ID)
 BY_HAND = "by hand"
 EPS = 1e-3  # 1 um: KiCad writes a board to 1 nm, and a panel's turned places round at less than this
 ASKS = {
@@ -198,11 +200,10 @@ def services(path: Path = PACK) -> dict[str, Service]:
 
 
 def stated(folder: Path) -> Stated | None:
-    """What the project's assembly.json says, or None with no such file."""
-    path = folder / FILE
-    if not path.is_file():
+    """What the check's part of mechanical.json says, or None with none."""
+    data = mechfile.section(folder, ID)
+    if data is None:
         return None
-    data = _json(path)
     known = services()
     for key in data:
         if key not in ("assembler", "rails", "why"):
@@ -242,18 +243,6 @@ def stated(folder: Path) -> Stated | None:
             f"{FILE}: {service.name}'s pages do not say it adds rails and marks: draw them, or ask it"
         )
     return Stated(service, rails, why)
-
-
-def files(folder: Path) -> list[Path]:
-    """The project's files the check reads beside the board: assembly.json, the rules it names, panel.json."""
-    found = [folder / FILE, folder / "panel.json"]
-    try:
-        name = json.loads((folder / FILE).read_text(encoding="utf-8")).get("assembler")
-    except (OSError, ValueError, AttributeError):
-        name = None
-    if isinstance(name, str) and name.endswith(".json"):
-        found.append(folder / name)
-    return [p for p in found if p.is_file()]
 
 
 # ---------------------------------------------------------------- the board
@@ -700,8 +689,11 @@ class Judge:
                 )
         far = self.value("edge_mm")
         if far and self.got.edge and not self.panelled and not self.added:
-            gap = min(lg._to_segment((m.x, m.y), a, b) for a, b in self.got.edge) - m.d / 2
+            # The distance is from the edge a conveyor's clamp covers: the outline's outermost sides. A
+            # rail's inner side, where a panel's slot opens to the outside, is part of the outline and no
+            # such edge: the assembler's own 5 mm rail holds a mark 1.15 mm from it.
             x1, y1, x2, y2 = self.got.box
+            gap = min(m.x - x1, x2 - m.x, m.y - y1, y2 - m.y) - m.d / 2
             if not (x1 < m.x < x2 and y1 < m.y < y2):
                 self.fail("mark", f"{m.where} is outside the board", "", "move it onto the board")
             elif gap < far - EPS:
@@ -997,7 +989,8 @@ def _result(judge: Judge, label: str, strict: bool) -> dict:
     count = f"{len(judge.good)} marks, {len(fails)} fail, {len(unjudged)} not judged"
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
-        "summary": f"assembly ({label}): {count}",
+        "summary": f"assembly ({label}): {count}" if fails or unjudged else "",
+        "counts": f"assembly ({label}): {count}",
         "failures": fails + (unjudged if strict else []),
         "warnings": [] if strict else unjudged,
     }
@@ -1008,11 +1001,13 @@ def _fault(exc: Exception) -> dict:
     return {"red": True, "summary": "assembly: not run", "failures": [line], "warnings": []}
 
 
-def gate(folder: Path, pcb: Path, strict: bool) -> dict:
-    """The DRC gate's part: the board held to the assembler its assembly.json names."""
+def gate(project, out, strict: bool, cli=None) -> dict:
+    """The DRC gate's part: the board held to the assembler mechanical.json names. The summary is empty
+    for a board with no surface-mount part and nothing stated; `counts` holds it always."""
+    folder, pcb = project.dir, project.pcb
     try:
         said = stated(folder)
-        got = read(lg.read_file(pcb))
+        got = read(mechfile.board(pcb))
         panelled = (folder / "panel.json").is_file()
         judge = Judge(got, said, panel=False, panelled=panelled).run()
     except (ValueError, OSError) as exc:
@@ -1022,7 +1017,7 @@ def gate(folder: Path, pcb: Path, strict: bool) -> dict:
         sides = " and ".join(SIDES[s] for s in "FB" if judge.smd(s))
         judge.unjudged.append(
             f"assembly not judged: the {sides} holds {len(smd)} surface-mount parts ({_names(smd, 4)}) and "
-            f"nothing says who places them: write {FILE} beside the board, "
+            f"nothing says who places them: state it in {FILE}, beside the board: "
             f'{{"assembler": "<name>"}} with 1 of {", ".join(sorted(services()))}, or '
             f'{{"assembler": "{BY_HAND}", "why": "..."}}'
         )

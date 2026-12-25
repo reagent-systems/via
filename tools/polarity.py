@@ -38,6 +38,7 @@ from pathlib import Path
 
 import kicadgen
 import legend
+import mechfile
 from kicadgen import atoms, child, children
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -969,10 +970,10 @@ def _word(kind: Kind) -> str:
 
 
 def judge_project(pcb: Path, sch: Path | None) -> Verdict:
-    return judge(legend.read_file(pcb), symbols(sch), part_words(pcb.parent), read_pack())
+    return judge(mechfile.board(pcb), symbols(sch), part_words(pcb.parent), read_pack())
 
 
-def gate(project, strict: bool) -> dict:
+def gate(project, out, strict: bool, cli=None) -> dict:
     """The DRC gate's part (tools/workcenter): red on a failure, and with --strict on what was not judged. The
     summary is empty for a board with nothing to say."""
     try:

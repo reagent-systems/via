@@ -1,0 +1,6 @@
+{
+  "fiducials-tooling": {
+    "assembler": "jlcpcb-standard",
+    "rails": "assembler"
+  }
+}

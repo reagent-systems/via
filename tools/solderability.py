@@ -46,12 +46,14 @@ from pathlib import Path
 import boardrules
 import creepage
 import legend
+import mechfile
 from kicadgen import atoms, child, children
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "rules" / "solderability.json"
 CURRENT_PACK = ROOT / "rules" / "board" / "ecss-q-st-70-12c-rev1.json"
-PROJECT_FILE = "solder.json"
+ID = "solderability"
+PROJECT_FILE = mechfile.label(ID)
 EPS = 1e-3  # mm: a board file holds 6 decimals, and a dimension in mil is rounded there
 GAP_MM = 0.1  # the least spacing of the fabs in rules/ (jlcpcb-2layer, pcbway-standard)
 STEP = 0.04  # mm between 2 looks along a pad's edge
@@ -1098,10 +1100,9 @@ def vias(board: Board, rules: dict, fab: str | None, stated: str | None) -> tupl
 
 def read_statement(project: Path | None) -> str | None:
     """solder.json's statement that the board is ordered with its vias filled and capped."""
-    path = project / PROJECT_FILE if project else None
-    if path is None or not path.is_file():
+    data = mechfile.section(project, ID) if project else None
+    if data is None:
         return None
-    data = json.loads(path.read_text(encoding="utf-8"))
     vias_ = data.get("filled_vias") if isinstance(data, dict) else None
     source = vias_.get("source") if isinstance(vias_, dict) else None
     if set(data) - {"filled_vias"} if isinstance(data, dict) else True:
@@ -1145,17 +1146,16 @@ def judge(root: list, project: Path | None, fab: str | None) -> tuple[list[Findi
 # ---------------------------------------------------------------- the gate and the command
 
 
-def gate(project, strict: bool, fab: str | None) -> dict:
+def gate(project, out, strict: bool, cli=None, fab: str | None = None) -> dict:
     """The DRC gate's part: red on a failure, and with --strict on what was not judged."""
     try:
         fab = fab or legend.fab_named(project.dir, project.name)
-        found, order = judge(legend.read_file(project.pcb), project.dir, fab)
+        found, order = judge(mechfile.board(project.pcb), project.dir, fab)
     except (ValueError, OSError) as exc:
         said = [f"solderability: not run: {exc}"]
         return {
             "red": True,
             "summary": "solderability: not run",
-            "said": ", solderability: not run",
             "failures": said,
             "warnings": [],
         }
@@ -1166,9 +1166,9 @@ def gate(project, strict: bool, fab: str | None) -> dict:
         summary += f", {order} vias in pads to order filled and capped"
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
-        "summary": summary,
         # what the gate's own line adds: nothing on a board with nothing to say
-        "said": f", {summary}" if found or order else "",
+        "summary": summary if found or order else "",
+        "counts": summary,
         "failures": fails + (unjudged if strict else []),
         "warnings": [] if strict else unjudged,
     }

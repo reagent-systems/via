@@ -43,7 +43,7 @@ from pathlib import Path
 
 import clock
 import landpattern
-import fiducials
+import mechfile
 import timings
 
 STAGES = ("generate", "place", "route", "erc", "drc", "legend", "sim")
@@ -199,12 +199,10 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
         "erc": fingerprint(of("*.kicad_sch", "*.kicad_pro", "sym-lib-table"), via),
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
-            + of("board-rules.json", "ratings.json", "mechanical.json")  # the last: check part-clearance
-            + of("access.json")  # connector-access: tools/access.py
             + of("board-rules.json", "ratings.json")
-            + landpattern.reads(folder)  # footprint-drawing: the parts list and the package drawings
-            + fiducials.files(folder)  # fiducials-tooling: who assembles the board, and what they ask
-            + of("solder.json")  # check id "solderability": tools/solderability.py
+            # The checks of what nobody declares: what the project states, its parts and package drawings.
+            + mechfile.files(folder)
+            + landpattern.reads(folder)
             + packs,
             via,
         ),

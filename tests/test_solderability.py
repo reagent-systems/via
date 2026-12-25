@@ -240,7 +240,7 @@ def test_a_current_4_spokes_do_not_carry_excuses_a_solid_pin(tmp_path):
 
 
 def statement(tmp_path: Path, data: object) -> Path:
-    (tmp_path / "solder.json").write_text(json.dumps(data), encoding="utf-8")
+    (tmp_path / "mechanical.json").write_text(json.dumps({"solderability": data}), encoding="utf-8")
     return tmp_path
 
 
@@ -276,7 +276,7 @@ def test_the_board_files_own_word_for_a_filled_via(tmp_path):
 
 @pytest.mark.parametrize("data", [{"filled_vias": True}, {"filled_vias": {"source": " "}}, {"via": 1}, []])
 def test_a_statement_with_no_source_is_refused(data, tmp_path):
-    with pytest.raises(ValueError, match=r"^solder\.json: "):
+    with pytest.raises(ValueError, match=r'^mechanical\.json under "solderability": '):
         judged(text_of("pass-solder"), statement(tmp_path, data))
 
 
@@ -289,8 +289,7 @@ def test_check_runs_drc_again_when_the_statement_changes(tmp_path):
     )
     keys = [quickloop.judgment_keys(cli, tmp_path, "via")]
     for source in ("the order", "line 2 of the order"):
-        text = json.dumps({"filled_vias": {"source": source}})
-        (tmp_path / "solder.json").write_text(text, encoding="utf-8")
+        statement(tmp_path, {"filled_vias": {"source": source}})
         keys.append(quickloop.judgment_keys(cli, tmp_path, "via"))
     assert len({k["drc"] for k in keys}) == 3
     assert len({k["erc"] for k in keys}) == 1
@@ -464,10 +463,11 @@ def test_the_gate_says_nothing_of_a_board_that_holds(tmp_path):
             self.dir, self.name = BOARDS / name, "solder"
             self.pcb = self.dir / "solder.kicad_pcb"
 
-    held = sold.gate(Project("pass-solder"), True, None)
-    assert (held["red"], held["said"], held["failures"]) == (False, "", [])
-    red = sold.gate(Project("fail-solder-via"), False, None)
-    assert red["red"] and red["said"] == ", solderability: 1 fail, 0 not judged"
+    held = sold.gate(Project("pass-solder"), None, True)
+    assert (held["red"], held["summary"], held["failures"]) == (False, "", [])
+    assert held["counts"] == "solderability: 0 fail, 0 not judged"
+    red = sold.gate(Project("fail-solder-via"), None, False)
+    assert red["red"] and red["summary"] == "solderability: 1 fail, 0 not judged"
 
 
 @pytest.mark.engine

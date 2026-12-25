@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The board of the access fixtures: `pass-access` and the 8 `fail-access-*`.
+"""The board of the access fixtures: `pass-access` and the 6 `fail-access-*`.
 
 50 x 36 mm, 2 layers, a GND pour on the back. J1 is a USB-C receptacle whose footprint draws the board's edge,
 J2 a terminal block, SW1 a button, D1 a light. KiCad's DRC finds 0 errors on each board: what is wrong is
@@ -7,13 +7,16 @@ wrong to tools/access.py alone.
 
 pass:    J1's mouth over the right edge, J2's wires in from the left, SW1 and D1 on the front.
 inward:  J1 turned by 180 degrees: its mouth looks across 27 mm of clear board.
-buried:  J1 4 mm in from its place: the board reaches 1.49 mm past its mouth.
 blocked: R1 stands between J2's wire entry and the left edge.
-edge:    J2 at the bottom edge, which access.json does not give the user.
-side:    SW1 on the back, and access.json gives the user the front.
-covered: a coin cell's body over D1.
-mating:  access.json says J1 faces left, and its footprint draws the edge on its bottom side.
-unsaid:  the pass board with no access.json: nothing says which side of J2 takes the wire.
+edge:    J2 at the bottom edge, which mechanical.json does not give the user.
+side:    SW1 on the back, and mechanical.json gives the user the front.
+mating:  mechanical.json says J1 faces left, and its footprint draws the edge on its bottom side.
+unsaid:  the pass board with nothing stated under "connector-access": nothing says which side of J2 takes
+         the wire.
+
+A board whose USB port stands too far in is `fail-part-clearance-edge`: the plug's own room is that check's.
+2 bodies in 1 place are `fail-part-clearance-bodies`. Each board states who assembles it, as
+fiducials-tooling asks.
 
 Each folder's design.py names its variant; `workcenter design <folder>/design.py --route` writes it.
 """
@@ -31,7 +34,8 @@ import kicadgen  # noqa: E402
 
 USB = "Connector_USB:USB_C_Receptacle_GCT_USB4085"
 TERMINAL = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_PT-1,5-2-3.5-H_1x02_P3.50mm_Horizontal"
-VARIANTS = ("pass", "inward", "buried", "blocked", "edge", "side", "covered", "mating", "unsaid")
+VARIANTS = ("pass", "inward", "blocked", "edge", "side", "mating", "unsaid")
+HAND = {"assembler": "by hand", "why": "a fixture of the gates: nobody builds it"}
 SAYS = {
     "user_edges": {"right": "the case's port", "left": "the case's wire opening"},
     "user_side": {"front": "the case's lid has the button and the light"},
@@ -48,7 +52,14 @@ def folder(variant: str) -> Path:
     return HERE / ("pass-access" if variant == "pass" else f"fail-access-{variant}")
 
 
+def stated(variant: str) -> dict:
+    """The fixture's mechanical.json: what it states under each check's id."""
+    said = says(variant)
+    return ({"connector-access": said} if said is not None else {}) | {"fiducials-tooling": HAND}
+
+
 def says(variant: str) -> dict | None:
+    """What the fixture states under "connector-access"."""
     if variant == "unsaid":
         return None
     if variant == "mating":
@@ -79,7 +90,7 @@ def build(variant: str) -> kicadgen.Design:
         if not (str(s[0]) == "fp_line" and kicadgen.child(s, "layer")[1] == "F.SilkS" and below(s))
     ]
     # J1's footprint, turned by 90 degrees, has its drawn edge 6.1 mm right of its origin.
-    usb = {"inward": ((136.0, 127.5), -90), "buried": ((139.9, 121.0), 90)}.get(variant, ((143.9, 121.0), 90))
+    usb = {"inward": ((136.0, 127.5), -90)}.get(variant, ((143.9, 121.0), 90))
     nets = {n: "GND" for n in ("A1", "A12", "B1", "B12", "SH")}
     nets |= {n: "VBUS" for n in ("A4", "A9", "B4", "B9")} | {"A5": "CC1", "B5": "CC2"}
     d.add("J1", "Connector:USB_C_Receptacle_USB2.0_16P", "USB4085-GF-A", USB, (76.2, 101.6), nets, *usb)
@@ -105,19 +116,8 @@ def build(variant: str) -> kicadgen.Design:
     key, face = "Button_Switch_SMD:SW_SPST_PTS810", "B.Cu" if variant == "side" else "F.Cu"
     pressed = {"1": "LED_K", "2": "GND"}
     d.add("SW1", "Switch:SW_Push", "PTS810", key, (177.8, 101.6), pressed, (117.0, 121.0), pcb_layer=face)
-    if variant == "covered":
-        d.add(
-            "BT1",
-            "Mechanical:Heatsink",
-            "CR1225",
-            "Battery:Battery_CR1225",
-            (228.6, 101.6),
-            {},
-            (117.0, 110.0),
-        )
     d.zone("GND", layers=("B.Cu",))
-    if (said := says(variant)) is not None:
-        d.files["access.json"] = json.dumps(said, indent=2) + "\n"
+    d.files["mechanical.json"] = json.dumps(stated(variant), indent=2) + "\n"
     return d
 
 

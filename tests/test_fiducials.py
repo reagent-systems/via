@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from conftest import engine, engine_absent
@@ -29,7 +30,7 @@ import fiducials  # noqa: E402
 import guide  # noqa: E402
 import hostos  # noqa: E402
 import kicadgen  # noqa: E402
-import quickloop  # noqa: E402,F401  (it names fiducials.files in the key of `check`'s DRC stage)
+import mechfile  # noqa: E402
 
 CITES = {
     "jlcpcb-edge-rails-fiducials": "the count, the opening, the edge distance and the rail's width",
@@ -60,7 +61,13 @@ FIXTURES = {
 
 
 def gate(folder: Path, strict: bool = True) -> dict:
-    return fiducials.gate(folder, next(folder.glob("*.kicad_pcb")), strict)
+    project = SimpleNamespace(dir=folder, pcb=next(folder.glob("*.kicad_pcb")))
+    return fiducials.gate(project, None, strict)
+
+
+def state(folder: Path, data: object) -> None:
+    """What the board states under "fiducials-tooling", and nothing else, in its mechanical.json."""
+    (folder / "mechanical.json").write_text(json.dumps({"fiducials-tooling": data}), encoding="utf-8")
 
 
 def rules(result: dict) -> list[str]:
@@ -71,7 +78,7 @@ def copy(tmp_path: Path, name: str = "pass-fiducials", **stated) -> Path:
     folder = tmp_path / "board"
     shutil.copytree(BOARDS / name, folder, ignore=shutil.ignore_patterns("build"))
     if stated:
-        (folder / "assembly.json").write_text(json.dumps(stated), encoding="utf-8")
+        state(folder, stated)
     return folder
 
 
@@ -109,7 +116,8 @@ def test_every_line_names_what_where_the_limit_its_page_and_the_fix():
     for name in FIXTURES:
         for line in gate(BOARDS / name)["failures"]:
             if line.startswith("assembly not judged"):
-                assert "assembly.json" in line and "jlcpcb-standard" in line and "by hand" in line
+                assert 'mechanical.json under "fiducials-tooling"' in line
+                assert "jlcpcb-standard" in line and "by hand" in line
                 continue
             assert line.rpartition(": ")[2].strip(), line
             if name != "fail-fiducials-blocked":
@@ -154,7 +162,7 @@ def test_a_board_that_states_no_assembler_is_a_warning_and_fails_a_strict_run(tm
 
 def test_a_board_with_no_surface_mount_part_is_asked_nothing():
     result = gate(BOARDS / "pass-highspeed")
-    assert not result["red"] and "no surface-mount part" in result["summary"]
+    assert not result["red"] and "no surface-mount part" in result["counts"]
 
 
 @pytest.mark.parametrize(
@@ -169,12 +177,12 @@ def test_a_board_with_no_surface_mount_part_is_asked_nothing():
         ({"assembler": "sierra-circuits", "rails": "assembler"}, "do not say it adds rails"),
         ({"assembler": "house.json"}, "house.json"),
         ({}, "assembler None is not known"),
-        ([], "a JSON object is asked"),
+        ([], "an object is asked"),
     ],
 )
-def test_an_assembly_file_that_says_nothing_true_fails(data, said, tmp_path):
+def test_a_statement_that_says_nothing_true_fails(data, said, tmp_path):
     folder = copy(tmp_path)
-    (folder / "assembly.json").write_text(json.dumps(data), encoding="utf-8")
+    state(folder, data)
     result = gate(folder, strict=False)
     assert result["red"] and rules(result) == ["stated"]
     assert said in result["failures"][0], result["failures"]
@@ -182,7 +190,8 @@ def test_an_assembly_file_that_says_nothing_true_fails(data, said, tmp_path):
 
 def test_by_hand_says_why_in_the_summary_and_still_fails_a_mark_under_the_mask(tmp_path):
     folder = copy(tmp_path, assembler="by hand", why="2 boards at the bench")
-    assert "by hand: 2 boards at the bench" in gate(folder)["summary"] and not gate(folder)["red"]
+    assert "by hand: 2 boards at the bench" in gate(folder)["counts"] and not gate(folder)["red"]
+    assert gate(folder)["summary"] == ""  # a board that holds adds nothing to the gate's line
     pad(folder, "FID1", ('"F.Cu" "F.Mask"', '"F.Cu"'))
     assert "is under the solder mask" in gate(folder)["failures"][0]
 
@@ -203,7 +212,7 @@ def test_a_project_brings_its_own_assemblers_rules(tmp_path):
     write = (folder / "house.json").write_text
     write(json.dumps(house), encoding="utf-8")
     assert rules(gate(folder)) == ["marks"] and "under 2 [House:" in gate(folder)["failures"][0]
-    assert folder / "house.json" in fiducials.files(folder)
+    assert folder / "house.json" in mechfile.files(folder)
     for broken, said in (
         ({**house, "board": {}}, "board.count"),
         ({**house, "board": {"count": {**limit, "document": "none"}}}, "is not in `documents`"),
@@ -229,9 +238,9 @@ def test_a_mark_is_judged_whatever_calls_it_one(tmp_path):
     text = re.sub(r'"(?:Fiducial:)?Fiducial_1mm_Mask2mm"', '"Mine:DOT"', text)
     text = re.sub(r'"FID(\d)"', r'"Z\1"', text).replace('(tags "fiducial")', "")
     pcb.write_text(text, encoding="utf-8")
-    assert not gate(folder)["red"] and "6 marks" in gate(folder)["summary"]
+    assert not gate(folder)["red"] and "6 marks" in gate(folder)["counts"]
     pcb.write_text(re.sub(r"\(property pad_prop_fiducial_glob\)", "", text), encoding="utf-8")
-    assert not gate(folder)["red"] and "6 marks" in gate(folder)["summary"]
+    assert not gate(folder)["red"] and "6 marks" in gate(folder)["counts"]
 
 
 @pytest.mark.parametrize(
@@ -387,7 +396,11 @@ def test_the_pass_board_passes_the_drc_gate_strict(tmp_path):
         check=False,
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "assembly (jlcpcb-standard): 6 marks, 0 fail, 0 not judged" in proc.stdout
+    assert "PASS   drc" in proc.stdout and "assembly" not in proc.stdout  # a board that holds says nothing
+    assert (
+        gate(BOARDS / "pass-fiducials")["counts"]
+        == "assembly (jlcpcb-standard): 6 marks, 0 fail, 0 not judged"
+    )
 
 
 def test_a_panel_is_held_to_the_assemblers_limits_for_a_panel(tmp_path):
@@ -449,14 +462,18 @@ def test_export_holds_the_panel_to_the_assembler(name, found, tmp_path):
         assert "the panel is 42 x 56 mm, under 70 x 70 mm" in lines[1]
 
 
-def test_next_answers_each_line_and_a_new_assembly_file_makes_the_gates_run_again(tmp_path):
+def test_next_answers_each_line_and_a_new_statement_makes_the_gates_run_again(tmp_path):
     for name in FIXTURES:
         for line in gate(BOARDS / name)["failures"]:
             do, read = guide.hint("drc", line)
-            assert "assembly.json states who assembles" in do and "fabrication" in read, line
+            if line.startswith("assembly not judged"):
+                assert do.startswith("Write the fact the line asks for in mechanical.json"), line
+            else:
+                assert "mechanical.json states who assembles" in do and "fabrication" in read, line
     folder = copy(tmp_path)
     project = type("P", (), {"dir": folder})
-    assert folder / "assembly.json" in guide.inputs_of(project)
+    assert folder / "mechanical.json" in guide.inputs_of(project)
+    assert folder / "mechanical.json" in mechfile.files(folder)  # the key of `check`'s DRC stage holds it
 
 
 def test_every_limit_names_a_document_of_the_reference_index():

@@ -19,32 +19,39 @@ every footprint of the .kicad_pcb, whatever its reference, its library, its BOM 
 What is read, and from where:
 
     body        the hull of the part's Fab drawing; its courtyard, then its pads, where it draws none
-    connector   a part whose footprint or symbol library, footprint text or designator says so
-    side entry  the footprint's name, description or tags say horizontal or right angle, or it draws a board
-                edge. A top-entry connector's plug is in its courtyard: KiCad's library convention F5.3 has
-                the courtyard include the clearance for mating, so `courtyards_overlap` holds it
-    its mouth   the way from its pads to its drawn board edge; with none drawn, the side its body reaches
-                furthest past its numbered pads. Of the 144 side-entry footprints of KiCad 10.0.8's
-                libraries that draw an edge, that side is the drawn one on 128, undecided on 15 and
-                wrong on 1 (BJB 46.110.1001). Undecided: not judged
+    connector   what tools/access.py reads as one (`access.connector`), a user's or a cable's, less what no
+                plug goes into: a battery holder, a wire's solder joint, a cover
+    its mouth   the mating side tools/access.py reads (`access.facing`): what the project states under
+                "connector-access" (`faces`), the board edge the footprint draws, its name's words, the way
+                its body leans past its contacts. 1 reading for both checks. A top-entry connector's plug
+                is in its courtyard: KiCad's library convention F5.3 has the courtyard include the
+                clearance for mating, so `courtyards_overlap` holds it. Undecided: not judged
 
-What no file says a project states once, in `mechanical.json` beside the board:
+A connector a user reaches (a port, a card slot, a terminal block) is held by connector-access to a free way
+from its mouth to the board's edge: `blocked` here is for the others, a cable's connector inside the product,
+by the length of its plug. A plug's own body against the board (`edge`) and 2 plugs side by side (`plugs`)
+are held here for every connector.
+
+What no file says a project states once, in `mechanical.json` beside the board, under "part-clearance"
+(tools/mechfile.py):
 
     {"enclosure": {"above_mm": 8.0, "below_mm": 2.5, "source": "<drawing, page>"},
      "heights": {"C12": {"mm": 7.7, "source": "<datasheet, page>"},
                  "Resistor_SMD:R_0603_1608Metric": {"mm": 0.55, "source": "..."},
                  "J2": {"mm": 8.5, "tail_mm": 1.9, "source": "..."}},
      "overhang": {"U3": {"mm": 6.0, "source": "<the module maker's layout note, page>"}},
-     "mates": {"J4": {"to": "left", "length_mm": 6.3, "width_mm": 8.0, "source": "<drawing, page>"}}}
+     "mates": {"J4": {"length_mm": 6.3, "width_mm": 8.0, "source": "<drawing, page>"},
+               "J7": {"none": "a board is soldered to it"}}}
 
 `enclosure` is the space free over each face of the board, or {"none": "<why>"}. A board with a mounting
 hole is mounted in or on something: without `enclosure` it is not judged, and fails with --strict. With
 one, each part needs a height: by its reference, its value or its footprint. `tail_mm` is how far a
 through-hole part's leads stand out of the other face, `over_mm` the space free under a heatsink or a shield
 that stands over other parts. `edge_mm` is how far the board goes past the edge the connector's footprint
-draws (under 0: how far it ends short), where the project means it. `to` is left, right, top or bottom of the
-board as drawn, `up` for a plug from above, `none` for a connector nothing plugs into. Numbers are
-the maker's.
+draws (under 0: how far it ends short), where the project means it. `mates` gives a plug's size where no
+document of rules/part-clearance.json does, or `none` with the reason for a connector nothing plugs into.
+The side a plug comes from is not stated here: it is `faces` under "connector-access". Numbers are the
+maker's.
 Standard library only; no engine.
 """
 
@@ -58,33 +65,27 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import access
 import hostos
 import kicadgen
 import legend
+import mechfile
 from kicadgen import atoms, child, children
 from legend import Point
 
 ROOT = Path(__file__).resolve().parent.parent
 PACK = ROOT / "rules" / "part-clearance.json"
-PROJECT_FILE = "mechanical.json"
 ID = "part-clearance"
+PROJECT_FILE = mechfile.label(ID)
 # The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
 CITES = {
     "kicad-klc-f5.3": "F5.3: the courtyard includes any extra clearance for mating connectors",
 }
 EPS = 0.01  # mm: the grid the library convention draws courtyards on; 2 bodies that share less only touch
 SIDES = {"left": (-1.0, 0.0), "right": (1.0, 0.0), "top": (0.0, -1.0), "bottom": (0.0, 1.0)}
-UP, NO_PLUG = "up", "none"
+NO_PLUG = "none"
 
-SIDE_RE = re.compile(r"horizontal|right[-_ ]?angle|angled|side[-_ ]?entry|edge[-_ ]?mount", re.I)
-UP_RE = re.compile(r"vertical|top[-_ ]?entry|straight|hinged", re.I)
 EDGE_RE = re.compile(r"\b(?:pcb|board|panel)\s+(?:connector\s+)?edge", re.I)
-CONNECTOR_REF_RE = re.compile(r"(?:J|P|X|CN|CON|USB|SK)\d+[A-Z]?$")
-# In a part's name, and in its description, where "socket" and "header" also say what stands beside the part.
-CONNECTOR_NAME_RE = re.compile(
-    r"(?:^|[^a-z])(?:connector|conn|receptacle|socket|jack|header|plug)(?![a-z])", re.I
-)
-CONNECTOR_TEXT_RE = re.compile(r"\b(?:connector|receptacle|jack)\b", re.I)
 # A footprint with these words that has no lead, no paste and no 3D body is flat copper: nothing stands on it.
 FLAT_RE = re.compile(
     r"testpoint|test[-_ ]point|fiducial|nettie|net[-_ ]tie|solderjumper|solder[-_ ]jumper", re.I
@@ -97,8 +98,7 @@ NOT_MATED_RE = re.compile(
 # A part a finger reaches at the edge, and a radio module, whose antenna its maker may want off the
 # board: that it hangs over is likely meant, so it is asked, not failed.
 MEANT_RE = re.compile(r"button_switch|(?:^|:)SW_|potentiometer|encoder|rf_module", re.I)
-# A part that stands over others by design, on posts or on their tops.
-COVER_RE = re.compile(r"heat[-_ ]?sink|shield(?![a-z])|cover(?![a-z])|(?:^|[_:])lid(?![a-z])", re.I)
+COVER_RE = access.COVER_RE
 ANTENNA_RE = re.compile(r"^antenna$", re.I)
 VIA_MM = (
     0.5  # KiCad's library draws a thermal via with a hole of 0.2 to 0.3 mm; a lead's hole is wider than this
@@ -126,6 +126,8 @@ class Item:
     node: list = field(repr=False, default_factory=list)
     dnp: bool = False
     fenced: bool = False  # it draws a courtyard
+    seen: object = field(repr=False, default=None)  # the part as tools/access.py reads it (access.Item)
+    use: object = None  # what tools/access.py takes it for, where it is a connector (access.Use)
 
     @property
     def flat(self) -> bool:
@@ -144,16 +146,15 @@ class Item:
 
     @property
     def connector(self) -> bool:
+        """A connector as tools/access.py reads one, that a plug goes into."""
         if NOT_MATED_RE.search(self.name) or NOT_MATED_RE.search(self.symbol) or COVER_RE.search(self.name):
             return False
-        return bool(
-            re.match(r"connector", self.name, re.I)
-            # A chip drawn with a generic connector's symbol keeps its package's library.
-            or (re.match(r"connector", self.symbol, re.I) and not re.match(r"package_", self.name, re.I))
-            or CONNECTOR_REF_RE.match(self.ref)
-            or CONNECTOR_NAME_RE.search(self.name)
-            or CONNECTOR_TEXT_RE.search(self.text)
-        )
+        return self.use is not None
+
+    @property
+    def users(self) -> bool:
+        """A user reaches it: connector-access holds the way from its mouth to the edge."""
+        return self.use is not None and self.use.klass in access.USERS
 
     @property
     def where(self) -> str:
@@ -406,53 +407,29 @@ def drawn_edge(item: Item) -> tuple[str, float, float, float] | None:
     return ("right" if out > 0 else "left", x1, min(y1, y2), max(y1, y2))
 
 
-def leans(item: Item) -> str | None:
-    """The side the body reaches furthest past the numbered pads, in the footprint's frame. None where no
-    side is ahead of the next by 0.25 mm, or where the pads run along more than half the body that way, as an
-    audio jack's do: they then do not say which end is the back."""
-    if not item.pads or item.drawn != "body":
-        return None
-    pads = [legend.to_local(item.x, item.y, item.rot, *p) for p in item.pads]
-    body = [legend.to_local(item.x, item.y, item.rot, *p) for p in item.body]
-    past = {s: _span(body, d)[1] - _span(pads, d)[1] for s, d in SIDES.items()}
-    first, second = sorted(past, key=past.get, reverse=True)[:2]
-    (plo, phi), (blo, bhi) = _span(pads, SIDES[first]), _span(body, SIDES[first])
-    return first if past[first] - past[second] > 0.25 and phi - plo <= (bhi - blo) / 2 else None
-
-
-def entry(item: Item, pack: dict) -> str | None:
-    """side, up, or None where the footprint does not say."""
-    for text in (item.name, item.text):
-        up, side = UP_RE.search(text), SIDE_RE.search(text)
-        if bool(up) != bool(side):
-            return UP if up else "side"
-    if drawn_edge(item):
-        return "side"
-    return next((e["entry"] for e in pack["entries"] if re.search(e["footprint"], item.name)), None)
+def facing(item: Item, reach_: access.Stated, rules: dict) -> access.Facing:
+    """The side the plug comes from, as tools/access.py reads it."""
+    face = access.facing(item.seen, item.use, reach_, rules)
+    drawn = access.drawn_edge(item.seen, rules)
+    if reach_.of("faces", item.seen) and drawn and drawn[0] != face.way:
+        # connector-access fails a statement the footprint's own drawing contradicts: the drawing is judged.
+        face = access.facing(item.seen, item.use, access.Stated(), rules)
+    return face
 
 
 def family(item: Item, pack: dict) -> dict | None:
-    text = f"{item.name.split(':')[-1]} {item.text}"
-    return next((p for p in pack["plugs"] if re.search(p["footprint"], text, re.I)), None)
+    return mechfile.plug(item.name, item.text, pack)
 
 
-def mouth(item: Item, pack: dict, stated: dict | None) -> Mouth | str | None:
+def mouth(item: Item, pack: dict, stated: dict | None, face: access.Facing) -> Mouth | str | None:
     """Where a connector's plug comes from; None for one no plug reaches from the side; a line that says
-    what the project has to state where the footprint does not show it."""
-    if stated and stated["to"] in (UP, NO_PLUG):
+    why where the footprint does not show it."""
+    if (stated and NO_PLUG in stated) or face.way == access.UP:
         return None
-    way, edge = entry(item, pack), drawn_edge(item)
-    if stated:
-        d = SIDES[stated["to"]]
-    elif way == UP:
-        return None
-    elif way is None:
-        return "its footprint does not say if the plug comes from above or from the side"
-    else:
-        local = edge[0] if edge else leans(item)
-        if local is None:
-            return "its footprint does not show which side the plug comes from"
-        d = _turned(item.rot, SIDES[local])
+    if face.way is None:
+        return f"its footprint does not say which side its plug comes from: {face.why}"
+    edge = drawn_edge(item)
+    d = item.seen.turned(face.way)
     across = (-d[1], d[0])
     lo, hi = _span(item.body, across)
     plug = family(item, pack) or stated  # a document of the rule file before the project's word
@@ -476,21 +453,15 @@ SECTIONS = {
     "enclosure": ("above_mm", "below_mm", "source", "none"),
     "heights": ("mm", "tail_mm", "over_mm", "source"),
     "overhang": ("mm", "source"),
-    "mates": ("to", "length_mm", "width_mm", "edge_mm", "source"),
+    "mates": ("length_mm", "width_mm", "edge_mm", "source", NO_PLUG),
 }
 
 
 def read_statement(folder: Path) -> tuple[dict, list[str]]:
-    """mechanical.json, and a line for each thing in it the tool cannot take."""
-    path = folder / PROJECT_FILE
-    if not path.is_file():
+    """The check's part of mechanical.json, and a line for each thing in it the tool cannot take."""
+    data = mechfile.section(folder, ID)
+    if data is None:
         return {}, []
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        return {}, [f"{PROJECT_FILE}: {exc}"]
-    if not isinstance(data, dict):
-        return {}, [f"{PROJECT_FILE}: not an object of {', '.join(SECTIONS)}"]
     faults: list[str] = []
     out: dict = {}
     for key, value in data.items():
@@ -523,17 +494,17 @@ def _row_fault(key: str, row: object) -> str:
             return f"{k} is {v!r}, not a number of mm{'' if least else ' from 0'}"
         if not k.endswith("mm") and not (isinstance(v, str) and v.strip()):
             return f"{k} is empty"
+    if NO_PLUG in row:
+        return "" if len(row) == 1 else '"none" stands alone, with the reason'
     if key == "enclosure":
-        if "none" in row:
-            return "" if len(row) == 1 else '"none" stands alone, with the reason'
         need = ("above_mm", "below_mm", "source")
     else:
-        need = {"heights": ("mm", "source"), "overhang": ("mm", "source"), "mates": ("to", "source")}[key]
+        need = {"heights": ("mm", "source"), "overhang": ("mm", "source"), "mates": ("source",)}[key]
     for k in need:
         if k not in row:
             return f"no {k}"
-    if key == "mates" and row["to"] not in (*SIDES, UP, NO_PLUG):
-        return f"to is {row['to']!r}, not 1 of {', '.join((*SIDES, UP, NO_PLUG))}"
+    if key == "mates" and len(row) == 1:
+        return "it gives no size: length_mm, width_mm or edge_mm, as the plug's drawing has it"
     return ""
 
 
@@ -550,9 +521,23 @@ def cite(pack: dict, row: dict) -> str:
     return f"{name}, {row['where'].split(':')[0]}, {doc['url']}, read {doc['read']}"
 
 
-def judge(root: list, pack: dict, said: dict, lib_ids: dict[str, str] | None = None) -> list[Found]:
+def judge(
+    root: list,
+    pack: dict,
+    said: dict,
+    lib_ids: dict[str, str] | None = None,
+    reach_: access.Stated | None = None,
+) -> list[Found]:
+    """`reach_` is what the project states under "connector-access": the mating sides, and the parts no user
+    reaches."""
     items = read_items(root, lib_ids)
     edges = outline(root)
+    rules, reach_ = access.read_rules(), reach_ or access.Stated()
+    for item in items:
+        item.seen = access.read_item(item.node)
+        item.seen.symbol = item.symbol
+        item.seen.words += f" {access._words([item.symbol])}"
+        item.use = access.connector(item.seen, rules)
     found: list[Found] = []
     refs = {i.ref for i in items}
     for key in ("overhang", "mates"):
@@ -581,12 +566,15 @@ def judge(root: list, pack: dict, said: dict, lib_ids: dict[str, str] | None = N
             lies = _mates_lie(item, row, pack)
             found += lies
             row = None if lies else row  # the footprint's own drawing is judged instead
-        got = mouth(item, pack, row)
+        item.use = item.use or access.Use("connector", "cable")  # stated to mate: a connector
+        got = mouth(item, pack, row, facing(item, reach_, rules))
         if isinstance(got, str):
-            unknown[n] = got
+            # connector-access asks the side of a part its user reaches: 1 question, asked 1 time.
+            if not item.users or item.ref in reach_.inside:
+                unknown[n] = got
         elif got:
             mouths[n] = got
-        elif not item.fenced and (row or {}).get("to") != NO_PLUG:
+        elif not item.fenced and NO_PLUG not in (row or {}):
             found.append(
                 Found(
                     "blocked",
@@ -601,9 +589,9 @@ def judge(root: list, pack: dict, said: dict, lib_ids: dict[str, str] | None = N
             Found(
                 "blocked",
                 f"{', '.join(f'{i.ref} ({i.name})' for i in of)}: {why}; state it in "
-                f'{PROJECT_FILE}: "mates": {{"{of[0].ref}": {{"to": "left", "source": "<drawing, page>"}}}} '
-                f"(left, right, "
-                "top, bottom, up, or none where nothing plugs in)",
+                f'{access.STATED}: "faces": {{"{of[0].name}": {{"faces": "<right, left, top or bottom, as '
+                'the footprint is drawn at 0 degrees, or up>", "document": "<drawing, page>"}}; where '
+                f'nothing plugs in, in {PROJECT_FILE}: "mates": {{"{of[0].ref}": {{"none": "<why>"}}}}',
                 False,
             )
         )
@@ -613,16 +601,15 @@ def judge(root: list, pack: dict, said: dict, lib_ids: dict[str, str] | None = N
         )
     else:
         found += _over_edge(items, mouths, unknown, edges, pack, said.get("overhang", {}))
-        found += _at_edge(items, mouths, edges, pack, said.get("mates", {}))
-    found += _in_the_way(items, mouths, edges, pack)
+        found += _at_edge(items, mouths, edges, pack, said.get("mates", {}), reach_)
+    found += _in_the_way(items, mouths, edges, pack, reach_)
     found += _meet(items, said.get("heights", {}))
     found += _heights(items, said)
     return found
 
 
 def _mates_lie(item: Item, row: dict, pack: dict) -> list[Found]:
-    way, edge, known = entry(item, pack), drawn_edge(item), family(item, pack) or {}
-    to = row["to"]
+    edge, known = drawn_edge(item), family(item, pack) or {}
     out = []
     for key in ("length_mm", "width_mm"):
         if key in row and row[key] < known.get(key, 0.0):
@@ -634,7 +621,7 @@ def _mates_lie(item: Item, row: dict, pack: dict) -> list[Found]:
                 )
             )
     says = ""
-    if to == NO_PLUG:
+    if NO_PLUG in row:
         says = (
             f"it is a {known['family']} receptacle"
             if known
@@ -642,22 +629,11 @@ def _mates_lie(item: Item, row: dict, pack: dict) -> list[Found]:
             if edge
             else ""
         )
-    elif way == UP and to != UP:
-        says = "its footprint is a top-entry one"
-    elif edge or way == "side":
-        local = edge[0] if edge else leans(item)
-        real = _side_name(_turned(item.rot, SIDES[local])) if local else ""
-        if to == UP:
-            says = "its footprint is a side-entry one"
-        elif real and real != to:
-            says = f"its footprint's drawing has the plug come from the {real}"
     if says:
-        comes = "has no plug go into" if to == NO_PLUG else f"has a plug come from {to} into"
         out.append(
             Found(
                 "stated",
-                f"{PROJECT_FILE} {comes} {item.ref}, and {says} ({item.name}): correct the line, "
-                "or turn the part",
+                f"{PROJECT_FILE} has no plug go into {item.ref}, and {says} ({item.name}): correct the line",
             )
         )
     return out
@@ -740,7 +716,7 @@ def _behind(ring, p: Point, d: Point, deep: float) -> bool:
     )
 
 
-def _at_edge(items, mouths, edges, pack, stated) -> list[Found]:
+def _at_edge(items, mouths, edges, pack, stated, reach_) -> list[Found]:
     out = []
     tol = pack["outline_tolerance_mm"]
     for n, way in mouths.items():
@@ -751,6 +727,10 @@ def _at_edge(items, mouths, edges, pack, stated) -> list[Found]:
         free = (way.plug or {}).get("gap_mm", 0.0)
         ends = reach(edges, way.d, way.lo, way.hi)
         ahead = ends - way.face if ends is not None else 0.0
+        back = reach(edges, (-way.d[0], -way.d[1]), -way.hi, -way.lo)
+        behind = back + way.face if back is not None else 0.0
+        if item.users and item.ref not in reach_.inside and ahead > behind + access.NEAR:
+            continue  # it faces into the board: connector-access says so (`inward`), 1 line for 1 fault
         if ahead > free + tol["value"]:
             what = f"{way.plug['family']} plug" if free else "plug"
             why = f"{free} mm ({cite(pack, way.plug)}) and " if free else ""
@@ -793,8 +773,7 @@ def _at_edge(items, mouths, edges, pack, stated) -> list[Found]:
                     f"{tol['value']} mm, a routed edge's tolerance ({cite(pack, tol)}). Move it "
                     f"{_mm(abs(gap))} mm to the "
                     f"{_side_name(to)}, or say why it stands there in {PROJECT_FILE}: "
-                    f'"mates": {{"{item.ref}": {{"to": "{_side_name(way.d)}", "edge_mm": {_mm(gap)}, '
-                    f'"source": "<why>"}}}}',
+                    f'"mates": {{"{item.ref}": {{"edge_mm": {_mm(gap)}, "source": "<why>"}}}}',
                     False,
                 )
             )
@@ -809,11 +788,13 @@ def _strip(way: Mouth, end: float) -> list[Point]:
     ]
 
 
-def _in_the_way(items, mouths, edges, pack) -> list[Found]:
+def _in_the_way(items, mouths, edges, pack, reach_) -> list[Found]:
     out = []
     points = [p for seg in edges for p in seg] + [p for i in items for p in i.body]
     for n, way in mouths.items():
         item = items[n]
+        if item.users and item.ref not in reach_.inside:
+            continue  # connector-access holds the whole way from a user's connector to the edge (`blocked`)
         gap = (way.plug or {}).get("gap_mm", 0.0)
         end = way.face + gap + way.length if way.length else max(_span(points, way.d)[1], way.face) + 1.0
         strip = _strip(way, end)
@@ -839,8 +820,7 @@ def _in_the_way(items, mouths, edges, pack) -> list[Found]:
                 fix = (
                     f"Move one of the 2, or state the plug's length from its maker's drawing in "
                     f"{PROJECT_FILE}: "
-                    f'"mates": {{"{item.ref}": {{"to": "{_side_name(way.d)}", "length_mm": 0.0, "source": '
-                    f'"<drawing, page>"}}}}'
+                    f'"mates": {{"{item.ref}": {{"length_mm": 0.0, "source": "<drawing, page>"}}}}'
                 )
             out.append(
                 Found(
@@ -1119,20 +1099,27 @@ def silenced(pro: Path | None) -> list[Found]:
 
 
 def check(project) -> list[Found]:
-    root = legend.read_file(project.pcb)
+    root = mechfile.board(project.pcb)
     said, faults = read_statement(project.dir)
     said["folder"] = str(project.dir)
-    found = [Found("stated", f) for f in faults] + judge(root, read_pack(), said, symbols(project.sch))
+    try:
+        reach_ = access.read_stated(project.dir)
+    except access.Refusal:
+        reach_ = None  # connector-access says what is wrong with its own part of the file
+    found = [Found("stated", f) for f in faults]
+    found += judge(root, read_pack(), said, symbols(project.sch), reach_)
     return found + silenced(project.pro)
 
 
-def gate(project, strict: bool) -> dict:
-    """The DRC gate's part: red on a failure, and with --strict on what was not judged."""
+def gate(project, out, strict: bool, cli=None) -> dict:
+    """The DRC gate's part: red on a failure, and with --strict on what was not judged. The summary is
+    empty for a board with nothing to say; `counts` holds it always."""
     try:
         found = check(project)
     except (ValueError, OSError) as exc:
         line = f"{ID} not run: {exc}"
         return {"red": True, "summary": f"{ID}: not run", "failures": [line], "warnings": []}
+    counts = f"{ID}: {sum(f.fail for f in found)} fail, {sum(not f.fail for f in found)} not judged"
     fails = [f"{ID} {f.rule}: {f.line}" for f in found if f.fail]
     open_ = [f"{ID} not judged: {f.rule}: {f.line}" for f in found if not f.fail]
     space = read_statement(project.dir)[0].get("enclosure")
@@ -1141,7 +1128,8 @@ def gate(project, strict: bool) -> dict:
     )
     return {
         "red": bool(fails) or (strict and bool(open_)),
-        "summary": f"{ID}: {len(fails)} fail, {len(open_)} not judged{heights}",
+        "summary": counts if found else "",
+        "counts": counts + heights,
         "failures": fails + (open_ if strict else []),
         "warnings": [] if strict else open_,
     }

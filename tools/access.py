@@ -16,16 +16,22 @@ A part none of the 4 decides is not judged, and --strict fails on it. The rules:
 
     blocked    another part's body stands between the mouth and the edge the mouth faces
     inward     more board lies in front of the mouth than behind it: the connector faces into the board
-    buried     a port, a card slot or a side button further from its edge than its own body is deep, or a
-               port whose footprint draws the board's edge, with board reaching past the mouth (for a plug
-               or an edge-mount part: past the line)
+    buried     a port, a card slot or a side button further from its edge than its own body is deep, or
+               further than the maker's figure the project states (`setback`)
     edge       a part that faces an edge access.json does not name as the user's
     side       a button, a light, a display or an upright port on the side that is not the user's
-    covered    a button, a light, a display or an upright connector under another part's body
+    covered    a button, a light, a display or an upright port under a cover: a heat sink, a shield, a
+               lid. 2 bodies in 1 place that are no cover are part-clearance's `bodies`
 
-access.json says what no board file holds, each with its reason: `user_edges` where user parts face more
-than 1 edge, `user_side` where they stand on both sides, `inside` for a part no user reaches, `faces`,
-`setback` and `openings`. A statement that names no part of the board, or gives no reason, fails.
+A connector a cable stays in (a cell's header, a board-to-board joint) has no user: nothing is asked of
+it here. The room a plug's own body needs is the check part-clearance's (tools/partclearance.py): where a
+footprint draws the board's edge, or a document gives the plug's size, how far the board may reach under
+the plug is judged there, and there alone. That check takes each connector's mating side from `facing`.
+
+mechanical.json, under "connector-access" (tools/mechfile.py), says what no board file holds, each with its
+reason: `user_edges` where user parts face more than 1 edge, `user_side` where they stand on both sides,
+`inside` for a part no user reaches, `faces`, `setback` and `openings`. A statement that names no part of
+the board, or gives no reason, fails.
 
 A part marked "do not populate" or left out of the BOM is judged as any other: the board still has it.
 Nothing here is a number of Via's: a distance is held to the footprint's drawn edge, to the part's own
@@ -43,11 +49,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import legend
+import mechfile
 from kicadgen import atoms, child, children
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "rules" / "access.json"
-STATED = "access.json"
+ID = "connector-access"
+STATED = mechfile.label(ID)
 # The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
 CITES = {
     "gct-usb4085": "sheet 2 of 3: the board's edge in the recommended layout, and the mated plug's body",
@@ -60,6 +68,8 @@ SIDES = {"F": "front", "B": "back"}
 WORDS = {"right": (1.0, 0.0), "left": (-1.0, 0.0), "bottom": (0.0, 1.0), "top": (0.0, -1.0)}
 UP = "up"
 SEATS = " (USB Type-C R2.5, 3.10.3, page 146)"
+# A part that stands over others by design, on posts or on their tops (tools/partclearance.py reads it too).
+COVER_RE = re.compile(r"heat[-_ ]?sink|shield(?![a-z])|cover(?![a-z])|(?:^|[_:])lid(?![a-z])", re.I)
 USERS = ("panel", "card", "wire")  # the classes a user reaches; a `cable` may stay in the product
 ELSEWHERE = "board-rules.json names it under `inside`"
 KEYS = {
@@ -108,14 +118,8 @@ def _said(where: str, value: object) -> str:
 def read_stated(folder: Path) -> Stated:
     """The project's access.json, and the connectors its board-rules.json already names as `inside`."""
     out = Stated()
-    path = folder / STATED
-    if path.is_file():
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except ValueError as exc:
-            raise Refusal(f"{STATED}: not JSON: {exc}") from exc
-        if not isinstance(data, dict):
-            raise Refusal(f"{STATED}: not an object of {', '.join(KEYS)}")
+    data = mechfile.section(folder, ID)
+    if data is not None:
         for key, rows in data.items():
             if key not in KEYS:
                 raise Refusal(f"{STATED}: `{key}` is no key of it: {', '.join(KEYS)}")
@@ -304,7 +308,30 @@ def _library(item: Item, names: list[str]) -> bool:
     return any(n.split(":")[0].startswith(tuple(names)) for n in (item.name, item.symbol) if ":" in n)
 
 
+def connector(item: Item, rules: dict) -> Use | None:
+    """What a plug, a card or a wire goes into, a user's or not: the 1 reading of "a connector" the checks
+    share. A flat flex, a board-to-board joint and a module's socket are connectors of the class `cable`."""
+    if _has(rules["not_a_connector"]["words"], item) or not fitted(item):
+        return None
+    package = item.name.startswith(tuple(rules["not_a_connector"]["footprints"]))
+    if package or not (
+        re.match(rules["connector_ref"], item.ref)
+        or _library(item, rules["connector_libraries"])
+        or _has(rules["connector_words"], item)
+        or any(re.match(rules["connector_pins"], p) for p in item.pins)
+    ):
+        return None
+    o = rules["other_connector"]
+    if _has(rules["not_a_users"]["words"], item):
+        return Use(o["kind"], o["class"], o["geometry"])
+    for k in rules["kinds"]:
+        if _has(k["words"], item) or ("pins" in k and set(k["pins"]) <= item.pins):
+            return Use(k["kind"], k["class"], k["geometry"], k.get("why", ""))
+    return Use(o["kind"], o["class"], o["geometry"])
+
+
 def use_of(item: Item, rules: dict) -> Use | None:
+    """What a part is to its user; None for a part no user works: a chip, and a cable's connector."""
     if _has(rules["not_a_connector"]["words"], item) or not fitted(item):
         return None
     for kind in ("button", "display"):
@@ -315,20 +342,8 @@ def use_of(item: Item, rules: dict) -> Use | None:
             or (_has(r["words"], item) and not _library(item, rules["connector_libraries"]))
         ):
             return Use(kind, kind)
-    package = item.name.startswith(tuple(rules["not_a_connector"]["footprints"]))
-    if not package and (
-        re.match(rules["connector_ref"], item.ref)
-        or _library(item, rules["connector_libraries"])
-        or _has(rules["connector_words"], item)
-        or any(re.match(rules["connector_pins"], p) for p in item.pins)
-    ):
-        if _has(rules["not_a_users"]["words"], item):
-            return None
-        for k in rules["kinds"]:
-            if _has(k["words"], item) or ("pins" in k and set(k["pins"]) <= item.pins):
-                return Use(k["kind"], k["class"], k["geometry"], k.get("why", ""))
-        o = rules["other_connector"]
-        return Use(o["kind"], o["class"], o["geometry"])
+    if found := connector(item, rules):
+        return found if found.klass in USERS else None
     r = rules["light"]
     if _library(item, r["libraries"]) or (re.match(r["ref"], item.ref) and _has(r["words"], item)):
         return Use("light", "light")
@@ -555,7 +570,7 @@ class Bench:
             row = self.stated.of("faces", item)
             if row and drawn and drawn[0] != face.way:
                 self.tell(
-                    STATED,
+                    "stated",
                     f"{said}: {STATED} says it faces {row['faces']} and its footprint draws the board's edge "
                     f"at its {item.drawn(drawn[0])}: correct the one that is wrong",
                 )
@@ -592,7 +607,7 @@ class Bench:
                 if key == "inside" and rows[ref] == ELSEWHERE:  # tools/layoutrules.py judges that list
                     continue
                 self.tell(
-                    STATED, f"{STATED} names {ref} under `{key}`, and the board has no {ref}: take it out"
+                    "stated", f"{STATED} names {ref} under `{key}`, and the board has no {ref}: take it out"
                 )
 
     def upright(self, item: Item, use: Use, said: str) -> None:
@@ -606,7 +621,9 @@ class Bench:
         for other in self.items:
             if other is item or other.side != item.side or other.body_from != "body":
                 continue
-            if _has(self.rules["lets_through_words"], other) or not _within(other.local(middle), other.body):
+            if not COVER_RE.search(other.name) or _has(self.rules["lets_through_words"], other):
+                continue
+            if not _within(other.local(middle), other.body):
                 continue
             self.tell(
                 "covered",
@@ -622,10 +639,7 @@ class Bench:
         deep = mouth - back
         said += f": faces the {edge} edge (read from {face.why})"
         inside = f'or, where no user reaches it, name it in {STATED} under "inside" with why'
-        # A cable's connector may belong inside the product. Its plug slides in along the board and is about
-        # as long as the header it fills (JST's PH, page 1): with less free board than that no plug goes in,
-        # and that is a fault; with more, who uses it is a question.
-        asked = "not judged" if use.klass == "cable" and path.room >= deep else "fail"
+        asked = "fail"
         if path.ahead == -math.inf:
             self.tell("edge", f"{said} and stands off the board: move it onto the board")
         elif path.beyond and path.ahead > NEAR:
@@ -656,21 +670,22 @@ class Bench:
                 f"it: it faces into the board. Turn it by 180 degrees, {inside}",
                 asked,
             )
-        elif use.klass == "wire" or (
-            use.klass != "cable" and self.at_the_edge(item, use, said, face, path.ahead, (mouth, deep), edge)
-        ):
+        elif use.klass == "wire" or self.at_the_edge(item, use, said, face, path.ahead, (mouth, deep), edge):
             self.edges.setdefault(edge, []).append(item.ref)
 
     def at_the_edge(self, item, use, said, face, ahead: float, body: tuple[float, float], edge: str) -> bool:
         """A port, a card slot, a side button or a side light: its mouth, `ahead` mm behind the edge."""
         mouth, deep = body
         limit, source = self.limit(item, face, mouth)
+        theirs = face.line is not None or mechfile.plug(item.name, item.shape) is not None
         if face.line is not None and self.stated.of("setback", item):
             self.tell(
-                STATED,
+                "stated",
                 f"{said}: {STATED} gives it a `setback`, and its footprint draws the board's edge, its "
                 "maker's own figure: take the setback out",
             )
+        elif theirs:
+            return True  # the plug's room before this mouth is part-clearance's `edge`: 1 line for 1 fault
         elif ahead > deep + NEAR:
             self.tell(
                 "buried",
@@ -701,14 +716,7 @@ class Bench:
         """How far the board may reach past the mouth (under 0: it ends behind it), and what says so."""
         if row := self.stated.of("setback", item):
             return row["mm"], f"the {row['mm']:g} mm {STATED} states ({row['document']})"
-        if face.line is None:
-            return None, ""
-        if face.line >= mouth or _has(self.rules["board_ends_at_line_words"], item):
-            return face.line - mouth, "the board edge its footprint draws"
-        return 0.0, (
-            "its mouth, and its footprint, the maker's layout, ends the board "
-            f"{_mm(mouth - face.line)} behind the mouth"
-        )
+        return None, ""
 
     def which_edges(self) -> None:
         given = self.stated.user_edges
@@ -763,12 +771,12 @@ def judge(
 # ---------------------------------------------------------------- the gate
 
 
-def gate(project, strict: bool) -> dict:
+def gate(project, out, strict: bool, cli=None) -> dict:
     """The DRC gate's part: red on a failure, and with --strict on what was not judged. The summary is
-    empty for a board with no part a user reaches and no access.json."""
+    empty for a board with nothing to say; `counts` holds it always."""
     try:
         stated = read_stated(project.dir)
-        found, count = judge(legend.read_file(project.pcb), stated, read_rules(), read_symbols(project.dir))
+        found, count = judge(mechfile.board(project.pcb), stated, read_rules(), read_symbols(project.dir))
     except (ValueError, OSError) as exc:
         return {
             "red": True,
@@ -785,7 +793,8 @@ def gate(project, strict: bool) -> dict:
     )
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
-        "summary": summary if count or found or n else "",
+        "summary": summary if found else "",
+        "counts": summary,
         "failures": fails + (unjudged if strict else []),
         "warnings": [] if strict else unjudged,
     }

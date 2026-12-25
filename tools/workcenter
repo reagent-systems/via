@@ -19,6 +19,8 @@ import contextlib
 import csv
 import datetime
 import hashlib
+import importlib
+import inspect
 import io
 import itertools
 import json
@@ -247,6 +249,46 @@ def timed(fn):
 # ------------------------------------------------------------------ gates
 
 
+# The checks of what nobody declares, by the gate that runs each: (module under tools/, its key in the
+# gate's details). Each module's gate() answers {red, summary, failures, warnings}.
+ERC_CHECKS = ()
+DRC_CHECKS = (
+    ("landpattern", "footprint_drawing"),
+    ("polarity", "polarity"),
+    ("partclearance", "part_clearance"),
+    ("access", "access"),
+    ("edgeparts", "edge_hole"),
+    ("solderability", "solderability"),
+    ("fiducials", "assembly"),
+)
+
+
+def undeclared_checks(
+    project: Project, out: Path, strict: bool, table: tuple, fab: str | None = None
+) -> dict:
+    """The checks of 1 gate, run in the table's order: {red, summary, failures, warnings, parts}, `parts`
+    each check's own answer by its key. A board that holds adds nothing to the summary. A check that holds
+    a fab's published limit takes the fab the gate was asked for (`--fab`). A mechanical.json that is not
+    as tools/mechfile.py reads it is 1 failure, and no check of the gate runs on it."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    found: dict = {"red": False, "summary": "", "failures": [], "warnings": [], "parts": {}}
+    if any(module in mechfile().CHECKS.values() for module, _ in table):
+        try:
+            mechfile().read(project.dir)
+        except ValueError as exc:
+            return found | {"red": True, "summary": ", mechanical.json: not read", "failures": [str(exc)]}
+    for module, key in table:
+        gate = importlib.import_module(module).gate
+        more = {"fab": fab} if "fab" in inspect.signature(gate).parameters else {}
+        part = gate(project, out, strict, sys.modules[__name__], **more)
+        found["parts"][key] = part
+        found["red"] = found["red"] or part["red"]
+        found["summary"] += f", {part['summary']}" if part["summary"] else ""
+        found["failures"] += part["failures"]
+        found["warnings"] += part["warnings"]
+    return found
+
+
 @timed
 def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     if not project.sch:
@@ -364,11 +406,8 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     text = legend.gate(project, data, strict, fab)
     red = red or text["red"]
-    # check part-clearance: bodies, plugs and heights: tools/partclearance.py.
-    import partclearance
-
-    clearance = partclearance.gate(project, strict)
-    red = red or clearance["red"]
+    found = undeclared_checks(project, out, strict, DRC_CHECKS, fab)
+    red = red or found["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -377,7 +416,7 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         + (f", fab rules {Path(fab).stem}" if fab else "")
         + (f", {rules['summary']}" if rules else "")
         + f", {text['summary']}"
-        + (f", {clearance['summary']}" if clearance["failures"] + clearance["warnings"] else ""),
+        + found["summary"],
         {
             "fab": Path(fab).stem if fab else None,
             "counts": counts,
@@ -386,9 +425,10 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             ),
             **({"board_rules": rules} if rules else {}),
             "legend": text,
-            "part_clearance": clearance,
-            "failures": (rules["failures"] if rules else []) + text["failures"] + clearance["failures"],
-            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + clearance["warnings"],
+            **found["parts"],
+            "undeclared_warnings": len(found["warnings"]),
+            "failures": (rules["failures"] if rules else []) + text["failures"] + found["failures"],
+            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + found["warnings"],
         },
         [str(report)],
     )
@@ -7506,9 +7546,11 @@ def warning_count(result: Result) -> int:
     """The warnings a gate named and did not fail on: ERC's and DRC's by severity, a list elsewhere."""
     counts = result.details.get("counts")
     if isinstance(counts, dict):
-        if "warning" in counts:
-            return int(counts["warning"])
-        return sum(int(c.get("warning", 0)) for c in counts.values() if isinstance(c, dict))
+        if "warning" in counts:  # ERC: KiCad's own, and what its checks of what nobody declares did not judge
+            return int(counts["warning"]) + len(result.details.get("warnings", []))
+        # DRC: KiCad's own by group, and the same checks' lines on the board.
+        kicad = sum(int(c.get("warning", 0)) for c in counts.values() if isinstance(c, dict))
+        return kicad + int(result.details.get("undeclared_warnings", 0))
     return len(result.details.get("warnings", []))
 
 
@@ -7678,6 +7720,14 @@ def doctools():
     """tools/doctools.py: docs, costs, pictures, version, diagram and the gates report."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import doctools as module
+
+    return module
+
+
+def mechfile():
+    """tools/mechfile.py: mechanical.json, the 1 file a project states its mechanical facts in."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import mechfile as module
 
     return module
 

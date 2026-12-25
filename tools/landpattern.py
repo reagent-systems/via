@@ -995,7 +995,7 @@ def summary(found: dict) -> str:
     return f"packages: {counts}{found['note']}"
 
 
-def gate(project, strict: bool) -> dict:
+def gate(project, out, strict: bool, cli=None) -> dict:
     """The DRC gate's part: red on a part that does not fit its pads, and with --strict on one that no
     drawing could judge."""
     try:
@@ -1006,7 +1006,8 @@ def gate(project, strict: bool) -> dict:
     fails, open_ = found["fails"], found["unjudged"]
     return {
         "red": bool(fails) or (strict and bool(open_)),
-        "summary": summary(found),
+        "summary": summary(found) if fails or open_ else "",
+        "counts": summary(found),
         "failures": fails + (open_ if strict else []),
         "warnings": [] if strict else open_,
     }
