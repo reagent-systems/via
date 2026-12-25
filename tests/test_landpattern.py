@@ -255,6 +255,24 @@ def test_a_row_that_says_copper_hides_no_part(tmp_path):
     assert not any("U1" in line for line in bare["unjudged"] + bare["fails"])
 
 
+def test_a_parts_row_does_not_outvote_the_part_number_on_the_footprint():
+    """The row orders the DBV part, which the pads fit, and the footprint's MPN property names the DCK part:
+    each part number is held to its own drawing."""
+    folder = BOARDS / "fail-footprint-package"
+    fps = [f for f in lp.read_board(folder / "parts.kicad_pcb") if f.ref == "U1"]
+    row = {(fps[0].value, fps[0].name): ("SN74LVC1G17DBVR", True)}
+    joints, drawings = lp.read_rules()
+    assert lp.check(fps, row, drawings, joints)["held"] == 1
+    fps[0].mpn = "SN74LVC1G17DCKR"
+    found = lp.check(fps, row, drawings, joints)
+    assert found["held"] == 0 and len(found["fails"]) == 1
+    assert "SN74LVC1G17DCKR does not fit the footprint" in found["fails"][0]
+    # A row whose own part has no drawing is not held by the number on the footprint.
+    fps[0].mpn, row[(fps[0].value, fps[0].name)] = "SN74LVC1G17DBVR", ("ANOTHER-PART", True)
+    found = lp.check(fps, row, drawings, joints)
+    assert (found["held"], found["open"], found["fails"]) == (0, 1, [])
+
+
 def test_a_project_drawing_that_says_what_the_board_has_does_not_outvote_vias(tmp_path):
     """library/packages/ claims the DCK part in the DBV drawing: Via's own drawing of the part still holds."""
     library = tmp_path / "library" / "packages"

@@ -73,7 +73,7 @@ machine: stop a run by the pid it was started with, never by a pattern.
 
 ## ee-agent-kit/STATUS.md
 
-New row, "Pads held to the maker's package drawing": `tests/test_landpattern.py` (31 tests), 4 fixtures.
+New row, "Pads held to the maker's package drawing": `tests/test_landpattern.py` (32 tests), 4 fixtures.
 Open: ball grid arrays, 2-sided odd bodies and most connectors have no drawing in Via and are `not judged`.
 
 `tests/test_references.py` pins the count of documents the rules name. This check alone adds 28 documents in 1

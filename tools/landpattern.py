@@ -910,9 +910,11 @@ def check(fps: list[Footprint], parts: dict, packages: list[Package], joints: di
         everything = {p.number for p in fp.pads}
         mpn, bought = parts.get((fp.value, fp.name), ("", True))
         mpn = mpn or fp.mpn
-        drawn = ordered(packages, mpn)
+        drawn = [(mpn, p) for p in ordered(packages, mpn)]
+        if fp.mpn.lower() != mpn.lower():  # the footprint names another part than the row: both are held
+            drawn += [(fp.mpn, p) for p in ordered(packages, fp.mpn)]
         if not mpn:
-            drawn = ordered(packages, fp.value)
+            drawn = [(fp.value, p) for p in ordered(packages, fp.value)]
             mpn = fp.value if drawn else ""
         if len(everything) < 2 and not drawn:
             continue  # a test point, a mounting hole, a fiducial: no package stands on it
@@ -927,15 +929,15 @@ def check(fps: list[Footprint], parts: dict, packages: list[Package], joints: di
             )
             continue
         bad = ""
-        for package in drawn:
+        for number, package in drawn:
             if bad := judge(fp, package, joints):
                 fails.append(
-                    f"{head}: {mpn} does not fit the footprint {fp.name}: {bad}. The drawing: "
+                    f"{head}: {number} does not fit the footprint {fp.name}: {bad}. The drawing: "
                     f"{package.cite}. Use the footprint drawn for {package.drawing}, or order the part in "
                     "the package this footprint is for, and generate the board again"
                 )
                 break
-        if drawn:
+        if bad or (drawn and drawn[0][0] == mpn):  # else no drawing is of the row's own part: not judged
             held += not bad
             continue
         claimed = named(packages, fp.name)
