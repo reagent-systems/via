@@ -7741,7 +7741,7 @@ def cmd_gates(args) -> int:
     # A gate that did not pass leaves nothing to stand behind a sentence.
     said_so = claims().judge
     ran = gates_verdict(results)[0].startswith("GREEN")
-    with timings.stage("claims"):
+    with timings.stage("claims") if claims().home(project) else contextlib.nullcontext():
         told = said_so(project, out, sys.modules[__name__], args.strict, results, run=ran)
     if told.asked and ran:
         claims().write(told, out)
