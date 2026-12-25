@@ -72,6 +72,7 @@ tests/test_holes.py,posix,not on the desktop list; not run on Windows yet
 tests/test_hostos.py,desktop,"the platform layer: every difference between Linux, macOS and Windows; not proved off Linux: kill_tree's end of a grandchild (/proc) and the match with today's code"
 tests/test_image.py,linux,the Linux container image
 tests/test_inspect.py,posix,not on the desktop list; not run on Windows yet
+tests/test_isolation.py,posix,not on the desktop list; not run on Windows yet
 tests/test_install_apt.py,linux,install.sh's apt step on Ubuntu
 tests/test_install_doc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_install_macos.py,posix,"it runs install-macos.sh in bash with stand-in programs that it writes by hand"

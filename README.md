@@ -329,7 +329,7 @@ has every flag.
 | `fields` | Simulate the critical nets `fields.json` names with openEMS, from the board file, and hold impedance, loss and coupling to their limits. |
 | `bench` | Route design files with each router and compare: time, share joined, DRC errors, commands, bytes read. |
 | `autoroute` | Route a hand-drawn board headless with `--apply`: the `.kicad_pcb` is read, routed by FreeRouting and written in place, then checked by DRC. Without `--apply`, write FreeRouting's session file for a DSN exported from KiCad. |
-| `inspect` | Read a routed board: `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`, `holes`. |
+| `inspect` | Read a routed board: `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`, `holes`, `isolation`. |
 | `placement` | Run a kistack placement check on a board. |
 | `render`, `pictures` | Images of the schematic, the board, every layer; turning GIFs; assembly scenes. |
 | `procure`, `costs` | Price a board's parts; price every board of every version. |
@@ -456,6 +456,7 @@ images are drawn.
 | `tools/highspeed.py` | `workcenter highspeed`: the board's stackup, its fast pairs' widths, gaps, lengths, skew, vias and planes against `rules/interfaces/`, and the KiCad rules file. Standard library only. |
 | `tools/legend.py` | The legend check and the designator placer: `workcenter legend`, the DRC gate's legend lines, `Design.place_designators`. Standard library only. |
 | `tools/holes.py` | The hole check: the DRC gate's `hole` lines and `workcenter inspect holes`, every hole's distance to copper on each layer against `rules/holes.json`, and each mounting hole against the project's `mounting.json`. Standard library only; `tools/kicadchild.py` reads the board. |
+| `tools/isolation.py` | The isolation check: the DRC gate's `isolation`, `edge` and `shell` lines and `workcenter inspect isolation`. The barriers of `mounting.json` measured on every copper layer and each part across them named; copper at the board's edge; copper bare under a metal shell; a README's words of isolation with no barrier. Standard library only; `tools/kicadchild.py` reads the board. |
 | `tools/placer.py` | Parts placed by rules in a design file (`placer.place(d, rules)`): fixed parts, edges, sides, groups, `near` and decoupling rules, parts keep-outs; no courtyard overlap, the shortest airwire, the same board on every run, and 1 `place:` line from `workcenter design` for each rule that does not hold. Standard library only. |
 | `tools/image.py` | `workcenter image` and the image's own command line: the content tag of the toolchain's files, where CI's `full` job runs (`decide`), the record the Dockerfile writes (`record`), the check inside CI (`check`). Standard library only. |
 | `tools/mcpserver.py` | `workcenter mcp`: the MCP server on stdio. Each tool call runs `tools/workcenter` as a child; the reader answers `ping` and a cancel while a gate runs. Standard library only. |

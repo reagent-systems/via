@@ -520,6 +520,10 @@
         {
           "says": "Hole position tolerances ±0.075mm",
           "for": "rules/holes.json pcbway-standard: the drill's position, 0.075 mm"
+        },
+        {
+          "says": "Line to board edge distance CNC milling 0.25mm",
+          "for": "rules/holes.json pcbway-standard: copper to a routed edge, 0.25 mm"
         }
       ]
     },

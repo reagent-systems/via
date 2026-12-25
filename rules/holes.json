@@ -1,5 +1,5 @@
 {
-  "about": "What a board's holes are held to (tools/holes.py, the DRC gate): the copper each fab keeps off a hole, how far its drill may miss, and the greatest diameter of the metal that bears on a board at a mounting hole. Every number is a document's, in mm, converted from the document's own unit where it gives another. A row a fab does not publish is absent, never filled in.",
+  "about": "What a board's holes are held to (tools/holes.py, the DRC gate): the copper each fab keeps off a hole and off a routed edge (`cutout`, which tools/isolation.py asks of the board's outline too), how far its drill may miss, and the greatest diameter of the metal that bears on a board at a mounting hole. Every number is a document's, in mm, converted from the document's own unit where it gives another. A row a fab does not publish is absent, never filled in.",
   "fabs": {
     "jlcpcb-2layer": {
       "document": "jlcpcb-pcb-capabilities",
@@ -21,6 +21,7 @@
         "by_layers": {"4": 0.1778, "6": 0.2032, "8": 0.2286, "10": 0.254},
         "says": "The distance between minimum hole in Inner layer and circuit (before compensation) 4L ≥7MIL, 6L ≥8MIL, 8L ≥9MIL, ≥10L ≥10MIL, the column Normal process"
       },
+      "cutout": {"mm": 0.25, "says": "Line to board edge distance CNC milling 0.25mm, the column Normal process"},
       "position": {"mm": 0.075, "says": "Hole position tolerances ±0.075mm, the column Normal process"}
     },
     "sierra-circuits-web": {

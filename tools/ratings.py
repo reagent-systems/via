@@ -1128,7 +1128,9 @@ PASSIVE = {  # kind -> the keys an entry must hold, and those it may
     ),
 }
 OTHER = {
-    "connector": ((), ("pins",)),
+    # `shell`: the pads of its metal shell and the page that draws it; the DRC gate holds the copper under
+    # it (tools/isolation.py)
+    "connector": ((), ("pins", "shell")),
     # a rectifier, a switching or a Schottky diode is rated for a reverse voltage; a clamp (a zener, a
     # TVS) stands off its working voltage and conducts above it
     "diode.rectifier": (("diodes", "volts_reverse"), ("amps_forward", "thermal")),
@@ -1571,6 +1573,10 @@ def _facts(where: str, raw: object) -> Facts:
             _names(f"{where}: pin {i}: numbers", pin["numbers"])
             if pin["outside"] not in OUTSIDE:
                 raise Refusal(f"{where}: pin {i}: outside: one of {', '.join(OUTSIDE)} is asked")
+        if "shell" in data:
+            shell = _keys(f"{where}: shell", data["shell"], ("pads", "page"))
+            _names(f"{where}: shell: pads", shell["pads"])
+            _page(f"{where}: shell", shell["page"])
     if kind == "ic":
         if data["family"] not in FAMILIES:
             raise Refusal(f"{where}: family: one of {', '.join(FAMILIES)} is asked")

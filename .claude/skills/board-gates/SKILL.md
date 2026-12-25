@@ -151,6 +151,7 @@ gate runs use the quick loop: `check`, `check`, `check`, `gates`,
 | DRC | `courtyards_overlap` | Move the footprint. |
 | DRC | `silk_over_copper` | Move the silkscreen text. |
 | DRC | `hole H1: ...` | "Mounting holes" below. |
+| DRC | `isolation ...`, `edge ...`, `shell ...` | "Isolation" below. |
 | SIM | bound failed | The circuit misses the spec. Change values in the schematic, then update the deck. |
 | SIM | bound failed `at <corner>` | The circuit holds as written and fails at that temperature or tolerance. Change the circuit; the `simulate` skill, "Corners". |
 | SIM | `no sim/corners.json` | Write the file: the temperature range and each part's tolerance, each with its source. |
@@ -216,6 +217,83 @@ the enclosure. The DRC gate (`tools/holes.py`) judges what KiCad does not:
    pass.
 5. A README that says a hole is isolated, or bonded, says what
    `mounting.json` says: the gate's line is the evidence for the sentence.
+
+## Isolation
+
+KiCad's DRC holds 1 clearance between any 2 nets. It does not know which
+nets must stay apart: mains and logic, a panel's 0 V and the cabinet, a
+battery pack and a connector a hand touches. A project says so under
+`barriers` in `mounting.json`, and the DRC gate (`tools/isolation.py`)
+measures it. 3 more checks need no declaration: copper at the board's
+edge, copper bare of solder mask under a metal shell, and the README's
+words.
+
+1. Before the placement, take each barrier from the requirement: the 2
+   groups, the voltage between them, the standard and its table. Read the
+   distances from that document. Never take one from memory or from the
+   board as drawn. A standard you cannot open is a question for the owner.
+2. Write the barrier. In a design file: `d.isolation = {"barriers":
+   {...}}`. On a board with no design file: in `mounting.json`, beside
+   `holes`, with the Write tool:
+
+   ```json
+   {"holes": {"...": {}},
+    "barriers": {
+      "0 V to chassis": {
+        "a": {"nets": ["GND", "/LOOP_*"]},
+        "b": {"chassis": true, "edges": {"left": 3.0}, "shells": ["J2"]},
+        "clearance": {"mm": 1.5, "source": "<document, table, page>"},
+        "creepage": {"mm": 1.5, "source": "<document, table, page>"},
+        "bridges": {"C9": {"why": "<reason>", "rating": "<rating>",
+                           "source": "<datasheet, page>"}}}}}
+   ```
+
+   - `nets`: names or patterns; `*` is every net the other group does not
+     take. Put every net in a group: one in neither is a stepping stone.
+   - `chassis`: every fastener of `holes`, every metal shell on no net of
+     the other group, and the sides under `edges`, where a rail or the
+     enclosure bears on the board that many mm in. `shells` are the
+     connectors whose shell touches the enclosure.
+   - `creepage` takes `slot_mm`, the least width of a slot the document
+     lets count. Without it a slot lengthens nothing.
+   - `laminate`: the least distance through the board's own material, on an
+     inner layer and between layers. Without it the clearance is asked.
+   - `bridges`: each part that crosses on purpose. `pads` (mm and source)
+     is the distance its own pads keep, when that is less.
+3. Keep the strip bare on every layer: 1 zone for each group, and
+   `d.keepout(<strip>, layers=<every copper layer>, pours=True)`.
+4. Run `workcenter drc <project>`, or `workcenter inspect isolation
+   <project>`. Each barrier has 1 line: the least distance on each layer
+   beside the limit, and its bridges. Act on each failure:
+
+   | Line | What to do |
+   |---|---|
+   | `isolation <barrier>: <layer>: A (...) is X mm from B (...), under Y mm ...` | Move that copper back. Read the inner layers too: a plane is drawn once and forgotten. |
+   | `... <layer> to <layer> ... through the board` | 2 groups lie over each other. Pull 1 back. |
+   | `... by way of the board's edge` or `the hole of ...` | The way round from 1 face to the other. Move the copper from the edge or the hole. |
+   | `... by way of <net>, in neither group` | Copper between the groups. Take it out, or put its net in a group. |
+   | `... <part> has pads on ..., and bridges does not name it` | Take the part off the barrier, or name it. A rating comes from its datasheet. |
+   | `... ties <net> to the chassis through ...` | A bonded fastener or shell. Isolate it, or name it. |
+   | `edge <layer>: copper of <net> ...` | Draw the pour further in: `d.outline_polygon(<mm>)`. |
+   | `shell <part>: ... bare of solder mask ...` | Close the mask there, or move the copper. |
+   | `isolation README.md: "..." says ...` | Step 5. |
+   | `not judged: ...` | Fill the zones, or ask the fab. |
+
+   Never state a smaller distance, and never name a bridge, to pass.
+5. A README may say isolated, isolation, galvanic, earth fault, floating,
+   creepage, clearance, SELV, mains, double insulated or reinforced only on
+   a project that declares a barrier. Declare it, or take the sentence out.
+   A sentence that claims none (a fab's spacing, `not isolated`) goes under
+   `not_isolation`: `{"<words of the sentence>": "<why>"}`. The gate prints
+   it.
+6. A metal body the board does not show: a footprint with a pad `SH` is
+   read as one. Name another in its facts (`shell`, the `ratings` skill) or
+   under `bodies`: `{"J7": {"pads": ["2"], "source": "<drawing, page>"}}`.
+
+A held barrier is copper measured against the distances the project
+states. It is no safety approval: the choice of the standard, the working
+voltage, the parts' ratings and the enclosure stay with an engineer and a
+test laboratory.
 
 ## Checks
 

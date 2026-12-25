@@ -39,6 +39,25 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — A project can now say which circuits must stay apart, and the gates measure it
+
+The hole check of the day before asks what a screw touches. A wider question had no answer: which circuits on
+a board must never meet, how far apart they must be, and who says so. A KiCad project has no place to write
+that, so our gates could not ask.
+
+A small file beside the board now holds it: 2 groups, the least distances, and the document each distance
+comes from. The gates measure the copper between the groups on every layer, through the board, round its edge
+and through its holes. A part that joins the 2 groups must be named with its reason and its rating, or the
+board fails. On every board the gates now also measure copper to the board's edge, and look for bare copper
+under a connector's metal shell. A README that says a board is isolated fails when the project declares
+nothing to measure. 4 small boards with 1 fault each were made for it, and the gates before this change found
+none of the 4 faults. 3 of our own examples' READMEs fail the new rule on their words.
+
+A measured distance is not a safety approval. The choice of the standard and of the working voltage is still
+a person's.
+
+Evidence: branch fix/isolation-barriers; tests/test_isolation.py; M379.
+
 ## 2026-12-24 — A reader found ground copper round holes our README called isolated; the gates now look
 
 A reader on X opened our published fire alarm board. Its README says nothing ties ground to the 4 mounting

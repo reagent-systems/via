@@ -195,11 +195,17 @@ classes.
    holds it. Where nothing does, add the check, or write that nothing
    holds it. A default a KiCad rule is happy with is not evidence for the
    sentence (M377).
+8. Name what must stay apart before the placement: which nets, from which
+   others or from the chassis, by how much, and the document that says
+   so. Write it as a barrier in `mounting.json` (`d.isolation`), draw the
+   strip bare on every copper layer, and name each part that crosses it
+   with its rating. A board with nothing to keep apart has no barrier,
+   and its README then does not speak of isolation (M379).
 
 Done when: ERC 0/0 and DRC shows only unconnected items before the first
 route, `workcenter design` reports no via problem, the via-free areas
 are named in a comment in the design file, and `workcenter inspect holes`
-fails no hole.
+and `workcenter inspect isolation` fail nothing.
 
 ## P4 — Before every route
 

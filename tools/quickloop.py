@@ -197,7 +197,11 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
         "erc": fingerprint(of("*.kicad_sch", "*.kicad_pro", "sym-lib-table"), via),
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
-            + of("board-rules.json", "ratings.json", "mounting.json")
+            + of("board-rules.json", "ratings.json", "mounting.json", "parts.csv")
+            # The README's words of isolation, a version's README over a board of it, and the barriers of
+            # the version's other boards; the facts that name a metal shell (tools/isolation.py).
+            + of("README.md", "../README.md", "../*/mounting.json")
+            + (walk(facts) if facts else [])
             + packs,
             via,
         ),
@@ -505,6 +509,9 @@ def judge(cli, name: str, project, out: Path) -> list[dict]:
     bored = result.details.get("holes") or {}
     if bored.get("lines") or bored.get("failures"):
         kicad += f", {bored['summary']}"
+    apart = result.details.get("isolation") or {}
+    if apart.get("lines") or apart.get("failures"):
+        kicad += f", {apart['summary']}"
     return [
         row(
             "drc",
