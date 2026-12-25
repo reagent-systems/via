@@ -52,6 +52,7 @@ VERIFICATION = ".claude/skills/verification/SKILL.md"
 RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
+MOUNTING = f'{GATES}, "Mounting holes"'
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
@@ -242,6 +243,31 @@ HINTS: list[tuple[str, str, str]] = [
         "Move or enlarge the text the line names in the design file. "
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
+    ),
+    (
+        r"^drc: hole (\S+|cutout \S+): \S+ is a mounting hole and the project does not say",
+        "Place the hole with `d.mounting_hole()` in the design file: it writes the entry and keeps copper "
+        "off it. A board with no design file: write the entry in mounting.json.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: hole .*(is not filled, so its distance|check not run)",
+        "Fill the zones: run `workcenter design` on the design file, or press B in KiCad and save. For a "
+        "check that did not run, follow its line, then `workcenter doctor`.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: hole mounting\.json",
+        "Correct mounting.json at the entry the line names. In a design, correct the call "
+        "`d.mounting_hole()` and write the board again.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: hole ",
+        "Keep the copper the line names off the hole. In a design, place a mounting hole with "
+        "`d.mounting_hole()`, or draw a `d.keepout(..., pours=True)` round another hole. Never name a "
+        "smaller fastener than the one that is used.",
+        MOUNTING,
     ),
     (
         r"^sim: no sim/corners\.json",
@@ -547,7 +573,11 @@ def hint(gate: str, line: str) -> tuple[str, str]:
 
 def inputs_of(project) -> list[Path]:
     """The files a gates report is made from: when one is newer than the report, the report is stale."""
-    found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
+    found = [
+        p
+        for p in project.dir.iterdir()
+        if p.suffix in INPUT_SUFFIXES or p.name in ("design.py", "mounting.json")
+    ]
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
     return sorted(found)

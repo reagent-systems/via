@@ -150,6 +150,7 @@ gate runs use the quick loop: `check`, `check`, `check`, `gates`,
 | DRC | `schematic_parity` | Footprint or net differs from the schematic. Update the board from the schematic in KiCad, then re-run. |
 | DRC | `courtyards_overlap` | Move the footprint. |
 | DRC | `silk_over_copper` | Move the silkscreen text. |
+| DRC | `hole H1: ...` | "Mounting holes" below. |
 | SIM | bound failed | The circuit misses the spec. Change values in the schematic, then update the deck. |
 | SIM | bound failed `at <corner>` | The circuit holds as written and fails at that temperature or tolerance. Change the circuit; the `simulate` skill, "Corners". |
 | SIM | `no sim/corners.json` | Write the file: the temperature range and each part's tolerance, each with its source. |
@@ -157,6 +158,64 @@ gate runs use the quick loop: `check`, `check`, `check`, `gates`,
 | SIM | `ngspice exit` | Read `build/sim/<deck>.log` at its first error line. |
 | SIM | `not judged: the I2C lines ...` or `not judged: U1 (...) feeds the loads ...` | The board asks for a deck it has not got. Step 6. |
 | SIM | `<deck>.cir:<n>: still says fill: ...` | A copied template: write the value line `n` names, then delete the line. |
+
+## Mounting holes
+
+KiCad's DRC holds copper off a hole by the board's hole clearance alone,
+0.25 mm in a generated board. It does not know that a screw goes through
+the hole. A pour that far from an M3 hole lies under the screw's head,
+with the solder mask between, and a scratch in the mask ties the net to
+the enclosure. The DRC gate (`tools/holes.py`) judges what KiCad does not:
+
+- Each bare hole, each plated hole on no net and each cutout inside the
+  outline: the least distance from its wall to copper of any net, on
+  every copper layer, filled pours and inner planes included. The limit
+  is the fab's own (`rules/holes.json`); with no fab named, the least of
+  the 4 fabs.
+- Each mounting hole: what `mounting.json`, beside the board, says goes
+  through it. A mounting hole with no entry fails.
+
+1. In a design file, place the hole with `d.mounting_hole()`
+   (`board-design`, step 2). It writes the entry. Go to step 3.
+2. A board with no design file: write `mounting.json` with the Write tool,
+   1 entry for each hole's reference:
+
+   ```json
+   {"holes": {
+     "H1": {"fastener": "M3", "front": "washer", "back": "standoff", "bond": "none"},
+     "H2": {"fastener": "M3", "front": "pan head", "back": "insulated", "bond": "GND"},
+     "H3": {"fastener": "none", "why": "a tooling hole: no part stays in it"}}}
+   ```
+
+   - `fastener`: M2, M2.5, M3, M4, M5, M6, #2, #4, #6, #8 or #10.
+   - `front` (the F.Cu face) and `back`: the widest metal that touches the
+     board there: `pan head`, `socket head`, `washer`, `standoff`, or
+     `insulated` for none. Metal the table lacks (a nut, a bracket) is
+     `{"diameter_mm": 9.0, "source": "<document, page>"}`.
+   - `bond`: `none` for a fastener that touches no net, or the net it is
+     tied to. Take it from the requirement, not from the board as drawn.
+   - A cutout a fastener goes through is named by its place: `"@112.5,107.5"`.
+3. Run `workcenter drc <project>`, or `workcenter inspect holes <project>`
+   for the holes alone. Each hole has 1 line: its drill, its fastener,
+   its bond, and on each layer the distance to copper beside the least.
+4. Act on each failure:
+
+   | Line | What to do |
+   |---|---|
+   | `... is a mounting hole and the project does not say ...` | Step 1 or 2. |
+   | `<layer>: copper of <net> (...) is X mm from the wall, under Y mm (...)` | Keep that copper off: `d.mounting_hole()`, or `d.keepout(..., pours=True)` round a hole that is no mounting hole. The brackets say what Y is made of. |
+   | `bond is "none" and its pad is on <net>` | Use the bare hole, or state the bond the requirement asks. |
+   | `it is bonded to <net> and is not plated` | Use a plated hole with a pad on that net on both faces. |
+   | `its own copper reaches X mm ...` | Take a smaller pad: copper past the metal is copper no one covers. |
+   | `a M4 screw, 4 mm, does not pass ...` | Correct the hole or the fastener. |
+   | `mounting.json ...` | Correct the entry the line names. |
+   | `not judged: the pour ... is not filled` | `workcenter design`, or B in KiCad, then save. |
+   | `not judged: ... <fab> publishes none` | Ask the fab, or keep the copper that far off. |
+
+   Never state a smaller fastener, or `insulated` where metal bears, to
+   pass.
+5. A README that says a hole is isolated, or bonded, says what
+   `mounting.json` says: the gate's line is the evidence for the sentence.
 
 ## Checks
 

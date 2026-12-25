@@ -184,10 +184,22 @@ classes.
    is at least as strict as the board setting it shadows. To prove it,
    take the rule file away from a copy of the board and run its DRC: no
    new error may appear (M62).
+7. A hole is a place for metal, and KiCad does not know it. Before the
+   placement, state for each mounting hole the fastener, the metal on each
+   face and the bond, from the requirement (an enclosure on earth, a
+   panel's 0 V that must not meet it), and place it with
+   `d.mounting_hole()`. Run `workcenter inspect holes .` once the pours are
+   filled, and read each hole's distance on every layer, the inner ones
+   too. A sentence of a README that says something is isolated, bonded,
+   kept apart or protected names the gate, the deck or the test that
+   holds it. Where nothing does, add the check, or write that nothing
+   holds it. A default a KiCad rule is happy with is not evidence for the
+   sentence (M377).
 
 Done when: ERC 0/0 and DRC shows only unconnected items before the first
-route, `workcenter design` reports no via problem, and the via-free areas
-are named in a comment in the design file.
+route, `workcenter design` reports no via problem, the via-free areas
+are named in a comment in the design file, and `workcenter inspect holes`
+fails no hole.
 
 ## P4 — Before every route
 

@@ -32,11 +32,13 @@ fixture board with a clearance error on purpose.
 ```text
 $ workcenter gates tests/boards/pass-first-design
 PASS   erc        0 errors, 0 warnings  [0.25s]
-PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged  [0.76s]
+PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, holes (no fab named): 2 measured, 0 fail, 0 not judged  [0.76s]
+       hole H1: held: 3.2 mm bare hole, M3, washer on the front, standoff on the back, bond none, F.Cu nothing within 3.1 (least 2.051), B.Cu nothing within 3.1 (least 1.726)
+       hole H2: held: 3.2 mm bare hole, M3, washer on the front, standoff on the back, bond none, F.Cu nothing within 3.1 (least 2.051), B.Cu nothing within 3.1 (least 1.726)
 PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
 PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.09s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
-thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (4 parts; 3 with no facts entry, which `workcenter ratings` names)
+thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (6 parts; 5 with no facts entry, which `workcenter ratings` names)
 RATINGS not asked for: no ratings.json beside the schematic
 GREEN: divider  report /home/user/via/tests/boards/pass-first-design/build/gates.json
 
@@ -331,7 +333,7 @@ has every flag.
 | `fields` | Simulate the critical nets `fields.json` names with openEMS, from the board file, and hold impedance, loss and coupling to their limits. |
 | `bench` | Route design files with each router and compare: time, share joined, DRC errors, commands, bytes read. |
 | `autoroute` | Route a hand-drawn board headless with `--apply`: the `.kicad_pcb` is read, routed by FreeRouting and written in place, then checked by DRC. Without `--apply`, write FreeRouting's session file for a DSN exported from KiCad. |
-| `inspect` | Read a routed board: `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`. |
+| `inspect` | Read a routed board: `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`, `holes`. |
 | `placement` | Run a kistack placement check on a board. |
 | `render`, `pictures` | Images of the schematic, the board, every layer; turning GIFs; assembly scenes. |
 | `procure`, `costs` | Price a board's parts; price every board of every version. |
@@ -458,6 +460,7 @@ images are drawn.
 | `tools/board.py`, `.github/workflows/board.yml` | The workflow Board: each issue titled `Work card: ...` stands on the owner's project board in the column its `**Status:**` line names, and a closed card is Done. Once a day and by hand (`--all`) it walks every card and puts right the ones that stand wrong. Standard library only; it needs the repository secret `BOARD_TOKEN`. |
 | `tools/highspeed.py` | `workcenter highspeed`: the board's stackup, its fast pairs' widths, gaps, lengths, skew, vias and planes against `rules/interfaces/`, and the KiCad rules file. Standard library only. |
 | `tools/legend.py` | The legend check and the designator placer: `workcenter legend`, the DRC gate's legend lines, `Design.place_designators`. Standard library only. |
+| `tools/holes.py` | The hole check: the DRC gate's `hole` lines and `workcenter inspect holes`, every hole's distance to copper on each layer against `rules/holes.json`, and each mounting hole against the project's `mounting.json`. Standard library only; `tools/kicadchild.py` reads the board. |
 | `tools/placer.py` | Parts placed by rules in a design file (`placer.place(d, rules)`): fixed parts, edges, sides, groups, `near` and decoupling rules, parts keep-outs; no courtyard overlap, the shortest airwire, the same board on every run, and 1 `place:` line from `workcenter design` for each rule that does not hold. Standard library only. |
 | `tools/image.py` | `workcenter image` and the image's own command line: the content tag of the toolchain's files, where CI's `full` job runs (`decide`), the record the Dockerfile writes (`record`), the check inside CI (`check`). Standard library only. |
 | `tools/mcpserver.py` | `workcenter mcp`: the MCP server on stdio. Each tool call runs `tools/workcenter` as a child; the reader answers `ping` and a cancel while a gate runs. Standard library only. |

@@ -44,9 +44,8 @@ Evidence: <commit / tag / gate run / screenshot>
 The owner asked for each piece of this night's work as its own release, by 07:30 UTC on 2026-12-25. This
 branch holds 4 pieces, and each has its merge, its documents and its release commit. v0.2.3 is
 `workcenter measured`. v0.2.4 is the decision log. v0.2.5 is `workcenter review`. v0.2.6 is
-`workcenter feasible`. The branch holds no v0.2.2: that number belongs to the hole check, whose release
-commit waits on the branch release/0.2.1-b. Its mistakes are M377 to M379 there, so the entries here
-start at M380.
+`workcenter feasible`. v0.2.2, the hole check, reached `main` while this branch was put together, and the
+branch holds it by a merge of `main`. Its mistakes are M377 to M379, so the entries here start at M380.
 
 RELEASING.md step 4 asks for 1 pull request for each release commit. Here 4 release commits ride 1 pull
 request, for the deadline. No tag is pushed. A tag is the owner's to push, on the merge commit of `main`,
@@ -65,6 +64,41 @@ each change what the gates print on boards whose runs the site shows, and 2 of t
 `spec/profiles` changes the SIM gate and the gates' loop, and its engine tests did not run here.
 
 Evidence: branch release/0.2.3-train; `CHANGELOG.md`, `[0.2.3]` to `[0.2.6]`; M380 to M382.
+
+## 2026-12-24 — Releases 0.2.1 and 0.2.2 ride 1 pull request
+
+The owner asked for each piece of tonight's work as its own release, by 07:30 UTC on 2026-12-25. 1 branch,
+`release/0.2.1-train`, carries 2 release commits. v0.2.1 folds the 4 change files `main` held after v0.2.0:
+the router default `auto`, Tracewright in the installers, the kicad-cli lookup and the lock test. v0.2.2
+is the hole check of the entry below, merged from `fix/hole-isolation-checks` and folded by itself.
+
+This departs from RELEASING.md in 2 places, because of the deadline. Step 4 gives each release commit its
+own pull request; here 2 release commits share 1. No tag is pushed: a tag is the owner's to push, on the
+merge commit of `main`, after a `full` run of `ci.yml` passed on that commit.
+
+The machine ran dozens of helpers, so the health gate did not run here. I ran `make lint`, `make kit` and
+`tests/test_holes.py` (44 passed) on the branch. CI's `verdict` on the head is the gate. v0.2.2 turns the
+latest version of 4 example boards RED at their mounting holes; their repair is a later piece.
+
+Evidence: branch release/0.2.1-train; the 2 commits `chore: release v0.2.1` and `chore: release v0.2.2`.
+
+## 2026-12-24 — A reader found ground copper round holes our README called isolated; the gates now look
+
+A reader on X opened our published fire alarm board. Its README says nothing ties ground to the 4 mounting
+holes. The reader saw the ground plane run up to them. We measured it. The copper stops 0.25 mm from each
+hole, on 3 layers. That does not touch a screw in the hole, but it lies under the screw's head with only a
+layer of paint between. Every check was green, because KiCad's rule asks for 0.25 mm and knows nothing of
+screws. The sentence in the README had no check behind it.
+
+The gates now measure the copper round every hole on every layer. A mounting hole must say what goes
+through it, what metal touches the board on each side and what it is tied to, in a small file beside the
+board. A hole that says nothing fails. The sizes of heads, washers and standoffs come from published tables,
+and the distances from the 4 fabs' own pages. A design file places a mounting hole with 1 call that writes
+the file and keeps the copper away. 5 small boards that passed the old check fail the new one. The fire alarm
+board fails it too, and so do 3 more of our examples; their fixes are not part of this change. We learned that a promise in a
+README needs a check that can fail.
+
+Evidence: branch fix/hole-isolation-checks; tests/test_holes.py; M377.
 
 ## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
 

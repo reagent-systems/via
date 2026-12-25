@@ -209,7 +209,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--rounds N` | design | `4` | Route again, up to N rounds, with a via reserved beside each pad a pour lost. |
 | `--seed BOARD` | design (with `--route`) | none | A routed `.kicad_pcb`, read only, usually the previous version's: its router tracks and vias go to FreeRouting held (`shove_fixed`: pushed aside, never ripped up), so the router keeps the paths that still fit and routes only the rest; seed copper that hangs from nothing goes in unfixed. Left out first and counted: the design's own hand copper, nets the design lost, stitching vias, arcs, and copper that now meets another net's pad or copper, a keepout or the board edge. Prints a `seed:` line with the counts and how many tracks the new route kept. |
 | `CHECK BOARD ARGS` | placement | none | `CHECK` is one of `pin_sides`, `placement_audit`, `route_check`, `local_search`, `group_search`; `BOARD` a project folder or `.kicad_pcb`; `ARGS` go to the check as kistack documents them (`U1`, `--ic U1`, `--track 0.15 --clear 0.1 --via 0.5 --edge 0.3` for a board with a `.kicad_dru`). |
-| `VIEW BOARD` | inspect | none | `VIEW` is one of `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`; `BOARD` a project folder or `.kicad_pcb`. KiCad's `pcbnew` reads the board under the venv's Python; only `map` writes files. `--json` goes after the view too. |
+| `VIEW BOARD` | inspect | none | `VIEW` is one of `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`, `holes` (each hole's distances to copper, as the DRC gate reads them; exit 1 on a failure, 2 when it cannot run); `BOARD` a project folder or `.kicad_pcb`. KiCad's `pcbnew` reads the board under the venv's Python; only `map` writes files. `--json` goes after the view too. |
 | `--box X0 X1 Y0 Y1` | inspect map, list, crossed | none (required) | The window in board millimetres, the x range first. |
 | `--layers L ...` | inspect map | every copper layer | The copper layers to draw, one PNG each (`F-Cu.png`); a back or inner layer is drawn as seen from the top, and the picture says so. |
 | `--scale PX` | inspect map | `60` | Pixels per millimetre; the longest side stays at 6000 px or under. |
@@ -647,6 +647,17 @@ A check added to a gate needs no change in `tools/review.py`: a line under the g
 `warnings`, as `fail <rule words> <REF.PIN> <net>: <value>, limit <limit> [<document>: <where>, page N]`,
 is read into these fields.
 
+## `mounting.json` (beside a board, for `workcenter drc`, `gates` and `inspect holes`)
+
+`{"holes": {"<reference>": {...}}}`, and no other key. `Design.mounting_hole()` writes the file for a design. A key is a hole's reference, or `@x,y` (mm on the board) for a cutout on Edge.Cuts.
+
+| Field | Type | Default | Use |
+|---|---|---|---|
+| `fastener` | name | none (required) | What goes through the hole: `M2`, `M2.5`, `M3`, `M4`, `M5`, `M6`, `#2`, `#4`, `#6`, `#8`, `#10` (`rules/holes.json`), or `none` for a hole no fastener uses, with `why` and no other field. |
+| `front`, `back` | name or object | none (required) | The widest metal that touches the board on the F.Cu and the B.Cu face: `pan head`, `socket head`, `washer`, `standoff`, `insulated` (none), or `{"diameter_mm": number, "source": text}`. No copper of another net may lie under it. |
+| `bond` | `none` or a net | none (required) | The net the fastener is tied to. `none`: no net's copper may meet the fastener. A net: the hole is plated, with a pad of it on both faces. A local label's net is found with or without its `/`. |
+| `why` | text | none; required with `fastener` `none` | What the hole is for. |
+
 ## `product.json` (beside a board, for `workcenter standards`)
 
 | Field | Type | Default | Use |
@@ -657,6 +668,16 @@ is read into these fields.
 ## `feasibility.json` (for `workcenter feasible`)
 
 The keys: `rules/feasibility/README.md`; the JSON Schema: `rules/feasibility/spec.schema.json`.
+
+## `rules/holes.json` (for the DRC gate's hole check and `Design.mounting_hole()`)
+
+Every number is a document's, each named in `rules/references/index.json`. A number a fab does not publish is absent.
+
+| Key | Type | Default | Use |
+|---|---|---|---|
+| `fabs` | object, a rule set's name: its page's numbers | the 4 fabs of `rules/` | mm from a hole's wall to copper, `outer_` and `inner_` with `bare`, `plated` or `any` (`by_layers`: by the board's count of copper layers), `cutout`, and `position`, how far off the drill may be. A board that names no fab takes the least; one whose fab publishes no number is `not judged` under the least any fab publishes. |
+| `bearings` | object | 4 kinds | The document and the place of each kind's diameters, metric and inch. |
+| `fasteners` | object, a size: mm | 11 sizes | `screw`, the greatest diameter of a `pan head`, a `socket head` and a `washer`, `standoff_hex` across flats (the corners bear), and `footprint`, KiCad's clearance hole that `mounting_hole()` takes. |
 
 ## `rules/legend.json` (for `workcenter legend` and the DRC gate)
 
@@ -753,6 +774,8 @@ checkout) and `--json` stand before the listing's name.
 | `Design.files` | dict | `{}` | Text files `workcenter design` writes beside the project, by path under it: a block's deck, `ratings.json`, `parts.csv`. A path that is absolute, climbs out with `..`, names the project folder, or names a file `write()` makes itself is refused before anything is written. |
 | `place_designators` | bool | `False` | `True`: the board is written with every designator placed round its part (tools/legend.py), the same on every run. |
 | `designator(ref, x, y, angle)` | method | none | Fixes 1 designator by hand; the placer leaves it, the DRC gate judges it. |
+| `mounting_hole(ref, at, fastener=, front=, back=, bond=, sch_at=, footprint=, why=)` | method | none; `footprint` KiCad's hole for the fastener, `why` empty, the rest required | Places a mounting hole, its entry in `mounting.json` (above) and the room round it: a rule area on each copper layer for `bond="none"`, the pad's own clearance for a bonded hole. `workcenter design` refuses a mounting hole placed with `add()` on 1 line. |
+| `keepout(..., pours=)` | bool | `False` | `True`: the area keeps filled zones out too. |
 
 ## `tools/stretch.py`
 

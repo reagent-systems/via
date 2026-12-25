@@ -67,9 +67,9 @@ An entry is 1 of 3 sorts:
 | `pozar-microwave-engineering-4` | book | Microwave Engineering | 4th edition |
 | `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17 |
 | `sierra-web-pcb-specs` | web page | Sierra Circuits, Web PCB specs | 4 values read on 2026-11-17 |
-| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 8 values read on 2026-11-17 |
-| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 6 values read on 2026-11-17 |
-| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 6 values read on 2026-11-17 |
+| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 12 values read on 2026-12-24 |
+| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 11 values read on 2026-12-24 |
+| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 7 values read on 2026-12-24 |
 | `nist-codata-2022-z0` | web page | NIST, CODATA Value: characteristic impedance of vacuum | 2 values read on 2026-11-17 |
 | `nist-codata-2022-c` | web page | NIST, CODATA Value: speed of light in vacuum | 2 values read on 2026-11-17 |
 | `nist-dlmf-19.8` | web page | NIST DLMF, section 19.8 | 1 value read on 2026-11-17 |
@@ -96,6 +96,20 @@ An entry is 1 of 3 sorts:
 | `molicel-p45b` | datasheet | INR-21700-P45B (80109) | Version 1.2 |
 | `molicel-p28a` | datasheet | INR-18650-P28A (80093) | V2 |
 | `onsemi-smpsrm` | application note | SMPSRM/D (Switch-Mode Power Supply Reference Manual) | Rev. 4, Apr-2014 |
+| `iso-7045-1994` | standard | ISO 7045:1994 (pan head screws) | second edition, 1994-04-01, iTeh's free preview |
+| `westfield-iso-7089` | datasheet | ISO 7089 product specification (plain washers) | the copy of 2026-12-24 |
+| `boltport-iso-4762` | web page | Boltport Fasteners, ISO 4762 socket head cap screws | 6 values read on 2026-12-24 |
+| `boltport-asme-b18.6.3-pan` | web page | Boltport Fasteners, ASME B18.6.3 pan head machine screws | 5 values read on 2026-12-24 |
+| `boltport-asme-b18.3-socket` | web page | Boltport Fasteners, ASME B18.3 socket head cap screws | 5 values read on 2026-12-24 |
+| `brighton-best-sae-washers` | datasheet | SAE Flat Washers (ASME B18.21.1 type A narrow) | published 2020 |
+| `keystone-m65-p75` | datasheet | Catalog M65, page 75 (inch standoffs) | M65, the PDF of 2015-06-26 |
+| `keystone-m65-p76` | datasheet | Catalog M65, page 76 (metric standoffs) | M65, the page as fetched on 2026-12-24 |
+
+The last 8 entries joined on 2026-12-24 with `rules/holes.json`, the diameters of the metal round a mounting
+hole; each copy was fetched that day under Via's own name, and `workcenter references check` called each
+`same`. ISO 7045's table was read from the page itself. ISO 4762, ISO 7089 and the 3 ASME standards are sold:
+their numbers stand here as a maker's or a seller's free table gives them, and no copy of the standard was
+read. The 3 fab pages of the same day gave every value they gave on 2026-11-17, and the new ones.
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and

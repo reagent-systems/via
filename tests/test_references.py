@@ -691,13 +691,15 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     parts, tests/boards/library/facts/battery-blocks.json: the command counts 91 named in 45 files and
     22 not judged, 18 and 7 more. The feasibility limits add rules/feasibility/, 3
     files: limits.json names 11 (4 usb.org specifications, 4 connectors' sheets, 2 cells' sheets and
-    onsemi's reference manual), the relaxations and the spec's schema none: 91 + 11 = 102 in 45 + 3 = 48."""
+    onsemi's reference manual), the relaxations and the spec's schema none: 91 + 11 = 102 in 45 + 3 = 48.
+    The hole check adds rules/holes.json, 12: the page of each of 4 fabs, and the metric and the inch
+    table of each of 4 kinds of metal: 102 + 4 + 8 = 114 named in 48 + 1 = 49 files."""
     globs = json.loads(INDEX.read_text(encoding="utf-8"))["rules"]
     files = sorted({p for pattern in globs for p in ROOT.glob(pattern)})
     code, out = run("rules", *files)
     assert code == 0, out
     assert out.splitlines()[-1] == (
-        "references rules: 102 documents named in 48 files, 102 in the index, 0 not; 22 not judged"
+        "references rules: 114 documents named in 49 files, 114 in the index, 0 not; 22 not judged"
     )
 
 

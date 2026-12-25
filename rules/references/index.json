@@ -3,6 +3,7 @@
     "rules/ratings/*.json",
     "rules/board/*.json",
     "rules/copper/*.json",
+    "rules/holes.json",
     "rules/interfaces/*.json",
     "rules/products/*.json",
     "rules/*.kicad_dru",
@@ -447,7 +448,7 @@
       "maker": "JLCPCB",
       "title": "PCB Manufacturing & Assembly Capabilities",
       "url": "https://jlcpcb.com/capabilities/pcb-capabilities",
-      "read": "2026-11-17",
+      "read": "2026-12-24",
       "values": [
         {
           "says": "Min. track width and spacing (1 oz) ... 1- and 2-layer: 0.10 / 0.10 mm (4 / 4 mil)",
@@ -468,7 +469,23 @@
           "for": "jlcpcb-2layer: copper to routed edge 0.2 mm"
         },
         {"says": "Minimum Line Width ≥0.15mm", "for": "jlcpcb-2layer: legend text 0.15 mm stroke"},
-        {"says": "Minimum text height 40 mil (1.0mm)", "for": "jlcpcb-2layer: legend text 1.0 mm high"}
+        {"says": "Minimum text height 40 mil (1.0mm)", "for": "jlcpcb-2layer: legend text 1.0 mm high"},
+        {
+          "says": "NPTH to Track 0.2mm",
+          "for": "rules/holes.json jlcpcb-2layer: copper to a hole with no plating, 0.2 mm"
+        },
+        {
+          "says": "PTH to Track 0.28mm",
+          "for": "rules/holes.json jlcpcb-2layer: outer copper to a plated hole, 0.28 mm"
+        },
+        {
+          "says": "Inner layer PTH pad hole to copper clearance 0.3mm",
+          "for": "rules/holes.json jlcpcb-2layer: inner copper to a plated hole, 0.3 mm"
+        },
+        {
+          "says": "Hole Position Tolerance ±0.075 mm",
+          "for": "rules/holes.json jlcpcb-2layer: the drill's position, 0.075 mm"
+        }
       ]
     },
     {
@@ -477,14 +494,34 @@
       "maker": "PCBWay",
       "title": "PCB Manufacturing Capabilities",
       "url": "https://www.pcbway.com/capabilities.html",
-      "read": "2026-11-17",
+      "read": "2026-12-24",
       "values": [
         {"says": "Min Trace 0.1mm/4mil", "for": "pcbway-standard: trace 0.1 mm"},
         {"says": "Min manufacturable spacing is 4mil(0.1mm)", "for": "pcbway-standard: spacing 0.1 mm"},
         {"says": "Drill Sizes (CNC) 0.15-6.0mm Min drill size is 0.15mm", "for": "pcbway-standard: drill 0.15 mm"},
         {"says": "Min Width of Annular Ring 0.15mm(6mil)", "for": "pcbway-standard: annular ring 0.15 mm"},
         {"says": "Minimum Character Width(Legend) 0.15mm", "for": "pcbway-standard: legend 0.15 mm stroke"},
-        {"says": "Minimum Character Height (Legend) - 0.8mm", "for": "pcbway-standard: legend 0.8 mm high"}
+        {"says": "Minimum Character Height (Legend) - 0.8mm", "for": "pcbway-standard: legend 0.8 mm high"},
+        {
+          "says": "The distance between minimum hole in Inner layer and circuit (before compensation) 4L ≥7MIL",
+          "for": "rules/holes.json pcbway-standard: inner copper to a hole, 4 layers, 7 mil"
+        },
+        {
+          "says": "6L ≥8MIL",
+          "for": "rules/holes.json pcbway-standard: inner copper to a hole, 6 layers, 8 mil"
+        },
+        {
+          "says": "8L ≥9MIL",
+          "for": "rules/holes.json pcbway-standard: inner copper to a hole, 8 layers, 9 mil"
+        },
+        {
+          "says": "≥10L ≥10MIL",
+          "for": "rules/holes.json pcbway-standard: inner copper to a hole, 10 layers and more, 10 mil"
+        },
+        {
+          "says": "Hole position tolerances ±0.075mm",
+          "for": "rules/holes.json pcbway-standard: the drill's position, 0.075 mm"
+        }
       ]
     },
     {
@@ -493,7 +530,7 @@
       "maker": "OSH Park",
       "title": "2 Layer Prototype Service",
       "url": "https://docs.oshpark.com/services/two-layer/",
-      "read": "2026-11-17",
+      "read": "2026-12-24",
       "values": [
         {"says": "Trace Width 6mil (0.1524mm)", "for": "oshpark-2layer: trace width 6 mil"},
         {"says": "Trace Spacing 6mil (0.1524mm)", "for": "oshpark-2layer: trace spacing 6 mil"},
@@ -506,6 +543,10 @@
         {
           "says": "Silkscreen minimum line width ... 3 mil (0.0762mm) (short lines, text, graphics)",
           "for": "oshpark-2layer: legend text stroke 3 mil"
+        },
+        {
+          "says": "Drill Positional Tolerance Max: 2mil (0.0508mm)",
+          "for": "rules/holes.json oshpark-2layer: the drill's position, 2 mil"
         }
       ]
     },
@@ -1043,6 +1084,156 @@
       "revision": "Rev. 4, Apr-2014",
       "url": "https://www.onsemi.com/pub/collateral/smpsrm-d.pdf",
       "sha256": "6e3c3f7aab568dc0a9ba033a4427b6e86985ecb53f863ac160635dcd3d4c84fa",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "iso-7045-1994",
+      "kind": "standard",
+      "issuer": "International Organization for Standardization",
+      "number": "ISO 7045:1994",
+      "names": ["ISO 7045"],
+      "title": "Pan head screws with type H or type Z cross recess - Product grade A",
+      "revision": "second edition, 1994-04-01, the free preview by iTeh, which holds table 1",
+      "url": "https://cdn.standards.iteh.ai/samples/13608/caed16a7f73145ffab7712aa5196142c/ISO-7045-1994.pdf",
+      "sha256": "a106c068f2f7ad281f676425b5f20087a6ae52a3004013b5036d6c964964c412",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "westfield-iso-7089",
+      "kind": "datasheet",
+      "maker": "Westfield Fasteners",
+      "number": "ISO 7089 product specification",
+      "title": "ISO 7089 - Plain Washers, Normal Series",
+      "revision": "the copy of 2026-12-24",
+      "url": "https://www.westfieldfasteners.co.uk/Standards/Washer-ISO7089-M.pdf",
+      "sha256": "cc775340ff95c96ba9fe4007bcf3f2cbfa6cc64bcd5b9635225a4b2723e11b6f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "boltport-iso-4762",
+      "kind": "web page",
+      "maker": "Boltport Fasteners",
+      "title": "ISO 4762 Hexagon Socket Head Cap Screws (Metric), the dimensions table",
+      "url": "https://boltport.com/standards/iso-4762/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "M1.6 0.35 15 3.00 3.14 2.86 2 1.60 1.46 1.73 0.34 1.60 1.46 0.1 1.5 1.545 1.560 1.520 0.7 0.16 2.72 0.55 2 0.4 16 3.80 3.98",
+          "for": "rules/holes.json heads: M2 3.98 mm (knurled)"
+        },
+        {
+          "says": "2.5 0.45 17 4.50 4.68",
+          "for": "rules/holes.json heads: M2.5 4.68 mm (knurled)"
+        },
+        {
+          "says": "M3 0.5 18 5.50 5.68",
+          "for": "rules/holes.json heads: M3 5.68 mm (knurled)"
+        },
+        {
+          "says": "M4 0.7 20 7.00 7.22",
+          "for": "rules/holes.json heads: M4 7.22 mm (knurled)"
+        },
+        {
+          "says": "M5 0.8 22 8.50 8.72",
+          "for": "rules/holes.json heads: M5 8.72 mm (knurled)"
+        },
+        {
+          "says": "M6 1 24 10.00 10.22",
+          "for": "rules/holes.json heads: M6 10.22 mm (knurled)"
+        }
+      ]
+    },
+    {
+      "id": "boltport-asme-b18.6.3-pan",
+      "kind": "web page",
+      "maker": "Boltport Fasteners",
+      "title": "ASME B18.6.3 Slotted Pan Head Machine Screws, the dimensions table",
+      "url": "https://boltport.com/standards/asme-b18.6.3/slotted-pan-head-machine-screws/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "2 0.167 0.155 0.053 0.045",
+          "for": "rules/holes.json heads: #2 0.167 in"
+        },
+        {
+          "says": "4 0.219 0.205 0.068 0.058",
+          "for": "rules/holes.json heads: #4 0.219 in"
+        },
+        {
+          "says": "6 0.270 0.256 0.082 0.072",
+          "for": "rules/holes.json heads: #6 0.270 in"
+        },
+        {
+          "says": "8 0.322 0.306 0.096 0.085",
+          "for": "rules/holes.json heads: #8 0.322 in"
+        },
+        {
+          "says": "10 0.373 0.357 0.110 0.099",
+          "for": "rules/holes.json heads: #10 0.373 in"
+        }
+      ]
+    },
+    {
+      "id": "boltport-asme-b18.3-socket",
+      "kind": "web page",
+      "maker": "Boltport Fasteners",
+      "title": "ASME B18.3 Hexagon Socket Head Cap Screws, the dimensions table",
+      "url": "https://boltport.com/standards/asme-b18.3/hexagon-socket-head-cap-screws/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "2 (0.0860) 0.0860 0.0822 0.140",
+          "for": "rules/holes.json heads: #2 0.140 in, screw 0.086 in"
+        },
+        {
+          "says": "4 (0.1120) 0.1120 0.1075 0.183",
+          "for": "rules/holes.json heads: #4 0.183 in, screw 0.112 in"
+        },
+        {
+          "says": "6 (0.1380) 0.1380 0.1329 0.226",
+          "for": "rules/holes.json heads: #6 0.226 in, screw 0.138 in"
+        },
+        {
+          "says": "8 (0.1640) 0.1640 0.1585 0.270",
+          "for": "rules/holes.json heads: #8 0.270 in, screw 0.164 in"
+        },
+        {
+          "says": "10 (0.1900) 0.1900 0.1840 0.312",
+          "for": "rules/holes.json heads: #10 0.312 in, screw 0.190 in"
+        }
+      ]
+    },
+    {
+      "id": "brighton-best-sae-washers",
+      "kind": "datasheet",
+      "maker": "Brighton-Best International",
+      "number": "SAE Flat Washers",
+      "title": "SAE flat washers, ASME B18.21.1 type A narrow",
+      "revision": "published 2020",
+      "url": "https://www.brightonbest.com/download/pds/SAE_Flat_Washers.pdf",
+      "sha256": "31634b5491458bd27b49860686d27b256ca183c8914a4d97e0936f8b602d3d20",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "keystone-m65-p75",
+      "kind": "datasheet",
+      "maker": "Keystone Electronics",
+      "number": "Catalog M65, page 75",
+      "title": "Female threaded standoffs, hex and round, inch threads",
+      "revision": "M65, the PDF of 2015-06-26",
+      "url": "https://www.keyelco.com/userAssets/file/M65p75.pdf",
+      "sha256": "d37b885b6b2bec0d50d0d208122d8aacbd644c427bdeed9a39e59c325fda0a31",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "keystone-m65-p76",
+      "kind": "datasheet",
+      "maker": "Keystone Electronics",
+      "number": "Catalog M65, page 76",
+      "title": "Metric standoffs, hex",
+      "revision": "M65, the page as fetched on 2026-12-24",
+      "url": "https://www.keyelco.com/userAssets/file/M65p76.pdf",
+      "sha256": "da7ec0d5d7cfee98b4d2bae462f8426d142115b5408ba2b323210c752c5e18dd",
       "read": "2026-12-24"
     }
   ]

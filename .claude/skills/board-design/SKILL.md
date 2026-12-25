@@ -297,6 +297,19 @@ stock; do not write the block's parts by hand to get round it.
      goes to the Fab layer with a line. `d.designator("U1", x, y, angle)`
      fixes one by hand. `workcenter legend .` judges every text without
      KiCad (the `legend` skill).
+   - A mounting hole is `d.mounting_hole("H1", (103.8, 103.8), fastener="M3",
+     front="washer", back="standoff", bond="none", sch_at=(50.8, 50.8))`,
+     never `d.add()`: `workcenter design` refuses a mounting hole placed as a
+     plain part. State the screw, the widest metal on each face (`pan head`,
+     `socket head`, `washer`, `standoff`, `insulated`) and the net the screw
+     is tied to, or `none`. The call takes KiCad's hole for the screw, keeps
+     tracks, vias and pours out from under the metal on each layer, and
+     writes `mounting.json`, which the DRC gate reads (`board-gates`,
+     "Mounting holes"). With `bond="GND"` the hole is plated and its pad
+     keeps every other net off. Set `fab` and `copper_layers` first: the
+     room comes from them. Leave 4 mm from an M3 hole's centre free of parts.
+   - `d.keepout(polygon, layers=..., pours=True)` keeps pours out as well as
+     tracks and vias. Without `pours=True` a pour fills the area.
    - `d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")` for a
      ground pour on both faces. The router treats it as a plane and routes
      no ground track; KiCad fills it when the design is written. Prefer
