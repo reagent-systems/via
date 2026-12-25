@@ -83,6 +83,17 @@ behave in a known way.
 | `fail-copper-neck` | `copper` fails on 1 line, `+5V current density` | The same board with the supply 0.3 mm wide for 4 mm in its middle: 1 A in 0.3 mm x 0.035 mm is 95.24 A/mm2, over the 50 the fixture allows, and 104.3 where the wide track's round end meets the neck. The drop (18.51 mV) and the heat (60.23 C) hold. Its `ratings` judges nothing (no parts file), so `gates --strict` ends `RED (ratings not held)`; `tests/test_done.py` names it. |
 | `fail-legend` | `workcenter legend` fails on 3 lines, 1 rule each: `overlap`, `size`, `hidden` | A board file alone, written by hand, 40 x 20 mm, no fab named: held to 0.8 mm high (PCBWay) and 0.0762 mm stroke (OSH Park). "AB" and "CD" share 1.26 x 0.65 mm; "EF" is 0.6 mm high; U1's designator is at its centre, inside its courtyard. R1's designator keeps every rule. `tests/test_legend.py` works out each box. |
 | `pass-legend-dense` | `workcenter legend --strict` prints `LEGEND HELD` | The board of `legend_dense.py`: an SOIC-8 with 4 0603s each side in rows 1.5 mm apart, a header turned along the top edge, a 0603 on the back and the design's own text. As the library places the designators, 18 lines fail (12 `overlap`, 6 `hidden`); the placer brings them to 0, and 2 runs write the same board. Its `parts.csv` gives U1 the made-up number `FIXTURE-IC-SOIC-8`: without it U1 has the pins of 3 facts entries with a thermal figure, and `sim --strict` fails, where it skips (no deck). |
+| `pass-battery` | ERC pass with `--strict`: `battery-safety: 1 cell(s), 0 fail, 0 not judged` | The board of `battery_board.py`, schematic only: a made-up cell of 2.5 V to 4.3 V on a JST PH connector, a BQ21040 charger at 0.27 A at the most with its TS on the cell's NTC, and a BQ29700 with 2 CSD17313Q2 in the cell's minus. `battery.json` states the cell's limits and what J3 is. |
+| `fail-battery-unprotected` | ERC fail on 1 line of battery-safety, 0 of KiCad's own | No protector: the cell's minus is GND. |
+| `fail-battery-short` | the same | An ER14505 primary cell feeds a load with no fuse. |
+| `fail-battery-bypass` | the same | R9, 0 ohm, joins the cell's minus to GND round the 2 transistors. |
+| `fail-battery-swapped` | the same | The discharge transistor's source and drain are changed over: its body diode carries the discharge. |
+| `fail-battery-firmware` | the same | A buffer reaches the discharge transistor's gate through 100 ohm and can hold it on. |
+| `fail-battery-reverse` | the same | The cell's connector is a pin header, and nothing blocks a reversed cell. |
+| `fail-battery-backfeed` | the same | D1 leads from +5V to the cell round the charger. |
+| `fail-battery-overcharge` | the same | RISET is 1k: 590 / 1000 = 0.59 A into a cell that takes 0.5 A. |
+| `fail-battery-temperature` | the same | TS holds a fixed 10k, and the cell's maker asks for a temperature sense. |
+| `fail-battery-primary` | the same | The charger charges a CR2032. |
 | `pass-highspeed` | `workcenter highspeed` prints `HIGHSPEED HELD: 14 held, 6 not judged` (TI's single-ended impedance, stubs, test points, 50 mil to a clock, 90 mil from the plane's edge and 1.5 W from its voids, which the command does not judge; `--strict` fails on them); KiCad's DRC with the rules it writes passes | The board of `highspeed_pair.py`: a USB 2.0 pair on F.Cu between 2 headers, 0.31 mm wide and 0.2 mm apart, 30.1136 mm a track, over a ground plane on In1.Cu. Its `interfaces.json` names `ti-am57xx-usb2`. |
 | `fail-highspeed-width` | `highspeed` fails on `width` alone, 2 lines | Both tracks are 0.2 mm wide, their centres 0.51 mm apart: a 0.31 mm gap, the gap its `interfaces.json` gives. The solver gives 0.2971 to 0.4368 mm for 81 to 99 ohm at that gap. |
 | `fail-highspeed-skew` | `highspeed` fails on `skew` and `gap`, 1 line each | USB_D_N steps 1 mm aside and back: 32.1136 mm against 30.1136 mm, 2 mm of skew against 1.27 mm (50 mil). The 1 mm of the step runs 1.2 mm apart, not the 0.2 mm its `interfaces.json` gives: a gap that fails. Its 2 legs, 1 mm each, have no partner: coupling not judged. |
@@ -101,6 +112,10 @@ from it, and a test compares. To write them again, and no board with them:
 
 and copy the 2 files in. The boards are not routed and not built: `ratings`
 reads the schematic alone.
+
+The 11 battery fixtures are 1 design, `battery_board.py`, with 1 fault planted in each of 10. The folders
+hold no board: battery-safety reads the schematic. `battery.json` is written by hand, and a test compares
+each `cell.kicad_sch` with what the design writes.
 
 `pass-sim-bus` is `sim_bus.py`; its `bus.kicad_sch` and `bus.kicad_pro` are
 what `workcenter design` writes from it, with no board, and a test compares.

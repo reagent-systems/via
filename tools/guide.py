@@ -273,6 +273,12 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (r"^drc: courtyards_overlap", "Move the footprint.", f'{GATES}, "Common violations"'),
     (r"^drc: silk", "Move the silkscreen text off the copper or the edge.", f'{GATES}, "Common violations"'),
+    (  # battery-safety (tools/battery.py)
+        r"^erc: battery-safety",
+        "Do what stands after `Fix:` on the line. Change the circuit in the design file. Write in "
+        "battery.json only what the cell's or the part's datasheet says.",
+        'rules/battery/README.md, "battery.json"',
+    ),
     (
         r"^drc: legend (size|overlap|hidden|nearest|direction|not judged): ",
         "Move or enlarge the text the line names in the design file. "

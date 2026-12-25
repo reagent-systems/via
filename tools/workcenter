@@ -249,7 +249,7 @@ def timed(fn):
 
 # The checks of what nobody declares, by the gate that runs each: (module under tools/, its key in the
 # gate's details). Each module's gate() answers {red, summary, failures, warnings}.
-ERC_CHECKS = (("powerentry", "power_entry"), ("powerseq", "power_sequence"))
+ERC_CHECKS = (("powerentry", "power_entry"), ("powerseq", "power_sequence"), ("battery", "battery"))
 
 
 @timed

@@ -1,0 +1,25 @@
+{
+  "cells": {
+    "J2": {
+      "volts": [
+        2.5,
+        4.3
+      ],
+      "charge_volts": 4.3,
+      "charge_amps": 0.5,
+      "thermistor": "not asked",
+      "joined": {
+        "how": "soldered",
+        "why": "the cell's leads are soldered into the header's holes 1 time, plus to pin 1"
+      },
+      "source": {
+        "document": "no datasheet: the fixture's cell, made up for tests/boards: 2.5 V to 4.3 V, 0.5 A in charge, 3 A in discharge",
+        "read": "2026-12-24",
+        "second_reader": "no"
+      }
+    }
+  },
+  "outputs": {
+    "J3": "the system's load, 1 A at the most; no supply is joined there"
+  }
+}

@@ -97,6 +97,9 @@ An entry is 1 of 3 sorts:
 | `ti-slvsau6i` | datasheet | SLVSAU6I (TPS20xxC, power-distribution switches) | June 2011, revised May 2026 |
 | `ti-sces651k` | datasheet | SCES651K (TXS0104E) | June 2006, revised October 2023 |
 | `ti-sllses1e` | datasheet | SLLSES1E (HD3SS3220) | December 2015, revised July 2025 |
+| `nasa-jsc-20793d` | standard | JSC-20793 Rev D (crewed space vehicle battery safety) | Revision D, March 2017 |
+| `ti-slusc88` | datasheet | SLUSC88C (BQ25895) | March 2015, revised October 2022 |
+| `microchip-ds20001984h` | datasheet | DS20001984H (MCP73831/2) | H, 2020 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and
