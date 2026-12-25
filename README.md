@@ -299,7 +299,7 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 42 commands</summary>
+<summary>The 43 commands</summary>
 
 | Command | What |
 |---|---|
@@ -318,6 +318,7 @@ has every flag.
 | `measure` | Write the plan of measurements for a built board: for each sim bound the pad to probe, the reference pad, the instrument, the span the reading must fall in and the predicted value, as written and over the corners. |
 | `now` | The work card of 1 piece of work in progress: its `**Status:**` line for the project board (Todo, In progress or Done), its branch and last commit, what is done now, the last health gate, what it waits for and what is left. 1 issue's body per piece of work, titled `Work card: ...` and rewritten in place; `--write` puts it on the `status` branch for a host without GitHub. |
 | `standards` | List each requirement of the product kind `product.json` names, from free documents, as held by a gate, held by a named test of the verification package, or not held, with the document and clause. A list, not a certificate. |
+| `decisions` | List what the last `workcenter design` chose (parts, block values, places, the router, track widths, vias, rules set aside), each with its reason, its source and what it did not take, from `build/decisions.json`; `--part`, `--net`, `--stage`, `--id` and `--no-source` filter. A choice with no source is marked and counted. |
 | `timings` | Print each command's and each stage's runs, failed runs, total, mean and longest seconds from the timing logs (`build/timings.jsonl`, 1 line per command) at and under a folder. `WORKCENTER_TIMINGS=off` writes no log. |
 | `image` | The content tag of the toolchain's files (`Dockerfile`, `install.sh`, `requirements.txt`) at a commit, the name of the image of that tag, and in the image the record of its build: tag, commit, machine, the tools' versions. Runs no engine. |
 | `mcp` | An MCP server on stdio (revision 2025-11-25) for a host that is not Claude Code: `doctor`, `gates`, `erc`, `drc`, `sim`, `export` and `autoroute` as tools, each running its command and answering its lines and exit code. Every path a call names must lie inside the folder the server was given. Writes only MCP messages to stdout. |
@@ -470,6 +471,7 @@ images are drawn.
 | `tools/standards.py` | `workcenter standards`: each requirement of the product kind `product.json` names, from `rules/products/`, as held by a gate, held by a named test, or not held. Standard library only. |
 | `tools/quickloop.py` | `workcenter check`, the quick loop that runs only the stages whose files changed (`build/check/state.json` holds the hashes), and `workcenter finish`, which starts each command a finished version needs and prints 1 table. Standard library only. |
 | `tools/simreuse.py` | The ngspice runs the SIM gate keeps (`build/sim/reuse/`, each under the hash of all it read) and `workcenter verify` takes in place of a second run. Standard library only. |
+| `tools/decisions.py` | The decision log a `workcenter design` run writes (`build/decisions.json`), the 1-line notes the blocks, the placer and the generator leave in it, and `workcenter decisions`. Standard library only. |
 | `tools/timings.py` | The timing log every command writes when it ends (`build/timings.jsonl`: arguments, start, wall seconds, exit code, stages) and `workcenter timings`, its summary. Standard library only. |
 | `tools/references.py` | `workcenter references`: the index of the documents the rules cite, the fetch that asks each URL once, and the check of a downloaded file and of the rules. Standard library only. |
 | `tools/chipflow.py` | `workcenter chip`: what the chip gates share. It reads `chip.json`, the constraints and a process table, selects the timing corners, starts the engines and drives the gates to a verdict. |

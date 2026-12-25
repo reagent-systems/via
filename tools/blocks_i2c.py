@@ -23,6 +23,7 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
+import decisions
 import ratings
 from blocks import RULES, Block, Refused, Stock, _g, load_rules, rows_of
 
@@ -357,6 +358,7 @@ def i2c(  # noqa: PLR0912, PLR0913, PLR0915
             f"RP(max) = {ratings.si(most, 'ohm')} at its tolerance: "
             f"{'; '.join(missed) or 'no resistor with facts'} [{eq['1']}; {eq['6']}; {choice}]"
         )
+    decisions.pick(f"{refs['sda']} {refs['scl']}", missed=missed)
     item, f, ohms, t = taken
     over = f"; passed over: {'; '.join(missed)}" if missed else ""
     sums.append(

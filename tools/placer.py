@@ -86,6 +86,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import decisions
 import kicadgen
 from kicadgen import _polygon_meets_box, fmt
 
@@ -1381,6 +1382,7 @@ def place(d: kicadgen.Design, rules: Rules, cache: Path | None = None) -> Placem
         hit is not None,
     )
     d.placement = result.report()
+    decisions.placed(rules, b)  # last: it reads the costs off `b`, which nothing reads after
     return result
 
 

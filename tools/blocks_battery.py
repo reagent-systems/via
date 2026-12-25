@@ -31,6 +31,7 @@ from pathlib import Path
 
 import blockcalc
 import blocks
+import decisions
 import ratings
 import thermal
 from blocks import Block, Refused, Stock
@@ -121,6 +122,7 @@ class _Stock:
                     f"{s.mpn}: rated {si(rated, 'V') if rated else 'no voltage'}, not over {si(volts, 'V')}"
                 )
             else:
+                decisions.pick(ref, missed=missed)
                 return s, f"{ref}: {s.mpn}, {s.value}, rated {si(rated, 'V')}, on {si(volts, 'V')} [{where}]"
         raise Refused(
             f"{self.block} {self.u}: no stocked capacitor of {si(least, 'F')} or more rated over "
@@ -596,6 +598,7 @@ def shunt(  # noqa: PLR0913, PLR0915
     chip, gain, r, rf, ohms, out, watts = taken
     ideal = blockcalc.shunt(i_max, top, gain)
     rs = refs["shunt"]
+    decisions.pick(rs, missed=missed)
     sums = [
         f"{rs}: {ideal.sum} [{ideal.source}]; the stock's {r.mpn} is {si(ohms, 'ohm')}",
         f"{u}: VOUT = {si(i_max, 'A')} x {si(ohms, 'ohm')} x {gain} = {_g(out)} V at the greatest current, "
@@ -845,6 +848,7 @@ def switch(  # noqa: PLR0913, PLR0915
                 f"{si(amps, 'A')} and holds VOUT over {_g(least['value'])} V: the load's current flows in it "
                 f"when the switch opens: {'; '.join(missed) or 'the stock holds none'} [{chip['flyback']}]"
             )
+        decisions.pick(refs["diode"], missed=missed)
         sums.append(
             f"{refs['diode']}: {diode[0].mpn}, {si(diode[1].data['volts_reverse'], 'V')} and "
             f"{si(diode[1].data['amps_forward'], 'A')}, from ground to the output: it carries the load's "
@@ -1070,6 +1074,7 @@ def guard(  # noqa: PLR0913, PLR0915
             f"guard {dz}: no stocked clamp stands off {_g(vin[1])} V and clamps under {_g(withstand)} V: "
             f"{'; '.join(missed) or 'the stock holds none of the rules'} [{data['clamp']['where']}]"
         )
+    decisions.pick(dz, missed=missed)
     clamp, c = taken
     # In a surge the source rides on the clamp's voltage while the gate stays on ground: VGS reaches the
     # whole clamp voltage. Over the gate's rating, a gate clamp from gate to source and a resistor from
@@ -1164,6 +1169,7 @@ def _gate_network(refs, have, data, c, gate, vin, fet, fet_facts) -> dict:  # no
             f"{'; '.join(missed) or 'the stock holds none of the rules'} [{data['clamp']['gate_where']}; "
             f"{fet_facts.source}]"
         )
+    decisions.pick(gz, missed=missed)
     gate_clamp, gc = taken
     resistor, _ = have.resistor(refs["gate"], ohms, data["clamp"]["gate_where"])
     current = (c["clamp"] - gc["breakdown"][0]) / ohms

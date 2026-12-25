@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import blocks
+import decisions
 import ratings
 import thermal
 
@@ -88,7 +89,7 @@ def _row(rows: list, amps: float) -> list | None:
     return next((r for r in rows if r[0] <= amps <= r[1]), None)
 
 
-def _capacitor(u, caps, volts, span, where, kept_needed=True):  # noqa: PLR0913
+def _capacitor(u, caps, volts, span, where, ref, kept_needed=True):  # noqa: PLR0913
     """The first stocked capacitor rated over `volts` whose value lies in `span` and, when its facts give
     the value it keeps, keeps the least of the span at `volts` less its tolerance."""
     low, high = span
@@ -106,6 +107,7 @@ def _capacitor(u, caps, volts, span, where, kept_needed=True):  # noqa: PLR0913
             if kept_needed:
                 missed.append(f"{s.mpn}: its facts give no value it keeps under voltage")
             else:
+                decisions.pick(ref, missed=missed)
                 return (s, cf), None
         else:
             share = ratings.kept_at(cf.data["kept"], volts)
@@ -116,6 +118,7 @@ def _capacitor(u, caps, volts, span, where, kept_needed=True):  # noqa: PLR0913
             if each < low * (1 - ratings.EPS):
                 missed.append(f"{s.mpn}: keeps {ratings.si(each, 'F')} at {ratings.si(volts, 'V')}")
             else:
+                decisions.pick(ref, missed=missed)
                 return (s, cf), each
     raise blocks.Refused(
         f"charger {u}: no stocked capacitor of {ratings.si(low, 'F')} to {ratings.si(high, 'F')} rated for "
@@ -314,8 +317,8 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
         if (cf := blocks._facts(found, s)) is not None and cf.kind.startswith("capacitor")
     ]
     cap_where = at(chip, "capacitors")
-    c_in, c_in_each = _capacitor(u, caps, vin_high, chip["capacitors"]["value"], cap_where)
-    c_out, c_out_each = _capacitor(u, caps, cell_high, chip["capacitors"]["value"], cap_where)
+    c_in, c_in_each = _capacitor(u, caps, vin_high, chip["capacitors"]["value"], cap_where, refs["input"])
+    c_out, c_out_each = _capacitor(u, caps, cell_high, chip["capacitors"]["value"], cap_where, refs["output"])
     c_low, c_high = chip["capacitors"]["value"]
     for ref, (s, cf), each, volts in (
         (refs["input"], c_in, c_in_each, vin_high),
@@ -428,6 +431,7 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
             f"of {ratings.si(i_high, 'A')}: {'; '.join(missed) or 'the stock holds none with facts'} "
             f"[{fet_where}]"
         )
+    decisions.pick(f"{refs['dsg']} {refs['chg']}", missed=missed)
     fet, fet_facts, r_typ, r_max = taken
     rds = rated[fet.mpn]["rds_on"]
     rds_where = rds["where"]
@@ -476,7 +480,7 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
     )
     filt = guard["filter_farads"]["value"]
     filt_where = at(guard, "filter_farads")
-    c_bat, _ = _capacitor(p2, caps, cell_high, (filt, filt), filt_where, kept_needed=False)
+    c_bat, _ = _capacitor(p2, caps, cell_high, (filt, filt), filt_where, refs["bat"], kept_needed=False)
     sums.append(
         f"{refs['bat']}: {c_bat[0].value} on BAT, rated {ratings.si(c_bat[1].data['volts'], 'V')}, the "
         f"{ratings.si(filt, 'F')} {protector} asks [{filt_where}]"

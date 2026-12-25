@@ -30,6 +30,7 @@ import math
 from pathlib import Path
 
 import blocks
+import decisions
 import ratings
 import thermal
 
@@ -328,6 +329,7 @@ def _capacitor(chip, caps, volts, ref, which, ambient):  # noqa: PLR0913
                 f"{ref}: {s.mpn}, {dielectric}, rated {si(cf.data['volts'], 'V')}, {kept}: {sum_}; "
                 f"{si(farads, 'F')} {span} [{where}]"
             )
+            decisions.pick(ref, missed=missed)
             return s, line
     raise blocks.Refused(
         f"no stocked capacitor holds {ref} at {si(volts, 'V')}: {'; '.join(missed)} [{where}]"
