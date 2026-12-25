@@ -123,6 +123,11 @@ The sweep of 2026-12-24 over the newest version of each example, read from the n
   charge, motion, radio and rail tiles are fed by another tile, which no file states.
 - anc-speaker v0.1 and snapdragon-dev-board v0.2: held, by their USB ports.
 
+## tests/test_references.py
+
+`test_every_document_a_rule_of_the_repository_names_is_in_the_index` counts the rule files: this check adds
+8 documents in 1 file. A merge of several checks adds their counts.
+
 ## What it cannot see
 
 - A `board` with no `project`, and a `document` that does not say what the entry claims.
