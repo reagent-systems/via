@@ -1843,6 +1843,8 @@ class Report:
     findings: list[Finding]
     unread: int  # the facts and the pack that were used and that no second reader has read
     notes: list[str]  # what the report says once
+    # hook, `workcenter bringup` (tools/bringup.py): what judge() worked out of the circuit, never printed
+    worked: dict = field(default_factory=dict)
 
 
 def si(value: float, unit: str) -> str:
@@ -2431,7 +2433,8 @@ def judge(net: Netlist, mpns: dict[str, str], facts: list[Facts], project: Proje
     used = {id(f): f for f in of.values()}
     unread = sum(not f.read_twice for f in used.values()) + (pack.document["second_reader"] == "no")
     out.sort(key=lambda f: STATUSES.index(f.status))
-    return Report(pack.name, out, unread, notes)
+    worked = {"of": of, "models": models, "spans": spans, "rails": rails, "through": through}
+    return Report(pack.name, out, unread, notes, worked)
 
 
 def _judge_ic(  # noqa: PLR0913

@@ -1,0 +1,2 @@
+### Added
+- `workcenter bringup <project>` writes the first power-on checklist of a built board into `build/bringup/`: the order its rails rise in, the bench supply's voltage and current limit at each step, the pad to probe each rail at, the span to expect with its source, the voltage to stop at and what each wrong reading most likely means. A rail with no pad a probe can reach fails it, warns in `gates` and fails `gates --strict`, for a project with a `ratings.json`.

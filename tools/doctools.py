@@ -678,7 +678,7 @@ def gates_report(
     kicad = cli.tool_version([cli.KICAD_CLI, "version"]) or "absent"
     ngspice = cli.tool_version([cli.NGSPICE, "--version"], r"(?<=ngspice-)\d+") or "absent"
     rows = ["| Gate | Status | Summary |", "|---|---|---|"]
-    for gate in cli.GATE_ORDER:
+    for gate in (*cli.GATE_ORDER, *(g for g in ran if g not in cli.GATE_ORDER)):  # hook: bringup's record
         r = ran.get(gate)
         rows.append(
             md_row(
