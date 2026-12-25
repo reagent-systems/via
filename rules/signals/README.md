@@ -13,3 +13,24 @@ section and page. The ERC gate runs the check.
 
 To add a chip: put its datasheet in `rules/references/index.json`, add its row under `documents` and
 `chips` with the table's page, and a case to `tests/test_signals.py`. No value is typed from memory.
+
+## What a project states
+
+`signals.json` stands beside the schematic and says once what no file of the project can say:
+
+    {"pins": {"U1.GPIO16": {"as": "USB_DP", "software": true, "from": "firmware/usb.c, PIO USB"}},
+     "pullups": {"I2C_SDA": {"board": "../motion", "net": "I2C_SDA"},
+                 "SOM_SDA": {"inside": "U1", "from": "module datasheet, section 5, page 21"}},
+     "speeds": {"I2C_SDA": "fast-plus"},
+     "polarity": {"U2.RXN": "datasheet, section 8.3, page 20: the receiver inverts"}}
+
+- `pins`: the function of a pin nothing names, with the datasheet's page or the firmware file. A pin is
+  its reference, a dot, and its number or its name. `software` is asked where a table gives the pin
+  another function of the same bus and the firmware drives the line itself. A pin whose own name is its
+  function takes no other.
+- `pullups`: where an I2C line's pull-up is, when it is not a resistor on this board. Another board's
+  schematic is read to see it.
+- `speeds`: `standard`, `fast` or `fast-plus`. A line with none is held to standard mode.
+- `polarity`: the document that lets a pair stand with P and N exchanged.
+
+An unknown key, a pin that is not there and a statement with no source are refused.

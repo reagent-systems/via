@@ -7,7 +7,7 @@ For the integrator. Each heading names the document its text goes to. Delete thi
 ## Hooks in shared code
 
 - `tools/workcenter`, `gate_erc`: 5 lines under the comment `swapped-signals`, the summary's third part
-  and the keys `signals`, `failures` and `warnings` of the details. `warning_count`: ERC's `warnings` list
+  (said only where something fails or is not judged: tests compare the summary whole) and the keys `signals`, `failures` and `warnings` of the details. `warning_count`: ERC's `warnings` list
   is added to its count, so a GREEN run names it. Another check that adds lines to the ERC gate joins its
   `failures` and `warnings` to these lists.
 - `tools/guide.py`: 3 hints before the legend's, and `signals.json` among `inputs_of`.

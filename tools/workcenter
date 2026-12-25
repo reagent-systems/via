@@ -283,7 +283,7 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
         "erc",
         "fail" if red else "pass",
         f"{counts['error']} errors, {counts['warning']} warnings"
-        + (f", {crossed['summary']}" if crossed else ""),
+        + (f", {crossed['summary']}" if crossed and crossed["summary"] else ""),
         {
             "counts": counts,
             "first": first_violations(violations),

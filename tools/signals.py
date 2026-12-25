@@ -1369,7 +1369,9 @@ def gate(project, out: Path, strict: bool, cli) -> dict | None:
     unjudged = [f"{TAG}: {line}" for line in found.unjudged]
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
-        "summary": f"signals: {len(fails)} fail, {len(unjudged)} not judged",
+        # Said only where there is something to say: ERC's summary is quoted in every board's report.
+        "summary": f"signals: {len(fails)} fail, {len(unjudged)} not judged" if fails or unjudged else "",
+        "judged": found.judged,
         "failures": fails + (unjudged if strict else []),
         "warnings": [] if strict else unjudged,
         "notes": found.notes,

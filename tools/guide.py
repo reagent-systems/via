@@ -240,14 +240,14 @@ HINTS: list[tuple[str, str, str]] = [
     # swapped-signals: the ERC gate's part in tools/signals.py; its lines end with the step that fixes them
     (
         r"^erc: swapped-signals: (not judged: )?signals\.json: ",
-        "Correct the entry of signals.json the line names. The keys are in the module's first lines.",
-        "tools/signals.py, its first lines",
+        "Correct the entry of signals.json the line names. Each key is in the file named under READ.",
+        'rules/signals/README.md, "What a project states"',
     ),
     (
         r"^erc: swapped-signals: not judged: ",
         "Read the pin's function in its datasheet, or in the firmware that sets it. Correct the net in the "
         "design file where they differ. Then state the pin in signals.json with that document.",
-        "tools/signals.py, its first lines",
+        'rules/signals/README.md, "What a project states"',
     ),
     (
         r"^erc: swapped-signals: ",

@@ -521,7 +521,10 @@ def test_every_fixture_has_its_fault():
 def test_the_board_with_every_signal_in_its_place_passes_strict(tmp_path):
     code, result = erc(BOARDS / "pass-signals", tmp_path, "--strict")
     assert (code, result["status"]) == (0, "pass")
-    assert result["summary"] == "0 errors, 0 warnings, signals: 0 fail, 0 not judged"
+    assert result["summary"] == "0 errors, 0 warnings"
+    held = result["details"]["signals"]
+    # 2 UART lines, 4 of SPI, 2 of I2C, 2 USB pairs, the 2 lines of the LVDS pair, 2 crystals
+    assert held["judged"] == 2 + 4 + 2 + 4 + 2 + 2 and held["failures"] == held["warnings"] == []
 
 
 @kicad
