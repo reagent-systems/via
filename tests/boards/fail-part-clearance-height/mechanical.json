@@ -1,0 +1,31 @@
+{
+  "enclosure": {
+    "above_mm": 6.0,
+    "below_mm": 3.0,
+    "source": "the fixture's own number"
+  },
+  "heights": {
+    "Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal": {
+      "mm": 3.16,
+      "tail_mm": 0.0,
+      "source": "GCT drawing USB4125, sheet 1: 3.16 mm high; its stakes are 1.00 mm, less than the board's 1.6 mm"
+    },
+    "Connector_JST:JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal": {
+      "mm": 2.95,
+      "source": "JST eSH, page 1, Side entry type: 2.95 mm"
+    },
+    "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical": {
+      "mm": 8.6,
+      "tail_mm": 1.4,
+      "source": "the fixture's own number"
+    },
+    "Capacitor_SMD:CP_Elec_6.3x7.7": {
+      "mm": 7.7,
+      "source": "the size in the footprint's name"
+    },
+    "Resistor_SMD:R_0603_1608Metric": {
+      "mm": 0.55,
+      "source": "the fixture's own number"
+    }
+  }
+}
