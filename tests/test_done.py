@@ -496,7 +496,10 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     lines = strict.stdout.splitlines()
     assert lines[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", strict.stdout
     assert strict.returncode == 1 and lines[-1].startswith("RED: node"), strict.stdout
-    assert deckless in strict.stdout
+    # The gates stop at the first red one, ERC on its line; SIM's line fails SIM's own strict run.
+    assert "floating-inputs: U3 pin 2 on IN: not judged" in strict.stdout and deckless not in strict.stdout
+    sim = run("sim", proj, "--strict")
+    assert sim.returncode == 1 and deckless in sim.stdout, sim.stdout
     rows = (proj / "parts.csv").read_text(encoding="utf-8").splitlines(keepends=True)
     (proj / "parts.csv").write_text("".join(r for r in rows if not r.startswith("453k,")), "utf-8")
     stale = run("gates", proj, "--strict")

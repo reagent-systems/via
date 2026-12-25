@@ -37,7 +37,10 @@ import powerup  # noqa: E402
 import ratings  # noqa: E402
 
 # The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
-CITES = {"ti-slvsdg1": "the pin table, page 3: do not leave EN floating; VIH and VIL, page 4"}
+CITES = {
+    "ti-slvsdg1": "the pin table, page 3: do not leave EN floating; VIH and VIL, page 4",
+    "espressif-esp32": "table 3-1, page 22, and section 3.2, page 24: GPIO12 sets the flash's supply",
+}
 needs_kicad = engine(pytest.mark.skipif(engine_absent("kicad-cli"), reason="kicad-cli is not installed"))
 GND, V33, V5 = "GND", "+3V3", "+5V"
 KINDS = {"in": "input", "io": "bidirectional", "p": "power_in", "po": "power_out", "o": "output",

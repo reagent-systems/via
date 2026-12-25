@@ -38,6 +38,7 @@ import ratings  # noqa: E402
 CITES = {
     "ti-sces351": "page 6: VT+, VT-, VOH and VOL of the buffer the fixtures use",
     "ti-sces296": "pages 5 and 6: VIH and VOL of the open-drain buffer",
+    "raspberrypi-rp2040": "table 646: the pull-up a test states under `pulls` names as its source",
 }
 
 needs_kicad = pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")

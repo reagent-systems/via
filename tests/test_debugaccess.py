@@ -741,6 +741,10 @@ def test_a_fixture_board_is_judged_as_its_name_says(name):
     assert all(w in "\n".join(got[0] + got[1]) for w in says), got
 
 
+@pytest.mark.skipif(
+    not (kicadgen.SYMBOL_DIR / "MCU_ST_STM32G0.kicad_sym").is_file(),
+    reason="KiCad's symbol libraries are not here",
+)
 @pytest.mark.parametrize("variant, name", list(zip(debug_board.VARIANTS, FOLDERS, strict=True)))
 def test_a_fixture_board_is_what_its_design_writes(variant, name):
     """The part of the board this check reads; KiCad's own libraries write the rest (AGENTS.md, landmines)."""
