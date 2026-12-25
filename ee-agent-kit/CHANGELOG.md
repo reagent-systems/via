@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.14] - 2026-12-25
+### Added
+- `workcenter erc`, and so `gates`, holds the firmware's pin map to the schematic (`tools/firmwarepins.py`): each name of a pins header, a source file or a devicetree stands on the pin that carries its net, no 2 on 1 pin, no wired net without a name, and each with a function and a direction that pin has by the maker's table (`rules/firmware/`: ESP32, RP2040, STM32G030). A microcontroller with no pin map is `not judged`, a failure with `--strict`, until `firmware-pins.json` says why it has none.
+
 ## [0.2.13] - 2026-12-25
 ### Added
 - The DRC gate holds every antenna to its maker's drawing (`tools/antennas.py`, `rules/antennas/parts.json`): no track, via, pad, pour or drawn copper on any layer, no other part and no hole in the room the maker keeps clear, no board material where the maker says to cut it away, the module's RF pins tied as its datasheet says, and a feed line of the maker's impedance on the board's own stackup with the footprints of its matching network. A module is known by its name or by the places of its pads, so a renamed footprint of another library is held too. 8 modules (7 of Espressif's, ST's STM32WB5MMG), Johanson's 2450AT18A100 and Quectel's BG95 have entries, each with its document and page. A radio part with no entry is not judged, which fails `--strict`, until `antennas.json` beside the board states its area and the document
