@@ -29,6 +29,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "tools"))
 import kicadgen  # noqa: E402
 
+# The document the 2 barriers take their distances from, by its id in rules/references/index.json.
+CITES = {"mil-hdbk-454c": "guideline 69, table 69-I, page 69-2"}
 PIN = "Connector_PinHeader_2.54mm:PinHeader_1x01_P2.54mm_Vertical"
 USB = "Connector_USB:USB_A_Molex_67643_Horizontal"
 ALL = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")

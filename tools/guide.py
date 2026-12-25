@@ -272,15 +272,15 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (
         r"^drc: isolation \S*README\.md",
-        "Measure it or do not say it: declare the barrier under `barriers` in mounting.json, with its "
-        "distances and their document, or take the sentence out. A sentence that claims no barrier goes "
-        "under `not_isolation` with why.",
+        "To keep the sentence, declare the barrier under `barriers` in mounting.json, with its distances "
+        "and their document. Else take the sentence out. A sentence that claims no barrier goes under "
+        "`not_isolation` with why.",
         ISOLATION,
     ),
     (
         r"^drc: isolation .*(`bridges` does not name it|joins nothing across|in neither group)",
-        "Take the part off the barrier, or name it under the barrier's `bridges` with its reason, its rating "
-        "and the rating's document. Put a net of neither group in the group it belongs to.",
+        "Take the part off the barrier, or name it under the barrier's `bridges`. There, give its reason, "
+        "its rating and the rating's document. Put a net of neither group in the group it belongs to.",
         ISOLATION,
     ),
     (
@@ -297,14 +297,14 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (
         r"^drc: isolation ",
-        "Move the copper the line names away from the barrier: a zone's polygon, or "
-        "`d.keepout(..., pours=True)` over the strip on every layer. Never state a smaller distance than "
-        "the document gives.",
+        "Move the copper the line names away from the barrier. Draw the zone's polygon further back, or "
+        "a `d.keepout(..., pours=True)` over the strip on every layer. Never state a smaller distance "
+        "than the document gives.",
         ISOLATION,
     ),
     (
         r"^drc: edge ",
-        "Draw the pour or the track further in: `d.outline_polygon(<mm>)` gives a zone's polygon that far "
+        "Draw the pour or the track further in. `d.outline_polygon(<mm>)` gives a zone's polygon that far "
         "from the edge.",
         ISOLATION,
     ),

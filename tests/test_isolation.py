@@ -454,6 +454,14 @@ FAULTS = {
 }
 
 
+def test_the_fixtures_distances_are_the_table_s():
+    pack = json.loads((ROOT / "rules" / "board" / "mil-hdbk-454c-g69.json").read_text(encoding="utf-8"))
+    for said, volts, key in ((barrier_board.FUSED, 300, "B"), (barrier_board.LIMITED, 150, "A")):
+        for table, row in (("clearance", key), ("creepage", f"{key} I")):
+            rows = {r["volts"][1]: r["mm"] for r in pack[table]["rows"]}
+            assert said["mm"] == rows[volts][row], (table, key)
+
+
 @needs_kicad
 def test_pass_barrier_holds_both_barriers(tmp_path):
     code, text = say("drc", BOARDS / "pass-barrier", "--out", tmp_path, "--strict")
