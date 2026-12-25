@@ -48,10 +48,10 @@ line of the gate asks for it. Another key, or a statement with no reason, fails 
 
 | Key | Type | Default | Use |
 |---|---|---|---|
-| `pins` | `{"U7": {"document": "<document, page>", "signals": {"SWIM": "3", "GND": "2", "VDD": "1"}}}` | none | The programming pins, by pad number, of a part `rules/debug-access.json` has no family for, or the other way in of one it knows by its SWD or JTAG pins alone. The ground and 1 signal at least; each signal is held to a connector or a bare test pad. |
+| `pins` | `{"U7": {"document": "<document, page>", "signals": {"SWIM": "3", "GND": "2", "VDD": "1"}}}` | none | The programming pins, by pad number, of a part `rules/debug-access.json` has no family for, or the other way in of one it knows by its SWD or JTAG pins alone. The ground and 1 signal at least; each signal is held to a connector or a bare test pad. A signal whose name the symbol gives to another pin, and a ground pin on no ground net, fail. |
 | `host` | `{"U3": {"part": "U1", "why": "<firmware file and function>"}}` | none | U1's firmware programs U3. U1 needs a whole way in, and each signal of U3 ends at a tool or at U1. |
 | `not_programmable` | `{"U4": "<what it is, and where its document says so>"}` | none | A part whose pins look like ports and that takes no program. Refused for a known family. |
-| `through` | `{"U9": "<why its path is closed with no firmware running>"}` | none | A switch or a multiplexer a signal passes. |
+| `through` | `{"U9": "<why its path is closed with no firmware running>"}` | none | A switch or a multiplexer a signal passes. Refused for a programmable part, a connector, a test pad and a capacitor. |
 | `probe` | list of net names | `[]` | Signals a first board is probed on: each is held to a connector or a bare test pad. |
 
 A new section, "`rules/debug-access.json` (for the DRC gate's `debug-access`)": `families` (how a part is
@@ -85,12 +85,15 @@ fixtures' first text. One replace script broke a string in 2, which left the end
 read of the file found it. Process: P9.
 
 Entry 3, "The check was written before its tests". The tests were written after the first run of the module
-on the examples, and failed on 5 faults of it before the fixtures were there. Process: P18.
+on the examples, and failed on 5 faults of it before the fixtures were there. A later round wrote its tests
+first, and 8 failed: a resistor called J2, a capacitor called P3 and a crystal called X1 passed for
+connectors, `through` on the microcontroller itself joined all its pins, and a stated pin was not held to
+its symbol. Process: P18.
 
 ## `ee-agent-kit/STATUS.md`
 
 A row "Way in and probes | `tools/debugaccess.py`, `rules/debug-access.json`, the 6 fixtures `*-debug-*` |
-`tests/test_debugaccess.py` (64 tests)". The reference library's row: 18 more entries, 11 held by
+`tests/test_debugaccess.py` (73 tests)". The reference library's row: 18 more entries, 11 held by
 their SHA256 (4 datasheets, 6 application notes, 1 user's guide) and 7 web pages of Espressif held by their
 values. `tests/boards/README.md`, `README.md` and the reference README's table
 have their rows already.

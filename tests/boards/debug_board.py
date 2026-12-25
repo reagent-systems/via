@@ -105,6 +105,7 @@ def _micro(d, variant: str) -> None:
 
 
 def _module(d, variant: str) -> None:
+    d.rules = {"min_through_hole_diameter": 0.2}  # the thermal vias of the module's KiCad footprint
     d.power_nets = {"+3V3": "+3V3", "GND": "GND"}
     d.flagged_nets = ["+3V3", "GND"]
     d.add(
@@ -119,7 +120,7 @@ def _module(d, variant: str) -> None:
     _header(d, ["+3V3", "TXD", "RXD", "GND"], (103.0, 112.0))
     _two(d, "R1", "Device:R", "10k", R_0603, (101.6, 101.6), (108.0, 109.0), "+3V3", "EN")
     _two(d, "R2", "Device:R", "10k", R_0603, (101.6, 121.92), (108.0, 124.0), "+3V3", "IO9")
-    _two(d, "C1", "Device:C", "10u", C_0603, (76.2, 101.6), (108.0, 106.0), "+3V3", "GND")
+    _two(d, "C1", "Device:C", "10u", C_0603, (76.2, 101.6), (108.0, 115.0), "+3V3", "GND")
     _two(d, "C2", "Device:C", "1u", C_0603, (76.2, 121.92), (108.0, 112.0), "EN", "GND")
 
 

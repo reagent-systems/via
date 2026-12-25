@@ -54,6 +54,11 @@ SUPPLY = re.compile(r"(A|D|IO|QSPI_IO|Q)?V_?(DD|CC)(_?IO\d?)?(\(.*\))?|VDDIN|VDD
 SWITCHES = re.compile(r"(P|V)?SW(ITCH)?\d*|LX\d*|L\d|PH(ASE)?\d*|(C?B(OO)?ST|BOOT|HB|BTST)\d*")
 # Packages whose pads lie under the body, where no probe reaches them.
 LEADLESS = re.compile(r"BGA|[QD]FN|LGA|CSP|[WVXU]?SON[-_]|MLF|MLP|LCC|Module|MINI|WROOM|WROVER", re.I)
+# A part these name is what they say, whatever its reference: a resistor called J2 is no connector.
+DISCRETE = re.compile(
+    r"Device:|Diode:|(Resistor|Capacitor|Inductor|Ferrite|Diode|LED|Crystal|Oscillator)_|.*(Crystal|XTAL|Resonator)",
+    re.I,
+)
 PRE = "debug-access"
 
 
@@ -94,14 +99,15 @@ class Part:
             return "other"  # a microcontroller named J1 is no connector
         sym, fp = self.symbol, self.footprint
         lib = fp.partition(":")[0]
-        if sym.startswith("Connector:TestPoint") or "TestPoint" in fp or re.match(r"TP\d", self.ref):
+        called = "" if DISCRETE.match(sym) or DISCRETE.match(fp) else self.ref
+        if sym.startswith("Connector:TestPoint") or "TestPoint" in fp or re.match(r"TP\d", called):
             return "testpoint"
         if sym.startswith("Jumper:") or "SolderJumper" in fp:
             return "bridge" if "Bridged" in sym + fp else "jumper"
         if (
             sym.startswith("Connector")
             or lib.startswith("Connector")
-            or re.match(r"(J|P|CN|X|CON)\d", self.ref)
+            or re.match(r"(J|P|CN|X|CON)\d", called)
         ):
             return "connector"
         if sym.startswith("Switch:") or lib.startswith("Button_Switch") or re.match(r"SW\d", self.ref):
@@ -395,11 +401,11 @@ def is_net(net: str) -> bool:
 def read_rules(path: Path = RULES) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     index = json.loads(INDEX.read_text(encoding="utf-8"))
-    data["cite"] = {
-        d["id"]: f"{d.get('maker', '')} {d['title']}, {d['url']}, read {d['read']}"
-        for d in index["documents"]
-        if "url" in d
-    }
+    data["cite"] = {}
+    for d in index["documents"]:
+        if "url" in d:
+            maker = "" if d["title"].startswith(d.get("maker", "")) else f"{d['maker']} "
+            data["cite"][d["id"]] = f"{maker}{d['title']}, {d['url']}, read {d['read']}"
     return data
 
 
@@ -684,8 +690,22 @@ def judge_part(
     return [], [head + o + ("" if STATED in o else ask) for o in best.open], ""
 
 
-def stated_way(part: Part, one: dict, fails: list[str]) -> dict | None:
-    """The way in `debug.json` states for this part, or none and a failure where the part has no such pin."""
+def stated_way(board: Board, part: Part, one: dict, fails: list[str]) -> dict | None:
+    """The way in `debug.json` states for this part, or none and a failure where the part has no such pin,
+    its symbol gives the signal's name to another pin, or the ground's pin is on no ground net."""
+    for name, number in one["signals"].items():
+        if number not in {p.number for p in part.pads}:
+            continue
+        said = f"{PRE}: {STATED} pins.{part.ref}: {name} is stated as pin {number}"
+        said += f" ({part.pins[number][0]})" if number in part.pins else ""
+        if GROUND.fullmatch(name.upper()):
+            if not any(p.number == number and p.net in board.ground for p in part.pads):
+                fails.append(f"{said}, which is on no ground net")
+                return None
+        elif (at := part.pads_named(re.escape(name.upper()))) and number not in {p.number for p in at}:
+            pin = at[0].number
+            fails.append(f"{said}, and the symbol names pin {pin} ({part.pins[pin][0]})")
+            return None
     signals = {
         k: {"pad": v, "pins": v, "role": "debug"}
         for k, v in one["signals"].items()
@@ -714,6 +734,18 @@ def judge(board: Board, stated: dict, rules: dict, firmware: bool) -> tuple[list
         for ref in stated.get(key, {}):
             if ref not in board.parts:
                 fails.append(f"{PRE}: {STATED} {key}.{ref}: the board has no part {ref}")
+    for ref in [r for r in board.through if r in board.parts]:
+        part = board.parts[ref]
+        looks = ref not in stated.get("not_programmable", {}) and looks_programmable(part, rules)
+        if part.takes or ref in stated.get("pins", {}) or looks:
+            why = "a programmable part's pins are joined by its firmware alone. Use `host`"
+        elif part.kind in ("connector", "testpoint", "C"):
+            what = "a capacitor" if part.kind == "C" else f"a {part.kind}"
+            why = f"{what} joins none of its nets to another. Delete the entry"
+        else:
+            continue
+        fails.append(f"{PRE}: {STATED} through.{ref}: {why}")
+        del board.through[ref]
     found: dict[str, list[dict]] = {}
     for ref, part in board.parts.items():
         fam = part.takes
@@ -736,10 +768,10 @@ def judge(board: Board, stated: dict, rules: dict, firmware: bool) -> tuple[list
                         f"{PRE}: {STATED} pins.{ref}: {ref} is of the family {fam['id']}, whose pins Via "
                         "reads from its maker's document. Delete the entry"
                     )
-                elif way := stated_way(part, stated["pins"][ref], fails):
+                elif way := stated_way(board, part, stated["pins"][ref], fails):
                     found[ref].append(way)
         elif ref in stated.get("pins", {}):
-            if way := stated_way(part, stated["pins"][ref], fails):
+            if way := stated_way(board, part, stated["pins"][ref], fails):
                 found[ref] = [way]
         elif (why := looks_programmable(part, rules)) and said and why.startswith("its name"):
             fails.append(
@@ -808,7 +840,7 @@ def check(folder: Path, pcb: Path, sch: Path | None) -> tuple[list[str], list[st
     parts = read_parts(root, drawn)
     for part in parts.values():
         part.takes = family_of(part, rules)
-    board = Board(parts, bodies, stated.get("through", {}))
+    board = Board(parts, bodies, dict(stated.get("through", {})))
     firmware = folder / "firmware"
     return judge(board, stated, rules, firmware.is_dir() and any(firmware.iterdir()))
 

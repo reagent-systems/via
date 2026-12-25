@@ -287,6 +287,66 @@ def test_a_declaration_that_lies_fails(tmp_path):
 
 
 @pytest.mark.parametrize(
+    "ref, symbol, value",
+    [
+        ("J2", "Device:R", "10k"),
+        ("TP9", "Device:R", "10k"),
+        ("P3", "Device:C", "100n"),
+        ("X1", "Device:Crystal", "8M"),
+    ],
+)
+def test_a_part_with_the_reference_of_a_connector_is_no_way_on(tmp_path, ref, symbol, value):
+    """SWDIO's pull-up called J2, TP9 or P3, or a crystal on it, is no place for the tool's wire."""
+    board = (stm(), header("J1", "+3V3", "", "SWCLK", "NRST", "GND"))
+    fails, _, _ = judged(tmp_path, *board, two(ref, symbol, "SWDIO", "+3V3", value))
+    assert any("SWDIO" in f and "reaches no connector and no bare test pad" in f for f in fails), fails
+
+
+@pytest.mark.parametrize("ref", ["U1", "C1", "J1"])
+def test_through_is_for_a_switch_and_not_for_the_part_itself_or_a_capacitor(tmp_path, ref):
+    board = (
+        stm(),
+        two("C1", "Device:C", "SWDIO", "OTHER", "100n"),
+        header("J1", "+3V3", "OTHER", "SWCLK", "NRST", "GND"),
+    )
+    fails, _, _ = judged(tmp_path, *board, stated={"through": {ref: "closed"}})
+    assert len(fails) == 2 and f"through.{ref}: " in fails[0] and "SWDIO" in fails[1], fails
+
+
+def test_a_switch_is_crossed_only_where_it_is_stated(tmp_path):
+    pins = [("1", "COM", "passive", "SWDIO"), ("2", "NC", "passive", "DIO_J"), ("3", "IN", "input", "SEL")]
+    board = (
+        stm(),
+        part("U9", "Analog_Switch:X", pins, "TS5A3166"),
+        header("J1", "+3V3", "DIO_J", "SWCLK", "NRST", "GND"),
+    )
+    one(judged(tmp_path, *board)[0], "SWDIO", "it joins only U1.4, U9.1")
+    said = {"through": {"U9": "normally closed, IN low by R9"}}
+    assert judged(tmp_path, *board, stated=said)[:2] == ([], [])
+
+
+def test_a_stated_pin_the_symbol_names_elsewhere_fails(tmp_path):
+    pins = [
+        ("1", "VDD", "power_in", "+3V3"),
+        ("2", "VSS", "power_in", "GND"),
+        ("3", "PD1/SWIM", "bidirectional", ""),
+        ("4", "NRST", "input", "NRST"),
+    ]
+    chip = part("U1", "MCU_ST_STM8:STM8S003F3P", pins, "STM8S003F3P6")
+    said = {"document": "UM0470, page 10", "signals": {"SWIM": "4", "VDD": "1", "GND": "2"}}
+    line = header("J1", "+3V3", "NRST", "GND")
+    one(
+        judged(tmp_path, chip, line, stated={"pins": {"U1": said}})[0],
+        "pins.U1: SWIM is stated as pin 4 (NRST), and the symbol names pin 3 (PD1/SWIM)",
+    )
+    said["signals"] = {"SWIM": "3", "VDD": "1", "GND": "4"}
+    one(
+        judged(tmp_path, chip, line, stated={"pins": {"U1": said}})[0],
+        "pins.U1: GND is stated as pin 4 (NRST), which is on no ground net",
+    )
+
+
+@pytest.mark.parametrize(
     "stated, says",
     [
         ({"skip": True}, "key 'skip'"),
