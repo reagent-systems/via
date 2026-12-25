@@ -39,6 +39,23 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-24 — Releases 0.2.1 and 0.2.2 ride 1 pull request
+
+The owner asked for each piece of tonight's work as its own release, by 07:30 UTC on 2026-12-25. 1 branch,
+`release/0.2.1-train`, carries 2 release commits. v0.2.1 folds the 4 change files `main` held after v0.2.0:
+the router default `auto`, Tracewright in the installers, the kicad-cli lookup and the lock test. v0.2.2
+is the hole check of the entry below, merged from `fix/hole-isolation-checks` and folded by itself.
+
+This departs from RELEASING.md in 2 places, because of the deadline. Step 4 gives each release commit its
+own pull request; here 2 release commits share 1. No tag is pushed: a tag is the owner's to push, on the
+merge commit of `main`, after a `full` run of `ci.yml` passed on that commit.
+
+The machine ran dozens of helpers, so the health gate did not run here. I ran `make lint`, `make kit` and
+`tests/test_holes.py` (44 passed) on the branch. CI's `verdict` on the head is the gate. v0.2.2 turns the
+latest version of 4 example boards RED at their mounting holes; their repair is a later piece.
+
+Evidence: branch release/0.2.1-train; the 2 commits `chore: release v0.2.1` and `chore: release v0.2.2`.
+
 ## 2026-12-24 — A reader found ground copper round holes our README called isolated; the gates now look
 
 A reader on X opened our published fire alarm board. Its README says nothing ties ground to the 4 mounting

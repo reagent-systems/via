@@ -2278,3 +2278,9 @@ What happened: The first edits of tools/workcenter, tools/kicadgen.py, tools/kic
 Cost: 1 route started a second time.
 Root cause: The entries before this one were read after the first edit, not before it. A time limit round a command that waits on the lock counts the wait as work.
 Process: P9
+
+## M379 — 2026-12-24 — The release of v0.2.1 changed 1 line of STATUS.md by a replace script, and 2 runs of test_docs.py waited on the engine lock
+What happened: The "Last release" line of STATUS.md for v0.2.1 went in through a Python replace script that checked its anchor stood once, against P9 step 5, the slip of M378. Then `tests/test_docs.py` was started whole on a machine where dozens of helpers held the engine lock: its tests that run a gate waited behind them. The first run was stopped after 35 minutes with no verdict, and the second ended at its 540 s limit.
+Cost: about 50 minutes of a night with a deadline, and no verdict of test_docs.py from this machine for the first push.
+Root cause: P9 was read after the edit, not before it. The load of the machine was known before the run, and the run was not cut to the tests that start no engine (`-m "not engine"`, `WORKCENTER_NO_ENGINES=1`), which is what `make check` does.
+Process: P9
