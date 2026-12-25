@@ -171,6 +171,9 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--boards LIST` | procure, costs | `1,10` | Units to price, comma-separated; each gets its cheapest order and totals per supplier; for costs, a column each in the totals table, the largest also judging stock. |
 | `--step` | gates, export | off | Also export a STEP model. |
 | `--fab NAME` | gates, drc, legend | none | Also check a fab's limits: a rule set in `rules/` (`sierra-circuits-web`, `jlcpcb-2layer`, `pcbway-standard`, `oshpark-2layer`) or a `.kicad_dru` path, laid over the project's own rules on a copy in `<out>/fab-<name>/`. A design file's `fab` field does the same for good (`rules/README.md`). |
+| `--fab FAB`, `--strict`, `--out OUT` | review | none; off; `<project>/build/review` | `--fab`: the review's DRC also checks a fab's limits, as `gates --fab` does. `--strict`: a warning, or a thing not judged or not confirmed, fails. `--out`: the folder of `proposal.json`, `review.md` and `review.json`. |
+| `--accept` | review | off | Write what the proposal file holds into `ratings.json` and `board-rules.json`, and run no gate; a value left null is left out, and an entry the project states already is kept. Not with `--propose`. |
+| `--propose` | review | off | Write the proposal file new, over the one that is there. Not with `--accept`. |
 | `--place OUT` | legend | none | Write a copy of the board to OUT (`.kicad_pcb`), every designator placed round its part; the project is not changed. |
 | `--show` | legend | off | Put every hidden designator back on the silkscreen first, where its footprint has it. |
 | `--dsn FILE` | autoroute | `<project>/<name>.dsn`, then `build/route/<name>.dsn` | Specctra DSN exported from KiCad. Absent means the command skips, unless `--apply` is given. |
@@ -395,6 +398,7 @@ at each run.
 | `autoroute` | yes: FreeRouting, as `design --route` | not measured | |
 | `bench` | yes: it routes each board with each router | not measured | |
 | `ci` | yes: it replays a workflow, `make verify` among its steps | not measured | |
+| `review` | yes: it runs ERC, DRC, the ratings, SIM and, when none failed, EXPORT | not measured | |
 | `design` (no `--route`) | no | 1.51 s | pass-first-design |
 | `design --rules-only` | no | not measured | |
 | `drc` | no | 0.84 s; 1.21 s | pass-rc-divider; Last Hit v0.16 |
@@ -411,6 +415,7 @@ at each run.
 | `references` | no | 0.22 s (`check`) | tests/boards/references/pass/pack.json |
 | `docs` | no | 0.21 s | Last Hit v0.16 |
 | `diagram` | no | 0.21 s | Last Hit v0.16 |
+| `decisions` | no: it reads `build/decisions.json` and the board file | not measured | |
 | `image` | no | 0.22 s | this tree, at HEAD |
 | `next` | no | 0.18 s | pass-rc-divider |
 | `new` | no | 0.17 s | an empty folder |
@@ -611,6 +616,34 @@ refused.
 | `protectors` | object, reference: what | none | The parts that protect against ESD; each needs a pad on a `ground` net. |
 | `ground` | list of nets | none | Ground nets: their connector pins need no protector, and they are judged by the 3:1 rule. |
 | `power` | list of nets | none | Power nets held to `ti-szza009-emi`'s 3:1. |
+
+## `build/review/proposal.json` (`workcenter review`)
+
+Written once; a later run keeps it, and `--propose` writes it new. No check reads it.
+
+| Key | Holds |
+|---|---|
+| `format` | 1 |
+| `project`, `how` | The project's name, and the steps in words. |
+| `made_from` | The SHA256 of each `.kicad_sch` and the `.kicad_pcb`. `--accept` refuses the file when 1 changed. |
+| `ground`, `power` | Net: `take` (true, false, or null for a question) and `why`. |
+| `connectors` | Reference: `leaves` (true, false or null) and `why`. |
+| `protectors` | Reference: `take` and `why`. |
+| `regulators` | Reference: `part`, `inputs`, `outputs` (each `pin`, `name`, `net`, and `volts` with `page` where the part's facts state them), `switch_nets` and `source`. For reading. |
+| `nets` | Net: `volts` (`[least, greatest]` or null), `source`, `why`. |
+| `loads` | Connector pin, as `J2.1`: `amps` (a number or null), `source`, `why`. |
+| `packs` | `ratings`: the derating pack. `layout`: the layout packs written into `board-rules.json`; `[]` writes no board rules. |
+
+## `build/review/review.json` (`workcenter review`)
+
+`format`, `project`, `verdict`, `code`, `gates`, `findings`, `unjudged`, `unconfirmed`, `notes`,
+`proposal`. A finding holds `gate`, `severity` (`error` or `warning`), `rule`, `text`, `source`, `page`
+(`""` for a rule of KiCad's own), `measured`, `limit`, `refs`, `nets`, `layer`, `at` (`[x, y]` in mm, or
+null) and `places`, the other places of the same finding.
+
+A check added to a gate needs no change in `tools/review.py`: a line under the gate's `failures` or
+`warnings`, as `fail <rule words> <REF.PIN> <net>: <value>, limit <limit> [<document>: <where>, page N]`,
+is read into these fields.
 
 ## `product.json` (beside a board, for `workcenter standards`)
 
