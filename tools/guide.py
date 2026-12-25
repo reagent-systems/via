@@ -561,8 +561,8 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (
         r"^claims: .*first section",
-        "Write the status paragraph at the top of README.md: the board is a design that has not been "
-        "built, and what stands behind its claims.",
+        "Write the status paragraph at the top of README.md. It says that the board is a design that has "
+        "not been built. It names what stands behind the claims.",
         CLAIMS,
     ),
     (

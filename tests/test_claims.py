@@ -539,7 +539,7 @@ FACTS = {
         {
             "kind": "ic",
             "mpn": "TPS22917DBVR",
-            "source": {"document": "TPS22917 datasheet, SLVSDW8B"},
+            "source": {"document": "the made-up datasheet of a switch"},
             "thermal": {"junction_max": 125, "page": 5},
             "pins": [{"numbers": ["1"], "name": "VIN", "abs": [-0.3, 6], "page": [4, 5]}],
         }
@@ -559,7 +559,7 @@ def test_a_facts_entry_is_evidence_with_its_page_for_a_part_of_the_board(tmp_pat
     (proj / "parts.csv").write_text(PARTS, encoding="utf-8")
     got = judged(proj)
     assert got.failures == []
-    assert "SLVSDW8B" in got.claims[0]["said"] and "page 4, 5" in got.claims[0]["said"]
+    assert "made-up datasheet" in got.claims[0]["said"] and "page 4, 5" in got.claims[0]["said"]
     del FACTS["parts"][0]["pins"][0]["page"]
     try:
         (facts / "ti.json").write_text(json.dumps(FACTS), encoding="utf-8")
