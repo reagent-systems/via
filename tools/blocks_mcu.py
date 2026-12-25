@@ -451,7 +451,7 @@ def mcu(  # noqa: PLR0913, PLR0915
           nets={terminals[0]: xin, terminals[1]: xout} | dict.fromkeys(open_pads, floating))  # fmt: skip
     for k, (ref, net) in enumerate(zip(pair, (xin, xout), strict=True)):
         d.add(ref, "Device:C", load_cap[0].value, load_cap[0].footprint,
-              sch_at=(sx + 91.44 + 20.32 * k, sy + 38.1), pcb_at=(px + (16.4, 7.6)[k], py + 7.75),
+              sch_at=(sx + 91.44 + 20.32 * k, sy + 38.1), pcb_at=(px + (17.0, 7.0)[k], py + 7.75),
               pcb_rot=180.0 * k, nets={"1": net, "2": gnd})  # fmt: skip
     d.add(b_refs[0], "Device:C", bulk[0].value, bulk[0].footprint, sch_at=(sx, sy + 7.62),
           pcb_at=(px + 2.0, py + 2.0), nets={"1": vnet, "2": gnd})  # fmt: skip

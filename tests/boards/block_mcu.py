@@ -98,13 +98,18 @@ def oscillator(d: kicadgen.Design, up: float = 0.0, second: bool = True) -> kica
     d.zone("GND", layers=("B.Cu",))
     for side in (1, -1) if second else (1,):  # each capacitor's own via to the ground pour, beside its pad
         x, y = 117.0 + side * 7.0, 109.75 - up
-        d.track("GND", [(117.0 + side * 5.175, y), (x, y)], "F.Cu", width=0.3)
+        d.track("GND", [(117.0 + side * 5.775, y), (x, y)], "F.Cu", width=0.3)
         d.via("GND", x, y)
+    # AVSS (pin 23) stands between XOUT's wire and AVCC's: its own via, 1 mm up
+    d.track("GND", [(116.25, 115.0), (116.25, 114.2), (116.05, 114.0)], "F.Cu", width=0.2)
+    d.via("GND", 116.05, 114.0)
     for net, side in (("U1_XIN", 1), ("U1_XOUT", -1)):
-        points = [(3.625, 109.75 - up), (1.6, 109.75 - up), (1.6, 112.0), (0.25, 113.35), (0.25, 115.0)]
+        points = [(4.225, 109.75 - up), (1.6, 109.75 - up), (1.6, 112.0), (0.25, 113.35), (0.25, 115.0)]
         points = points if second or side > 0 else points[1:]
         d.track(net, [(round(117.0 + side * x, 4), y) for x, y in points], "F.Cu", width=0.2)
-    d.keepout([(110.5, 102.0 - up), (123.5, 102.0 - up), (123.5, 114.8), (110.5, 114.8)], layers=("B.Cu",),
-              name="crystal")  # fmt: skip
+    d.keepout([(110.5, 102.0 - up), (123.5, 102.0 - up), (123.5, 114.8), (116.5, 114.8), (116.5, 113.4),
+               (110.5, 113.4)], layers=("B.Cu",), name="crystal")  # fmt: skip
+    for x1, x2 in ((110.0, 114.3), (119.7, 124.0)):  # and none on the front between it and its capacitors
+        d.keepout([(x1, 102.0 - up), (x2, 102.0 - up), (x2, 108.9 - up), (x1, 108.9 - up)], name="crystal")
     d.files["crystals.json"] = json.dumps({"Y1": {"stray_farads": STRAY_SEEN}}, indent=2) + "\n"
     return d

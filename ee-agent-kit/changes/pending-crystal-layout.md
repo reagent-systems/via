@@ -64,9 +64,10 @@ needs only what its row lacks.
 
 ### No gate looked at a crystal
 
-What happened: 5 of Via's published example boards carry a crystal, and 4 of them break the makers' layout
-rules on a GREEN board: `universal-controller` v0.1 to v0.3 run XOUT over 29 to 58 mm of wire, with other
-signals crossing it, and `fan-bulb` v0.1's brain runs XTAL_P over 11.2 mm and 2 vias, with no series part.
+What happened: 6 of Via's published example boards carry a crystal, and 5 of them break the makers' layout
+rules with no gate to say so: `universal-controller` v0.1 to v0.3 run XOUT over 29 to 58 mm of wire, with
+other signals crossing it; `fan-bulb` v0.1's brain runs XTAL_P over 11.2 mm and 2 vias, with no series part;
+`snapdragon-dev-board` v0.1 runs SWCLK between the crystal and its capacitors, which its v0.2 does not.
 Via's own `pass-block-mcu` ran XIN over 20 mm and 2 vias with no ground under the crystal: `blocks.mcu`
 worked the load and the start margin out and placed the crystal on the IC's other side.
 Cost: found by the owner's question of what a beginner knows and Via does not check.
@@ -88,7 +89,7 @@ Process: P9
 
 ## STATUS.md: a row
 
-| A crystal placed, loaded and guarded as the makers' documents say | 🚧 | `workcenter drc` on every board, `tools/crystal_layout.py`, `rules/crystal-layout.json`, `crystals.json`; `tests/test_crystal_layout.py` (47 tests), `tests/test_crystal_layout_drc.py` (10 tests); 6 fixtures `fail-crystal-*`, and `pass-block-mcu` passes. Not held: a guard ring, equal wires (reported, no document gives a number), the drive level where no document states it |
+| A crystal placed, loaded and guarded as the makers' documents say | 🚧 | `workcenter drc` on every board, `tools/crystal_layout.py`, `rules/crystal-layout.json`, `crystals.json`; `tests/test_crystal_layout.py` (48 tests), `tests/test_crystal_layout_drc.py` (10 tests); 6 fixtures `fail-crystal-*`, and `pass-block-mcu` passes. Not held: a guard ring, equal wires (reported, no document gives a number), the drive level where no document states it |
 
 ## What the check does not hold
 

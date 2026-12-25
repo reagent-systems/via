@@ -215,6 +215,21 @@ def test_a_supply_across_a_wire_is_no_signal():
     assert b.lines() == []
 
 
+def test_the_net_that_joins_only_the_crystal_s_case_pads_is_no_signal():
+    """A maker that lets the case float: pads 2 and 4 on a net of their own, joined under Y1. The same track
+    is a signal as soon as another part stands on its net."""
+    b = Bench()
+    b.facts["Y1"]["terminals"] = {"pads": ["1", "3"], "where": "page 1"}
+    for land in (b.parts["Y1"].lands[1], b.parts["Y1"].lands[3]):
+        land.net = "/Y1_CASE"
+    for pad in b.board.pads:
+        pad.net = "/Y1_CASE" if pad.ref == "Y1" and pad.number in "24" else pad.net
+    b.track("/Y1_CASE", [(1.0, -9.0), (-1.0, -9.0)])
+    assert [line for line in b.lines() if "signals run" in line] == []
+    b.parts["U1"].lands[3].net = "/Y1_CASE"
+    assert any("/Y1_CASE on F.Cu" in line for line in b.lines())
+
+
 def test_a_signal_s_via_beside_the_crystal_fails():
     b = Bench()
     b.board.vias.append(Via("/GPIO0", (0.0, -8.0), 0.6, 0.3, [F, B]))

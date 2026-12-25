@@ -624,7 +624,10 @@ class Judge:
         for t in wires:
             x0, x1 = min(x0, t.start[0], t.end[0]), max(x1, t.start[0], t.end[0])
             y0, y1 = min(y0, t.start[1], t.end[1]), max(y1, t.start[1], t.end[1])
-        quiet = self.clock | b.grounds | b.power
+        # the net that joins the crystal's own case pads, where its maker lets them float, is no signal
+        others = [p.nets() for p in b.parts.values() if p is not self.y]
+        own = {n for n in self.y.nets() if not any(n in nets for nets in others)}
+        quiet = self.clock | b.grounds | b.power | own
 
         def shielded(other: str, source: str, xy) -> bool:
             i, j = sorted((board.copper.index(source), board.copper.index(other)))
