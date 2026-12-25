@@ -70,7 +70,7 @@ apart in 3 runs; that link is drawn by hand.
 
 Evidence: `rosetta.kicad_pcb`.
 
-## 2026-11-11 · Gates · GREEN with 5 warnings
+## 2026-11-11 · Gates · RED at DRC
 
 The 5 warnings are the silkscreen outlines of the 2 USB-C receptacles and the ESP32 module, which
 hang over the board's edge on purpose. The firmware's host tests pass: `make -C firmware test`.

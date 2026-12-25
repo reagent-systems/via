@@ -30,6 +30,7 @@ tests/test_docs.py::test_the_blog_is_what_site_blog_writes
 tests/test_docs.py::test_each_post_follows_the_website_writing_rules
 tests/test_docs.py::test_the_example_pages_are_what_site_examples_writes
 tests/test_docs.py::test_the_gates_drawings_hold_numbers_their_boards_give
+tests/test_docs.py::test_the_words_beside_a_shown_gates_run_name_its_verdict
 
 # Every commit names the owner as its author: a rule of every commit, the site's too.
 tests/test_docs.py::test_no_commit_names_an_assistant_as_its_author

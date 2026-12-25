@@ -2518,3 +2518,9 @@ What happened: `solderability relief` lets a thermal via under a package be soli
 Cost: 1 review round, 1 fixture and 7 tests, the shown run made again, and a count in STATUS.md put right.
 Root cause: The rule was never run against KiCad's own library footprints before its release: its tests held 1 package, whose exposed pad is 1 land. Run over all 15468 of KiCad 10.0.8, the relief rule meets 12 footprints that join a plated hole solid by their own word, and `ESP32-S3-WROOM-2` is drawn the same way.
 Process: P38
+
+## M419 — 2026-12-25 — The words beside 2 shown runs were not updated when the runs were
+What happened: Commits 57223e3 and c0f0985 replaced the `workcenter gates` run of Herald on the home page and the run of Rosetta v0.1 in its TIMELINE.md, as the gates print them with the newer checks. The caption under Herald's run still said that DRC fails on its printed text alone and that the run has 7 warnings. The run also fails on mounting holes, antennas and solderability, and prints 21 warning lines. The heading over Rosetta's run still said `GREEN with 5 warnings`, and that run ends RED.
+Cost: 2 false statements on the site, found by an audit of the examples, and 1 more change.
+Root cause: `tests/test_docs.py` holds the lines of a shown run to the command, and nothing held the words beside it. The commit that replaced the runs named the words as unchanged and did not read them against the new output.
+Process: P5

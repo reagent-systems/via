@@ -396,9 +396,15 @@ README, devlog, status line, or PR body.
    first: its page, its API or a fetch. The sentence carries the date it
    was read. A state no one has read is not written as a fact: write
    that it is not read yet, and what will show it (M280).
+8. When a shown run is replaced, read the heading over it, the caption
+   under it and the text beside it against the new run, in the same
+   commit. Each count, verdict and cause they name is in the run. A
+   sentence that needs the owner's word before it changes is named in
+   the report (M419).
 
 Done when: every name in the document resolves on the remote at the time
-of the push.
+of the push, and the words beside each replaced run say what that run
+says.
 
 ## P6 — Pinning or changing an engine version
 

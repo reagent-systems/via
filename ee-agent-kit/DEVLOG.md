@@ -39,6 +39,22 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — The home page says what the example boards are and what is not written
+
+An audit of the example boards listed sentences on the site that are not true. The owner allowed those
+sentences to be corrected. The home page told Herald, Hush, Lark, Signet and Rosetta as working devices.
+They are designs, and none is built. The page now names the firmware that is not written.
+
+The caption under Herald's gates run now gives the verdict and the counts of that run. A heading in
+Rosetta v0.1's timeline said GREEN over a run that ends RED, and it now says RED. A new test compares
+the verdict named beside a shown gates run with the run.
+
+The home page no longer gives a count of parts for 3 boards, since the count included mounting holes.
+The pages made from the examples' READMEs still hold untrue sentences. They change when the READMEs do.
+
+Evidence: `site/index.html`; `examples/universal-controller/v0.1/TIMELINE.md`; `tests/test_docs.py`;
+M419 with P5 step 8; `ee-agent-kit/changes/2026-12-25-site-claims.md`.
+
 ## 2026-12-25 — A review of the 7 releases found a false alarm the site would have shown
 
 An independent reviewer read the branch `release/0.2.16-train` before its pull request. The solderability

@@ -158,7 +158,7 @@
 <p class="evidence">Evidence: mistake M127; process P24.</p></div></li>
             <li data-reveal><div class="tl-meta"><time datetime="2026-11-11">2026-11-11</time><span class="stage">v0.1</span><span class="step">Route</span></div><div class="tl-body"><h3>Lanes for the RP2040</h3><p>The RP2040's pins had no lanes until its capacitors moved to its corners and its vias shrank to 0.45 mm. From there FreeRouting closed every connection in 1 run of 4. The IMU's supply pins stayed apart in 3 runs; that link is drawn by hand.</p>
 <p class="evidence">Evidence: <code>rosetta.kicad_pcb</code>.</p></div></li>
-            <li data-reveal><div class="tl-meta"><time datetime="2026-11-11">2026-11-11</time><span class="stage">v0.1</span><span class="step">Gates</span></div><div class="tl-body"><h3>GREEN with 5 warnings</h3><p>The 5 warnings are the silkscreen outlines of the 2 USB-C receptacles and the ESP32 module, which hang over the board's edge on purpose. The firmware's host tests pass: <code>make -C firmware test</code>.</p>
+            <li data-reveal><div class="tl-meta"><time datetime="2026-11-11">2026-11-11</time><span class="stage">v0.1</span><span class="step">Gates</span></div><div class="tl-body"><h3>RED at DRC</h3><p>The 5 warnings are the silkscreen outlines of the 2 USB-C receptacles and the ESP32 module, which hang over the board's edge on purpose. The firmware's host tests pass: <code>make -C firmware test</code>.</p>
 <div class="run">
 <pre data-run="example"><span class="prompt">$ </span><span class="cmd">workcenter gates examples/universal-controller/v0.1</span>
 <span class="out">PASS   erc        0 errors, 0 warnings, firmware pins: 0 names, 0 fail, 2 not judged  [0.78s]
