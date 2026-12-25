@@ -2320,3 +2320,9 @@ What happened: The train of v0.2.7 to v0.2.9 resolved merge conflicts with a scr
 Cost: 2 commits on the branch in which `./tools/workcenter` does not start; no push held any of the 3.
 Root cause: P9 step 3 says to write a new file and move it over the old one, and says nothing of the old file's mode; the script kept none. A check and the commit it guards stood in 1 command joined by `;`.
 Process: P9
+
+## M386 — 2026-12-25 — A record added to `gates` started kicad-cli in a test that stands every gate in, and the train did not run that test
+What happened: `workcenter gates` asks `tools/bringup.py` after EXPORT whether every rail has a pad, and that reads a netlist from kicad-cli. `tests/test_done.py` runs `cmd_gates` with the 4 gates replaced by stand-ins, so that it needs no engine; on its fixtures with a board and a `ratings.json` the new record ran for real, and the engine marker's guard failed the test. The train ran `tests/test_gates.py`, `test_guide.py` and `test_docs.py` after the merge, and not `tests/test_done.py`, which also calls `cmd_gates`. CI's 2 desktop jobs failed on it.
+Cost: 1 CI run of the pull request of v0.2.7 to v0.2.9, about 25 minutes of a night with a deadline.
+Root cause: "The tests of the files a piece hooked into" was read as the test files named after those files. The tests of a function are the files that call it: `grep -l cmd_gates tests/*.py` names 2 more.
+Process: P14
