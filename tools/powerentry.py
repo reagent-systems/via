@@ -565,6 +565,7 @@ def _candidates(c: Circuit, stated: Stated) -> list[Entry]:
                 entry.family = strong or family
             if ref in stated.entries:
                 entry.stated = stated.entries[ref]
+                entry.connectors.sort(key=lambda r: r not in stated.entries)
     for e in out.values():
         parts = [c.net.parts[r] for r in e.connectors]
         named = any(BATTERY_NET_RE.search(n) for n in e.nets)
@@ -582,14 +583,19 @@ def _takes(c: Circuit, seen: dict) -> list[tuple[str, str, str]]:
 
 def _harmed(c: Circuit, seen: dict, e: Entry) -> list[tuple[str, str, str]]:
     """The parts with no supply pin that a source here harms. A terminal or a wire is read as a supply only
-    by its net's name: a motor's terminal stands on transistors too. The way from a cell, a jack or a USB
-    port to another connector is a load: a board that holds nothing else has its fuse there or nowhere."""
+    by its net's name: a motor's terminal stands on transistors too. The way from a source to another
+    connector is a load: a board that holds nothing else has its fuse there or nowhere."""
     if not (
         e.family in ("usb", "jack", "battery", "cell") or e.stated or any(map(POWER_NET_RE.search, e.nets))
     ):
         return []
     series = {x.ref for net in seen for x in c.near[net]}  # a part in the way is no load of its own
     out = [(ref, pin, net) for net in seen for ref, pin in c.harmed(net) if ref not in series]
+    if e.family in ("terminal", "wire") or (e.stated and not e.family):
+        out += [
+            (n.ref, n.pin, net) for net in seen for n in c.net.nets[net]
+            if c.kinds.get(n.ref) == "connector" and n.ref != e.connectors[0]
+        ]  # fmt: skip
     if e.family in ("usb", "jack", "battery", "cell"):
         own = {
             r for r in e.connectors

@@ -105,7 +105,7 @@ fault nobody declares, 1 fixture gets it wrong and fails."
 
 ## ee-agent-kit/STATUS.md
 
-| Power entries (ERC) | 🚧 | `tools/powerentry.py`, `rules/power/entry.json`, `power-entry.json`. `tests/test_powerentry.py` (32 tests, 9 of them on kicad-cli): the 3 protections present, absent and turned round, the fuse against the connector, the source and the track, the statements that lie, renamed parts, parts off the BOM or not fitted, and 8 fixture boards. |
+| Power entries (ERC) | 🚧 | `tools/powerentry.py`, `rules/power/entry.json`, `power-entry.json`. `tests/test_powerentry.py` (33 tests, 9 of them on kicad-cli): the 3 protections present, absent and turned round, the fuse against the connector, the source and the track, the statements that lie, renamed parts, parts off the BOM or not fitted, and 8 fixture boards. |
 
 ## ee-agent-kit/DEVLOG.md
 

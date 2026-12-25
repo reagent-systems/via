@@ -414,6 +414,21 @@ def test_a_test_points_facts_do_not_hide_the_pad_a_wire_is_soldered_to():
         assert ["reverse connection" in lines[0], "over-current" in lines[1]] == [True, True]
 
 
+def test_a_board_that_only_passes_power_on_has_its_fuse_there_or_nowhere():
+    """A terminal that feeds 2 headers and no part of its own: each protection is missing, by the net's name
+    alone. A motor's terminal, whose net no name calls a supply, is none."""
+    strip = {"J1": GOOD["J1"], "J2": (HEADER, "OUT", {"1": "+12V", "2": "GND"})}
+    lines = bad(strip)
+    assert len(lines) == 3 and "a reversed source reaches J2 pin 1 (+12V)" in lines[0]
+    fused = strip | {"F1": GOOD["F1"], "J2": (HEADER, "OUT", {"1": "FUSED", "2": "GND"})}
+    assert ["reverse connection" in s or "surge" in s for s in bad(fused)] == [True, True]
+    motor = {
+        "J1": (TERMINAL, "MOTOR", {"1": "PHASE_A", "2": "PHASE_B"}),
+        "J2": (HEADER, "PROBE", {"1": "PHASE_A", "2": "GND"}),
+    }
+    assert not bad(motor, pe.Stated())
+
+
 def test_a_resistor_that_stands_the_whole_input_is_a_limit():
     """12 V over 10k is 14 mW, under the 0.125 W of a 0603 (Vishay's table); over 100 ohm it is 1.44 W."""
     for value, held in (("10k", True), ("100", False)):
