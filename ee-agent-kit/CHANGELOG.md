@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-25
+### Added
+- `workcenter measured <project>` holds a built board's bench readings to its simulation. `--template` writes `measurements.csv`: a row for each deck measure a probe can read, and one for each test point no deck reads. The command says of each reading: inside the corners' envelope; inside the bound with the model off, and by how much; or outside the bound. A reading with no serial, date, ambient, condition or instrument is not taken, and with no file it says nothing was measured. `measured.json` keeps each reading with its prediction, and `measured.evidence()` hands it to a checker of a README's claims.
+### Fixed
+- `workcenter measure` plans `let vneg = -v(out)` with the probe on ground and the reference on `/OUT`. It planned the 2 the other way round, so a right board read the opposite of its span.
+
 ## [0.2.1] - 2026-12-24
 ### Changed
 - `--router auto` is the default of `workcenter design --route`, `workcenter check` and `workcenter autoroute --apply` (new `--router` option): FreeRouting 1.9.0 first, Tracewright after it leaves connections open, Tracewright first on a board of 60 connections or more and FreeRouting only where it fails, FreeRouting alone where Tracewright is not installed. Every route prints `router:` with which router ran and why, also when it was skipped, refused or failed; the JSON has it as `route.chosen` and the timing log as `router`. `--router freerouting`, `freerouting2` and `tracewright` each name 1 router.
