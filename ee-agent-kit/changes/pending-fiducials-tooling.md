@@ -139,11 +139,13 @@ Its "Done when" gains: the drc line reads `assembly (<service>): ... 0 fail, 0 n
 ## STATUS.md
 
 New row: Assembly: marks, rails, tooling holes | 🚧 | `tools/fiducials.py`, `rules/assembly/`,
-`assembly.json`; 13 fixtures `*-fiducials*`; `tests/test_fiducials.py` (67 tests). Not proved: no board
+`assembly.json`; 13 fixtures `*-fiducials*`; `tests/test_fiducials.py` (68 tests). Not proved: no board
 was sent to an assembler; the pages are the assemblers' own and move without notice (`workcenter
 references fetch` says when).
 
-Other counts do not change: no test was added to another file.
+Other counts of tests do not change: no test was added to another file. `tests/test_references.py` holds a
+count of documents and files (101 in 46 with this piece; 10 and 1 are its own): add the pieces up at the
+merge.
 
 ## Examples: what each must state (reported, not fixed)
 

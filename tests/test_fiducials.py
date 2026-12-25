@@ -390,6 +390,29 @@ def test_the_pass_board_passes_the_drc_gate_strict(tmp_path):
     assert "assembly (jlcpcb-standard): 6 marks, 0 fail, 0 not judged" in proc.stdout
 
 
+def test_a_panel_is_held_to_the_assemblers_limits_for_a_panel(tmp_path):
+    """The boards of the fixtures read as panels, so no KiKit is asked. PCBWay takes a 1.7 mm opening on a
+    panel's marks, 1 + 2 x 0.35, where a board alone is asked 2 mm, and 4 holes where a board is asked 1."""
+
+    def lines(folder: Path) -> list[str]:
+        return fiducials.panel_gate(folder, folder / "marks.kicad_pcb")
+
+    assert lines(BOARDS / "pass-fiducials") == []
+    none = lines(BOARDS / "fail-fiducials-none")
+    assert len(none) == 1 and "the front of the panel holds" in none[0] and "panel.json: type 3fid" in none[0]
+    assert lines(BOARDS / "fail-fiducials-unstated") == []  # DRC says that nothing is stated
+    folder = copy(tmp_path, assembler="pcbway")
+    for ref in ("FID1", "FID2", "FID3", "FID4", "FID5", "FID6"):
+        pad(folder, ref, ("(solder_mask_margin 0.5)", "(solder_mask_margin 0.35)"))
+    assert [re.search(r"assembly (\w+):", line).group(1) for line in lines(folder)] == ["tooling"]
+    assert "has 0 round holes with no plating of 2 mm or more, under 4" in lines(folder)[0]
+    assert "its mask opening is 1.7 mm across, under 2 mm" in gate(folder)["failures"][0]
+    hole = 'np_thru_hole circle (at 0 0) (size 2 2) (drill 2) (layers "*.Cu" "*.Mask")'
+    for x, y in ((102, 120), (102, 160), (178, 120), (178, 160)):
+        draw(folder, f'(footprint "H" (layer "F.Cu") (at {x} {y}) (pad "" {hole}))')
+    assert lines(folder) == []
+
+
 def kikit_python() -> str | None:
     venv = hostos.venv_python(Path(os.environ.get("WORKCENTER_ROOT", hostos.default_root())))
     for py in (os.environ.get("KIKIT_PYTHON"), str(venv)):
