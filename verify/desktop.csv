@@ -63,6 +63,7 @@ tests/test_forms.py,posix,not on the desktop list; not run on Windows yet
 tests/test_freqplan.py,desktop,SIM: the frequency plan
 tests/test_gate_rule.py,posix,it runs verify/verify.sh in bash
 tests/test_gates.py,desktop,"the gates' verdicts on the fixture boards: ERC, DRC, SIM and EXPORT"
+tests/test_groundstructure.py,posix,not on the desktop list; not run on Windows yet
 tests/test_guide.py,desktop,next: the one next step for a project
 tests/test_guide_ratings.py,posix,not on the desktop list; not run on Windows yet
 tests/test_harvest.py,posix,not on the desktop list; not run on Windows yet
