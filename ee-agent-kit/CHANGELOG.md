@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-25
+### Added
+- `workcenter bringup <project>` writes the first power-on checklist of a built board into `build/bringup/`: the order its rails rise in, the bench supply's voltage and current limit at each step, the pad to probe each rail at, the span to expect with its source, the voltage to stop at and what each wrong reading most likely means. A rail with no pad a probe can reach fails it, warns in `gates` and fails `gates --strict`, for a project with a `ratings.json`.
+
 ## [0.2.6] - 2026-12-25
 ### Added
 - `workcenter feasible <spec>`: says before any design work whether a product can exist. It checks the power, runtime, size, data rates, voltages and temperatures of a `feasibility.json` against limits that each name their document and page (`rules/feasibility/`), and prints FEASIBLE, or INFEASIBLE with what is required, what is available, the shortfall as a factor and ranked relaxations with their costs. `workcenter next` stops at a `feasibility.json` that no design can meet.
