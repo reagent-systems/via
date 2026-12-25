@@ -1742,13 +1742,47 @@
 			)
 		)
 	)
-	(no_connect
-		(at 147.32 50.8)
-		(uuid "9574f07d-801a-5ac4-9520-de1b16244f1e")
+	(wire
+		(pts
+			(xy 147.32 50.8)
+			(xy 144.78 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c320cc82-26bd-593f-8855-98fe4144c9c9")
 	)
-	(no_connect
-		(at 154.94 55.88)
-		(uuid "9915d71b-0464-5491-ba53-8b1fab122b50")
+	(label "Q1_OFF"
+		(at 144.78 50.8 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "7a0af27c-89c6-5d1d-bfac-b4ef2ffabe17")
+	)
+	(wire
+		(pts
+			(xy 154.94 55.88)
+			(xy 154.94 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8f5e4a3d-63be-55ba-893d-d3c1930133e5")
+	)
+	(label "Q1_OFF"
+		(at 154.94 58.42 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "2c800687-4f4a-5487-8ee2-dd479ec023b6")
 	)
 	(no_connect
 		(at 154.94 45.72)

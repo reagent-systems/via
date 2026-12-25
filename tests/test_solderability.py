@@ -319,6 +319,8 @@ def test_check_runs_drc_again_when_the_statement_changes(tmp_path):
         find_sources=lambda folder: None,
         ratings=lambda: types.SimpleNamespace(find_facts=lambda folder: None),
         simreuse=lambda: None,
+        # ERC's judgment also reads the logic levels' files (tools/logiclevels.py): none in this folder
+        logiclevels=lambda: types.SimpleNamespace(files=lambda folder: []),
     )
     keys = [quickloop.judgment_keys(cli, tmp_path, "via")]
     for source in ("the order", "line 2 of the order"):

@@ -67,6 +67,7 @@ def module(variant: str) -> kicadgen.Design:
         pcb_at=(X - 6.0, Y + 11.0), nets={"1": "+3V3", "2": "GND"},
     )  # fmt: skip
     pins = {str(n): "GND" for n in (1, 2, 11, 14, *range(36, 54))} | {"3": "+3V3", "8": "EN"}
+    pins |= {"31": "TXD0", "30": "RXD0", "23": "BOOT"}  # the UART bootloader's lines, each to a bare pad
     d.add(
         "U1", "RF_Module:ESP32-C6-MINI-1", "ESP32-C6-MINI-1-N4", "RF_Module:ESP32-C6-MINI-1",
         sch_at=(127.0, 76.2), pcb_at=(X, Y), nets=pins, zone_connect=2,
@@ -98,8 +99,28 @@ def module(variant: str) -> kicadgen.Design:
     # (solderability, tools/solderability.py). The module's own pins may be solid: zone_connect on U1.
     d.zone("GND", layers=("F.Cu", "B.Cu"), thermal_gap=0.15, thermal_bridge=0.25)
     d.files["mechanical.json"] = BY_HAND
+    # What the checks of the pins ask of any ESP32 board (tools/decoupling.py, powerup.py, debugaccess.py):
+    # C2 on the supply pin's own track, C3 from EN to ground, the delay of the module's reset, and a bare
+    # pad on each line of the UART bootloader, all below the antenna's clear room.
+    d.add("C2", "Device:C", "100n", C0603, sch_at=(63.5, 50.8), pcb_at=(X - 7.7, Y - 1.625), pcb_rot=270,
+          nets={"1": "+3V3", "2": "GND"})  # fmt: skip
+    d.add("C3", "Device:C", "1u", C0603, sch_at=(101.6, 50.8), pcb_at=(X + 3.2, Y + 11.5),
+          nets={"1": "EN", "2": "GND"})  # fmt: skip
+    d.track("EN", [(X + 1.5, Y + 11.5), (X + 2.425, Y + 11.5)], "F.Cu")
+    pads = (
+        ("TP1", "TXD0", (X + 8.4, Y + 11.8)),
+        ("TP2", "RXD0", (X + 7.4, Y + 9.0)),
+        ("TP3", "BOOT", (X + 4.0, Y + 8.5)),
+    )
+    for k, (ref, net, at) in enumerate(pads):
+        d.add(ref, "Connector:TestPoint", net, "TestPoint:TestPoint_Pad_D1.0mm",
+              sch_at=(177.8, 63.5 + 12.7 * k), pcb_at=at, nets={"1": net})  # fmt: skip
+    # The 3 pads stand below the module, where a probe reaches them: the 2 UART lines run down its right side.
+    d.track("TXD0", [(X + 5.9, Y - 0.8), (X + 8.4, Y - 0.8), (X + 8.4, Y + 11.8)], "F.Cu")
+    d.track("RXD0", [(X + 5.9, Y), (X + 7.4, Y), (X + 7.4, Y + 9.0)], "F.Cu")
+    d.track("BOOT", [(X + 4.0, Y + 4.9), (X + 4.0, Y + 8.5)], "F.Cu")
     supply = (X - 5.9, Y - 2.4)
-    d.track("+3V3", [supply, (X - 8.0, Y - 2.4), (X - 8.0, Y + 9.0), (X - 6.0, Y + 11.0)], "F.Cu", width=0.4)
+    d.track("+3V3", [supply, (X - 9.0, Y - 2.4), (X - 9.0, Y + 8.0), (X - 6.0, Y + 11.0)], "F.Cu", width=0.4)
     d.track("+3V3", [(X - 6.0, Y + 11.0), (X - 4.0, Y + 9.0), (X - 1.775, Y + 9.0)], "F.Cu", width=0.4)
     d.track("+3V3", [(X - 1.775, Y + 9.0), (X - 1.825, Y + 9.05), (X - 1.825, Y + 11.5)], "F.Cu", width=0.4)
     en = (X - 5.9, Y + 1.6)

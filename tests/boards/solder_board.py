@@ -115,11 +115,25 @@ def split() -> kicadgen.Design:
     # The symbol of the WROOM-32: the same 39 pins, where the 32E's draws its 4 ground pins as 1.
     d.add("U1", "RF_Module:ESP32-WROOM-32", "ESP32-WROOM-32E", "RF_Module:ESP32-WROOM-32E",
           sch_at=(127.0, 88.9), pcb_at=(x, y),
-          nets={"1": "GND", "2": "+3V3", "3": "EN", "15": "GND", "38": "GND", "39": "GND"})  # fmt: skip
+          nets={"1": "GND", "2": "+3V3", "3": "EN", "4": "GND", "5": "GND", "15": "GND", "38": "GND", "39": "GND",
+                "35": "TXD0", "34": "RXD0", "25": "BOOT"})  # fmt: skip
     d.add("C1", "Device:C", "10u", C0603, sch_at=(76.2, 50.8), pcb_at=(x - 7.0, y + 17.0),
           nets={"1": "+3V3", "2": "GND"})  # fmt: skip
     d.add("R1", "Device:R", "10k", R0603, sch_at=(88.9, 50.8), pcb_at=(x - 7.0, y + 14.9), pcb_rot=180,
           nets={"1": "+3V3", "2": "EN"})  # fmt: skip
+    # What the checks of the pins ask of any ESP32 board (tools/decoupling.py, powerup.py, debugaccess.py):
+    # C2 by the supply pin, its ground on a via of its own between the 2 tracks beside it; C3 from EN to
+    # ground, the delay of the module's reset; and a bare pad on each line of the UART bootloader.
+    d.add("C2", "Device:C", "100n", C0603, sch_at=(63.5, 50.8), pcb_at=(x - 11.25, y - 1.925), pcb_rot=270,
+          nets={"1": "+3V3", "2": "GND"}, zone_connect=0)  # fmt: skip
+    d.add("C3", "Device:C", "1u", C0603, sch_at=(101.6, 50.8), pcb_at=(x - 11.2, y + 11.0), pcb_rot=270,
+          nets={"1": "EN", "2": "GND"}, zone_connect=0)  # fmt: skip
+    # The 3 pads stand below the module, where a probe reaches them: each line runs down its right side.
+    ways = (("TXD0", "35", x + 11.9, (x + 11.0, y + 20.8)), ("RXD0", "34", x + 11.1, (x + 10.2, y + 18.6)),
+            ("BOOT", "25", x + 10.3, (x + 9.4, y + 16.4)))  # fmt: skip
+    for k, (net, _pin, _down, pad) in enumerate(ways):
+        d.add(f"TP{k + 1}", "Connector:TestPoint", net, "TestPoint:TestPoint_Pad_D1.0mm",
+              sch_at=(177.8, 63.5 + 12.7 * k), pcb_at=pad, nets={"1": net})  # fmt: skip
 
     def at(ref: str, number: str) -> tuple[float, float]:
         box = d.pad_box(ref, number)
@@ -128,11 +142,22 @@ def split() -> kicadgen.Design:
     vdd, en, c1, j1 = at("U1", "2"), at("U1", "3"), at("C1", "1"), at("J1", "1")
     pull, held = at("R1", "1"), at("R1", "2")
     row = y + 16.0  # +3V3 between R1 and C1
-    left = x - 11.4
+    left = x - 12.1
     d.track("+3V3", [vdd, (left, vdd[1]), (left, row), (c1[0], row), (pull[0], row), (j1[0], row), j1])
     d.track("+3V3", [(c1[0], row), c1])
     d.track("+3V3", [(pull[0], row), pull])
-    d.track("EN", [en, (x - 10.5, en[1]), (x - 10.5, held[1]), held])
+    d.track("EN", [en, (x - 10.25, en[1]), (x - 10.25, held[1]), held])
+    by, ground = at("C2", "1"), at("C2", "2")
+    d.track("+3V3", [(left, by[1]), by])
+    d.track("GND", [ground, (ground[0], ground[1] + 1.45)])
+    d.via("GND", ground[0], round(ground[1] + 1.45, 4))
+    delay, low = at("C3", "1"), at("C3", "2")  # C3 in the same lane further down, off EN's own track
+    d.track("EN", [(x - 10.25, delay[1]), delay])
+    d.track("GND", [low, (low[0], low[1] + 1.45)])
+    d.via("GND", low[0], round(low[1] + 1.45, 4))
+    for net, pin, down, (tx, ty) in ways:
+        px, py = at("U1", pin)
+        d.track(net, [(px, py), (down, py), (down, ty), (tx, ty)])
     d.zone("GND", layers=("F.Cu", "B.Cu"), thermal_gap=0.2, thermal_bridge=0.3)
     d.rules = {"min_through_hole_diameter": 0.2}
     said = {

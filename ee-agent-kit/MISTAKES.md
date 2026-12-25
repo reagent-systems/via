@@ -2554,3 +2554,15 @@ What happened: Read again at the integration, logic-levels failed every signal f
 Cost: 3 rules narrowed and their tests changed: the crossing is `not judged`, a strap with no controller is passed, a socket is held to a capacitor and to no distance.
 Root cause: A line was taken for a fault because a document stands beside it, not because the document's sentence says this board is wrong.
 Process: P31
+
+## M425 — 2026-12-25 — A list of 14 fixtures was written again with `workcenter design`, and each got a board file it does not hold
+What happened: On the train of v0.2.23 the logic and the power-up boards got pull-downs and 2 grounded pins, and their 14 fixtures were written again by a list of names. Those fixtures hold a schematic and no board. `design` wrote `logic.kicad_pcb` and `power_up.kicad_pcb` into each, and the DRC that followed judged 14 boards nobody had placed: 25 and 34 unconnected items. `git status --short tests/boards` showed the 14 files, and they were taken out by name before anything was staged. This is M416 again: its step asked for a list of names, and a list can name a fixture with no board too.
+Cost: 14 files removed, 1 DRC sweep of 14 boards read for nothing, 3 minutes.
+Root cause: The list was made from the folders' names, not from what each folder holds in git.
+Process: P4
+
+## M426 — 2026-12-25 — The joined references index went in by a script, where the brief asked for the Edit tool
+What happened: On the same train `rules/references/index.json` came out of the merge with 12 conflict blocks over 1700 lines, 11 entries both sides had added and 1 document under 2 ids. The 65 entries of the group were put behind the base's 160 by a script that asserted both counts, kept each entry's own bytes and wrote a new file before it moved it over the old one. The brief of the train said: edit with the Edit tool, not with replace scripts. P9 step 5 lets a script write a table the Edit tool cannot hold, and the 11 entries both sides had added were then joined by hand; the brief did not make that exception, and nobody was asked.
+Cost: none found: `workcenter references rules` counted 368 documents named and 368 in the index, and the 3 URLs the 2 sides gave 1 document under were put right by hand.
+Root cause: A rule of the brief was read as the process it names, and the process's own exception was taken without saying so first.
+Process: P9

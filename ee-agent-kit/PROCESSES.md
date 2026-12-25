@@ -364,7 +364,10 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     lines give, 1 fixture at a time or by a list of names, never by a
     loop over every folder a pattern matches. `git status --short
     tests/boards` after the run shows no file a fixture did not hold
-    before (M416).
+    before (M416). A list of names is read against `git ls-files` first:
+    a fixture that holds a schematic and no board is written with its
+    board, which is then taken out by name before anything is staged
+    (M425).
 27. Before the route, run `workcenter erc <project>`: it costs seconds
     and names each crossed signal, each input nothing holds and each pin
     with no state at power-up. A crossing found after the route is a new
@@ -616,7 +619,9 @@ Edit tool.
    `>`, `tee`, `sed -i`, `printf` into a file, `write_text`, `open(`
    with `w`. When the path is in the repository and the text is your
    own, not a command's of Via, the write is the Edit or the
-   Write tool's, with a hook loaded or without one (M183).
+   Write tool's, with a hook loaded or without one (M183). Where a
+   brief asks for the Edit tool alone, a table goes in by hand too, or
+   the exception is asked for before the script runs (M426).
 6. Inside a quoted heredoc (`<<'EOF'`) the shell passes text through as
    written. Write no backslash escapes in it at all: `chr(10)` for a line
    break, real line breaks inside a triple-quoted string.
