@@ -1242,7 +1242,7 @@ A
 README with no `claims.json` beside it is 1 line that says so, with the first
 5 sentences. The README of a version folder speaks for each board under it
 (`v0.1/driver/`), and each entry then names its `board`. A project with no
-README is not asked, and the gates print `CLAIMS not asked: ...`. It writes
+README is not asked, and `gates --strict` prints `CLAIMS not asked: ...`. It writes
 `build/claims.json`, which
 `next` reads; `--text` reads the words alone and `--init` adds an entry to
 fill for each sentence that has none, and neither starts an engine. The

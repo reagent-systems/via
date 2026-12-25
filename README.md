@@ -39,7 +39,6 @@ PASS   sim        1 decks, 46 corner runs, 0 failures  [0.83s]
 PASS   export     8/8 outputs, 23 gerber files, 6 files read back  [2.1s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
 thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (6 parts; 5 with no facts entry, which `workcenter ratings` names)
-CLAIMS not asked: no README in /home/user/via/tests/boards/pass-first-design; /home/user/via/tests/boards/README.md stands over it and is not read
 RATINGS not asked for: no ratings.json beside the schematic
 GREEN: divider  report /home/user/via/tests/boards/pass-first-design/build/gates.json
 
@@ -48,7 +47,6 @@ PASS   erc        0 errors, 0 warnings  [0.28s]
 FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged  [0.84s]
        - error: clearance: Clearance violation ( clearance 0.2000 mm; actual 0.0500 mm)
        - warning: track_dangling: Track has unconnected end
-CLAIMS not asked: no README in /home/user/via/tests/boards/fail-drc-clearance; /home/user/via/tests/boards/README.md stands over it and is not read
 RATINGS not asked for: no ratings.json beside the schematic
 RED: rc_divider  report /home/user/via/tests/boards/fail-drc-clearance/build/gates.json
 ```

@@ -912,12 +912,15 @@ def test_what_is_printed_on_the_board_is_read_too(tmp_path):
     assert "p.kicad_pcb" in got.inputs  # `next` asks for a run again once the board changes
 
 
-def test_no_readme_is_said_and_1_above_the_project_is_named(tmp_path):
+def test_no_readme_is_said_and_1_above_the_project_is_named(tmp_path, capsys):
     proj = make(tmp_path, "Text.", None)
     (proj / "README.md").unlink()
     cli = load_cli()
     project = cli.find_project(str(proj))
     assert claims.not_asked(project).startswith(f"CLAIMS not asked: no README in {proj}")
+    fake_gates(cli, passes(cli))
+    code, lines = run_gates(cli, proj, capsys, strict=True)
+    assert code == 0 and any(ln.startswith(f"CLAIMS not asked: no README in {proj}") for ln in lines)
     (tmp_path / "Readme.md").write_text("The holes are isolated.\n", encoding="utf-8")
     assert claims.not_asked(project).endswith(f"{tmp_path / 'Readme.md'} stands over it and is not read")
 

@@ -7771,6 +7771,8 @@ def cmd_gates(args) -> int:
                 print(f"       not verified: {line}")
             for line in told.lines:
                 print(f"       - claims: {line}")
+        if args.strict and not told.asked:  # done is said on this run: nothing the project says was read
+            print(claims().not_asked(project))
     if args.report:
         # The one file a gate run writes outside `out`: named by the user, only between its markers.
         with timings.stage("report"):
@@ -7789,8 +7791,7 @@ def cmd_gates(args) -> int:
     # With --json, stdout holds the gates' records alone, and the 2 lines go to stderr.
     last = (rated.line(named), f"{said}: {project.name}  report {out / 'gates.json'}")
     # A project with no stock.json gets no line for it: the line above the verdict stays the ratings'.
-    # A project with no README gets 1 that says so: nothing it says elsewhere was read.
-    unread = () if told.asked else (claims().not_asked(project),)
+    # Nor a project with no README for its claims.
     if told.asked:
         how = (
             f"{'held' if told.held else 'not held'}: {told.said}"
@@ -7798,7 +7799,7 @@ def cmd_gates(args) -> int:
             else "not judged: a gate did not pass"
         )
         last = (f"CLAIMS {how}" + ("" if told.held and ran else f" (workcenter claims {named})"), *last)
-    for line in unread + ((stocked.line(named),) if stocked.asked else ()) + last:
+    for line in ((stocked.line(named),) if stocked.asked else ()) + last:
         print(line, file=sys.stderr if args.json else sys.stdout)
     return code
 
