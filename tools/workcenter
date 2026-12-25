@@ -273,11 +273,24 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     violations = [v for sheet in data.get("sheets", []) for v in sheet.get("violations", [])]
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
+    # power-up-state: what each reset, strap and enable pin stands at while the board powers up, held to its
+    # part's document: tools/powerup.py. KiCad's ERC knows a pin's type and not its level.
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import powerup
+
+    states = powerup.gate(project, out, strict, sys.modules[__name__])
+    red = red or states["red"]
     return Result(
         "erc",
         "fail" if red else "pass",
-        f"{counts['error']} errors, {counts['warning']} warnings",
-        {"counts": counts, "first": first_violations(violations)},
+        f"{counts['error']} errors, {counts['warning']} warnings"
+        + (f", {states['summary']}" if states["summary"] else ""),
+        {
+            "counts": counts,
+            "first": first_violations(violations),
+            "failures": states["failures"],
+            "warnings": states["warnings"],
+        },
         [str(report)],
     )
 

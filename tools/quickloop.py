@@ -194,7 +194,11 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
     shelf = walk(library.parent) if library else []
     named = deck_reads(cli, folder)
     return {
-        "erc": fingerprint(of("*.kicad_sch", "*.kicad_pro", "sym-lib-table"), via),
+        # power-up-state: tools/powerup.py reads the 3 files after the library table
+        "erc": fingerprint(
+            of("*.kicad_sch", "*.kicad_pro", "sym-lib-table", "power-up.json", "ratings.json", "parts.csv"),
+            via,
+        ),
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
             + of("board-rules.json", "ratings.json")
@@ -484,6 +488,7 @@ def judge(cli, name: str, project, out: Path) -> list[dict]:
     failures = list(result.details.get("failures", []))
     if name == "erc":
         lines = violation_lines(out / "erc.json", ()) if status == "fail" else []
+        lines += failures  # power-up-state
         return [
             row("erc", status, result.summary, lines, result.seconds, report=str(out / "erc.json"), **more)
         ]

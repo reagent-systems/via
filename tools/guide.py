@@ -52,6 +52,7 @@ VERIFICATION = ".claude/skills/verification/SKILL.md"
 RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
+POWER_UP = 'rules/README.md, "power-up.json, by part"'  # power-up-state
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
@@ -175,6 +176,24 @@ HINTS: list[tuple[str, str, str]] = [
         r"^erc: pin_not_connected",
         "Wire the pin, or place a no-connect flag on it.",
         f'{GATES}, "Common violations"',
+    ),
+    (
+        r"^erc: power-up: not judged",
+        "Hold the pin the line names at a level with a resistor to a rail in the design file. If its "
+        "datasheet says the part holds it inside, write that with its page in power-up.json beside the "
+        'schematic: {"pins": {"U1.EN": {"open": "high", "document": "...", "where": "page 3"}}}.',
+        POWER_UP,
+    ),
+    (
+        r"^erc: power-up: power-up\.json",
+        "Correct power-up.json at the entry the line names.",
+        POWER_UP,
+    ),
+    (
+        r"^erc: power-up: ",
+        "Do the last sentence of the line in the design file and write the schematic again. Never write a "
+        "level in power-up.json that the board does not want.",
+        POWER_UP,
     ),
     (r"^erc: power_pin_not_driven", "Add a PWR_FLAG symbol to the net.", f'{GATES}, "Common violations"'),
     (r"^erc: lib_symbol", "Update the symbol from its library.", f'{GATES}, "Common violations"'),
@@ -547,7 +566,11 @@ def hint(gate: str, line: str) -> tuple[str, str]:
 
 def inputs_of(project) -> list[Path]:
     """The files a gates report is made from: when one is newer than the report, the report is stale."""
-    found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
+    found = [
+        p
+        for p in project.dir.iterdir()
+        if p.suffix in INPUT_SUFFIXES or p.name in ("design.py", "power-up.json")
+    ]
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
     return sorted(found)

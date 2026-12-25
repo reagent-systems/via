@@ -83,3 +83,35 @@ routed edge, copper to a non-plated hole on the outer layers, hole to hole, silk
 clearance to pads, solder mask expansion. Their rigid-PCB "Standard" tier is looser (4 mil hole, 4 mil
 ring) and is a different order; the pages also disagree in places (a "2 mil trace/space" card, a 5 mil
 "preferred" ring). Ask Sierra before relying on anything looser than this file.
+
+## power-up.json, by part
+
+What each reset, boot-mode, strapping and enable pin needs while a board powers up. The ERC gate reads it
+(`tools/powerup.py`). A family names its parts by `match`, a pattern searched in the symbol, the value and
+the part number. Each pin holds:
+
+- `role`: `strap` (sampled at reset), `reset` or `enable`; `want` or `active`, the level at which the part runs.
+- `open`: the level the part gives the pin with nothing on it, `forbidden` where the document says the pin
+  may not float, `unsaid` where it says nothing.
+- `pull_ohms`, `high` and `low` (shares of the supply), `high_v` and `low_v` (volts): only where the document
+  prints them.
+- `says` and `where`: the reason, and the table and page. `advised` names a resistor or a capacitor the
+  document advises, `no_capacitor` and `capacitor_max` what it warns of.
+
+To add a part: read its datasheet's pin table, strapping table and electrical table, add the document to
+`references/index.json`, and write the family. Where a document gives no number, write none.
+
+A project says of its own pins what no rule here holds, in a `power-up.json` beside its schematic:
+
+```json
+{"pins": {
+  "U3.EN": {"open": "high", "document": "MP2307 datasheet, Rev. 1.9", "where": "page 3"},
+  "U1.GPIO0": {"level": "low", "why": "a test board that always starts the download mode"},
+  "U5.2": {"driven": "J2.4", "level": "high", "why": "the main board holds it, its R7"}
+}}
+```
+
+A key is the reference and the pin's number or name. `open` is the level the part gives the pin with nothing
+on it, from its datasheet. `level` is the level the project wants, and the board is still measured against it.
+`driven` names the pin on the same net that holds it. An entry that fits no pin, or that the rule of a known
+part contradicts, fails the gate.
