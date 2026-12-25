@@ -1,5 +1,5 @@
 """The board of the firmware-pins fixtures: an STM32G030F6P with an LED, a buffered button, a divider on an
-ADC input, a UART on a header and its debug port, on 2 layers.
+ADC input, a UART on a header and its debug port. The drawn board has 4 layers, a faulted one 2.
 
 `build(fault)` returns the design with no fault, or with 1 planted in the schematic; the other faults are
 in the fixture's own firmware/ (tests/boards/README.md). The pins, by table 12 of ST's DS12991 Rev 6
@@ -36,6 +36,10 @@ def build(fault: str = "") -> kicadgen.Design:
         namespace=uuid.UUID("5b1f0c3e-7d24-4a86-9e15-c2a4f8d36b70"),
         outline=(100.0, 100.0, 140.0, 126.0),
         place_designators=True,
+        # The drawn board has 2 inner layers, each a whole ground plane: the debug clock leaves U1 under
+        # the pads of its own row, where no pour of an outer face is whole. A faulted board has no copper.
+        copper_layers=2 if fault else 4,
+        plane_layers=() if fault else ("In1.Cu", "In2.Cu"),
     )
     d.power_nets = {"+3V3": "+3V3", "GND": "GND"}
     d.flagged_nets = ["+3V3", "GND"]
@@ -80,8 +84,9 @@ def build(fault: str = "") -> kicadgen.Design:
 
 
 def draw(d: kicadgen.Design) -> None:
-    """The board's copper: every track drawn, none routed; GND poured on both faces."""
-    d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")
+    """The board's copper: every track drawn, none routed; GND poured on both faces and on both inner
+    layers, which carry nothing else."""
+    d.zone("GND", layers=("F.Cu", "In1.Cu", "In2.Cu", "B.Cu"), connect="solid")
     d.track("GND", [(126.8625, 118.95), (125.4, 118.95)], "F.Cu")
     d.via("GND", 125.4, 118.95)
     d.track("GND", [(116.1375, 111.675), (118.6, 111.675)], "F.Cu")
@@ -95,7 +100,7 @@ def draw(d: kicadgen.Design) -> None:
         "+3V3",
         [
             (127.225, 122.0),
-            (127.2, 121.2),
+            (127.225, 121.175),
             (127.8, 120.6),
             (127.8, 119.7),
             (127.9, 119.6),
@@ -155,7 +160,7 @@ def draw(d: kicadgen.Design) -> None:
         "VSENSE",
         [
             (115.175, 103.0),
-            (115.2, 104.4),
+            (115.175, 104.425),
             (115.0, 104.6),
             (115.0, 106.1),
             (114.9, 106.2),

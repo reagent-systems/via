@@ -511,6 +511,23 @@ def test_the_pass_board_holds_strict(tmp_path):
 
 
 @needs_kicad
+def test_the_pass_boards_copper_holds_the_drc_gate_strict(tmp_path):
+    """/SWCLK is a clock by its name, and the DRC gate holds its return path. On 2 layers it left U1 on
+    B.Cu under the pads of its own row and under 10 tracks of F.Cu: 1 `return path gap`. The drawn board
+    has 2 inner layers of whole ground, and 2 tracks that met a pad at 88.2 and 89.0 degrees meet it
+    square."""
+    proc = subprocess.run(
+        [sys.executable, str(CLI), "drc", str(BOARDS / "pass-firmware-pins"), "--out", str(tmp_path),
+         "--json", "--strict"],
+        capture_output=True, text=True, timeout=600,
+    )  # fmt: skip
+    result = json.loads(proc.stdout)[0]
+    assert (proc.returncode, result["status"]) == (0, "pass"), result
+    assert "return path (1 fast nets): 0 fail, 0 not judged" in result["summary"]
+    assert "copper defects" not in result["summary"]
+
+
+@needs_kicad
 @pytest.mark.parametrize(
     ("fixture", "said"),
     [
