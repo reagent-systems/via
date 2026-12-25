@@ -195,6 +195,13 @@ classes.
    holds it. Where nothing does, add the check, or write that nothing
    holds it. A default a KiCad rule is happy with is not evidence for the
    sentence (M377).
+8. A distance a check holds is one the generator keeps by itself, from the
+   same table, and the routers and the placer are handed the same number.
+   A new check of the board's copper lands with what makes a generated
+   board hold it, and with a test that turns the project's own rule down
+   to 0 and finds the board still held. What a hole is (plated or not) is
+   read back from the file the fab drills by, not from the board alone
+   (M379).
 
 Done when: ERC 0/0 and DRC shows only unconnected items before the first
 route, `workcenter design` reports no via problem, the via-free areas

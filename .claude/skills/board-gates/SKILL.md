@@ -216,6 +216,17 @@ the enclosure. The DRC gate (`tools/holes.py`) judges what KiCad does not:
    pass.
 5. A README that says a hole is isolated, or bonded, says what
    `mounting.json` says: the gate's line is the evidence for the sentence.
+6. Look at what the gate measured: `workcenter render <project> --views
+   isolation` writes `render/isolation/<layer>.png` for each copper layer
+   and `render/isolation.png`. The dashed circle is the metal that bears
+   on the board, the full one the distance copper keeps, and copper of
+   another net inside it is red. `gates --report` writes the same numbers
+   as a table under "Holes".
+
+A generated board keeps the distance by itself: the generator adds a rule
+area at each bare hole, plated hole on no net, cutout and edge where the
+project's own KiCad rules would let copper nearer than the check allows.
+A lower `d.rules` value does not take it away.
 
 ## Checks
 

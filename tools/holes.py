@@ -413,6 +413,7 @@ class Judged:
     layers: dict[str, dict]  # layer -> {least, net, what, limit, why}
     entry: Entry | None
     record: dict
+    joined: str = ""  # the net whose copper may reach the wall
 
 
 def match_cutouts(entries: dict[str, Entry], found: list[dict]) -> dict[str, str]:
@@ -451,6 +452,8 @@ def judge_hole(
         if others:
             net, (mm, what) = min(others.items(), key=lambda kv: (kv[1][0], kv[0]))
             row.update(least=mm, net=bare(net) or "no net", what=what)
+            if mm < limit.mm - SLACK:
+                row["short"] = True
         layers[layer] = row
         for net, (mm, what) in sorted(others.items(), key=lambda kv: kv[1][0]):
             if mm < limit.mm - SLACK:
@@ -486,7 +489,7 @@ def judge_hole(
         parts.append(f"{layer} {got} (least {said(row['limit'])})")
     verdict = "FAIL" if fails else "not judged" if unjudged else "held"
     line = f"hole {name}: {verdict}: " + ", ".join(parts)
-    return Judged(h["ref"], line, fails, unjudged, layers, entry, h)
+    return Judged(h["ref"], line, fails, unjudged, layers, entry, h, joined)
 
 
 def _fastener(name: str, h: dict, entry: Entry, bond: str) -> list[str]:
@@ -586,6 +589,7 @@ def check(pcb: Path, folder: Path, fab_name: str | None) -> dict:
     return {
         "summary": f"holes ({fab.label}): {len(judged)} measured, {len(failures)} fail, "
         f"{len(unjudged)} not judged",
+        "refs": refs,  # what the child was asked for: the sheets ask it for the same holes
         "lines": [j.line for j in judged],
         "failures": failures,
         "not_judged": unjudged,
@@ -599,6 +603,10 @@ def check(pcb: Path, folder: Path, fab_name: str | None) -> dict:
                 "mounting": j.ref in seen["mounting"] or j.entry is not None,
                 "layers": j.layers,
                 "failures": j.failures,
+                "not_judged": j.unjudged,
+                "joined": j.joined,
+                # The metal that bears on each face, by diameter: the circle of the isolation sheets.
+                "bearing": j.entry.bearing if j.entry else {},
             }
             for j in judged
         ],

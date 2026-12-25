@@ -17,6 +17,7 @@ left. kicadgen adds the vias, writes the board, has KiCad fill it, and asks agai
 
 The DRC gate asks a second step of it, `holes`: the least distance from the wall of each hole that joins
 no net to the copper of each net, on every copper layer, the filled pours included (tools/holes.py).
+`isolation` gives the shapes of the sheets that show it (tools/holesheet.py).
 
 The child's half is standard library and pcbnew only, and valid Python 3.9: KiCad 10's macOS build
 recipe bundles 3.9.13 and its Windows vcpkg.json 3.11.5 (tools/hostos.py, kicad_python). Neither is
@@ -38,7 +39,7 @@ import sys
 from pathlib import Path
 
 CONTRACT = 1
-OPS = ("stitch", "holes")
+OPS = ("stitch", "holes", "isolation")
 EXIT_REFUSED = 2
 EXIT_NO_PCBNEW = 3
 # Seconds 1 round may take before `design` stops it in 1 line (a pcbnew that hangs at load, under a
@@ -434,21 +435,10 @@ def _ring(pad) -> bool:
     return size.x > drill.x or size.y > drill.y
 
 
-def holes(pcbnew, request: dict) -> dict:
-    """Each hole of the board `request["pcb"]` that joins no net, each hole of a mounting hole's
-    footprint (`request["refs"]`) and each cutout inside the outline, with the least distance in mm from
-    its wall to the copper of each net on every copper layer, within `request["reach"]` mm; and the
-    pours that hold no fill, which nothing can be measured to.
-
-    A hole: {ref, pad, kind (bare, plated, cutout), at, drill [x, y], net, near: {layer: {net: [mm,
-    what]}}, own: {layer: {net, out}}, open: [F, B]}. `own` is the copper of the hole's own pads, `out` how
-    far it stands from the wall at the most; `open` whether its pad is bare of solder mask on each face."""
-    board = pcbnew.LoadBoard(str(request["pcb"]))
-    refs = set(request["refs"])
-    reach = int(request["reach"] * 1e6)
-    copper = [pcbnew.LayerName(ly) for ly in board.GetEnabledLayers().CuStack()]
-    items = _copper_items(pcbnew, board, copper)
-    found: list = []  # (the answer's record, the hole's shape, the owners of its own copper)
+def _find_holes(pcbnew, board, refs: set) -> list:
+    """(the answer's record, the hole's shape, the owners of its own copper, its own pads) of each hole
+    `holes` measures, in the board's order."""
+    found: list = []
 
     def record(ref, number, kind, at, drill, net, opened) -> dict:
         return {
@@ -509,7 +499,23 @@ def holes(pcbnew, request: dict) -> dict:
             at, size = box.Centre(), (box.GetWidth(), box.GetHeight())
             name = f"@{at.x / 1e6:g},{at.y / 1e6:g}"
             found.append((record(name, "", "cutout", at, size, "", [False, False]), piece, set(), []))
+    return found
 
+
+def holes(pcbnew, request: dict) -> dict:
+    """Each hole of the board `request["pcb"]` that joins no net, each hole of a mounting hole's
+    footprint (`request["refs"]`) and each cutout inside the outline, with the least distance in mm from
+    its wall to the copper of each net on every copper layer, within `request["reach"]` mm; and the
+    pours that hold no fill, which nothing can be measured to.
+
+    A hole: {ref, pad, kind (bare, plated, cutout), at, drill [x, y], net, near: {layer: {net: [mm,
+    what]}}, own: {layer: {net, out}}, open: [F, B]}. `own` is the copper of the hole's own pads, `out` how
+    far it stands from the wall at the most; `open` whether its pad is bare of solder mask on each face."""
+    board = pcbnew.LoadBoard(str(request["pcb"]))
+    reach = int(request["reach"] * 1e6)
+    copper = [pcbnew.LayerName(ly) for ly in board.GetEnabledLayers().CuStack()]
+    items = _copper_items(pcbnew, board, copper)
+    found = _find_holes(pcbnew, board, set(request["refs"]))
     for rec, shape, own, pads in found:
         hx, hy = rec["at"][0] * 1e6, rec["at"][1] * 1e6
         far = reach + max(rec["drill"]) * 1e6 / 2
@@ -559,6 +565,119 @@ def holes(pcbnew, request: dict) -> dict:
     return {"copper": copper, "holes": [rec for rec, _, _, _ in found], "unfilled": unfilled}
 
 
+def isolation(pcbnew, request: dict) -> dict:
+    """The shapes of the isolation sheets (tools/holesheet.py) of the board `request["pcb"]`, in mm.
+
+    `request["marks"]` is what the hole check judged, 1 for each hole `holes` answered for the same
+    `refs`: {ref, at, joined, rooms: {layer: mm}, short: [layer]}. The answer: `copper`, each layer's
+    copper as polygons, each a list of rings, the outer one first; `outline` the same way; and for each
+    mark `wall`, the hole's own ring, `rooms`, the ring that far from the wall on each layer, and `inside`,
+    the polygons of other nets' copper within that ring on each layer of `short`."""
+    board = pcbnew.LoadBoard(str(request["pcb"]))
+    copper = [pcbnew.LayerName(ly) for ly in board.GetEnabledLayers().CuStack()]
+    error = 5000  # nm an arc's chords may stand off it: finer than a pixel of the sheets
+
+    def ring(chain) -> list:
+        points = (chain.CPoint(n) for n in range(chain.PointCount()))
+        return [[round(p.x / 1e6, 3), round(p.y / 1e6, 3)] for p in points]
+
+    def rings(poly) -> list:
+        return [
+            [ring(poly.Outline(o)), *(ring(poly.Hole(o, h)) for h in range(poly.HoleCount(o)))]
+            for o in range(poly.OutlineCount())
+        ]
+
+    # (net, owner, {layer: polygon}) of every item _copper_items measures, in its order of kinds.
+    items: list = []
+    lid = {name: board.GetLayerID(name) for name in copper}
+
+    def add(net: str, owner, obj, layers: list) -> None:
+        shapes = {}
+        for ly in layers:
+            poly = pcbnew.SHAPE_POLY_SET()
+            obj.TransformShapeToPolygon(poly, lid[ly], 0, error, pcbnew.ERROR_INSIDE)
+            shapes[ly] = poly
+        items.append((net, owner, shapes))
+
+    def drawing(d) -> None:
+        layer = pcbnew.LayerName(d.GetLayer())
+        if layer in lid and hasattr(d, "TransformShapeToPolygon"):
+            add(d.GetNetname() if hasattr(d, "GetNetname") else "", "", d, [layer])
+
+    for fp in board.GetFootprints():
+        for i, pad in enumerate(fp.Pads()):
+            on = [ly for ly in copper if pad.IsOnLayer(lid[ly]) and pad.FlashLayer(lid[ly])]
+            if pad.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH and not _ring(pad):
+                on = []
+            add(pad.GetNetname(), (fp.GetReference(), i), pad, on)
+        for d in fp.GraphicalItems():
+            drawing(d)
+    for t in board.GetTracks():
+        via = t.GetClass() == "PCB_VIA"
+        on = [ly for ly in copper if t.IsOnLayer(lid[ly]) and (not via or t.FlashLayer(lid[ly]))]
+        at = t.GetPosition()
+        add(t.GetNetname(), (f"via at ({at.x / 1e6:.2f}, {at.y / 1e6:.2f})", 0) if via else "", t, on)
+    for d in board.GetDrawings():
+        drawing(d)
+    for zone in board.Zones():
+        if not zone.GetIsRuleArea():
+            on = [pcbnew.LayerName(ly) for ly in zone.GetLayerSet().CuStack()]
+            items.append((zone.GetNetname(), "", {ly: zone.GetFilledPolysList(lid[ly]) for ly in on}))
+
+    def grown(shape, mm: float):
+        """The hole's shape and `mm` round it, as a polygon set."""
+        poly = pcbnew.SHAPE_POLY_SET()
+        if isinstance(shape, pcbnew.SHAPE_POLY_SET):
+            poly.Append(shape)
+            if mm:
+                poly.Inflate(int(mm * 1e6), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, error)
+            return poly
+        a, b, r = shape.GetSeg().A, shape.GetSeg().B, shape.GetWidth() / 2 + mm * 1e6
+        turn = math.atan2(b.y - a.y, b.x - a.x)
+        poly.NewOutline()
+        for end, start in ((b, turn - math.pi / 2), (a, turn + math.pi / 2)):
+            for k in range(33):
+                t = start + math.pi * k / 32
+                poly.Append(int(end.x + r * math.cos(t)), int(end.y + r * math.sin(t)))
+        return poly
+
+    marks = {(m["ref"], tuple(m["at"])): m for m in request["marks"]}
+    out = []
+    for rec, shape, own, _ in _find_holes(pcbnew, board, set(request["refs"])):
+        mark = marks.get((rec["ref"], tuple(rec["at"])))
+        if mark is None:
+            continue
+        rooms = {ly: grown(shape, mm) for ly, mm in mark["rooms"].items()}
+        inside: dict = {}
+        for ly in mark["short"]:
+            box = rooms[ly].BBox()
+            for net, owner, shapes in items:
+                joined = mark["joined"] and net[net.startswith("/") :] == mark["joined"]
+                if ly not in shapes or owner in own or joined or not shapes[ly].BBox().Intersects(box):
+                    continue
+                part = pcbnew.SHAPE_POLY_SET()
+                part.BooleanIntersection(shapes[ly], rooms[ly])
+                inside.setdefault(ly, []).extend(rings(part))
+        out.append(
+            {
+                "ref": rec["ref"],
+                "at": rec["at"],
+                "wall": rings(grown(shape, 0.0))[0][0],
+                "rooms": {ly: rings(poly)[0][0] for ly, poly in rooms.items()},
+                "inside": inside,
+            }
+        )
+    outline = pcbnew.SHAPE_POLY_SET()
+    board.GetBoardPolygonOutlines(outline, False)
+    return {
+        "copper": {
+            ly: [p for _, _, shapes in items if ly in shapes for p in rings(shapes[ly])] for ly in copper
+        },
+        "outline": rings(outline),
+        "marks": out,
+    }
+
+
 def answer(op: str, request: dict, pcbnew=None) -> dict:
     """The answer to `op`, with pcbnew imported here unless given. The child's main calls it; a test
     calls it in the parent's process to hold the 2 to the same bytes."""
@@ -568,6 +687,8 @@ def answer(op: str, request: dict, pcbnew=None) -> dict:
         return {**stitch(pcbnew, request), "contract": CONTRACT}
     if op == "holes":
         return {**holes(pcbnew, request), "contract": CONTRACT}
+    if op == "isolation":
+        return {**isolation(pcbnew, request), "contract": CONTRACT}
     raise ValueError(f"no op {op!r}")
 
 

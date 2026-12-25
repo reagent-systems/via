@@ -307,7 +307,16 @@ stock; do not write the block's parts by hand to get round it.
      writes `mounting.json`, which the DRC gate reads (`board-gates`,
      "Mounting holes"). With `bond="GND"` the hole is plated and its pad
      keeps every other net off. Set `fab` and `copper_layers` first: the
-     room comes from them. Leave 4 mm from an M3 hole's centre free of parts.
+     room comes from them, and `design` refuses a hole placed before them
+     whose room is then too small. `room=3.0` asks for more, in mm from the
+     hole's wall; a room under the check's distance is refused. Leave 4 mm
+     from an M3 hole's centre free of parts: the placer does, and `design`
+     names a fixed part whose pad lies in a hole's room.
+   - Every other hole, cutout and the edge need no call: the generator
+     keeps pours, tracks and vias off them by the DRC gate's own distances
+     on every layer, also where `d.rules` asks less. To widen it, raise
+     `min_hole_clearance` in `d.rules` or `edge_clearance`, or draw a
+     `d.keepout(..., pours=True)`.
    - `d.keepout(polygon, layers=..., pours=True)` keeps pours out as well as
      tracks and vias. Without `pours=True` a pour fills the area.
    - `d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")` for a

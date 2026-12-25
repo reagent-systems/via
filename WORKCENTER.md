@@ -377,6 +377,14 @@ places a mounting hole with `d.mounting_hole()`, which writes the entry and the
 keep-outs; `workcenter design` refuses one placed with `d.add()`. The
 `board-gates` skill, "Mounting holes", is the procedure.
 
+The generator holds the same distances without being asked: where a project's
+own KiCad rules would let a pour, a track or a via nearer a hole, a cutout or
+the edge, `workcenter design` writes a rule area there, and both routers and
+the placer are handed it. `workcenter render --views isolation` draws what the
+check measured, 1 sheet a copper layer, with short copper in red;
+`gates --report` writes it as a table; EXPORT writes `fab/hole-drawing.pdf` and
+fails when a hole is in the drill file of the other plating.
+
 Not a gate: `workcenter legend <project> [--fab NAME] [--place OUT] [--show] [--strict]` runs the same check from the board file, without KiCad. `--place OUT` writes a copy with every designator placed; the project is not changed. A design sets `place_designators = True` for `workcenter design` to place them on every write.
 
 `board-rules.json` also takes `layout`, a list of layout packs, with or
@@ -405,7 +413,7 @@ layer with the outline, bottom layers seen from below) with an overview sheet,
 the 3D board turning once round (`--spin-frames`, `--spin-tilt`, `--spin-zoom`,
 `--spin-pivot`;
 a minute or two of frames). `--views` takes any of schematic, 2d, 3d, layers,
-spin, or all. The 3D views and the GIF are drawn in the board stackup's
+isolation, spin, or all. The 3D views and the GIF are drawn in the board stackup's
 colours (its masks, silkscreens and finish). Its summary names every part the 3D views draw without a body
 (a footprint naming a model that is not on disk); `--strict` fails on one.
 A finished board version shows its layer sheets and a turning
