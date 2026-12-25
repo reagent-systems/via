@@ -255,16 +255,20 @@ DRC_CHECKS = (
     ("returnpaths", "return_paths"),
     ("crystal_layout", "crystal_layout"),
     ("antennas", "antennas"),
+    ("copperdefects", "copper_defects"),
 )
 
 
-def undeclared_checks(project: Project, out: Path, strict: bool, table: tuple) -> dict:
+def undeclared_checks(project: Project, out: Path, strict: bool, table: tuple, fab: str | None = None) -> dict:
     """The checks of 1 gate, run in the table's order: {red, summary, failures, warnings, parts}, `parts`
-    each check's own answer by its key. A board that holds adds nothing to the summary."""
+    each check's own answer by its key. A board that holds adds nothing to the summary. `fab`: the fab
+    rule set the run names, for a check whose gate() takes one."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     found: dict = {"red": False, "summary": "", "failures": [], "warnings": [], "parts": {}}
     for module, key in table:
-        part = importlib.import_module(module).gate(project, out, strict, sys.modules[__name__])
+        gate = importlib.import_module(module).gate
+        more = {"fab": fab} if "fab" in gate.__code__.co_varnames[: gate.__code__.co_argcount] else {}
+        part = gate(project, out, strict, sys.modules[__name__], **more)
         found["parts"][key] = part
         found["red"] = found["red"] or part["red"]
         found["summary"] += f", {part['summary']}" if part["summary"] else ""
@@ -390,7 +394,7 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     text = legend.gate(project, data, strict, fab)
     red = red or text["red"]
-    found = undeclared_checks(project, out, strict, DRC_CHECKS)
+    found = undeclared_checks(project, out, strict, DRC_CHECKS, fab=fab)
     red = red or found["red"]
     return Result(
         "drc",

@@ -10,7 +10,8 @@
     "rules/*.kicad_dru",
     "rules/blocks/*.json",
     "tests/boards/**/facts/*.json",
-    "rules/antennas/*.json"
+    "rules/antennas/*.json",
+    "rules/copper-defects.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
   "numbers": [
@@ -507,7 +508,9 @@
         },
         {"says": "Minimum Line Width ≥0.15mm", "for": "jlcpcb-2layer: legend text 0.15 mm stroke"},
         {"says": "Minimum text height 40 mil (1.0mm)", "for": "jlcpcb-2layer: legend text 1.0 mm high"},
-        {"says": "Impedance Tolerance ±10%", "for": "antennas/parts.json: the tolerance a built feed line is held to (read 2026-12-24)"}
+        {"says": "Impedance Tolerance ±10%", "for": "antennas/parts.json: the tolerance a built feed line is held to (read 2026-12-24)"},
+        {"says": "Soldermask bridge 0.10mm", "for": "copper-defects: mask web 0.10 mm, read 2026-12-24"},
+        {"says": "Min. pad spacing: 0.13 mm (black, white)", "for": "copper-defects: mask web in black and white 0.13 mm, read 2026-12-24"}
       ]
     },
     {
@@ -523,7 +526,15 @@
         {"says": "Drill Sizes (CNC) 0.15-6.0mm Min drill size is 0.15mm", "for": "pcbway-standard: drill 0.15 mm"},
         {"says": "Min Width of Annular Ring 0.15mm(6mil)", "for": "pcbway-standard: annular ring 0.15 mm"},
         {"says": "Minimum Character Width(Legend) 0.15mm", "for": "pcbway-standard: legend 0.15 mm stroke"},
-        {"says": "Minimum Character Height (Legend) - 0.8mm", "for": "pcbway-standard: legend 0.8 mm high"}
+        {"says": "Minimum Character Height (Legend) - 0.8mm", "for": "pcbway-standard: legend 0.8 mm high"},
+        {
+          "says": "spacing between ICs is 8 mil, green oil",
+          "for": "copper-defects: mask web 4 mil in green, read 2026-12-24"
+        },
+        {
+          "says": "variegated or black oil≥4.5mil",
+          "for": "copper-defects: mask web 4.5 mil in other colours, read 2026-12-24"
+        }
       ]
     },
     {
@@ -545,6 +556,10 @@
         {
           "says": "Silkscreen minimum line width ... 3 mil (0.0762mm) (short lines, text, graphics)",
           "for": "oshpark-2layer: legend text stroke 3 mil"
+        },
+        {
+          "says": "Minimum soldermask web 4 mil (0.1016mm)",
+          "for": "copper-defects: mask web 4 mil, read 2026-12-24"
         }
       ]
     },
@@ -1304,6 +1319,56 @@
         {
           "says": "cut off the base board on both sides of the antenna and below it",
           "for": "antennas/parts.json: no board material in the clear area"
+        }
+      ]
+    },
+    {
+      "id": "sierra-dfm-handbook",
+      "kind": "application note",
+      "maker": "Sierra Circuits",
+      "number": "The Designer's Handbook for DFM",
+      "title": "The Designer's Handbook for DFM",
+      "revision": "2019",
+      "url": "https://s3.amazonaws.com/static.projects.hackaday.com/3002781569442527864.pdf",
+      "sha256": "685779ff6088fe8633dbadffa34a90fedfe4f9b54a47e3f01a77ceb72eb0e73b",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "epec-top-10-checks",
+      "kind": "application note",
+      "maker": "Epec Engineered Technologies",
+      "number": "Top 10 Printed Circuit Board Design Checks",
+      "title": "Top 10 Printed Circuit Board Design Checks",
+      "revision": "January 2021",
+      "url": "https://www.epectec.com/downloads/Top-10-Circuit-Board-Design-Checks.pdf",
+      "sha256": "0ffe94c7e9ee749b7009e95338a7f1d8e79582caa8d9ac765aa9154515a1da17",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "sierra-dfm-rules",
+      "kind": "web page",
+      "maker": "Sierra Circuits (Protoexpress)",
+      "title": "DFM Rules, the knowledge base's page",
+      "url": "https://www.protoexpress.com/kb/dfm-rules/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "To report vias that aren't connected to at least two copper layers",
+          "for": "copper-defects: a via joins 2 layers or more"
+        }
+      ]
+    },
+    {
+      "id": "sierra-dfm-issues",
+      "kind": "web page",
+      "maker": "Sierra Circuits (Protoexpress)",
+      "title": "DFM Issues to Check Before PCB Manufacturing",
+      "url": "https://www.protoexpress.com/blog/dfm-issues-pcb-manufacturing/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The minimum solder mask web for green and red is 4 mil ... 5 mil",
+          "for": "copper-defects: mask web 4 mil in green and red, 5 mil in others"
         }
       ]
     }

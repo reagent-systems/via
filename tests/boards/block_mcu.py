@@ -82,6 +82,11 @@ def build(crystals: list[blocks.Stock]) -> kicadgen.Design:
         sch_at=(50.8, 63.5),
         pcb_at=(105.0, 102.0),
     )
+    # XIN by hand from Y1's pin 1 to its capacitor and to a via, square into each pad: the router left Y1 at
+    # a slant (copper-defects, tools/copperdefects.py).
+    d.track("U1_XIN", [(118.6, 121.75), (121.225, 121.75), (121.225, 123.0)])
+    d.track("U1_XIN", [(118.6, 121.75), (117.1, 121.75)])
+    d.via("U1_XIN", 117.1, 121.75)
     own = {"nets": {"GND": {"volts": [0, 0], "source": "the reference: J1 pin 2"}}}
     d.files = {
         "ratings.json": blocks.ratings_json("nasa-eee-inst-002", block.ratings, own),

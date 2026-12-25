@@ -251,6 +251,12 @@ HINTS: list[tuple[str, str, str]] = [
         "route the board again.",
         f'{HIGHSPEED}, "Steps"',
     ),
+    (  # copper-defects (tools/copperdefects.py)
+        r"^drc: copper[: ]",
+        "Do what the end of the line says to the copper it names. It is a `d.track`, a `d.via` or a "
+        "`d.zone` of the design file. A track the router drew: route again, or draw that link by hand.",
+        f'{GATES}, "Common violations"',
+    ),
     (
         r"^sim: no sim/corners\.json",
         "Write sim/corners.json: the temperature range from the requirement it comes from and each part's "

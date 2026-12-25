@@ -89,6 +89,19 @@ def build(amps: float) -> kicadgen.Design:
         sch_at=(50.8, 63.5),
         pcb_at=(108.0, 104.0),
     )
+    # The transistors' joined drains by hand, square into each pad: the router met the block's own link at
+    # pin 6 of each at 45 degrees, an acid trap (copper-defects, tools/copperdefects.py).
+    for x in (121.0, 128.0):
+        left, right = x - 0.975, x + 0.975
+        turns = [(left, 115.0), (left, 113.9), (right, 113.9), (right, 115.0)]
+        d.track("U2_FETS", turns)
+    d.track("U2_FETS", [(121.975, 114.35), (127.025, 114.35)])
+    # GND from R1 under R2's other pad to R2, square: the router left R1's pad on 2 tracks 45 degrees apart.
+    d.track("GND", [(111.825, 109.0), (111.825, 110.0), (114.825, 110.0), (114.825, 109.0)])
+    # GND the same way from U1 to C2, from R2 to R4 and from Q2 to J3.
+    d.track("GND", [(115.1375, 104.0), (116.6, 104.0), (116.6, 102.9), (119.775, 102.9), (119.775, 104.0)])
+    d.track("GND", [(114.825, 110.0), (114.825, 111.0), (121.825, 111.0), (121.825, 110.0)])
+    d.track("GND", [(128.975, 115.65), (129.8, 115.65), (129.8, 118.54), (137.0, 118.54)])
     own = {
         "nets": {
             "GND": {"volts": [0, 0], "source": "the reference: J1 pin 2"},

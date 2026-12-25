@@ -213,4 +213,21 @@ def by_rules(name: str, spacing: float | None = None) -> kicadgen.Design:
     placer.place(d, rules)
     d.block.finish(d)
     d.block.net_classes(d)
+
+    # 2 nets by hand, square into each pad: the router left tracks 45 degrees apart on them, an acid trap
+    # (copper-defects, tools/copperdefects.py).
+    def middle(ref: str, pad: str) -> tuple[float, float]:
+        box = d.pad_box(ref, pad)
+        return (box.x1 + box.x2) / 2, (box.y1 + box.y2) / 2
+
+    if name == "protect":  # the joined drains, on 1 line between the 2 transistors
+        line = 110.35
+        for ref in ("Q1", "Q2"):
+            for near, far in (("1", "2"), ("6", "5")):
+                x, y = middle(ref, far)
+                d.track("U1_MID", [(x, y), (x, middle(ref, near)[1]), (x, line)])
+        d.track("U1_MID", [(middle("Q1", "6")[0], line), (middle("Q2", "6")[0], line)])
+    elif name == "ntc":  # from R1 down to C1 and on into J1
+        c1 = middle("C1", "1")
+        d.track("TEMP", [middle("R1", "2"), c1, (middle("J1", "2")[0], c1[1])])
     return d
