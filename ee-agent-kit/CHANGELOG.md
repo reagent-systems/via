@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.29] - 2026-12-25
+### Added
+- The DRC gate fails a board that cannot be programmed, debugged or probed, the check `debug-access` (`tools/debugaccess.py`, `rules/debug-access.json`): each programmable part needs 1 whole way in at a connector or bare test pads (SWD, a UART or USB bootloader with its boot pin, ICSP, ISP, UPDI, PDI, Spy-Bi-Wire, JTAG), with no capacitor, diode, pull or other output its maker's document rules out, and each supply rail and the ground needs a place a probe reaches. A part is found by its name or by its pins' names. `pins.json` states what the files cannot say, under "debug-access"; a part that looks programmable and is of no known family is `not judged` and fails under `--strict`. 6 fixture boards, `*-debug-*`, and 18 documents in the reference index.
+
 ## [0.2.28] - 2026-12-25
 ### Added
 - The ERC gate holds each output's levels to what the input it drives reads (`logic-levels`): the least high a driver gives at its supply and its load, through the resistors on the way, against the receiver's VIH; the greatest low against its VIL; and a pull-up, to a rail the receiver reads high, on a line only open-drain outputs drive. A 1.8 V output into a 3.3 V CMOS input fails, with both datasheets, pages and the fix on the line. The levels of 23 parts and families stand in `rules/logic/levels.json`; a project adds its own parts in `library/logic/`, and states in `pins.json`, under "logic-levels", what the board cannot say. What nothing states is `not judged` and fails `--strict`: a part's levels, and a signal from a lower supply into a part whose levels nothing states, which has a line of its own with the 2 voltages.
