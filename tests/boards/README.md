@@ -11,7 +11,7 @@ behave in a known way.
 | `fail-holes-plane` | DRC fails on 1 line, `In1.Cu`; KiCad finds 0 errors | H1 isolated, `insulated` on both faces, and an inner GND plane that runs to its wall: the project's own hole clearance is 0. |
 | `fail-holes-washer` | DRC fails on 1 line, `F.Cu`; KiCad finds 0 errors | The outer GND pour at 0.25 mm, KiCad's hole clearance, under H1's washer: 2.051 mm asked. |
 | `fail-holes-bond` | DRC fails on 1 line; KiCad finds 0 errors | `mounting.json` bonds H1 to GND, and the hole is not plated. |
-| `fail-holes-unsaid` | DRC fails on 1 line; KiCad finds 0 errors | H1 with no `mounting.json`. |
+| `fail-holes-unsaid` | DRC fails on 1 line, `In1.Cu`, and 1 line is not judged; KiCad finds 0 errors | H1 with no `mounting.json`, and an inner GND plane at 0.2505 mm, KiCad's hole clearance: under the 0.2528 mm that a screw asks, whatever screw it is. |
 | `fail-holes-slot` | DRC fails on 1 line, a cutout; KiCad finds 0 errors | A slot of 1.5 x 8 mm through a GND pour whose clearance to the edge is 0. |
 | `pass-barrier` | DRC pass with `--strict`: `isolation: 2 barriers, 0 fail, 0 not judged` | The board of `barrier_board.py`: 60 x 40 mm, 4 layers, a line side and a logic side poured on each with a 6 mm strip between, and an optocoupler across it, named. The second barrier holds the line side 1.5 mm from the chassis: 2 M3 fasteners and the left edge. The distances are MIL-HDBK-454C's, table 69-I. |
 | `fail-barrier-inner` | DRC fails on 2 lines; KiCad finds 0 errors | The line side's plane on In1.Cu alone stands 1 mm from the logic side's, 3 mm asked. The logic side's copper then is a way from the line side to the fastener in H2: the second line. |

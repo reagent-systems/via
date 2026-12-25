@@ -39,6 +39,22 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — The new checks are 1 thing now, and an older project hears what it lacks
+
+The checks of holes, of circuits that must stay apart and of what a README says were built side by side.
+They are together now, and nothing is asked for in 2 places. A sentence such as "the inputs are isolated"
+names the measured barrier in 1 file, `claims.json`, and the gates read that file alone.
+
+An older project has none of these files. Its plain run stays as it was and prints a warning for each thing
+it does not say. It is not called done until it says them. 1 case is red at once: a mounting hole with
+copper so near that any screw that fits would sit on it. The fire alarm board that started this work is that
+case. Its ground plane stands 0.251 mm from the wall of all 4 holes, on 3 layers.
+
+We ran the checks over the newest version of each example. 2 boards of 7 fail on their copper. Every README
+has sentences with no check named for them, from 35 to 146. Those are the next piece of work.
+
+Evidence: branch fix/hole-isolation-checks; tests/test_holes.py, tests/test_claims.py; M386.
+
 ## 2026-12-25 — A project can now say which circuits must stay apart, and the gates measure it
 
 The hole check of the day before asks what a screw touches. A wider question had no answer: which circuits on

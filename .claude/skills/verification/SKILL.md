@@ -176,6 +176,7 @@ that runs again now. `gates` runs it too, and `gates --strict` is `RED
    |---|---|
    | `{"deck", "measure", "min", "max"}` | The measure lies in the bound as written and at every corner. |
    | `{"hole": ["H1", ...]}` | The DRC gate holds each hole, and `mounting.json` bonds it to `none`. "The holes" means all of them. A sentence that ties a hole to a net on purpose is a `status`, names the net, and `mounting.json` bonds the hole to it. |
+   | `{"barrier": "<name>"}` | The DRC gate measured the barrier `mounting.json` declares under that name, and it holds (the `board-gates` skill, "Isolation"). |
    | `{"gate", "check", "line"}` | The gate passes. With `check`, that part of it (`board_rules`, or any part that keeps a record) has no failure, and `line` is text of 1 of its lines. |
    | `{"ratings": "R1"}` | Every finding on the part is `hold`. |
    | `{"facts", "mpn", "at"}` | `library/facts/<file>` holds the value at `pins.VIN.abs` with its document and page, and `parts.csv` names the part. |
@@ -189,6 +190,12 @@ that runs again now. `gates` runs it too, and `gates --strict` is `RED
    A list of these holds when each does. Every number of the quote must be
    a value its evidence holds. A clean ERC shows no isolation: each kind
    takes its own evidence (`rules/claims.json`).
+
+   A version of several boards (`v0.1/driver/`, `v0.1/brain/`) has 1
+   README over them, with `claims.json` beside it. Each entry there names
+   the `board` whose run holds it: `"board": "driver"`, or a list. The
+   run of each board reads the whole README and runs its own entries. A
+   project with no README makes no claim, and is not asked.
 4. Ask of each entry: does this check fail when the sentence is false? The
    command cannot ask it for you. If no check does, the sentence says "not
    verified", and its evidence is `"none: not verified"`. Such sentences

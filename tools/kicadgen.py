@@ -1245,7 +1245,7 @@ class Design:
     keepouts: list[dict] = field(default_factory=list)  # areas no track, via or part enters, see keepout()
     # Each mounting hole's entry of mounting.json, by its reference (mounting_hole()); write() writes the file.
     mounting: dict[str, dict] = field(default_factory=dict)
-    # The other keys of mounting.json, as the file takes them: `barriers`, `bodies`, `not_isolation`
+    # The other keys of mounting.json, as the file takes them: `barriers` and `bodies`
     # (tools/isolation.py). write() puts them beside the holes; the DRC gate measures them.
     isolation: dict[str, dict] = field(default_factory=dict)
     # What hold_mounting() worked out for each: its room by layer, the room the design asked, its entry.

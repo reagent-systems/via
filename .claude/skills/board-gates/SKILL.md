@@ -174,7 +174,8 @@ the enclosure. The DRC gate (`tools/holes.py`) judges what KiCad does not:
   is the fab's own (`rules/holes.json`); with no fab named, the least of
   the 4 fabs.
 - Each mounting hole: what `mounting.json`, beside the board, says goes
-  through it. A mounting hole with no entry fails.
+  through it. A hole with no entry is `not judged`: see "A project from
+  before these checks", below.
 
 1. In a design file, place the hole with `d.mounting_hole()`
    (`board-design`, step 2). It writes the entry. Go to step 3.
@@ -217,6 +218,7 @@ the enclosure. The DRC gate (`tools/holes.py`) judges what KiCad does not:
    pass.
 5. A README that says a hole is isolated, or bonded, says what
    `mounting.json` says: the gate's line is the evidence for the sentence.
+   Its entry in `claims.json` is `{"hole": ["H1", ...]}`.
 6. Look at what the gate measured: `workcenter render <project> --views
    isolation` writes `render/isolation/<layer>.png` for each copper layer
    and `render/isolation.png`. The dashed circle is the metal that bears
@@ -235,9 +237,8 @@ KiCad's DRC holds 1 clearance between any 2 nets. It does not know which
 nets must stay apart: mains and logic, a panel's 0 V and the cabinet, a
 battery pack and a connector a hand touches. A project says so under
 `barriers` in `mounting.json`, and the DRC gate (`tools/isolation.py`)
-measures it. 3 more checks need no declaration: copper at the board's
-edge, copper bare of solder mask under a metal shell, and the README's
-words.
+measures it. 2 more checks need no declaration: copper at the board's
+edge, and copper bare of solder mask under a metal shell.
 
 1. Before the placement, take each barrier from the requirement: the 2
    groups, the voltage between them, the standard and its table. Read the
@@ -287,16 +288,15 @@ words.
    | `... ties <net> to the chassis through ...` | A bonded fastener or shell. Isolate it, or name it. |
    | `edge <layer>: copper of <net> ...` | Draw the pour further in: `d.outline_polygon(<mm>)`. |
    | `shell <part>: ... bare of solder mask ...` | Close the mask there, or move the copper. |
-   | `isolation README.md: "..." says ...` | Step 5. |
    | `not judged: ...` | Fill the zones, or ask the fab. |
 
    Never state a smaller distance, and never name a bridge, to pass.
-5. A README may say isolated, isolation, galvanic, earth fault, floating,
-   creepage, clearance, SELV, mains, double insulated or reinforced only on
-   a project that declares a barrier. Declare it, or take the sentence out.
-   A sentence that claims none (a fab's spacing, `not isolated`) goes under
-   `not_isolation`: `{"<words of the sentence>": "<why>"}`. The gate prints
-   it.
+5. A README's sentence that says isolated, floating, creepage, clearance,
+   SELV, mains, reinforced and the like has an entry in `claims.json` whose
+   evidence is `{"barrier": "<its name>"}`: the gate's line of the barrier.
+   With no barrier to name, take the sentence out, or name the check that
+   does show it (a fab's spacing is `{"gate": "drc"}` with the kind
+   `status`).
 6. A metal body the board does not show: a footprint with a pad `SH` is
    read as one. Name another in its facts (`shell`, the `ratings` skill) or
    under `bodies`: `{"J7": {"pads": ["2"], "source": "<drawing, page>"}}`.
@@ -305,7 +305,32 @@ A held barrier is copper measured against the distances the project
 states. It is no safety approval: the choice of the standard, the working
 voltage, the parts' ratings and the enclosure stay with an engineer and a
 test laboratory.
-   Its entry in `claims.json` is `{"hole": ["H1", ...]}`.
+
+## A project from before these checks
+
+A board drawn before 2026-12-25 has no `mounting.json` and no
+`claims.json`. What it is not said to be is never silent, and what is
+known to be wrong is red at once:
+
+| The project | `gates` | `gates --strict` |
+|---|---|---|
+| A mounting hole with no entry, and no copper near it | 1 warning a hole, by name | RED |
+| A mounting hole with no entry, and copper under the least metal its screw can have | RED | RED |
+| A README with a sentence that no check is named for | 1 warning, the missing file and the first 5 sentences | RED |
+| A mounting hole with an entry it breaks; a barrier crossed; copper at the edge or bare under a shell | RED | RED |
+
+The least metal: the largest screw of `rules/holes.json` that passes the
+hole, under the smallest head, washer or standoff the table has for it. No
+owner's answer is less, short of a hole nothing metal goes through, and
+that answer is an entry too (`"fastener": "none"` with why, or
+`insulated`). Why it is so: a missing file is not a fault of the copper, so
+it does not turn an old board's plain run red, but a board is called done
+on `--strict` alone. Copper under any screw that fits is a fault whoever
+wrote the file.
+
+To bring such a project up to date: `workcenter inspect holes <project>`
+and "Mounting holes" above; then `workcenter claims <project> --init` and
+the `verification` skill, "What the README says".
 
 ## The README's claims
 

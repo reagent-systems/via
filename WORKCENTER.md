@@ -371,7 +371,9 @@ beside the board: the fastener, the metal that bears on each face, and the net
 it is bonded to or `none`. No copper of another net may lie under that metal
 with the screw pushed against the hole's wall and the drill as far off as the
 fab allows; the solder mask is not counted as insulation. A mounting hole with
-no entry fails. The gate prints 1 line a hole, and the summary ends `holes
+no entry is not judged, a warning that fails with `--strict`; copper that the
+least metal of the largest screw that passes it would stand on fails without
+`--strict` too. The gate prints 1 line a hole, and the summary ends `holes
 (<fab>): N measured, M fail, K not judged` on a board that has one;
 `workcenter inspect holes <project>` prints the same without the gate. A design
 places a mounting hole with `d.mounting_hole()`, which writes the entry and the
@@ -383,17 +385,16 @@ that must keep 2 groups of nets apart, or a group from the chassis, states it
 under `barriers` in `mounting.json`, each distance with its document. The gate
 measures the copper between them on every layer, through the laminate, round
 the edge and through the holes, and fails a part that joins them and is not
-named. On every board it holds copper to the fab's distance from the edge,
-fails copper of another net bare of solder mask under a metal shell, and fails
-a README that speaks of isolation, mains or creepage while no barrier is
-declared, with the sentence quoted. `workcenter inspect isolation <project>`
-prints the same without the gate. The `board-gates` skill, "Isolation", is the
-procedure.
+named. On every board it holds copper to the fab's distance from the edge, and
+fails copper of another net bare of solder mask under a metal shell. A README's
+sentence of isolation names its barrier in `claims.json` (`workcenter claims`).
+`workcenter inspect isolation <project>` prints the same without the gate. The
+`board-gates` skill, "Isolation", is the procedure.
 
-The generator holds the distances to a hole and to the edge without being asked: where a project's
-own KiCad rules would let a pour, a track or a via nearer a hole, a cutout or
-the edge, `workcenter design` writes a rule area there, and both routers and
-the placer are handed it. `workcenter render --views isolation` draws what the
+The generator holds the distances to a hole and to the edge without being
+asked: where a project's own KiCad rules would let a pour, a track or a via
+nearer a hole, a cutout or the edge, `workcenter design` writes a rule area
+there, and both routers and the placer are handed it. `workcenter render --views isolation` draws what the
 check measured, 1 sheet a copper layer, with short copper in red;
 `gates --report` writes it as a table; EXPORT writes `fab/hole-drawing.pdf` and
 fails when a hole is in the drill file of the other plating.
@@ -1229,7 +1230,10 @@ same against its own results once its 4 gates pass: the line `CLAIMS held:
 ...` or `CLAIMS not held: N open` stands above the ratings line, 1 warning of
 a plain run and `RED (claims not held)` with `--strict`; `--report` writes the
 claims no check stands behind under `## Said and not verified: <name>`. A
-project with no README is not asked. It writes `build/claims.json`, which
+README with no `claims.json` beside it is 1 line that says so, with the first
+5 sentences. The README of a version folder speaks for each board under it
+(`v0.1/driver/`), and each entry then names its `board`. A project with no
+README is not asked. It writes `build/claims.json`, which
 `next` reads; `--text` reads the words alone and `--init` adds an entry to
 fill for each sentence that has none, and neither starts an engine. The
 command does not understand a sentence: that the evidence is about what the
@@ -1424,7 +1428,7 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
   `pack` needs `ratings.json`
 - With a mounting hole: `mounting.json` beside the board, `{"holes": {"H1":
   {"fastener": "M3", "front": "washer", "back": "standoff", "bond":
-  "none"}}}`; the DRC gate fails a mounting hole with no entry.
+  "none"}}}`; a mounting hole with no entry fails `--strict`.
   `d.mounting_hole()` writes it for a design
 - With a `README.md`: `claims.json` beside it, `{"claims": [{"quote": "...",
   "kind": "...", "evidence": {...}}]}`, for `workcenter claims`; and, once a

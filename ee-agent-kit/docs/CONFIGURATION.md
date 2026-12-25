@@ -621,13 +621,15 @@ refused.
 | `bond` | `none` or a net | none (required) | The net the fastener is tied to. `none`: no net's copper may meet the fastener. A net: the hole is plated, with a pad of it on both faces. A local label's net is found with or without its `/`. |
 | `why` | text | none; required with `fastener` `none` | What the hole is for. |
 
-## `barriers`, `bodies` and `not_isolation` in `mounting.json` (for `workcenter drc`, `gates` and `inspect isolation`)
+A mounting hole with no entry is a `not judged:` warning, which fails with `--strict`; copper under the least metal of the largest screw that passes it fails without `--strict` too.
 
-`tools/isolation.py` reads them. `Design.isolation` holds the 3 keys for a design. A distance is `{"mm": number, "source": text}`: the document, its table and page. The gate invents none.
+## `barriers` and `bodies` in `mounting.json` (for `workcenter drc`, `gates` and `inspect isolation`)
+
+`tools/isolation.py` reads them. `Design.isolation` holds the 2 keys for a design. A distance is `{"mm": number, "source": text}`: the document, its table and page. The gate invents none.
 
 | Field | Type | Default | Use |
 |---|---|---|---|
-| `barriers` | object, name: barrier | none | 2 groups that must stay apart. With none, a README that says isolated, isolation, galvanic, earth fault, floating, creepage, clearance, SELV, mains, double insulated or reinforced fails. |
+| `barriers` | object, name: barrier | none | 2 groups that must stay apart. Its name is the evidence of a README's sentence about it (`claims.json`, `{"barrier": "<name>"}`). |
 | `a`, `b` | object | none (required) | The 2 groups. `nets`: names and patterns, `*` for every net the other group does not take. `chassis` (true, of 1 group): every fastener of `holes`, every metal shell on no net of the other group, `edges` and `shells`. |
 | `edges` | object, `left`, `right`, `top`, `bottom`: mm | none | With `chassis`: the sides where metal bears on the board, and how far in over its faces. |
 | `shells` | list of references | none | With `chassis`: connectors whose metal shell touches the enclosure. |
@@ -636,9 +638,9 @@ refused.
 | `laminate` | distance | the clearance | The least distance through the board's material: on an inner layer and between 2 layers. |
 | `bridges` | object, reference: `why`, `rating`, `source`, and `pads` | none | Each part with a pad in both groups, and each fastener or shell that ties a net of the other group to the chassis. `pads`: the distance its own pads keep; with none, the barrier's. |
 | `bodies` | object, reference: `source`, and `pads` | none | A part with a metal body its footprint does not show by a pad `SH` nor its facts by `shell`; `pads` are its shell's. |
-| `not_isolation` | object, words of a README sentence: why | none | A sentence that uses such a word and claims no barrier. The gate prints it. |
 
 Copper to the board's edge is held to `cutout` of `rules/holes.json`, or to `edge_clearance` of a rule file of the project's own, on every board.
+
 ## `claims.json` (beside a project's README, for `workcenter claims` and `gates`)
 
 `{"claims": [...], "documents": [...]}`, and no other key.
@@ -648,8 +650,9 @@ Copper to the board's edge is held to `cutout` of `rules/holes.json`, or to `edg
 | `documents` | list of paths | none | Documents read beside `README.md` and each `docs/*.md` it links. |
 | `claims[].quote` | text | none (required) | The words of the document, without their Markdown marks: a whole sentence, or 3 words or more that stand there once. |
 | `claims[].kind` | name | none (required) | `isolation`, `protection`, `rating`, `behaviour`, `status` or `number`. The words quoted say which are allowed, and the kind says which evidence (`rules/claims.json`). |
-| `claims[].evidence` | object, a list of them, or `none: not verified` | none (required) | The check, by its form: `gate`, `deck`, `ratings`, `net`, `facts`, `stated`, `hole`, `part`, `board`, `requirement`, `firmware` or `record`, with the keys the `verification` skill's table gives. `fill`, which `--init` writes, fails. |
+| `claims[].evidence` | object, a list of them, or `none: not verified` | none (required) | The check, by its form: `gate`, `deck`, `ratings`, `net`, `facts`, `stated`, `hole`, `barrier`, `part`, `board`, `requirement`, `firmware` or `record`, with the keys the `verification` skill's table gives. `fill`, which `--init` writes, fails. |
 | `claims[].in` | path | `README.md` | The document the quote stands in. |
+| `claims[].board` | folder, or a list of them | none; required under a version's README | The board of a version (`v0.1/driver/`) whose run holds the entry, where 1 README stands over several boards. |
 | `claims[].why` | text | none | A note; nothing reads it. |
 
 ## `build-record.json` (beside a project's README, for `workcenter claims`)
@@ -668,7 +671,7 @@ The one file that lets a README say a board was built, measured or certified. Wi
 
 | Key | Type | Default | Use |
 |---|---|---|---|
-| `words` | list | 23 | Each word or phrase that asks for a check: `pattern` (a regular expression, with the `macros`), `kinds`, `why`, `examples` (each held by a test), `negatable` (`not isolated` promises nothing) and `record` (what of the build record it asks for). |
+| `words` | list | 24 | Each word or phrase that asks for a check: `pattern` (a regular expression, with the `macros`), `kinds`, `why`, `examples` (each held by a test), `negatable` (`not isolated` promises nothing) and `record` (what of the build record it asks for). |
 | `kinds` | object | 6 | The evidence each kind of claim takes, and why. |
 | `units` | object | V, A, mm, ... | The units that make a number a claim, with their scale. |
 | the others | pattern and why | | How a sentence says that it is not verified, not built, simulated, or about holes. |

@@ -2320,3 +2320,15 @@ What happened: The edits of tools/workcenter, tools/guide.py, tools/doctools.py,
 Cost: none found.
 Root cause: P9 was read after the code was written.
 Process: P9
+
+## M386 — 2026-12-25 — 3 pieces built side by side read the README with 2 word lists, asked for 2 files, and listed a board's copper 3 times
+What happened: The barrier check, the generator's rooms and `workcenter claims` were built on 3 branches from 1 commit. On the merge, a sentence that says isolated had to be answered in `mounting.json` (`not_isolation`) for the DRC gate and in `claims.json` for the claims, each by its own word list. tools/kicadchild.py held 3 walks over the board's copper: the hole check's left out the wall of a plated hole on a layer where it has no ring, and a pour inside a footprint, which the barrier check's had. 2 functions gave the least copper to the board's edge, and the generator's did not read a rule file of the project's own. The 3 branches used M379 and M380 for 3 pairs of mistakes. A mounting hole with no entry failed a plain gate run on boards with no copper near it, and `workcenter ratings --strict` counted the symbol of each hole `d.mounting_hole()` places as a part with no datasheet, so no board with a `ratings.json` and a mounting hole could be GREEN with `--strict`.
+Cost: 1 merge with most of its time in taking the second of each thing out; nothing was pushed.
+Root cause: The plan of the round named the checks and not what 2 of them would both write or read: the project's files, the list of a board's copper, the words of a README. P31 step 18 asks for that list.
+Process: P31
+
+## M387 — 2026-12-25 — The merge's edits of 3 files went in by script
+What happened: The new judgment of an unsaid hole in tools/holes.py (8 places), the removal of the README's words from tools/isolation.py (12 places) and of their tests from tests/test_isolation.py went in through Python replace scripts, and 1 row of STATUS.md through `sed -i`, against P9 step 5. Each script checked that every anchor stood once before it wrote, and the diff was read. The new tests and every later edit went through the Edit tool.
+Cost: none found.
+Root cause: 8 places in 1 file were taken for a change the Edit tool cannot hold. P9 step 5 says it can.
+Process: P9

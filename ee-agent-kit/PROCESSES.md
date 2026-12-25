@@ -200,7 +200,8 @@ classes.
    so. Write it as a barrier in `mounting.json` (`d.isolation`), draw the
    strip bare on every copper layer, and name each part that crosses it
    with its rating. A board with nothing to keep apart has no barrier,
-   and its README then does not speak of isolation (M379).
+   and its README then does not speak of isolation (M379). A sentence
+   that does names the barrier in `claims.json`.
 9. A distance a check holds is one the generator keeps by itself, from the
    same table, and the routers and the placer are handed the same number.
    A new check of the board's copper lands with what makes a generated
