@@ -9,6 +9,7 @@
     "rules/part-clearance.json",
     "rules/footprint-drawing.json",
     "rules/blocks/*.json",
+    "rules/polarity-marks.json",
     "tests/boards/**/facts/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
@@ -1111,6 +1112,118 @@
       "url": "https://search.murata.co.jp/Ceramy/image/img/A01X/G101/ENG/GRM31CR61C476ME44-01A.pdf",
       "sha256": "24361f85e68da05b404cf37514ed362a00af02ae3f26134bd3fa80711d86d427",
       "read": "2026-12-24"
+    },
+    {
+      "id": "klc-f5.1",
+      "kind": "standard",
+      "issuer": "KiCad Library Team",
+      "number": "KLC F5.1",
+      "names": [
+        "KLC F5.1"
+      ],
+      "title": "KiCad Library Convention F5.1, Silkscreen layer requirements",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/content/footprint/F5/F5.1.adoc",
+      "sha256": "511299f28891ca4e50debd766a4c246d355eea92b2d9199726a42ff89350f1b6",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "klc-f5.2",
+      "kind": "standard",
+      "issuer": "KiCad Library Team",
+      "number": "KLC F5.2",
+      "names": [
+        "KLC F5.2"
+      ],
+      "title": "KiCad Library Convention F5.2, Fabrication layer requirements",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/content/footprint/F5/F5.2.adoc",
+      "sha256": "cba05b850188e3c3362e9bb7d0f267515f9b70be384bc57bf720e88efaedc0c6",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "klc-f4.2",
+      "kind": "standard",
+      "issuer": "KiCad Library Team",
+      "number": "KLC F4.2",
+      "names": [
+        "KLC F4.2"
+      ],
+      "title": "KiCad Library Convention F4.2, Pin 1 should be located at the top left",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/content/footprint/F4/F4.2.adoc",
+      "sha256": "13fb7b3afe47f74f333f19da05ef7498b2bf325eb4884d8f3be9e63606eb0fa5",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "klc-s6.1-refdes",
+      "kind": "standard",
+      "issuer": "KiCad Library Team",
+      "number": "KLC S6.1",
+      "names": [
+        "KLC S6.1"
+      ],
+      "title": "KiCad Library Convention S6.1, Component Reference Designator (its table)",
+      "revision": "commit 6e8cbad9, 2026-10-04",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/6e8cbad9556359879d2b91f904d6df82517d97d1/layouts/shortcodes/refdes.html",
+      "sha256": "df3d7af291c812aba36e539cbf8808ecdd14715be3f5001ceae4840d18e5ead7",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "bittele-dfa",
+      "kind": "application note",
+      "maker": "Bittele Electronics",
+      "number": "Rigid PCB Design For Assembly Guide",
+      "names": [
+        "Rigid PCB Design For Assembly Guide"
+      ],
+      "title": "Rigid PCB Design For Assembly Guide",
+      "revision": "Updated: February 24, 2025",
+      "url": "https://www.7pcb.com/Upload_file/DFA_Guidelines.pdf",
+      "sha256": "e15a265916547a60a10a884ac2598734bf00167c835f5b2711da7acd9bb62918",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "pcbway-smt-ordering",
+      "kind": "web page",
+      "maker": "PCBWay",
+      "number": "SMT ordering guide",
+      "title": "The Necessary Files & Info for Assembly Orders",
+      "url": "https://www.pcbway.com/smt_ordering_guide.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Please add polarity cathode or anode mark and pin 1 in silkscreen layer.",
+          "for": "tools/polarity.py: the rule missing"
+        },
+        {
+          "says": "If you do not want this information to be printed on the board, please send an individual assembly drawing file",
+          "for": "tools/polarity.py: a mark on the Fab layer alone passes and is said"
+        },
+        {
+          "says": "THT designators can be excluded",
+          "for": "tools/polarity.py: rotation 0 is held on surface-mount parts alone"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-polarity",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "number": "help article",
+      "title": "Component Polarity & Orientation Identification Guide",
+      "url": "https://jlcpcb.com/help/article/component-polarity-and-orientation-identification-guide",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "When designing PCB pads and silkscreen, clear polarity markings must be included.",
+          "for": "tools/polarity.py: a tantalum capacitor needs a mark"
+        },
+        {
+          "says": "it is essential to include clear silkscreen markings to enable unambiguous orientation verification",
+          "for": "tools/polarity.py: an integrated circuit needs a mark"
+        }
+      ]
     }
   ]
 }
