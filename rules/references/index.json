@@ -6,6 +6,7 @@
     "rules/interfaces/*.json",
     "rules/products/*.json",
     "rules/*.kicad_dru",
+    "rules/part-clearance.json",
     "rules/blocks/*.json",
     "tests/boards/**/facts/*.json"
   ],
@@ -467,7 +468,8 @@
           "for": "jlcpcb-2layer: copper to routed edge 0.2 mm"
         },
         {"says": "Minimum Line Width ≥0.15mm", "for": "jlcpcb-2layer: legend text 0.15 mm stroke"},
-        {"says": "Minimum text height 40 mil (1.0mm)", "for": "jlcpcb-2layer: legend text 1.0 mm high"}
+        {"says": "Minimum text height 40 mil (1.0mm)", "for": "jlcpcb-2layer: legend text 1.0 mm high"},
+        {"says": "Dimension tolerance for routed board edges: ±0.2 mm (regular precision)", "for": "part-clearance: a body or an edge line within 0.2 mm of the board's edge is on it (read 2026-12-24)"}
       ]
     },
     {
@@ -952,6 +954,40 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "jst-esh",
+      "kind": "datasheet",
+      "maker": "JST",
+      "number": "eSH",
+      "title": "SH connector, 1.0 mm pitch/Disconnectable Crimp style connectors",
+      "revision": "the copy of 2021",
+      "url": "https://www.jst.com/wp-content/uploads/2021/01/eSH-new.pdf",
+      "sha256": "4ad9c1d0da1476a47d33d86e8b5af856a490b62561789df84492ba426fb73631",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "jst-eph",
+      "kind": "datasheet",
+      "maker": "JST",
+      "number": "ePH",
+      "title": "PH connector, 2.0 mm pitch/Disconnectable Crimp style connectors",
+      "revision": "the copy of 2021",
+      "url": "https://www.jst.com/wp-content/uploads/2021/01/ePH-new.pdf",
+      "sha256": "1ad260cebec5780216c7ae52c1b4740f2ccb662eab974e98593a0bb82759c89e",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "kicad-klc-f5.3",
+      "kind": "web page",
+      "maker": "KiCad",
+      "number": "KLC F5.3",
+      "title": "KiCad Library Conventions, F5.3 Courtyard layer requirements",
+      "url": "https://gitlab.com/kicad/libraries/klc/-/raw/master/content/footprint/F5/F5.3.adoc",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "The courtyard should include any extra required clearance for mating connectors (for example).", "for": "part-clearance: a top-entry connector's plug is held by KiCad's courtyard check"}
+      ]
     }
   ]
 }

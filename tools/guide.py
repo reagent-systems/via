@@ -243,6 +243,28 @@ HINTS: list[tuple[str, str, str]] = [
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
     ),
+    # check part-clearance (tools/partclearance.py): the line itself gives the distance and the way.
+    (
+        r"^drc: part-clearance not judged: (blocked|edge|overhang|height|bodies): ",
+        "Write the fact the line asks for in mechanical.json beside the board. The line shows the form. "
+        "Take each number from the part's drawing or the enclosure's.",
+        f'{GATES}, "Common violations"',
+    ),
+    (
+        r"^drc: part-clearance stated: ",
+        "Correct mechanical.json as the line says, or move the part. The part's drawing decides.",
+        f'{GATES}, "Common violations"',
+    ),
+    (
+        r"^drc: part-clearance height: ",
+        "Take a lower part, move it to the other face, or give the enclosure more space there.",
+        f'{GATES}, "Common violations"',
+    ),
+    (
+        r"^drc: part-clearance (off-board|overhang|edge|blocked|plugs|bodies|leads): ",
+        "Move the part in the design file by the distance the line gives. Then route the board again.",
+        f'{GATES}, "Common violations"',
+    ),
     (
         r"^sim: no sim/corners\.json",
         "Write sim/corners.json: the temperature range from the requirement it comes from and each part's "

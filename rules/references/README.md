@@ -67,7 +67,7 @@ An entry is 1 of 3 sorts:
 | `pozar-microwave-engineering-4` | book | Microwave Engineering | 4th edition |
 | `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17 |
 | `sierra-web-pcb-specs` | web page | Sierra Circuits, Web PCB specs | 4 values read on 2026-11-17 |
-| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 8 values read on 2026-11-17 |
+| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 9 values read on 2026-11-17 and 2026-12-24 |
 | `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 6 values read on 2026-11-17 |
 | `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 6 values read on 2026-11-17 |
 | `nist-codata-2022-z0` | web page | NIST, CODATA Value: characteristic impedance of vacuum | 2 values read on 2026-11-17 |
@@ -88,6 +88,9 @@ An entry is 1 of 3 sorts:
 | `vishay-89020` | datasheet | 89020 (MSS1P2L, MSS1P3L) | 03-Aug-2020 |
 | `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
+| `jst-esh` | datasheet | eSH (JST's SH connector) | the copy of 2021 |
+| `jst-eph` | datasheet | ePH (JST's PH connector) | the copy of 2021 |
+| `kicad-klc-f5.3` | web page | KiCad Library Conventions, F5.3 | 1 value read on 2026-12-24 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and
