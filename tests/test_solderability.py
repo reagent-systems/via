@@ -1,8 +1,8 @@
 """tools/solderability.py: whether each pad of a board can be soldered.
 
-The 6 fixtures of tests/boards/solder_board.py are 1 board, right in `pass-solder` and wrong in 1 way in each
-other. Each test that changes a board changes 1 thing in the text of a fixture's file, and none starts an
-engine but the last."""
+6 fixtures of tests/boards/solder_board.py are 1 board, right in `pass-solder` and wrong in 1 way in each
+other; the 7th, `pass-solder-split`, is a board of its own. Each test that changes a board changes 1 thing in
+the text of a fixture's file, and none starts an engine but the last 3."""
 
 from __future__ import annotations
 
@@ -34,6 +34,8 @@ import solderability as sold  # noqa: E402
 WAYS = ("relief", "tombstone", "paste", "via")
 # The board whose solder mask web is too narrow. That fault is the check copper-defects' (`copper mask`).
 WEB = "fail-solder-web"
+# Another board: a module whose exposed pad is 9 squares with its thermal vias between them.
+SPLIT = "pass-solder-split"
 
 
 def text_of(name: str) -> str:
@@ -213,6 +215,40 @@ def test_a_thermal_via_drawn_as_a_pad_is_no_pin(tmp_path):
     assert set(heads(judged(via, tmp_path))) == both
     lead = text[: end - 3] + "\n" + hole.format("9", "0.05", "GND") + text[end - 2 :]
     assert ("relief", "U1 pad 9") in heads(judged(lead, tmp_path))
+
+
+def test_the_vias_between_the_squares_of_a_split_exposed_pad_are_no_pins(tmp_path):
+    """KiCad's ESP32-WROOM-32E draws the module's ground pad as 9 squares, and its 12 thermal vias in the gaps
+    between them. The footprint joins each solid to the zone, as a thermal via is joined."""
+    text = text_of(SPLIT)
+    pads = [p for p in sold.read_board(kicadgen.parse(text)).parts if p.ref == "U1"][0].numbered["39"]
+    assert sorted((p.kind, len(p.drill)) for p in pads) == [("smd", 0)] * 9 + [("thru_hole", 1)] * 12
+    assert judged(text, tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("change", "old", "new"),
+    [
+        ("a hole a lead fits, between the squares", "(drill 0.2)", "(drill 0.9)"),
+        ("a pin of another number, between the squares", '(pad "39"', '(pad "40"'),
+        ("a pin of that number, beside the squares", "(at -2.9 1.76)", "(at 4.5 1.76)"),
+        ("a pin of that number, past the corner of the squares", "(at -2.9 1.76)", "(at 1.2 5.2)"),
+    ],
+)
+def test_a_real_pin_solid_on_the_plane_fails_beside_a_split_exposed_pad(change, old, new, tmp_path):
+    text = text_of(SPLIT)
+    start = text.index('(pad "39" thru_hole circle\n\t\t\t(at -2.9 1.76)')
+    end = text.index("\n\t\t)", start)
+    assert old in text[start:end] and "(zone_connect 2)" in text[start:end]
+    # No fill: the board is judged by what KiCad would fill, and the pad's own word is solid.
+    bare = re.sub(
+        r"\n\t\t\(filled_polygon.*?\n\t\t\)",
+        "",
+        text[:start] + text[start:end].replace(old, new) + text[end:],
+        flags=re.DOTALL,
+    )
+    want = "U1 pad 40" if '"40"' in new else "U1 pad 39"
+    assert heads(judged(bare, tmp_path)) == [("relief", want)], change
 
 
 # ---------------------------------------------------------------- the currents and the statement
@@ -416,7 +452,7 @@ def test_the_references_index_holds_each_document():
 @pytest.mark.skipif(
     not (kicadgen.SYMBOL_DIR / "Device.kicad_sym").is_file(), reason="KiCad's libraries are not installed"
 )
-@pytest.mark.parametrize("name", ["pass-solder", *(f"fail-solder-{w}" for w in WAYS), WEB])
+@pytest.mark.parametrize("name", ["pass-solder", *(f"fail-solder-{w}" for w in WAYS), WEB, SPLIT])
 def test_a_fixture_is_the_board_its_design_writes(name):
     """The parts, tracks, vias and zone settings of the committed board are those of `design.py`; the fill is
     KiCad's."""
@@ -481,6 +517,19 @@ def test_the_drc_gate_fails_what_kicad_passes(way, tmp_path):
     assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in run.stdout, run.stdout  # KiCad finds nothing
     assert run.returncode == (0 if way == "pass" else 1), run.stdout
     assert (f"- solderability {way}: " in run.stdout) is (way != "pass")
+
+
+@pytest.mark.engine
+@pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")
+def test_the_gate_has_no_line_on_a_split_exposed_pad(tmp_path):
+    """The board has 2 warnings of other checks, which its row in tests/boards/README.md names."""
+    run = drc_strict(SPLIT, tmp_path)
+    assert "0 errors, 1 warnings (0 unconnected, 0 parity)" in run.stdout, run.stdout
+    assert "solderability" not in run.stdout, run.stdout
+    lines = [line.strip() for line in run.stdout.splitlines() if line.strip().startswith("- ")]
+    assert len(lines) == 2, run.stdout
+    assert any("silk_edge_clearance" in line for line in lines), run.stdout
+    assert any("footprint-drawing: not judged: U1: no part number" in line for line in lines), run.stdout
 
 
 @pytest.mark.engine

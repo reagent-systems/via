@@ -2,13 +2,14 @@
 """solderability — whether each pad of a board can be soldered, read from the board file itself.
 
 `judge` holds the copper, the paste openings and the holes the board file draws, whatever
-its settings and its names say, to 5 rules. Each number is in rules/solderability.json with its document
-and its place there; a rule with no number holds a property.
+its settings and its names say, to 4 rules. Each number is in rules/solderability.json with its document
+and its place there; a rule with no number holds a property. The last entry, `judged`, is no rule.
 
     relief     a part's plated through-hole pad joined solid to a filled zone of its net, on any layer: the
                plane takes the iron's or the wave's heat. Held for each such pad but a mounting hole's, a
-               press-fit pin's and a via under a package. A pin whose current in ratings.json is more than
-               4 spokes of its relief carry may be solid.
+               press-fit pin's and a via under a package: a hole in its exposed pad, or in the gap between 2
+               lands of 1 exposed pad and no wider than the maker's thermal via. A pin whose current in
+               ratings.json is more than 4 spokes of its relief carry may be solid.
     tombstone  a chip part (2 pads, a body no longer than a 1206's) with 1 pad joined solid to a filled zone
                and the other not: 1 end melts first and the part stands up. The same current excuses it.
     paste      a surface-mount pad of a part that gets paste on its other pads and none itself; an exposed
@@ -617,9 +618,10 @@ def _hole_only(part: Part) -> bool:
     )
 
 
-def _under(part: Part, pad: Pad) -> Pad | None:
+def _under(part: Part, pad: Pad, most: float) -> Pad | None:
     """The package's own large pad a plated hole of the same number stands in: a thermal via drawn as a pad.
-    A hole in any other land takes a lead, a slot too: a connector's shell stake."""
+    A hole in any other land takes a lead, a slot too: a connector's shell stake. Of an exposed pad drawn as
+    several lands, a hole no wider than `most`, the thermal via's rule, may stand in the gap between 2."""
     if pad.kind != "thru_hole" or len(pad.drill) != 1:
         return None
     if part.lands is None:
@@ -629,6 +631,23 @@ def _under(part: Part, pad: Pad) -> Pad | None:
     for big in part.lands:
         if big.number == pad.number and distance([(pad.drill, 0.0)], big.cores, 1.0) <= 0:
             return big
+    if 2 * pad.drill_r > most + EPS:
+        return None
+    return _between(part, pad, [p for p in part.lands if p.number == pad.number])
+
+
+def _between(part: Part, pad: Pad, lands: list[Pad]) -> Pad | None:
+    """The land nearest to a hole that stands among the lands of 1 exposed pad: 1 of them lies straight across
+    on each of 2 opposite sides."""
+    under = [p for p in exposed(part) if p in lands] if len(lands) > 1 else []
+    x, y = legend.to_local(*part.frame, *pad.at)
+    boxes = [_box(part, p.cores) for p in under]
+    level = [b for b in boxes if b[1] <= y <= b[3]]
+    upright = [b for b in boxes if b[0] <= x <= b[2]]
+    if (any(b[2] < x for b in level) and any(b[0] > x for b in level)) or (
+        any(b[3] < y for b in upright) and any(b[1] > y for b in upright)
+    ):
+        return min(under, key=lambda p: math.dist(p.at, pad.at))
     return None
 
 
@@ -766,7 +785,7 @@ def relief(board: Board, rules: dict, joins: Relief) -> list[Finding]:
                 pad.kind != "thru_hole"
                 or not pad.drill
                 or pad.prop == "pad_prop_pressfit"
-                or _under(part, pad)
+                or _under(part, pad, rules["thermal_via"]["most_drill_mm"])
             ):
                 continue
             solid = joins.solid(pad)
@@ -964,13 +983,14 @@ def vias(board: Board, rules: dict, fab: str | None, stated: str | None) -> tupl
     """The open vias in soldered pads, and how many filled ones the order has to name."""
     out: list[Finding] = []
     order = 0
+    most = rules["thermal_via"]["most_drill_mm"]
     cells: dict[tuple[int, int], list[Via]] = defaultdict(list)
     for v in board.vias:
         if not v.blind:
             cells[(math.floor(v.at[0]), math.floor(v.at[1]))].append(v)
     for part in board.parts:
         under = exposed(part)
-        stands = [(q, _under(part, q)) for q in part.stakes]
+        stands = [(q, _under(part, q, most)) for q in part.stakes]
         for pad in part.pads:
             if pad.kind != "smd" or not any(pad.on(f"{s}.Cu") and pad.on(f"{s}.Mask") for s in "FB"):
                 continue
@@ -986,7 +1006,6 @@ def vias(board: Board, rules: dict, fab: str | None, stated: str | None) -> tupl
             if not holes or _pasted(part, pad) <= 0:
                 continue
             thermal = pad in under or pad.prop == "pad_prop_heatsink" or _tab(part, pad)
-            most = rules["thermal_via"]["most_drill_mm"]
             for at, drill, said, what in sorted(holes):
                 filled, why, offer = _filled(board, fab, rules, stated, said, drill)
                 if filled:

@@ -11,11 +11,13 @@ exposed pad, its 2 capacitors and a load resistor between 2 headers, GND poured 
                names it by `copper mask`, the check copper-defects' line, and by no line of solderability
     paste      1 opening over all of U1's exposed pad, and none over R1.2
     via        a via in C2's GND pad
+    split      another board, `split()`: a module whose exposed pad is 9 squares with its vias between them
 """
 
 from __future__ import annotations
 
 import copy
+import json
 import sys
 import uuid
 from pathlib import Path
@@ -24,6 +26,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import kicadgen  # noqa: E402
 from kicadgen import Q, atoms, child, children  # noqa: E402
 
+CITES = {"espressif-esp32-wroom-32e": "figure 13, page 43"}
+OVERHANG = "ESP32-WROOM-32E datasheet, version 2.1, figure 13, page 43: the antenna area, 18 x 6.19 mm"
 HEADER = "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 R0603 = "Resistor_SMD:R_0603_1608Metric"
@@ -32,6 +36,8 @@ WAYS = ("pass", "relief", "tombstone", "web", "paste", "via")
 
 
 def build(way: str) -> kicadgen.Design:
+    if way == "split":
+        return split()
     d = kicadgen.Design(
         name="solder",
         namespace=uuid.uuid5(uuid.UUID("0f6d1c52-93ab-4be7-8a40-5d0c7be1f2a6"), way),
@@ -88,6 +94,54 @@ def build(way: str) -> kicadgen.Design:
     if way == "via":
         x, y = at("C2", "1")
         d.via("GND", x, y, size=0.6, drill=0.3)
+    return d
+
+
+def split() -> kicadgen.Design:
+    """An ESP32-WROOM-32E on KiCad's own footprint: its ground pad, 39, is 9 squares of 0.9 mm with 12 plated
+    holes of 0.2 mm in the gaps between them, all of 1 number and all joined solid to a zone by the footprint.
+    The antenna starts at the board's upper edge and hangs in the air."""
+    x, y = 120.0, 110.0
+    d = kicadgen.Design(
+        name="solder",
+        namespace=uuid.uuid5(uuid.UUID("0f6d1c52-93ab-4be7-8a40-5d0c7be1f2a6"), "split"),
+        outline=(x - 13.0, y - 6.5, x + 13.0, y + 22.0),
+        clearance=0.2,
+    )
+    d.power_nets = {"+3V3": "+3V3", "GND": "GND"}
+    d.flagged_nets = ["+3V3", "GND"]
+    d.add("J1", "Connector_Generic:Conn_01x02", "3V3 IN", HEADER, sch_at=(50.8, 50.8),
+          pcb_at=(x - 3.0, y + 17.0), nets={"1": "+3V3", "2": "GND"})  # fmt: skip
+    # The symbol of the WROOM-32: the same 39 pins, where the 32E's draws its 4 ground pins as 1.
+    d.add("U1", "RF_Module:ESP32-WROOM-32", "ESP32-WROOM-32E", "RF_Module:ESP32-WROOM-32E",
+          sch_at=(127.0, 88.9), pcb_at=(x, y),
+          nets={"1": "GND", "2": "+3V3", "3": "EN", "15": "GND", "38": "GND", "39": "GND"})  # fmt: skip
+    d.add("C1", "Device:C", "10u", C0603, sch_at=(76.2, 50.8), pcb_at=(x - 7.0, y + 17.0),
+          nets={"1": "+3V3", "2": "GND"})  # fmt: skip
+    d.add("R1", "Device:R", "10k", R0603, sch_at=(88.9, 50.8), pcb_at=(x - 7.0, y + 14.9), pcb_rot=180,
+          nets={"1": "+3V3", "2": "EN"})  # fmt: skip
+
+    def at(ref: str, number: str) -> tuple[float, float]:
+        box = d.pad_box(ref, number)
+        return ((box.x1 + box.x2) / 2, (box.y1 + box.y2) / 2)
+
+    vdd, en, c1, j1 = at("U1", "2"), at("U1", "3"), at("C1", "1"), at("J1", "1")
+    pull, held = at("R1", "1"), at("R1", "2")
+    row = y + 16.0  # +3V3 between R1 and C1
+    left = x - 11.4
+    d.track("+3V3", [vdd, (left, vdd[1]), (left, row), (c1[0], row), (pull[0], row), (j1[0], row), j1])
+    d.track("+3V3", [(c1[0], row), c1])
+    d.track("+3V3", [(pull[0], row), pull])
+    d.track("EN", [en, (x - 10.5, en[1]), (x - 10.5, held[1]), held])
+    d.zone("GND", layers=("F.Cu", "B.Cu"), thermal_gap=0.2, thermal_bridge=0.3)
+    d.rules = {"min_through_hole_diameter": 0.2}
+    said = {
+        "part-clearance": {"overhang": {"U1": {"mm": 6.25, "source": OVERHANG}}},
+        "fiducials-tooling": {"assembler": "by hand", "why": "a fixture of the gates: nobody builds it"},
+    }
+    d.files["mechanical.json"] = json.dumps(said, indent=2) + "\n"
+    for part in d.parts:  # the fixture is about copper: no designator to place
+        part.hide_ref = True
     return d
 
 

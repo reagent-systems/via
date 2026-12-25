@@ -2512,3 +2512,9 @@ What happened: On the same train the last `make verify` was started as `( python
 Cost: 3 failures in a 23 minute run that the change did not cause, each read and run again 2 ways.
 Root cause: P8 step 4 said to run a long job in the background and did not say how. `&` in a command is not the tool's own background run: it changes what a signal does to everything the job starts.
 Process: P8
+
+## M418 — 2026-12-25 — The solderability check failed 12 thermal vias of KiCad's own ESP32-WROOM-32E footprint, and the site would have shown it
+What happened: `solderability relief` lets a thermal via under a package be solid, and knew one by the land it stands in. KiCad's `RF_Module:ESP32-WROOM-32E` draws its ground pad as 9 squares with 12 plated holes of 0.2 mm in the gaps between them, so each hole stood in no land and was called a pin joined solid to a plane. Rosetta v0.1 to v0.3 had 5 such lines each, and `site/examples/rosetta.html` showed those of v0.1. The sweep of the examples had printed them, and they were counted among the 557 `solderability` lines as true. A reviewer of the release branch found it.
+Cost: 1 review round, 1 fixture and 7 tests, the shown run made again, and a count in STATUS.md put right.
+Root cause: The rule was never run against KiCad's own library footprints before its release: its tests held 1 package, whose exposed pad is 1 land. Run over all 15468 of KiCad 10.0.8, the relief rule meets 12 footprints that join a plated hole solid by their own word, and `ESP32-S3-WROOM-2` is drawn the same way.
+Process: P38

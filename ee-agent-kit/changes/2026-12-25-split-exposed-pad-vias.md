@@ -1,0 +1,2 @@
+### Fixed
+- `solderability relief` no longer fails the thermal vias of an exposed pad drawn as several lands: a plated hole of the pad's own number, no wider than the maker's thermal via (0.3 mm), in the gap between 2 of its lands is a via, not a pin. KiCad's `RF_Module:ESP32-WROOM-32E` and `ESP32-S3-WROOM-2` draw their ground pad so, 9 squares with 12 holes between them. A wider hole, one of another number and one beside the lands fail as before.

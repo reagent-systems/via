@@ -2224,6 +2224,10 @@ schematic for a fault no project declares (a row of `DRC_CHECKS` or
    pass fixture has no line of any check, and a fail fixture has its own
    check's lines alone, or its row in `tests/boards/README.md` says which
    other lines it has and why. Each false alarm gets a test (M412).
+   A rule that reads pads or holes also runs over every footprint of
+   KiCad's libraries (`/usr/share/kicad/footprints`), before its
+   release: read each footprint it fails, and put the rule right with a
+   fixture, or name the footprints left in `STATUS.md` (M418).
 7. Run every path 1 time with its engine before the merge: the gate
    through `workcenter drc`, EXPORT's part on a panel KiKit made, the
    module's own command, and a new project from `workcenter new` to

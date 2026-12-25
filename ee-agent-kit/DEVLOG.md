@@ -39,6 +39,26 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — A review of the 7 releases found a false alarm the site would have shown
+
+An independent reviewer read the branch `release/0.2.16-train` before its pull request. The solderability
+check called the 12 thermal vias of KiCad's own ESP32-WROOM-32E footprint pins: its ground pad is 9
+squares with the vias in the gaps between them, and the rule knew a via only by the land it stands in. A
+small hole of the pad's own number between 2 of its lands is now a via. A hole a lead fits, one of another
+number and one beside the lands still fail, each by a test.
+
+This corrects the entry below: 5 of the 557 `solderability` lines in its sweep were false, those of
+Rosetta v0.3, so the sweep counts 552, and 573 in all. Rosetta v0.1's shown run lost its 5 lines too, and
+its site page was written again. The rule was then run over every footprint KiCad ships, 15468 of them. 10
+still join a plated hole solid by their own drawing, and `STATUS.md` names them.
+
+The entry below counts 14 pass fixtures that fail `--strict`. 2 more do, on KiCad's own parity warnings:
+`pass-edge-hole` on 4 and `pass-footprint` on 5. The new fixture is the 15th with a part Via holds no
+drawing of.
+
+Evidence: `tests/boards/pass-solder-split`; `tests/test_solderability.py`, 69 passed; M418 with P38 step 6;
+`ee-agent-kit/changes/2026-12-25-split-exposed-pad-vias.md`.
+
 ## 2026-12-25 — The 7 mechanical checks ride 1 pull request as 7 releases, and 3 faults lose their second line
 
 The 7 checks of the entry below were cut from the `main` of before the release trains. The branch
