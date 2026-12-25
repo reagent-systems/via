@@ -22,6 +22,7 @@ import ratings  # noqa: E402
 import review  # noqa: E402
 import reviewintake  # noqa: E402
 
+CITES = {"ecss-q-st-70-12c-rev1": "table 13-7, page 130", "ti-slva680a": "section 2.3, page 6"}
 Node, Part = ratings.Node, ratings.Part
 
 
@@ -288,7 +289,7 @@ def atlas():
     [
         (
             "fail clearance +5V to GND on B.Cu at (103.5, 104.2): 0.22 mm, limit 0.25 mm at 5.25 V "
-            "[ECSS-Q-ST-70-12C: 13.8, table 13-7, page 130]",
+            "[ECSS-Q-ST-70-12C: table 13-7, page 130]",
             *("clearance", "0.22 mm", "0.25 mm at 5.25 V", ["+5V", "GND"], [103.5, 104.2], "130"),
         ),
         (
