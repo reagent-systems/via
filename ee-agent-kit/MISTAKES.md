@@ -2422,3 +2422,9 @@ What happened: On the same train the test of pass-firmware-pins' copper went int
 Cost: 1 red test in `make verify-site` (1 failed, 5167 passed, 17 minutes) and in the documents' tests of the last run before the push; both were run again.
 Root cause: P14's step on a file's count was not read when the test was written; the count test was run only with the whole run at the end.
 Process: P14
+
+## M403 — 2026-12-25 — An engine test of files the branch hooked into was not run before the push
+What happened: On the same train `tests/boards/pass-rc-divider` got a `parts.csv` for the parts list's check, and `tools/ratings.py` reads a project's `parts.csv` for its part numbers. `ratings` then rightly said `no facts for CRCW060310K0FKEA` for R1, where `tests/test_ratings_cli.py` still asked for `no facts for a part with no part number`. That test is marked `engine`, and the push went out without it.
+Cost: 1 red `full` job and `verdict` on pull request 161 (1 failed, 6401 passed), and 1 more commit and CI run.
+Root cause: the tests to run were picked by the checks' own files. `make check` and the fast lane leave out every test marked `engine`, and nobody listed the test files that name the changed fixture.
+Process: P14

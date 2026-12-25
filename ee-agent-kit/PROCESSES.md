@@ -939,7 +939,11 @@ When: a change is about to be called done.
    that starts a holder of a command ends the holder's whole group) (M293).
    The tests of a function a piece hooked into are the files that call
    it, not the files named after it: `grep -l cmd_gates tests/*.py` for
-   a hook in `gates` (M386). A repair of a red CI run is pushed when
+   a hook in `gates` (M386). The tests of a fixture board a piece
+   changes, a file added to its folder included, are the files that name
+   the board: `grep -l pass-rc-divider tests/*.py`. Their engine tests
+   run too, under the engine lock (P8 step 9): `make check` and the fast
+   lane leave them out (M403). A repair of a red CI run is pushed when
    every job of that run has reported, so that 1 head answers them all
    (M387).
    A landing that adds, renames or deletes a file runs the whole fast

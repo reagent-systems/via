@@ -72,11 +72,12 @@ Rosetta v0.1 as the gates print them: Herald fails on its antenna's feed, Rosett
 antenna's keep-out and 18 acute junctions. No board of `examples/` is changed, and the words round the
 runs are not: the caption under Herald's run on the site still speaks of the printed text alone.
 
-4 slips of the train are M399 to M402: a run of the fast tests outside the engine lock that stood still
+5 slips of the train are M399 to M403: a run of the fast tests outside the engine lock that stood still
 at a route, settings files kicad-cli left beside fixture boards, a test run queued behind a route that
-had failed, and a test added with STATUS.md's count of its file not set.
+had failed, a test added with STATUS.md's count of its file not set, and an engine test of a changed
+fixture that was not run before the push.
 
-Evidence: branch release/0.2.10-train; `CHANGELOG.md`, `[0.2.10]` to `[0.2.15]`; M399 to M402.
+Evidence: branch release/0.2.10-train; `CHANGELOG.md`, `[0.2.10]` to `[0.2.15]`; M399 to M403.
 
 ## 2026-12-25 — 7 checks of what nobody declares, merged into 1 branch and held to each other
 
