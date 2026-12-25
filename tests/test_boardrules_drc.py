@@ -113,10 +113,11 @@ def test_a_board_without_board_rules_json_is_not_held_to_a_pack(tmp_path):
     # The fixture's GND track on B.Cu ends 1.53 mm past its last joint: the DRC gate's copper check fails
     # that stub on every board (tools/copperdefects.py), and it is the run's 1 failure.
     assert code == 1, text
-    assert [ln for ln in text.splitlines() if ln.lstrip().startswith("- ")] == [
-        ln for ln in text.splitlines() if "- copper stub: net /GND, B.Cu, at (103.530, 105.000) mm" in ln
-    ]
-    assert text.count("- copper stub: ") == 1
+    listed = [ln.strip() for ln in text.splitlines() if ln.lstrip().startswith("- ")]
+    failed = [ln for ln in listed if not ln.startswith("- warning: ")]
+    assert len(failed) == 1 and failed[0].startswith(
+        "- copper stub: net /GND, B.Cu, at (103.530, 105.000) mm: a track 1.530 mm long ends on nothing"
+    ), text
 
 
 def test_a_pack_with_no_ratings_json_is_refused_in_1_line(tmp_path):

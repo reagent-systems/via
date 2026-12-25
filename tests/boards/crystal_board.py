@@ -34,6 +34,8 @@ def build(variant: str) -> kicadgen.Design:
     d = block_mcu.build([block_mcu.ABS25])
     d.namespace = uuid.UUID(NAMESPACE[variant])
     parts = {p.ref: p for p in d.parts}
+    # A fixture of the DRC gate asks for no ratings: the block's own fixture, pass-block-mcu, holds them.
+    d.files.pop("ratings.json")
     if variant == "far":
         d.outline = (100.0, 90.0, 140.0, 130.0)
         for ref in ("Y1", "C1", "C2"):

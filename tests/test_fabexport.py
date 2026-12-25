@@ -130,7 +130,11 @@ def test_a_part_not_fitted_is_in_no_placement_file_and_not_drawn_on_the_assembly
         head + '(property "Reference" "R2"' + tail.replace("(attr smd)", "(attr smd dnp)", 1), "utf-8"
     )
     code, result = export(folder, tmp_path / "out")
-    assert code == 0 and result["status"] == "pass", result
+    # The schematic still fits R2: the parts list's check (tools/bomcheck.py) names that, and nothing else
+    # fails. The files below are written all the same.
+    failures = result["details"]["failures"]
+    assert code == 1 and len(failures) == 1, result
+    assert failures[0].startswith("bom: R2 (10k): not fitted (DNP) in the board and not in the schematic")
     fab = tmp_path / "out" / "fab"
     with (fab / "placement.csv").open(encoding="utf-8") as f:
         assert {row["Ref"] for row in csv.DictReader(f)} == {"C1", "J1", "R1"}
