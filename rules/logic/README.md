@@ -72,7 +72,9 @@ Every key may be left out, and most projects need no part.
   Above the last one, up to `operating`, an output counts as strong as at the last, and a threshold as the
   same share of the supply, where the table's own last 2 rows show that share falling.
 - `amps` is the row's load. The gate takes the lightest row at or above the net's own load.
-- `leak` is the pin's greatest input current. `pull` is a pull-up inside the part that is always there.
+- `leak` is the pin's greatest input current. `pull` is a pull-up inside the part that is always there
+  while the part is enabled. `floating-inputs` counts it as what holds the pin's net, to the rail of the
+  pin's `supply`, where nothing but a rail reaches the part's enable (`tools/floating_inputs.py`).
 - `page` is the page the datasheet prints.
 
 Every document of `levels.json` is in `rules/references/index.json`, and `workcenter references rules`

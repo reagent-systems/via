@@ -740,7 +740,9 @@ gate then runs. The `board-gates` skill, "pins.json", shows the whole file.
 
 1 fact is stated 1 time: the pull inside a part, stated under `floating-inputs` or `power-up-state`,
 serves both; a pull-up stated under `logic-levels` or `swapped-signals` holds its net for
-`floating-inputs`, and one under `logic-levels` serves `swapped-signals`. The rule files the 7 checks
+`floating-inputs`, and one under `logic-levels` serves `swapped-signals`. A pull-up a part's logic
+levels give a pin (`pull`, a translator's 10 kohm to its side's supply) holds its net for
+`floating-inputs` too, while nothing but a rail reaches the part's enable. The rule files the 7 checks
 read are `rules/floating-inputs.json`, `rules/power-up.json`, `rules/signals/signals.json`,
 `rules/buses/addresses.json`, `rules/logic/levels.json` (and a project's own `library/logic/*.json`, in
 the same form), `rules/decoupling.json` and `rules/debug-access.json`. The checks also read

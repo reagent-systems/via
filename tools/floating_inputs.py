@@ -13,7 +13,9 @@ An input is a pin KiCad's symbol types `input`, a pin the part's facts give the 
     a rail     the net is a supply or ground, or resistors, ferrites, inductors, fuses and closed links
                alone lead from it to one; for a gate, to its transistor's own source too
     an output  a push-pull output of a fitted part that has its supply whenever the input's part has
-    a pull     inside a part on the net, as the datasheet says and the facts or the project's file state
+    a pull     inside a part on the net, as the datasheet says and the facts or the project's file state,
+               or the part's logic levels (`pull` in rules/logic/levels.json or library/logic): a
+               translator's pull-up to its side's supply, while nothing can take its enable low
     a crystal  the oscillator's own part biases its pins
 
 It is not held by a bidirectional, 3-state, open-drain or passive pin, a connector, a switch, a diode, a
@@ -45,6 +47,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import logiclevels
 import pinsfile
 import powerup
 import ratings
@@ -70,6 +73,7 @@ P_CHANNEL_RE = re.compile(r"\bP-?(Ch\b|Channel)|PMOS", re.I)
 SOFT = ("passive", "unspecified", "free", "")  # KiCad types that say nothing of what a pin does
 CONTROL = ("enable", "select", "reset", "address", "strap")  # names of pins whose level sets what a part does
 IDLE = ("bidirectional", "tri_state", "open_collector", "open_emitter")  # pins that can let their net go
+LOW_RE = re.compile(r"~|^[nN/]|#$")  # the marks of a pin that is active low: ~{OE}, nOE, /OE, OE#
 # The ends of a transistor by the name of its pin; an insulated-gate bipolar one's emitter is its source.
 ENDS = {"G": "gate", "D": "drain", "S": "source", "C": "drain", "E": "source"}
 
@@ -185,7 +189,15 @@ class Finding:
 class Circuit:
     """The netlist with every part on it, fitted or not, and what each part does to its nets."""
 
-    def __init__(self, text: str, facts: list, mpns, names: Names, volts: dict[str, tuple[float, float]]):
+    def __init__(  # noqa: PLR0913
+        self,
+        text: str,
+        facts: list,
+        mpns,
+        names: Names,
+        volts: dict[str, tuple[float, float]],
+        levels: list | None = None,
+    ):
         # A part marked DNP is left out of ratings' netlist; here it is read, to name the pull that a
         # board without it lacks.
         root = ET.fromstring(text)
@@ -204,12 +216,14 @@ class Circuit:
                     comp.remove(p)
         self.net = ratings.read_netlist(ET.tostring(root, encoding="unicode"))
         self.names, self.volts = names, volts
+        self.levels = levels or []  # the entries of logic levels (logiclevels.Entry): a pin's own pull-up
+        self.numbers = mpns(self.net)
         self.always: dict[str, bool] = {}
         self.driven: set[tuple[str, str]] = set()  # the project's word on pins of no type
         self.facts = {
             ref: found
             for ref, part in self.net.parts.items()
-            if (found := ratings.facts_of(facts, part, mpns(self.net).get(ref, ""))) is not None
+            if (found := ratings.facts_of(facts, part, self.numbers.get(ref, ""))) is not None
         }
         self.pin_facts = {
             (ref, number): pin
@@ -443,11 +457,43 @@ class Circuit:
                 said = self.undriven(n, stated)
                 if said in ("up", "down") or (said == "biased" and self.sorts[n.ref] == "ic"):
                     out.append(Hold(f"{where}, held {said} inside"))
+                elif inside := self.pull(n):
+                    out.append(Hold(f"{where}, pulled up inside to {inside}", rail=inside))
                 elif self.role(n) == "output":
                     out.append(Hold(where, needs=n.ref))
                 elif self.sorts[n.ref] == "crystal" and net == name:
                     out.append(Hold(f"the oscillator of {n.ref}"))
         return out
+
+    def pull(self, node: Node) -> str:
+        """The rail a pin is pulled up to inside its part at all times, or "": the net of the supply pin
+        its entry of logic levels names, where the entry gives the pin a `pull`. A translator's I/O is
+        high-impedance while its enable is low (TI SCES651K, section 8.4): an enable that more than a rail
+        reaches, or one with no mark of an active low that stands on ground, leaves no pull to count."""
+        part = self.net.parts[node.ref]
+        number = self.numbers.get(node.ref) or next(
+            (v.strip() for k, v in part.fields.items() if k.upper() == "MPN" and v.strip()), ""
+        )
+        try:
+            entry = logiclevels.entry_for(self.levels, part, number)
+        except Refusal:  # 2 entries speak of the part: logic-levels names it
+            return ""
+        group = entry and logiclevels._group_of(entry, node.pin, logiclevels.plain(node.name))
+        if not group or "pull" not in group:
+            return ""
+        supply = logiclevels.plain(group["supply"])
+        rails = {
+            net
+            for pin, net in part.pins.items()
+            if pin == group["supply"] or logiclevels.plain(self._name(node.ref, pin)) == supply
+        }
+        enables = [p for p in part.pins if self.names.sort(self._name(node.ref, p)) == "enable"]
+        low = [p for p in enables if not LOW_RE.search(self._name(node.ref, p))]
+        if len(rails) != 1 or not rails <= set(self.rails) or rails & self.grounds:
+            return ""
+        if self.controlled(node.ref, enables) or any(part.pins[p] in self.grounds for p in low):
+            return ""
+        return rails.pop()
 
     def undriven(self, node: Node, stated: Stated) -> str:
         """What the project's file or the part's facts say of a pin nothing drives, or ""."""
@@ -677,7 +723,13 @@ def cause(c: Circuit, name: str, taker: str) -> tuple[str, str]:
                     "open_collector": "only pulls one way",
                     "open_emitter": "only pulls one way",
                     "tri_state": "lets go while it is not enabled",
-                }.get(kind, "is high-impedance in reset")
+                }.get(kind) or (
+                    # a port pin's reset is a microcontroller's: of any other bidirectional pin only its
+                    # type is known
+                    "is high-impedance in reset"
+                    if c.names.sort(n.name) == "io"
+                    else "is bidirectional, and nothing says it drives the line at all times"
+                )
                 said.append(f"{pin} {quiet}")
             elif sort == "connector":
                 said.append(f"{pin} is a connector's, open while nothing is plugged in")
@@ -858,11 +910,13 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
         facts = ratings.read_facts(library) if library else []
         parts = project.dir / "parts.csv"
         rows = ratings.parts_rows([parts], cli) if parts.is_file() else []
-        circuit = Circuit(text, facts, lambda net: ratings.part_numbers(net, rows), names, spans)
+        circuit = Circuit(
+            text, facts, lambda net: ratings.part_numbers(net, rows), names, spans, levels(project.dir)
+        )
     except (ValueError, OSError) as exc:  # a Refusal is a ValueError: what the symbols say is judged alone
         first = str(exc).splitlines()[0]
         unread = [Finding("not judged", f"{CHECK}: not judged with the parts' facts: {first}")]
-        circuit = Circuit(text, [], lambda net: {}, names, spans)
+        circuit = Circuit(text, [], lambda net: {}, names, spans, levels(project.dir))
     try:
         taken = powerup.judged(
             circuit.net,
@@ -874,6 +928,15 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
     except Refusal as exc:
         found = [Finding("fail", f"{CHECK}: {exc}")]
     return told(unread + found, strict)
+
+
+def levels(folder: Path) -> list:
+    """The entries of logic levels, Via's table before the project's own, as logic-levels reads them. A
+    file that is not as that check reads it gives none here: its own line names the fault."""
+    try:
+        return [*logiclevels.read_table(logiclevels.TABLE), *logiclevels.read_own(folder)]
+    except (ValueError, OSError):
+        return []
 
 
 def volts(folder: Path) -> dict[str, tuple[float, float]]:

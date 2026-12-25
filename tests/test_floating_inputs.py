@@ -463,6 +463,61 @@ def test_a_3_state_buffer_with_its_enable_on_a_rail_never_lets_go(tmp_path):
     assert "U3 pin 4 lets go while it is not enabled" in line
 
 
+# A TXS0104E by its Value, as rules/logic/levels.json names it: 10 kohm inside from each I/O to its side's
+# supply (TI SCES651K, section 8.3.5), and every I/O high-impedance while OE is low (section 8.4).
+XLAT = {
+    "lib": "Logic_LevelTranslator:TXS0104EPW",
+    "value": "TXS0104E",
+    "pins": {
+        "1": ("V_{CCA}", PWR), "2": ("A1", IO), "7": ("GND", PWR), "8": ("OE", IN), "13": ("B1", IO),
+        "14": ("V_{CCB}", PWR),
+    },
+}  # fmt: skip
+XLAT_ON = {"1": "+3V3", "2": "RXD", "7": "GND", "8": "+3V3", "13": "FAR", "14": "+5V"}
+
+
+def test_a_translators_own_pull_up_holds_its_line_while_it_is_enabled(tmp_path):
+    reader = (ic(DIN=IN), {**ON, "3": "RXD"})
+    assert words(judged(tmp_path, board(U3=reader, U4=(XLAT, XLAT_ON)))) == (0, 0)
+    # behind a series resistor too, as a resistor to the rail would
+    series = board(U3=reader, U4=(XLAT, {**XLAT_ON, "2": "NEAR"}), R8=(r("100"), {"1": "NEAR", "2": "RXD"}))
+    assert words(judged(tmp_path, series)) == (0, 0)
+
+
+@pytest.mark.parametrize(
+    ("oe", "more"),
+    [("CTL", {"R9": (r(), {"1": "CTL", "2": "GND"})}), ("GND", {})],
+    ids=["a port pin can take OE low", "OE stands on ground"],
+)
+def test_a_translator_that_can_be_off_holds_nothing_and_is_not_called_a_port_pin(oe, more, tmp_path):
+    """The line says what is known of the pin: it is bidirectional. A port pin's reset is a
+    microcontroller's, and SLAU272D is not cited for a translator."""
+    parts = board(U3=(ic(DIN=IN), {**ON, "3": "RXD"}), U4=(XLAT, {**XLAT_ON, "8": oe}), **more)
+    (line,) = judged(tmp_path, parts)["warnings"]
+    assert line.startswith(
+        "floating-inputs: U3 pin 3 (DIN) on RXD: not judged: nothing on the board holds it: "
+        "U4 pin 2 A1 is bidirectional, and nothing says it drives the line at all times. TI SCBA004E"
+    )
+    assert "reset" not in line and "SLAU272D" not in line
+
+
+def test_a_translators_pull_up_to_a_rail_that_can_be_off_gives_no_level(tmp_path):
+    parts = switched(U6=(XLAT, {**XLAT_ON, "1": "+3V3_SW", "8": "+3V3_SW", "2": "FAR", "13": "B_SIDE"}))
+    del parts["U3"]
+    (line,) = judged(tmp_path, parts)["warnings"]
+    assert "U5 pin 1 (A) on FAR" in line and "its pull is to +3V3_SW, which U4 can turn off" in line
+
+
+def test_a_bidirectional_pin_with_no_entry_and_no_ports_name_is_not_called_a_port_pin(tmp_path):
+    codec = (ic(SDIO=IO), {**ON, "3": "DATA"})
+    (line,) = judged(tmp_path, board(U3=(ic(DIN=IN), {**ON, "3": "DATA"}), U4=codec))["warnings"]
+    assert "U4 pin 3 SDIO is bidirectional, and nothing says it drives the line at all times" in line
+    assert "reset" not in line
+    # a microcontroller's port pin keeps its line, with the document
+    (line,) = judged(tmp_path, board(U3=(ic(DIN=IN), {**ON, "3": "CTL"})))["warnings"]
+    assert "U2 pin 3 PA0 is high-impedance in reset (a port pin is an input after a reset, as in TI" in line
+
+
 # ------------------------------------------------------------------ the driver's supply
 
 
