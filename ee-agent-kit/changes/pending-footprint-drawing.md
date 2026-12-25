@@ -80,6 +80,16 @@ Open: ball grid arrays, 2-sided odd bodies and most connectors have no drawing i
 file (91 in 45 to 120 in 46). When another branch adds a rule file too, add both, and hold the sum to what
 `workcenter references rules` prints.
 
+## site/index.html
+
+`tests/test_docs.py::test_every_run_a_document_shows_is_what_the_command_prints` is red on this branch until the
+run of `workcenter gates examples/fire-alarm-communicator/v0.1` on the page shows the DRC gate's new last line,
+before `RATINGS not asked for`. This branch was not to touch `site/`:
+
+```
+       - warning: footprint-drawing: not judged: C1, C9, D1, D2, D3, D4, D5, D6 and 31 more: no part number: write its row in parts.csv (Value, Footprint, MPN)
+```
+
 ## What stays by hand
 
 `tests/boards/ratings_node.py` still names `L_0805_2012Metric` for SRN2010TA. Its fixtures are schematics with no
