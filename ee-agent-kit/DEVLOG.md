@@ -63,8 +63,15 @@ template states both, so a new project is GREEN with `--strict`. 42 fixtures wer
 
 1 line is left on 14 pass fixtures with `--strict`: `footprint-drawing: not judged`, for a part Via
 holds no package drawing of: a TSSOP, a radio module, an oscillator, a coaxial connector, an LED. Each
-row of `tests/boards/README.md` says so, and 3 tests that asked for a strict pass name that line. No
-drawing was written for a fixture: that asks for each maker's sheet, read.
+row of `tests/boards/README.md` says so, and 4 tests that asked for a strict pass or counted the
+warnings name that line. No drawing was written for a fixture: that asks for each maker's sheet, read.
+
+The whole health gate found what the checks' own tests could not: 5 boards drawn inside
+`tests/test_kicadgen.py` and `tests/test_routing.py` joined ground solid to a pour, as the skill once
+taught. They stand on thermal relief now. 2 of them show the generator stitching a walled-off pad, and
+got a board 4 mm wider, so that the pad's relief and the via fit inside the ring. The review of the
+2 hand-drawn boards counts 3 more lines it could not judge: no assembler, no part number for the
+terminal block, and nothing that says where its wires go in.
 
 The runs the documents show were made again. The site's page shows Herald with 52 more lines, of
 `solderability`, and Rosetta's timeline 19 more. Both were RED before. In the sweep of each example's

@@ -405,25 +405,15 @@ def test_stitch_and_reserve_put_a_via_beside_a_surface_ground_pad():
 @needs_kicad
 def test_write_fills_the_pour_and_stitches_a_walled_off_pad(tmp_path):
     needs_kicad_python()
-    d = poured_divider()
-    # Hand routes for every net; the OUT net rings R2's ground pad on the top face, cutting it off
-    # from the pour there. The bottom pour is whole, so one via should bring it back.
-    d.track("VIN", [(103.0, 102.5), (107.675, 102.5)], "F.Cu")
-    d.track("OUT", [(103.0, 105.04), (106.5, 105.04), (107.675, 106.5)], "F.Cu")
-    d.track("OUT", [(109.325, 102.5), (109.325, 103.8), (110.3, 104.6), (110.3, 105.5)], "F.Cu")
-    d.track(
-        "OUT",
-        [
-            (107.675, 106.5),
-            (108.4, 106.5),
-            (108.4, 105.5),
-            (110.3, 105.5),
-            (110.3, 107.5),
-            (108.4, 107.5),
-            (108.4, 106.5),
-        ],
-        "F.Cu",
-    )
+    # Ground poured on both faces with thermal relief, which the DRC gate asks of a plated pin and of a
+    # chip part's pad (tools/solderability.py). Hand routes for every net; the OUT net rings R2's ground
+    # pad on the top face, cutting it off from the pour there. The bottom pour is whole, so one via
+    # should bring it back. The board is 4 mm wider and 2 mm taller than the divider's, and the ring
+    # with it: inside it the pour has room for the pad's relief and for the via.
+    d = divider()
+    d.zone("GND", layers=("F.Cu", "B.Cu"))
+    d.outline = WIDE
+    walled_off_ground_pad(d, right=112.6, bottom=109.4)
     d.write(tmp_path)
     assert d.islands == []
     gnd_vias = [v for v in d.vias if v[0] == "GND"]
@@ -596,7 +586,7 @@ def test_design_command_routes_a_poured_board_green(tmp_path):
         "          nets={'1': 'VIN', '2': 'OUT'})\n"
         "    d.add('R2', 'Device:R', '10k', r, sch_at=(71.12, 58.42), pcb_at=(108.5, 106.5),\n"
         "          nets={'1': 'OUT', '2': 'GND'})\n"
-        "    d.zone('GND', layers=('F.Cu', 'B.Cu'), connect='solid')\n"
+        "    d.zone('GND', layers=('F.Cu', 'B.Cu'))\n"
         "    d.place_designators = True  # the library puts J1's over the top edge\n"
         "    return d\n",
         encoding="utf-8",
@@ -1048,17 +1038,24 @@ def four_layer_divider() -> kicadgen.Design:
     d = divider()
     d.copper_layers = 4
     d.plane_layers = ("In1.Cu",)
-    d.zone("GND", layers=("In1.Cu",), connect="solid")
+    d.zone("GND", layers=("In1.Cu",))
     return d
 
 
-def walled_off_ground_pad(d: kicadgen.Design) -> None:
-    """Hand routes for every net; OUT rings R2's ground pad on the top face, an island there."""
+# The divider's board 4 mm wider and 2 mm taller: room for a ring round R2's ground pad that holds the
+# pad's thermal relief. The DRC gate fails a chip part with 1 pad solid on a pour (tools/solderability.py).
+WIDE = (100.0, 100.0, 116.0, 112.0)
+
+
+def walled_off_ground_pad(d: kicadgen.Design, right: float = 110.3, bottom: float = 107.5) -> None:
+    """Hand routes for every net; OUT rings R2's ground pad on the top face, an island there. The ring's
+    right and bottom sides stand at `right` and `bottom`: 110.3 and 107.5 hug the pad, with no room for
+    a thermal relief inside."""
     d.track("VIN", [(103.0, 102.5), (107.675, 102.5)], "F.Cu")
     d.track("OUT", [(103.0, 105.04), (106.5, 105.04), (107.675, 106.5)], "F.Cu")
     d.track("OUT", [(109.325, 102.5), (109.325, 103.8), (110.3, 104.6), (110.3, 105.5)], "F.Cu")
-    ring = [(107.675, 106.5), (108.4, 106.5), (108.4, 105.5), (110.3, 105.5), (110.3, 107.5)]
-    d.track("OUT", [*ring, (108.4, 107.5), (108.4, 106.5)], "F.Cu")
+    ring = [(107.675, 106.5), (108.4, 106.5), (108.4, 105.5), (right, 105.5), (right, bottom)]
+    d.track("OUT", [*ring, (108.4, bottom), (108.4, 106.5)], "F.Cu")
 
 
 @needs_libs
@@ -1100,9 +1097,13 @@ def test_four_layer_board_writes_inner_layers_and_hides_the_plane_from_the_route
 @needs_kicad
 @needs_router
 def test_four_layer_board_routes_green_around_its_plane(tmp_path):
-    """FreeRouting on the three routing layers; KiCad fills the plane round the router's vias."""
+    """FreeRouting on the three routing layers; KiCad fills the plane round the router's vias. A via
+    drawn beside R2 joins the plane a second time: hung on J1's pin alone, whose thermal relief the DRC
+    gate asks (tools/solderability.py), KiCad calls that relief starved."""
     needs_kicad_python()
     d = four_layer_divider()
+    d.track("GND", [(109.325, 106.5), (110.6, 106.5)], "F.Cu")
+    d.via("GND", 110.6, 106.5)
     summary = kicadgen.route(d, tmp_path / "build" / "route", passes=10, timeout=600)
     assert summary["segments"] > 0, summary
     assert all(s[4] != "In1.Cu" for s in d.segments)
@@ -1115,11 +1116,13 @@ def test_four_layer_board_routes_green_around_its_plane(tmp_path):
 @needs_kicad
 def test_island_stitching_drops_a_via_to_an_inner_plane_and_passes_the_gates(tmp_path):
     """The walled-off top pad with only the inner plane under it: the via lands on In1.Cu, and the
-    four-layer board passes every gate with gerbers for both inner layers."""
+    four-layer board passes every gate with gerbers for both inner layers. The board and the ring are
+    the wide ones: the pad stands on thermal relief inside the ring."""
     needs_kicad_python()
     d = four_layer_divider()
-    d.zone("GND", layers=("F.Cu",), connect="solid")
-    walled_off_ground_pad(d)
+    d.zone("GND", layers=("F.Cu",))  # poured over the divider's own 12 x 10 mm, as the plane is
+    d.outline = WIDE
+    walled_off_ground_pad(d, right=112.6, bottom=109.4)
     d.write(tmp_path)
     assert d.islands == []
     assert len([v for v in d.vias if v[0] == "GND"]) == 1
