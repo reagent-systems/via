@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.19] - 2026-12-25
+### Added
+- The DRC gate fails a board whose part can be soldered the wrong way round and does not show which way it goes: pin 1, + or the cathode is marked on the silkscreen or the assembly drawing, not under a part, a text or a pad's opening, at the pad the schematic's symbol names, and a surface-mount part's rotation 0 has pin 1 where an assembler counts from (`tools/polarity.py`, `rules/polarity-marks.json`).
+
 ## [0.2.18] - 2026-12-25
 ### Added
 - The DRC gate holds every part's pads to its maker's package drawing (`footprint-drawing`, `tools/landpattern.py`, `rules/footprint-drawing.json`): each lead stands on the pad of its own number as ECSS-Q-ST-70-61C asks of its joint, on no other pad, with none left over. The part number comes from the project's parts files, where every check finds them (`ratings.parts_files`). A part on the footprint of a package that looks like its own, a mirrored numbering, a missing exposed pad and a footprint whose name says another pitch fail the gate; a part no drawing judges is a warning, and fails under `--strict`. A project adds drawings in `library/packages/*.json`.
