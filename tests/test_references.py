@@ -689,14 +689,16 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     ti-tlv755p-drv.json, 1 (SBVS320D): 69 + 3 + 1 = 73 named in 41 + 2 = 43 files, 14 + 1 = 15 not
     judged. The blocks of a small battery product add rules/blocks/battery.json and the facts of their
     parts, tests/boards/library/facts/battery-blocks.json: the command counts 91 named in 45 files and
-    22 not judged, 18 and 7 more. The power entry rules add rules/power/entry.json, 8 documents in its
-    table: 91 + 8 = 99 named in 45 + 1 = 46 files."""
+    22 not judged, 18 and 7 more. The rules of the 6 checks of what nobody declares add 1 file each, by
+    the command's count of each alone: rules/power/entry.json 8, rules/power/power-sequence.json 6,
+    rules/battery/limits.json 8, rules/ground-structure.json 2, rules/regulators/layout.json 3 and
+    rules/copper/current-paths.json 4: 91 + 31 = 122 named in 45 + 6 = 51 files, and none more not judged."""
     globs = json.loads(INDEX.read_text(encoding="utf-8"))["rules"]
     files = sorted({p for pattern in globs for p in ROOT.glob(pattern)})
     code, out = run("rules", *files)
     assert code == 0, out
     assert out.splitlines()[-1] == (
-        "references rules: 99 documents named in 46 files, 99 in the index, 0 not; 22 not judged"
+        "references rules: 122 documents named in 51 files, 122 in the index, 0 not; 22 not judged"
     )
 
 

@@ -31,4 +31,10 @@ The limits of the DRC gate's current paths (`tools/currentpaths.py`). Each value
 
 A hole between 2 rows takes the lower row. A hole over 16 mil carries 1.1 A at the least and in proportion
 to its size at the most; a path that needs more than the least is not judged. A header of another maker may
-carry less than Samtec's: state it under `contacts` in the project's `current-paths.json`.
+carry less than Samtec's: state it under `contacts` in the project's `power.json`, under "current-paths".
+
+The project's part of `power.json` holds `currents` (a pin or a part: `amps` and `source`), `contacts` (a
+connector: what 1 contact carries) and `sources` (a connector a supply comes in by). A way in that the file's
+part "input-protection" names under `entries`, and a cell that "battery-safety" names under `cells`, is a
+source here too, and an entry's `carries` is its contact's rating: each is stated 1 time. 2 different
+numbers for 1 connector are refused.

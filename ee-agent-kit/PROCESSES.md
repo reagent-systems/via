@@ -292,6 +292,22 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     rules around a route" that KiCad's DRC does not judge: no track on a
     plane layer, hand copper as drawn, the layers it was told. A DRC
     report of 0 unconnected and 0 errors is not that check (M344).
+18. A switching regulator is placed in this order: input capacitor at the
+    input pin, on the regulator's face; diode; inductor; output capacitor
+    behind the inductor; feedback divider at its pin, away from the
+    inductor. Its input loop and its sense line, from the output
+    capacitor's pad, are drawn by hand before the router runs.
+    `python3 tools/reglayout.py <project>` shows 0 fail first (M378).
+19. Each net that carries a load has a net class whose width carries it
+    (`rules/copper/README.md`: 1 A asks 0.31 mm of 35 um on an outer
+    layer and 0.79 mm on an inner one), and each load's current stands
+    in its part's facts or in `power.json` under "current-paths" with its
+    datasheet's page. The router draws every other net at the board's
+    default (M378).
+20. A board with 2 grounds has 1 joint, placed before the route, and every
+    track that crosses the split is drawn between the joint's pads. Each
+    IC's and connector's ground pad has a via of its own where the pour
+    is on another layer (M377).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -847,6 +863,12 @@ reason you caused, or you had to redo work.
 4. If the cause is the environment (a tool, a proxy, a runner), add a row
    to the landmine map in `AGENTS.md` too.
 5. Say it in the report to the human: the mistake, the cost, the process.
+6. When the mistake is a fault a gate passed, ask what an entry-level
+   engineer would have seen on the board. A thing everybody knows is
+   checked on every board with no word in the design file: 1 fixture
+   gets it wrong and fails. The project states only what no file of it
+   holds, 1 time, and a missing statement is `not judged`, never a pass
+   (M377).
 
 Done when: `make verify` is green with the entry, and the process it
 names has a "Done when" line.
@@ -1039,6 +1061,12 @@ When: choosing or changing which MCU pin carries which signal.
    or name the net in `defined_nets` with the reason: the datasheet line
    for an internal pull and the firmware line that sets it, or the part on
    the other board of a joint.
+6. For each part on 2 supplies or more, read the power-up section of its
+   datasheet and write which supply comes first. For each connector that
+   feeds the board, add up the capacitance that charges at plug-in: a USB
+   port takes 10 uF at the most. Run `workcenter erc <project> --strict`
+   before the layout, and state in `power.json` only what a document says
+   (M377).
 
 Done when: the README's pin table names the function of every used pin,
 the shared-resource checks are written next to it, the firmware that
@@ -1168,6 +1196,11 @@ chamfered rectangles, paste-only apertures).
    `build/route/<name>.dsn` (`Pad_custom_...`, a polygon) and check that
    no other pad of the footprint lies inside it. The KiCad DRC reads the
    real shapes and cannot see what the router file made of them (M140).
+6. The first time a kind of library footprint is used (a net tie, a
+   solder jumper, an antenna), list the top-level items of its
+   `.kicad_mod` against what the generator writes, and run DRC on a board
+   that holds 1: the generator drops what it does not know without a
+   word (M379).
 
 Done when: the unrouted board's DRC shows no clearance inside any
 footprint, no custom pad's padstack covers another pad, and the tests for
@@ -1818,6 +1851,13 @@ a task.
     writes a ref there), and every number in a commit message or a note
     counted from the run. A break is written in the helper's notes, and
     the lead names it in the round's MISTAKES entry (M323).
+20. Checks built apart are joined before they land. Every pass fixture of
+    each runs through `erc --strict` and `drc --strict` with all of them
+    on, and every fail fixture fails on its own line alone. 1 fact has 1
+    place in the project's files and 1 reader, 1 fault is 1 line, and a
+    document has 1 entry in the index. A fixture whose statement is the
+    thing under test (a line that must stay `not judged`) is named
+    before any statement is added to the fixtures (M381, M382).
 
 Done when: every report is read, each helper's changes are merged or
 removed, and `git worktree list` shows only what is still in use.

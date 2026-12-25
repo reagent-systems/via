@@ -55,7 +55,9 @@ provides them. `python3 tools/workcenter doctor` says what is present.
     GREEN. GREEN names the count of warnings beside it. `PASS verify`
     is followed by a line that says whether the requirements are met.
 14. `tools/simcorners.py`, `tools/freqplan.py`, `tools/thermal.py`, `tools/guide.py`,
-    `tools/references.py`, `tools/partdata.py` and `tools/clock.py` use the standard library
+    `tools/references.py`, `tools/partdata.py`, `tools/clock.py`, `tools/powerfile.py`,
+    `tools/powerentry.py`, `tools/powerseq.py`, `tools/battery.py`, `tools/groundstructure.py`,
+    `tools/reglayout.py` and `tools/currentpaths.py` use the standard library
     only, as the CLI does. They run no engine:
     `tools/workcenter` does.
 15. A bound holds at every corner the project names, or it does not hold.
@@ -158,6 +160,10 @@ provides them. `python3 tools/workcenter doctor` says what is present.
 | A run that crosses midnight | A health gate takes 20 to 30 minutes. A test that keeps the day of its load, or a command that reads the clock 2 times, sees 2 days in 1 run and fails for no fault of the code (M233). `tools/clock.py` is the 1 reader; a test pins the day with `SOURCE_DATE_EPOCH`. |
 | Docker's `--user` | A user id with no passwd line has no usable home: kicad-cli stops with `Environment variable HOME is empty` and the CLI's `Path.home()` raises. The image sets `HOME=/home/workcenter` (mode 1777) after its build's doctor, which runs with `HOME=/root`, so the shared home starts empty. |
 | A chain of starts on the Windows runner | Each Python a test starts from the venv is a launcher plus the base Python, and each `sh` is Git for Windows' MSYS shell. A chain of 2 shells and 2 Pythons that starts in well under 1 s on Linux took about 9 s in 1 run of the desktop leg (run 50798295622, M376). A test waits on such a chain step by step, 5 s from the last mark (`until_moving` in `tests/test_enginelock.py`), never 5 s for the whole of it. |
+| KiCad's `~` pins | A netlist writes no name for a pin called `~`: the 2 AC pins of `Diode_Bridge:MB6S` read as unnamed. `powerentry` takes a bridge's AC pins as those that are neither `+` nor `-`. |
+| A facts folder above the checkout | `ratings.find_facts` climbs to the root: a stray `library/facts` in a folder above the checkout gives a board facts it does not hold. A copy of a fixture in a scratch folder takes `tests/boards/library` beside it. |
+| A net tie's pad groups | KiCad's DRC calls a net tie's own copper `shorting_items` unless the footprint keeps its `(net_tie_pad_groups ...)`. `kicadgen` writes the groups; a footprint item the generator does not know is dropped without a word (P19 step 6, M379). |
+| A connector named as a source | In `tools/currentpaths.py` a connector under `sources` makes a supply of every net it stands on, a signal too. A way in read from another check's part of `power.json` is kept apart (`ways_in`): it only settles which end of a supply feeds it (M382). |
 
 ## House style
 

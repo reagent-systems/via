@@ -171,25 +171,29 @@ HINTS: list[tuple[str, str, str]] = [
         f'{RATINGS}, "A part\'s facts"',
     ),
     (r"^ratings: ", "Read build/ratings/report.md and act on its first line.", f"{RATINGS}"),
-    # input-protection: tools/powerentry.py's lines
+    # The checks of what nobody declares (tools/powerfile.py names the 6), by each line's id.
+    (
+        r"^(erc|drc): power\.json: ",
+        "Correct power.json at the place the line names: 1 part for each check, under the check's id.",
+        f'{GATES}, "What nobody declares"',
+    ),
     (
         r"^erc: input-protection: not run: ",
-        "Correct power.json at the place the line names. The keys of its part stand at the head of "
-        "read_stated in tools/powerentry.py.",
-        f'{GATES}, "Common violations"',
+        "Correct power.json at the place the line names.",
+        f'{GATES}, "What nobody declares"',
     ),
     (
         r"^erc: input-protection: not judged: .*nothing says what stands behind it",
         'Say what feeds the connector in power.json, under "input-protection". Another board of the '
         "product: the entry on the line. A cell, an adapter or a cable: name it, and fit the protection "
         "the line names.",
-        f'{GATES}, "Common violations"',
+        f'{GATES}, "What nobody declares"',
     ),
     (
         r"^erc: input-protection: ",
         "Do the step the line ends with, in the design file. Then regenerate the schematic. State a fact in "
         "power.json only from its document, with the page.",
-        f'{GATES}, "Common violations"',
+        f'{GATES}, "What nobody declares"',
     ),
     # power-sequence: the lines of tools/powerseq.py, each of which ends in its own step.
     (

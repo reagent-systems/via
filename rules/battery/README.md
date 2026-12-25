@@ -18,10 +18,16 @@ every schematic that says a word of a cell. A cell is held to its hardware: firm
 NASA's document is written for crewed flight. It is free, and its clauses say the property a hand-held board
 needs too. No number is taken from it: each number comes from the datasheet of the cell or of the part.
 
-## battery.json
+## power.json
 
-What no schematic says stands in `battery.json` beside the schematic. A line `battery-safety not judged:`
-names each thing that is missing; it is a warning, and `--strict` fails on it.
+What no schematic says stands in `power.json` beside the schematic, under "battery-safety"
+(`tools/powerfile.py`). A line `battery-safety: not judged:` names each thing that is missing; it is a
+warning, and `--strict` fails on it. The example is this check's part of the file: it stands as the value
+of `"battery-safety"`.
+
+A connector that the file's part "input-protection" says a board, an adapter, a vehicle or a cable feeds
+is no cell, and is not asked for here. A cell this check judges is not asked for there: this check holds a
+reversed cell and a lithium cell's interrupter, and input-protection holds the surge.
 
 ```json
 {

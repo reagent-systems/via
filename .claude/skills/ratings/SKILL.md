@@ -377,6 +377,14 @@ of the board: spacing, placement, a capacitor's distance to its pin. A run
 that holds says the steady voltages and the stated currents are inside the
 ratings the facts hold, and no more.
 
+The gates hold some of these with nothing declared (the board-gates skill,
+"What nobody declares"): ERC holds the order the supplies come up in
+(`power-sequence`), and DRC holds the current in a track (`current-paths`)
+and a switching regulator's capacitor at its pin (`regulator-layout`). A
+pin's `abs` in a part's facts also decides `power-sequence: backfeed`: a
+greatest voltage that follows the part's supply fails when another supply
+holds the pin up.
+
 4 readings are coarser than the circuit, and can fail a part that is
 sound. Check such a line by hand before the design changes:
 

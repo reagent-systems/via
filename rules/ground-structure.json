@@ -30,31 +30,31 @@
   },
   "rules": {
     "joined": {
-      "in": "SLYT512",
+      "document": "SLYT512",
       "where": "page 1: a split ground plane's halves are connected at one location, to form a bridge for the return current"
     },
     "loop": {
-      "in": "SLYT512",
+      "document": "SLYT512",
       "where": "page 3: grounds connected at several points create the possibility of ground loops and make a single-point star ground impossible"
     },
     "crossing": {
-      "in": "SLYT512",
+      "document": "SLYT512",
       "where": "page 1 and figure 3: every trace that crosses a split crosses at the bridge"
     },
     "orphan": {
-      "in": "SZZA009",
+      "document": "SZZA009",
       "where": "section 2.2.3, page 8: a ground fill joined to ground at no point is no part of the ground grid"
     },
     "own_path": {
-      "in": "SZZA009",
+      "document": "SZZA009",
       "where": "section 2.2.1 and figure 6, page 7: each active component has its own ground to the reference; grounds made in a daisy chain have common impedance coupling"
     },
     "neck": {
-      "in": "SZZA009",
+      "document": "SZZA009",
       "where": "section 2.1.7 and figure 5, page 6: a cut that parts the ground plane is poor"
     },
     "neck_ratio": {
-      "in": "SZZA009",
+      "document": "SZZA009",
       "where": "section 2.1.1, page 4: on a two-layer board the length-to-width ratio of a ground trace should not exceed 3:1",
       "copper_layers": 2,
       "most": 3,

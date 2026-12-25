@@ -546,7 +546,8 @@ def test_the_erc_gate_on_each_fixture(name, says, tmp_path):
 def test_an_unstated_header_warns_and_fails_strict(tmp_path):
     code, record = erc("fail-power-entry-header", tmp_path)
     assert (code, record["summary"]) == (0, "0 errors, 0 warnings, input-protection: 0 fail, 1 not judged")
-    assert record["details"]["counts"]["warning"] == 1, "`gates` counts it beside GREEN"
+    # `counts` is KiCad's own; `gates` counts each line of `warnings` beside GREEN (warning_count)
+    assert record["details"]["counts"]["warning"] == 0 and len(record["details"]["warnings"]) == 1
     code, record = erc("fail-power-entry-header", tmp_path, "--strict")
     assert code == 1 and "nothing says what stands behind it" in record["details"]["failures"][0]
 
@@ -559,10 +560,12 @@ def test_the_board_a_statement_names_is_judged_too(tmp_path):
     for name in ("pass-power-entry", "fail-power-entry-bare", "fail-power-entry-header"):
         shutil.copytree(BOARDS / name, tmp_path / name)
     file = tmp_path / "fail-power-entry-header" / "power.json"
+    rest = json.loads(file.read_text(encoding="utf-8"))  # what the other checks ask of the same board
+    assert "input-protection" not in rest
 
     def lines(project: str, connector: str) -> str:
         entry = {"from": "board", "why": "the supply board", "project": project, "connector": connector}
-        file.write_text(json.dumps({"input-protection": {"entries": {"J1": entry}}}), encoding="utf-8")
+        file.write_text(json.dumps(rest | {"input-protection": {"entries": {"J1": entry}}}), encoding="utf-8")
         _, record = erc(str(tmp_path / "fail-power-entry-header"), tmp_path / "out", "--strict")
         return " ".join(record["details"]["failures"])
 

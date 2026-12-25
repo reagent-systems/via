@@ -546,9 +546,19 @@ def test_an_undeclared_source_is_a_warning_and_fails_strict(tmp_path):
 @pytest.mark.engine
 def test_a_file_the_gate_refuses_fails_the_gate(tmp_path):
     shutil.copytree(BOARDS / "pass-power-sequence", tmp_path / "b")
+    (tmp_path / "b" / "power.json").write_text('{"power-sequence": {"sources": {"+5V": {}}}}')
+    code, record = erc(tmp_path / "b", tmp_path / "out")
+    assert code == 1 and record["details"]["failures"] == [
+        'power-sequence: not run: power.json under "power-sequence": sources: +5V: `source` and farads_max '
+        "or limits_itself or amps_max+ohms_min+volts or amps_max+rise_seconds+volts are asked, and no other "
+        "key"
+    ]
+    # a file that is no JSON is 1 line of the gate, and none of its 3 checks runs
     (tmp_path / "b" / "power.json").write_text("{")
     code, record = erc(tmp_path / "b", tmp_path / "out")
-    assert code == 1 and record["details"]["failures"][0].startswith("power-sequence: not run: power.json: ")
+    assert code == 1 and len(record["details"]["failures"]) == 1
+    assert record["details"]["failures"][0].startswith("power.json: not JSON: ")
+    assert record["summary"] == "0 errors, 0 warnings, power.json: not read"
 
 
 def test_the_fixtures_are_what_their_design_files_write():

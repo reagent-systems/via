@@ -1260,7 +1260,7 @@ def judge(board: Board, folder: Path, name: str, pack: dict | None = None) -> li
 
     def cite(rule: str) -> str:
         found = pack["rules"][rule]
-        return f"{pack['documents'][found['in']]['number']}: {found['where']}"
+        return f"{pack['documents'][found['document']]['number']}: {found['where']}"
 
     said = stated(folder, board)
     out: list[Finding] = []

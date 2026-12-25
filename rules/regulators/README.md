@@ -29,8 +29,9 @@ switch inside and its diode outside is judged from the diode.
 takes its limits from the board's own footprints, as the table says. The line gives the distance measured,
 the limit and the loop's area; the area itself has no limit, for no document gives one.
 
-**`regulator-layout.json`**, beside the board, says once what the netlist cannot. The DRC gate asks for it
-with a `not judged` line, which fails under `--strict`:
+**`power.json`**, beside the board, says once what the netlist cannot, under "regulator-layout". The DRC gate
+asks for it with a `not judged` line, which fails under `--strict`. The example is this check's part of the
+file: it stands as the value of `"regulator-layout"`:
 
 ```json
 {

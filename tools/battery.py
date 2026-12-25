@@ -1413,7 +1413,10 @@ def fed_elsewhere(folder: Path) -> frozenset[str]:
 
 def asked(project) -> bool:
     """Whether a sheet of the project, or power.json, says a word of a cell: no netlist is made else."""
-    if CHECK in powerfile.read(project.dir):
+    try:
+        if CHECK in powerfile.read(project.dir):
+            return True
+    except ValueError:  # a file that is not read is the gate's line; `gate` says it too when asked alone
         return True
     return any(
         SCREEN.search(p.read_text(encoding="utf-8", errors="replace"))

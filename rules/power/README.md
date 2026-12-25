@@ -1,4 +1,9 @@
-# Power entry rules
+# Power rules: where power enters, and the order at switch-on
+
+What a project states for either check stands in `power.json` beside the board, under the check's id
+(`tools/powerfile.py`; the board-gates skill, "What nobody declares", gives every key).
+
+## Where power enters (`input-protection`)
 
 `entry.json` holds what a power entry of a board is held to, each rule with its document and page. The ERC
 gate reads it through `tools/powerentry.py` (check id `input-protection`).
@@ -13,12 +18,14 @@ gate reads it through `tools/powerentry.py` (check id `input-protection`).
 | `copper` | The track to and from the fuse carries the fuse's rated current at a rise of 100 C at the most | ECSS-Q-ST-70-12C Rev.1, annex D, the pack `ecss-q-st-70-12c-rev1` |
 
 No document gives a number for the fuse over the load's current: `workcenter ratings` holds that share. The
-stated `carries` and `limited` of `power-entry.json` are the project's own, each with its document.
+stated `carries` and `limited` of `power.json`, under "input-protection", are the project's own, each with
+its document. A cell that battery-safety judges is left to that check for its interrupter and for a reversed
+cell (`rules/battery/README.md`); this check holds its surge.
 
 `current.resistor` holds the rated heat of a chip resistor by its size, from Vishay's document 20035,
 page 1. The copy read on 2026-12-24 is of the index's revision, 14-Apr-2026, with other bytes.
 
-# The order supplies come up in, and the charge at switch-on
+## The order supplies come up in, and the charge at switch-on (`power-sequence`)
 
 The ERC gate reads the schematic's netlist and holds 6 things (`tools/powerseq.py`). Nothing is
 declared for what the netlist says. `power-sequence.json` holds each limit and each part Via knows,
@@ -26,35 +33,37 @@ with its document, section and page.
 
 | Line | What fails | The limit |
 |---|---|---|
-| `power usb` | More capacitance on a USB port's VBUS than a port charges at plug-in. What stands behind a fuse, a ferrite, a coil, a diode, a transistor that is always on or a resistor under 44 ohm counts too | 10 uF: USB 2.0, section 7.2.4.1, page 177 |
-| `power source` | More charge at switch-on than the source behind a connector or a battery gives | What `power.json` states of the source |
-| `power fuse` | The capacitors behind a fuse melt it: C x V x V / (2 x R), with the fuse's own R | What `power.json` states of the fuse |
-| `power switch` | A load switch charges the capacitors behind it over its own limit: C x dV/dt (TI SLVA670A, section 1, page 2) | The switch's datasheet, here or in `power.json` |
-| `power order` | A part on 2 supplies or more, whose first supply does not come up first by what feeds and enables each | The part's datasheet, here or in `power.json` |
-| `power backfeed` | A driver or a pull-up on another supply holds a pin up while the pin's part is off, and the pin's limit follows its supply | The pin's `abs` in the part's facts (the ratings skill) |
+| `power-sequence: usb` | More capacitance on a USB port's VBUS than a port charges at plug-in. What stands behind a fuse, a ferrite, a coil, a diode, a transistor that is always on or a resistor under 44 ohm counts too | 10 uF: USB 2.0, section 7.2.4.1, page 177 |
+| `power-sequence: source` | More charge at switch-on than the source behind a connector or a battery gives | What `power.json` states of the source |
+| `power-sequence: fuse` | The capacitors behind a fuse melt it: C x V x V / (2 x R), with the fuse's own R | What `power.json` states of the fuse |
+| `power-sequence: switch` | A load switch charges the capacitors behind it over its own limit: C x dV/dt (TI SLVA670A, section 1, page 2) | The switch's datasheet, here or in `power.json` |
+| `power-sequence: order` | A part on 2 supplies or more, whose first supply does not come up first by what feeds and enables each | The part's datasheet, here or in `power.json` |
+| `power-sequence: backfeed` | A driver or a pull-up on another supply holds a pin up while the pin's part is off, and the pin's limit follows its supply | The pin's `abs` in the part's facts (the ratings skill) |
 
 A line that says `not judged` is a warning, and fails a `--strict` run. The line names what to state.
 
-## Steps
+### Steps
 
 1. Run `workcenter erc <project>`. Take the lines that say `not judged` last.
 2. For a failure, change the design as the end of the line says. Then regenerate and run it again.
 3. For a line not judged, open the datasheet the line asks for. Write what it says into `power.json`,
-   beside the schematic. Write the document and the page as `source`.
+   beside the schematic, under "power-sequence". Write the document and the page as `source`.
 4. Run `workcenter erc <project> --strict`. It passes when nothing is left.
 
-## power.json
+### power.json, under "power-sequence"
 
 Every entry holds a `source`. A name the board does not have fails, and so does an entry for a USB port
 or for a part `power-sequence.json` knows.
 
 ```json
 {
-  "sources": {"+12V": {"farads_max": 1e-3, "source": "the supply's datasheet, page 2: capacitive load"}},
-  "fuses": {"F1": {"volts": 12.6, "ohms_min": 0.05, "melting_a2s": 0.4, "source": "its datasheet, page 3"}},
-  "switches": {"Q1": {"volts": 3.3, "rise_seconds": 0.002, "amps_max": 2, "source": "sim/q1.cir, and page 2"}},
-  "parts": {"U3": {"first_then": [["AVDD", "IOVDD"]], "source": "its datasheet, page 14"}},
-  "signals": {"SD_CMD": {"why": "the firmware drives it low first", "source": "firmware/main.c, card_off"}}
+  "power-sequence": {
+    "sources": {"+12V": {"farads_max": 1e-3, "source": "the supply's datasheet, page 2: capacitive load"}},
+    "fuses": {"F1": {"volts": 12.6, "ohms_min": 0.05, "melting_a2s": 0.4, "source": "its datasheet, page 3"}},
+    "switches": {"Q1": {"volts": 3.3, "rise_seconds": 0.002, "amps_max": 2, "source": "sim/q1.cir, and page 2"}},
+    "parts": {"U3": {"first_then": [["AVDD", "IOVDD"]], "source": "its datasheet, page 14"}},
+    "signals": {"SD_CMD": {"why": "the firmware drives it low first", "source": "firmware/main.c, card_off"}}
+  }
 }
 ```
 
@@ -66,7 +75,7 @@ or for a part `power-sequence.json` knows.
 | `parts` | The part | `first_then`: pairs of supply pins by their names on the symbol. `any_order`: true. `makes`: the supply pins the part drives itself |
 | `signals` | The signal's net | `why`: what keeps the pin down while its part is off |
 
-## The parts it knows
+### The parts it knows
 
 | Part | What its datasheet says | Document |
 |---|---|---|
@@ -77,7 +86,7 @@ or for a part `power-sequence.json` knows.
 
 Not read a second time yet: each document was read on 2026-12-24 by 1 reader.
 
-## What it does not judge
+### What it does not judge
 
 - The time between 2 supplies. HD3SS3220's 2 ms between VDD5 and VCC33 is not held: the netlist has no time.
 - The order supplies go down in.

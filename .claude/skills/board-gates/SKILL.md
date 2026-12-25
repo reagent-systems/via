@@ -158,6 +158,92 @@ gate runs use the quick loop: `check`, `check`, `check`, `gates`,
 | SIM | `not judged: the I2C lines ...` or `not judged: U1 (...) feeds the loads ...` | The board asks for a deck it has not got. Step 6. |
 | SIM | `<deck>.cir:<n>: still says fill: ...` | A copied template: write the value line `n` names, then delete the line. |
 
+## What nobody declares
+
+6 checks run on every board with nothing declared: 3 in ERC on the schematic's netlist, 3 in DRC on the
+board. Each line starts with the check's id and ends with its step. A line `<id>: not judged: ...` names
+1 fact no file of the project holds: a warning, and a failure with `--strict`. A board that holds adds
+nothing to the gate's line.
+
+| Gate | Check | It fails | Rules |
+|---|---|---|---|
+| ERC | `input-protection` | A way in for power with nothing against a reversed source, no fuse or limit, or no clamp where the source is over 5.5 V | `rules/power/README.md` |
+| ERC | `power-sequence` | More than 10 uF on a USB port's VBUS; a source, a fuse or a load switch charged over its limit at switch-on; a part whose supplies come up in the wrong order; a pin held up while its part is off | `rules/power/README.md` |
+| ERC | `battery-safety` | A cell with no hardware cut-off, no interrupter, a connector that takes it reversed, a charger over its limits, a path that charges it with no charger | `rules/battery/README.md` |
+| DRC | `ground-structure` | 2 grounds no part joins or that meet at 2 parts, a track across the split, an orphan pour, a ground pad that returns through another part's pad, a plane piece behind a neck | `rules/ground-structure.json` |
+| DRC | `regulator-layout` | A switching regulator's input capacitor or diode away from its pin or behind a via, its feedback under the inductor or taken at the inductor, its switch node's copper past its pads | `rules/regulators/README.md` |
+| DRC | `current-paths` | A track, a via, a pour's neck or a connector's contact on a supply's path or its return that carries less than the loads beyond it | `rules/copper/README.md` |
+
+For each line, by its start:
+
+| Line | Do |
+|---|---|
+| `input-protection: <pin>: reverse connection` | Put a diode in series, its anode at the connector, or a P-channel transistor, its drain at the connector and its gate on ground. `blocks.guard` draws the fuse, the transistor and the clamp in 1 call. |
+| `input-protection: <pin>: over-current` | Put a fuse behind the connector, rated under what the connector and its track carry. |
+| `input-protection: <pin>: surge` | Put a TVS from the supply to ground, its cathode on the supply. On a USB port put 1.0 uF or more on VBUS. |
+| `input-protection: not judged: ... nothing says what stands behind it` | State what feeds the connector under `entries`: the line writes the entry. |
+| `power-sequence: usb` | Fit 10 uF at the most from VBUS to ground, counting what stands behind a diode, a fuse or a ferrite. Put the rest behind a load switch that limits its current. |
+| `power-sequence: source`, `fuse` | Fit less capacitance, or a part that limits the charge. Never raise a stated number to pass. |
+| `power-sequence: switch` | Slow the load switch: its CT capacitor, or the RC at its gate. |
+| `power-sequence: order` | Tie the second supply's enable to the first supply, or to the power-good pin of its source. |
+| `power-sequence: backfeed` | Put the driver or the pull-up on the supply of the part it drives. |
+| `battery-safety: ...` | Do what stands after `Fix:`. A cell gets its protector (`blocks.protect`), and a pack with its own protection board gets its cut-offs stated under `cells`, `protected`, from the pack's datasheet. Never write `protected` for a bare cell. |
+| `ground-structure: grounds A and B: no part joins them` | Place 1 net tie (`Device:NetTie_2`) or 1 fitted 0 ohm part; or state them under `apart` with why. |
+| `ground-structure: ... they meet at N parts` | Take out all but 1. |
+| `ground-structure: split ...: NET crosses it` | Route the track between the joint's pads. |
+| `ground-structure: ... reaches the GND pour only through` | `d.via("GND", x, y)` beside that pad, with a track to it. |
+| `regulator-layout: close`, `capacitor`, `diode`, `divider`, `output` | Move or add the part the line names. |
+| `regulator-layout: loop`, `ground` | Draw or pour the net on the face the line names, between the 2 pads. |
+| `regulator-layout: under`, `switch-node`, `sense` | Draw the feedback net by hand, away from what the line names. |
+| `regulator-layout: area` | Cut the switch node's pour back to its pads. |
+| `current-paths: current path NET from A to B: 2 A through 1 track ...` | Widen that copper to the width the line gives: `d.net_class("power", nets=[...], width=...)` or `d.zone(NET, ...)`. For a via, put the count the line gives. Route again. |
+| `current-paths: return path GND ...` | The same for the ground: a pour on 1 layer, with vias at the pads. |
+| `current-paths: connector J2 ...` | Give the net the count of contacts the line gives, or take another connector. |
+| `current-paths: not judged: ... no file states the current of U3.1` | Read the part's supply current off its datasheet. Write it in the part's facts, or under `currents` as the line shows. |
+
+### power.json
+
+What neither the schematic nor the board says is stated 1 time, in `power.json` beside the board: 1 part
+for each check, under the check's id (`tools/powerfile.py`). A key no check reads, a part or net the board
+lacks, and a statement the board contradicts are refused on 1 line. State only what a document says, with
+the document.
+
+```json
+{
+  "input-protection": {
+    "entries": {"J1": {"from": "adapter", "why": "the 12 V adapter in the box", "volts": [10.8, 13.2],
+                       "carries": {"amps": 8, "document": "the terminal's datasheet", "where": "page 2"}}},
+    "leaves": {"J4": "the fan"}
+  },
+  "power-sequence": {
+    "sources": {"+12V": {"farads_max": 1e-3, "source": "the adapter's datasheet, page 2"}},
+    "parts": {"U3": {"first_then": [["AVDD", "IOVDD"]], "source": "its datasheet, page 14"}}
+  },
+  "battery-safety": {
+    "cells": {"J2": {"volts": [2.5, 4.3], "charge_volts": 4.25, "charge_amps": 0.5, "thermistor": "asked",
+                     "source": {"document": "the cell's datasheet", "url": "https://...",
+                                "read": "2026-12-24", "second_reader": "no"}}}
+  },
+  "ground-structure": {"apart": [{"nets": ["GND", "GND_ISO"], "why": "the isolated side"}]},
+  "regulator-layout": {"not_regulators": {"L5": "a matching inductor at the antenna"}},
+  "current-paths": {"currents": {"J3.1": {"amps": 2, "source": "the motor's datasheet, page 3"}}}
+}
+```
+
+| Part | Keys |
+|---|---|
+| `input-protection` | `entries.<J>`: `from` (`board`, `cell`, `adapter`, `vehicle`, `cable`) and `why`; `volts`; `carries`, `limited` (`amps`, `document`, `where` with its page); `one_way`; `project` and `connector`, the board that feeds this one, which is judged too. `leaves.<J>`: power leaves there. `protects.<U>`: an IC that guards the way in, with `gives` and its document. |
+| `power-sequence` | `sources.<net>`, `fuses.<F>`, `switches.<Q>`, `parts.<U>`, `signals.<net>`, each with `source`: `rules/power/README.md`. |
+| `battery-safety` | `cells.<J>`, `protectors.<U>`, `chargers.<U>`, `outputs.<J>`, `not_cells.<J>`: `rules/battery/README.md`. |
+| `ground-structure` | `apart` and `joints` (lists of `nets`, `why`; `joints` with `at`), `crosses` and `not_ground` (net: why). |
+| `regulator-layout` | `parts.<U>` (`switch`, `input`, `output`, `ground`, `feedback`, `source`), `not_regulators.<L>`: why. |
+| `current-paths` | `currents.<U3.1>` and `contacts.<J>` (`amps`, `source`), `sources.<J>`: what feeds it. |
+
+1 fact is stated 1 time. A connector under `entries` with `from` other than `cell` is no cell to
+battery-safety. A cell under `cells` is left by input-protection to battery-safety for a reversed cell and
+its interrupter. Both are sources to current-paths, and an entry's `carries` is its contact's rating there.
+Stating a connector as fed by a board and as a cell fails.
+
 ## Checks
 
 - A gate with status `skip` on ERC or DRC never counts as done. Report

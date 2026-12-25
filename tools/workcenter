@@ -257,6 +257,30 @@ DRC_CHECKS = (
 )
 
 
+def undeclared_checks(project: Project, out: Path, strict: bool, table: tuple) -> dict:
+    """The checks of 1 gate, run in the table's order: {red, summary, failures, warnings, parts}, `parts`
+    each check's own answer by its key. A board that holds adds nothing to the summary. A power.json that
+    is not as tools/powerfile.py reads it is 1 failure, and no check of the gate runs on it."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import powerfile
+
+    try:
+        powerfile.read(project.dir)
+    except ValueError as exc:
+        return {"red": True, "summary": ", power.json: not read", "failures": [str(exc)], "warnings": []} | {
+            "parts": {}
+        }
+    found: dict = {"red": False, "summary": "", "failures": [], "warnings": [], "parts": {}}
+    for module, key in table:
+        part = importlib.import_module(module).gate(project, out, strict, sys.modules[__name__])
+        found["parts"][key] = part
+        found["red"] = found["red"] or part["red"]
+        found["summary"] += f", {part['summary']}" if part["summary"] else ""
+        found["failures"] += part["failures"]
+        found["warnings"] += part["warnings"]
+    return found
+
+
 @timed
 def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     if not project.sch:
@@ -284,18 +308,17 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
     said = f"{counts['error']} errors, {counts['warning']} warnings"
-    details = {"counts": counts, "first": first_violations(violations), "failures": [], "warnings": []}
-    # The checks of what nobody declares, on the schematic: each module's gate() answers
-    # {red, summary, failures, warnings} and its own key holds what it found.
-    sys.path.insert(0, str(SRC_DIR / "tools"))
-    for module, key in ERC_CHECKS:
-        part = importlib.import_module(module).gate(project, out, strict, sys.modules[__name__])
-        red = red or part["red"]
-        said += f", {part['summary']}" if part["summary"] else ""
-        details[key] = part
-        details["failures"] += part["failures"]
-        details["warnings"] += part["warnings"]
-    return Result("erc", "fail" if red else "pass", said, details, [str(report)])
+    found = undeclared_checks(project, out, strict, ERC_CHECKS)
+    details = {
+        "counts": counts,
+        "first": first_violations(violations),
+        **found["parts"],
+        "failures": found["failures"],
+        "warnings": found["warnings"],
+    }
+    return Result(
+        "erc", "fail" if red or found["red"] else "pass", said + found["summary"], details, [str(report)]
+    )
 
 
 def fab_copy(project: Project, fab: str, out: Path) -> Path:
@@ -380,11 +403,8 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     text = legend.gate(project, data, strict, fab)
     red = red or text["red"]
-    # The checks of what nobody declares, on the board: as ERC_CHECKS on the schematic.
-    basics = {}
-    for module, key in DRC_CHECKS:
-        basics[key] = part = importlib.import_module(module).gate(project, out, strict, sys.modules[__name__])
-        red = red or part["red"]
+    found = undeclared_checks(project, out, strict, DRC_CHECKS)
+    red = red or found["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -393,7 +413,7 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         + (f", fab rules {Path(fab).stem}" if fab else "")
         + (f", {rules['summary']}" if rules else "")
         + f", {text['summary']}"
-        + "".join(f", {part['summary']}" for part in basics.values() if part["summary"]),
+        + found["summary"],
         {
             "fab": Path(fab).stem if fab else None,
             "counts": counts,
@@ -402,13 +422,10 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             ),
             **({"board_rules": rules} if rules else {}),
             "legend": text,
-            **basics,
-            "failures": (rules["failures"] if rules else [])
-            + text["failures"]
-            + [line for part in basics.values() for line in part["failures"]],
-            "warnings": (rules["warnings"] if rules else [])
-            + text["warnings"]
-            + [line for part in basics.values() for line in part["warnings"]],
+            **found["parts"],
+            "undeclared_warnings": len(found["warnings"]),
+            "failures": (rules["failures"] if rules else []) + text["failures"] + found["failures"],
+            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + found["warnings"],
         },
         [str(report)],
     )
@@ -7516,9 +7533,11 @@ def warning_count(result: Result) -> int:
     """The warnings a gate named and did not fail on: ERC's and DRC's by severity, a list elsewhere."""
     counts = result.details.get("counts")
     if isinstance(counts, dict):
-        if "warning" in counts:  # power-sequence: ERC's own, and what its supplies' part did not judge
+        if "warning" in counts:  # ERC: KiCad's own, and what its checks of what nobody declares did not judge
             return int(counts["warning"]) + len(result.details.get("warnings", []))
-        return sum(int(c.get("warning", 0)) for c in counts.values() if isinstance(c, dict))
+        # DRC: KiCad's own by group, and the same checks' lines on the board.
+        kicad = sum(int(c.get("warning", 0)) for c in counts.values() if isinstance(c, dict))
+        return kicad + int(result.details.get("undeclared_warnings", 0))
     return len(result.details.get("warnings", []))
 
 
