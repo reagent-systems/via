@@ -2416,3 +2416,9 @@ What happened: On the same train the 4 block fixtures were routed again with lin
 Cost: 1 more route and 1 more run of 9 test files, 4 minutes of the lock's turn.
 Root cause: the queue ran each job whatever the one before answered. A link drawn without the router was held to `drc` on the unrouted board, which cannot say what the router will then fail to join.
 Process: P4
+
+## M402 — 2026-12-25 — A test was added to tests/test_firmwarepins.py and STATUS.md kept the old count
+What happened: On the same train the test of pass-firmware-pins' copper went into `tests/test_firmwarepins.py`, and STATUS.md still said 64 tests, 9 with KiCad. `tests/test_docs.py`'s count test failed on the head that held the 6 release commits, so the correction is a commit after them.
+Cost: 1 red test in `make verify-site` (1 failed, 5167 passed, 17 minutes) and in the documents' tests of the last run before the push; both were run again.
+Root cause: P14's step on a file's count was not read when the test was written; the count test was run only with the whole run at the end.
+Process: P14
