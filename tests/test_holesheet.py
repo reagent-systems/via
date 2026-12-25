@@ -267,7 +267,7 @@ def test_a_sheet_shows_each_hole_s_metal_and_room_and_colours_only_short_copper(
         assert svg.count('class="metal"') == (2 if layer in holes.OUTER else 0), layer
         assert 'class="short"' not in svg and 'class="copper"' in svg, layer
     assert 'r="3.500"' in sheets["F.Cu"]  # the 7 mm washer
-    assert re.search(r">H1: 2\.0\d\d / 2\.051<", sheets["F.Cu"])
+    assert re.search(r">H1: 2\.2\d\d / 2\.241<", sheets["F.Cu"])
     # The back is drawn from below: H1, 6 mm from the left edge, stands 6 mm from the right one.
     assert 'cx="106.000"' in sheets["F.Cu"] and 'cx="134.000"' in sheets["B.Cu"]
 
@@ -276,7 +276,7 @@ def test_a_sheet_shows_each_hole_s_metal_and_room_and_colours_only_short_copper(
 def test_copper_under_the_washer_is_red_on_its_layer_alone():
     sheets, _ = holesheet.isolation(project("fail-holes-washer"))
     assert 'class="short"' in sheets["F.Cu"] and holesheet.SHORT in sheets["F.Cu"]
-    assert ">H1: 0.251 / 2.051 SHORT<" in sheets["F.Cu"]
+    assert ">H1: 0.251 / 2.241 SHORT<" in sheets["F.Cu"]
     assert all('class="short"' not in sheets[ly] for ly in FOUR[1:])
     # The red copper lies between the pour's edge and the washer's room, none of it nearer the wall.
     red = re.findall(r'<path d="([^"]*)" fill-rule="evenodd" class="short"', sheets["F.Cu"])
@@ -285,7 +285,7 @@ def test_copper_under_the_washer_is_red_on_its_layer_alone():
         for d in red
         for x, y in re.findall(r"(-?[\d.]+) (-?[\d.]+)", d)
     ]
-    assert 1.6 + 0.24 < min(far) and max(far) < 1.6 + 2.06
+    assert 1.6 + 0.24 < min(far) and max(far) < 1.6 + 2.25
 
 
 @needs_kicad

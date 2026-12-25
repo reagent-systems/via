@@ -162,7 +162,8 @@ def board_facts(text: str) -> dict:
 def board_holes(root: list) -> list[dict]:
     """Each hole the board file asks a drill for: {ref, at, drill, long, way, plated, mounting}. `long` is
     how far a slot's 2 ends stand apart, `way` the direction from one to the other; a via that does not
-    pass the whole board is left out, since its drill file is its own."""
+    pass the whole board is left out, since its drill file is its own. `mounting` is a hole whose footprint
+    says so, or any hole of a screw's size."""
     import holes  # tools/holes.py: what makes a footprint a mounting hole
 
     pack = holes.read_pack()
@@ -199,6 +200,8 @@ def board_holes(root: list) -> list[dict]:
         if drilled and holes.is_mounting(str(fp[1]), ref, widest, pack):
             for h in drilled:
                 h["mounting"] = h["drill"] == widest
+        for h in drilled:
+            h["mounting"] = h["mounting"] or holes.takes_screw({"drill": [h["drill"]]}, pack)
         found += drilled
     for via in _children(root, "via"):
         at, drill, layers = _child(via, "at"), _child(via, "drill"), _child(via, "layers")
@@ -211,7 +214,7 @@ def board_holes(root: list) -> list[dict]:
                     "long": 0.0,
                     "way": (1.0, 0.0),
                     "plated": True,
-                    "mounting": False,
+                    "mounting": holes.takes_screw({"drill": [float(drill[1])]}, pack),
                 }
             )
     return found

@@ -259,6 +259,19 @@ HINTS: list[tuple[str, str, str]] = [
         MOUNTING,
     ),
     (
+        r"^drc: hole .* screw passes it.* and the project does not say what goes through it",
+        "Say what the hole is for. In a design, a screw's hole is `d.mounting_hole()`. A connector's peg, "
+        "a window or a tooling hole is `d.no_fastener(<reference>, <why>)`. A board with no design file: "
+        "write the entry in mounting.json.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: hole .*(say `why` in its entry|: the source .* names no document)",
+        "Write what the line asks into the hole's entry: `why`, or a `source`. A `source` names a document "
+        "of the index or of library/sources.csv. In a design, both are arguments of `d.mounting_hole()`.",
+        MOUNTING,
+    ),
+    (
         r"^drc: hole mounting\.json",
         "Correct mounting.json at the entry the line names. In a design, correct the call "
         "`d.mounting_hole()` and write the board again.",
@@ -269,6 +282,19 @@ HINTS: list[tuple[str, str, str]] = [
         "Keep the copper the line names off the hole. In a design, place a mounting hole with "
         "`d.mounting_hole()`, or draw a `d.keepout(..., pours=True)` round another hole. Never name a "
         "smaller fastener than the one that is used.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: isolation .*: the source .* names no document",
+        "Name the document the distance or the rating was read from. Use its number when "
+        "rules/references/index.json holds it. Else fetch it with `workcenter fetch`, which adds its row "
+        "to library/sources.csv.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: isolation .*(holds no copper and no metal|whether a screw of the chassis)",
+        "Say what the chassis is. Write the entry of each screw's hole under `holes`, and the barrier's "
+        "`edges` and `shells`. A group with no metal was not measured.",
         MOUNTING,
     ),
     (
@@ -305,7 +331,8 @@ HINTS: list[tuple[str, str, str]] = [
     (
         r"^drc: shell ",
         "Close the solder mask over the copper under the metal body, or move the copper out from under it. "
-        "Correct `bodies` when the line names a pad the footprint lacks.",
+        "Correct `bodies` when the line names a pad the footprint lacks. Draw the body on the footprint's "
+        "Fab layer when the line says it has none.",
         ISOLATION,
     ),
     (

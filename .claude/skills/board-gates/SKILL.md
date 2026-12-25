@@ -173,30 +173,41 @@ the enclosure. The DRC gate (`tools/holes.py`) judges what KiCad does not:
   every copper layer, filled pours and inner planes included. The limit
   is the fab's own (`rules/holes.json`); with no fab named, the least of
   the 4 fabs.
-- Each mounting hole: what `mounting.json`, beside the board, says goes
-  through it. A hole with no entry is `not judged`: see "A project from
-  before these checks", below.
+- Each hole a screw goes through: any hole from 2.0 mm, a pad's, a via, a
+  cutout or a slot open to the board's edge, whatever its footprint is
+  called and whatever net it is on. `mounting.json`, beside the board, says
+  what goes through it, or that no fastener does. A hole with no entry is
+  `not judged`: see "A project from before these checks", below.
 
 1. In a design file, place the hole with `d.mounting_hole()`
-   (`board-design`, step 2). It writes the entry. Go to step 3.
+   (`board-design`, step 2). It writes the entry. For a connector's pegs or
+   shell tabs, a window or a tooling hole, call `d.no_fastener("J4", "the
+   socket's own pegs")`, or `d.no_fastener("@112.5,107.5", "<why>")` for 1
+   hole by its centre. Go to step 3.
 2. A board with no design file: write `mounting.json` with the Write tool,
    1 entry for each hole's reference:
 
    ```json
    {"holes": {
      "H1": {"fastener": "M3", "front": "washer", "back": "standoff", "bond": "none"},
-     "H2": {"fastener": "M3", "front": "pan head", "back": "insulated", "bond": "GND"},
-     "H3": {"fastener": "none", "why": "a tooling hole: no part stays in it"}}}
+     "H2": {"fastener": "M3", "front": "pan head", "back": "insulated", "bond": "GND",
+            "why": "a nylon spacer under the board"},
+     "J4": {"fastener": "none", "why": "the socket's own pegs"}}}
    ```
 
    - `fastener`: M2, M2.5, M3, M4, M5, M6, #2, #4, #6, #8 or #10.
    - `front` (the F.Cu face) and `back`: the widest metal that touches the
      board there: `pan head`, `socket head`, `washer`, `standoff`, or
-     `insulated` for none. Metal the table lacks (a nut, a bracket) is
-     `{"diameter_mm": 9.0, "source": "<document, page>"}`.
+     `insulated` for none, with `why`. Metal the table lacks (a nut, a
+     bracket) is `{"diameter_mm": 9.0, "source": "<document, page>"}`, with
+     `bore_mm` when it lies loose on the screw. The source names a document
+     of `rules/references/index.json` or of the project's
+     `library/sources.csv` (`workcenter fetch` adds the row).
    - `bond`: `none` for a fastener that touches no net, or the net it is
      tied to. Take it from the requirement, not from the board as drawn.
-   - A cutout a fastener goes through is named by its place: `"@112.5,107.5"`.
+   - A reference speaks for each hole of its footprint. 1 hole is named by
+     its centre, `"@112.5,107.5"`: a cutout, a via, a slot in the edge, 1 of
+     several holes, or a hole of 1 of 2 footprints with the same reference.
 3. Run `workcenter drc <project>`, or `workcenter inspect holes <project>`
    for the holes alone. Each hole has 1 line: its drill, its fastener,
    its bond, and on each layer the distance to copper beside the least.
@@ -205,11 +216,14 @@ the enclosure. The DRC gate (`tools/holes.py`) judges what KiCad does not:
    | Line | What to do |
    |---|---|
    | `... is a mounting hole and the project does not say ...` | Step 1 or 2. |
+   | `a M3 screw passes it and the project does not say what goes through it` | Step 1 or 2: the fastener, or `none` with what the hole is for. |
    | `<layer>: copper of <net> (...) is X mm from the wall, under Y mm (...)` | Keep that copper off: `d.mounting_hole()`, or `d.keepout(..., pours=True)` round a hole that is no mounting hole. The brackets say what Y is made of. |
    | `bond is "none" and its pad is on <net>` | Use the bare hole, or state the bond the requirement asks. |
    | `it is bonded to <net> and is not plated` | Use a plated hole with a pad on that net on both faces. |
    | `its own copper reaches X mm ...` | Take a smaller pad: copper past the metal is copper no one covers. |
-   | `a M4 screw, 4 mm, does not pass ...` | Correct the hole or the fastener. |
+   | `a M4 screw, 4 mm, does not pass ...`, `the metal there ... slips into ...` | Correct the hole or the fastener. |
+   | `... wider than its own ...`, `... is insulated: say why ...` | Name the fastener that is used, or write `why` in the entry. |
+   | `the source ... names no document` | Name the document the number was read from. |
    | `mounting.json ...` | Correct the entry the line names. |
    | `not judged: the pour ... is not filled` | `workcenter design`, or B in KiCad, then save. |
    | `not judged: ... <fab> publishes none` | Ask the fab, or keep the copper that far off. |
@@ -218,7 +232,8 @@ the enclosure. The DRC gate (`tools/holes.py`) judges what KiCad does not:
    pass.
 5. A README that says a hole is isolated, or bonded, says what
    `mounting.json` says: the gate's line is the evidence for the sentence.
-   Its entry in `claims.json` is `{"hole": ["H1", ...]}`.
+   Its entry in `claims.json` is `{"hole": ["H1", ...]}`, with each hole the
+   sentence speaks of: "the screws" are all of them.
 6. Look at what the gate measured: `workcenter render <project> --views
    isolation` writes `render/isolation/<layer>.png` for each copper layer
    and `render/isolation.png`. The dashed circle is the metal that bears
@@ -261,11 +276,17 @@ edge, and copper bare of solder mask under a metal shell.
    ```
 
    - `nets`: names or patterns; `*` is every net the other group does not
-     take. Put every net in a group: one in neither is a stepping stone.
+     take. Put every net in a group: one in neither is a stepping stone, and
+     1 a part joins to a group is `not judged` until it is in one. A name the
+     board has is that net alone: `GND` is not `/GND`.
    - `chassis`: every fastener of `holes`, every metal shell on no net of
      the other group, and the sides under `edges`, where a rail or the
      enclosure bears on the board that many mm in. `shells` are the
-     connectors whose shell touches the enclosure.
+     connectors whose shell touches the enclosure. A chassis with none of
+     these fails: nothing was measured.
+   - Each `source` names a document of `rules/references/index.json` or of
+     the project's `library/sources.csv`. `volts`, beside `mm`, are the
+     voltages the distance is for: a README may then name them.
    - `creepage` takes `slot_mm`, the least width of a slot the document
      lets count. Without it a slot lengthens nothing.
    - `laminate`: the least distance through the board's own material, on an
@@ -286,9 +307,13 @@ edge, and copper bare of solder mask under a metal shell.
    | `... by way of <net>, in neither group` | Copper between the groups. Take it out, or put its net in a group. |
    | `... <part> has pads on ..., and bridges does not name it` | Take the part off the barrier, or name it. A rating comes from its datasheet. |
    | `... ties <net> to the chassis through ...` | A bonded fastener or shell. Isolate it, or name it. |
+   | `not judged: <net>: in neither group, and <part> joins it to group a` | After 1 resistor the line is still the line. Put the net in the group. |
+   | `group <x> ... holds no copper and no metal` | Name the fasteners, the `edges` or the `shells` that are the chassis. |
+   | `left out as a pin's way out from under its own metal shell` | No failure: the tracks the shell's own pins need. A track that runs on under the shell fails; take it to another layer. |
    | `edge <layer>: copper of <net> ...` | Draw the pour further in: `d.outline_polygon(<mm>)`. |
    | `shell <part>: ... bare of solder mask ...` | Close the mask there, or move the copper. |
-   | `not judged: ...` | Fill the zones, or ask the fab. |
+   | `edge: pad ... stands ... not held to the fab's distance` | No failure: a pad whose type is an edge connector's. Read that it is 1. |
+   | `not judged: ...` | Fill the zones, or do what the line says. |
 
    Never state a smaller distance, and never name a bridge, to pass.
 5. A README's sentence that says isolated, floating, creepage, clearance,
@@ -314,7 +339,7 @@ known to be wrong is red at once:
 
 | The project | `gates` | `gates --strict` |
 |---|---|---|
-| A mounting hole with no entry, and no copper near it | 1 warning a hole, by name | RED |
+| A mounting hole with no entry, and no copper near it; any other hole from 2.0 mm with none | 1 warning a footprint, by name | RED |
 | A mounting hole with no entry, and copper under the least metal its screw can have | RED | RED |
 | A README with a sentence that no check is named for | 1 warning, the missing file and the first 5 sentences | RED |
 | A mounting hole with an entry it breaks; a barrier crossed; copper at the edge or bare under a shell | RED | RED |
@@ -336,7 +361,8 @@ the `verification` skill, "What the README says".
 
 `gates` holds each sentence of `README.md` that promises something, and
 each number with a unit, to the check `claims.json` names (`workcenter
-claims`). The line `CLAIMS not held: N open` counts what is left: 1 warning,
+claims`). It prints each sentence beside its check, and each document it did
+not read. The line `CLAIMS not held: N open` counts what is left: 1 warning,
 and `RED (claims not held)` with `--strict`. The `verification` skill, "What
 the README says", is the procedure.
 

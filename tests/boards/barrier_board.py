@@ -30,7 +30,10 @@ sys.path.insert(0, str(HERE.parents[1] / "tools"))
 import kicadgen  # noqa: E402
 
 # The document the 2 barriers take their distances from, by its id in rules/references/index.json.
-CITES = {"mil-hdbk-454c": "guideline 69, table 69-I, page 69-2"}
+CITES = {
+    "mil-hdbk-454c": "guideline 69, table 69-I, page 69-2",
+    "sharp-op18002en": "page 4, Isolation voltage and note 2",
+}
 PIN = "Connector_PinHeader_2.54mm:PinHeader_1x01_P2.54mm_Vertical"
 USB = "Connector_USB:USB_A_Molex_67643_Horizontal"
 ALL = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
@@ -48,7 +51,7 @@ BARRIERS = {
             "U1": {
                 "why": "carries the line's state to the logic by light",
                 "rating": "5000 V RMS for 1 minute",
-                "source": "the fixture's own part: no datasheet stands behind it",
+                "source": "PC817XxNSZ1B Series, OP18002EN, page 4: Viso(rms) 5 kV, AC for 1 minute",
             }
         },
     },
@@ -74,8 +77,15 @@ def disc(x: float, y: float, r: float) -> list[tuple[float, float]]:
     return [(x + r, y + r), (x - r, y + r), (x - r, y - r), (x + r, y - r)]
 
 
+class Unheld(kicadgen.Design):
+    """A design as a board drawn by hand is: nothing keeps its pour off the edge (Design.pullbacks)."""
+
+    def pullbacks(self) -> list[dict]:
+        return []
+
+
 def build(variant: str) -> kicadgen.Design:
-    d = kicadgen.Design(
+    d = (Unheld if variant == "edge" else kicadgen.Design)(
         name="barrier",
         namespace=uuid.uuid5(uuid.UUID("7d0b6a1e-93c4-4f0f-8a52-61b8f0c7d3a9"), variant),
         outline=(100.0, 100.0, 160.0, 140.0),
@@ -112,6 +122,7 @@ def build(variant: str) -> kicadgen.Design:
             "J5", "Connector:USB_A", "USB", USB, sch_at=(76.2, 101.6), nets={"4": "GND", "SH": "GND"},
             pcb_at=(126.5, 113.0),
         )  # fmt: skip
+        d.no_fastener("J5", "the 2 tabs of the socket's own shell")
         d.designator("J5", 130.0, 109.0)
         d.track("SIG", [(115.0, 120.0), (145.0, 120.0)], layer="F.Cu")
         d.zone("GND", layers=("In2.Cu",), polygon=d.outline_polygon(1.0))
@@ -131,8 +142,8 @@ def build(variant: str) -> kicadgen.Design:
         d.mounting_hole(
             ref, at, fastener="M3", front="washer", back="standoff", bond="none", sch_at=(at[0] + 25, 127.0)
         )
-    # The room of the chassis barrier round H1's washer: 1.6 + 2.051 + 1.5 mm from its centre.
-    d.keepout(disc(108.0, 108.0, 5.3), layers=ALL, pours=True)
+    # The room of the chassis barrier round H1's washer: 1.6 + 2.241 + 1.5 mm from its centre.
+    d.keepout(disc(108.0, 108.0, 5.5), layers=ALL, pours=True)
     left = {ly: 127.0 for ly in ALL} | ({"In1.Cu": 132.0} if variant == "inner" else {})
     for layer in ALL:
         x = left[layer]

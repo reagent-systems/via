@@ -40,6 +40,7 @@ STATUS = (
     "stands behind this page.\n"
 )
 NONE = "none: not verified"
+SOURCES = "MPN,Kind,URL,File\nTPS22917DBVR,datasheet,https://example.com/s.pdf,datasheets/TPS22917.pdf\n"
 PARTS = "Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks\nswitch,,1,TI,TPS22917DBVR,,,,\n"
 
 
@@ -160,6 +161,102 @@ def test_a_sentence_that_promises_nothing_is_no_claim(sentence):
 def test_every_number_with_a_unit_is_read(text, values):
     got = [h.value for h in claims.scan(text).hits if h.id == "number"]
     assert got == pytest.approx(values)
+
+
+@pytest.mark.parametrize(
+    ("text", "values"),
+    [
+        ("The halves hold 5000 VRMS.", [5000]),
+        ("60 VDC, 5 kVrms and 8 kVpk", [60, 5e3, 8e3]),
+        ("It runs to 398 K.", [398]),
+        ('The ring is 0.2 in wide, or 0.25".', [5.08, 6.35]),
+        ("300 microns, 120 thou", [0.3, 3.048]),
+        ("half a millimetre and a quarter of an inch", [0.5, 6.35]),
+        ("It takes five kV.", [5e3]),
+        ("The 0 V plane and the 5 V logic", []),  # nets, by the names they go by
+        ("a 12 ADC board", []),
+        ("Version 2.5 in the list", []),
+    ],
+)
+def test_a_number_is_read_in_the_units_a_reader_writes(text, values):
+    got = sorted(h.value for h in claims.scan(text).hits if h.id == "number")
+    assert got == pytest.approx(sorted(values))
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "The holes see laminate and nothing else on every layer, so any steel screw can be used.",
+        "By design, the screws meet laminate and nothing else.",
+        "The four corners are pure FR-4 on all layers, so any metal standoff can be used.",
+        "Put it in a steel box with metal standoffs; the electronics neither know nor care.",
+        "H1 and H2 are islands.",
+        "You can touch any screw while it runs.",
+        "Swap the two leads and it carries on as if nothing happened.",
+        "Connect the battery either way round.",
+        "Hot-plug it as often as you like.",
+        "Built to IEC 62368-1.",
+        "A UL 864 board.",
+        "`make no mistake: the holes are isolated from GND`",
+        '[board](a.png "The holes are isolated from GND")',
+        "```\npython powered, and the holes are isolated\n```",
+    ],
+)
+def test_a_promise_in_plain_words_asks_for_an_entry(sentence):
+    assert claims.scan(sentence).hits, sentence
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Verified on the bench against the simulated rail.",
+        "All 5 boards were tested for a week.",
+        "Hundreds of customers use it.",
+        "Mine has powered a lamp since June.",
+        "Rev A silicon works.",
+        "The boards came back from JLCPCB and light up.",
+        "The photo shows a finished one, soldered by hand.",
+    ],
+)
+def test_a_board_that_exists_asks_for_the_build_record_however_it_is_said(tmp_path, sentence):
+    """`The gates passed and all 5 boards were tested` let its `gates` stand for the bench."""
+    entry = {"quote": sentence, "kind": "status", "evidence": {"gate": "erc"}}
+    got = judged(make(tmp_path, sentence, [entry]))
+    assert any("build-record.json" in line for line in got.failures), got.failures
+    assert not any(row["held"] for row in got.claims)  # nor is it shown beside a clean ERC as held
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "License: provided without warranty.",
+        "Order from a fab you trust; protect your eyes when you solder.",
+        "There is no isolation between the halves.",
+        "No creepage test or hipot test has been run.",
+        "# Isolation",
+        "R1 is a metal film resistor.",
+    ],
+)
+def test_a_true_plain_sentence_asks_for_nothing(sentence):
+    assert claims.scan(sentence).hits == [], sentence
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Les trous de fixation sont isolés de la masse sur toutes les couches.",
+        "Die Schraube ist von GND getrennt.",
+        "Los tornillos no tocan el plano de masa.",
+        "安装孔与地隔离,输入有浪涌保护。",
+        "Крепёжные отверстия изолированы от земли.",
+    ],
+)
+def test_a_sentence_in_another_language_is_named_as_not_read(sentence):
+    page = claims.scan(f"It is small. It is red.\n\n{sentence}")
+    assert len(page.problems) == 1 and "README.md:3: " in page.problems[0], page.problems
+    assert "not in English" in page.problems[0]
+    whole = claims.scan(sentence)
+    assert not whole.english and "most of it is not in English" in whole.problems[0]
 
 
 def test_a_generated_block_is_skipped_in_the_gates_report_alone():
@@ -296,6 +393,26 @@ def test_evidence_that_is_not_there_or_does_not_hold_fails(tmp_path, evidence, w
     assert len(got.failures) == 1 and why in got.failures[0], got.failures
 
 
+@pytest.mark.parametrize("kind", ["protection", "number"])
+def test_a_bound_the_author_typed_holds_no_number(tmp_path, kind):
+    """`max: 60` on a deck that gives 2.5 V held `takes 60 V`."""
+    body = "The input is protected against 60 V surges." if kind == "protection" else "The input takes 60 V."
+    entry = {"quote": body, "kind": kind, "evidence": {"deck": "div", "measure": "vout", "min": 0, "max": 60}}
+    got = judged(make(tmp_path, body, [entry])).failures
+    assert len(got) == 1 and "does not hold 60 V" in got[0]
+
+
+def test_a_deck_s_own_bound_holds_a_limit_and_no_length(tmp_path):
+    body = "The output is never over 2.55 V."
+    evidence = {"deck": "div", "measure": "vout", "max": 2.55}
+    entry = {"quote": body, "kind": "behaviour", "evidence": evidence}
+    assert judged(make(tmp_path, body, [entry])).failures == []
+    shutil.rmtree(tmp_path / "p")
+    body = "The trace is 2.5 mm."
+    got = judged(make(tmp_path, body, [{**entry, "quote": body, "kind": "number"}])).failures
+    assert len(got) == 1 and "does not hold 2.5 mm" in got[0]
+
+
 def test_a_number_the_evidence_does_not_hold_fails(tmp_path):
     """The deck proves 2.5 V; the sentence says 3.3 V and names the same deck."""
     entry = {**VOUT, "quote": "The output is 3.3 V."}
@@ -334,6 +451,78 @@ def test_a_kind_does_not_get_a_bonded_hole_past_the_check(tmp_path):
     assert "does not name that net" in judged_as("The pour skirts the screw.", "status", "GND")[0]
     assert "not isolated" in judged_as("The screw does not touch the pour.", "behaviour", "GND")[0]
     assert judged_as("The screw does not touch the pour.", "behaviour", "none") == []
+
+
+@pytest.mark.parametrize(
+    ("body", "asked", "left"),
+    [
+        ("Nothing ties GND to the screws.", ["H1"], "H2"),
+        ("The standoffs are isolated from GND.", ["H1"], "H2"),
+        ("No screw touches the plane.", ["H1"], "H2"),
+        ("The mounting holes H1 and H2 are isolated from GND.", ["H1"], "H2"),
+        ("H1 to H3 are isolated from GND.", ["H1", "H2"], "H3"),
+        ("The holes are bare. Nothing ties GND to them.", ["H1"], "H2"),
+        (
+            "The 4 mounting holes are isolated from GND.",
+            ["H1", "H2"],
+            "'4 mounting holes' and the drc gate measured 2",
+        ),
+    ],
+)
+def test_a_sentence_of_holes_takes_each_hole_it_speaks_of(tmp_path, body, asked, left):
+    """H2 was tied to GND on the board, and the entry named H1 alone: `the screws`, a hole named in the
+    sentence, and a count that is not the board's each went past the check."""
+    cli = load_cli()
+    entries = [
+        {"quote": s + ".", "kind": "isolation", "evidence": {"hole": asked}}
+        for s in body.removesuffix(".").split(". ")
+    ]
+    proj = make(tmp_path, body, entries, {"H1": "none", "H2": "none"})
+    got = judged(proj, passes(cli, [hole("H1"), hole("H2")]), cli=cli).failures
+    assert got and all(left in ln for ln in got), got
+
+
+def test_a_hole_of_another_name_is_a_hole_too(tmp_path):
+    """SCR1, a screw's hole nobody spoke for: the drc gate lists it, so `the mounting holes` include it."""
+    cli = load_cli()
+    body = "The mounting holes are bare, and nothing ties GND to them."
+    entry = {"quote": body, "kind": "isolation", "evidence": {"hole": ["H1"]}}
+    proj = make(tmp_path, body, [entry], {"H1": "none"})
+    assert judged(proj, passes(cli, [hole("H1"), hole("J1", mounting=False)]), cli=cli).held
+    got = judged(proj, passes(cli, [hole("H1"), hole("SCR1")]), cli=cli).failures
+    assert len(got) == 1 and "speaks of SCR1, which its evidence leaves out" in got[0]
+
+
+def test_a_hole_s_evidence_holds_the_width_of_its_washer(tmp_path):
+    cli = load_cli()
+    body = "Use a washer no wider than 7 mm under each screw."
+    entry = {"quote": body, "kind": "status", "evidence": {"hole": ["H1"]}}
+    proj = make(tmp_path, body, [entry], {"H1": "none"})
+    wide = {**hole("H1"), "bearing": {"F.Cu": 7.0}}
+    assert judged(proj, passes(cli, [wide]), cli=cli).failures == []
+    assert "does not hold 7 mm" in judged(proj, passes(cli, [hole("H1")]), cli=cli).failures[0]
+
+
+@pytest.mark.parametrize(
+    ("kind", "evidence"),
+    [
+        ("behaviour", {"deck": "div", "measure": "vout", "min": 2.45, "max": 2.55}),
+        ("status", {"gate": "erc"}),
+        ("isolation", {"gate": "drc", "check": "board_rules", "line": "spacing"}),
+        ("isolation", {"facts": "library/facts/x.json", "mpn": "TPS22917DBVR", "at": "iso"}),
+        ("isolation", {"barrier": "line to logic"}),
+    ],
+)
+def test_a_sentence_of_a_screw_is_held_by_what_measured_the_screw_alone(tmp_path, kind, evidence):
+    """The author picks the kind, and `behaviour` took any deck: 2.5 V held `nothing ties GND to the
+    screws`."""
+    cli = load_cli()
+    for body in ("Nothing ties GND to the screw.", "The panel's 0 V stays off the cabinet."):
+        shutil.rmtree(tmp_path / "p", ignore_errors=True)
+        proj = make(tmp_path, body, [{"quote": body, "kind": kind, "evidence": evidence}])
+        got = judged(proj, barred(cli), cli=cli)
+        assert not got.held and not got.claims[0]["held"], body
+        assert "the screw" in got.failures[0] or "a screw" in got.failures[0]
 
 
 def test_a_hole_proves_nothing_of_a_port(tmp_path):
@@ -377,6 +566,8 @@ def test_a_barrier_check_of_the_drc_gate_is_evidence_by_its_line(tmp_path):
 
     assert with_({"gate": "drc", "check": "barriers", "line": "PORT_A"}) == []
     assert "line" in with_({"gate": "drc", "check": "barriers"})[0]
+    assert "name the `line`" in with_({"gate": "drc", "check": "barriers", "line": " "})[0]
+    assert "names nothing of the line" in with_({"gate": "drc", "check": "barriers", "line": "held"})[0]
     assert "PORT_C" in with_({"gate": "drc", "check": "barriers", "line": "PORT_C"})[0]
     assert "legend" in with_({"gate": "drc", "check": "legend", "line": "R1"})[0]
     results[1].details["barriers"]["failures"] = ["PORT_A to B: 0.1 mm"]
@@ -424,8 +615,13 @@ def barred(cli, failures=(), warnings=()):
                 "asked": [3.0, 4.0],
                 "layers": {"F.Cu": {"least": 6.0, "limit": 3.0}, "In1.Cu": {"least": None, "limit": 3.0}},
                 "failures": list(failures),
+                "volts": [150.0, 300.0],
+                "nets": {"a": ["LINE", "PGND"], "b": ["GND"]},
+                "chassis": False,
+                "bridges": ["U1"],
             }
         ],
+        "nets": ["GND", "LINE", "PGND", "USB_DP"],
     }
     return results
 
@@ -447,6 +643,30 @@ def test_a_barrier_the_gate_measured_is_evidence_and_holds_its_own_numbers(tmp_p
     (proj / "README.md").write_text(f"# P\n\n{STATUS}\n## What\n\n{wrong}\n", encoding="utf-8")
     (proj / "claims.json").write_text(json.dumps({"claims": [{**entry, "quote": wrong}]}), encoding="utf-8")
     assert "does not hold 8 mm" in judged(proj, barred(cli), cli=cli).failures[0]
+
+
+@pytest.mark.parametrize(
+    ("body", "why"),
+    [
+        ("The line side takes up to 300 V and is isolated from the 5 V logic.", ""),
+        ("U1 is isolated by 3 mm.", ""),
+        ("The mains side is isolated from USB_DP.", "names USB_DP, which is in neither of its groups"),
+        (
+            "The keypad is isolated from the lamp.",
+            "names none of its nets, its parts or the words of its name",
+        ),
+        ("The line is isolated from the cabinet.", "it has no chassis"),
+        ("The line side takes 400 V and is isolated.", "does not hold 400 V"),
+        ("The line is isolated by 300 mm.", "does not hold 300 mm"),  # 300 V is no 300 mm
+    ],
+)
+def test_a_barrier_holds_a_sentence_of_its_own_nets_and_its_own_volts(tmp_path, body, why):
+    cli = load_cli()
+    proj = make(
+        tmp_path, body, [{"quote": body, "kind": "isolation", "evidence": {"barrier": "line to logic"}}]
+    )
+    got = judged(proj, barred(cli), cli=cli).failures
+    assert (got == []) if not why else (len(got) == 1 and why in got[0]), got
 
 
 def test_a_hole_nobody_spoke_for_is_no_evidence(tmp_path):
@@ -622,7 +842,84 @@ def test_a_claim_with_no_check_is_printed_and_the_sentence_must_say_so(tmp_path,
     assert got.held and got.failures == [] and got.not_verified == [f"README.md:7: {said}"]
 
 
+@pytest.mark.parametrize(
+    ("body", "said"),
+    [
+        ("The holes are isolated from GND at 3 mm, though the paint colour is not checked.", False),
+        ("The holes are isolated from GND, and the lamp has not been tested.", False),
+        ("The holes are isolated from GND (not verified).", True),
+        ("The holes are isolated from GND, but this has not been measured.", True),
+        ("What a surge does to it is not verified.", True),
+    ],
+)
+def test_the_words_not_verified_speak_of_the_claim_itself(tmp_path, body, said):
+    got = judged(make(tmp_path, body, [{"quote": body, "kind": "isolation", "evidence": NONE}]))
+    assert got.held is said, got.failures
+
+
 # ---------------------------------------------------------------- documents
+
+
+@pytest.mark.parametrize(
+    "name", ["Readme.md", "readme.txt", "README", "README.rst", ".github/README.md", "docs/README.md"]
+)
+def test_a_readme_is_read_by_any_spelling(tmp_path, name):
+    proj = make(tmp_path, "x", None)
+    (proj / "README.md").unlink()
+    (proj / name).parent.mkdir(exist_ok=True)
+    (proj / name).write_text(f"# P\n\n{STATUS}\nThe holes are isolated.\n", encoding="utf-8")
+    got = judged(proj)
+    assert got.asked and len(got.failures) == 1 and got.failures[0].startswith(f'{name}:5: "isolated" has no')
+    entry = {"quote": "The holes are isolated.", "kind": "isolation", "evidence": {"hole": "H1"}}
+    (proj / "claims.json").write_text(json.dumps({"claims": [entry]}), encoding="utf-8")
+    cli = load_cli()
+    (proj / "mounting.json").write_text('{"holes": {"H1": {"bond": "none"}}}', encoding="utf-8")
+    assert judged(proj, passes(cli, [hole("H1")]), cli=cli).held  # `in` left out is the README
+
+
+def test_each_document_a_readme_links_is_read_and_the_others_are_named(tmp_path):
+    """A safety note beside the README, a reference link, an HTML link and a .txt were not read, and no line
+    said so."""
+    body = 'See [it](SAFETY.md), [the note][n], <a href="docs/c.md">c</a>.\n\n[n]: docs/a.txt'
+    proj = make(tmp_path, body, None)
+    (proj / "docs").mkdir()
+    for name in ("SAFETY.md", "docs/a.txt", "docs/c.md", "docs/left.md", "notes.md"):
+        (proj / name).write_text("The holes are isolated.\n", encoding="utf-8")
+    (proj / "build").mkdir()
+    (proj / "build" / "x.md").write_text("The holes are isolated.\n", encoding="utf-8")
+    got = judged(proj)
+    assert sorted(ln.split(":")[0] for ln in got.failures) == ["SAFETY.md", "docs/a.txt", "docs/c.md"]
+    assert got.unread == ["docs/left.md", "notes.md"]
+    assert any("not read: docs/left.md, notes.md" in ln for ln in claims.pairs(got))
+    assert "Not read: docs/left.md, notes.md." in claims.report(got)
+
+
+def test_what_is_printed_on_the_board_is_read_too(tmp_path):
+    """`HOLES ISOLATED FROM GND` in copper or silk is a promise a buyer reads before any README."""
+    proj = make(tmp_path, "Text.", None)
+    texts = ("HOLES ISOLATED FROM GND", "INPUT 60V MAX", "5V", "REV A", "p")
+    nodes = "".join(f'(gr_text "{t}" (at 0 0) (layer "F.SilkS"))' for t in texts)
+    pcb = proj / "p.kicad_pcb"
+    pcb.write_text(f'(kicad_pcb (title_block (title "Surge safe")) {nodes})', encoding="utf-8")
+    got = judged(proj)
+    assert [ln.rpartition(": ")[2] for ln in got.failures] == [
+        "HOLES ISOLATED FROM GND",
+        "INPUT 60V MAX",
+        "Surge safe",
+    ]
+    assert all(ln.startswith("the board: ") for ln in got.failures)
+    assert {row["in"] for row in got.init} == {"the board"}
+    assert "p.kicad_pcb" in got.inputs  # `next` asks for a run again once the board changes
+
+
+def test_no_readme_is_said_and_1_above_the_project_is_named(tmp_path):
+    proj = make(tmp_path, "Text.", None)
+    (proj / "README.md").unlink()
+    cli = load_cli()
+    project = cli.find_project(str(proj))
+    assert claims.not_asked(project).startswith(f"CLAIMS not asked: no README in {proj}")
+    (tmp_path / "Readme.md").write_text("The holes are isolated.\n", encoding="utf-8")
+    assert claims.not_asked(project).endswith(f"{tmp_path / 'Readme.md'} stands over it and is not read")
 
 
 def test_a_document_the_readme_links_is_read_too(tmp_path):
@@ -669,7 +966,7 @@ FACTS = {
         {
             "kind": "ic",
             "mpn": "TPS22917DBVR",
-            "source": {"document": "the made-up datasheet of a switch"},
+            "source": {"document": "the made-up datasheet of a switch, TPS22917.pdf"},
             "thermal": {"junction_max": 125, "page": 5},
             "pins": [{"numbers": ["1"], "name": "VIN", "abs": [-0.3, 6], "page": [4, 5]}],
         }
@@ -687,6 +984,9 @@ def test_a_facts_entry_is_evidence_with_its_page_for_a_part_of_the_board(tmp_pat
     (facts / "ti.json").write_text(json.dumps(FACTS), encoding="utf-8")
     assert "parts.csv" in judged(proj).failures[0]  # a part the board does not carry proves nothing of it
     (proj / "parts.csv").write_text(PARTS, encoding="utf-8")
+    # Nor does a document nobody holds: the project fetched it, or Via's index has it.
+    assert "is not held: name a document" in judged(proj).failures[0]
+    (proj / "library" / "sources.csv").write_text(SOURCES, encoding="utf-8")
     got = judged(proj)
     assert got.failures == []
     assert "made-up datasheet" in got.claims[0]["said"] and "page 4, 5" in got.claims[0]["said"]
@@ -696,6 +996,26 @@ def test_a_facts_entry_is_evidence_with_its_page_for_a_part_of_the_board(tmp_pat
         assert "page" in judged(proj).failures[0]
     finally:
         FACTS["parts"][0]["pins"][0]["page"] = [4, 5]
+
+
+def test_facts_and_stated_values_come_from_files_a_check_reads(tmp_path):
+    """A JSON file written that day, with `trust me` for its document, held an isolation and 60 V."""
+    body = "The input takes 60 V."
+    entry = {"quote": body, "kind": "number"}
+    files = {
+        "x.json": json.dumps({"v": {"value": 60, "source": "me"}}),
+        "f.json": json.dumps(
+            {"parts": [{"mpn": "TPS22917DBVR", "source": {"document": "trust me"}, "v": 60}]}
+        ),
+        "parts.csv": PARTS,
+    }
+    for evidence, why in (
+        ({"stated": "x.json", "at": "v.value"}, "no check of Via reads x.json"),
+        ({"facts": "f.json", "mpn": "TPS22917DBVR", "at": "v"}, "is no file of library/facts"),
+    ):
+        shutil.rmtree(tmp_path / "p", ignore_errors=True)
+        got = judged(make(tmp_path, body, [{**entry, "evidence": evidence}], **files)).failures
+        assert len(got) == 1 and why in got[0]
 
 
 def test_a_stated_value_needs_its_source(tmp_path):
@@ -789,6 +1109,20 @@ def test_gates_strict_is_red_on_an_open_claim_and_the_report_lists_the_unverifie
     assert "## Said and not verified: p" in text and f"- README.md:7: {said}" in text
 
 
+def test_the_gates_and_their_report_show_each_sentence_beside_its_check(tmp_path, capsys):
+    """The report said `a check stands behind each claim` over 9 false sentences, and named none of them."""
+    cli = load_cli()
+    fake_gates(cli, passes(cli))
+    proj = make(tmp_path, "The output is 2.5 V.", [VOUT])
+    report = proj / "docs" / "gates.md"
+    code, lines = run_gates(cli, proj, capsys, strict=True, report=str(report))
+    said = "div.vout: 2.5, 2.47 to 2.53 over 8 corners"
+    assert code == 0 and f"claims: The output is 2.5 V. = {said}" in [line.strip() for line in lines]
+    text = report.read_text(encoding="utf-8")
+    assert '| The output is 2.5 V. | `{"deck": "div"' in text and f"| {said} |" in text
+    assert "a check stands behind" not in text and "for a reader to judge" in text
+
+
 def test_a_red_gate_leaves_the_claims_not_judged(tmp_path, capsys):
     cli = load_cli()
     results = passes(cli)
@@ -809,7 +1143,10 @@ def test_next_names_the_first_open_claim_and_then_nothing(tmp_path, capsys, monk
     assert not step.done and "claims.json" in step.next and "isolated" in step.why
     assert step.run == f"workcenter claims {proj} --strict"
     readme = proj / "README.md"
-    readme.write_text(readme.read_text(encoding="utf-8").replace("isolated", "round"), encoding="utf-8")
+    dull = readme.read_text(encoding="utf-8").replace(
+        "The holes are isolated.", "R1 and R2 halve the supply."
+    )
+    readme.write_text(dull, encoding="utf-8")
     step = guide.next_step(cli, str(proj))
     assert "README.md changed" in step.why and "claims" in step.run
     run_gates(cli, proj, capsys, strict=False)

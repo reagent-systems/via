@@ -7765,6 +7765,8 @@ def cmd_gates(args) -> int:
                 for line in thermal().lines(result.details):
                     print(line)
         if ran:
+            for line in claims().pairs(told):
+                print(f"       claims: {line}")
             for line in told.not_verified:
                 print(f"       not verified: {line}")
             for line in told.lines:
@@ -7787,7 +7789,8 @@ def cmd_gates(args) -> int:
     # With --json, stdout holds the gates' records alone, and the 2 lines go to stderr.
     last = (rated.line(named), f"{said}: {project.name}  report {out / 'gates.json'}")
     # A project with no stock.json gets no line for it: the line above the verdict stays the ratings'.
-    # Nor a project with no README for its claims.
+    # A project with no README gets 1 that says so: nothing it says elsewhere was read.
+    unread = () if told.asked else (claims().not_asked(project),)
     if told.asked:
         how = (
             f"{'held' if told.held else 'not held'}: {told.said}"
@@ -7795,7 +7798,7 @@ def cmd_gates(args) -> int:
             else "not judged: a gate did not pass"
         )
         last = (f"CLAIMS {how}" + ("" if told.held and ran else f" (workcenter claims {named})"), *last)
-    for line in ((stocked.line(named),) if stocked.asked else ()) + last:
+    for line in unread + ((stocked.line(named),) if stocked.asked else ()) + last:
         print(line, file=sys.stderr if args.json else sys.stdout)
     return code
 

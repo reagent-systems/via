@@ -11,8 +11,10 @@ The DRC gate (tools/workcenter) asks this module too, after tools/holes.py:
                 layer to layer through the laminate, from face to face round the board's edge and through its
                 holes and slots, and by way of any conductor of neither group. A part with a pad in both
                 groups is a bridge: the barrier names it with its reason and its rating, or it fails.
+                A net of neither group that a part joins to 1 of them is still at that group's voltage, and is
+                named until it is put in a group. A group that holds no metal keeps nothing apart and fails.
     edge        copper of any layer, the planes too, to the board's outline: the fab's published distance.
-                Asked of every board.
+                Asked of every board. A pad that belongs at the edge is left out, and printed.
     shell       a connector's metal shell or another metal body: copper of another net bare of solder mask
                 under it fails. Asked of every board.
 
@@ -24,7 +26,7 @@ mounting.json, beside `holes` (tools/holes.py):
        "0 V to chassis": {
          "a": {"nets": ["GND", "/LOOP_*"]},
          "b": {"chassis": true, "edges": {"left": 3.0}, "shells": ["J2"]},
-         "clearance": {"mm": 1.5, "source": "<document, clause or table, page>"},
+         "clearance": {"mm": 1.5, "source": "<document, clause or table, page>", "volts": [0, 150]},
          "creepage": {"mm": 1.5, "source": "<...>", "slot_mm": 1.0},
          "laminate": {"mm": 0.4, "source": "<...>"},
          "bridges": {"C9": {"why": "<...>", "rating": "<...>", "source": "<...>"}}}},
@@ -34,7 +36,9 @@ mounting.json, beside `holes` (tools/holes.py):
 of `holes`, each metal shell that is on no net of the other group, and the sides under `edges`, where metal
 bears on the board that many mm in from the edge. `shells` are connectors whose shell touches the chassis.
 `laminate` is the least distance through the board's own material, on an inner layer and between layers; with
-none stated the clearance is asked there too.
+none stated the clearance is asked there too. `volts` are the voltages a distance is for, which a README may
+name. A `source` names a document Via or the project holds (tools/documents.py), or it is not judged. A part
+is named by its reference, or `<reference> at (x, y)` where 2 footprints have the same one.
 
 The copper comes from KiCad's own geometry as polygons (tools/kicadchild.py, `copper`), never inside its
 true edge; a distance is never read longer than it is. Solder mask is not counted as insulation.
@@ -51,6 +55,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import creepage
+import documents
 import holes
 import kicadchild
 import kicadgen
@@ -77,6 +82,7 @@ class Refusal(ValueError):
 class Limit:
     mm: float
     source: str
+    volts: list[float] = field(default_factory=list)  # that the distance is for
 
 
 @dataclass
@@ -131,11 +137,15 @@ def _mm(where: str, value: object, least: float = 0.0) -> float:
 
 
 def _limit(where: str, value: object, more: Iterable[str] = ()) -> Limit:
-    row = _object(where, value, ("mm", "source"), more)
+    row = _object(where, value, ("mm", "source"), ("volts", *more))
     mm = _mm(f"{where}: mm", row["mm"])
     if not mm:
         raise Refusal(f"{where}: mm: a barrier of 0 mm keeps nothing apart")
-    return Limit(mm, _text(f"{where}: source", row["source"]))
+    volts = row.get("volts", [])
+    volts = volts if isinstance(volts, list) else [volts]
+    if not all(isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v) for v in volts):
+        raise Refusal(f"{where}: volts: a number of volts, or a list of them, is asked, not {row['volts']!r}")
+    return Limit(mm, _text(f"{where}: source", row["source"]), [float(v) for v in volts])
 
 
 def _names(where: str, value: object) -> list[str]:
@@ -223,7 +233,8 @@ def read_project(folder: Path) -> tuple[Declared, list[str]]:
                     said = _object(where, row, ("source",), ("pads",))
                     _text(f"{where}: source", said["source"])
                     out.bodies[name] = {
-                        "pads": _names(f"{where}: pads", said["pads"]) if "pads" in said else []
+                        "pads": _names(f"{where}: pads", said["pads"]) if "pads" in said else [],
+                        "source": said["source"],
                     }
             except Refusal as exc:
                 bad.append(str(exc))
@@ -243,7 +254,8 @@ class Thing:
     layers: dict[str, list]  # layer -> polygons, mm
     ref: str = ""
     off: dict[str, float] = field(default_factory=dict)  # layer -> mm the metal reaches past its polygon
-    pins: frozenset[str] = frozenset()  # of a shell: the nets of its own part's pads
+    # Of a track or a via: the parts whose metal body it only leaves a pin of (body_things).
+    leaves: set[str] = field(default_factory=set)
 
     def said(self) -> str:
         return f"{holes.bare(self.node)} ({self.what})" if self.kind in COPPER else self.what
@@ -259,14 +271,91 @@ def _ring(points: list) -> list:
 
 def _apart(a: Thing, b: Thing) -> bool:
     """Whether the way between 2 things counts. A shell stands over its own part's pads, and a track that
-    leaves one of them runs out under it: the maker's distance there, not the board's."""
+    leaves one of them runs out under it: the maker's distance there, not the board's (_leaves)."""
     for shell, other in ((a, b), (b, a)):
         if shell.kind == "shell" and (
-            (other.kind == "pad" and other.ref == shell.ref)
-            or (other.kind in ("track", "via") and other.node in shell.pins)
+            (other.kind == "pad" and other.ref == shell.ref) or shell.ref in other.leaves
         ):
             return False
     return True
+
+
+def _within(poly: list, hull: list) -> list:
+    """The part of a convex polygon inside a convex hull (Sutherland and Hodgman's clipping)."""
+    way = 1 if creepage._area(hull) > 0 else -1
+    out = list(poly)
+    for a, b in zip(hull, hull[1:] + hull[:1], strict=True):
+
+        def side(p: tuple, a: tuple = a, b: tuple = b) -> float:
+            return way * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]))
+
+        cut, ring = [], out
+        for p, q in zip(ring, ring[1:] + ring[:1], strict=True):
+            sp, sq = side(p), side(q)
+            if sp >= 0:
+                cut.append(p)
+            if (sp > 0 > sq) or (sp < 0 < sq):
+                t = sp / (sp - sq)
+                cut.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+        out = cut
+        if not out:
+            break
+    return out
+
+
+def _grown(hull: list, room: float) -> list:
+    """A convex hull with each side moved out by `room`, the corners left sharp."""
+    way = 1 if creepage._area(hull) > 0 else -1
+    x0, y0, x1, y1 = creepage._index(hull).box
+    far = 2 * (room + max(x1 - x0, y1 - y0))
+    out = [(x0 - far, y0 - far), (x1 + far, y0 - far), (x1 + far, y1 + far), (x0 - far, y1 + far)]
+    for a, b in zip(hull, hull[1:] + hull[:1], strict=True):
+        long = math.dist(a, b)
+        if long < 1e-6:
+            continue
+        nx, ny = way * (b[1] - a[1]) / long * room, -way * (b[0] - a[0]) / long * room
+        ux, uy = way * (b[0] - a[0]) / long * 2 * far, way * (b[1] - a[1]) / long * 2 * far
+        ax, ay = a[0] + nx, a[1] + ny
+        # The half of the plane on the hull's side of the moved line, as a square that far across.
+        ix, iy = -nx / room * 2 * far, -ny / room * 2 * far
+        half = [
+            (ax - ux, ay - uy),
+            (ax + ux, ay + uy),
+            (ax + ux + ix, ay + uy + iy),
+            (ax - ux + ix, ay - uy + iy),
+        ]
+        out = _within(out, half)
+    return out
+
+
+def _leaves(track: Thing, hull: list, pads: list[list], layer: str, room: float) -> bool:
+    """Whether a track or a via at a metal body is only its pin's way out: what of it lies under the body, or
+    within `room` of its side, stands no further from a pad of its net than the pad's own way there, taken at
+    45 degrees, and the track's width."""
+    ways = []
+    for pad in pads:
+        out_of = min(
+            kicadgen._seg_dist(p, a, b) for p in pad for a, b in zip(hull, hull[1:] + hull[:1], strict=True)
+        )
+        ways.append((pad, math.sqrt(2) * out_of))
+    met = False
+    around = _grown(hull, room) if room else hull
+    for poly in track.layers.get(layer, ()):
+        # Twice a long track's width, and a via's diameter, whatever way it runs.
+        wide = 4 * abs(creepage._area(poly)) / sum(math.dist(a, b) for a, b in creepage._edges(poly))
+        for shape, more in ((hull, 0.0), (around, math.sqrt(2) * room)):
+            under = _within(poly, shape)
+            met = met or bool(under)
+            if not all(any(_far(p, pad) <= way + more + wide for pad, way in ways) for p in under):
+                return False
+    return met and bool(pads)
+
+
+def _far(p: tuple, poly: list) -> float:
+    """How far a point stands from a polygon; 0 inside it."""
+    if kicadgen._inside_polygon(*p, poly):
+        return 0.0
+    return min(kicadgen._seg_dist(p, a, b) for a, b in zip(poly, poly[1:] + poly[:1], strict=True))
 
 
 class Field:
@@ -331,28 +420,6 @@ def least(a: Field, b: Field, reach: float, skip=None) -> Gap | None:
     return best
 
 
-def heights(root: list, names: list[str]) -> dict[str, float]:
-    """How deep each copper layer lies, mm: the dielectric over it as the board file's stackup gives it.
-    With no stackup 2 layers have the board's thickness between them, and more have 0, which is less than
-    any board's: `stackup_said` says so."""
-    setup = kicadgen.child(root, "setup")
-    stack = kicadgen.child(setup, "stackup") if setup is not None else None
-    if stack is not None:
-        out, deep = {}, 0.0
-        for layer in kicadgen.children(stack, "layer"):
-            name = str(layer[1])
-            if name in names:
-                out[name] = deep
-            elif name.startswith("dielectric"):
-                deep += sum(float(kicadgen.atoms(t)[0]) for t in kicadgen.children(layer, "thickness"))
-        if set(out) == set(names) and deep > 0:
-            return out
-    general = kicadgen.child(root, "general")
-    thick = kicadgen.child(general, "thickness") if general is not None else None
-    whole = float(kicadgen.atoms(thick)[0]) if thick is not None else 0.0
-    return {name: whole if len(names) == 2 and k else 0.0 for k, name in enumerate(names)}
-
-
 @dataclass
 class Board:
     """What the child measured, as things."""
@@ -389,7 +456,7 @@ def read_board(answer: dict, root: list) -> Board:
         answer["footprints"],
         answer["exposed"],
         answer["unfilled"],
-        heights(root, answer["copper"]),
+        holes.heights(root, answer["copper"]),
     )
 
 
@@ -412,6 +479,8 @@ def judge_edge(rows: list[dict], names: list[str], fab: holes.Fab) -> tuple[list
     failures, unjudged, found = [], [], {}
     for row in rows:
         layer, mm = row["layer"], row["mm"]
+        if row.get("rim"):
+            continue
         net = "no net" if holes.no_net(row["net"]) else holes.bare(row["net"])
         limit = fab.edge(layer, len(names))
         found.setdefault(layer, {"least": mm, "net": net, "limit": limit.mm})
@@ -426,6 +495,21 @@ def judge_edge(rows: list[dict], names: list[str], fab: holes.Fab) -> tuple[list
         else:
             unjudged.append(f"edge not judged: {line}: ask the fab, or keep the copper that far in")
     return failures, unjudged, found
+
+
+def rim_lines(rows: list[dict], names: list[str], fab: holes.Fab) -> list[str]:
+    """1 line for each pad the edge check leaves out by its type, with the copper it lets stand there."""
+    at: dict[tuple[str, str], list[dict]] = {}
+    for row in rows:
+        if row.get("rim") and row["mm"] < fab.edge(row["layer"], len(names)).mm - SLACK:
+            at.setdefault((row["what"], row["net"]), []).append(row)
+    return [
+        f"edge: {what} of {'no net' if holes.no_net(net) else holes.bare(net)} stands "
+        f"{holes.said(min(r['mm'] for r in found))} mm from the board's edge on "
+        f"{', '.join(r['layer'] for r in found)}: not held to the fab's distance, its type is an edge "
+        "connector's or a castellated pad's"
+        for (what, net), found in sorted(at.items())
+    ]
 
 
 # ---------------------------------------------------------------- the metal bodies
@@ -517,34 +601,40 @@ def fasteners(board: Board, entries: dict[str, holes.Entry], fab: holes.Fab) -> 
     """Each fastener as a conductor: the hole's wall, and past it on each face the metal that bears there with
     the screw pushed against the wall, and the drill's position on every layer (tools/holes.py keep_out)."""
     out = []
-    off = fab.position().mm
+    nets = {t.node for t in board.things if t.kind in COPPER}
+    places = {key: m for key in entries if (m := holes.CUTOUT_RE.match(key))}
+    named = [w for w in board.walls if not w["outline"]]
+
+    def by_place(wall: dict) -> str:
+        at = _middle(wall["ring"])
+        return next((k for k, m in places.items() if math.dist((float(m[1]), float(m[2])), at) < 0.05), "")
+
     for key, entry in entries.items():
         if entry.fastener == holes.NONE:
             continue
-        m = holes.CUTOUT_RE.match(key)
-        rings = [w["ring"] for w in board.walls if not w["outline"] and w["ref"] == key]
-        if m:
-            at = (float(m[1]), float(m[2]))
-            rings = [
-                w["ring"]
-                for w in board.walls
-                if not w["outline"] and not w["ref"] and math.dist(at, _middle(w["ring"])) < 0.05
-            ]
-        if not rings:
-            continue  # tools/holes.py names an entry of no hole
-        ring = max(rings, key=lambda r: abs(creepage._area(r)))
-        room = dict.fromkeys(board.copper, off)
-        for face, mm in entry.bearing.items():
-            layer = board.faces[0] if face == "F.Cu" else board.faces[1]
-            room[layer] = (mm - entry.screw) / 2 + off
-        node = f"the fastener in {key}"
-        if entry.bond != holes.NONE:
-            nets = {t.node for t in board.things}
-            node = next((n for n in nets if holes.bare(n) == holes.bare(entry.bond)), node)
-        out.append(
-            Thing(node, f"the fastener in {key}", "fastener", dict.fromkeys(board.copper, [ring]), key, room)
-        )
+        if key in places:
+            walls = [w for w in named if by_place(w) == key][:1]
+        else:
+            # Each hole of the part the screw passes, but for 1 an entry names by its place.
+            mine = [w for w in named if w["ref"] == key and not by_place(w)]
+            walls = [w for w in mine if _narrow(w["ring"]) >= entry.screw - SLACK]
+            walls = walls or sorted(mine, key=lambda w: _narrow(w["ring"]))[-1:]
+        for wall in walls:  # none: tools/holes.py names an entry of no hole
+            cut = not wall["ref"] or wall["ref"].startswith("@")
+            off = fab.position("cutout" if cut else "bare").mm
+            room = dict.fromkeys(board.copper, off)
+            for face in entry.bearing:
+                room[board.faces[0] if face == "F.Cu" else board.faces[1]] = entry.reach(face) + off
+            what = f"the fastener in {key}"
+            node = holes.net_called(entry.bond, nets) if entry.bond != holes.NONE else what
+            shape = dict.fromkeys(board.copper, [wall["ring"]])
+            out.append(Thing(node if node in nets else what, what, "fastener", shape, key, room))
     return out
+
+
+def _narrow(ring: list) -> float:
+    x0, y0, x1, y1 = creepage._index(ring).box
+    return min(x1 - x0, y1 - y0)
 
 
 def _middle(ring: list) -> tuple[float, float]:
@@ -552,17 +642,24 @@ def _middle(ring: list) -> tuple[float, float]:
     return ((x0 + x1) / 2, (y0 + y1) / 2)
 
 
-def body_things(board: Board, shells: dict[str, set[str]]) -> list[Thing]:
-    """Each metal body on its face, on its shell's net, or a conductor of its own."""
+def body_things(board: Board, shells: dict[str, set[str]], room: float = 0.0) -> list[Thing]:
+    """Each metal body on its face, on its shell's net, or a conductor of its own. `room` is the greatest
+    distance a barrier asks round it."""
     out = []
     for ref, nets in sorted(shells.items()):
         part = board.footprints[ref]
         if len(part["body"]) < 3:
             continue
         node = sorted(nets)[0] if nets else f"the shell of {ref}"
-        pins = frozenset(n for ns in part["pads"].values() for n in ns)
-        shape = {part["face"]: [_ring(part["body"])]}
-        out.append(Thing(node, f"the shell of {ref}", "shell", shape, ref, pins=pins))
+        face, hull = part["face"], _ring(part["body"])
+        out.append(Thing(node, f"the shell of {ref}", "shell", {face: [hull]}, ref))
+        pads: dict[str, list] = {}
+        for t in board.things:
+            if t.kind == "pad" and t.ref == ref:
+                pads.setdefault(t.node, []).extend(t.layers.get(face, ()))
+        for t in board.things:
+            if t.kind in ("track", "via") and t.node in pads and _leaves(t, hull, pads[t.node], face, room):
+                t.leaves.add(ref)
     return out
 
 
@@ -596,11 +693,14 @@ def edge_metal(board: Board, edges: dict[str, float]) -> list[Thing]:
 
 def _take(side: Side, other: Side, nets: list[str], where: str) -> tuple[set[str], list[str]]:
     """The nets of a group: by name, then by pattern less every net the other group names or takes by a
-    narrower one (`*` is the rest)."""
+    narrower one (`*` is the rest). A name the board has is that net alone: GND is not /GND beside it."""
     out, bad = set(), []
 
     def match(patterns: Iterable[str], net: str) -> bool:
-        return any(fnmatch.fnmatchcase(net, p) or fnmatch.fnmatchcase(holes.bare(net), p) for p in patterns)
+        return any(
+            net == p if p in nets else fnmatch.fnmatchcase(net, p) or fnmatch.fnmatchcase(holes.bare(net), p)
+            for p in patterns
+        )
 
     named = {n for n in nets if match([p for p in other.nets if p != "*"], n)}
     for pattern in side.nets:
@@ -624,9 +724,17 @@ class Group:
 
 
 def judge_barrier(
-    barrier: Barrier, board: Board, metal: list[Thing], shells: dict[str, set[str]], entries: dict, cuts
+    barrier: Barrier,
+    board: Board,
+    metal: list[Thing],
+    shells: dict[str, set[str]],
+    entries: dict,
+    cuts,
+    crossing: frozenset[str] = frozenset(),
+    unsaid: tuple[str, ...] = (),
 ) -> dict:
-    """1 barrier held: {line, lines, failures, layers}."""
+    """1 barrier held: {line, lines, failures, not_judged, layers, nets}. `crossing` is every part a barrier
+    of the project names as a bridge, `unsaid` the holes a screw goes through that have no entry."""
     head = f"isolation {barrier.name}"
     fails: list[str] = []
     nets = sorted({t.node for t in board.things if t.kind in COPPER})
@@ -641,12 +749,26 @@ def judge_barrier(
             "line": f"{head}: FAIL: its groups are not the board's",
             "lines": [],
             "failures": fails,
+            "not_judged": [],
             "layers": {},
+            "nets": {"a": [], "b": []},
         }
     a, b = Group("a", a_nets, barrier.a), Group("b", b_nets, barrier.b)
     edges = [t for g in (a, b) for t in edge_metal(board, g.side.edges)]
     things = [*board.things, *metal, *edges]
-    fails += _bridges(head, barrier, a, b, board, shells, entries, metal, edges)
+    crossed, unjudged = _bridges(head, barrier, a, b, board, shells, metal, edges, crossing)
+    fails += crossed
+    for group in (a, b):
+        if not fails and not any(t.node in group.nodes for t in things):
+            fails.append(
+                f"{head}: group {group.label}, {group.said()}, holds no copper and no metal, so nothing was "
+                "measured: name the fasteners in `holes`, the `edges` or the `shells` that are the chassis"
+            )
+        if group.side.chassis and unsaid:
+            unjudged.append(
+                f"{head} not judged: nothing says whether a screw of the chassis goes through "
+                f"{', '.join(unsaid)}: write {'each' if unsaid[1:] else 'its'} entry in {PROJECT_FILE}"
+            )
 
     own = {ref: row["pads"]["mm"] for ref, row in barrier.bridges.items() if "pads" in row}
 
@@ -709,14 +831,23 @@ def judge_barrier(
     if creep:
         parts.append(f"creepage asked {creep.mm:g}")
     parts += [
-        f"{ref} bridges it: {row['why']}, rated {row['rating']}" for ref, row in barrier.bridges.items()
+        f"{ref} bridges it: {row['why']}, rated {row['rating']} ({row['source']})"
+        for ref, row in barrier.bridges.items()
     ]
-    verdict = "FAIL" if fails else "held"
+    left = sorted({f"{t.what} of {holes.bare(t.node)}" for t in things for ref in t.leaves if ref in shells})
+    if left and any(t.kind == "shell" for t in in_a + in_b):
+        more = f" and {len(left) - 4} more" if left[4:] else ""
+        notes.append(
+            f"left out as a pin's way out from under its own metal shell: {', '.join(left[:4])}{more}"
+        )
+    verdict = "FAIL" if fails else "not judged" if unjudged else "held"
     return {
         "line": f"{head}: {verdict}: {a.said()} against {b.said()}: {', '.join(parts)}",
         "lines": [s for s in stands if s] + [f"{head}: {n}" for n in notes],
         "failures": fails,
+        "not_judged": unjudged,
         "layers": layers,
+        "nets": {g.label: sorted(holes.bare(n) for n in g.nodes if n in nets) for g in (a, b)},
     }
 
 
@@ -742,10 +873,14 @@ def _along(barrier: Barrier, a: Field, b: Field, cuts, straight: float) -> tuple
     return (straight, m.why) if m.creepage is None else (m.creepage, "")
 
 
-def _bridges(head, barrier, a: Group, b: Group, board: Board, shells, entries, metal, edges) -> list[str]:
-    """Every part that joins the groups and is not named, every name that joins nothing, and every net of
-    neither group with a part to each. Adds the chassis's own conductors to its group."""
+def _bridges(
+    head, barrier, a: Group, b: Group, board: Board, shells, metal, edges, crossing
+) -> tuple[list[str], list[str]]:
+    """(failures, not judged): every part that joins the groups and is not named, every name that joins
+    nothing, every net of neither group with a part to each, and every net of neither group that parts join
+    to 1. Adds the chassis's own conductors to its group."""
     fails: list[str] = []
+    unjudged: list[str] = []
     joins: dict[str, str] = {}
 
     def on(nets: Iterable[str]) -> str:
@@ -785,7 +920,9 @@ def _bridges(head, barrier, a: Group, b: Group, board: Board, shells, entries, m
         for ref in barrier.bridges
         if ref not in joins
     ]
-    # A net of neither group with a part to each: a run of parts carries the current as 1 part would.
+    # A net of neither group with a part to each: a run of parts carries the current as 1 part would. With a
+    # part to 1 group alone it is at that group's voltage, and nothing holds it off the other group. A part
+    # any barrier names as a bridge is where a circuit ends.
     touch: dict[str, set[str]] = {}
     for ref, part in board.footprints.items():
         for n in {n for ns in part["pads"].values() for n in ns if not holes.no_net(n)}:
@@ -801,7 +938,7 @@ def _bridges(head, barrier, a: Group, b: Group, board: Board, shells, entries, m
             if n in run:
                 continue
             run.add(n)
-            for ref in touch[n] - set(barrier.bridges):
+            for ref in touch[n] - set(barrier.bridges) - crossing:
                 nets = {m for ns in board.footprints[ref]["pads"].values() for m in ns}
                 ends["a"] |= {ref} if nets & a.nodes else set()
                 ends["b"] |= {ref} if nets & b.nodes else set()
@@ -813,7 +950,18 @@ def _bridges(head, barrier, a: Group, b: Group, board: Board, shells, entries, m
                 f"{', '.join(sorted(ends['a']))} and to group b by {', '.join(sorted(ends['b']))}: "
                 "put each net in the group it belongs to"
             )
-    return fails
+        elif bool(ends["a"]) != bool(ends["b"]):
+            label = "a" if ends["a"] else "b"
+            parts = sorted(ends[label])
+            said = ", ".join(parts[:4]) + (f" and {len(parts) - 4} parts more" if len(parts) > 4 else "")
+            named = sorted(run)
+            free_said = on(named[:6]) + (f" and {len(named) - 6} nets more" if len(named) > 6 else "")
+            how = f"join{'' if parts[1:] else 's'} {'them' if len(run) > 1 else 'it'}"
+            unjudged.append(
+                f"{head} not judged: {free_said}: in neither group, and {said} {how} to group {label}: put "
+                "each net in the group it is part of"
+            )
+    return fails, unjudged
 
 
 def _between_layers(head, barrier, board: Board, fa, fb, hit: set, skip) -> list[str]:
@@ -971,29 +1119,52 @@ def check(project, fab_name: str | None) -> dict:
         "bodies": sorted({*facts, *declared.bodies}),
         "polygons": bool(declared.barriers),
         "reach": fab.edge("F.Cu", 2).mm + SHOWN,
+        **(holes.child_asks([], fab.pack) if declared.barriers else {}),
     }
     board = read_board(answer := kicadchild.run("copper", asked), root)
     fab = holes.fab_of(fab_name, board.copper)
     red, unjudged, edge = judge_edge(answer["edge"], board.copper, fab)
     failures += red
+    lines += rim_lines(answer["edge"], board.copper, fab)
     shells, bad = shell_nets(board, declared, facts)
     failures += bad + judge_shells(board, shells)
+    unjudged += [
+        f"shell not judged: {ref} has a metal body and its footprint draws none, on the Fab layer or as a "
+        "courtyard: what lies under it is not known: draw its outline on the Fab layer"
+        for ref in sorted(shells)
+        if len(board.footprints[ref]["body"]) < 3
+    ]
+    unjudged += [f"isolation {line}" for line in unsourced(declared, project.dir)]
     barriers = []
     if declared.barriers:
         entries, _ = holes.read_project(project.dir, fab.pack)
-        metal = fasteners(board, entries, fab) + body_things(board, shells)
+        crossing = frozenset(ref for b in declared.barriers for ref in b.bridges)
+        unsaid = unsaid_holes(answer["holes"], entries, fab.pack)
+        room = max(lim.mm for b in declared.barriers for lim in (b.clearance, b.creepage) if lim)
+        metal = fasteners(board, entries, fab) + body_things(board, shells, room)
         cuts = (
             creepage.read_copper(project.pcb.read_text(encoding="utf-8")).cuts
             if any(b.slot_mm is not None for b in declared.barriers)
             else []
         )
         for barrier in declared.barriers:
-            got = judge_barrier(barrier, board, metal, shells, entries, cuts)
+            got = judge_barrier(barrier, board, metal, shells, entries, cuts, crossing, unsaid)
             lines += [got["line"], *got["lines"]]
             failures += got["failures"]
-            asked = [lim.mm for lim in (barrier.clearance, barrier.creepage, barrier.laminate) if lim]
-            row = {"name": barrier.name, "asked": asked, "layers": got["layers"], "failures": got["failures"]}
-            barriers.append(row)
+            unjudged += got["not_judged"]
+            limits = [lim for lim in (barrier.clearance, barrier.creepage, barrier.laminate) if lim]
+            barriers.append(
+                {
+                    "name": barrier.name,
+                    "asked": [lim.mm for lim in limits],
+                    "volts": sorted({v for lim in limits for v in lim.volts}),
+                    "nets": got["nets"],
+                    "chassis": barrier.a.chassis or barrier.b.chassis,
+                    "bridges": sorted(barrier.bridges),
+                    "layers": got["layers"],
+                    "failures": got["failures"],
+                }
+            )
     if board.outline or declared.barriers:
         unjudged += [
             f"isolation not judged: the pour of {holes.bare(z['net']) or 'no net'} on "
@@ -1009,7 +1180,37 @@ def check(project, fab_name: str | None) -> dict:
         "not_judged": unjudged,
         "edge": edge,
         "barriers": barriers,
+        "nets": sorted(
+            {holes.bare(n) for f in board.footprints.values() for ns in f["pads"].values() for n in ns}
+        ),
     }
+
+
+def unsaid_holes(found: list[dict], entries: dict[str, holes.Entry], pack: dict) -> tuple[str, ...]:
+    """The holes a screw goes through (holes.takes_screw) that no entry of mounting.json speaks for."""
+    keys, _ = holes.assign(entries, found, pack)
+    left = (h["ref"] for k, h in enumerate(found) if k not in keys and holes.takes_screw(h, pack))
+    return tuple(dict.fromkeys(left))
+
+
+def unsourced(declared: Declared, folder: Path) -> list[str]:
+    """1 line for each source of a barrier or a body that names no document Via or the project holds."""
+    said = []
+    for b in declared.barriers:
+        for key in ("clearance", "creepage", "laminate"):
+            limit = getattr(b, key)
+            if limit and (key == "clearance" or limit is not b.clearance):
+                said.append((f"{b.name}: {key}", limit.source))
+        for ref, row in b.bridges.items():
+            said.append((f"{b.name}: bridges: {ref}", row["source"]))
+            if "pads" in row:
+                said.append((f"{b.name}: bridges: {ref}: pads", row["pads"]["source"]))
+    said += [(f"bodies: {ref}", row["source"]) for ref, row in declared.bodies.items()]
+    return [
+        f"{where} not judged: the source {source!r} names no document: {documents.ASK}"
+        for where, source in said
+        if not documents.known(source, folder)
+    ]
 
 
 def gate(project, strict: bool, fab: str | None) -> dict:
@@ -1034,6 +1235,7 @@ def gate(project, strict: bool, fab: str | None) -> dict:
         "warnings": [] if strict else unjudged,
         "edge": found["edge"],
         "barriers": found["barriers"],
+        "nets": found["nets"],
     }
 
 

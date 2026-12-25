@@ -311,7 +311,9 @@ stock; do not write the block's parts by hand to get round it.
      keeps every other net off. Set `fab` and `copper_layers` first: the
      room comes from them, and `design` refuses a hole placed before them
      whose room is then too small. `room=3.0` asks for more, in mm from the
-     hole's wall; a room under the check's distance is refused. Leave 4 mm
+     hole's wall; a room under the check's distance is refused. Any other
+     hole from 2.0 mm (a connector's pegs or shell tabs, a window) is
+     `d.no_fastener("J4", "<why>")` after its part. Leave 4 mm
      from an M3 hole's centre free of parts: the placer does, and `design`
      names a fixed part whose pad lies in a hole's room.
    - Every other hole, cutout and the edge need no call: the generator

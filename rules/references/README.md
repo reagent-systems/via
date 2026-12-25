@@ -67,8 +67,8 @@ An entry is 1 of 3 sorts:
 | `pozar-microwave-engineering-4` | book | Microwave Engineering | 4th edition |
 | `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17 |
 | `sierra-web-pcb-specs` | web page | Sierra Circuits, Web PCB specs | 4 values read on 2026-11-17 |
-| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 12 values read on 2026-12-24 |
-| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 12 values read on 2026-12-24 |
+| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 13 values read on 2026-12-24 and 2026-12-25 |
+| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 13 values read on 2026-12-24 and 2026-12-25 |
 | `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 7 values read on 2026-12-24 |
 | `nist-codata-2022-z0` | web page | NIST, CODATA Value: characteristic impedance of vacuum | 2 values read on 2026-11-17 |
 | `nist-codata-2022-c` | web page | NIST, CODATA Value: speed of light in vacuum | 2 values read on 2026-11-17 |
@@ -96,8 +96,14 @@ An entry is 1 of 3 sorts:
 | `brighton-best-sae-washers` | datasheet | SAE Flat Washers (ASME B18.21.1 type A narrow) | published 2020 |
 | `keystone-m65-p75` | datasheet | Catalog M65, page 75 (inch standoffs) | M65, the PDF of 2015-06-26 |
 | `keystone-m65-p76` | datasheet | Catalog M65, page 76 (metric standoffs) | M65, the page as fetched on 2026-12-24 |
+| `sharp-op18002en` | datasheet | OP18002EN (PC817XxNSZ1B, a photocoupler) | Jan.15.2018 |
 
-The last 8 entries joined on 2026-12-24 with `rules/holes.json`, the diameters of the metal round a mounting
+The last entry joined on 2026-12-25: the bridge of the fixture `pass-barrier` takes its rating from page 4,
+Viso(rms) 5 kV, AC for 1 minute. The same day the washers' bores were read from the 2 washer tables, and the
+2 fabs' tolerance of a routed edge from their pages. Würth Elektronik's datasheets of its steel spacers
+answered Via's name with 403, so the standoff's hex is Keystone's alone.
+
+The 8 entries before it joined on 2026-12-24 with `rules/holes.json`, the diameters of the metal round a mounting
 hole; each copy was fetched that day under Via's own name, and `workcenter references check` called each
 `same`. ISO 7045's table was read from the page itself. ISO 4762, ISO 7089 and the 3 ASME standards are sold:
 their numbers stand here as a maker's or a seller's free table gives them, and no copy of the standard was

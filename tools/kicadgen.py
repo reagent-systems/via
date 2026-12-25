@@ -2411,6 +2411,19 @@ class Design:
         self.hold_mounting(part, entry, room)
         return part
 
+    def no_fastener(self, hole: str, why: str) -> None:
+        """Say that no fastener goes through a hole a screw would pass: a connector's pegs, the slots of its
+        shell, a window for a display, a tooling hole. `hole` is the reference of a part already added, for
+        all of its holes, or `@x,y` for 1 hole by its centre on the board; `why` is what it is for. The DRC
+        gate's hole check asks for the entry of each such hole, whatever its footprint is called."""
+        import holes
+
+        said = {"fastener": holes.NONE, "why": why}
+        holes.read_entry(f"no_fastener {hole}", said)
+        if not holes.CUTOUT_RE.match(hole) and all(part.ref != hole for part in self.parts):
+            raise ValueError(f"no_fastener {hole}: no part of the design; add it first, or write @x,y")
+        self.mounting[hole] = said
+
     @staticmethod
     def _bore(part: Part) -> Pad | None:
         """The hole of a mounting hole's footprint the fastener goes through: its widest."""

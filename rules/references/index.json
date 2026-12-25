@@ -484,6 +484,10 @@
         {
           "says": "Hole Position Tolerance ±0.075 mm",
           "for": "rules/holes.json jlcpcb-2layer: the drill's position, 0.075 mm"
+        },
+        {
+          "says": "Dimension tolerance for routed board edges: ±0.2 mm (regular precision)",
+          "for": "rules/holes.json jlcpcb-2layer: the place of a cutout's wall, 0.2 mm (read 2026-12-25)"
         }
       ]
     },
@@ -524,6 +528,10 @@
         {
           "says": "Line to board edge distance CNC milling 0.25mm",
           "for": "rules/holes.json pcbway-standard: copper to a routed edge, 0.25 mm"
+        },
+        {
+          "says": "±0.2mm for CNC routing",
+          "for": "rules/holes.json pcbway-standard: the place of a cutout's wall, 0.2 mm (read 2026-12-25)"
         }
       ]
     },
@@ -1147,6 +1155,17 @@
       "url": "https://www.keyelco.com/userAssets/file/M65p76.pdf",
       "sha256": "da7ec0d5d7cfee98b4d2bae462f8426d142115b5408ba2b323210c752c5e18dd",
       "read": "2026-12-24"
+    },
+    {
+      "id": "sharp-op18002en",
+      "kind": "datasheet",
+      "maker": "Sharp",
+      "number": "OP18002EN",
+      "title": "PC817XxNSZ1B Series, DIP 4pin Photocoupler",
+      "revision": "Jan.15.2018",
+      "url": "https://global.sharp/products/device/lineup/data/pdf/datasheet/PC817XxNSZ1B_e.pdf",
+      "sha256": "04c5dfe12e1140687ec47236af43378758d2b84e2195cdf498cba06646b672f2",
+      "read": "2026-12-25"
     }
   ]
 }

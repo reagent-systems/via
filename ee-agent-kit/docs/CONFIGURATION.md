@@ -612,20 +612,20 @@ refused.
 
 ## `mounting.json` (beside a board, for `workcenter drc`, `gates` and `inspect holes`)
 
-`{"holes": {"<reference>": {...}}}`, and the keys of the next section. `Design.mounting_hole()` writes the file for a design. A key is a hole's reference, or `@x,y` (mm on the board) for a cutout on Edge.Cuts.
+`{"holes": {"<reference>": {...}}}`, and the keys of the next section. `Design.mounting_hole()` and `Design.no_fastener()` write the file for a design. A key is the reference of a footprint, for each of its holes a fastener goes through, or `@x,y` (mm on the board) for 1 hole by its centre: a cutout on Edge.Cuts, a slot in the edge, a via, 1 hole of several.
 
 | Field | Type | Default | Use |
 |---|---|---|---|
 | `fastener` | name | none (required) | What goes through the hole: `M2`, `M2.5`, `M3`, `M4`, `M5`, `M6`, `#2`, `#4`, `#6`, `#8`, `#10` (`rules/holes.json`), or `none` for a hole no fastener uses, with `why` and no other field. |
-| `front`, `back` | name or object | none (required) | The widest metal that touches the board on the F.Cu and the B.Cu face: `pan head`, `socket head`, `washer`, `standoff`, `insulated` (none), or `{"diameter_mm": number, "source": text}`. No copper of another net may lie under it. |
+| `front`, `back` | name or object | none (required) | The widest metal that touches the board on the F.Cu and the B.Cu face: `pan head`, `socket head`, `washer`, `standoff`, `insulated` (none, with `why`), or `{"diameter_mm": number, "bore_mm": number, "source": text}`: `bore_mm` for metal loose on the screw, and a source that names a document of the references index or of `library/sources.csv`. No copper of another net may lie under it. |
 | `bond` | `none` or a net | none (required) | The net the fastener is tied to. `none`: no net's copper may meet the fastener. A net: the hole is plated, with a pad of it on both faces. A local label's net is found with or without its `/`. |
-| `why` | text | none; required with `fastener` `none` | What the hole is for. |
+| `why` | text | none; required with `fastener` `none`; without it a face that is `insulated`, and a screw smaller than its hole takes, are `not judged` | What the hole is for, what insulates the face, or why the screw is that one. |
 
-A mounting hole with no entry is a `not judged:` warning, which fails with `--strict`; copper under the least metal of the largest screw that passes it fails without `--strict` too.
+Every hole a screw passes is asked for, from 2.0 mm to the widest metal of `rules/holes.json`, by its width and not by its name. A hole with no entry is a `not judged:` warning, which fails with `--strict`; round one whose footprint or reference says it is a mounting hole, copper under the least metal of the largest screw that passes it fails without `--strict` too.
 
 ## `barriers` and `bodies` in `mounting.json` (for `workcenter drc`, `gates` and `inspect isolation`)
 
-`tools/isolation.py` reads them. `Design.isolation` holds the 2 keys for a design. A distance is `{"mm": number, "source": text}`: the document, its table and page. The gate invents none.
+`tools/isolation.py` reads them. `Design.isolation` holds the 2 keys for a design. A distance is `{"mm": number, "source": text, "volts": number or list}`: the document, its table and page, and, when a README names them, the voltages it is for. A source that names no document of `rules/references/index.json` or `library/sources.csv` is `not judged`. The gate invents none.
 
 | Field | Type | Default | Use |
 |---|---|---|---|
@@ -647,11 +647,11 @@ Copper to the board's edge is held to `cutout` of `rules/holes.json`, or to `edg
 
 | Field | Type | Default | Use |
 |---|---|---|---|
-| `documents` | list of paths | none | Documents read beside `README.md` and each `docs/*.md` it links. |
+| `documents` | list of paths | none | Documents read beside the README and each document of the project it links (`.md`, `.txt`, `.rst`, `.adoc`). |
 | `claims[].quote` | text | none (required) | The words of the document, without their Markdown marks: a whole sentence, or 3 words or more that stand there once. |
 | `claims[].kind` | name | none (required) | `isolation`, `protection`, `rating`, `behaviour`, `status` or `number`. The words quoted say which are allowed, and the kind says which evidence (`rules/claims.json`). |
 | `claims[].evidence` | object, a list of them, or `none: not verified` | none (required) | The check, by its form: `gate`, `deck`, `ratings`, `net`, `facts`, `stated`, `hole`, `barrier`, `part`, `board`, `requirement`, `firmware` or `record`, with the keys the `verification` skill's table gives. `fill`, which `--init` writes, fails. |
-| `claims[].in` | path | `README.md` | The document the quote stands in. |
+| `claims[].in` | path | the README | The document the quote stands in, or `the board` for a text printed on it. |
 | `claims[].board` | folder, or a list of them | none; required under a version's README | The board of a version (`v0.1/driver/`) whose run holds the entry, where 1 README stands over several boards. |
 | `claims[].why` | text | none | A note; nothing reads it. |
 
@@ -671,7 +671,7 @@ The one file that lets a README say a board was built, measured or certified. Wi
 
 | Key | Type | Default | Use |
 |---|---|---|---|
-| `words` | list | 24 | Each word or phrase that asks for a check: `pattern` (a regular expression, with the `macros`), `kinds`, `why`, `examples` (each held by a test), `negatable` (`not isolated` promises nothing) and `record` (what of the build record it asks for). |
+| `words` | list | 26 | Each word or phrase that asks for a check: `pattern` (a regular expression, with the `macros`), `kinds`, `why`, `examples` (each held by a test), `negatable` (`not isolated` promises nothing) and `record` (what of the build record it asks for). |
 | `kinds` | object | 6 | The evidence each kind of claim takes, and why. |
 | `units` | object | V, A, mm, ... | The units that make a number a claim, with their scale. |
 | the others | pattern and why | | How a sentence says that it is not verified, not built, simulated, or about holes. |
@@ -689,9 +689,9 @@ Every number is a document's, each named in `rules/references/index.json`. A num
 
 | Key | Type | Default | Use |
 |---|---|---|---|
-| `fabs` | object, a rule set's name: its page's numbers | the 4 fabs of `rules/` | mm from a hole's wall to copper, `outer_` and `inner_` with `bare`, `plated` or `any` (`by_layers`: by the board's count of copper layers), `cutout`, and `position`, how far off the drill may be. A board that names no fab takes the least; one whose fab publishes no number is `not judged` under the least any fab publishes. |
+| `fabs` | object, a rule set's name: its page's numbers | the 4 fabs of `rules/` | mm from a hole's wall to copper, `outer_` and `inner_` with `bare`, `plated` or `any` (`by_layers`: by the board's count of copper layers), `cutout`, and `position` and `route`, how far off the drill and the router may be. A board that names no fab takes the least; one whose fab publishes no number is `not judged` under the least any fab publishes. |
 | `bearings` | object | 4 kinds | The document and the place of each kind's diameters, metric and inch. |
-| `fasteners` | object, a size: mm | 11 sizes | `screw`, the greatest diameter of a `pan head`, a `socket head` and a `washer`, `standoff_hex` across flats (the corners bear), and `footprint`, KiCad's clearance hole that `mounting_hole()` takes. |
+| `fasteners` | object, a size: mm | 11 sizes | `screw`, the greatest diameter of a `pan head`, a `socket head` and a `washer`, `washer_bore`, the greatest bore, `standoff_hex` across flats (the corners bear), and `footprint`, KiCad's clearance hole that `mounting_hole()` takes. |
 
 ## `rules/legend.json` (for `workcenter legend` and the DRC gate)
 

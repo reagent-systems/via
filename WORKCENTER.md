@@ -366,18 +366,22 @@ Every board's holes are judged with the DRC too (`tools/holes.py`): each bare
 hole, plated hole on no net and cutout, by the least distance from its wall to
 copper of any net on every copper layer, the filled pours included, against
 the fab's published hole to copper (`rules/holes.json`; the least of the 4 fabs
-for a board that names none). A mounting hole needs an entry in `mounting.json`
-beside the board: the fastener, the metal that bears on each face, and the net
-it is bonded to or `none`. No copper of another net may lie under that metal
-with the screw pushed against the hole's wall and the drill as far off as the
-fab allows; the solder mask is not counted as insulation. A mounting hole with
-no entry is not judged, a warning that fails with `--strict`; copper that the
-least metal of the largest screw that passes it would stand on fails without
-`--strict` too. The gate prints 1 line a hole, and the summary ends `holes
+for a board that names none). A countersink is wall as wide as it is at each
+layer. Any hole a screw passes, from 2.0 mm, a pad's on any net, a via, a cutout
+or a slot open to the edge, needs an entry in `mounting.json` beside the board,
+whatever its footprint is called: the fastener, the metal that bears on each
+face, and the net it is bonded to or `none`; or that no fastener goes through
+it, with why. No copper of another net may lie under that metal with the screw
+pushed against the hole's wall, a washer slid on the screw and the drill as far
+off as the fab allows; the solder mask is not counted as insulation. A hole with
+no entry is not judged, a warning that fails with `--strict`; round one whose
+footprint says it is a mounting hole, copper that the least metal of the largest
+screw that passes it would stand on fails without `--strict` too. The gate prints 1 line a hole, and the summary ends `holes
 (<fab>): N measured, M fail, K not judged` on a board that has one;
 `workcenter inspect holes <project>` prints the same without the gate. A design
 places a mounting hole with `d.mounting_hole()`, which writes the entry and the
-keep-outs; `workcenter design` refuses one placed with `d.add()`. The
+keep-outs, and says with `d.no_fastener()` which other holes take none;
+`workcenter design` refuses a mounting hole placed with `d.add()`. The
 `board-gates` skill, "Mounting holes", is the procedure.
 
 Isolation is judged with the DRC as well (`tools/isolation.py`). A project
@@ -385,7 +389,9 @@ that must keep 2 groups of nets apart, or a group from the chassis, states it
 under `barriers` in `mounting.json`, each distance with its document. The gate
 measures the copper between them on every layer, through the laminate, round
 the edge and through the holes, and fails a part that joins them and is not
-named. On every board it holds copper to the fab's distance from the edge, and
+named, and a group with no metal in it. A net of neither group that a part joins
+to 1, and a `source` that names no document of `rules/references/index.json` or
+of the project's `library/sources.csv`, is not judged. On every board it holds copper to the fab's distance from the edge, and
 fails copper of another net bare of solder mask under a metal shell. A README's
 sentence of isolation names its barrier in `claims.json` (`workcenter claims`).
 `workcenter inspect isolation <project>` prints the same without the gate. The
@@ -1214,26 +1220,30 @@ file of the naming file's folder or of the folder the deck runs in. `verify --fr
 starts ngspice for every run. `gates`, `sim` and `measure` never take a run: they keep theirs.
 
 Not a gate: `workcenter claims <project> [--strict] [--text | --init]`
-holds what `README.md` and each `docs/*.md` it links say to a check
-(`tools/claims.py`). Each sentence with a word of `rules/claims.json`
+holds what the README (by any spelling, in the project's folder, `.github/` or
+`docs/`), each document of the project it links and the texts on the board say
+to a check (`tools/claims.py`). Each sentence with a word of `rules/claims.json`
 (isolated, protected, cannot, tested, an absent connection however it is
 said, ...) and each number with a unit needs an entry of `claims.json`: the
 quote, its kind, and its evidence, which runs again now. It fails on a
 sentence with no entry, a quote the document no longer says, evidence that
 is not there or does not hold, a number of the quote that its evidence does
 not hold, a word such as built, measured or certified with no
-`build-record.json`, and a first section that does not say the board is a
+`build-record.json`, a sentence in another language than English, and a first section that does not say the board is a
 design that has not been built and what stands behind its claims. A claim
 entered as `none: not verified` is printed at every run; with `--strict` it
 fails unless its sentence says that it is not verified. `gates` judges the
 same against its own results once its 4 gates pass: the line `CLAIMS held:
 ...` or `CLAIMS not held: N open` stands above the ratings line, 1 warning of
 a plain run and `RED (claims not held)` with `--strict`; `--report` writes the
-claims no check stands behind under `## Said and not verified: <name>`. A
+claims no check stands behind under `## Said and not verified: <name>`, then each
+other sentence beside its check and what that said, and the documents not read.
+A
 README with no `claims.json` beside it is 1 line that says so, with the first
 5 sentences. The README of a version folder speaks for each board under it
 (`v0.1/driver/`), and each entry then names its `board`. A project with no
-README is not asked. It writes `build/claims.json`, which
+README is not asked, and the gates print `CLAIMS not asked: ...`. It writes
+`build/claims.json`, which
 `next` reads; `--text` reads the words alone and `--init` adds an entry to
 fill for each sentence that has none, and neither starts an engine. The
 command does not understand a sentence: that the evidence is about what the
@@ -1428,8 +1438,8 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
   `pack` needs `ratings.json`
 - With a mounting hole: `mounting.json` beside the board, `{"holes": {"H1":
   {"fastener": "M3", "front": "washer", "back": "standoff", "bond":
-  "none"}}}`; a mounting hole with no entry fails `--strict`.
-  `d.mounting_hole()` writes it for a design
+  "none"}}}`; a hole from 2.0 mm with no entry fails `--strict`.
+  `d.mounting_hole()` and `d.no_fastener()` write it for a design
 - With a `README.md`: `claims.json` beside it, `{"claims": [{"quote": "...",
   "kind": "...", "evidence": {...}}]}`, for `workcenter claims`; and, once a
   board was built, `build-record.json`

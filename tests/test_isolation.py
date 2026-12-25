@@ -39,6 +39,7 @@ needs_libs = pytest.mark.skipif(
     not (kicadgen.SYMBOL_DIR / "Isolator.kicad_sym").is_file(), reason="KiCad's libraries are not installed"
 )
 needs_kicad = engine(pytest.mark.skipif(engine_absent("kicad-cli"), reason="kicad-cli is not installed"))
+CITES = {"mil-hdbk-454c": "table 69-I"}  # a barrier's source, as a project writes it
 SOURCE = "a standard, clause 1, page 2"
 TWO = {"mm": 2.0, "source": SOURCE}
 
@@ -72,6 +73,7 @@ def part(**pads: str) -> dict:
         "pads": {n[1:]: [net] for n, net in pads.items()},
         "shell": "pSH" in pads,
         "body": box(8, 8, 12, 12),
+        "of": "",
     }
 
 
@@ -92,20 +94,32 @@ def answer(
         "walls": [edge, *walls],
         "footprints": parts or {},
         "exposed": [],
+        "holes": [],
         "edge": [],
         "unfilled": [],
     }
 
 
-def held(items: list, said: dict | None = None, entries: dict | None = None, cuts=(), **more) -> dict:
+def held(
+    items: list,
+    said: dict | None = None,
+    entries: dict | None = None,
+    cuts=(),
+    crossing=(),
+    unsaid=(),
+    **more,
+) -> dict:
     """1 barrier of 2 mm between A and B, held on drawn copper. The board is 1.6 mm thick."""
     row = {"a": {"nets": ["A"]}, "b": {"nets": ["B"]}, "clearance": TWO, **(said or {})}
     root = kicadgen.parse("(kicad_pcb (general (thickness 1.6)))")
     board = isolation.read_board(answer(items, **more), root)
     shells, _ = isolation.shell_nets(board, isolation.Declared(), {})
     read = {ref: holes.read_entry(ref, e) for ref, e in (entries or {}).items()}
-    metal = isolation.fasteners(board, read, holes.Fab(None)) + isolation.body_things(board, shells)
-    return isolation.judge_barrier(isolation.read_barrier("x", row), board, metal, shells, read, list(cuts))
+    barrier = isolation.read_barrier("x", row)
+    metal = isolation.fasteners(board, read, holes.Fab(None))
+    metal += isolation.body_things(board, shells, barrier.clearance.mm)
+    more = (list(cuts), frozenset(crossing), tuple(unsaid))
+    return isolation.judge_barrier(barrier, board, metal, shells, read, *more)
 
 
 A = pour("A", "F.Cu", 1, 1, 8, 19)
@@ -199,17 +213,18 @@ M3 = {"fastener": "M3", "front": "washer", "back": "insulated", "bond": "none"}
 
 
 def test_a_fastener_is_chassis_out_to_the_metal_s_edge():
-    """A washer of 7 mm on a screw of 3 against the wall, the drill 0.0508 off: 2.0508 past the wall."""
+    """A washer of 7 mm on a screw of 3 against the wall, slid 0.19 mm on it, the drill 0.0508 off: 2.2408
+    past the wall."""
     walls = [hole("H1", 13.6, 10)]  # its wall stands at 12
     near = pour("A", "F.Cu", 1, 1, 8, 19)
     assert (
-        held([near], {**CHASSIS, "clearance": {"mm": 1.9, "source": SOURCE}}, {"H1": M3}, walls=walls)[
+        held([near], {**CHASSIS, "clearance": {"mm": 1.7, "source": SOURCE}}, {"H1": M3}, walls=walls)[
             "failures"
         ]
         == []
     )
     fails = held([near], CHASSIS, {"H1": M3}, walls=walls)["failures"]
-    assert len(fails) == 1 and "is 1.949 mm from the fastener in H1" in fails[0]
+    assert len(fails) == 1 and "is 1.759 mm from the fastener in H1" in fails[0]
     # The same hole with no fastener in it is no metal.
     empty = {"H1": {"fastener": "none", "why": "a peg"}}
     assert held([near], {"b": {"chassis": True, "edges": {"right": 0}}}, empty, walls=walls)["failures"] == []
@@ -242,6 +257,23 @@ def test_a_shell_on_no_net_of_the_other_group_is_chassis_and_its_own_pads_are_no
     assert len(fails) == 1 and "J1 ties A (group a) to the chassis through the shell of J1" in fails[0]
 
 
+def test_a_pin_s_track_is_let_out_from_under_its_shell_and_no_further():
+    """The body lies over 8 to 12 mm, its pad 1 mm from the left side. A track straight out is the pin's
+    way. 1 that runs on under the body, or along its side, is copper 0 mm from the chassis."""
+    pad = pour("A", "F.Cu", 9, 9, 9.5, 9.5, kind="pad", ref="J1")
+    parts = {"J1": part(p1="A", pSH="SHIELD")}
+
+    def fails(*rect: float) -> list[str]:
+        track = pour("A", "F.Cu", *rect, kind="track")
+        got = held([pad, track], CHASSIS, parts=parts)
+        assert any("left out as a pin's way out" in ln for ln in got["lines"]) != bool(got["failures"])
+        return got["failures"]
+
+    assert fails(5, 9, 9.5, 9.2) == []
+    assert "A (a track) is 0.000 mm from the shell of J1" in fails(9, 9, 9.2, 11.9)[0]
+    assert "from the shell of J1" in fails(7.5, 1, 7.7, 19)[0]
+
+
 def test_each_part_across_the_barrier_is_named_or_fails():
     items = [A, pour("B", "F.Cu", 12, 1, 19, 19)]
     parts = {"C1": part(p1="A", p2="B")}
@@ -265,6 +297,40 @@ def test_a_net_of_neither_group_between_2_parts_is_a_bridge_too():
     fails = held([A, pour("B", "F.Cu", 12, 1, 19, 19)], parts=parts)["failures"]
     assert len(fails) == 1
     assert "MID: in neither group, and joined to group a by R1 and to group b by R2" in fails[0]
+
+
+def test_a_net_a_part_joins_to_1_group_is_named_until_it_is_in_a_group():
+    """After 1 resistor the line is still the line. Its net was in no group, and ran 0.2 mm from the other
+    side with the barrier held."""
+    items = [A, pour("LX", "F.Cu", 9, 1, 11.8, 19), pour("B", "F.Cu", 12, 1, 19, 19)]
+    apart = [A, pour("B", "F.Cu", 12, 1, 19, 19)]
+    parts = {"R8": part(p1="A", p2="LX")}
+    for copper in (items, apart):
+        [line] = held(copper, parts=parts)["not_judged"]
+        assert line.startswith("isolation x not judged: LX: in neither group, and R8 joins it to group a")
+    assert held(apart, {"a": {"nets": ["A", "LX"]}}, parts=parts)["not_judged"] == []
+    # A part some barrier of the project names as its bridge is where a circuit ends.
+    assert held(apart, parts=parts, crossing=["R8"])["not_judged"] == []
+
+
+def test_a_part_whose_pads_have_no_number_is_a_bridge_like_any_other():
+    unnumbered = {**part(), "pads": {"": ["A", "B"]}}
+    fails = held([A, pour("B", "F.Cu", 12, 1, 19, 19)], parts={"R8": unnumbered})["failures"]
+    assert len(fails) == 1 and "R8 has pads on A (group a) and on B (group b)" in fails[0]
+
+
+def test_a_group_with_no_metal_was_not_measured_and_fails():
+    """`chassis` on a board with no fastener, no shell and no edge: the line said held, and nothing was."""
+    got = held([A], CHASSIS)
+    assert (
+        len(got["failures"]) == 1
+        and "group b, the chassis, holds no copper and no metal" in got["failures"][0]
+    )
+    walls = [hole("H1", 16, 10)]
+    got = held([A], CHASSIS, {"H1": M3}, walls=walls, unsaid=["SCR1"])
+    assert got["failures"] == [] and got["line"].startswith("isolation x: not judged: ")
+    assert "whether a screw of the chassis goes through SCR1: write its entry" in got["not_judged"][0]
+    assert held([A, pour("B", "F.Cu", 12, 1, 19, 19)], unsaid=["SCR1"])["not_judged"] == []
 
 
 def test_a_bridge_s_own_pads_are_held_to_the_barrier_or_to_what_is_said_of_them():
@@ -293,6 +359,10 @@ def test_a_group_takes_names_patterns_and_the_rest():
     assert got["failures"] == [] and "A, L_1 against B, C" in got["line"]
     assert "`GONE` is no net of the board" in held(items, {"a": {"nets": ["GONE"]}})["failures"][0]
     assert "A: in both groups" in held(items, {"b": {"nets": ["A"]}})["failures"][0]
+    # GND is a net of its own beside /GND, and a board may hold 1 on each side.
+    items = [pour("GND", "F.Cu", 1, 1, 8, 19), pour("/GND", "F.Cu", 12, 1, 19, 19)]
+    got = held(items, {"a": {"nets": ["GND"]}, "b": {"nets": ["/GND"]}})
+    assert got["failures"] == [] and got["layers"]["F.Cu"]["least"] is None
 
 
 # ------------------------------------------------------------------ mounting.json
@@ -306,6 +376,7 @@ def test_a_group_takes_names_patterns_and_the_rest():
         ({"clearance": {"mm": 0, "source": "x"}}, "a barrier of 0 mm keeps nothing apart"),
         ({"clearance": {"mm": True, "source": "x"}}, "a number of mm is asked, not True"),
         ({"creepage": {"mm": 1, "source": "x"}}, "1 mm is under the clearance, 2 mm"),
+        ({"clearance": {**TWO, "volts": "300"}}, "volts: a number of volts, or a list of them, is asked"),
         ({"creep": TWO}, "no key creep; the keys are a, b, clearance, creepage, laminate, bridges"),
         ({"a": {}}, 'names no nets and is no chassis: write "nets"'),
         ({"a": {"nets": []}}, "a list of 1 name or more is asked"),
@@ -361,6 +432,35 @@ def test_copper_at_the_edge_is_held_to_the_fab_s_distance_on_every_layer():
     assert not fails and "sierra-circuits-web publishes none" in unjudged[0]
 
 
+def test_a_pad_that_belongs_at_the_edge_is_left_out_and_printed():
+    row = {"net": "GND", "what": "pad TP8.1", "mm": 0.0, "at": [0, 0], "rim": True}
+    rows = [
+        {**row, "layer": "F.Cu"},
+        {**row, "layer": "B.Cu"},
+        {**row, "layer": "F.Cu", "what": "pad J1.2", "mm": 0.5},
+    ]
+    fab = holes.Fab(None)
+    assert isolation.judge_edge(rows, ["F.Cu", "B.Cu"], fab)[:2] == ([], [])
+    [line] = isolation.rim_lines(rows, ["F.Cu", "B.Cu"], fab)
+    assert line.startswith(
+        "edge: pad TP8.1 of GND stands 0.000 mm from the board's edge on F.Cu, B.Cu: not held"
+    )
+
+
+def test_a_barrier_s_source_and_its_bridge_s_name_a_document():
+    """`x` stood behind a clearance, and a rating of 5000 V had `no datasheet` for its source."""
+    known = "MIL-HDBK-454C, table 69-I"
+    row = {"a": {"nets": ["A"]}, "b": {"nets": ["B"]}, "clearance": {"mm": 2.0, "source": known}}
+    declared = isolation.Declared([isolation.read_barrier("x", row)])
+    assert isolation.unsourced(declared, ROOT) == []
+    row["bridges"] = {"U1": {"why": "light", "rating": "5000 V", "source": "no datasheet stands behind it"}}
+    row["creepage"] = {"mm": 3.0, "source": "x"}
+    declared = isolation.Declared([isolation.read_barrier("x", row)], {"J1": {"source": "a drawing"}})
+    lines = isolation.unsourced(declared, ROOT)
+    assert [ln.split(" not judged")[0] for ln in lines] == ["x: creepage", "x: bridges: U1", "bodies: J1"]
+    assert "rules/references/index.json" in lines[0]
+
+
 def test_a_rule_file_of_the_project_s_own_gives_its_own_distance(tmp_path):
     rules = tmp_path / "own.kicad_dru"
     rules.write_text(
@@ -382,6 +482,7 @@ FAULTS = {
     "bridge": [
         "isolation line to logic: C1 has pads on PGND (group a) and on GND (group b), and `bridges` does not "
         "name it",
+        "warning: isolation 0 V to chassis not judged: GND: in neither group, and C1 joins it to group a",
     ],
     "edge": ["edge In2.Cu: copper of GND (the pour) is 0.0"],
     "shell": [
@@ -469,6 +570,52 @@ def test_a_body_the_project_names_is_metal_and_a_wrong_pad_is_told(tmp_path):
 
 
 @needs_kicad
+def test_2_footprints_of_1_reference_and_text_on_copper_do_not_hide_a_bridge(tmp_path):
+    """A resistor REF** across the strip and a fiducial REF** after it in the file: the table of parts was
+    keyed by the reference, and the last took the first one's place. And a part's Value on copper in the
+    strip, which KiCad keeps apart from its drawings."""
+    folder = tmp_path / "b"
+    shutil.copytree(BOARDS / "pass-barrier", folder, ignore=shutil.ignore_patterns("build"))
+    pcb = folder / "barrier.kicad_pcb"
+    whole = pcb.read_text(encoding="utf-8").rstrip().removesuffix(")")
+
+    def footprint(k: int, at: str, *nodes: str, layer: str = "F.Fab") -> str:
+        effects = "(effects (font (size 1 1) (thickness 0.15)))"
+        return (
+            f'(footprint "Own:R" (layer "F.Cu") (uuid "00000000-0000-4000-8000-00000000000{k}") (at {at}) '
+            f'(property "Reference" "REF**" (at 0 0 0) (layer "F.Fab") {effects}) '
+            f'(property "Value" "LINE IN" (at 0 0 0) (layer "{layer}") {effects}) {" ".join(nodes)})\n'
+        )
+
+    pads = [
+        f'(pad "{n}" smd rect (at {x} 0) (size 1 1) (layers "F.Cu" "F.Mask") (net "{net}"))'
+        for n, x, net in ((1, -4, "PGND"), (2, 4, "GND"))
+    ]
+    pcb.write_text(whole + footprint(1, "130 134", *pads) + footprint(2, "150 104") + ")\n", encoding="utf-8")
+    fails = isolation.check(project(folder), None)["failures"]
+    assert any("REF** at (130, 134) has pads on PGND (group a) and on GND (group b)" in ln for ln in fails)
+    pcb.write_text(whole + footprint(1, "130 134", layer="F.Cu") + ")\n", encoding="utf-8")
+    fails = isolation.check(project(folder), None)["failures"]
+    assert any("by way of a drawing or a text of REF** with no net" in ln for ln in fails), fails
+
+
+@needs_kicad
+def test_a_shell_with_no_body_drawn_is_not_judged(tmp_path):
+    folder = tmp_path / "b"
+    shutil.copytree(BOARDS / "fail-barrier-edge", folder, ignore=shutil.ignore_patterns("build"))
+    pcb = folder / "barrier.kicad_pcb"
+    can = (
+        '(footprint "Own:Can" (layer "F.Cu") (uuid "00000000-0000-4000-8000-000000000009") (at 130 110) '
+        '(property "Reference" "J8" (at 0 0 0) (layer "F.Fab") (effects (font (size 1 1)))) '
+        '(pad "SH" smd rect (at 0 0) (size 2 2) (layers "F.Cu" "F.Mask")))\n'
+    )
+    pcb.write_text(pcb.read_text(encoding="utf-8").rstrip().removesuffix(")") + can + ")\n", encoding="utf-8")
+    found = isolation.check(project(folder), None)["not_judged"]
+    assert len(found) == 1 and found[0].startswith("shell not judged: J8 has a metal body and its footprint")
+    assert "Fab layer" in guide.hint("drc", found[0])[0]
+
+
+@needs_kicad
 def test_an_isolation_check_that_does_not_run_is_red(monkeypatch):
     def gone(*_):
         raise kicadchild.Missing("KiCad's Python is not found")
@@ -489,8 +636,19 @@ def test_inspect_isolation_prints_the_same_lines():
 def test_next_answers_each_line_of_the_check():
     for lines in FAULTS.values():
         for line in lines:
-            assert '"Isolation"' in guide.hint("drc", line)[1], line
+            assert '"Isolation"' in guide.hint("drc", line.removeprefix("warning: "))[1], line
     assert "`bridges`" in guide.hint("drc", FAULTS["bridge"][0])[0]
+    assert "put a net" in guide.hint("drc", FAULTS["bridge"][1].removeprefix("warning: "))[0].lower()
+    assert (
+        "the entry of each screw"
+        in guide.hint(
+            "drc", "isolation x: group b, the chassis, holds no copper and no metal, so nothing was measured"
+        )[0]
+    )
+    assert (
+        "workcenter fetch"
+        in guide.hint("drc", "isolation x: clearance not judged: the source 'x' names no document")[0]
+    )
     assert "Fill the zones" in guide.hint("drc", "isolation not judged: the pour of GND")[0]
     assert "at the entry" not in guide.hint("drc", "edge In1.Cu: copper of GND")[0]
 

@@ -202,6 +202,8 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
             # The facts that name a metal shell, with the parts file that says which part has them
             # (tools/isolation.py). A README is read by `claims`, which no stage here runs.
             + (shells + of("parts.csv") if shells else [])
+            # What a source of mounting.json may name (tools/documents.py).
+            + ([library] if library and of("mounting.json") else [])
             + packs,
             via,
         ),

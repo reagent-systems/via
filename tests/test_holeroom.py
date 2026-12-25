@@ -165,7 +165,7 @@ def test_a_mounting_hole_s_room_can_be_widened_and_never_narrowed():
     d.mounting_hole("H1", (110.0, 120.0), **ISOLATED, sch_at=(50.8, 101.6), room=3.0)
     assert len(d.keepouts) == 1 and set(d.keepouts[0]["layers"]) == set(holes_board.ALL)
     assert reach(d.keepouts[0]["polygon"], (110.0, 120.0)) >= 1.6 + 3.0
-    with pytest.raises(ValueError, match=r"mounting_hole H2: room 1 mm is under the 2\.0508 mm .*washer"):
+    with pytest.raises(ValueError, match=r"mounting_hole H2: room 1 mm is under the 2\.2408 mm .*washer"):
         d.mounting_hole("H2", (130.0, 120.0), **ISOLATED, sch_at=(76.2, 101.6), room=1.0)
     assert "H2" not in d.mounting and [p.ref for p in d.parts if p.ref == "H2"] == []
 
@@ -247,8 +247,8 @@ def test_a_hand_drawn_board_s_mounting_json_reaches_the_router(tmp_path):
     shutil.copytree(BOARDS / "pass-holes", folder, ignore=shutil.ignore_patterns("build"))
     d, _ = boardroute.read_board(folder / "holes.kicad_pcb")
     [front] = [k for k in d.keepouts if "F.Cu" in k["layers"]]
-    assert reach(front["polygon"], (106.0, 106.0)) >= 1.6 + 2.0508
-    assert next(p for p in d.parts if p.ref == "H2").pad_room == pytest.approx(0.4508)
+    assert reach(front["polygon"], (106.0, 106.0)) >= 1.6 + 2.2408
+    assert next(p for p in d.parts if p.ref == "H2").pad_room == pytest.approx(0.6408)
     (folder / "mounting.json").unlink()
     d, _ = boardroute.read_board(folder / "holes.kicad_pcb")
     assert d.keepouts == []

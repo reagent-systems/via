@@ -17,6 +17,7 @@ rsvg-convert turns a sheet into a PNG, and the PDF is written here.
 
 from __future__ import annotations
 
+import math
 import re
 from html import escape
 from pathlib import Path
@@ -48,7 +49,7 @@ def isolation(project, fab: str | None = None) -> tuple[dict[str, str], str]:
         }
         for h in found["holes"]
     ]
-    shapes = kicadchild.run("sheets", {"pcb": str(project.pcb), "refs": found["refs"], "marks": marks})
+    shapes = kicadchild.run("sheets", {"pcb": str(project.pcb), **found["asked"], "marks": marks})
     # The child answers in the board's order, the check in the order it prints: joined by the place.
     placed = {(m["ref"], tuple(m["at"])): m for m in shapes["marks"]}
     rows = [(h, placed[(h["ref"], tuple(h["at"]))]) for h in found["holes"]]
@@ -93,7 +94,7 @@ def sheet(layer: str, shapes: dict, rows: list[tuple[dict, dict]]) -> str:
             )
         least = "none near" if row["least"] is None else holes.said(row["least"])
         says = f"{h['ref']}: {least} / {holes.said(row['limit'])}"
-        says += " SHORT" if row.get("short") else f", joins {h['joined']}" if h["joined"] else ""
+        says += " SHORT" if row.get("short") else f", joins {holes.bare(h['joined'])}" if h["joined"] else ""
         # Over the hole's room, or under it near the top edge; kept on the sheet at either side.
         top, low = min(p[1] for p in mark["rooms"][layer]), max(p[1] for p in mark["rooms"][layer])
         ty = top - size * 0.4 if top - size * 1.4 > y0 else low + size * 1.1
@@ -122,8 +123,12 @@ ROW_STEP, FIRST_ROWS, PAGE_ROWS = 13, 11, 36
 
 
 def bond_words(hole: dict, entries: dict[str, holes.Entry]) -> str:
-    """What the drawing says of a hole's fastener, from mounting.json."""
-    entry = entries.get(hole["ref"])
+    """What the drawing says of a hole's fastener, from mounting.json: the entry of its place, else of its
+    footprint's reference, which speaks for the holes its fastener passes."""
+    placed = (e for k, e in entries.items() if (m := holes.CUTOUT_RE.match(k)) and _stands(hole, m))
+    entry = next(placed, entries.get(hole["ref"]))
+    if entry is not None and not hole["mounting"] and entry.fastener != holes.NONE:
+        entry = None  # a pin or a peg of the footprint a screw's entry names
     if entry is None:
         return "NOT STATED in mounting.json" if hole["mounting"] else "no fastener; joins no net"
     if entry.fastener == holes.NONE:
@@ -133,8 +138,12 @@ def bond_words(hole: dict, entries: dict[str, holes.Entry]) -> str:
     return f"{entry.fastener}, ISOLATED: joins no net"
 
 
+def _stands(hole: dict, place: re.Match) -> bool:
+    return math.dist(hole["at"], (float(place[1]), float(place[2]))) < 0.05
+
+
 def drawn_holes(facts: dict) -> list[dict]:
-    """The holes the drawing lists: each mounting hole and each hole with no plating."""
+    """The holes the drawing lists: each hole of a screw's size and each hole with no plating."""
     return [h for h in facts["holes"] if h["mounting"] or not h["plated"]]
 
 
