@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.9] - 2026-12-25
+### Added
+- `workcenter lock <project> [REF...] [--net NET]` keeps a layout a person or a review accepted: it reads each part's place, angle and side, and a net's copper, from the board file, a board edited by hand in KiCad too, into `design.lock.json` beside `design.py`, with the hash of the footprint each was accepted with. `workcenter design` holds every lock: the placer fixes the part and keeps free parts off accepted copper, and the router keeps the copper. A lock whose part is gone, whose footprint changed or that now breaks a rule stops the design with the reason, and nothing is written; `workcenter unlock` gives a lock up. `lock` refuses a place KiCad's DRC fails, with the rule.
+
 ## [0.2.8] - 2026-12-25
 ### Added
 - `workcenter diff <project>` says what changed on a board since the last commit, or from any commit, build folder or board file (`--against`): parts added, removed, moved, turned or with another value or footprint, each net's tracks with their length and width before and after, vias, zones and renamed nets. A redrawn file with the same board is no change. It writes `diff.json`, a Markdown file and a picture with the changes marked into `build/diff/`, and each change carries the ids of the decision log's entries that name it, where a project has a log.
