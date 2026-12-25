@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.10] - 2026-12-25
+### Added
+- `.github/workflows/tag.yml` tags each release by itself: once CI's `full` and `verdict` passed on the commit of `main` that brought a version, the version gets its tag, its GitHub Release with its section of the changelog, and its image. `gh workflow run tag.yml` does it for every version that has no tag yet; `tools/ci/tag_release.py tag --dry-run` says what it would do.
+- The DRC gate holds every board to the check copper-defects, with nothing to declare: 2 tracks that meet with less than 90 degrees between their edges, a track that ends on nothing, a via on 1 layer, copper no pad is on, a pour that fills nothing, copper narrower than the fab's least track (a track, a pour's least width, a neck, a point) and solder mask narrower than the fab's least web each fail, whatever severity KiCad gives them. A project file, rule file or exclusion that turns off KiCad's own check of one fails too. A track that enters a pad at a slant is a warning, which `--strict` fails.
+### Fixed
+- `tests/test_enginelock.py`'s test of the waiting line waits for the waiter's third line, with a limit of 10 s. It slept 0.8 s and then asked for 3 lines at 1 line each 0.25 s, and a macOS runner in CI had printed 2 (M388).
+- A circuit block's own link between 2 pads turns square inside a pad: the protect block drew a straight line from pad middle to pad middle, which met the pads and the router's tracks at 72 degrees.
+
 ## [0.2.9] - 2026-12-25
 ### Added
 - `workcenter lock <project> [REF...] [--net NET]` keeps a layout a person or a review accepted: it reads each part's place, angle and side, and a net's copper, from the board file, a board edited by hand in KiCad too, into `design.lock.json` beside `design.py`, with the hash of the footprint each was accepted with. `workcenter design` holds every lock: the placer fixes the part and keeps free parts off accepted copper, and the router keeps the copper. A lock whose part is gone, whose footprint changed or that now breaks a rule stops the design with the reason, and nothing is written; `workcenter unlock` gives a lock up. `lock` refuses a place KiCad's DRC fails, with the rule.
