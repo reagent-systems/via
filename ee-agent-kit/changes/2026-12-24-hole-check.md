@@ -1,5 +1,0 @@
-### Added
-- The DRC gate measures the copper round every hole that joins no net, on every copper layer, the inner planes and the filled pours included, against the fab's published hole to copper, and prints 1 line a hole (`tools/holes.py`, `rules/holes.json`). KiCad held a pour 0.25 mm off a mounting hole and said nothing of the screw's head on it (M377).
-- `mounting.json` beside a board says what goes through each mounting hole, the metal that bears on each face and the net it is bonded to, or `none`. A mounting hole with no entry fails the DRC gate, as does copper of another net under that metal, and a bonded hole with no plating or no pad of its net on both faces.
-- `Design.mounting_hole()` places a mounting hole, writes its entry and keeps tracks, vias and pours off it on each layer; `keepout(..., pours=True)` keeps pours out of any area. The design `workcenter new` writes has 2 mounting holes placed so.
-- `workcenter inspect holes <project>` prints each hole's distances to copper beside their limits.
