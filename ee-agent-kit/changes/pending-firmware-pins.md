@@ -12,8 +12,12 @@ For the integrator. Each part goes into the file its heading names; then this fi
 - `tools/guide.py`: 2 hints (`^erc: firmware pins: `), the `not judged` one first, and 3 lines in `inputs_of`,
   so a changed firmware makes a gates report stale. The hints name `rules/firmware/README.md`, "What the
   check asks"; they may name the board-gates skill once the section below is in it.
-- `rules/references/index.json`: the glob `rules/firmware/*.json` and 4 datasheets. The count in
-  `tests/test_references.py` rises by 4 named and 4 files for this check.
+- `rules/references/index.json`: the glob `rules/firmware/*.json` and 3 datasheets. The count in
+  `tests/test_references.py` rises by 3 named and 3 files for this check.
+- A decision for the owner: the ESP32-S3's table was written (commit d143cdd, `rules/firmware/esp32-s3.json`)
+  and taken out. Its datasheet, by the same SHA256, is tracked in `examples/fan-bulb/library/espressif/`, and
+  `test_the_repository_holds_no_document_the_index_names` refuses an index entry for a document the repository
+  holds. Until that file leaves the example, the functions of an ESP32-S3 are `not judged`.
 - `tests/boards/pass-block-mcu` got a `firmware-pins.json`, written by `block_mcu.py`.
 - `verify/shards.csv` gives `tests/test_firmwarepins.py` 45 s, an estimate: alone it took 419 s of wall time
   and 18 s of processor time of its own, at a load over 70. The next whole run's table replaces it.
@@ -119,7 +123,7 @@ P16's "Done when" adds: `workcenter erc --strict` prints `0 fail, 0 not judged` 
 
 ## STATUS.md
 
-- A row: The firmware's pins (`workcenter erc`): `tools/firmwarepins.py`, `rules/firmware/` (4 parts).
+- A row: The firmware's pins (`workcenter erc`): `tools/firmwarepins.py`, `rules/firmware/` (3 parts).
   `tests/test_firmwarepins.py`: 64 tests, 9 of them with kicad-cli. Read the count again when merging.
 - Fixtures: `pass-firmware-pins`, `fail-firmware-net`, `fail-firmware-twice`, `fail-firmware-package`,
   `fail-firmware-function`, `fail-firmware-drive`, `fail-firmware-unnamed`, `fail-firmware-none`, all from

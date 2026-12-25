@@ -986,17 +986,6 @@
       "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
       "sha256": "a7917e6b47528c9dcab06837a49d452e582751335797db879f1cf2d17cd29adf",
       "read": "2026-12-24"
-    },
-    {
-      "id": "espressif-esp32-s3",
-      "kind": "datasheet",
-      "maker": "Espressif Systems",
-      "number": "ESP32-S3 Series Datasheet v2.2",
-      "title": "ESP32-S3 Series Datasheet",
-      "revision": "v2.2",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
-      "sha256": "2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f",
-      "read": "2026-12-24"
     }
   ]
 }

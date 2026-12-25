@@ -7,7 +7,6 @@ do, read off the maker's datasheet, with its document, its tables and its pages.
 | File | Part | Document | Read from |
 |---|---|---|---|
 | `esp32.json` | ESP32 | ESP32 Series Datasheet v5.3 | table 2-1 (pages 14, 15), table 6-1 note 2 (page 61: GPIO34 to GPIO39 are input-only), table 4-6 (pages 47, 48) |
-| `esp32-s3.json` | ESP32-S3 | ESP32-S3 Series Datasheet v2.2 | table 2-4 (pages 21, 22), table 2-8 (page 24), table 2-9 note 2 (page 28), section 2.3.4 (page 25) |
 | `rp2040.json` | RP2040 | RP2040 Datasheet, build date 17/12/2026 | table 2 (pages 13, 14), table 1 (page 12) |
 | `stm32g030.json` | STM32G030 | DS12991 Rev 6 | tables 13 to 17 (pages 35 to 37), table 12 (pages 31 to 34), figures 3 to 6 (pages 29, 30) |
 
