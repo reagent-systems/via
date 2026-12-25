@@ -102,6 +102,9 @@ An entry is 1 of 3 sorts:
 | `espressif-esp32s3-schematic` | web page | ESP32-S3 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
 | `espressif-esp32c6-layout` | web page | ESP32-C6 Hardware Design Guidelines, PCB Layout Design | 2 values read on 2026-12-24 |
 | `espressif-esp32c6-schematic` | web page | ESP32-C6 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
+| `ti-product-life-cycle` | web page | Texas Instruments, Product life cycle | 5 values read on 2026-12-24 |
+| `nxp-product-lifecycle` | web page | NXP, Product Lifecycle | 3 values read on 2026-12-24 |
+| `samsung-mlcc-status` | web page | Samsung Electro-Mechanics, MLCC product search, the Status filter | 3 values read on 2026-12-24 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and

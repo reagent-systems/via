@@ -1,0 +1,9 @@
+MPN,Names,Status,Words,URL,File,SHA256,Read
+TLV62569DBVR,TLV62569,active,ACTIVE,https://www.ti.com/product/TLV62569,,3f656651db82e4dab8f741447909ca6c760b0a6ff221fe53a6b0ac342c7a59ea,2026-12-24
+SN74AUP1G17DBVR,SN74AUP1G17,active,ACTIVE,https://www.ti.com/product/SN74AUP1G17,,8d5bdbcf7a78b5f948fa807baf10655291d2696661d9a5878051f56475de295e,2026-12-24
+SN74LVC1G17DBVR,SN74LVC1G17,active,ACTIVE,https://www.ti.com/product/SN74LVC1G17,,48bf976b554d104e9954d1cf41cb18bc436f540b7023d66ad85e33e5c958bbb8,2026-12-24
+CRCW0603*,CRCW0603,none stated,,https://www.vishay.com/docs/20035/dcrcwe3.pdf,,0d93b6924c15d9d9c79498c2d576c0bafba6b50bfb8dfc0db23c987745393150,2026-12-24
+VJ0603*,VJ0603,none stated,,https://www.vishay.com/docs/45199/vjcommercialseries.pdf,,c81c72ff239f85c5687bce8a829f5a9e807172fdf19d3438adb2aa959aaf12bc,2026-12-24
+XAL4020-222MEC,XAL4020-222,none stated,,https://www.coilcraft.com/getmedia/6adcb47d-8b55-416c-976e-1e22e0d2848c/xal40xx.pdf,,b26cf975bd56a807173b05665bddd49ed49323400330eb8f6fa63e24ff6d7d15,2026-12-24
+FIXTURE-10U-16V,FIXTURE-10U-16V,active,Active,https://fixture-maker.invalid/product/parts,lifecycle/made-up.html,b8889e7087d713ff03df6a542c028809427360204d6cd70603ef1a2e4f70d6f0,2026-12-24
+FIXTURE-10U-6V3,FIXTURE-10U-6V3,active,Active,https://fixture-maker.invalid/product/parts,lifecycle/made-up.html,b8889e7087d713ff03df6a542c028809427360204d6cd70603ef1a2e4f70d6f0,2026-12-24

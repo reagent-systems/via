@@ -7561,6 +7561,7 @@ def gates_verdict(
     strict: bool = False,
     stock_open: bool = False,
     stock_expired: bool = False,
+    lifecycle=None,
 ) -> tuple[str, int]:
     """A run's verdict and its exit code. GREEN says every gate that had something to run passed. It
     names the count of warnings beside the word, never behind it, and the gates that had nothing to
@@ -7571,7 +7572,9 @@ def gates_verdict(
     warning of a GREEN run, and a strict run is `RED (ratings not held)`. `stock_open`: the project has a
     stock.json that does not say STOCK HELD (stock.state): 1 warning too, and `RED (stock not held)`
     for a strict run. `stock_expired`: the record said STOCK HELD and is only too old; that is 1
-    warning and never RED. A record that was not held stays `stock_open` at any age."""
+    warning and never RED. A record that was not held stays `stock_open` at any age. `lifecycle`: the
+    project's lifecycle.Lives (check part-lifecycle): a part its maker ended or warns against is RED in
+    any run; one with no reading is 1 warning, and `RED (lifecycle not judged)` for a strict run."""
     statuses = {r.status for r in results}
     absent = [r.gate.upper() for r in results if r.status == "skip" and r.details.get("engine_missing")]
     if statuses & {"fail", "error"}:
@@ -7580,11 +7583,16 @@ def gates_verdict(
         return f"SKIPPED ({', '.join(absent)}: engine missing)", EXIT_SKIP
     if "pass" not in statuses:
         return "SKIPPED", EXIT_SKIP
+    if lifecycle and lifecycle.failures:  # part-lifecycle
+        return "RED (lifecycle not held)", EXIT_FAIL
     if ratings_open and strict:
         return "RED (ratings not held)", EXIT_FAIL
     if stock_open and strict and not stock_expired:
         return "RED (stock not held)", EXIT_FAIL
-    warnings = sum(warning_count(r) for r in results) + int(ratings_open) + int(stock_open)
+    unread = bool(lifecycle and lifecycle.unjudged)  # part-lifecycle
+    if unread and strict:
+        return "RED (lifecycle not judged)", EXIT_FAIL
+    warnings = sum(warning_count(r) for r in results) + int(ratings_open) + int(stock_open) + int(unread)
     idle = [r.gate for r in results if r.status == "skip"]
     said = "GREEN" + (f" with {warnings} warning{'' if warnings == 1 else 's'}" if warnings else "")
     return said + (f" (nothing to run for: {', '.join(idle)})" if idle else ""), EXIT_PASS
@@ -7679,12 +7687,16 @@ def cmd_gates(args) -> int:
         rated = guide().ratings_state(sys.modules[__name__], project)
     # The same for a project with a stock.json: the gates read the record, and ask no source.
     stocked = stock().state(sys.modules[__name__], project)
+    # part-lifecycle: each fitted part against its maker's own word, from files; it asks nobody.
+    with timings.stage("lifecycle"):
+        lives = lifecycle().state(sys.modules[__name__], project)
     said, code = gates_verdict(
         results,
         rated.asked and not rated.held,
         args.strict,
         stocked.asked and not stocked.held,
         stocked.expired,
+        lives,
     )
     named = hostos.shell_word(str(args.project))
     emit(results, args, out)
@@ -7712,7 +7724,7 @@ def cmd_gates(args) -> int:
     # With --json, stdout holds the gates' records alone, and the 2 lines go to stderr.
     last = (rated.line(named), f"{said}: {project.name}  report {out / 'gates.json'}")
     # A project with no stock.json gets no line for it: the line above the verdict stays the ratings'.
-    for line in ((stocked.line(named),) if stocked.asked else ()) + last:
+    for line in (lives.line(named), *((stocked.line(named),) if stocked.asked else ()), *last):
         print(line, file=sys.stderr if args.json else sys.stdout)
     return code
 
@@ -7753,6 +7765,14 @@ def stock():
     """tools/stock.py: `stock`, each parts line against the suppliers' stock, read into a snapshot."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import stock as module
+
+    return module
+
+
+def lifecycle():
+    """tools/lifecycle.py: `lifecycle`, each part against its maker's word (check part-lifecycle)."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import lifecycle as module
 
     return module
 
@@ -8246,6 +8266,7 @@ def command(argv: list[str] | None = None) -> int:
     chipflow().register(sub, sys.modules[__name__])
     ratings().register(sub, sys.modules[__name__])
     stock().register(sub, sys.modules[__name__])
+    lifecycle().register(sub, sys.modules[__name__])
     references().register(sub, sys.modules[__name__])
     routebench().register(sub, sys.modules[__name__])
     fields().register(sub, sys.modules[__name__])
