@@ -152,3 +152,14 @@ merge.
 Every newest example but `ring-mouse/v0.5/cell` now prints 1 `assembly not judged` warning, and
 `gates --strict` fails on it until its `assembly.json` stands. Their READMEs' counts of warnings and
 `docs/gates.md` go stale by that 1 warning at their next run.
+
+## Not run yet: run these before the merge
+
+The engine lock did not come round in the hours this piece waited, so no run that takes it has been seen:
+`tests/test_fiducials.py::test_export_holds_the_panel_to_the_assembler` (2 cases: KiKit makes the 2 panels),
+and the locked tests of `test_gates.py`, `test_fab.py`, `test_fabexport.py`, `test_check.py`,
+`test_done.py`, `test_guide.py`, `test_blocks*.py`, `test_designfile.py`, `test_highspeed_drc.py`,
+`test_inspect.py`, `test_finish.py`, `test_mcp.py` and `test_board_gates_workflow.py`. The 2 `panel.json`
+files of the fixtures are therefore unproved: if the pass panel fails, its numbers are the first suspect.
+In `test_new.py` 1 test failed on its time bound under a load of about 60 on 4 cores; run it again.
+`verify/shards.csv` gives `tests/test_fiducials.py` an estimated 60 s, not a measured time.
