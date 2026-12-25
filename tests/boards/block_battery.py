@@ -212,4 +212,13 @@ def by_rules(name: str, spacing: float | None = None) -> kicadgen.Design:
     placer.place(d, rules)
     d.block.finish(d)
     d.block.net_classes(d)
+    if name == "ntc":
+        # TEMP by hand from R1 down to C1 and square into J1: the router left C1 with 2 tracks 45 degrees
+        # apart, an acid trap (copper-defects, tools/copperdefects.py).
+        def middle(ref: str, pad: str) -> tuple[float, float]:
+            box = d.pad_box(ref, pad)
+            return (box.x1 + box.x2) / 2, (box.y1 + box.y2) / 2
+
+        c1 = middle("C1", "1")
+        d.track("TEMP", [middle("R1", "2"), c1, (middle("J1", "2")[0], c1[1])])
     return d

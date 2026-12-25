@@ -2,7 +2,8 @@
 
 `index.json` names each document a rule of Via cites: the standards of the rating packs
 (`rules/ratings/*.json`) and of the board rule pack (`rules/board/*.json`), the documents of the
-constants of `workcenter copper` (`rules/copper/*.json`, a table `documents: {id: {...}}`), the
+constants of `workcenter copper` (`rules/copper/*.json`, the copper-defects check's
+`rules/copper-defects.json`, a table `documents: {id: {...}}`), the
 documents of the fast interfaces (`rules/interfaces/*.json`, the same table), the fab pages of the fab
 rule files (`rules/*.kicad_dru`), the datasheets of the fixtures' facts (`tests/boards/**/facts/*.json`),
 and each document the tools and the tests cite in their code (`tools/*.py`, `tools/workcenter`,
@@ -67,9 +68,13 @@ An entry is 1 of 3 sorts:
 | `pozar-microwave-engineering-4` | book | Microwave Engineering | 4th edition |
 | `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17 |
 | `sierra-web-pcb-specs` | web page | Sierra Circuits, Web PCB specs | 4 values read on 2026-11-17 |
-| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 8 values read on 2026-11-17 |
-| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 6 values read on 2026-11-17 |
-| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 6 values read on 2026-11-17 |
+| `sierra-dfm-handbook` | application note | The Designer's Handbook for DFM (Sierra Circuits) | 2019 |
+| `epec-top-10-checks` | application note | Top 10 Printed Circuit Board Design Checks (Epec) | January 2021 |
+| `sierra-dfm-rules` | web page | Sierra Circuits, DFM Rules | 1 value read on 2026-12-24 |
+| `sierra-dfm-issues` | web page | Sierra Circuits, DFM Issues to Check Before PCB Manufacturing | 1 value read on 2026-12-24 |
+| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 8 values read on 2026-11-17, 2 more on 2026-12-24 |
+| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 6 values read on 2026-11-17, 2 more on 2026-12-24 |
+| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 6 values read on 2026-11-17, 1 more on 2026-12-24 |
 | `nist-codata-2022-z0` | web page | NIST, CODATA Value: characteristic impedance of vacuum | 2 values read on 2026-11-17 |
 | `nist-codata-2022-c` | web page | NIST, CODATA Value: speed of light in vacuum | 2 values read on 2026-11-17 |
 | `nist-dlmf-19.8` | web page | NIST DLMF, section 19.8 | 1 value read on 2026-11-17 |

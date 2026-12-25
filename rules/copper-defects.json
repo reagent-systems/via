@@ -1,0 +1,80 @@
+{
+  "about": "What tools/copperdefects.py holds a board's copper and solder mask to. The least width of copper is not here: it is the least track of the fab's rule set in rules/ (or of the fabs Via knows). A property (a joint of 2 layers, a pad on the copper) has no number.",
+  "documents": {
+    "sierra-dfm-handbook": {
+      "issuer": "Sierra Circuits",
+      "number": "The Designer's Handbook for DFM",
+      "title": "The Designer's Handbook for DFM",
+      "revision": "2019",
+      "url": "https://s3.amazonaws.com/static.projects.hackaday.com/3002781569442527864.pdf",
+      "sha256": "685779ff6088fe8633dbadffa34a90fedfe4f9b54a47e3f01a77ceb72eb0e73b",
+      "read": "2026-12-24"
+    },
+    "epec-top-10-checks": {
+      "issuer": "Epec Engineered Technologies",
+      "number": "Top 10 Printed Circuit Board Design Checks",
+      "title": "Top 10 Printed Circuit Board Design Checks",
+      "revision": "January 2021",
+      "url": "https://www.epectec.com/downloads/Top-10-Circuit-Board-Design-Checks.pdf",
+      "sha256": "0ffe94c7e9ee749b7009e95338a7f1d8e79582caa8d9ac765aa9154515a1da17",
+      "read": "2026-12-24"
+    },
+    "ecss-q-st-70-12c-rev1": {
+      "issuer": "European Cooperation for Space Standardization (ECSS)",
+      "number": "ECSS-Q-ST-70-12C Rev.1",
+      "title": "Space product assurance - Design rules for printed circuit boards",
+      "revision": "30 April 2025",
+      "url": "https://ecss.nl/wp-content/uploads/2025/05/ECSS-Q-ST-70-12C-Rev.1(30April2025).pdf",
+      "sha256": "c3063bf2145ec866e9d59a7b6580c2dc1a635c7289d0a57c456c21c92c7a2f7d",
+      "read": "2026-12-24"
+    }
+  },
+  "acute": {
+    "degrees": 90,
+    "document": "epec-top-10-checks",
+    "where": "Epec, Top 10 Printed Circuit Board Design Checks, check #4, page 8: \"Never route a circuit trace a less than a 90 degree angle\"; Sierra Circuits, The Designer's Handbook for DFM, 9.1, page 67: acute angles attract acid",
+    "pad_where": "Epec's check #4 names trace junctions and Sierra's handbook, 9.1, page 67, any acute angle, and neither says a slanted pad entry fails"
+  },
+  "stub": {
+    "document": "sierra-dfm-handbook",
+    "where": "Sierra Circuits, The Designer's Handbook for DFM, page 67: \"Stubs in copper layers\", connected on 1 side and unterminated on the other"
+  },
+  "via": {
+    "layers": 2,
+    "where": "Sierra Circuits, DFM Rules, https://www.protoexpress.com/kb/dfm-rules/, read 2026-12-24: \"Stubbed vias\", not connected to at least 2 copper layers"
+  },
+  "floating": {
+    "document": "ecss-q-st-70-12c-rev1",
+    "where": "ECSS-Q-ST-70-12C Rev.1, 13.5a NOTE, page 111: the good practice of not having floating metal"
+  },
+  "sliver": {
+    "document": "sierra-dfm-handbook",
+    "where": "Sierra Circuits, The Designer's Handbook for DFM, 7.6, page 62: a long, thin feature of copper comes off in the etch"
+  },
+  "mask_web": {
+    "sierra-circuits-web": {
+      "mm": 0.1016,
+      "colors": ["green", "red"],
+      "other_mm": 0.127,
+      "where": "Sierra Circuits, DFM Issues, https://www.protoexpress.com/blog/dfm-issues-pcb-manufacturing/, read 2026-12-24: 4 mil for green and red, 5 mil for others"
+    },
+    "jlcpcb-2layer": {
+      "mm": 0.1,
+      "colors": ["green", "red", "yellow", "blue", "purple"],
+      "other_mm": 0.13,
+      "where": "JLCPCB, https://jlcpcb.com/capabilities/pcb-capabilities, read 2026-12-24: soldermask bridge 0.10 mm, 1 oz; pads 0.13 mm apart in black and white"
+    },
+    "pcbway-standard": {
+      "mm": 0.1016,
+      "colors": ["green"],
+      "other_mm": 0.1143,
+      "where": "PCBWay, https://www.pcbway.com/capabilities.html, read 2026-12-24: solder mask bridge 4 mil in green, 4.5 mil in black and other colours"
+    },
+    "oshpark-2layer": {
+      "mm": 0.1016,
+      "colors": ["purple"],
+      "other_mm": 0.1016,
+      "where": "OSH Park, https://docs.oshpark.com/services/two-layer/, read 2026-12-24: minimum soldermask web 4 mil (0.1016 mm)"
+    }
+  }
+}

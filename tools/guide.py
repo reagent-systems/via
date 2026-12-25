@@ -243,6 +243,12 @@ HINTS: list[tuple[str, str, str]] = [
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
     ),
+    (  # copper-defects (tools/copperdefects.py)
+        r"^drc: copper[: ]",
+        "Do what the end of the line says to the copper it names, in the design file: the points of "
+        "`d.track`, a `d.via`, a `d.zone`. A track the router drew: route again, or draw that link by hand.",
+        f'{GATES}, "Common violations"',
+    ),
     (
         r"^sim: no sim/corners\.json",
         "Write sim/corners.json: the temperature range from the requirement it comes from and each part's "

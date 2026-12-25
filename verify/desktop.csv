@@ -34,6 +34,7 @@ tests/test_ci_notjudged.py,linux,CI.md's table against a collection made as on G
 tests/test_ci_scope.py,linux,"CI's scope of a change, run in bash as the Ubuntu job runs it"
 tests/test_clock.py,posix,not on the desktop list; not run on Windows yet
 tests/test_copper.py,posix,not on the desktop list; not run on Windows yet
+tests/test_copperdefects.py,posix,not on the desktop list; not run on Windows yet
 tests/test_corners.py,desktop,SIM: the corners of temperature and tolerance a deck runs at
 tests/test_creepage.py,posix,not on the desktop list; not run on Windows yet
 tests/test_creepage_drc.py,posix,not on the desktop list; not run on Windows yet

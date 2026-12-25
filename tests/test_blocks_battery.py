@@ -751,7 +751,10 @@ def test_a_placed_protector_draws_the_links_under_its_2_transistors():
     placer.place(d, rules)
     before = len(d.segments)
     d.block.finish(d)
-    assert len(d.segments) - before == 4
+    # 4 links, each with 1 square turn inside a pad: 8 pieces, none at a slant.
+    drawn = d.segments[before:]
+    assert len(drawn) == 8
+    assert all(a[0] == b[0] or a[1] == b[1] for _, a, b, *_ in drawn)
     # CELL- carries a PWR_FLAG, so it is a power net and named as GND is, with no sheet path.
     assert {net for net, *_ in d.segments[before:]} == {"/U1_MID", "CELL-", "GND"}
     assert d.block.links == [
