@@ -273,11 +273,22 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     violations = [v for sheet in data.get("sheets", []) for v in sheet.get("violations", [])]
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
+    said, details = f"{counts['error']} errors, {counts['warning']} warnings", {}
+    # firmware-pins: the firmware's pin map is the schematic's (tools/firmwarepins.py).
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import firmwarepins
+
+    pins = firmwarepins.gate(project, out, strict, sys.modules[__name__])
+    if pins:
+        red, said = red or pins["red"], f"{said}, {pins['summary']}"
+        counts = {**counts, "warning": counts["warning"] + len(pins["warnings"])}
+        details = {"failures": pins["failures"], "warnings": pins["warnings"]}
+    # firmware-pins: end
     return Result(
         "erc",
         "fail" if red else "pass",
-        f"{counts['error']} errors, {counts['warning']} warnings",
-        {"counts": counts, "first": first_violations(violations)},
+        said,
+        {"counts": counts, "first": first_violations(violations), **details},
         [str(report)],
     )
 

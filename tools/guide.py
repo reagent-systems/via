@@ -177,6 +177,18 @@ HINTS: list[tuple[str, str, str]] = [
         f'{GATES}, "Common violations"',
     ),
     (r"^erc: power_pin_not_driven", "Add a PWR_FLAG symbol to the net.", f'{GATES}, "Common violations"'),
+    # firmware-pins: the lines of tools/firmwarepins.py, a part of the ERC gate
+    (
+        r"^erc: firmware pins: not judged: ",
+        "Write the 1 thing the line asks for: the firmware's pin map, or a statement in firmware-pins.json.",
+        'rules/firmware/README.md, "What the check asks"',
+    ),
+    (
+        r"^erc: firmware pins: ",
+        "The firmware and the schematic differ on the pin the line names. Correct the one that is wrong: the "
+        "firmware's pin map, or the net in the design file.",
+        'rules/firmware/README.md, "What the check asks"',
+    ),
     (r"^erc: lib_symbol", "Update the symbol from its library.", f'{GATES}, "Common violations"'),
     (
         r"^erc: simulation_model_issue",
@@ -550,6 +562,9 @@ def inputs_of(project) -> list[Path]:
     found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
+    import firmwarepins  # firmware-pins: the ERC gate reads the firmware's sources too
+
+    found += firmwarepins.inputs(project.dir)
     return sorted(found)
 
 

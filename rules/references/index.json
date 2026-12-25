@@ -7,6 +7,7 @@
     "rules/products/*.json",
     "rules/*.kicad_dru",
     "rules/blocks/*.json",
+    "rules/firmware/*.json",
     "tests/boards/**/facts/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
@@ -952,6 +953,50 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "raspberrypi-rp2040",
+      "kind": "datasheet",
+      "maker": "Raspberry Pi",
+      "number": "RP2040 Datasheet",
+      "title": "RP2040 Datasheet",
+      "revision": "build date 17/12/2026",
+      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "st-ds12991",
+      "kind": "datasheet",
+      "maker": "STMicroelectronics",
+      "number": "DS12991 Rev 6",
+      "title": "STM32G030x6/x8 datasheet",
+      "revision": "Rev 6, June 2025",
+      "url": "https://www.st.com/resource/en/datasheet/stm32g030f6.pdf",
+      "sha256": "b86b1fa79171e8ed521745305bff03d43d75f07729c077e0c4e7badc896711d3",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32 Series Datasheet v5.3",
+      "title": "ESP32 Series Datasheet",
+      "revision": "v5.3",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+      "sha256": "a7917e6b47528c9dcab06837a49d452e582751335797db879f1cf2d17cd29adf",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-s3",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-S3 Series Datasheet v2.2",
+      "title": "ESP32-S3 Series Datasheet",
+      "revision": "v2.2",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
+      "sha256": "2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f",
+      "read": "2026-12-24"
     }
   ]
 }
