@@ -115,8 +115,8 @@ def split() -> kicadgen.Design:
     # The symbol of the WROOM-32: the same 39 pins, where the 32E's draws its 4 ground pins as 1.
     d.add("U1", "RF_Module:ESP32-WROOM-32", "ESP32-WROOM-32E", "RF_Module:ESP32-WROOM-32E",
           sch_at=(127.0, 88.9), pcb_at=(x, y),
-          nets={"1": "GND", "2": "+3V3", "3": "EN", "4": "GND", "5": "GND", "15": "GND", "38": "GND", "39": "GND",
-                "35": "TXD0", "34": "RXD0", "25": "BOOT"})  # fmt: skip
+          nets={"1": "GND", "2": "+3V3", "3": "EN", "4": "GND", "5": "GND", "15": "GND", "38": "GND",
+                "39": "GND", "35": "TXD0", "34": "RXD0", "25": "BOOT"})  # fmt: skip
     d.add("C1", "Device:C", "10u", C0603, sch_at=(76.2, 50.8), pcb_at=(x - 7.0, y + 17.0),
           nets={"1": "+3V3", "2": "GND"})  # fmt: skip
     d.add("R1", "Device:R", "10k", R0603, sch_at=(88.9, 50.8), pcb_at=(x - 7.0, y + 14.9), pcb_rot=180,

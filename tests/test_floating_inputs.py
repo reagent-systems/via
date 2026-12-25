@@ -93,7 +93,7 @@ def test_each_way_to_lose_the_level_fails_on_1_line(name, tmp_path):
     r = erc(BOARDS / name, tmp_path)
     (line,) = r["details"]["failures"]
     assert r["status"] == "fail" and not any(r["details"]["counts"].values()), r["details"]["counts"]
-    # The firmware's pins stand before it on the line, for the board's microcontroller (tools/firmwarepins.py).
+    # The firmware's pins stand before it on the line, for the board's microcontroller (firmwarepins.py).
     assert r["summary"].startswith("0 errors, 0 warnings, ")
     assert ", floating inputs: 1 fail, 0 not judged" in r["summary"]
     assert line.startswith(FAILS[name]), line

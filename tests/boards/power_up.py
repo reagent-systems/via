@@ -67,7 +67,8 @@ def build(
     # SENSOR_VP and SENSOR_VN, pins 4 and 5, are inputs with no pull inside: unused, they go to ground
     # (tools/floating_inputs.py).
     module = {"1": "GND", "2": "+3V3", "3": "ESP_EN", "4": "GND", "5": "GND", "15": "GND", "24": "LED_K",
-              "25": "BOOT", "38": "GND", "39": "GND", "10": "VBUS_ON"} | ({"14": "IO12"} if flash_pull_up else {})  # fmt: skip
+              "25": "BOOT", "38": "GND", "39": "GND", "10": "VBUS_ON"}  # fmt: skip
+    module |= {"14": "IO12"} if flash_pull_up else {}
     d.add("U1", "RF_Module:ESP32-WROOM-32D", "ESP32-WROOM-32D", "RF_Module:ESP32-WROOM-32D",
           sch_at=(139.7, 101.6), pcb_at=(140.0, 118.0), nets=module)  # fmt: skip
     if not reset_open:
