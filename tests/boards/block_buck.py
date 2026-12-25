@@ -70,8 +70,8 @@ def build(amps: float) -> kicadgen.Design:
         pcb_at=(108.0, 106.0),
     )
     # By hand, square into each pad: the router entered U1's pads at a slant (copper-defects,
-    # tools/copperdefects.py). The switch node from U1 to L1, and beside the small inductor +5V from U1's pin 1
-    # to pin 4 and +3V3 from R1 to L1.
+    # tools/copperdefects.py). The switch node from U1 to L1, and beside the small inductor +5V from U1's
+    # pin 1 to pin 4 and +3V3 from R1 to L1.
     (sw, sw_y), (out, out_y) = (
         ((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2) for b in (d.pad_box("L1", "1"), d.pad_box("L1", "2"))
     )
