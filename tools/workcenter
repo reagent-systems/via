@@ -8236,6 +8236,9 @@ def command(argv: list[str] | None = None) -> int:
     import mcpserver
 
     mcpserver.register(sub, sys.modules[__name__])
+    import review
+
+    review.register(sub, sys.modules[__name__])
 
     # `--json` is read on either side of the command: `workcenter --json gates P` and `workcenter
     # gates P --json`. SUPPRESS keeps a command that does not carry the flag from clearing the one
