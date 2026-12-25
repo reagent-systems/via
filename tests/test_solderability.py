@@ -19,6 +19,11 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARDS = ROOT / "tests" / "boards"
+# The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
+CITES = {
+    "ecss-q-st-70-12c-rev1": "requirement ECSS-Q-ST-70-12_1200331, page 148",
+    "ti-slua271c": "3.4.1, page 7; 4.4, page 11",
+}
 sys.path.insert(0, str(ROOT / "tools"))
 import kicadgen  # noqa: E402
 import legend  # noqa: E402
