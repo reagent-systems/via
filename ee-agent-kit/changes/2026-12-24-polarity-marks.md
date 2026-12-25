@@ -1,0 +1,2 @@
+### Added
+- The DRC gate fails a board whose part can be soldered the wrong way round and does not show which way it goes: pin 1, + or the cathode is marked on the silkscreen or the assembly drawing, not under a part, a text or a pad's opening, at the pad the schematic's symbol names, and a surface-mount part's rotation 0 has pin 1 where an assembler counts from (`tools/polarity.py`, `rules/polarity-marks.json`).

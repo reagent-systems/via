@@ -1,12 +1,8 @@
 # Pending: polarity-marks (for the integrator; delete this file when its text is placed)
 
-`tools/ci/changes.py check` does not take this file's name or shape: it is not a change file. The change
-line below goes into `ee-agent-kit/changes/<date>-polarity-marks.md`.
-
-## The change line
-
-### Added
-- The DRC gate fails a board whose part can be soldered the wrong way round and does not show which way it goes: pin 1, + or the cathode is marked on the silkscreen or the assembly drawing, not under a part, a text or a pad's opening, at the pad the schematic's symbol names, and a surface-mount part's rotation 0 has pin 1 where an assembler counts from (`tools/polarity.py`, `rules/polarity-marks.json`).
+While this file is here, `tools/ci/changes.py check` and
+`tests/test_ci_changes.py::test_check_on_this_repository_passes_well_under_a_second` fail on its name: it is
+no change file. The change line is in `2026-12-24-polarity-marks.md` beside it.
 
 ## Skill text (the `board-gates` or `legend` skill, a section "Orientation marks")
 
