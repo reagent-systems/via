@@ -95,7 +95,11 @@ def gates(
     proj: Path, capsys, *, strict: bool = False, fail: str = "", report: Path | None = None, as_json=False
 ):
     """`workcenter gates` with each gate a pass (or `fail` failing): the exit code and the lines; with
-    `as_json`, the lines of stdout and the lines of stderr."""
+    `as_json`, the lines of stdout and the lines of stderr. The record `gates` adds after EXPORT for a
+    rail no probe can reach (tools/bringup.py) reads a netlist from kicad-cli, so it is a stand-in here as
+    the 4 gates are, for this call alone: tests/test_bringup.py holds it through `gates`."""
+    import bringup
+
     cli = load_cli()
 
     def gate(name):
@@ -111,7 +115,12 @@ def gates(
     args = argparse.Namespace(
         project=str(proj), out=None, strict=strict, step=False, fab=None, report=report, json=as_json
     )
-    code = cli.cmd_gates(args)
+    probed = bringup.gate
+    bringup.gate = lambda *_a, **_k: None
+    try:
+        code = cli.cmd_gates(args)
+    finally:
+        bringup.gate = probed
     said = capsys.readouterr()
     if as_json:
         return code, said.out.splitlines(), said.err.splitlines()

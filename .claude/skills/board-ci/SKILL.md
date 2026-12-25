@@ -149,6 +149,19 @@ the runner's user`.
    name: `gates / gates <project>` for each project of the call `gates`,
    and `gates-strict / gates <project>` for each project of the call
    `gates-strict`.
+6. To show what changed on each board in the job's summary, a workflow of
+   your own adds 1 step after a checkout with `fetch-depth: 0` (the
+   `design-diff` skill). No workflow of Via runs it yet, and
+   `board-gates.yml` does not hold it:
+
+   ```yaml
+         - name: What changed on each board
+           env:
+             BASE: ${{ github.base_ref }}
+           run: |
+             python3 .via/tools/ci/diffcomment.py --base "origin/$BASE" --out "$RUNNER_TEMP/diff.md"
+             cat "$RUNNER_TEMP/diff.md" >> "$GITHUB_STEP_SUMMARY"
+   ```
 
 ## A board that is not there is red
 

@@ -620,16 +620,16 @@ def test_a_waiter_killed_while_waiting_does_not_block_those_behind_it(bench):
 
 def test_the_waiting_line_names_the_holder_and_the_count(bench):
     """A holds, B waits, C waits with a line every 0.25 s: its first line says 2 runs ahead, names
-    `engine A` and A's process, and when A took the lock; in 0.8 s it prints at least 3 lines."""
+    `engine A` and A's process, and when A took the lock; the line repeats, and the test waits for
+    the third one, however slow the machine."""
     a = bench.hold("A")
     until("A to start", lambda: started(bench, "A"))
     bench.hold("B")
     until("B's ticket", lambda: len(bench.tickets()) == 2)
     bench.hold("C", WORKCENTER_LOCK_EVERY="0.25")
     until("C's first line", lambda: "waiting" in bench.err("C"))
-    time.sleep(0.8)
+    until("C's third line", lambda: len(bench.err("C").splitlines()) >= 3, timeout=10.0)
     lines = bench.err("C").splitlines()
-    assert len(lines) >= 3, lines
     first = lines[0]
     assert "waiting on the engine lock: 2 runs ahead" in first, first
     pid = holder_pid(bench, a, "engine A")

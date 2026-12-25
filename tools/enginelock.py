@@ -111,6 +111,8 @@ SHORT = (
     "doctor",
     "erc",
     "drc",
+    "lock",  # 1 DRC of an unrouted board, as `drc` (tools/layoutlock.py)
+    "unlock",
     "procure",
     "sources",
     "fetch",
@@ -122,6 +124,7 @@ SHORT = (
     "diagram",
     "next",
     "ratings",
+    "bringup",  # 1 netlist from kicad-cli and the board file read once, as `ratings`
     "stock",  # 1 netlist from kicad-cli, as `ratings` and `procure`; the rest is the suppliers' answers
     "references",
     "now",
@@ -132,6 +135,7 @@ SHORT = (
     "timings",  # reads the timing logs under 1 folder (tools/timings.py)
     "mcp",  # a server that runs for a whole session; each command it starts takes the lock itself
     "decisions",  # reads build/decisions.json and the board file, and starts no engine (tools/decisions.py)
+    "diff",  # reads 2 board files (tools/boarddiff.py): no engine
 )
 
 

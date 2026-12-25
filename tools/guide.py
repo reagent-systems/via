@@ -63,6 +63,13 @@ RULE = "A bound, a rule or a requirement is never changed to pass: the design ch
 # A failure or warning line, as `gate: line`, and the fix for its kind: (pattern, what to do, what to
 # read). The first pattern that matches answers; the last one matches everything.
 HINTS: list[tuple[str, str, str]] = [
+    # hook, tools/bringup.py: a rail of the board no meter can be put on.
+    (
+        r"^bringup: ",
+        "Put a test point on the net the line names, with its mask open and no part over it. Route the "
+        "board again.",
+        '.claude/skills/bringup/SKILL.md, "A rail with no pad"',
+    ),
     # `workcenter ratings`: its lines begin with their status, and a file it does not take with its name.
     (
         r"^ratings: .*no facts for ",

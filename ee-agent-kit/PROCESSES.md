@@ -308,6 +308,10 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     at the point it is made: a sum with its source in square brackets,
     `decisions.pick(refs, where, missed)` for a part taken from a stock
     (`tools/decisions.py`).
+19. Before `workcenter design` runs on a board a person edited in KiCad,
+    lock what they changed (`workcenter lock <project> REF...`, `--net
+    NET` for copper). `design` writes the board over, and only a lock
+    brings the edit back.
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -516,7 +520,10 @@ Edit tool.
    first half and fails on the second leaves a file nobody has read. A
    file rewritten whole (a CSV through `csv.DictWriter`) is written to a
    new file first and moved over the old one only when the write ended
-   (M76).
+   (M76). The new file takes the old one's mode first (`shutil.copymode`),
+   and `git diff --summary` after the run shows no `mode change`: a
+   resolved `tools/workcenter` lost its executable bit so (M385). A check
+   and the commit it guards are joined by `&&`, never by `;`.
 4. A range in a script (every x between two values) comes from the file
    it edits: read the outline or the coordinates' own extent, and after
    the run count what it moved against what lay in the range (M77).
@@ -889,6 +896,11 @@ When: a change is about to be called done.
    pointed at empty folders, `WORKCENTER_NO_ENGINES=1`, `-m "not
    engine"`), and looks for processes those tests left running (a test
    that starts a holder of a command ends the holder's whole group) (M293).
+   The tests of a function a piece hooked into are the files that call
+   it, not the files named after it: `grep -l cmd_gates tests/*.py` for
+   a hook in `gates` (M386). A repair of a red CI run is pushed when
+   every job of that run has reported, so that 1 head answers them all
+   (M387).
    A landing that adds, renames or deletes a file runs the whole fast
    lane before its push (`make -C /path verify-site`, its output kept in
    a file, its last line read for `0 failed`), not only the test files it
@@ -1156,7 +1168,9 @@ charger, or any other load from a battery.
    the time each came, each run's stderr and notices, and the lock's or
    the tool's own state, so the next red run says whether the chain
    stalled or the tool judged it wrong. A wrong judgement that leaves a
-   trace (a waiting line) fails at once (M376).
+   trace (a waiting line) fails at once (M376). A count of what a
+   process printed is waited for, with a limit, and never read after a
+   fixed sleep (M388).
 
 Done when: the host tests cover steps 1, 2, 3 and 5, the mutation run
 catches every mutation after the last firmware change, and the cut-off

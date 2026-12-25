@@ -9,11 +9,14 @@ tests/test_blocks_mcu.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks_usbc.py,posix,it makes symbolic links
 tests/test_board.py,posix,its stand-in gh is a shell script
 tests/test_board_gates_workflow.py,linux,"GitHub's board-gates workflow, which installs with apt on Ubuntu"
+tests/test_boarddiff.py,posix,not on the desktop list; not run on Windows yet
+tests/test_boarddiff_design.py,posix,not on the desktop list; not run on Windows yet
 tests/test_boardroute.py,posix,it makes symbolic links and sets file modes
 tests/test_boardrouter.py,posix,not on the desktop list; not run on Windows yet
 tests/test_boardrules.py,posix,not on the desktop list; not run on Windows yet
 tests/test_boardrules_drc.py,desktop,DRC: the rule packs of the fixture boards
 tests/test_boardrules_left.py,posix,not on the desktop list; not run on Windows yet
+tests/test_bringup.py,posix,not on the desktop list; not run on Windows yet
 tests/test_bytes.py,posix,"its Git fixtures hold first lines and its stand-in kicad-cli writes one by hand; not run on Windows yet"
 tests/test_chipback.py,linux,the chip flow: its engines are installed on Ubuntu only
 tests/test_chipflow.py,linux,the chip flow: its engines are installed on Ubuntu only
@@ -81,6 +84,7 @@ tests/test_install_windows.py,desktop,"install.ps1, workcenter.cmd and their pin
 tests/test_java.py,linux,"its stand-in javas are shell scripts; the JDK layouts of macOS and Windows are held there by fixtures on Linux"
 tests/test_kicadchild.py,desktop,"design --route's pour stitching, run as a child under KiCad's own Python; not proved off Linux: the in-process byte test, which needs pcbnew in Via's venv"
 tests/test_kicadgen.py,desktop,design: the generator behind workcenter design
+tests/test_layoutlock.py,posix,not on the desktop list; not run on Windows yet
 tests/test_layoutrules.py,posix,not on the desktop list; not run on Windows yet
 tests/test_layoutrules_drc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_lead.py,linux,"the lead's scripts need setsid, bash 4.2 and /proc"

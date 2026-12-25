@@ -2302,3 +2302,40 @@ What happened: The train of 2026-12-25 merged `updates/bench-feedback`, `feature
 Cost: 4 commits that stand after their piece's release commit; no CI run.
 Root cause: P14 step 1 asks for the whole of `tests/test_docs.py` and the tests of every file a landing touches, after each landing. With a load of 100 on the machine the whole file gave no verdict in 18 minutes, and a choice by `-k` took its place, without the tests of `tools/enginelock.py` and of the references.
 Process: P14
+
+## M383 — 2026-12-24 — The bring-up checklist was written before its tests
+What happened: `tools/bringup.py` was written before its tests, against "tests first, seen failing". The pure tests passed on their first run, so nothing had shown that they can fail. They were then held to 16 single changes of the module: 13 were caught and 3 survived. Tests were added for the 3, and each is caught.
+Cost: 1 more round of the tests.
+Root cause: the module was written whole after the reading, with no failing test asked for first.
+Process: P18
+
+## M384 — 2026-12-24 — The layout locks' code and first tests went in by heredoc and replace scripts
+What happened: `tools/layoutlock.py`, `tests/boards/lock_board.py` and the first `tests/test_layoutlock.py` were written with `cat > ... <<'EOF'`, and the hooks in `tools/kicadgen.py`, `tools/placer.py`, `tools/workcenter` and `tools/enginelock.py` with a `python3` replace script: the slip of M370, M373 and M375. The replace script asserted that each anchor stood once, but it wrote file by file, not after every anchor of every file was checked. `git diff` was read after it, and the later edits went through the Edit and Write tools. The code was written before its tests; the tests were then run against the tree without the hooks, where 34 of the 35 that start no engine failed.
+Cost: none found; recorded because the rule says every slip is.
+Root cause: P9 was read after the first edits, not before them.
+Process: P9
+
+## M385 — 2026-12-25 — A release train's merge script took the executable bit off tools/workcenter, and 1 commit was made with the linter red
+What happened: The train of v0.2.7 to v0.2.9 resolved merge conflicts with a script that writes the resolved text to a new file and moves it over the old one. The new file was 100644, so `tools/workcenter` stood without its executable bit in the merge of `updates/bringup` and the release commit of v0.2.7; the next merge's listing of mode changes showed it, and that merge put 100755 back. The tests had run it as `python3 tools/workcenter` and saw nothing. Then 1 commit was made in a command that ran `make lint` and went on without reading its answer: a docstring line was 128 long. It was amended before any push. The count of skills in STATUS.md stood at 32 in the release commit of v0.2.8, with 33 skills in the tree.
+Cost: 2 commits on the branch in which `./tools/workcenter` does not start; no push held any of the 3.
+Root cause: P9 step 3 says to write a new file and move it over the old one, and says nothing of the old file's mode; the script kept none. A check and the commit it guards stood in 1 command joined by `;`.
+Process: P9
+
+## M386 — 2026-12-25 — A record added to `gates` started kicad-cli in a test that stands every gate in, and the train did not run that test
+What happened: `workcenter gates` asks `tools/bringup.py` after EXPORT whether every rail has a pad, and that reads a netlist from kicad-cli. `tests/test_done.py` runs `cmd_gates` with the 4 gates replaced by stand-ins, so that it needs no engine; on its fixtures with a board and a `ratings.json` the new record ran for real, and the engine marker's guard failed the test. The train ran `tests/test_gates.py`, `test_guide.py` and `test_docs.py` after the merge, and not `tests/test_done.py`, which also calls `cmd_gates`. CI's 2 desktop jobs failed on it.
+Cost: 1 CI run of the pull request of v0.2.7 to v0.2.9, about 25 minutes of a night with a deadline.
+Root cause: "The tests of the files a piece hooked into" was read as the test files named after those files. The tests of a function are the files that call it: `grep -l cmd_gates tests/*.py` names 2 more.
+Process: P14
+
+## M387 — 2026-12-25 — The same record ran on every project, and the repair of M386 was pushed before every job had reported
+What happened: the record `gates` adds after EXPORT ran, and was timed as a stage named `bringup`, on every project, one with no `ratings.json` too, where it has nothing to judge. `tests/test_timings.py::test_gates_logs_each_gate_and_the_ratings_read` holds the stages of such a run by name and failed in CI's `fast` job on the pull request of v0.2.7 to v0.2.9. The repair of M386 was pushed when the 2 desktop jobs had failed and before `fast` had reported, so its run failed the same test and a third head was needed. `gates` now asks for the record only of a project with a schematic, a board and a `ratings.json`: any other gets no stage and starts no engine, as with RATINGS. `tests/test_bringup.py` holds that, and the test of `tests/test_timings.py` stands as it was.
+Cost: a second CI run of that pull request, about 30 minutes.
+Root cause: the same as M386. And a repair went out on the first red job: 1 new head answers every job only when every job has reported.
+Process: P14
+
+## M388 — 2026-12-25 — A test of the waiting line slept 0.8 s and then counted lines
+What happened: `tests/test_enginelock.py::test_the_waiting_line_names_the_holder_and_the_count` asked for 3 lines of a waiter that prints 1 each 0.25 s, after a fixed `time.sleep(0.8)`. On macOS, in CI's run of the pull request of v0.2.7 to v0.2.9, the waiter had printed 2. The test now waits for the third line, with a limit of 10 s; what it asserts of the lines is the same.
+Cost: 1 red job on a branch that changed nothing the test reads.
+Root cause: a count held to a fixed sleep measures the machine, not the code: the slip of M376, in a test that entry's repair did not reach.
+Process: P18
+

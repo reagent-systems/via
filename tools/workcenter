@@ -5183,6 +5183,7 @@ def run_design(args) -> int:
     """cmd_design under the decision log it starts."""
     import decisions
     import kicadgen
+    import layoutlock
     import placer
 
     design_path = Path(args.design).resolve()
@@ -5194,6 +5195,8 @@ def run_design(args) -> int:
     try:
         with timings.stage("load"):
             design = kicadgen.load_design(design_path)
+    except layoutlock.NotHonoured as exc:  # layout-lock: a lock the design cannot keep; nothing is written
+        return layoutlock.report(exc, design_path, args.json)
     except (TypeError, ValueError) as exc:
         # A design file the generator refuses (a namespace that is no UUID, power_nets that is no dict)
         # is 1 line and exit 1, as every other refusal of this step is: the message says what to write,
@@ -5489,6 +5492,15 @@ def run_design(args) -> int:
     summary["seconds"] = round(time.monotonic() - t0, 2)
     # The verdict is the exit code even though every file is written (M85): say so on the last line.
     red = []
+    # layout-lock: the written board read back, but for a route that ended early and wrote none.
+    if design.locks:
+        summary["locks"] = {k: v for k, v in design.locks.items() if k != "tracks"}
+        ended = any(k in summary.get("route", {}) for k in ("failed", "refused", "skip"))
+        board_file = out_dir / f"{design.name}.kicad_pcb"
+        summary["locks"]["problems"] = [] if ended else layoutlock.read_back(design, board_file)
+        if summary["locks"]["problems"]:
+            code = EXIT_FAIL
+            red.append(f"{len(summary['locks']['problems'])} lock(s) not on the written board")
     if summary["via_problems"]:
         red.append(f"{len(summary['via_problems'])} via problem(s)")
     if summary["part_problems"]:
@@ -5542,6 +5554,8 @@ def run_design(args) -> int:
         print(
             f"design {design.name}: {summary['parts']} parts, {summary['nets']} nets  [{summary['seconds']}s]"
         )
+        for line in layoutlock.lines(design) + summary.get("locks", {}).get("problems", []):
+            print(f"  {line}")
         pl = summary.get("placement")
         if pl:
             wire = f"{pl['airwire_mm']} mm of airwire" + (", cached" if pl.get("cached") else "")
@@ -7661,6 +7675,17 @@ def cmd_gates(args) -> int:
         results.append(result)
         if result.status in ("fail", "error"):
             break
+    else:
+        # hook, tools/bringup.py: a rail no probe can reach is 1 more record, and no record is written
+        # for a board whose rails can all be measured. Only a project that asks is read (a schematic, a
+        # board and a ratings.json, as RATINGS asks): any other gets no stage and starts no engine.
+        sys.path.insert(0, str(SRC_DIR / "tools"))
+        import bringup
+
+        if not bringup.cannot(project):
+            with timings.stage("bringup"):
+                unprobed = bringup.gate(project, out, args.strict, sys.modules[__name__])
+            results += [unprobed] if unprobed else []
     # Done is 1 definition: the gates GREEN and, for a project with a ratings.json, its ratings held.
     # The gates do not run `ratings`; they read its record, as `next` does.
     with timings.stage("ratings"):
@@ -8256,6 +8281,9 @@ def command(argv: list[str] | None = None) -> int:
     import measured
 
     measured.register(sub, sys.modules[__name__])
+    import bringup  # hook: the first power-on checklist
+
+    bringup.register(sub, sys.modules[__name__])
     import now
 
     now.register(sub, sys.modules[__name__])
@@ -8281,6 +8309,12 @@ def command(argv: list[str] | None = None) -> int:
     import review
 
     review.register(sub, sys.modules[__name__])
+    import boarddiff
+
+    boarddiff.register(sub, sys.modules[__name__])
+    import layoutlock
+
+    layoutlock.register(sub, sys.modules[__name__])
 
     # `--json` is read on either side of the command: `workcenter --json gates P` and `workcenter
     # gates P --json`. SUPPRESS keeps a command that does not carry the flag from clearing the one

@@ -148,6 +148,7 @@ file: it needs nothing else.
 | `blocks` | A design needs a buck regulator, a linear regulator, a USB-C sink port, an I2C bus's pull-ups or a microcontroller's crystal and decoupling: `blocks.buck`, `blocks.ldo`, `blocks.usbc`, `blocks.i2c` or `blocks.mcu`; or a cell's protector, a current sense, a load switch, an NTC, an input's fuse, a debug header, an I2C sensor or a display's connector (`blocks.protect`, `blocks.shunt`, `blocks.switch`, `blocks.ntc`, `blocks.guard`, `blocks.swd`, `blocks.sensor`, `blocks.display`); or 1 value by `tools/blockcalc.py` in the design file works out each value by its maker's note, takes each part from your stock, and writes its `ratings.json` entries, its `parts.csv` rows and its deck. |
 | `charger-block` | A board charges 1 lithium cell from a 5 V input: the cell's limits from its datasheet, the charge current, the load and the ambient, and `blocks.charger` until the design writes; then `workcenter ratings`, whose `not judged` lines go into the version's README, and the gates. |
 | `board-rules` | A routed board is to be held to a standard: each gap to the voltage between its nets and each track's width to its net's current, from `ratings.json`, with `board-rules.json` naming the pack; or to a fab's published limits. |
+| `bringup` | `workcenter bringup <project>`: the checklist of a board's first power-on, from the netlist, `ratings.json`, the parts' facts, the board's pads and the decks' bounds. |
 | `standards` | A board is near release and someone asks what its product must meet: `product.json` names the kind, and `workcenter standards` lists each requirement of the kind's free documents as held by a gate, held by a named test, or not held. |
 | `feasible` | A new product, before any design work, or `workcenter next` names `feasibility.json`: `workcenter feasible` says FEASIBLE, or INFEASIBLE with what is required, what is available, the shortfall as a factor and ranked relaxations with their costs. |
 | `references` | A rule cites a standard or a datasheet: get the copy it was written from with `workcenter references fetch`, judge a file a person downloaded with `workcenter references check`, and keep `workcenter references rules` passing. |
@@ -156,9 +157,11 @@ file: it needs nothing else.
 | `mcp` | A host that is not Claude Code is to run the gates: `workcenter mcp <project>` serves `doctor`, `gates`, `erc`, `drc`, `sim`, `export` and `autoroute` as MCP tools over stdio, each answering its command's lines and exit code. |
 | `lead` | Roadmap work is to be done by helpers: a worktree and a brief per piece, a build, an attack and a fix, a second attack for a piece called not sound, and `ee-agent-kit/lead/landed.py` to see which pieces have finished. |
 | `land` | Finished pieces are to go onto the work branch, and later onto the default branch: commits in a straight line, docs files applied, a push on `make check`, CI's `verdict` green on the pushed commit before anything builds on it, a merge that names its head (`ee-agent-kit/lead/gate-and-push.sh` where there is no CI), a merge commit only at the owner's word. |
+| `layout-lock` | A person moved a part or drew copper in KiCad, or a review accepted a placement, and it must stay when the board is generated again; `design` prints a `lock:` line. |
 | `user-round` | The roadmap is to be checked against the goal: 3 users of different sizes, 1 board spec, their logs checked and ranked into roadmap candidates, each with what the small user does after the change. |
 | `highspeed` | A board carries a fast interface (USB 2.0, USB 3.x): `interfaces.json` names each pair, and `workcenter highspeed` until every width, gap, length, skew, via count and ground plane holds; then `workcenter drc --fab build/highspeed/highspeed.kicad_dru`. |
 | `copper` | A routed board carries a stated current or a part's stated heat: each power net's drop and current density, in its copper and in each barrel, and the board's temperature, against the limits of `copper.json`, with a picture of each and `workcenter copper` until every limit holds. |
+| `design-diff` | What changed on a board between 2 states of it: after a design file changed, before the commit, and on a pull request. |
 | `fields` | A fast interface or an antenna on a routed board: a track's impedance, loss or crosstalk, held by `workcenter fields` to the limits `fields.json` states, each with its source. |
 | `fabrication` | The files a fab and an assembler take, each read back against the board, a panel from `panel.json`, and `workcenter measure`: the plan of measurements for the built board, from the project's own sim bounds. |
 | `kistack` | Placing parts, reviewing a schematic, a layout or the Gerbers, choosing a part's derating, a footprint or symbol, or a panel: it names the kistack skill for the step, and where this workcenter's rules win. |
@@ -742,6 +745,26 @@ Not a gate: `workcenter measured <project>` holds a built board's bench readings
 with the corners' envelope and the bound, and writes `measured.json` beside it and
 `build/measure/measured.md`. It fills in no reading: with none, it says nothing was measured and exits 2.
 The `fabrication` skill is the procedure; `tools/measured.py`'s docstring is the record's format.
+
+After EXPORT, `workcenter gates` asks of a project with a `ratings.json` that every rail has a pad a probe
+can reach (`tools/bringup.py`). A rail with none is 1 more record, `bringup`: a warning, and RED with
+`--strict`. A project whose rails can all be measured gets no line. `workcenter bringup <project>` writes
+the first power-on checklist, `build/bringup/checklist.md` and `checklist.json`; the `bringup` skill is the
+procedure.
+
+Not a gate: `workcenter diff <project> [--against STATE] [--decisions FILE] [--exit-code]` says what changed
+on the board since the last commit, or from another commit, a build folder or a board file: parts added,
+removed, moved, turned or with another value or footprint, each net's tracks with length and width before
+and after, vias, zones and renamed nets. It reads the board files without KiCad and writes `diff.json`,
+`diff.md` and the picture into `build/diff/`.
+
+Not a gate: `workcenter lock <project> [REF...] [--net NET] [--note TEXT] [--board FILE] [--list]` keeps the
+places of parts, and nets' copper, from the board file in `design.lock.json` beside `design.py`. With no name
+it takes every part and the tracks and vias locked in KiCad. It loads the design with the new locks and runs
+KiCad's DRC on the board the design would write; exit 1 with the rule and nothing written for a place that
+breaks one, exit 2 and nothing written with no kicad-cli. `workcenter design` holds every lock. A lock whose
+part is gone, whose footprint changed or that breaks a rule stops it: 1 `lock:` line each, exit 1, nothing
+written. `workcenter unlock <project> [REF...] [--net NET] [--all]` gives locks up. Commit the lock file.
 
 Not a gate: `workcenter new <dir>` starts a board project
 (`tools/newboard.py`). It writes `design.py` from
