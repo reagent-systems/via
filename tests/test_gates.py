@@ -531,7 +531,8 @@ def test_procure_fails_on_a_line_with_no_part_or_no_price(tmp_path):
 def test_procure_without_a_schematic_or_parts_file_skips(tmp_path):
     code, records = run("procure", BOARDS / "fail-sim-spec", "--out", tmp_path / "out")
     assert code == 2 and records[0]["summary"] == "no schematic in project"
-    code, records = run("procure", BOARDS / "pass-rc-divider", "--out", tmp_path / "out")
+    # The divider with no parts file: pass-rc-divider has one since EXPORT holds the parts list.
+    code, records = run("procure", BOARDS / "fail-drc-clearance", "--out", tmp_path / "out")
     assert code == 2 and records[0]["summary"].startswith("no parts file")
 
 

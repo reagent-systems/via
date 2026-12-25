@@ -347,8 +347,11 @@ def test_the_schematic_and_the_board_hold_the_same_parts_and_designators(tmp_pat
         in lines([r1], [land("R1", "1k", R_0603)])[0]
     )
     assert "the schematic's footprint is" in lines([r1], [land("R1", "10k", "Mine:R_0603_1608Metric")])[0]
-    assert "the placement file does not place it" in lines([r1], [a], placed=[])[0]
-    assert "placement.csv: R9 is no part of the board" in lines([r1], [a], placed=["R1", "R9"])[0]
+    kept_out = land("R1", "10k", R_0603, "smd exclude_from_pos_files")
+    assert "the placement file does not place it" in lines([r1], [kept_out])[0]
+    # The written file is held to the board by EXPORT's own reading of it (fabfiles.check_placement): a
+    # row it lost or gained is that check's 1 line, and this check, which reads the board's marks, adds none.
+    assert lines([r1], [a], placed=[]) == [] and lines([r1], [a], placed=["R1", "R9"]) == []
     assert (
         "annotate the schematic"
         in lines([comp("R?", "10k", R_0603, "Device:R")], [land("R?", "10k", R_0603)])[0]

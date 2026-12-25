@@ -39,6 +39,28 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — 7 checks of what nobody declares, merged into 1 branch and held to each other
+
+A reader found a ground plane on "isolated" mounting holes of a published example, with every gate GREEN.
+The owner asked what else a beginner knows and Via does not check. 7 helpers each built 1 check on a
+branch of its own: return paths, the crystal, the antenna, copper defects, the firmware's pins, the parts
+list, and the parts' lifecycle. We merged the 7 into `checks/group-layout-product`. Each check passed its
+own fixtures, and the merge showed what none of them could see alone. The parts list's fixtures gave the
+divider part numbers, and the lifecycle check then called it not judged: no reading of Sullins' header was
+held, and Sullins' drawing prints the number's coding, not the number. The copper branch drew a crystal
+wire by hand where the crystal branch had moved the crystal from. KiCad's own U.FL footprint failed the
+mask check on the antenna's pass fixture. The copper check failed 3 of the crystal's fixtures on tracks the
+router joined at 45 degrees. We fixed each: 1 reader of a project's parts files, a drawing taken as the
+document of the numbers its rule reads, a mask web held between 2 pads, the supply of the mcu fixtures
+drawn by hand, 9 boards routed again. A new project from `workcenter new` reaches `gates --strict` GREEN
+by the steps `workcenter next` names: the parts' rows, then 3 runs of `lifecycle --read`. 2 things stay
+open in our own fixtures: 4 block fixtures fit parts their makers call NRND, and `pass-firmware-pins`
+fails the return path check on its debug clock. The examples' faults are listed for their owners and not
+changed. The code and tests went in by replace scripts once more, the helpers' and the merge's (M385).
+
+Evidence: branch checks/group-layout-product; `workcenter references fetch` of the 39 new documents: 39
+kept, 0 changed; M377 to M385; the test runs named in the branch's last commit.
+
 ## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
 
 Main's Windows run failed 1 test of the engine lock: a run started 2 shells deep inside the lock's holder

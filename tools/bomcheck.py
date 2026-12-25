@@ -1,8 +1,9 @@
 """bomcheck — the parts list, the placement file and the board agree, and each part can be bought as written.
 
 EXPORT calls `gate` once it has written its files (check id: bom-consistency). It reads the schematic's
-netlist (kicad-cli), the board file, the project's parts files, the parts' facts and EXPORT's
-placement.csv, and holds them to each other:
+netlist (kicad-cli), the board file with its marks for the placement file, the project's parts files and
+the parts' facts, and holds them to each other; EXPORT itself holds the written placement.csv to the board
+(fabfiles.check_placement):
 
 - each fitted part has 1 row, and the row a maker's part number an order can be placed for;
 - the number's package is the footprint's; its value is the schematic's; its tolerance and its voltage
@@ -300,10 +301,10 @@ def say(refs: list[str], limit: int = 6) -> str:
     return ", ".join(refs[:limit]) + (f" and {len(refs) - limit} more" if len(refs) > limit else "")
 
 
-def judge_files(
-    parts: dict[str, Part], lands: list[Land], placed: list[str] | None, unbought: set[str] = frozenset()
-) -> list[str]:
-    """The schematic, the board and the placement file fit the same parts, each under 1 designator.
+def judge_files(parts: dict[str, Part], lands: list[Land], unbought: set[str] = frozenset()) -> list[str]:
+    """The schematic and the board fit the same parts, each under 1 designator, and the board marks for
+    the placement file the parts the list buys. The written placement.csv is held to the board by EXPORT's
+    own reading of it (fabfiles.check_placement), so a row it lost or gained is 1 line, that check's.
     `unbought`: the parts whose row says there is nothing to buy."""
     out = []
     count = Counter(land.ref for land in lands if land.placed or "exclude_from_bom" not in land.marks)
@@ -358,7 +359,7 @@ def judge_files(
             )
         if "dnp" in part.marks | land.marks:
             continue
-        in_file = land.placed if placed is None else ref in placed
+        in_file = land.placed
         if part.listed and ref in unbought:
             continue  # copper by its row's word, which judge_list holds against the pads
         if part.listed and land.copper and not in_file:
@@ -391,8 +392,6 @@ def judge_files(
                 f"{because('matched')}: add it to the design file, or exclude its footprint from the BOM and "
                 "the placement file"
             )
-    for ref in sorted(set(placed or ()) - set(on_board)):
-        out.append(f"placement.csv: {ref} is no part of the board: run the export again")
     return out
 
 
@@ -648,14 +647,6 @@ def parts_list(bought: list[tuple]) -> str:
     return fh.getvalue()
 
 
-def placed_in(path: Path) -> list[str] | None:
-    """The designators of EXPORT's placement file; None when it wrote none."""
-    if not path.is_file():
-        return None
-    with path.open(encoding="utf-8", newline="") as fh:
-        return [row.get(fabfiles.POS_REF) or "" for row in csv.DictReader(fh)]
-
-
 def check(project, net_text: str | None, why: str, fab: Path, cli) -> dict:
     """The judgement of a project whose files are written: failures, what was not judged, the list's lines."""
     lands = read_board(project.pcb.read_text(encoding="utf-8"))
@@ -668,18 +659,17 @@ def check(project, net_text: str | None, why: str, fab: Path, cli) -> dict:
         parts, nets = read_netlist(net_text)
     except ET.ParseError as exc:
         return {"failures": [f"the netlist is not XML: {exc}"], "warnings": [], "lines": 0}
-    placed = placed_in(fab / "placement.csv")
     failures = judge_absent(parts, nets)
     try:
         stated = read_stated(project.dir)
         named = ratings.parts_files(project.dir)
         rows = ratings.parts_rows(named, cli)
     except ValueError as exc:
-        failures = [*judge_files(parts, lands, placed), *failures, *str(exc).splitlines()]
+        failures = [*judge_files(parts, lands), *failures, *str(exc).splitlines()]
         return {"failures": failures, "warnings": [], "lines": 0}
     nothing = {(r.value, r.footprint) for r in rows if not r.buys}
     unbought = {ref for ref, p in parts.items() if (p.value, p.footprint) in nothing}
-    failures = judge_files(parts, lands, placed, unbought) + failures
+    failures = judge_files(parts, lands, unbought) + failures
     # A parts file in the project's folder is this board's alone; one outside it serves other boards too.
     whole = all(p.resolve().parent == project.dir.resolve() for p in named)
     facts, unread = [], []
