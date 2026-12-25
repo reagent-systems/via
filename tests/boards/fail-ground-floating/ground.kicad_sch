@@ -580,6 +580,134 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "power:VCC"
+			(power global)
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "#PWR"
+				(at 0 -3.81 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "VCC"
+				(at 0 3.556 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Power symbol creates a global label with name \"VCC\""
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "global power"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "VCC_0_1"
+				(polyline
+					(pts
+						(xy -0.762 1.27)
+						(xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 2.54)
+						(xy 0.762 1.27)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 0)
+						(xy 0 2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "VCC_1_1"
+				(pin power_in line
+					(at 0 0 90)
+					(length 0)
+					(name ""
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "power:GND"
 			(power global)
 			(pin_numbers
@@ -982,15 +1110,71 @@
 		)
 		(uuid "f30b8e82-1f77-58c3-872c-b913307e7da1")
 	)
-	(label "VIN"
-		(at 43.18 48.26 180)
-		(effects
-			(font
-				(size 1.27 1.27)
+	(symbol
+		(lib_id "power:VCC")
+		(at 43.18 48.26 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "ed6d6091-ab1a-5d3b-9e1a-4e51ea3a08b0")
+		(property "Reference" "#PWR01"
+			(at 44.45 46.99 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
 			)
-			(justify right bottom)
 		)
-		(uuid "b72d5481-b357-5343-82c9-4e23f358d9ee")
+		(property "Value" "VIN"
+			(at 44.45 49.53 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 43.18 48.26 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 43.18 48.26 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 43.18 48.26 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "ac7c19fe-276b-51fe-9311-9f1ef5aa3711")
+		)
+		(instances
+			(project "ground"
+				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
+					(reference "#PWR01")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(wire
 		(pts
@@ -1033,7 +1217,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "8372802a-0367-5728-a9b7-16d8c0ac2bc7")
-		(property "Reference" "#PWR01"
+		(property "Reference" "#PWR02"
 			(at 44.45 52.07 0)
 			(effects
 				(font
@@ -1084,7 +1268,7 @@
 		(instances
 			(project "ground"
 				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
-					(reference "#PWR01")
+					(reference "#PWR02")
 					(unit 1)
 				)
 			)
@@ -1224,7 +1408,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "f7a10687-9f2a-5862-b18e-f28d6f201cfd")
-		(property "Reference" "#PWR02"
+		(property "Reference" "#PWR03"
 			(at 69.85 52.07 0)
 			(effects
 				(font
@@ -1275,7 +1459,7 @@
 		(instances
 			(project "ground"
 				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
-					(reference "#PWR02")
+					(reference "#PWR03")
 					(unit 1)
 				)
 			)
@@ -1368,15 +1552,71 @@
 		)
 		(uuid "c6fe1ef9-93a1-59a0-a619-a8686be40f88")
 	)
-	(label "VIN"
-		(at 99.06 38.1 90)
-		(effects
-			(font
-				(size 1.27 1.27)
+	(symbol
+		(lib_id "power:VCC")
+		(at 99.06 38.1 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "b6b867a4-a888-506a-9c6b-04501d1cde95")
+		(property "Reference" "#PWR04"
+			(at 100.33 36.83 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
 			)
-			(justify left bottom)
 		)
-		(uuid "b492b053-1697-5772-aab6-07899d1dd184")
+		(property "Value" "VIN"
+			(at 100.33 39.37 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 99.06 38.1 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 99.06 38.1 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 99.06 38.1 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "c32e5a07-c902-5b53-a9e9-4cd2cdec86c5")
+		)
+		(instances
+			(project "ground"
+				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
+					(reference "#PWR04")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(wire
 		(pts
@@ -1398,7 +1638,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "96326178-6b8e-5f4b-9a65-0126099dfe07")
-		(property "Reference" "#PWR03"
+		(property "Reference" "#PWR05"
 			(at 100.33 62.23 0)
 			(effects
 				(font
@@ -1449,7 +1689,7 @@
 		(instances
 			(project "ground"
 				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
-					(reference "#PWR03")
+					(reference "#PWR05")
 					(unit 1)
 				)
 			)
@@ -1544,7 +1784,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "16897dd0-0d09-5af2-b0d6-f29c6591c023")
-		(property "Reference" "#PWR04"
+		(property "Reference" "#PWR06"
 			(at 128.27 43.18 0)
 			(effects
 				(font
@@ -1595,7 +1835,7 @@
 		(instances
 			(project "ground"
 				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
-					(reference "#PWR04")
+					(reference "#PWR06")
 					(unit 1)
 				)
 			)
@@ -1612,15 +1852,71 @@
 		)
 		(uuid "484f35c8-0211-5589-8a27-e9f6d093a7a2")
 	)
-	(label "VIN"
-		(at 127 57.15 270)
-		(effects
-			(font
-				(size 1.27 1.27)
+	(symbol
+		(lib_id "power:VCC")
+		(at 127 57.15 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "8b47f6eb-6d69-537c-b841-547f229867e2")
+		(property "Reference" "#PWR07"
+			(at 128.27 55.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
 			)
-			(justify right bottom)
 		)
-		(uuid "ffa4fd72-a6ce-56b3-924e-b74834d9aab5")
+		(property "Value" "VIN"
+			(at 128.27 58.42 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 127 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 127 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 127 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "5d7a6d67-455e-59bf-b62f-4a6aeca55330")
+		)
+		(instances
+			(project "ground"
+				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
+					(reference "#PWR07")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(symbol
 		(lib_id "Device:C")
@@ -1711,7 +2007,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "681d0964-8e21-532f-8c78-ad5b4e6c73b0")
-		(property "Reference" "#PWR05"
+		(property "Reference" "#PWR08"
 			(at 153.67 43.18 0)
 			(effects
 				(font
@@ -1762,7 +2058,7 @@
 		(instances
 			(project "ground"
 				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
-					(reference "#PWR05")
+					(reference "#PWR08")
 					(unit 1)
 				)
 			)
@@ -1899,7 +2195,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "802c3419-5058-5cb2-acc6-0b94d9ac7187")
-		(property "Reference" "#PWR06"
+		(property "Reference" "#PWR09"
 			(at 179.07 55.88 0)
 			(effects
 				(font
@@ -1950,7 +2246,7 @@
 		(instances
 			(project "ground"
 				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
-					(reference "#PWR06")
+					(reference "#PWR09")
 					(unit 1)
 				)
 			)
@@ -2045,7 +2341,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "11a5d6a0-89e2-522a-a959-4a53e47ca0c2")
-		(property "Reference" "#PWR07"
+		(property "Reference" "#PWR10"
 			(at 204.47 43.18 0)
 			(effects
 				(font
@@ -2096,7 +2392,7 @@
 		(instances
 			(project "ground"
 				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
-					(reference "#PWR07")
+					(reference "#PWR10")
 					(unit 1)
 				)
 			)
@@ -2209,7 +2505,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "724ebfde-00cd-5ed2-b20f-3e2a3efc0fb1")
-		(property "Reference" "#PWR08"
+		(property "Reference" "#PWR11"
 			(at 21.59 21.59 0)
 			(effects
 				(font
@@ -2260,7 +2556,7 @@
 		(instances
 			(project "ground"
 				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
-					(reference "#PWR08")
+					(reference "#PWR11")
 					(unit 1)
 				)
 			)
@@ -2352,7 +2648,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "e41a3afc-9af9-54f4-b773-a569d821791a")
-		(property "Reference" "#PWR09"
+		(property "Reference" "#PWR12"
 			(at 34.29 21.59 0)
 			(effects
 				(font
@@ -2403,7 +2699,150 @@
 		(instances
 			(project "ground"
 				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
-					(reference "#PWR09")
+					(reference "#PWR12")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:PWR_FLAG")
+		(at 45.72 20.32 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "31c90158-99c1-54af-a3ab-5d49ae7d02a5")
+		(property "Reference" "#FLG03"
+			(at 46.99 19.05 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "PWR_FLAG"
+			(at 46.99 21.59 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 45.72 20.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 45.72 20.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 45.72 20.32 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "ca32de6a-61ed-5771-8d08-2784cff01a19")
+		)
+		(instances
+			(project "ground"
+				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
+					(reference "#FLG03")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 45.72 20.32)
+			(xy 45.72 22.86)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ecf21e33-6b88-5914-bbf1-2f2bd529685e")
+	)
+	(symbol
+		(lib_id "power:VCC")
+		(at 45.72 22.86 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "a0765e04-2a43-53cf-b905-05a94095efdd")
+		(property "Reference" "#PWR13"
+			(at 46.99 21.59 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "VIN"
+			(at 46.99 24.13 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 45.72 22.86 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 45.72 22.86 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 45.72 22.86 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "fcd64d34-1ff5-5f2d-8292-49ba2a758e85")
+		)
+		(instances
+			(project "ground"
+				(path "/ca73c29d-0741-55d7-8422-c8cd927e4654"
+					(reference "#PWR13")
 					(unit 1)
 				)
 			)

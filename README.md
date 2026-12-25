@@ -32,7 +32,7 @@ fixture board with a clearance error on purpose.
 ```text
 $ workcenter gates tests/boards/pass-first-design
 PASS   erc        0 errors, 0 warnings  [0.25s]
-PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, current paths: 0 fail, 0 not judged  [0.76s]
+PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged  [0.76s]
 PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
 PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.09s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
@@ -42,7 +42,7 @@ GREEN: divider  report /home/user/via/tests/boards/pass-first-design/build/gates
 
 $ workcenter gates tests/boards/fail-drc-clearance
 PASS   erc        0 errors, 0 warnings  [0.3s]
-FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, current paths: 0 fail, 0 not judged  [0.65s]
+FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged  [0.65s]
        - error: clearance: Clearance violation ( clearance 0.2000 mm; actual 0.0500 mm)
        - warning: track_dangling: Track has unconnected end
 RATINGS not asked for: no ratings.json beside the schematic
@@ -466,7 +466,13 @@ images are drawn.
 | `tools/boardrules.py` | `workcenter drc` with a `board-rules.json`: a board held to a standard's rule pack, each gap to its nets' voltage and each track's width to its net's current; each net's vias to its current, against the wall `board-rules.json` states (`via_wall` or `hdi`). Standard library only. |
 | `tools/layoutrules.py` | `workcenter drc` with layout packs under `layout` in `board-rules.json`: ESD at each connector that leaves the device (TI SLVA680A) and power and ground traces at most 3:1 on a 2-layer board (TI SZZA009), measured along the copper. Standard library only. |
 | `tools/creepage.py` | `workcenter drc` with `creepage` in `board-rules.json`: clearance and creepage between each pair of nets on F.Cu and B.Cu, held to the voltage between them by a creepage pack (MIL-HDBK-454C table 69-I, TI SLUP419). Standard library only. |
-| `tools/powerentry.py` | `workcenter erc`: each place power enters the board, found from the netlist, held to `rules/power/entry.json`: something against a reversed source, a fuse or a limit, and a clamp where the source is over 5.5 V. `power-entry.json` states what feeds a header. Standard library only. |
+| `tools/powerfile.py` | `power.json`, the 1 file a project states in what its board cannot say of its power, 1 part for each of the 6 checks below under the check's id; and the 1 netlist export the 3 of them in ERC read. Standard library only. |
+| `tools/powerentry.py` | `workcenter erc`, `input-protection`: each place power enters the board, found from the netlist, held to `rules/power/entry.json`: something against a reversed source, a fuse or a limit, and a clamp where the source is over 5.5 V. Standard library only. |
+| `tools/powerseq.py` | `workcenter erc`, `power-sequence`: the order the supplies come up in and the charge a source, a fuse and a load switch meet at switch-on, held to `rules/power/power-sequence.json`. Standard library only. |
+| `tools/battery.py` | `workcenter erc`, `battery-safety`: every cell held to a hardware cut-off, an interrupter, its polarity and its charger's limits, by `rules/battery/limits.json`. Standard library only. |
+| `tools/groundstructure.py` | `workcenter drc`, `ground-structure`: 2 grounds meet at 1 part, no pour is an orphan or hangs on a neck, each IC's ground pad has its own way to the pour, no track crosses a split (`rules/ground-structure.json`). Standard library only. |
+| `tools/reglayout.py` | `workcenter drc`, `regulator-layout`: each switching regulator's input capacitor, diode, ground, feedback and switch node, held to its makers' layout notes (`rules/regulators/layout.json`). Standard library only. |
+| `tools/currentpaths.py` | `workcenter drc`, `current-paths`: every supply's path found from the board, its tracks, vias, pours and connector contacts held to the current of the loads beyond them (`rules/copper/current-paths.json`). Standard library only. |
 | `tools/standards.py` | `workcenter standards`: each requirement of the product kind `product.json` names, from `rules/products/`, as held by a gate, held by a named test, or not held. Standard library only. |
 | `tools/quickloop.py` | `workcenter check`, the quick loop that runs only the stages whose files changed (`build/check/state.json` holds the hashes), and `workcenter finish`, which starts each command a finished version needs and prints 1 table. Standard library only. |
 | `tools/simreuse.py` | The ngspice runs the SIM gate keeps (`build/sim/reuse/`, each under the hash of all it read) and `workcenter verify` takes in place of a second run. Standard library only. |

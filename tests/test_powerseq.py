@@ -515,7 +515,9 @@ def erc(board: Path, out: Path, *flags: str) -> tuple[int, dict]:
 def test_the_board_with_no_fault_passes_strict(tmp_path):
     code, record = erc(BOARDS / "pass-power-sequence", tmp_path, "--strict")
     assert code == 0, record
-    assert record["summary"].startswith("0 errors, 0 warnings, power: 0 fail, 0 not judged, ")
+    assert record["summary"] == "0 errors, 0 warnings", "a board that holds adds nothing to the line"
+    held = record["details"]["power_sequence"]["held"]
+    assert any(line.startswith("power-sequence: usb: ") for line in held), held
 
 
 @needs_kicad

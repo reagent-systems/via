@@ -14,5 +14,21 @@
         "source": "the supply on the header starts into 22 uF at the most, this fixture's own requirement"
       }
     }
+  },
+  "current-paths": {
+    "currents": {
+      "J2.4": {
+        "amps": 0.1,
+        "source": "0.1 A at the most, this fixture's own requirement"
+      },
+      "U1.24": {
+        "amps": 0.1,
+        "source": "0.1 A at the most, this fixture's own requirement"
+      },
+      "U1.20": {
+        "amps": 0.1,
+        "source": "0.1 A at the most, this fixture's own requirement"
+      }
+    }
   }
 }

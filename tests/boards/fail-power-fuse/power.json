@@ -1,4 +1,17 @@
 {
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "cable",
+        "why": "a USB host on a cable",
+        "carries": {
+          "amps": 3.0,
+          "document": "the fixture's receptacle, made up",
+          "where": "page 1"
+        }
+      }
+    }
+  },
   "power-sequence": {
     "parts": {
       "U3": {

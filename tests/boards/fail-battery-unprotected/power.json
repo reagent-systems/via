@@ -1,4 +1,20 @@
 {
+  "input-protection": {
+    "entries": {
+      "J2": {
+        "from": "board",
+        "why": "J2 stands for the board that feeds this one, which the fixture does not hold"
+      }
+    }
+  },
+  "power-sequence": {
+    "sources": {
+      "+5V": {
+        "farads_max": 0.0001,
+        "source": "the supply on the header starts into 100 uF at the most, this fixture's own requirement"
+      }
+    }
+  },
   "battery-safety": {
     "cells": {
       "J1": {

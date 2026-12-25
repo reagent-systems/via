@@ -39,10 +39,5 @@
     "outputs": {
       "J3": "the system's load, 1 A at the most; no supply is joined there"
     }
-  },
-  "current-paths": {
-    "sources": {
-      "J2": "the cell: it feeds the system's load on J3 with no input on J1"
-    }
   }
 }

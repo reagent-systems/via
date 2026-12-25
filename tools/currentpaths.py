@@ -406,6 +406,9 @@ class Stated:
         default_factory=dict
     )  # `J1` -> (amps of 1 contact, where it is stated and its source)
     sources: dict[str, str] = field(default_factory=dict)  # a connector a supply comes in by -> the words
+    # The same, as another check's part of power.json says it: it settles which end of a supply feeds it,
+    # and makes no supply of a connector's other nets.
+    ways_in: dict[str, str] = field(default_factory=dict)
     volts: dict[str, ratings.Span] = field(default_factory=dict)
 
 
@@ -470,7 +473,7 @@ def _stated_elsewhere(whole: dict, comps: dict[str, Comp], out: Stated) -> None:
         if ref not in comps or not isinstance(raw, dict):
             continue
         at = f"{powerfile.label('input-protection')}: entries: {ref}"
-        out.sources.setdefault(ref, f"{at}: {raw.get('why', '')}")
+        out.ways_in.setdefault(ref, f"{at}: {raw.get('why', '')}")
         carries = raw.get("carries")
         amps = carries.get("amps") if isinstance(carries, dict) else None
         if not isinstance(amps, (int, float)) or isinstance(amps, bool) or amps <= 0:
@@ -483,7 +486,7 @@ def _stated_elsewhere(whole: dict, comps: dict[str, Comp], out: Stated) -> None:
         out.contacts.setdefault(ref, (float(amps), f"{at}: carries: {carries.get('document', '')}"))
     for ref in cells if isinstance(cells, dict) else ():
         if ref in comps:
-            out.sources.setdefault(ref, f"{powerfile.label('battery-safety')}: cells: {ref}")
+            out.ways_in.setdefault(ref, f"{powerfile.label('battery-safety')}: cells: {ref}")
 
 
 # ---------------------------------------------------------------- the copper as a graph
@@ -1149,7 +1152,7 @@ class Paths:
             ):
                 del taken[ref, name]
         system.sources = list(made.values())
-        said = {r for r in open_ends if r in self.stated.sources}
+        said = {r for r in open_ends if r in self.stated.sources or r in self.stated.ways_in}
         given = said or (set() if made else {r for r in open_ends if is_source_connector(self.comps[r])})
         if not given and not made and len(open_ends) == 1:
             given = set(open_ends)

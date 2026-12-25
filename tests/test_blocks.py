@@ -768,8 +768,7 @@ def test_each_fixture_is_routed_and_its_gates_are_green_with_the_4_warnings_name
     assert [records[g]["status"] for g in ("erc", "drc", "sim", "export")] == ["pass"] * 4
     assert records["drc"]["summary"] == (
         "0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 "
-        "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, "
-        "current paths: 0 fail, 0 not judged"
+        "fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged"
     )
     assert records["sim"]["summary"] == "1 decks, 20 corner runs, 0 failures, 4 warnings"
     text = json.dumps(records["sim"])

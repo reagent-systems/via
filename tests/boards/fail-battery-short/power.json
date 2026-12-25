@@ -1,4 +1,16 @@
 {
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "cell",
+        "why": "the cell of this fixture, made up",
+        "volts": [
+          2.0,
+          3.6
+        ]
+      }
+    }
+  },
   "battery-safety": {
     "cells": {
       "J1": {

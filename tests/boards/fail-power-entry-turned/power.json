@@ -15,5 +15,21 @@
         }
       }
     }
+  },
+  "power-sequence": {
+    "sources": {
+      "+12V": {
+        "farads_max": 0.0001,
+        "source": "the supply on the header starts into 100 uF at the most, this fixture's own requirement"
+      }
+    },
+    "fuses": {
+      "F1": {
+        "volts": 13.2,
+        "ohms_min": 0.5,
+        "melting_a2s": 0.1,
+        "source": "a made-up fuse of 0.5 ohm that melts at 0.1 A2s, this fixture's own requirement"
+      }
+    }
   }
 }

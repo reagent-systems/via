@@ -14,5 +14,19 @@
         "source": "the supply on the header starts into 22 uF at the most, this fixture's own requirement"
       }
     }
+  },
+  "current-paths": {
+    "currents": {
+      "J1.2": {
+        "amps": 0.05,
+        "source": "the block's load in tests/boards/block_battery.py, 0.05 A, this fixture's own requirement"
+      }
+    },
+    "contacts": {
+      "J1": {
+        "amps": 0.5,
+        "source": "the fixture's 10-contact connector, made up: 0.5 A a contact"
+      }
+    }
   }
 }

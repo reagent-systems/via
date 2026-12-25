@@ -3,12 +3,12 @@ terminal block, a fuse, a P-channel transistor against a reversed supply, a TVS 
 
 `build(name)` returns the design of the fixture folder `name`. Each `fail-` board is the board of
 `pass-power-entry` with 1 thing wrong; `tests/boards/README.md` says what the ERC gate makes of each.
-The numbers of `STATED` are made up for the fixtures.
+`power.json` beside each board is written by hand, its numbers made up for the fixtures: the adapter and
+the terminal for this check, and what the other power checks ask of the same board.
 """
 
 from __future__ import annotations
 
-import json
 import uuid
 
 # `workcenter design` puts Via's tools/ on the import path before it loads a design file.
@@ -19,16 +19,6 @@ TERMINAL = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.
 C_0805 = "Capacitor_SMD:C_0805_2012Metric"
 R_0603 = "Resistor_SMD:R_0603_1608Metric"
 USB = "Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal"
-STATED = {
-    "entries": {
-        "J1": {
-            "from": "adapter",
-            "why": "a 12 V mains adapter on a cable",
-            "volts": [10.8, 13.2],
-            "carries": {"amps": 2.0, "document": "the fixture's terminal, made up", "where": "page 1"},
-        }
-    }
-}
 
 
 def build(name: str) -> kicadgen.Design:
@@ -40,9 +30,6 @@ def build(name: str) -> kicadgen.Design:
     )
     d.place_designators = True
     d.power_nets = {"+5V": "+5V", "GND": "GND"}
-    d.files = {}
-    if name != "fail-power-entry-header":
-        d.files["power.json"] = json.dumps({"input-protection": STATED}, indent=2) + "\n"
     if name == "fail-power-entry-usb":
         return _usb(d)
 
@@ -85,14 +72,32 @@ def build(name: str) -> kicadgen.Design:
         d.power_nets["VIN"] = "VCC"
         d.flagged_nets.append("VIN")
     if name in ("pass-power-entry", "fail-power-entry-size"):
-        # The way in, drawn by hand 0.25 mm wide: it carries 500 mA and not 3 A. The rest is not routed.
-        d.track("+12V", [d.pad_at("J1", "1"), d.pad_at("F1", "1")], width=0.25)
+        _draw(d)
     return d
+
+
+def _draw(d: kicadgen.Design) -> None:
+    """The board's copper, drawn by hand on F.Cu, so that `workcenter design` alone writes a whole board.
+    The way in is 0.25 mm wide: it carries a fuse of 500 mA and not one of 3 A. GND is poured on both
+    faces."""
+    at = d.pad_at
+    d.track("+12V", [at("J1", "1"), at("F1", "1")], width=0.25)
+    fuse, drain = at("F1", "2"), at("Q1", "3")
+    d.track("FUSED", [fuse, (drain[0], fuse[1]), drain])
+    gate, pull = at("Q1", "1"), at("R1", "1")
+    d.track("GATE", [gate, (118.6, gate[1]), (118.6, pull[1]), pull])
+    source, clamp, cap, reg = at("Q1", "2"), at("D1", "1"), at("C1", "1"), at("U1", "1")
+    d.track("VIN", [source, (source[0], 113.6), (124.5, 113.6), (124.5, clamp[1]), clamp])
+    d.track("VIN", [(124.5, 113.6), (124.5, 109.5), (cap[0], 109.5), cap])
+    d.track("VIN", [(cap[0], 109.5), (128.5, 109.5), (128.5, reg[1]), reg])
+    out, hold, load = at("U1", "3"), at("C2", "1"), at("J2", "1")
+    d.track("+5V", [out, (out[0], 116.5), (hold[0], 116.5), hold])
+    d.track("+5V", [(hold[0], 116.5), (143.5, 116.5), (143.5, load[1]), load])
+    d.zone("GND", layers=("F.Cu", "B.Cu"))
 
 
 def _usb(d: kicadgen.Design) -> kicadgen.Design:
     """A USB-C sink with no capacitor on VBUS."""
-    d.files = {}
     d.power_nets["VBUS"] = "VBUS"
     d.add("J1", "Connector:USB_C_Receptacle_PowerOnly_6P", "USB-C", USB, sch_at=(38.1, 76.2),
           pcb_at=(106.0, 110.0), nets={"A9": "VBUS", "B9": "VBUS", "A5": "CC1", "B5": "CC2", "A12": "GND",

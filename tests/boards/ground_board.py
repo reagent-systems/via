@@ -5,7 +5,7 @@ half of B.Cu, that meet at net tie NT1 under the only track that crosses the spl
 
 tie:       holds. SIG crosses at (120, 112), between NT1's pads; each ground pad has its own via.
 apart:     holds. No tie, no track across, and power.json says why the 2 are kept apart.
-floating:  `apart` without power.json: no part joins the 2 grounds.
+floating:  `apart` with no such statement: no part joins the 2 grounds.
 loop:      a 2nd net tie, NT2, at (120, 104).
 crossing:  SIG runs straight and crosses at (120, 108.54), 3.46 mm from NT1.
 return:    U1's ground pad has no via; a track takes it to C3's pad, whose via carries both.
@@ -15,11 +15,13 @@ neck:      a VIN track on B.Cu parts U1 and C3 from the rest but for 119.8 - 119
            of half width and 0.2 mm of clearance.
 strip:     the same 0.55 mm, now beside 4 mm of track, and no net class: longer than 3 times its width.
 lie:       `tie` with a power.json that says the 2 grounds are kept apart.
+
+`power.json` beside each board is written by hand: the statement of `apart` and `lie`, and what the
+other power checks ask of the same board (what feeds J1, and what U1 takes).
 """
 
 from __future__ import annotations
 
-import json
 import sys
 import uuid
 from pathlib import Path
@@ -33,7 +35,6 @@ R0805 = "Resistor_SMD:R_0805_2012Metric"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
 TIE = "NetTie:NetTie-2_SMD_Pad0.5mm"
 VARIANTS = ("tie", "apart", "floating", "loop", "crossing", "return", "thread", "neck", "strip", "lie")
-APART = {"apart": [{"nets": ["GND", "GNDA"], "why": "the 2 halves meet in the cable's far end alone"}]}
 
 
 def build(variant: str) -> kicadgen.Design:
@@ -46,8 +47,8 @@ def build(variant: str) -> kicadgen.Design:
         track_width=0.3,
         clearance=0.2,
     )
-    d.power_nets = {"GND": "GND", "GNDA": "GNDA"}
-    d.flagged_nets = ["GND", "GNDA"]
+    d.power_nets = {"GND": "GND", "GNDA": "GNDA", "VIN": "VCC"}
+    d.flagged_nets = ["GND", "GNDA", "VIN"]
     split = variant in ("apart", "floating")
     far = "SIGA" if split else "SIG"
 
@@ -70,8 +71,6 @@ def build(variant: str) -> kicadgen.Design:
         add(ref, "Device:NetTie_2", "tie", TIE, (120.0, y), nets, 7 + i, pcb_layer="B.Cu")
     if variant == "neck":
         d.net_class("Ground", ["GND"], width=0.8)
-    if variant in ("apart", "lie"):
-        d.files["power.json"] = json.dumps({"ground-structure": APART}, indent=2) + "\n"
     for part in d.parts:
         part.hide_ref = True
 

@@ -1383,19 +1383,19 @@ def judge(
 def judged_cells(
     net: ratings.Netlist, words: dict[str, str], mpns: dict[str, str], stated: dict, extra: dict | None = None
 ) -> dict[str, dict]:
-    """The cells whose interrupter and polarity this check holds, with no finding made: {the part a cell is
-    joined at: {"plus": its plus nets, "volts": the greatest voltage stated for the battery, or None}}.
-    input-protection leaves those 2 rules of such a way in to this check (powerentry.judge). A cell of
-    another chemistry and a primary button cell are not held to an interrupter here (`_short`), and are
-    not in the answer."""
+    """The cells this check judges, with no finding made: {the part a cell is joined at: {"plus": its plus
+    nets, "volts": the greatest voltage stated for the battery, or None, "interrupter": whether the cell's
+    interrupter is this check's}}. input-protection leaves a reversed cell of each to this check, and the
+    over-current rule where `interrupter` is true (powerentry.judge): this check holds it (`_short`), or
+    asks for none on a primary button cell. A cell of another chemistry is held to no interrupter here,
+    and input-protection asks for its fuse."""
     check = Check(Board(net, words, mpns), stated, json.loads(RULES.read_text(encoding="utf-8")), extra or {})
     check.find()
     out = {}
     for cell in check.cells:
-        if cell.chemistry == "other" or (cell.button and cell.chemistry != ION):
-            continue
         span = cell.stated.get("volts")
-        out[cell.ref] = {"plus": list(cell.plus), "volts": max(span) if span else None}
+        mine = cell.chemistry != "other"
+        out[cell.ref] = {"plus": list(cell.plus), "volts": max(span) if span else None, "interrupter": mine}
     return out
 
 

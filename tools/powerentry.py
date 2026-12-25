@@ -1181,9 +1181,10 @@ def judge(  # noqa: PLR0913
 ) -> list[Finding]:
     """Every power entry of a board, each protection a finding. `feeder(entry)` judges the board that
     `project` names: "" when it holds, else why not. `cells`: the connectors battery-safety judges as a
-    cell's (battery.judged_cells). That check holds a cell's interrupter and a reversed cell, by the cell's
-    own rules: a protector with an over-current cut-off stands for a fuse there. Here such a way in is held
-    to its surge alone, at the voltage the cell is stated with, and 1 fault is 1 line."""
+    cell's (battery.judged_cells). That check holds a reversed cell, and a lithium cell's interrupter by
+    the cell's own rules: a protector with an over-current cut-off stands for a fuse there. Here such a way
+    in is held to its surge, at the voltage the cell is stated with, and to a fuse only where that check
+    holds no interrupter (a cell of another chemistry): 1 fault is 1 line."""
     cells = cells or {}
     rules = Rules()
     c = Circuit(net, texts, facts or {}, spans or {}, rules)
@@ -1215,6 +1216,14 @@ def judge(  # noqa: PLR0913
         others = f" and {', '.join(e.connectors[1:4])}" if len(e.connectors) > 1 else ""
         others += f" and {len(e.connectors) - 4} more" if len(e.connectors) > 4 else ""
         at = f"{ref} pin {pin}{others} ({name}){_place(pcb, ref, pin)}"
+        cell = next((cells[r] for r in e.connectors if r in cells), None)
+        if cell and e.stated.get("from", "cell") != "cell":
+            text = (
+                f"{at}: {PROJECT_FILE} says a {e.stated['from']} feeds it, and "
+                f"{powerfile.label('battery-safety')} states a cell there: take 1 of the 2 out"
+            )
+            out.append(Finding("fail", text))
+            continue
         if e.stated.get("from") == "board" and (said := _from_board(e, feeder)) is not None:
             if e.family in ("usb", "jack", "battery", "terminal"):
                 kind = rules.data["families"][e.family]["says"]
@@ -1226,18 +1235,19 @@ def judge(  # noqa: PLR0913
             else:
                 out.append(Finding(said[0], f"{at}: {said[1]}"))
             continue
-        cell = next((cells[r] for r in e.connectors if r in cells), None)
         if cell and not set(e.nets) & set(cell["plus"]):
             out.append(Finding("note", f"{at}: a pin of a cell's connector that is not the cell's plus"))
             continue
         j = Judge(c, stated, rules)
         j.volts = c.volts(set(c.reach(e.nets, lambda x, _n: x.kind not in (*WIRES, "fuse"))), e.stated)
+        found = []
         if cell:
             j.volts = cell["volts"] if j.volts is None else j.volts
-            held = "a cell: battery-safety holds its cut-off, its interrupter and a reversed cell"
+            held = "battery-safety holds a reversed cell" + ", and its interrupter" * cell["interrupter"]
             found = [("cell", Verdict("hold", held, ""))]
         else:
             found = [("reverse connection", j.reverse(e))]
+        if not (cell and cell["interrupter"]):
             over, fuses = j.current(e)
             found.append(("over-current", over))
             if fuses:
