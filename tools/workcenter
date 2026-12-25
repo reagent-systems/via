@@ -370,6 +370,12 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     bored = holes.gate(project, strict, fab)
     red = red or bored["red"]
+    # The barriers mounting.json states, copper at the board's edge and under a metal shell, and a README's
+    # words of isolation: tools/isolation.py. KiCad knows of no group of nets that must stay apart.
+    import isolation
+
+    apart = isolation.gate(project, strict, fab)
+    red = red or apart["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -379,7 +385,9 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         + (f", {rules['summary']}" if rules else "")
         + f", {text['summary']}"
         # A board with no hole to judge says nothing of holes.
-        + (f", {bored['summary']}" if bored["lines"] or bored["failures"] else ""),
+        + (f", {bored['summary']}" if bored["lines"] or bored["failures"] else "")
+        # Nor one with no barrier and nothing at fault of isolation.
+        + (f", {apart['summary']}" if apart["lines"] or apart["failures"] else ""),
         {
             "fab": Path(fab).stem if fab else None,
             "counts": counts,
@@ -389,8 +397,15 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             **({"board_rules": rules} if rules else {}),
             "legend": text,
             "holes": bored,
-            "failures": (rules["failures"] if rules else []) + text["failures"] + bored["failures"],
-            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + bored["warnings"],
+            "isolation": apart,
+            "failures": (rules["failures"] if rules else [])
+            + text["failures"]
+            + bored["failures"]
+            + apart["failures"],
+            "warnings": (rules["warnings"] if rules else [])
+            + text["warnings"]
+            + bored["warnings"]
+            + apart["warnings"],
         },
         [str(report)],
     )
@@ -6542,7 +6557,7 @@ def cmd_placement(args) -> int:
 
 
 INSPECT_SCRIPT = SRC_DIR / "tools" / "inspect_board.py"
-INSPECT_VIEWS = ("map", "list", "probe", "net", "islands", "resistance", "crossed", "holes")
+INSPECT_VIEWS = ("map", "list", "probe", "net", "islands", "resistance", "crossed", "holes", "isolation")
 
 
 def point(value: str) -> tuple[float, float]:
@@ -6577,14 +6592,16 @@ def board_file(path: str) -> str:
 
 def cmd_inspect(args) -> int:
     """Read a board with KiCad's own geometry: tools/inspect_board.py under the venv's Python, which
-    sees pcbnew and Pillow; it writes only map's images, into --out. `holes` is the DRC gate's own reading
-    (tools/holes.py), without the gate."""
-    if args.view == "holes":
+    sees pcbnew and Pillow; it writes only map's images, into --out. `holes` and `isolation` are the DRC
+    gate's own readings (tools/holes.py, tools/isolation.py), without the gate."""
+    if args.view in ("holes", "isolation"):
         board_file(args.board)  # a folder with no board is refused as for every view
         sys.path.insert(0, str(SRC_DIR / "tools"))
         import holes
+        import isolation
 
-        return holes.inspect(find_project(args.board), args.json or args.inspect_json)
+        view = {"holes": holes, "isolation": isolation}[args.view]
+        return view.inspect(find_project(args.board), args.json or args.inspect_json)
     spec: dict = {"what": args.view, "board": board_file(args.board), "json": args.json or args.inspect_json}
     if getattr(args, "box", None):
         x0, x1, y0, y1 = args.box
@@ -7596,8 +7613,9 @@ def emit(results: list[Result], args, out: Path | None = None, note: bool = True
             print(f"{r.status.upper():6} {r.gate:10} {r.summary}  [{r.seconds}s]")
             for v in r.details.get("first", [])[:5]:
                 print(f"       - {v.get('severity')}: {v.get('type')}: {v.get('description')}")
-            for line in r.details.get("holes", {}).get("lines", []) if r.gate == "drc" else []:
-                print(f"       {line}")
+            for part in ("holes", "isolation") if r.gate == "drc" else ():
+                for line in r.details.get(part, {}).get("lines", []):
+                    print(f"       {line}")
             failures = r.details.get("failures", [])
             for f in failures:
                 print(f"       - {f}")
@@ -8155,6 +8173,11 @@ def command(argv: list[str] | None = None) -> int:
         "holes",
         "each hole that joins no net and each mounting hole: its drill, its fastener and bond from "
         "mounting.json, and its distance to copper on each layer beside the limit; exit 1 on a failure",
+    )
+    add_view(
+        "isolation",
+        "each barrier of mounting.json: the least distance between its 2 groups on each layer and the parts "
+        "that bridge it; copper at the board's edge and bare under a metal shell; exit 1 on a failure",
     )
     q = add_view("map", "one PNG per copper layer of a window, written to --out", box=True)
     q.add_argument("--layers", nargs="+", help="copper layers to draw (default every one), e.g. F.Cu In2.Cu")

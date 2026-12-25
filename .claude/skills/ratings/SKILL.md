@@ -212,7 +212,7 @@ count as a second reading.
 | `diode.rectifier` (rectifier, switching, Schottky) | `diodes`: `[{"anode": "2", "cathode": "1"}]`, `volts_reverse` | `amps_forward`: held to the current the project states for the part |
 | `diode.clamp` (zener, TVS) | `diodes`, `volts_standoff` | |
 | `transistor.mosfet` | `transistors`: `[{"gate": "1", "drain": "3", "source": "2"}]`, `volts_drain_source`, `volts_gate_source` | `amps_drain`: a number, or pairs `[celsius, amps]` when the datasheet states it at 2 temperatures; held to the current the project states. `watts` |
-| `connector` | | `pins`: `[{"numbers": ["1"], "outside": "source"}]`, with `source`, `load` or `nothing` |
+| `connector` | | `pins`: `[{"numbers": ["1"], "outside": "source"}]`, with `source`, `load` or `nothing`; `shell`: `{"pads": ["5"], "page": 2}`, the pads of its metal shell, which the DRC gate alone reads |
 | `fuse.cartridge`, `fuse.cermet` (metal film on ceramic), `fuse` (any other style) | `amps`: the rated current, held to the current the project states for the part | `volts` |
 | `ferrite`, `switch` | | `amps`: held to the current the project states. `volts` |
 | `link`, `testpoint`, `mechanical` | | |

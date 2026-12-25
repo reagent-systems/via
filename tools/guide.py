@@ -53,6 +53,7 @@ RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
 MOUNTING = f'{GATES}, "Mounting holes"'
+ISOLATION = f'{GATES}, "Isolation"'
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
@@ -268,6 +269,50 @@ HINTS: list[tuple[str, str, str]] = [
         "`d.mounting_hole()`, or draw a `d.keepout(..., pours=True)` round another hole. Never name a "
         "smaller fastener than the one that is used.",
         MOUNTING,
+    ),
+    (
+        r"^drc: isolation \S*README\.md",
+        "To keep the sentence, declare the barrier under `barriers` in mounting.json, with its distances "
+        "and their document. Else take the sentence out. A sentence that claims no barrier goes under "
+        "`not_isolation` with why.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: isolation .*(`bridges` does not name it|joins nothing across|in neither group)",
+        "Take the part off the barrier, or name it under the barrier's `bridges`. There, give its reason, "
+        "its rating and the rating's document. Put a net of neither group in the group it belongs to.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: isolation (mounting\.json|.*(is no net of the board|in both groups|has no metal shell))",
+        "Correct the entry of mounting.json the line names. In a design file, correct `d.isolation` and "
+        "write the board again.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: isolation (not judged|check not run)",
+        "Fill the zones: run `workcenter design` on the design file, or press B in KiCad and save. For a "
+        "check that did not run, follow its line, then `workcenter doctor`.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: isolation ",
+        "Move the copper the line names away from the barrier. Draw the zone's polygon further back, or "
+        "a `d.keepout(..., pours=True)` over the strip on every layer. Never state a smaller distance "
+        "than the document gives.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: edge ",
+        "Draw the pour or the track further in. `d.outline_polygon(<mm>)` gives a zone's polygon that far "
+        "from the edge.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: shell ",
+        "Close the solder mask over the copper under the metal body, or move the copper out from under it. "
+        "Correct `bodies` when the line names a pad the footprint lacks.",
+        ISOLATION,
     ),
     (
         r"^sim: no sim/corners\.json",

@@ -1241,6 +1241,9 @@ class Design:
     keepouts: list[dict] = field(default_factory=list)  # areas no track, via or part enters, see keepout()
     # Each mounting hole's entry of mounting.json, by its reference (mounting_hole()); write() writes the file.
     mounting: dict[str, dict] = field(default_factory=dict)
+    # The other keys of mounting.json, as the file takes them: `barriers`, `bodies`, `not_isolation`
+    # (tools/isolation.py). write() puts them beside the holes; the DRC gate measures them.
+    isolation: dict[str, dict] = field(default_factory=dict)
     islands: list[list[str]] = field(default_factory=list)  # pads cut off from their pour, set by write()
     filled: dict = field(default_factory=dict)  # the DRC report of the last zone fill write() ran
     # Nets taken as held at a level though nothing on this board holds them, each with the reason: an
@@ -5158,10 +5161,13 @@ class Design:
         for rel, text in self.files.items():
             (out_dir / rel).parent.mkdir(parents=True, exist_ok=True)
             files[out_dir / rel] = text
-        if self.mounting:
+        if self.mounting or self.isolation:
             if out_dir / "mounting.json" in files:
                 raise ValueError("Design.files: mounting.json is the file mounting_hole() writes")
-            files[out_dir / "mounting.json"] = json.dumps({"holes": self.mounting}, indent=2) + "\n"
+            if "holes" in self.isolation:
+                raise ValueError("Design.isolation: `holes` is what mounting_hole() writes")
+            said = {**({"holes": self.mounting} if self.mounting else {}), **self.isolation}
+            files[out_dir / "mounting.json"] = json.dumps(said, indent=2) + "\n"
         for p, text in files.items():
             hostos.write_text(p, text)  # LF on Windows too: `design --check` compares bytes
         self.stitches = []

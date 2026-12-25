@@ -1128,7 +1128,9 @@ PASSIVE = {  # kind -> the keys an entry must hold, and those it may
     ),
 }
 OTHER = {
-    "connector": ((), ("pins",)),
+    # `shell`: the pads of its metal shell and the page that draws it; the DRC gate holds the copper under
+    # it (tools/isolation.py)
+    "connector": ((), ("pins", "shell")),
     # a rectifier, a switching or a Schottky diode is rated for a reverse voltage; a clamp (a zener, a
     # TVS) stands off its working voltage and conducts above it
     "diode.rectifier": (("diodes", "volts_reverse"), ("amps_forward", "thermal")),
@@ -1571,6 +1573,10 @@ def _facts(where: str, raw: object) -> Facts:
             _names(f"{where}: pin {i}: numbers", pin["numbers"])
             if pin["outside"] not in OUTSIDE:
                 raise Refusal(f"{where}: pin {i}: outside: one of {', '.join(OUTSIDE)} is asked")
+        if "shell" in data:
+            shell = _keys(f"{where}: shell", data["shell"], ("pads", "page"))
+            _names(f"{where}: shell: pads", shell["pads"])
+            _page(f"{where}: shell", shell["page"])
     if kind == "ic":
         if data["family"] not in FAMILIES:
             raise Refusal(f"{where}: family: one of {', '.join(FAMILIES)} is asked")
@@ -3090,6 +3096,13 @@ def find_facts(start: Path) -> Path | None:
         if (folder / "library" / "facts").is_dir():
             return folder / "library" / "facts"
     return None
+
+
+def shell_facts(folder: Path | None) -> list[Path]:
+    """The facts the DRC gate reads for the parts' metal shells (tools/isolation.py): every file of the
+    folder when 1 of them names a `shell`, else none."""
+    files = sorted(folder.glob("*.json")) if folder else []
+    return files if any('"shell"' in p.read_text(encoding="utf-8", errors="replace") for p in files) else []
 
 
 def find_pack(name: str, project_dir: Path, packs: Path) -> Path:

@@ -310,6 +310,10 @@ stock; do not write the block's parts by hand to get round it.
      room comes from them. Leave 4 mm from an M3 hole's centre free of parts.
    - `d.keepout(polygon, layers=..., pours=True)` keeps pours out as well as
      tracks and vias. Without `pours=True` a pour fills the area.
+   - Nets that must stay apart (mains and logic, a 0 V and the enclosure)
+     are declared: `d.isolation = {"barriers": {...}}`, with each distance's
+     document. The DRC gate measures them on every layer and fails a part
+     across that nobody named (`board-gates`, "Isolation").
    - `d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")` for a
      ground pour on both faces. The router treats it as a plane and routes
      no ground track; KiCad fills it when the design is written. Prefer

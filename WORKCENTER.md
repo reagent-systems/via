@@ -100,7 +100,7 @@ honestly passes it.
 | Timing log | this repo | `tools/timings.py`: every `workcenter` command appends 1 JSON line to `<project>/build/timings.jsonl` when it ends (with `--out`, to that folder): the command, its arguments, start, wall seconds, exit code and its stages (`gates`: `erc`, `drc`, `sim`, `export`, `ratings`, `report`; `design`: `load`, `route`, `write`, `count`; `pictures`: each `render`, `spin` and `scene` it drew; `sim`: `deck <name>` and `corners <name> <group>` for each group of corners; `verify`: `package`, `sim`, `check`; `mutate`: `build` (the unmutated run), `control` (of a kept build) and `mutation <name>`; `docs`: `read`, `write`; `costs`: `board <id>`, `tables`; `sources`: `bom`, `check`; `ratings`: `netlist`, `judge`, `report`; `procure`: `bom`, `price`; `check`: `hash`, the design step's stages and each of `erc`, `drc` and `sim` it ran; `finish`: each step it started; a long command's `lock` wait), and what it came to (`result`, and `why`: each reason it is not a pass). A command run inside another (a gate inside `gates`, a `workcenter` command a `mutate` test starts) logs its stages into the outer command's line. `workcenter timings <folder>` prints the runs, failed runs, total, mean and longest seconds of each command and stage from every log at and under the folder; `workcenter timings <folder> --session` reads the same logs as sessions: machine seconds against the gaps between commands, the runs and failed runs of `design`, `design --route`, `drc` and `gates`, each reason of a failed run with its count, the time to the first GREEN, and the 5 longest gaps (`--break MINUTES`, default 60, splits sessions). `WORKCENTER_TIMINGS=off` turns it off; a log that cannot be written fails nothing | the checkout |
 | scene | this repo | `tools/scene.py`: assembly scenes a project's script builds, run by `workcenter pictures` | the checkout; KiCad's `pcbnew` and FFmpeg by `install.sh` |
 | kistack | `641ade9` | `.claude/skills/kistack/SKILL.md` routes to `third_party/kistack/skills/`; `workcenter placement <check> <board> [args]` runs its placement checks | the checkout (vendored, `third_party/kistack/VENDORED.md`); shapely, numpy and pygerber by `install.sh` (PyPI) |
-| Board inspection | this repo | `workcenter inspect <view> <board> ...`, the views `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`, `holes` (KiCad's `pcbnew` and Pillow under the venv); `python3 tools/stretch.py <design.py> --cut X --grow G` | `install.sh` (part of the checkout; Pillow from PyPI) |
+| Board inspection | this repo | `workcenter inspect <view> <board> ...`, the views `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`, `holes`, `isolation` (KiCad's `pcbnew` and Pillow under the venv); `python3 tools/stretch.py <design.py> --cut X --grow G` | `install.sh` (part of the checkout; Pillow from PyPI) |
 | Corners, frequency plan and junctions | this repo | `sim/corners.json`, `sim/frequency-plan.json` and `sim/thermal.json`, read by `workcenter sim` (`tools/simcorners.py`, `tools/freqplan.py`, `tools/thermal.py`); `workcenter sim --bundle <dir>` for a deck that runs on any machine | the checkout; ngspice by `install.sh` |
 | Next step | this repo | `workcenter next <project>` (`tools/guide.py`; `tools/chipguide.py` for a chip project) | the checkout |
 | Chip projects | this repo | `workcenter chip init <dir> --top NAME`, `workcenter chip gates <project>` (`tools/chipflow.py`, `tools/chipfront.py`, `tools/chipback.py`, a process table in `pdks/`); all 10 gates run and tests hold each; the acceptance processor (760 cells, a 40 ns clock, the sky130A process) is GREEN with `--strict` | the checkout; the engines in `<root>/chip` (`sudo ./install.sh --chip`) |
@@ -162,7 +162,7 @@ file: it needs nothing else.
 | Gate | Command | Pass condition | Runs before |
 |---|---|---|---|
 | ERC | `workcenter erc <project>` | 0 errors in the ERC report | layout |
-| DRC | `workcenter drc <project>` | 0 errors, 0 unconnected items, 0 parity errors, 0 legend failures, 0 hole failures (every hole's distance to copper on every layer, and each mounting hole held to its entry in `mounting.json`); with the project's fab rules (`<name>.kicad_dru`) when its design names a fab | export |
+| DRC | `workcenter drc <project>` | 0 errors, 0 unconnected items, 0 parity errors, 0 legend failures, 0 hole failures (every hole's distance to copper on every layer, and each mounting hole held to its entry in `mounting.json`), 0 isolation, edge and shell failures; with the project's fab rules (`<name>.kicad_dru`) when its design names a fab | export |
 | SIM | `workcenter sim <project>` | every `sim/*.cir` runs clean with no analysis aborted, every `*.expect.json` bound holds as written and at every corner of `sim/corners.json`, every overlap `sim/frequency-plan.json` shows is answered, every part `sim/thermal.json` names keeps its junction under its pack's derated limit at every run, every part of the board whose facts carry a thermal figure is named in `sim/thermal.json` (a warning; a failure with --strict), and every library model a deck includes is unchanged since its `sources.csv` row, and every I2C line with a pull-up and every regulator with a load stated in ratings.json has a deck that names it (a warning; a failure with --strict) | export |
 | EXPORT | `workcenter export <project>` | gerbers, drill, BOM, schematic PDF, placement file (each part at its place and rotation), an assembly page per side that holds a part (DNP parts hidden; each designator of that side drawn, read from the page's text), IPC-2581 produced, and each of the last 3 read back against the board; with `panel.json`, a KiKit panel of rows x cols boards in a closed outline at least their size, and its Gerbers | hand-off to fabrication |
 | ALL | `workcenter gates <project>` | the 4 gates above in order, none red, none skipped for a missing engine | a board is called done |
@@ -376,6 +376,18 @@ no entry fails. The gate prints 1 line a hole, and the summary ends `holes
 places a mounting hole with `d.mounting_hole()`, which writes the entry and the
 keep-outs; `workcenter design` refuses one placed with `d.add()`. The
 `board-gates` skill, "Mounting holes", is the procedure.
+
+Isolation is judged with the DRC as well (`tools/isolation.py`). A project
+that must keep 2 groups of nets apart, or a group from the chassis, states it
+under `barriers` in `mounting.json`, each distance with its document. The gate
+measures the copper between them on every layer, through the laminate, round
+the edge and through the holes, and fails a part that joins them and is not
+named. On every board it holds copper to the fab's distance from the edge,
+fails copper of another net bare of solder mask under a metal shell, and fails
+a README that speaks of isolation, mains or creepage while no barrier is
+declared, with the sentence quoted. `workcenter inspect isolation <project>`
+prints the same without the gate. The `board-gates` skill, "Isolation", is the
+procedure.
 
 Not a gate: `workcenter legend <project> [--fab NAME] [--place OUT] [--show] [--strict]` runs the same check from the board file, without KiCad. `--place OUT` writes a copy with every designator placed; the project is not changed. A design sets `place_designators = True` for `workcenter design` to place them on every write.
 

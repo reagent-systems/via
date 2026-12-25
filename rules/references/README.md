@@ -68,7 +68,7 @@ An entry is 1 of 3 sorts:
 | `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17 |
 | `sierra-web-pcb-specs` | web page | Sierra Circuits, Web PCB specs | 4 values read on 2026-11-17 |
 | `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 12 values read on 2026-12-24 |
-| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 11 values read on 2026-12-24 |
+| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 12 values read on 2026-12-24 |
 | `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 7 values read on 2026-12-24 |
 | `nist-codata-2022-z0` | web page | NIST, CODATA Value: characteristic impedance of vacuum | 2 values read on 2026-11-17 |
 | `nist-codata-2022-c` | web page | NIST, CODATA Value: speed of light in vacuum | 2 values read on 2026-11-17 |

@@ -13,6 +13,11 @@ behave in a known way.
 | `fail-holes-bond` | DRC fails on 1 line; KiCad finds 0 errors | `mounting.json` bonds H1 to GND, and the hole is not plated. |
 | `fail-holes-unsaid` | DRC fails on 1 line; KiCad finds 0 errors | H1 with no `mounting.json`. |
 | `fail-holes-slot` | DRC fails on 1 line, a cutout; KiCad finds 0 errors | A slot of 1.5 x 8 mm through a GND pour whose clearance to the edge is 0. |
+| `pass-barrier` | DRC pass with `--strict`: `isolation: 2 barriers, 0 fail, 0 not judged` | The board of `barrier_board.py`: 60 x 40 mm, 4 layers, a line side and a logic side poured on each with a 6 mm strip between, and an optocoupler across it, named. The second barrier holds the line side 1.5 mm from the chassis: 2 M3 fasteners and the left edge. The distances are MIL-HDBK-454C's, table 69-I. |
+| `fail-barrier-inner` | DRC fails on 2 lines; KiCad finds 0 errors | The line side's plane on In1.Cu alone stands 1 mm from the logic side's, 3 mm asked. The logic side's copper then is a way from the line side to the fastener in H2: the second line. |
+| `fail-barrier-bridge` | DRC fails on 1 line; KiCad finds 0 errors | C1 from PGND to GND across the strip, and `bridges` does not name it. |
+| `fail-barrier-edge` | DRC fails on 1 line, `In2.Cu`; KiCad finds 0 errors | No barrier. A GND plane that runs to the board's edge: the project's own edge clearance is 0. |
+| `fail-barrier-shell` | DRC fails on 1 line, `F.Cu`; KiCad finds 0 errors | No barrier. A window in the solder mask over /SIG's track, under a USB-A socket whose metal shell is on GND. |
 | `fail-drc-clearance` | ERC pass, DRC fail with a `clearance` violation | The same board with 1 track moved inside the clearance of a pad. |
 | `route-me` | DRC with 5 unconnected items before `workcenter autoroute --apply`, 0 after, with `--strict` too | A hand-drawn board for ROADMAP item 15: the divider's 4 parts with R2 on the back and C1 turned 90 degrees, and only VIN drawn (3 tracks). VOUT's 4 pads need 3 connections and GND's 3 pads need 2. `tests/test_gates.py::test_autoroute_apply_routes_fixture` routes a copy; `tests/test_boardroute.py` reads it with a stand-in router. |
 | `fail-sim-spec` | SIM fail on the `vout` bound | The divider deck with bounds that the circuit cannot meet. No board, no corners: the gate names their absence as a warning. |

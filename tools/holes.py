@@ -53,6 +53,7 @@ import legend
 ROOT = Path(__file__).resolve().parent.parent
 PACK = ROOT / "rules" / "holes.json"
 PROJECT_FILE = "mounting.json"
+OTHER_KEYS = ("barriers", "bodies", "not_isolation")  # of the file, for tools/isolation.py
 OUTER = ("F.Cu", "B.Cu")
 FACES = {"F.Cu": "front", "B.Cu": "back"}
 BEARINGS = ("pan head", "socket head", "washer", "standoff")
@@ -109,6 +110,7 @@ class Fab:
 
     name: str | None  # a row of rules/holes.json, a rule file of the project's own, or None
     own: dict[str, float] = field(default_factory=dict)  # layer -> hole clearance of a project's own file
+    text: str = ""  # that file's rules
     pack: dict = field(default_factory=read_pack)
 
     @property
@@ -172,7 +174,7 @@ def fab_of(name: str | None, copper: list[str]) -> Fab:
     path = kicadgen.fab_rules(name)
     fab = Fab(path.stem)
     if path.stem not in fab.pack["fabs"]:
-        text = path.read_text(encoding="utf-8")
+        text = fab.text = path.read_text(encoding="utf-8")
         board = kicadgen.fab_minimums(text).get("min_hole_clearance", 0.0)
         fab.own = {layer: board for layer in copper if board}
         for layers, mm in kicadgen.fab_layer_minimums(text, "hole_clearance", copper):
@@ -279,10 +281,14 @@ def read_project(folder: Path, pack: dict | None = None) -> tuple[dict[str, Entr
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         return {}, [f"{PROJECT_FILE}: {exc}"]
-    if not isinstance(data, dict) or not isinstance(data.get("holes"), dict) or set(data) != {"holes"}:
-        return {}, [f'{PROJECT_FILE}: the file is {{"holes": {{"<reference>": {{...}}}}}} and no other key']
+    if not isinstance(data, dict) or not data or not isinstance(data.get("holes", {}), dict):
+        return {}, [f'{PROJECT_FILE}: the file is {{"holes": {{"<reference>": {{...}}}}}}']
+    if unknown := sorted(set(data) - {"holes", *OTHER_KEYS}):
+        return {}, [
+            f"{PROJECT_FILE}: no key {', '.join(unknown)}; the keys are holes, {', '.join(OTHER_KEYS)}"
+        ]
     entries, bad = {}, []
-    for ref, row in data["holes"].items():
+    for ref, row in data.get("holes", {}).items():
         try:
             entries[ref] = read_entry(f"{PROJECT_FILE} {ref}", row, pack)
         except Refusal as exc:

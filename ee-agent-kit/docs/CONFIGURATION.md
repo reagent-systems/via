@@ -608,7 +608,7 @@ refused.
 
 ## `mounting.json` (beside a board, for `workcenter drc`, `gates` and `inspect holes`)
 
-`{"holes": {"<reference>": {...}}}`, and no other key. `Design.mounting_hole()` writes the file for a design. A key is a hole's reference, or `@x,y` (mm on the board) for a cutout on Edge.Cuts.
+`{"holes": {"<reference>": {...}}}`, and the keys of the next section. `Design.mounting_hole()` writes the file for a design. A key is a hole's reference, or `@x,y` (mm on the board) for a cutout on Edge.Cuts.
 
 | Field | Type | Default | Use |
 |---|---|---|---|
@@ -616,6 +616,25 @@ refused.
 | `front`, `back` | name or object | none (required) | The widest metal that touches the board on the F.Cu and the B.Cu face: `pan head`, `socket head`, `washer`, `standoff`, `insulated` (none), or `{"diameter_mm": number, "source": text}`. No copper of another net may lie under it. |
 | `bond` | `none` or a net | none (required) | The net the fastener is tied to. `none`: no net's copper may meet the fastener. A net: the hole is plated, with a pad of it on both faces. A local label's net is found with or without its `/`. |
 | `why` | text | none; required with `fastener` `none` | What the hole is for. |
+
+## `barriers`, `bodies` and `not_isolation` in `mounting.json` (for `workcenter drc`, `gates` and `inspect isolation`)
+
+`tools/isolation.py` reads them. `Design.isolation` holds the 3 keys for a design. A distance is `{"mm": number, "source": text}`: the document, its table and page. The gate invents none.
+
+| Field | Type | Default | Use |
+|---|---|---|---|
+| `barriers` | object, name: barrier | none | 2 groups that must stay apart. With none, a README that says isolated, isolation, galvanic, earth fault, floating, creepage, clearance, SELV, mains, double insulated or reinforced fails. |
+| `a`, `b` | object | none (required) | The 2 groups. `nets`: names and patterns, `*` for every net the other group does not take. `chassis` (true, of 1 group): every fastener of `holes`, every metal shell on no net of the other group, `edges` and `shells`. |
+| `edges` | object, `left`, `right`, `top`, `bottom`: mm | none | With `chassis`: the sides where metal bears on the board, and how far in over its faces. |
+| `shells` | list of references | none | With `chassis`: connectors whose metal shell touches the enclosure. |
+| `clearance` | distance | none (required) | The least distance on a face, and round the edge or through a hole with no plating. |
+| `creepage` | distance, and `slot_mm` | none: not asked | The least way along a face; not under the clearance. `slot_mm`: the least width of a slot with 4 corners that lengthens the way; with none a slot counts for nothing. |
+| `laminate` | distance | the clearance | The least distance through the board's material: on an inner layer and between 2 layers. |
+| `bridges` | object, reference: `why`, `rating`, `source`, and `pads` | none | Each part with a pad in both groups, and each fastener or shell that ties a net of the other group to the chassis. `pads`: the distance its own pads keep; with none, the barrier's. |
+| `bodies` | object, reference: `source`, and `pads` | none | A part with a metal body its footprint does not show by a pad `SH` nor its facts by `shell`; `pads` are its shell's. |
+| `not_isolation` | object, words of a README sentence: why | none | A sentence that uses such a word and claims no barrier. The gate prints it. |
+
+Copper to the board's edge is held to `cutout` of `rules/holes.json`, or to `edge_clearance` of a rule file of the project's own, on every board.
 
 ## `product.json` (beside a board, for `workcenter standards`)
 
