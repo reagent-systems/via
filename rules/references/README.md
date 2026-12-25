@@ -88,6 +88,13 @@ An entry is 1 of 3 sorts:
 | `vishay-89020` | datasheet | 89020 (MSS1P2L, MSS1P3L) | 03-Aug-2020 |
 | `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
+| `klc-f5.1` | standard | KLC F5.1 | commit 6e8cbad9, 2026-10-04 |
+| `klc-f5.2` | standard | KLC F5.2 | commit 6e8cbad9, 2026-10-04 |
+| `klc-f4.2` | standard | KLC F4.2 | commit 6e8cbad9, 2026-10-04 |
+| `klc-s6.1-refdes` | standard | KLC S6.1 | commit 6e8cbad9, 2026-10-04 |
+| `bittele-dfa` | application note | Rigid PCB Design For Assembly Guide | Updated: February 24, 2025 |
+| `pcbway-smt-ordering` | web page | PCBWay, The Necessary Files & Info for Assembly Orders | 3 values read on 2026-12-24 |
+| `jlcpcb-polarity` | web page | JLCPCB, Component Polarity & Orientation Identification Guide | 2 values read on 2026-12-24 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and

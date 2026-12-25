@@ -243,6 +243,13 @@ HINTS: list[tuple[str, str, str]] = [
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
     ),
+    (  # polarity-marks
+        r"^drc: polarity (missing|hidden|wrong pin|zero|levels|not judged): ",
+        "For `wrong pin`, compare the pin numbers of the symbol, the footprint and the datasheet first. "
+        "Give the part the KiCad library's footprint, whose silkscreen marks the pad. "
+        "Or print the mark beside the pad with `d.text`, clear of every part.",
+        "tools/polarity.py",
+    ),
     (
         r"^sim: no sim/corners\.json",
         "Write sim/corners.json: the temperature range from the requirement it comes from and each part's "
