@@ -500,6 +500,29 @@ def test_copper_drawn_as_a_line_or_a_text_counts_and_so_does_a_track(tmp_path):
         assert len(found) == 1 and found[0].startswith("hole H1: F.Cu: copper of "), (what, found)
 
 
+@needs_kicad
+def test_the_wall_of_a_via_with_no_ring_is_copper_on_an_inner_layer(tmp_path):
+    """A via whose unused rings are taken away still carries its plated wall through every layer: 0.1 mm
+    from the hole's wall, computed from the places, where the ring alone would be `nothing within`."""
+    folder = stripped(tmp_path, "fail-holes-unsaid")
+    pcb = folder / "holes.kicad_pcb"
+    whole = pcb.read_text(encoding="utf-8")
+    at = next(
+        kicadgen.atoms(kicadgen.child(fp, "at"))
+        for fp in kicadgen.children(kicadgen.parse(whole), "footprint")
+        if "MountingHole" in str(fp[1])
+    )
+    x = float(at[0]) + 3.2 / 2 + 0.1 + 0.3 / 2
+    via = (
+        f'(via (at {x:g} {at[1]}) (size 0.5) (drill 0.3) (layers "F.Cu" "B.Cu") (remove_unused_layers yes) '
+        '(keep_end_layers yes) (net "GND"))'
+    )
+    pcb.write_text(whole.rstrip().removesuffix(")") + f"\t{via}\n)\n", encoding="utf-8")
+    [hole] = holes.check(pcb, folder, None)["holes"]
+    assert hole["layers"]["In1.Cu"]["least"] == pytest.approx(0.1, abs=0.002)
+    assert hole["layers"]["F.Cu"]["least"] < 0.001  # its ring is 0.1 mm wide
+
+
 @needs_libs
 def test_mounting_hole_refuses_a_hole_that_cannot_be_what_it_says():
     d = design()
