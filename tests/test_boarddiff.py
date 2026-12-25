@@ -250,6 +250,32 @@ def test_a_rerouted_net_gives_its_length_before_and_after(pair):
     assert "GND: rerouted, 5.00 -> 7.00 mm" in boarddiff.text(diff(before, after))
 
 
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [
+        ("pass-block-buck-2x/node", "pass-block-buck/node"),
+        ("pass-block-ldo-2x/node", "pass-block-ldo/node"),
+        ("fail-highspeed-skew/pair", "pass-highspeed/pair"),
+        ("fail-layout-emi/layout", "pass-layout/layout"),
+        ("pass-block-buck/node", "pass-block-buck/node"),
+    ],
+)
+def test_2_routed_boards_name_the_nets_whose_segments_differ_and_no_other(before, after):
+    """The committed fixtures: 1 design built with 1 other number, each routed on its own. Which nets
+    were drawn otherwise is read here from the files' segments alone (kicadgen.board_copper)."""
+    boards = [ROOT / "tests" / "boards" / f"{name}.kicad_pcb" for name in (before, after)]
+    copper: list[dict[str, set]] = []
+    for path in boards:
+        nets: dict[str, set] = {}
+        for net, a, b, width, layer in kicadgen.board_copper(path)["segments"]:
+            nets.setdefault(net, set()).add((frozenset((a, b)), width, layer))
+        copper.append(nets)
+    redrawn = {n for n in copper[0].keys() | copper[1].keys() if copper[0].get(n) != copper[1].get(n)}
+    assert bool(redrawn) == (before != after)
+    states = [boarddiff.read_board(path.read_text(encoding="utf-8")) for path in boards]
+    assert {r["net"] for r in boarddiff.compare(*states)["tracks"]} == redrawn
+
+
 def test_an_arc_counts_its_own_length(pair):
     """A half circle of radius 1 mm is pi mm long, not its 2 mm chord."""
     before, after = pair

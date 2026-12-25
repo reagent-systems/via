@@ -1,9 +1,9 @@
 # Pending: what the shared documents need for `workcenter diff`
 
 For the integrator, who folds each part into its document and deletes this file. Until WORKCENTER.md holds
-part 1, two tests of tests/test_docs.py are red, by design: `test_every_command_is_in_the_readme_and_in_the_contract`
+part 1, 2 tests of tests/test_docs.py are red, by design: `test_every_command_is_in_the_readme_and_in_the_contract`
 and `test_every_skill_is_in_the_readme_and_in_the_contract`. README.md is edited on the branch: its count of
-commands (43) and its list of skills change again when another branch adds one.
+commands (43) and its list of skills change again when another branch adds one. `tools/ci/changes.py check` names this file as a fault until it is gone.
 
 ## 1. WORKCENTER.md
 
@@ -70,7 +70,7 @@ Not run in a workflow here. `board-gates.yml` is not changed.
 
 ## 6. STATUS.md
 
-tests/test_boarddiff.py: 42 tests, no engine. tests/test_boarddiff_design.py: 7 tests, 5 with the KiCad
+tests/test_boarddiff.py: 47 tests, no engine. tests/test_boarddiff_design.py: 9 tests, 7 with the KiCad
 libraries alone and 2 with FreeRouting. Neither ran on macOS or Windows.
 
 ## 7. Limits to put on the roadmap

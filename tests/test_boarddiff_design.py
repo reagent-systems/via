@@ -119,13 +119,17 @@ def names(report: dict) -> dict[str, list[str]]:
         ("R2_X = 116.0", "R2_X = 118.0", {"parts": ["R2"], "tracks": ["GND", "/OUT"], "vias": ["GND"]}),
         ('OUT = "OUT"', 'OUT = "SENSE"', {"nets": ["/SENSE"]}),
         ("LINK_VIA = 0.6", "LINK_VIA = 0.7", {"vias": ["GND"]}),
+        ("pcb_at=(R2_X, 104.0)", "pcb_at=(R2_X, 104.0), pcb_rot=90", {"parts": ["R2"]}),
+        ("pcb_at=(R2_X, 104.0)", 'pcb_at=(R2_X, 104.0), pcb_layer="B.Cu"', {"parts": ["R2"]}),
     ],
-    ids=["value", "width", "place", "net", "via"],
+    ids=["value", "width", "place", "net", "via", "turn", "side"],
 )
 def test_1_change_of_a_design_file_names_what_it_changed_and_nothing_else(tmp_path, old, new, expected):
     report, said, _ = regenerated(tmp_path, HAND, old, new)
     assert {s: sorted(n) for s, n in names(report).items()} == {s: sorted(n) for s, n in expected.items()}
     assert report["refilled"] == [] and report["not_judged"] == []
+    if expected == {"parts": ["R2"]}:  # 1 thing of R2 changed, and 1 is said of it
+        assert len(said.split("R2: ")[1].splitlines()[0].split(", ")) == 1, said
     if "parts" in expected and "tracks" in expected:
         (r2,) = report["parts"]
         assert r2["moved_mm"] == 2.0 and r2["turned_deg"] == 0.0
