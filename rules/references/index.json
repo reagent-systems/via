@@ -11,6 +11,7 @@
     "rules/footprint-drawing.json",
     "rules/blocks/*.json",
     "rules/polarity-marks.json",
+    "rules/edge-hole-parts.json",
     "tests/boards/**/facts/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
@@ -472,7 +473,13 @@
         },
         {"says": "Minimum Line Width ≥0.15mm", "for": "jlcpcb-2layer: legend text 0.15 mm stroke"},
         {"says": "Minimum text height 40 mil (1.0mm)", "for": "jlcpcb-2layer: legend text 1.0 mm high"},
-        {"says": "Dimension tolerance for routed board edges: ±0.2 mm (regular precision)", "for": "part-clearance: a body or an edge line within 0.2 mm of the board's edge is on it (read 2026-12-24)"}
+        {"says": "Dimension tolerance for routed board edges: ±0.2 mm (regular precision)", "for": "part-clearance: a body or an edge line within 0.2 mm of the board's edge is on it (read 2026-12-24)"},
+        {"says": "Copper clearance from V-cut board edges: ≧0.4 mm", "for": "edge-hole-parts: copper to a V-cut 0.4 mm"},
+        {"says": "NPTH to Track ... 0.2mm", "for": "edge-hole-parts: copper to a hole with no plating 0.2 mm"},
+        {
+          "says": "Recommended diameter of mouse bite is 0.5mm-0.8mm; Recommended distance between the two mouse-bites is 0.2-0.3mm.",
+          "for": "edge-hole-parts: what is taken for a mouse bite"
+        }
       ]
     },
     {
@@ -490,6 +497,86 @@
         {"says": "Minimum Character Width(Legend) 0.15mm", "for": "pcbway-standard: legend 0.15 mm stroke"},
         {"says": "Minimum Character Height (Legend) - 0.8mm", "for": "pcbway-standard: legend 0.8 mm high"}
       ]
+    },
+    {
+      "id": "jlcpcb-panelization",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "PCB Panelization (help centre)",
+      "url": "https://jlcpcb.com/help/article/pcb-panelization",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The V-cut line must cross the whole panel",
+          "for": "edge-hole-parts: a V-cut line runs from side to side"
+        },
+        {
+          "says": "The V-cut line can only be a vertical or horizontal straight line.",
+          "for": "edge-hole-parts: a V-cut line is level or upright"
+        }
+      ]
+    },
+    {
+      "id": "jlcpcb-depaneling",
+      "kind": "web page",
+      "maker": "JLCPCB",
+      "title": "Achieving Clean PCB Separation: The Benefits of Professional Depaneling",
+      "url": "https://jlcpcb.com/blog/achieving-clean-pcb-depaneling",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "minimum 1.0 mm recommended from the V-score line",
+          "for": "edge-hole-parts: a part to a V-cut 1.0 mm"
+        }
+      ]
+    },
+    {
+      "id": "mcl-component-edge",
+      "kind": "web page",
+      "maker": "Millennium Circuits Limited (MCL)",
+      "title": "What Is PCB Component-to-Edge Clearance?",
+      "url": "https://www.mclpcb.com/?p=6791",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Minimum 0.05 inches (1.27 millimeters)",
+          "for": "edge-hole-parts: a part to a V-cut 1.27 mm"
+        },
+        {
+          "says": "Use 0.125 inches (3.18 millimeters) for multilayer ceramic chip capacitors (MLCCs)",
+          "for": "edge-hole-parts: a ceramic capacitor to a V-cut 3.18 mm"
+        },
+        {
+          "says": "The recommended minimum for components and traces is 0.125 inches (3.18 millimeters) from the mouse-bite holes.",
+          "for": "edge-hole-parts: a part or a track to a mouse bite 3.18 mm"
+        },
+        {
+          "says": "Use 0.250 inches (6.35 millimeters) for taller parts and MLCCs",
+          "for": "edge-hole-parts: a ceramic capacitor to a mouse bite 6.35 mm"
+        }
+      ]
+    },
+    {
+      "id": "vishay-49088",
+      "kind": "application note",
+      "maker": "Vishay",
+      "title": "Coping with the Risk of Board Flexure Damage to Multilayer Ceramic Capacitors",
+      "number": "49088",
+      "revision": "no revision printed; printed from the web 2011-03-11",
+      "url": "https://www.vishay.com/docs/49088/49088_technicalpaper.pdf",
+      "sha256": "7978e5f69f03b6276fad9c5b2feb791022719067fb78e7d0e533013b5b4480fa",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "knowles-board-flex",
+      "kind": "application note",
+      "maker": "Knowles Precision Devices",
+      "title": "Flexibility of Multilayer Ceramic Capacitors",
+      "number": "Technical Article 5mm Board Flex (002)",
+      "revision": "no revision printed",
+      "url": "https://www.knowlescapacitors.com/getattachment/Products/Capacitors/SMDCap/Technical-Article-5mm-Board-Flex-(002).pdf?lang=en-US",
+      "sha256": "3a25711f095adbf72e62ae4dfa317ab3ed1d97d55586ba4e74ca39afef56c383",
+      "read": "2026-12-24"
     },
     {
       "id": "oshpark-two-layer",

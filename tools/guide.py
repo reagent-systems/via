@@ -292,6 +292,11 @@ HINTS: list[tuple[str, str, str]] = [
         "assembly.json states who assembles the board, and stays true.",
         f'{FABRICATION}, "Steps for the fab files"',
     ),
+    (  # edge-hole-parts
+        r"^drc: edge-hole",
+        "Do what the line says after `Fix:` in the design file, or state the reason in edge-hole.json.",
+        f'{GATES}, "Common violations"',
+    ),
     (
         r"^sim: no sim/corners\.json",
         "Write sim/corners.json: the temperature range from the requirement it comes from and each part's "

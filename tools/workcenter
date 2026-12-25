@@ -2758,6 +2758,11 @@ def export_panel(project: Project, fab: Path, facts: dict) -> tuple[dict, list[s
     lines, info = fabfiles().check_panel(
         board.read_text(encoding="utf-8"), facts, layout["rows"], layout["cols"], board.name
     )
+    # edge-hole-parts: the panel's own V-cuts and mouse bites, against its copper and its parts.
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import edgeparts
+
+    lines += edgeparts.panel_lines(board, project.dir, project.name)
     for name, sub in (("gerbers", "gerbers"), ("drill", "drill")):
         made = run([KICAD_CLI, "pcb", "export", sub, "--output", f"{gerbers}/", board], cwd=folder)
         if made.returncode != 0:
