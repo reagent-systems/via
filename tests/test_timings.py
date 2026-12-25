@@ -161,7 +161,8 @@ def test_gates_logs_each_gate_and_the_ratings_read(tmp_path, logging_on):
     assert cli.main(["gates", str(folder)]) == 0
     (line,) = lines(folder / "build" / "timings.jsonl")
     assert line["exit"] == 0
-    assert [s["name"] for s in line["stages"]] == ["erc", "drc", "sim", "export", "ratings"]
+    # and the read of the parts' lifecycle, which `gates` judges from the project's files after the ratings
+    assert [s["name"] for s in line["stages"]] == ["erc", "drc", "sim", "export", "ratings", "lifecycle"]
 
 
 @needs_kicad
