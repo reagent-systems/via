@@ -26,6 +26,8 @@ import kicadgen  # noqa: E402
 import placer  # noqa: E402
 import routers  # noqa: E402
 
+# The document the buck block's log entries name as their source, held here as the block writes it.
+CITES = {"ti-slva477c": "equation 1, page 2; equation 4, page 3"}
 CLI = ROOT / "tools" / "workcenter"
 BOARDS = ROOT / "tests" / "boards"
 
