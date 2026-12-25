@@ -43,7 +43,7 @@ behave in a known way.
 | `fail-fiducials-sides` | DRC fail on 1 line, `assembly sides` | Parts on both sides for JLCPCB's Economic service, which places 1 side. |
 | `fail-fiducials-local` | DRC fail on 1 line, `assembly local` | A 32-lead quad flat package with 3 marks on its side. Sierra Circuits asks 2 more, on a diagonal of the part. |
 | `fail-fiducials-tooling` | DRC fail on 2 lines, `assembly mark` and `assembly tooling` | For PCBWay: marks of 1 mm and 1.5 mm on 1 board, and no hole for a pin. |
-| `fail-fiducials-panel` | DRC pass; EXPORT fail on 2 lines, `assembly marks` and `assembly size` of the panel | The 20 mm board with the panel of `tests/samples/fab/panel.json`: 42 x 56 mm, rails and no mark. |
+| `fail-fiducials-panel` | DRC pass; EXPORT fail on 2 lines, `assembly marks` and `assembly size` of the panel | The 20 mm board with a panel of kistack's starting values, tabs with mouse bites: 42 x 56 mm, rails and no mark. |
 | `fail-fiducials-unstated` | DRC pass with 1 warning; `--strict` fails on it | `fail-fiducials-none` with no `mechanical.json`: nothing says who places R1 and R2. |
 
 | `pass-ratings-node` | `workcenter ratings --strict` prints `RATINGS HELD` | The board of `ratings_node.py`, schematic only: a TLV62569 buck regulator from 5 V to 3.3 V, 2 logic buffers in a row and a 1.1 A load on a header. 453k over 100k under the regulator's 0.588 to 0.612 V puts the output at 3.199 to 3.440 V. Its `ratings.json` states the 5 V rail, the signal and the load; `parts.csv` names each part's number. |

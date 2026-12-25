@@ -1,4 +1,4 @@
-// The panel of tests/samples/fab/panel.json, 2 by 2 boards with rails: no mark on it, and 42 x 56 mm.
+// kistack's starting values, tabs with mouse bites: 2 by 2 boards with rails, no mark on it, 42 x 56 mm.
 {
   "layout": { "type": "grid", "rows": 2, "cols": 2, "space": "2mm" },
   "tabs": { "type": "fixed", "width": "3mm" },

@@ -303,14 +303,15 @@ def test_a_flex_or_a_modules_socket_has_no_plug_that_slides_in(copy):
     assert not any("blocked" in line for line in got["failures"]), got["failures"]
 
 
+AUDIO_JACK = kicadgen.FOOTPRINT_DIR / "Connector_Audio.pretty" / "Jack_3.5mm_PJ320D_Horizontal.kicad_mod"
+
+
+@pytest.mark.skipif(not AUDIO_JACK.is_file(), reason="KiCad's library Connector_Audio is not installed")
 def test_a_users_connector_whose_side_nothing_says_is_asked_1_time_and_not_failed_over_the_edge():
     """An audio jack's contacts run along its barrel, so they do not say where its mouth is, and its barrel
     passes the board's edge by design (examples/anc-speaker/v0.1, J2). connector-access asks for the side;
     this check asks nothing and fails nothing until it is known."""
-    path = kicadgen.FOOTPRINT_DIR / "Connector_Audio.pretty" / "Jack_3.5mm_PJ320D_Horizontal.kicad_mod"
-    if not path.is_file():
-        pytest.skip("KiCad's library Connector_Audio is not installed")
-    node = kicadgen.parse(path.read_text(encoding="utf-8"))
+    node = kicadgen.parse(AUDIO_JACK.read_text(encoding="utf-8"))
     node[1] = kicadgen.Q("Connector_Audio:Jack_3.5mm_PJ320D_Horizontal")
     node.append(["at", "5", "15"])
     edge = kicadgen.parse('(gr_rect (start 0 0) (end 40 30) (layer "Edge.Cuts"))')

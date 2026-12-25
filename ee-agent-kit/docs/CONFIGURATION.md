@@ -589,7 +589,7 @@ refused.
 
 | Field | Type | Default | Use |
 |---|---|---|---|
-| the file | KiKit preset, JSON with `//` comments | none: no panel | Asks EXPORT for a panel through KiKit 1.8.1's `doPanelization`, its Gerbers and drill files, and a check of the count of boards against rows x cols and of a closed outline at least their size. Only a `grid` layout is judged. Without KiKit the panel is not judged and EXPORT is SKIPPED, exit 2. `tests/samples/fab/panel.json` holds kistack's starting values with their source. |
+| the file | KiKit preset, JSON with `//` comments | none: no panel | Asks EXPORT for a panel through KiKit 1.8.1's `doPanelization`, its Gerbers and drill files, and a check of the count of boards against rows x cols and of a closed outline at least their size. Only a `grid` layout is judged. Without KiKit the panel is not judged and EXPORT is SKIPPED, exit 2. `tests/samples/fab/panel.json` holds a panel cut by V-cuts, the rest kistack's starting values with their source; EXPORT also holds the panel's parts and copper to their distance from its V-cuts and mouse bites (`tools/edgeparts.py`). |
 
 ## `mechanical.json` (beside a board, for `workcenter drc`, `export`, `gates` and `check`)
 
