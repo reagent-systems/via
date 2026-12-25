@@ -113,3 +113,11 @@ In P3 (before a board is routed), a step:
   than a slot.
 - A gap no longer than the track is wide is no break where the ground lies under 1 of the track's edges,
   or where it is the seam of exactly 2 vias' holes. A longer one fails, and so do 3 holes in a row.
+
+## site/index.html, line 439
+
+`tests/test_docs.py::test_every_run_a_document_shows_is_what_the_command_prints` fails until this is done:
+the site shows a run of `workcenter gates examples/fire-alarm-communicator/v0.1`, and its DRC line now ends
+with the return path count. Before the time in brackets, `18 fail, 0 not judged` becomes
+`18 fail, 0 not judged, return path (5 fast nets): 0 fail, 0 not judged`. The other helpers' checks may add
+to the same line: run the test after the merge and copy what the command prints.
