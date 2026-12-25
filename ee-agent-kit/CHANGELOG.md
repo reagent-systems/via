@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.27] - 2026-12-25
+### Added
+- The ERC gate fails 2 parts that answer at 1 I2C address, 2 SPI parts on 1 chip select, and 2 outputs or 2 regulators on 1 net (`tools/busaddr.py`). A part's address comes from its datasheet's table in `rules/buses/addresses.json` and from the nets its address pins stand on, through series resistors, level translators and I2C switches; an address UM10204 reserves fails too. What the schematic cannot say (what a connector holds, a part in no table) is stated once in the project's `pins.json`, under "bus-addresses"; unstated, it is `not judged`: a warning, and a failure with `--strict`. 6 fixtures, `tests/boards/pass-bus` and 5 `fail-bus-*`.
+
 ## [0.2.26] - 2026-12-25
 ### Added
 - The ERC gate fails a board whose signals are crossed or not crossed wrongly (`tools/signals.py`): UART TX on TX, SPI MOSI on MISO, SDA on SCL, USB D+ on D-, a pair's P on N, a crystal off its oscillator's pins, and an I2C line with no pull-up, 2, or 1 of a value outside UM10204's limits. A crossing behind a series part or a level shifter is found; a part marked DNP is judged on its pads. What no file says (a pin only the firmware sets, a pull-up on another board) a project states once in `pins.json`, under "swapped-signals"; until then it is not judged, which fails `--strict`.
