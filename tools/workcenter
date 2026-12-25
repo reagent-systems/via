@@ -7677,13 +7677,15 @@ def cmd_gates(args) -> int:
             break
     else:
         # hook, tools/bringup.py: a rail no probe can reach is 1 more record, and no record is written
-        # for a board whose rails can all be measured.
+        # for a board whose rails can all be measured. Only a project that asks is read (a schematic, a
+        # board and a ratings.json, as RATINGS asks): any other gets no stage and starts no engine.
         sys.path.insert(0, str(SRC_DIR / "tools"))
         import bringup
 
-        with timings.stage("bringup"):
-            unprobed = bringup.gate(project, out, args.strict, sys.modules[__name__])
-        results += [unprobed] if unprobed else []
+        if not bringup.cannot(project):
+            with timings.stage("bringup"):
+                unprobed = bringup.gate(project, out, args.strict, sys.modules[__name__])
+            results += [unprobed] if unprobed else []
     # Done is 1 definition: the gates GREEN and, for a project with a ratings.json, its ratings held.
     # The gates do not run `ratings`; they read its record, as `next` does.
     with timings.stage("ratings"):

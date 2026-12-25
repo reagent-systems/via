@@ -444,6 +444,21 @@ def test_gates_adds_a_record_for_a_rail_with_no_pad_and_none_for_a_sound_board(t
     assert do.startswith("Put a test point on the net") and "bringup/SKILL.md" in read
 
 
+def test_gates_does_not_ask_for_the_record_of_a_project_with_no_ratings_json(tmp_path, monkeypatch):
+    """A project with no ratings.json gives the record nothing to judge: `gates` does not call it, so it
+    starts no engine there and logs no stage (tests/test_timings.py holds the stages of such a run)."""
+    cli = load_cli()
+    for gate in cli.GATE_ORDER:
+        monkeypatch.setattr(cli, f"gate_{gate}", lambda *_, gate=gate, **__: cli.Result(gate, "pass", "stub"))
+    asked = []
+    monkeypatch.setattr(bringup, "gate", lambda *a, **k: asked.append(a))
+    folder = Path(shutil.copytree(BOARDS / "pass-rc-divider", tmp_path / "plain"))
+    assert not (folder / "ratings.json").exists()
+    args = argparse.Namespace(step=False, fab=None, report=None, json=False, strict=True, out=None)
+    assert cli.cmd_gates(argparse.Namespace(**vars(args), project=str(folder))) == 0
+    assert asked == []
+
+
 @needs_kicad
 def test_a_project_with_no_ratings_json_is_a_skip(tmp_path):
     code, said = run("bringup", BOARDS / "pass-rc-divider", "--out", tmp_path / "o")

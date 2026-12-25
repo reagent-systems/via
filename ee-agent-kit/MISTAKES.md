@@ -2326,3 +2326,16 @@ What happened: `workcenter gates` asks `tools/bringup.py` after EXPORT whether e
 Cost: 1 CI run of the pull request of v0.2.7 to v0.2.9, about 25 minutes of a night with a deadline.
 Root cause: "The tests of the files a piece hooked into" was read as the test files named after those files. The tests of a function are the files that call it: `grep -l cmd_gates tests/*.py` names 2 more.
 Process: P14
+
+## M387 — 2026-12-25 — The same record ran on every project, and the repair of M386 was pushed before every job had reported
+What happened: the record `gates` adds after EXPORT ran, and was timed as a stage named `bringup`, on every project, one with no `ratings.json` too, where it has nothing to judge. `tests/test_timings.py::test_gates_logs_each_gate_and_the_ratings_read` holds the stages of such a run by name and failed in CI's `fast` job on the pull request of v0.2.7 to v0.2.9. The repair of M386 was pushed when the 2 desktop jobs had failed and before `fast` had reported, so its run failed the same test and a third head was needed. `gates` now asks for the record only of a project with a schematic, a board and a `ratings.json`: any other gets no stage and starts no engine, as with RATINGS. `tests/test_bringup.py` holds that, and the test of `tests/test_timings.py` stands as it was.
+Cost: a second CI run of that pull request, about 30 minutes.
+Root cause: the same as M386. And a repair went out on the first red job: 1 new head answers every job only when every job has reported.
+Process: P14
+
+## M388 — 2026-12-25 — A test of the waiting line slept 0.8 s and then counted lines
+What happened: `tests/test_enginelock.py::test_the_waiting_line_names_the_holder_and_the_count` asked for 3 lines of a waiter that prints 1 each 0.25 s, after a fixed `time.sleep(0.8)`. On macOS, in CI's run of the pull request of v0.2.7 to v0.2.9, the waiter had printed 2. The test now waits for the third line, with a limit of 10 s; what it asserts of the lines is the same.
+Cost: 1 red job on a branch that changed nothing the test reads.
+Root cause: a count held to a fixed sleep measures the machine, not the code: the slip of M376, in a test that entry's repair did not reach.
+Process: P18
+
