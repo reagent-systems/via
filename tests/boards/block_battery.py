@@ -169,6 +169,7 @@ def build(name: str, fault: bool = False, placed: bool = True) -> kicadgen.Desig
             d, nets=("+3V3", "SWDIO", "SWCLK", "GND"), reset="NRST", sch_at=common["sch_at"],
             pcb_at=common["pcb_at"], refs={"pads": "TP1 TP2"} if fault else None,
         )  # fmt: skip
+        d.zone("GND", layers=("B.Cu",))  # whole ground under SWCLK, which the DRC gate asks
         own |= {"+3V3": rail} | dict.fromkeys(("SWDIO", "SWCLK", "NRST"), logic)
     elif name == "sensor":
         header(d, "J1", "3V3 IN", ["+3V3", "GND"], (104.0, 106.0), 76.2)

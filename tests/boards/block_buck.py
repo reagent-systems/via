@@ -69,6 +69,8 @@ def build(amps: float) -> kicadgen.Design:
         sch_at=(76.2, 76.2),
         pcb_at=(108.0, 106.0),
     )
+    # Whole ground under the switching node, which the DRC gate asks (tools/returnpaths.py).
+    d.zone("GND", layers=("B.Cu",))
     own = {
         "nets": {"GND": {"volts": [0, 0], "source": "the reference: J1 pin 2"}},
         "parts": {
