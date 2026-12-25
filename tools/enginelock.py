@@ -133,6 +133,7 @@ SHORT = (
     "timings",  # reads the timing logs under 1 folder (tools/timings.py)
     "mcp",  # a server that runs for a whole session; each command it starts takes the lock itself
     "decisions",  # reads build/decisions.json and the board file, and starts no engine (tools/decisions.py)
+    "diff",  # reads 2 board files (tools/boarddiff.py): no engine
 )
 
 

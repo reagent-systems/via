@@ -310,6 +310,7 @@ has every flag.
 | `new` | Start a board project in a folder: the template's design file under the folder's name, `.gitignore`, `.gitattributes` (`* -text`), `parts.csv` and `library/sources.csv` with their headers. Refuses a folder that holds a design. `--empty` makes the folder alone; `--deck <template>` copies a template deck and its bounds into `sim/`. |
 | `chip` | A chip project, from RTL to a GDSII layout: `chip init`, `chip gates`, 1 command for each of its 10 gates, and `chip render` for a picture of the layout. Tests hold all 10 gates. The acceptance design, an 8-bit processor of 760 cells on the sky130A process, is GREEN with `--strict` in under 4 minutes. |
 | `design` | Build a design file into a KiCad project; `--route` routes it (`--router auto`, the default, picks the router by the board and says why, and a route that leaves the board worse than it was is not kept); `--check` compares; `--rules-only` writes the copied fab rule file again and nothing else. |
+| `diff` | What changed on a board since a commit, or from another board file (`--against`): parts, values, places, each net's tracks with length and width before and after, vias, zones, renamed nets. Text, JSON, Markdown and a picture with the changes marked. No gate. |
 | `erc`, `drc`, `sim`, `export` | One gate, alone. |
 | `gates` | The 4 gates in order; the last line is the verdict. |
 | `review` | A KiCad project drawn by hand, with no design file, held to every gate. It proposes the facts the board does not state in `build/review/proposal.json`; `--accept` writes what you corrected into `ratings.json` and `board-rules.json`. 1 report of findings, each with its rule, source, measured value and place on the board. |
@@ -493,7 +494,7 @@ images are drawn.
 | `tools/pdfcurve.py`, `tools/kistack_board.py` | A PDF page's vector paths; the board reader kistack's checks run on. |
 | `tools/harvest.py` | What the projects taught Via, read from the repository: each branch's work that main lacks, the scripts projects wrote for themselves, the mistakes made again; and the roadmap's rated candidates held to their scores. |
 | `tools/hooks/` | Claude Code hooks: no `cd` in a command, no test written by a script. |
-| `tools/ci/` | `scope.py`: what a change needs, `site`, `fast` or `full`; the `engine` marker's plugin and its guard; `nightly_issue.py`: what the nightly run does with its `ci-failure` issue. `make scope`, `make verify-site`. |
+| `tools/ci/` | `scope.py`: what a change needs, `site`, `fast` or `full`; `diffcomment.py`: the diff of every board a branch changed, as Markdown; the `engine` marker's plugin and its guard; `nightly_issue.py`: what the nightly run does with its `ci-failure` issue. `make scope`, `make verify-site`. |
 | `WORKCENTER.md` | The contract a project gets from this workcenter. |
 | `AGENTS.md`, `CLAUDE.md` | Where an agent starts. The same text. |
 | `.claude/skills/` | `attached-repos`, `autoroute`, `blocks`, `blog-post`, `board-ci`, `board-design`, `board-gates`, `board-loop`, `board-rules`, `bringup`, `charger-block`, `chip-design`, `chip-gates`, `copper`, `fabrication`, `feasible`, `fields`, `highspeed`, `kistack`, `land`, `lead`, `legend`, `mcp`, `now`, `procurement`, `ratings`, `references`, `review`, `simulate`, `standards`, `user-round`, `verification`. |
