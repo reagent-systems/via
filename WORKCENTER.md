@@ -148,6 +148,7 @@ file: it needs nothing else.
 | `blocks` | A design needs a buck regulator, a linear regulator, a USB-C sink port, an I2C bus's pull-ups or a microcontroller's crystal and decoupling: `blocks.buck`, `blocks.ldo`, `blocks.usbc`, `blocks.i2c` or `blocks.mcu`; or a cell's protector, a current sense, a load switch, an NTC, an input's fuse, a debug header, an I2C sensor or a display's connector (`blocks.protect`, `blocks.shunt`, `blocks.switch`, `blocks.ntc`, `blocks.guard`, `blocks.swd`, `blocks.sensor`, `blocks.display`); or 1 value by `tools/blockcalc.py` in the design file works out each value by its maker's note, takes each part from your stock, and writes its `ratings.json` entries, its `parts.csv` rows and its deck. |
 | `charger-block` | A board charges 1 lithium cell from a 5 V input: the cell's limits from its datasheet, the charge current, the load and the ambient, and `blocks.charger` until the design writes; then `workcenter ratings`, whose `not judged` lines go into the version's README, and the gates. |
 | `board-rules` | A routed board is to be held to a standard: each gap to the voltage between its nets and each track's width to its net's current, from `ratings.json`, with `board-rules.json` naming the pack; or to a fab's published limits. |
+| `bringup` | `workcenter bringup <project>`: the checklist of a board's first power-on, from the netlist, `ratings.json`, the parts' facts, the board's pads and the decks' bounds. |
 | `standards` | A board is near release and someone asks what its product must meet: `product.json` names the kind, and `workcenter standards` lists each requirement of the kind's free documents as held by a gate, held by a named test, or not held. |
 | `feasible` | A new product, before any design work, or `workcenter next` names `feasibility.json`: `workcenter feasible` says FEASIBLE, or INFEASIBLE with what is required, what is available, the shortfall as a factor and ranked relaxations with their costs. |
 | `references` | A rule cites a standard or a datasheet: get the copy it was written from with `workcenter references fetch`, judge a file a person downloaded with `workcenter references check`, and keep `workcenter references rules` passing. |
@@ -742,6 +743,12 @@ Not a gate: `workcenter measured <project>` holds a built board's bench readings
 with the corners' envelope and the bound, and writes `measured.json` beside it and
 `build/measure/measured.md`. It fills in no reading: with none, it says nothing was measured and exits 2.
 The `fabrication` skill is the procedure; `tools/measured.py`'s docstring is the record's format.
+
+After EXPORT, `workcenter gates` asks of a project with a `ratings.json` that every rail has a pad a probe
+can reach (`tools/bringup.py`). A rail with none is 1 more record, `bringup`: a warning, and RED with
+`--strict`. A project whose rails can all be measured gets no line. `workcenter bringup <project>` writes
+the first power-on checklist, `build/bringup/checklist.md` and `checklist.json`; the `bringup` skill is the
+procedure.
 
 Not a gate: `workcenter new <dir>` starts a board project
 (`tools/newboard.py`). It writes `design.py` from

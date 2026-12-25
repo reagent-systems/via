@@ -2302,3 +2302,9 @@ What happened: The train of 2026-12-25 merged `updates/bench-feedback`, `feature
 Cost: 4 commits that stand after their piece's release commit; no CI run.
 Root cause: P14 step 1 asks for the whole of `tests/test_docs.py` and the tests of every file a landing touches, after each landing. With a load of 100 on the machine the whole file gave no verdict in 18 minutes, and a choice by `-k` took its place, without the tests of `tools/enginelock.py` and of the references.
 Process: P14
+
+## M383 — 2026-12-24 — The bring-up checklist was written before its tests
+What happened: `tools/bringup.py` was written before its tests, against "tests first, seen failing". The pure tests passed on their first run, so nothing had shown that they can fail. They were then held to 16 single changes of the module: 13 were caught and 3 survived. Tests were added for the 3, and each is caught.
+Cost: 1 more round of the tests.
+Root cause: the module was written whole after the reading, with no failing test asked for first.
+Process: P18
