@@ -243,6 +243,17 @@ HINTS: list[tuple[str, str, str]] = [
         "For a designator, set `d.place_designators = True` and write the board again.",
         f'{LEGEND}, "Steps"',
     ),
+    (  # regulator-layout
+        r"^drc: regulator-layout not judged ",
+        "Write regulator-layout.json beside the board, as the line says. "
+        "It names the regulator's pins, or says why the inductor is none.",
+        "rules/regulators/README.md",
+    ),
+    (
+        r"^drc: regulator-layout ",
+        "Move the part or the copper the line names in the design file, then route the board again.",
+        "rules/regulators/README.md",
+    ),
     (
         r"^sim: no sim/corners\.json",
         "Write sim/corners.json: the temperature range from the requirement it comes from and each part's "

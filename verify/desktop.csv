@@ -105,6 +105,7 @@ tests/test_ratings_mutations.py,posix,not on the desktop list; not run on Window
 tests/test_references.py,posix,not on the desktop list; not run on Windows yet
 tests/test_references_code.py,posix,not on the desktop list; not run on Windows yet
 tests/test_references_pages.py,posix,not on the desktop list; not run on Windows yet
+tests/test_reglayout.py,posix,not on the desktop list; not run on Windows yet
 tests/test_route_open.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routebench.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routeguard.py,posix,not on the desktop list; not run on Windows yet

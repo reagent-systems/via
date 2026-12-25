@@ -364,6 +364,11 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     text = legend.gate(project, data, strict, fab)
     red = red or text["red"]
+    # regulator-layout: each switching regulator's layout, held to its makers' notes: tools/reglayout.py.
+    import reglayout
+
+    layout = reglayout.gate(project, strict)
+    red = red or layout["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -371,7 +376,8 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         f"({len(groups['unconnected_items'])} unconnected, {len(groups['schematic_parity'])} parity)"
         + (f", fab rules {Path(fab).stem}" if fab else "")
         + (f", {rules['summary']}" if rules else "")
-        + f", {text['summary']}",
+        + f", {text['summary']}"
+        + (f", {layout['summary']}" if layout["summary"] else ""),
         {
             "fab": Path(fab).stem if fab else None,
             "counts": counts,
@@ -380,8 +386,9 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             ),
             **({"board_rules": rules} if rules else {}),
             "legend": text,
-            "failures": (rules["failures"] if rules else []) + text["failures"],
-            "warnings": (rules["warnings"] if rules else []) + text["warnings"],
+            "regulator_layout": layout,
+            "failures": (rules["failures"] if rules else []) + text["failures"] + layout["failures"],
+            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + layout["warnings"],
         },
         [str(report)],
     )
