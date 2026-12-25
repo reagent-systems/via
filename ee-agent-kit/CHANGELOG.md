@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-25
+### Added
+- A decision log: every `workcenter design` run writes `build/decisions.json`, 1 entry for each part taken, each value a block worked out, each part's place, the router, each net's track width and vias and each board rule set aside, with its reason, its source (the document and page, the rule, or the line of the design file) and what was not taken where the code knows it. An entry's id stays the same when its value changes. `workcenter stock` adds the part it found for each line. The board's own files are the same bytes as before.
+- `workcenter decisions <project>` lists the log, by `--part`, `--net`, `--stage`, `--id` or `--no-source`. A choice with no source is marked `NO SOURCE` and counted, there and in the design run's summary: it shows where Via guesses, such as a block's own offset from an IC or its default track width.
+
 ## [0.2.3] - 2026-12-25
 ### Added
 - `workcenter measured <project>` holds a built board's bench readings to its simulation. `--template` writes `measurements.csv`: a row for each deck measure a probe can read, and one for each test point no deck reads. The command says of each reading: inside the corners' envelope; inside the bound with the model off, and by how much; or outside the bound. A reading with no serial, date, ambient, condition or instrument is not taken, and with no file it says nothing was measured. `measured.json` keeps each reading with its prediction, and `measured.evidence()` hands it to a checker of a README's claims.
