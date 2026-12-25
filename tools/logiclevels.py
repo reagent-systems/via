@@ -1264,7 +1264,9 @@ def files(folder: Path) -> list[Path]:
         (p / "library" / "logic" for p in (folder, *folder.parents) if (p / "library" / "logic").is_dir()),
         None,
     )
-    for shelf in (own, ratings.find_facts(folder)):
+    # the parts' facts give a rail's voltage only where ratings.json states the nets they start from
+    facts = ratings.find_facts(folder) if (folder / "ratings.json").is_file() else None
+    for shelf in (own, facts):
         out += sorted(shelf.glob("*.json")) if shelf else []
     return [p for p in out if p.is_file()]
 

@@ -627,7 +627,8 @@ def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_n
     for path, text, ran in (
         (model, ".param scale=1.2\n", ["sim"]),
         (facts, '{"parts": [1]}\n', ["sim"]),
-        (bench.folder / "parts.csv", "Value,Footprint,MPN\n10u,C_0603,OTHER-PART\n", ["design", "sim"]),
+        # ERC reads the part numbers too: a part's logic levels stand under its number (logic-levels)
+        (bench.folder / "parts.csv", "Value,Footprint,MPN\n10u,C_0603,OTHER\n", ["design", "erc", "sim"]),
         (bench.folder / "packs" / "own.json", '{"pack": "own", "more": 1}\n', ["design", "drc", "sim"]),
     ):
         path.write_text(text, encoding="utf-8")
