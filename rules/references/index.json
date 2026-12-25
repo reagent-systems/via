@@ -1033,50 +1033,6 @@
       "read": "2026-12-24"
     },
     {
-      "id": "espressif-esp32-ds",
-      "kind": "datasheet",
-      "maker": "Espressif Systems",
-      "number": "ESP32 Series Datasheet",
-      "title": "ESP32 Series Datasheet",
-      "revision": "Version 5.3",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
-      "sha256": "a7917e6b47528c9dcab06837a49d452e582751335797db879f1cf2d17cd29adf",
-      "read": "2026-12-24"
-    },
-    {
-      "id": "espressif-esp32-s2-ds",
-      "kind": "datasheet",
-      "maker": "Espressif Systems",
-      "number": "ESP32-S2 Series Datasheet",
-      "title": "ESP32-S2 Series Datasheet",
-      "revision": "Version 1.9",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s2_datasheet_en.pdf",
-      "sha256": "7c0c54f11e79cc77b09ae070221f056e2c21a3746a8f3a23a0371c4efcf8e02d",
-      "read": "2026-12-24"
-    },
-    {
-      "id": "espressif-esp32-c3-ds",
-      "kind": "datasheet",
-      "maker": "Espressif Systems",
-      "number": "ESP32-C3 Series Datasheet",
-      "title": "ESP32-C3 Series Datasheet",
-      "revision": "Version 2.5",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf",
-      "sha256": "fede706c39ce663c861136724ffe32dff3f1407fa7f2dac18bbd0d21f0634205",
-      "read": "2026-12-24"
-    },
-    {
-      "id": "espressif-esp32-c6-ds",
-      "kind": "datasheet",
-      "maker": "Espressif Systems",
-      "number": "ESP32-C6 Series Datasheet",
-      "title": "ESP32-C6 Series Datasheet",
-      "revision": "Version 1.6",
-      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf",
-      "sha256": "c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339",
-      "read": "2026-12-24"
-    },
-    {
       "id": "espressif-esp8266-hdg",
       "kind": "application note",
       "maker": "Espressif Systems",
@@ -1085,28 +1041,6 @@
       "revision": "Version 2.8",
       "url": "https://www.espressif.com/sites/default/files/documentation/esp8266_hardware_design_guidelines_en.pdf",
       "sha256": "ff98aeeed7fd07e2fac43cdeca9b0170e03de395b0c79d28a35a40408a16638c",
-      "read": "2026-12-24"
-    },
-    {
-      "id": "raspberrypi-rp2040-ds",
-      "kind": "datasheet",
-      "maker": "Raspberry Pi Ltd",
-      "number": "RP2040 Datasheet",
-      "title": "RP2040 Datasheet",
-      "revision": "release 14, build of 2026-12-17",
-      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
-      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
-      "read": "2026-12-24"
-    },
-    {
-      "id": "raspberrypi-rp2350-ds",
-      "kind": "datasheet",
-      "maker": "Raspberry Pi Ltd",
-      "number": "RP2350 Datasheet",
-      "title": "RP2350 Datasheet",
-      "revision": "release 9, build of 2026-11-19",
-      "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
-      "sha256": "b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537",
       "read": "2026-12-24"
     },
     {
@@ -1406,60 +1340,6 @@
       ]
     },
     {
-      "id": "espressif-esp32-s3-schematic",
-      "kind": "web page",
-      "maker": "Espressif Systems",
-      "title": "ESP32-S3 Hardware Design Guidelines: Schematic Checklist",
-      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html",
-      "read": "2026-12-24",
-      "values": [
-        {
-          "says": "CHIP_PU must not be left floating. To ensure the correct power-up and reset timing, it is advised to add an RC delay circuit at the CHIP_PU pin.",
-          "for": "rules/power-up.json: the resistor and the capacitor at CHIP_PU"
-        },
-        {
-          "says": "Do not add high-value capacitors at GPIO0, or the chip may enter download mode.",
-          "for": "rules/power-up.json: no capacitor at GPIO0"
-        }
-      ]
-    },
-    {
-      "id": "espressif-esp32-c3-schematic",
-      "kind": "web page",
-      "maker": "Espressif Systems",
-      "title": "ESP32-C3 Hardware Design Guidelines: Schematic Checklist",
-      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c3/schematic-checklist.html",
-      "read": "2026-12-24",
-      "values": [
-        {
-          "says": "CHIP_EN must not be left floating. To ensure the correct power-up and reset timing, it is advised to add an RC delay circuit at the CHIP_EN pin.",
-          "for": "rules/power-up.json: the resistor and the capacitor at CHIP_EN"
-        },
-        {
-          "says": "Do not add high-value capacitors at GPIO9, or the chip may enter download mode.",
-          "for": "rules/power-up.json: no capacitor at GPIO9"
-        }
-      ]
-    },
-    {
-      "id": "espressif-esp32-c6-schematic",
-      "kind": "web page",
-      "maker": "Espressif Systems",
-      "title": "ESP32-C6 Hardware Design Guidelines: Schematic Checklist",
-      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/schematic-checklist.html",
-      "read": "2026-12-24",
-      "values": [
-        {
-          "says": "CHIP_PU must not be left floating. To ensure the correct power-up and reset timing, it is advised to add an RC delay circuit at the CHIP_PU pin.",
-          "for": "rules/power-up.json: the resistor and the capacitor at CHIP_PU"
-        },
-        {
-          "says": "Do not add high-value capacitors at GPIO9, or the chip may enter download mode.",
-          "for": "rules/power-up.json: no capacitor at GPIO9"
-        }
-      ]
-    },
-    {
       "id": "espressif-esptool-esp8266-boot",
       "kind": "web page",
       "maker": "Espressif Systems",
@@ -1616,18 +1496,6 @@
       "revision": "Version 1.6",
       "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf",
       "sha256": "c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339",
-      "read": "2026-12-24"
-    },
-    {
-      "id": "ti-slusc88",
-      "kind": "datasheet",
-      "maker": "Texas Instruments",
-      "number": "SLUSC88C",
-      "names": ["SLUSC88C"],
-      "title": "BQ25895 I2C Controlled Single Cell 5-A Fast Charger",
-      "revision": "March 2015, revised October 2022",
-      "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
-      "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
       "read": "2026-12-24"
     },
     {
@@ -1801,20 +1669,6 @@
       "read": "2026-12-24"
     },
     {
-      "id": "ti-scls378",
-      "kind": "datasheet",
-      "maker": "Texas Instruments",
-      "number": "SCLS378P",
-      "names": [
-        "SCLS378P"
-      ],
-      "title": "SN74AHCT1G125 Single Bus Buffer Gate With 3-State Output",
-      "revision": "August 1997, revised March 2024",
-      "url": "https://www.ti.com/lit/ds/symlink/sn74ahct1g125.pdf",
-      "sha256": "564b239f73ff629f960832fa7e1c64f6a651eea28f64115ecefcdb7af22ca416",
-      "read": "2026-12-24"
-    },
-    {
       "id": "ti-scls116",
       "kind": "datasheet",
       "maker": "Texas Instruments",
@@ -1840,34 +1694,6 @@
       "revision": "June 2006, revised October 2023",
       "url": "https://www.ti.com/lit/ds/symlink/txs0104e.pdf",
       "sha256": "88295316d8d520f1b967af2ce9c7dc4b7491c1e647968728b9690c6514fb7b41",
-      "read": "2026-12-24"
-    },
-    {
-      "id": "ti-slvsau6",
-      "kind": "datasheet",
-      "maker": "Texas Instruments",
-      "number": "SLVSAU6I",
-      "names": [
-        "SLVSAU6I"
-      ],
-      "title": "TPS20xxC and TPS20xxC-2 Current Limited, Power-Distribution Switches",
-      "revision": "June 2011, revised May 2026",
-      "url": "https://www.ti.com/lit/ds/symlink/tps2051c.pdf",
-      "sha256": "734f3265de6d4c489488e5c93f7d7203481c60c1892df0f835929ec97835d078",
-      "read": "2026-12-24"
-    },
-    {
-      "id": "ti-slvsar1",
-      "kind": "datasheet",
-      "maker": "Texas Instruments",
-      "number": "SLVSAR1E",
-      "names": [
-        "SLVSAR1E"
-      ],
-      "title": "DRV8833 Dual H-Bridge Motor Driver",
-      "revision": "January 2011, revised July 2015",
-      "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
-      "sha256": "3e400e333f08f1b93ec99a2d52a6af2a864e88462cc892282208548d9e9f0de4",
       "read": "2026-12-24"
     },
     {
@@ -1918,17 +1744,6 @@
       "revision": "Revision M, December 24, 2024",
       "url": "https://www.winbond.com/resource-files/W25Q128JV%20RevM%2012242024%20Plus.pdf",
       "sha256": "b51bb4303e17a17750c9cbcafc9a776dea842a8971d7cdd5edc70ff738efb1fe",
-      "read": "2026-12-24"
-    },
-    {
-      "id": "st-docid028475",
-      "kind": "datasheet",
-      "maker": "STMicroelectronics",
-      "number": "DocID028475",
-      "title": "LSM6DSL iNEMO inertial module: always-on 3D accelerometer and 3D gyroscope",
-      "revision": "Rev 7, September 2017",
-      "url": "https://www.st.com/resource/en/datasheet/lsm6dsl.pdf",
-      "sha256": "3449f752fff3bc69023ef9da18698e8e14379e3a920093d003c867bea195bcf2",
       "read": "2026-12-24"
     },
     {
@@ -2031,17 +1846,6 @@
       "read": "2026-12-24"
     },
     {
-      "id": "atmel-7810d",
-      "kind": "datasheet",
-      "maker": "Microchip (Atmel)",
-      "number": "7810D-AVR-01/15",
-      "title": "ATmega328P Datasheet",
-      "revision": "D, January 2015",
-      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf",
-      "sha256": "fb84858d0b12c695a12b13f0c74b962d81210247d440c7a24c0ed23dfabfdfaf",
-      "read": "2026-12-24"
-    },
-    {
       "id": "atmel-2586q",
       "kind": "datasheet",
       "maker": "Microchip (Atmel)",
@@ -2103,7 +1907,15 @@
       "values": [
         {"says": "GPIO19 and GPIO20 can be used as D- and D+ of USB respectively", "for": "rules/debug-access.json, esp32s3: the USB pins"},
         {"says": "It is recommended to reserve series resistors (initial value can be 22/33 Ω)", "for": "rules/debug-access.json, series: usb"},
-        {"says": "It is recommended to connect a 499 Ω series resistor to the U0TXD line", "for": "rules/debug-access.json, series: uart"}
+        {"says": "It is recommended to connect a 499 Ω series resistor to the U0TXD line", "for": "rules/debug-access.json, series: uart"},
+        {
+          "says": "CHIP_PU must not be left floating. To ensure the correct power-up and reset timing, it is advised to add an RC delay circuit at the CHIP_PU pin.",
+          "for": "rules/power-up.json: the resistor and the capacitor at CHIP_PU"
+        },
+        {
+          "says": "Do not add high-value capacitors at GPIO0, or the chip may enter download mode.",
+          "for": "rules/power-up.json: no capacitor at GPIO0"
+        }
       ]
     },
     {
@@ -2130,7 +1942,15 @@
       "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c3/schematic-checklist.html",
       "read": "2026-12-24",
       "values": [
-        {"says": "GPIO18 and GPIO19 can be used as D- and D+ of USB respectively", "for": "rules/debug-access.json, esp32c3: the USB pins"}
+        {"says": "GPIO18 and GPIO19 can be used as D- and D+ of USB respectively", "for": "rules/debug-access.json, esp32c3: the USB pins"},
+        {
+          "says": "CHIP_EN must not be left floating. To ensure the correct power-up and reset timing, it is advised to add an RC delay circuit at the CHIP_EN pin.",
+          "for": "rules/power-up.json: the resistor and the capacitor at CHIP_EN"
+        },
+        {
+          "says": "Do not add high-value capacitors at GPIO9, or the chip may enter download mode.",
+          "for": "rules/power-up.json: no capacitor at GPIO9"
+        }
       ]
     },
     {
@@ -2157,7 +1977,15 @@
       "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/schematic-checklist.html",
       "read": "2026-12-24",
       "values": [
-        {"says": "GPIO12 and GPIO13 can be used as D- and D+ of USB respectively", "for": "rules/debug-access.json, esp32c6: the USB pins"}
+        {"says": "GPIO12 and GPIO13 can be used as D- and D+ of USB respectively", "for": "rules/debug-access.json, esp32c6: the USB pins"},
+        {
+          "says": "CHIP_PU must not be left floating. To ensure the correct power-up and reset timing, it is advised to add an RC delay circuit at the CHIP_PU pin.",
+          "for": "rules/power-up.json: the resistor and the capacitor at CHIP_PU"
+        },
+        {
+          "says": "Do not add high-value capacitors at GPIO9, or the chip may enter download mode.",
+          "for": "rules/power-up.json: no capacitor at GPIO9"
+        }
       ]
     }
   ]

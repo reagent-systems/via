@@ -54,7 +54,14 @@ PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
 POWER_UP = 'rules/README.md, "power-up.json, by part"'  # power-up-state
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
-OWN_FILES = ("design.py", "floating-inputs.json", "power-up.json", "signals.json", "buses.json", "logic.json")  # what the ERC gate and the design step read beside them
+OWN_FILES = (
+    "design.py",
+    "floating-inputs.json",
+    "power-up.json",
+    "signals.json",
+    "buses.json",
+    "logic.json",
+)  # what the ERC gate and the design step read beside them
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 # A path that is not there and ends like these is a file's name: a folder made under it is no project.

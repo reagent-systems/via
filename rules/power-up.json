@@ -10,7 +10,7 @@
       "sha256": "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f",
       "read": "2026-12-24"
     },
-    "espressif-esp32-c3-ds": {
+    "espressif-esp32-c3": {
       "maker": "Espressif Systems",
       "number": "ESP32-C3 Series Datasheet",
       "title": "ESP32-C3 Series Datasheet",
@@ -19,13 +19,13 @@
       "sha256": "fede706c39ce663c861136724ffe32dff3f1407fa7f2dac18bbd0d21f0634205",
       "read": "2026-12-24"
     },
-    "espressif-esp32-c3-schematic": {
+    "espressif-esp32c3-schematic": {
       "maker": "Espressif Systems",
       "title": "ESP32-C3 Hardware Design Guidelines: Schematic Checklist",
       "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c3/schematic-checklist.html",
       "read": "2026-12-24"
     },
-    "espressif-esp32-c6-ds": {
+    "espressif-esp32-c6": {
       "maker": "Espressif Systems",
       "number": "ESP32-C6 Series Datasheet",
       "title": "ESP32-C6 Series Datasheet",
@@ -34,13 +34,13 @@
       "sha256": "c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339",
       "read": "2026-12-24"
     },
-    "espressif-esp32-c6-schematic": {
+    "espressif-esp32c6-schematic": {
       "maker": "Espressif Systems",
       "title": "ESP32-C6 Hardware Design Guidelines: Schematic Checklist",
       "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/schematic-checklist.html",
       "read": "2026-12-24"
     },
-    "espressif-esp32-ds": {
+    "espressif-esp32": {
       "maker": "Espressif Systems",
       "number": "ESP32 Series Datasheet",
       "title": "ESP32 Series Datasheet",
@@ -49,7 +49,7 @@
       "sha256": "a7917e6b47528c9dcab06837a49d452e582751335797db879f1cf2d17cd29adf",
       "read": "2026-12-24"
     },
-    "espressif-esp32-s2-ds": {
+    "espressif-esp32-s2": {
       "maker": "Espressif Systems",
       "number": "ESP32-S2 Series Datasheet",
       "title": "ESP32-S2 Series Datasheet",
@@ -64,7 +64,7 @@
       "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s2/schematic-checklist.html",
       "read": "2026-12-24"
     },
-    "espressif-esp32-s3-schematic": {
+    "espressif-esp32s3-schematic": {
       "maker": "Espressif Systems",
       "title": "ESP32-S3 Hardware Design Guidelines: Schematic Checklist",
       "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html",
@@ -109,7 +109,7 @@
       "sha256": "fb84858d0b12c695a12b13f0c74b962d81210247d440c7a24c0ed23dfabfdfaf",
       "read": "2026-12-24"
     },
-    "raspberrypi-rp2040-ds": {
+    "raspberrypi-rp2040": {
       "maker": "Raspberry Pi Ltd",
       "number": "RP2040 Datasheet",
       "title": "RP2040 Datasheet",
@@ -118,7 +118,7 @@
       "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
       "read": "2026-12-24"
     },
-    "raspberrypi-rp2350-ds": {
+    "raspberrypi-rp2350": {
       "maker": "Raspberry Pi Ltd",
       "number": "RP2350 Datasheet",
       "title": "RP2350 Datasheet",
@@ -339,7 +339,7 @@
     "ESP32": {
       "match": "ESP32(?!-?(S[23]|C\\d|H\\d|P4))",
       "unless": "DEVKIT|NODEMCU",
-      "document": "espressif-esp32-ds",
+      "document": "espressif-esp32",
       "pins": [
         {
           "names": ["CHIP_PU", "EN"],
@@ -397,7 +397,7 @@
     "ESP32-S2": {
       "match": "ESP32-?S2",
       "unless": "DEVKIT|SAOLA",
-      "document": "espressif-esp32-s2-ds",
+      "document": "espressif-esp32-s2",
       "pins": [
         {
           "names": ["CHIP_PU", "EN"],
@@ -469,13 +469,13 @@
             {
               "what": "resistor",
               "to": "high",
-              "document": "espressif-esp32-s3-schematic",
+              "document": "espressif-esp32s3-schematic",
               "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
             },
             {
               "what": "capacitor",
               "to": "low",
-              "document": "espressif-esp32-s3-schematic",
+              "document": "espressif-esp32s3-schematic",
               "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
             }
           ]
@@ -491,7 +491,7 @@
           "says": "GPIO0 low at reset is the download mode, not the program in flash",
           "where": "the default configuration, page 13; table 4-3, page 14; VIH and VIL, page 27 and 28",
           "no_capacitor": {
-            "document": "espressif-esp32-s3-schematic",
+            "document": "espressif-esp32s3-schematic",
             "where": "Strapping Pins: no high-value capacitor at the pin"
           }
         },
@@ -512,7 +512,7 @@
     "ESP32-C3": {
       "match": "ESP32-?C3",
       "unless": "DEVKIT",
-      "document": "espressif-esp32-c3-ds",
+      "document": "espressif-esp32-c3",
       "pins": [
         {
           "names": ["CHIP_EN", "EN"],
@@ -527,13 +527,13 @@
             {
               "what": "resistor",
               "to": "high",
-              "document": "espressif-esp32-c3-schematic",
+              "document": "espressif-esp32c3-schematic",
               "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
             },
             {
               "what": "capacitor",
               "to": "low",
-              "document": "espressif-esp32-c3-schematic",
+              "document": "espressif-esp32c3-schematic",
               "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
             }
           ]
@@ -548,7 +548,7 @@
           "says": "GPIO9 low at reset is the download mode, not the program in flash",
           "where": "the default configuration, page 30; table 3-3, page 31; VIH and VIL, page 56",
           "no_capacitor": {
-            "document": "espressif-esp32-c3-schematic",
+            "document": "espressif-esp32c3-schematic",
             "where": "Strapping Pins: no high-value capacitor at the pin"
           }
         },
@@ -567,7 +567,7 @@
     "ESP32-C6": {
       "match": "ESP32-?C6(?!1)",
       "unless": "DEVKIT",
-      "document": "espressif-esp32-c6-ds",
+      "document": "espressif-esp32-c6",
       "pins": [
         {
           "names": ["CHIP_PU", "EN"],
@@ -582,13 +582,13 @@
             {
               "what": "resistor",
               "to": "high",
-              "document": "espressif-esp32-c6-schematic",
+              "document": "espressif-esp32c6-schematic",
               "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
             },
             {
               "what": "capacitor",
               "to": "low",
-              "document": "espressif-esp32-c6-schematic",
+              "document": "espressif-esp32c6-schematic",
               "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
             }
           ]
@@ -603,7 +603,7 @@
           "says": "GPIO9 low at reset is the download mode, not the program in flash",
           "where": "the default configuration, page 33; table 3-3, page 34; VIH and VIL, page 65",
           "no_capacitor": {
-            "document": "espressif-esp32-c6-schematic",
+            "document": "espressif-esp32c6-schematic",
             "where": "Strapping Pins: no high-value capacitor at the pin"
           }
         }
@@ -653,7 +653,7 @@
     "RP2040": {
       "match": "RP2040",
       "unless": "PICO|ZERO|XIAO",
-      "document": "raspberrypi-rp2040-ds",
+      "document": "raspberrypi-rp2040",
       "gpio_open": {
         "level": "low",
         "ohms": [50000, 80000],
@@ -691,7 +691,7 @@
     "RP2350": {
       "match": "RP235[0-9]",
       "unless": "PICO|ZERO|XIAO",
-      "document": "raspberrypi-rp2350-ds",
+      "document": "raspberrypi-rp2350",
       "gpio_open": {
         "level": "low",
         "where": "the pin list, the column Reset State, page 1333"

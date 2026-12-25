@@ -57,7 +57,6 @@ An entry is 1 of 3 sorts:
 | `microchip-ds50002751f` | user's guide | DS50002751F (MPLAB PICkit 4 In-Circuit Debugger User's Guide) | F, 2020 |
 | `microchip-avr042` | application note | AVR042 (Atmel-2521R) (AVR Hardware Design Considerations) | R, September 2016 |
 | `microchip-ds40001882l` | datasheet | DS40001882L (SAM D21/DA1 Family Data Sheet) | L, 2026 |
-| `atmel-7810d` | datasheet | 7810D-AVR-01/15 (ATmega328P Datasheet) | D, January 2015 |
 | `atmel-2586q` | datasheet | 2586Q-AVR-08/2013 (ATtiny25/V, ATtiny45/V, ATtiny85/V Datasheet) | Q, August 2013 |
 | `microchip-ds40002204a` | datasheet | DS40002204A (ATtiny1614/1616/1617 tinyAVR 1-series Data Sheet) | A, 2020 |
 | `espressif-esp32-download` | web page | ESP Hardware Design Guidelines, ESP32: Download Guidelines | 3 values read on 2026-12-24 |
@@ -110,14 +109,8 @@ An entry is 1 of 3 sorts:
 | `ti-slua618a` | application note | SLUA618A (MOSFET gate drivers) | March 2017, revised October 2018 |
 | `ti-scls378p` | datasheet | SCLS378P (SN74AHCT1G125) | August 1997, revised March 2024 |
 | `ti-sces223u` | datasheet | SCES223U (SN74LVC1G125) | April 1999, revised August 2026 |
-| `espressif-esp32-ds` | datasheet | ESP32 Series Datasheet | Version 5.3 |
-| `espressif-esp32-s2-ds` | datasheet | ESP32-S2 Series Datasheet | Version 1.9 |
 | `espressif-esp32-s3-wroom-1-ds` | datasheet | ESP32-S3-WROOM-1 Datasheet | Version 1.8 |
-| `espressif-esp32-c3-ds` | datasheet | ESP32-C3 Series Datasheet | Version 2.5 |
-| `espressif-esp32-c6-ds` | datasheet | ESP32-C6 Series Datasheet | Version 1.6 |
 | `espressif-esp8266-hdg` | application note | ESP8266 Hardware Design Guidelines | Version 2.8 |
-| `raspberrypi-rp2040-ds` | datasheet | RP2040 Datasheet | release 14, build of 2026-12-17 |
-| `raspberrypi-rp2350-ds` | datasheet | RP2350 Datasheet | release 9, build of 2026-11-19 |
 | `st-ds13560` | datasheet | DS13560 | Rev 6 |
 | `st-ds13252` | datasheet | DS13252 | Rev 8 |
 | `st-an2586` | application note | AN2586 | Rev 8 |
@@ -140,9 +133,6 @@ An entry is 1 of 3 sorts:
 | `vantron-vosm6490` | datasheet | VOSM6490 Product Brief | V1.5 |
 | `espressif-esp32-schematic` | web page | no number (ESP32 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
 | `espressif-esp32-s2-schematic` | web page | no number (ESP32-S2 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
-| `espressif-esp32-s3-schematic` | web page | no number (ESP32-S3 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
-| `espressif-esp32-c3-schematic` | web page | no number (ESP32-C3 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
-| `espressif-esp32-c6-schematic` | web page | no number (ESP32-C6 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
 | `espressif-esptool-esp8266-boot` | web page | no number (esptool documentation: Boot Mode Selection - ESP8266) | read 2026-12-24 |
 | `st-an5096` | application note | AN5096 | Rev 4 |
 | `raspberrypi-rp2040` | datasheet | RP2040 Datasheet | Release 14, build 17/12/2026 |
@@ -152,7 +142,6 @@ An entry is 1 of 3 sorts:
 | `espressif-esp32-s3-trm` | user's guide | ESP32-S3 Technical Reference Manual | Version 1.8 |
 | `espressif-esp32-c3` | datasheet | ESP32-C3 Series Datasheet | Version 2.5 |
 | `espressif-esp32-c6` | datasheet | ESP32-C6 Series Datasheet | Version 1.6 |
-| `ti-slusc88` | datasheet | SLUSC88C (BQ25895) | March 2015, revised October 2022 |
 | `ti-slusbh1` | datasheet | SLUSBH1C (bq27441-G1) | November 2013, revised December 2014 |
 | `ti-sbos397` | datasheet | SBOS397I (TMP102) | August 2007, revised June 2024 |
 | `ti-sbas444` | datasheet | SBAS444E (ADS111x) | May 2009, revised December 2024 |
@@ -167,18 +156,13 @@ An entry is 1 of 3 sorts:
 | `microchip-ds20001952` | datasheet | DS20001952C (MCP23017/MCP23S17) | C, 2016 |
 | `bosch-bme280` | datasheet | BST-BME280-DS001-24 | 1.24, February 2024 |
 | `ti-sces296` | datasheet | SCES296AG (SN74LVC1G07, the logic levels) | February 2000, revised October 2025 |
-| `ti-scls378` | datasheet | SCLS378P (SN74AHCT1G125, the logic levels) | August 1997, revised March 2024 |
 | `ti-scls116` | datasheet | SCLS116H (SNx4HC165 8-Bit Parallel-Load Shift Registers, the logic levels) | December 1982, revised December 2015 |
 | `ti-sces651` | datasheet | SCES651K (TXS0104E 4-Bit Bidirectional Voltage-Level Translator for Open-Drain and Push-Pull Applications, the logic levels) | June 2006, revised October 2023 |
-| `ti-slusc88` | datasheet | SLUSC88C (BQ25895 I2C Controlled, the logic levels) | March 2015, revised October 2022 |
 | `ti-slusbh1` | datasheet | SLUSBH1C (bq27441-G1 System-Side Impedance Track Fuel Gauge, the logic levels) | November 2013, revised December 2014 |
-| `ti-slvsau6` | datasheet | SLVSAU6I (TPS20xxC and TPS20xxC-2 Current Limited, Power-Distribution Switches, the logic levels) | June 2011, revised May 2026 |
-| `ti-slvsar1` | datasheet | SLVSAR1E (DRV8833 Dual H-Bridge Motor Driver, the logic levels) | January 2011, revised July 2015 |
 | `ti-sbas640` | datasheet | SBAS640C (DRV5055 Ratiometric Linear Hall-Effect Sensor, the logic levels) | January 2018, revised June 2026 |
 | `ti-sllses1` | datasheet | SLLSES1E (HD3SS3220 USB Type-C DRP Port Controller with SuperSpeed 2, the logic levels) | December 2015, revised July 2025 |
 | `microchip-ds21298` | datasheet | DS21298E (MCP3204/3208 2.7V 4-Channel/8-Channel 12-Bit A/D Converters with SPI Serial Interface, the logic levels) | E, 2008 |
 | `winbond-w25q128jv` | datasheet | W25Q128JV (W25Q128JV 3V 128M-bit Serial Flash Memory with Dual/Quad SPI, the logic levels) | Revision M, December 24, 2024 |
-| `st-docid028475` | datasheet | DocID028475 (LSM6DSL iNEMO inertial module, the logic levels) | Rev 7, September 2017 |
 | `st-ds13560` | datasheet | DS13560 (STM32G0B1xB/xC/xE Arm Cortex-M0+ 32-bit MCU, the logic levels) | Rev 6, February 2026 |
 | `espressif-esp32-wroom-32e` | datasheet | ESP32-WROOM-32E Datasheet (ESP32-WROOM-32E, ESP32-WROOM-32UE Datasheet, the logic levels) | Version 2.1 |
 | `espressif-esp32-s3-mini-1` | datasheet | ESP32-S3-MINI-1 Datasheet (ESP32-S3-MINI-1, ESP32-S3-MINI-1U Datasheet, the logic levels) | Version 1.7 |

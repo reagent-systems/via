@@ -33,10 +33,10 @@
       "read": "2026-12-24",
       "second_reader": "no"
     },
-    "ti-scls378": {
+    "ti-scls378p": {
       "document": "SCLS378P datasheet",
       "revision": "August 1997, revised March 2024",
-      "url": "https://www.ti.com/lit/ds/symlink/sn74ahct1g125.pdf",
+      "url": "https://www.ti.com/lit/ds/scls378p/scls378p.pdf",
       "sha256": "564b239f73ff629f960832fa7e1c64f6a651eea28f64115ecefcdb7af22ca416",
       "read": "2026-12-24",
       "second_reader": "no"
@@ -57,7 +57,7 @@
       "read": "2026-12-24",
       "second_reader": "no"
     },
-    "ti-slusc88": {
+    "ti-slusc88c": {
       "document": "SLUSC88C datasheet",
       "revision": "March 2015, revised October 2022",
       "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
@@ -73,7 +73,7 @@
       "read": "2026-12-24",
       "second_reader": "no"
     },
-    "ti-slvsau6": {
+    "ti-slvsau6i": {
       "document": "SLVSAU6I datasheet",
       "revision": "June 2011, revised May 2026",
       "url": "https://www.ti.com/lit/ds/symlink/tps2051c.pdf",
@@ -81,7 +81,7 @@
       "read": "2026-12-24",
       "second_reader": "no"
     },
-    "ti-slvsar1": {
+    "ti-slvsar1e": {
       "document": "SLVSAR1E datasheet",
       "revision": "January 2011, revised July 2015",
       "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
@@ -121,7 +121,7 @@
       "read": "2026-12-24",
       "second_reader": "no"
     },
-    "st-docid028475": {
+    "st-lsm6dsl": {
       "document": "DocID028475 datasheet",
       "revision": "Rev 7, September 2017",
       "url": "https://www.st.com/resource/en/datasheet/lsm6dsl.pdf",
@@ -297,7 +297,7 @@
     {
       "mpns": ["SN74AHCT1G125*"],
       "values": ["SN74AHCT1G125*", "74AHCT1G125*"],
-      "source": "ti-scls378",
+      "source": "ti-scls378p",
       "note": "VOH and VOL are stated at VCC = 4.5 V, the least supply, where a CMOS output is weakest: they stand here for 4.5 V to 5.5 V",
       "pins": [
         {
@@ -436,7 +436,7 @@
     {
       "mpns": ["BQ25895*"],
       "values": ["BQ25895*"],
-      "source": "ti-slusc88",
+      "source": "ti-slusc88c",
       "pins": [
         {
           "names": ["OTG", "CE", "QON"],
@@ -491,7 +491,7 @@
     {
       "mpns": ["TPS2051C*"],
       "values": ["TPS2051C*"],
-      "source": "ti-slvsau6",
+      "source": "ti-slvsau6i",
       "note": "EN rises through its threshold at 2 V at the most; it falls through it at 1 V less the greatest hysteresis of 0.2 V at the least",
       "pins": [
         {
@@ -515,7 +515,7 @@
     {
       "mpns": ["DRV8833*"],
       "values": ["DRV8833*"],
-      "source": "ti-slvsar1",
+      "source": "ti-slvsar1e",
       "note": "The leakage is the current of the pin's own pull-down at 3.3 V",
       "pins": [
         {
@@ -633,7 +633,7 @@
     {
       "mpns": ["LSM6DSL*"],
       "values": ["LSM6DSL*"],
-      "source": "st-docid028475",
+      "source": "st-lsm6dsl",
       "pins": [
         {
           "names": ["CS", "SCL"],

@@ -42,7 +42,7 @@ CITES = {
     "ti-sbos397": "table 6-4, page 11",
     "ti-sbos547": "table 6-2, page 18",
     "st-lsm6dsl": "section 6.3.1, page 38",
-    "ti-slusc88": "section 8.4, page 32",
+    "ti-slusc88c": "section 8.4, page 32",
     "nxp-pca9685": "sections 7.1.1 and 7.1.2, pages 7 and 8",
     "ti-scps207": "table 7-1, page 15",
     "microchip-ds20006532": "table 5-1, page 21",

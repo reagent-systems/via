@@ -725,7 +725,7 @@
           "document": "microchip-avr042",
           "where": "section 4.1, page 8: MOSI, MISO, SCK, VTG, GND and RESET",
           "pins_from": {
-            "document": "atmel-7810d",
+            "document": "microchip-atmega328p",
             "where": "the pin mapping of serial programming, page 254"
           }
         }
