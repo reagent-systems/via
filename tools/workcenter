@@ -273,11 +273,24 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     violations = [v for sheet in data.get("sheets", []) for v in sheet.get("violations", [])]
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
+    # Check "floating-inputs": every input held while its driver is off, in reset or not fitted.
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import floating_inputs
+
+    held = floating_inputs.gate(project, out, strict, sys.modules[__name__])
+    red = red or held["red"]
     return Result(
         "erc",
         "fail" if red else "pass",
-        f"{counts['error']} errors, {counts['warning']} warnings",
-        {"counts": counts, "first": first_violations(violations)},
+        f"{counts['error']} errors, {counts['warning']} warnings"
+        + (f", {held['summary']}" if held["failures"] or held["warnings"] else ""),
+        {
+            "counts": counts,
+            "first": first_violations(violations),
+            "floating_inputs": held,
+            "failures": held["failures"],
+            "warnings": held["warnings"],
+        },
         [str(report)],
     )
 
@@ -7496,8 +7509,9 @@ def warning_count(result: Result) -> int:
     """The warnings a gate named and did not fail on: ERC's and DRC's by severity, a list elsewhere."""
     counts = result.details.get("counts")
     if isinstance(counts, dict):
-        if "warning" in counts:
-            return int(counts["warning"])
+        if "warning" in counts:  # ERC's, and each input the "floating-inputs" check did not judge
+            open_inputs = result.details.get("floating_inputs", {}).get("not_judged", 0)
+            return int(counts["warning"]) + int(open_inputs)
         return sum(int(c.get("warning", 0)) for c in counts.values() if isinstance(c, dict))
     return len(result.details.get("warnings", []))
 

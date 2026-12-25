@@ -178,9 +178,10 @@ def deck_reads(cli, folder: Path) -> list[Path] | None:
 
 
 def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
-    """The hash of what each judgment reads. The schematic is in each: DRC holds the board to it, and
-    SIM asks it which circuits need a deck. DRC also reads the parts file and the library's facts, for
-    which pin is a supply (tools/decoupling.py). SIM also reads the parts file and the library's facts (a
+    """The hash of what each judgment reads. The schematic is in each: DRC holds the board to it, ERC's
+    checks read the parts' facts, the parts file and what the project states beside it, and SIM asks it
+    which circuits need a deck. DRC also reads the parts file and the library's facts, for which pin is
+    a supply (tools/decoupling.py). SIM also reads the parts file and the library's facts (a
     deck's parts on their makers' curves, the junction temperatures) and whatever a deck's text names;
     its hash is None, and it runs every time, when that cannot be told (`deck_reads`)."""
 
@@ -195,7 +196,12 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
     shelf = walk(library.parent) if library else []
     named = deck_reads(cli, folder)
     return {
-        "erc": fingerprint(of("*.kicad_sch", "*.kicad_pro", "sym-lib-table"), via),
+        "erc": fingerprint(
+            of("*.kicad_sch", "*.kicad_pro", "sym-lib-table")
+            + of("floating-inputs.json", "ratings.json", "parts.csv")
+            + (walk(facts) if facts else []),
+            via,
+        ),
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
             + of("board-rules.json", "ratings.json")
@@ -486,7 +492,7 @@ def judge(cli, name: str, project, out: Path) -> list[dict]:
     status = result.status if result.status in ("pass", "fail", "skip") else "error"
     failures = list(result.details.get("failures", []))
     if name == "erc":
-        lines = violation_lines(out / "erc.json", ()) if status == "fail" else []
+        lines = violation_lines(out / "erc.json", ()) + failures if status == "fail" else []
         return [
             row("erc", status, result.summary, lines, result.seconds, report=str(out / "erc.json"), **more)
         ]

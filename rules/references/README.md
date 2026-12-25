@@ -88,6 +88,10 @@ An entry is 1 of 3 sorts:
 | `vishay-89020` | datasheet | 89020 (MSS1P2L, MSS1P3L) | 03-Aug-2020 |
 | `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
+| `ti-scba004e` | application note | SCBA004E (floating CMOS inputs) | July 1994, revised July 2021 |
+| `ti-slua618a` | application note | SLUA618A (MOSFET gate drivers) | March 2017, revised October 2018 |
+| `ti-scls378p` | datasheet | SCLS378P (SN74AHCT1G125) | August 1997, revised March 2024 |
+| `ti-sces223u` | datasheet | SCES223U (SN74LVC1G125) | April 1999, revised August 2026 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and
