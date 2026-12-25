@@ -979,6 +979,17 @@ def next_step(cli, target: str, run_check=True) -> Step:
             f'{PROCUREMENT}, "Stock before routing"',
             "the last line starts with STOCK HELD",
         )
+    # part-lifecycle: a part its maker ended comes before the gates too, for the same reason.
+    lives = cli.lifecycle().state(cli, project)
+    lifecycle = f"{wc} lifecycle {quoted}"
+    if lives.failures:
+        return Step(
+            "Choose a part its maker calls active. Change it in the design file and the parts file.",
+            lifecycle,
+            f"LIFECYCLE failed: {lives.failures[0]}",
+            f'{PROCUREMENT}, "A part\'s lifecycle"',
+            "the last line starts with LIFECYCLE HELD",
+        )
     report = project.dir / "build" / "gates.json"
     gates = f"{wc} gates {quoted}"
     # A board generated without --route has nets with no copper: the gates would fail on each. The
@@ -1081,6 +1092,14 @@ def next_step(cli, target: str, run_check=True) -> Step:
             f"STOCK not held: {stocked.why}",
             f'{PROCUREMENT}, "Stock before routing"',
             "the last line is STOCK HELD",
+        )
+    if lives.unjudged:  # part-lifecycle
+        return Step(
+            "Read the maker's word for each part that has no reading.",
+            f"{lifecycle} --strict",
+            f"LIFECYCLE not judged: {lives.unjudged[0]}",
+            f'{PROCUREMENT}, "A part\'s lifecycle"',
+            "the last line is LIFECYCLE HELD",
         )
     package = project.dir / "verification"
     if package.is_dir():
