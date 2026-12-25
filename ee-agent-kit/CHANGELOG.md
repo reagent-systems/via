@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.26] - 2026-12-25
+### Added
+- The ERC gate fails a board whose signals are crossed or not crossed wrongly (`tools/signals.py`): UART TX on TX, SPI MOSI on MISO, SDA on SCL, USB D+ on D-, a pair's P on N, a crystal off its oscillator's pins, and an I2C line with no pull-up, 2, or 1 of a value outside UM10204's limits. A crossing behind a series part or a level shifter is found; a part marked DNP is judged on its pads. What no file says (a pin only the firmware sets, a pull-up on another board) a project states once in `pins.json`, under "swapped-signals"; until then it is not judged, which fails `--strict`.
+
 ## [0.2.25] - 2026-12-25
 ### Added
 - The ERC gate works out the level each reset, boot-mode, strapping and enable pin takes while the board powers up, and holds it to the part's document: 33 part families with their pages in `rules/power-up.json` (ESP32 and its S2, S3, C3 and C6, ESP8266, RP2040, RP2350, STM32, MSP430FR57xx, ATmega328P, 13 regulators and power switches, and more). A pull or a load that starts the wrong boot mode, an enable or a reset that nothing holds, and a part held off for good each fail on 1 line with the pin, the net, the level, the page and the fix (`tools/powerup.py`).
