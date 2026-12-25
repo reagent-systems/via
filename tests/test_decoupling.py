@@ -212,6 +212,24 @@ def test_2_parts_cannot_have_1_capacitor():
     assert rules(found) == [("shared", "U2")] and "is the capacitor of U1" in found[0][0].line
 
 
+def test_a_shared_capacitor_is_the_one_of_the_part_it_stands_nearest_to():
+    """C1 stands 1.4 mm from U2's pin and 5.58 mm from U1's: it is U2's, and the line asks 1 by U1,
+    whichever of the 2 the netlist names first (universal-controller v0.1: C44 between D3 and D4)."""
+    for parts in ((ic("U1", 10, 10), ic("U2", 10, 16)), (ic("U2", 10, 16), ic("U1", 10, 10))):
+        found = judge(*parts, cap("C1", 12, 16))
+        assert rules(found) == [("shared", "U1")]
+        line = found[0][0].line
+        assert "U1 on +3V3 has no capacitor of its own: C1 within 7.62 mm of its pin is the" in line
+        assert "is the capacitor of U2; Texas Instruments SCBA007A" in line and line.endswith("Add 1 by U1")
+
+
+def test_the_nearest_part_does_not_cost_another_its_capacitor():
+    """C1 stands nearest to U2, and it is the only one in U1's reach; C2 is in U2's reach alone. Each part
+    has 1 only when U1 takes C1: the greatest number of parts served comes before the nearest."""
+    parts = (ic("U1", 10, 10), ic("U2", 10, 16), cap("C1", 12, 15), cap("C2", 12, 22))
+    assert rules(judge(*parts)) == []
+
+
 def test_a_capacitor_is_dealt_where_it_serves_both():
     """C1 is the nearest of both, and C2 is within U1's reach alone: U1 takes C2."""
     assert rules(judge(ic("U1", 10, 10), ic("U2", 10, 14), cap("C1", 12, 12), cap("C2", 10, 5))) == []
@@ -394,6 +412,44 @@ def test_a_datasheets_own_distance_comes_before_the_notes(tmp_path):
     assert (
         rules((found, [])) == [("far", "U1")] and "less than 3.00 mm is asked; Made Up MU1" in found[0].line
     )
+
+
+def stick(ref="SL", symbol="Mine:THUMBSTICK_HALL"):
+    """A thumbstick's axis as a project's own symbol draws it: the ends of a potentiometer's track, or
+    the supply and the ground of a Hall sensor that drops into the same pads, typed Power input."""
+    return ic(ref, 10, 10, symbol=symbol, names=("Y_VCC", "Y_GND", "Y_OUT"),
+              kinds=("power_in", "power_in", "output"))  # fmt: skip
+
+
+@pytest.mark.parametrize("symbol", ["Mine:THUMBSTICK_HALL", "Mine:Joystick_2Axis", "Mine:POT_SLIDE_10K"])
+def test_a_hand_controls_end_named_as_a_supply_is_not_judged(symbol):
+    """universal-controller v0.3, SL.B1 (Y_VCC): SCBA007A speaks of a logic device's VCC pin, and nothing
+    on the board says whether this pin is a sensor's supply or a resistor's end. 1 line a rail, with or
+    without a capacitor on it, and no failure."""
+    for more in ((cap("C1", 30, 10),), (cap("C1", 12, 10),), ()):
+        found = judge(stick(symbol=symbol), *more)
+        assert rules(found) == [] and rules(found, "not judged") == [("missing", "SL")]
+    line = found[0][0].line
+    assert line.startswith(
+        f"decoupling: not judged: missing: SL.1 (Y_VCC) on +3V3: the symbol {symbol} of SL names a hand "
+        "control (a stick, a potentiometer), whose pin is a sensor's supply or the end of a resistor's track"
+    )
+    assert line.endswith(
+        '`none` for a resistor\'s end, or `within_mm`, under `pins` of pins.json under "decoupling"'
+    )
+
+
+def test_a_hand_controls_pin_is_judged_by_what_the_project_states(tmp_path):
+    none = stated(tmp_path, {"SL.1": {"none": True, "source": SOURCE}})
+    found, notes = judge(stick(), stated=none)
+    assert found == [] and notes[0].startswith("decoupling: SL.1: no capacitor asked: Made Up MU1")
+    within = stated(tmp_path, {"SL.1": {"within_mm": 10, "source": SOURCE}})
+    assert rules(judge(stick(), cap("C1", 30, 10), stated=within)) == [("far", "SL")]
+    assert rules(judge(stick(), cap("C1", 15, 10), stated=within)) == []
+
+
+def test_a_hand_controls_name_under_a_chips_reference_is_a_chip():
+    assert rules(judge(stick("U1"), cap("C1", 30, 10))) == [("far", "U1")]
 
 
 def test_an_entry_for_no_supply_pin_fails(tmp_path):

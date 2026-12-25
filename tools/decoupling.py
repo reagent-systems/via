@@ -14,6 +14,10 @@ distance, the limit with its document and the step:
     shared     2 parts have 1 capacitor between them, or a ball grid array too few
     return     the capacitor's own way to the ground is long
 
+A capacitor 2 parts reach is the one of the part it stands nearest to along the copper, as long as no
+part is left without one for it. A stick or a potentiometer of a project's own library (`is_control`) is
+not judged: its pin named VCC is a sensor's supply or the end of a resistor's track.
+
 A project states what a part's own datasheet says otherwise in `pins.json` under "decoupling"
 (`read_stated`, tools/pinsfile.py). Each
 limit stands in `rules/decoupling.json` with its document. Standard library only.
@@ -52,6 +56,10 @@ INPUT_RAIL_RE = re.compile(r"[AP]?VIN\d*|VBAT[A-Z0-9]*|\+?\d+V\d*")
 CONNECTOR_RE = re.compile(r"(?:J|P|CN|X)\d+")
 # What a project's own library calls a socket for a card, a module or a cable.
 SOCKET_RE = re.compile(r"SLOT|SOCKET|CONN|HEADER|RECEPTACLE|JACK|PLUG|DIMM|PCIE|M\.?2", re.IGNORECASE)
+# What a project's own library calls a control a hand moves: a stick or a potentiometer, whose pin named
+# VCC is a Hall sensor's supply or the end of a resistor's track.
+CONTROL_RE = re.compile(r"STICK|(?<![A-Z])POT(?![A-Z])|POTENTIOMETER|TRIMMER|FADER", re.IGNORECASE)
+CHIP_RE = re.compile(r"(?:U|IC)\d+")
 # A power switch's source: its own reference, which the symbol calls a power input.
 SOURCE_NAMES = ("S", "SOURCE")
 BALL_RE = re.compile(r"[A-Z]{1,2}\d{1,2}")
@@ -227,6 +235,13 @@ def is_socket(part: ratings.Part, ref: str) -> bool:
     if any(name.partition(":")[0].startswith("Connector") for name in names):
         return True
     return bool(CONNECTOR_RE.fullmatch(ref)) and any(SOCKET_RE.search(n.partition(":")[2]) for n in names)
+
+
+def is_control(part: ratings.Part, ref: str) -> bool:
+    """A stick or a potentiometer, by its name in a project's own library under a reference that is no
+    chip's. The notes this check cites speak of a logic device's supply pin: such a part's pin is judged by
+    what the project states of it alone. Never by its reference alone, and a chip called U1 is a chip."""
+    return not CHIP_RE.fullmatch(ref) and bool(CONTROL_RE.search(part.symbol.partition(":")[2]))
 
 
 def is_capacitor(part: ratings.Part, facts: ratings.Facts | None) -> bool:
@@ -553,30 +568,42 @@ def _mm(value: float) -> str:
     return f"{value:.2f} mm"
 
 
-def share_out(asked: dict[str, tuple[int, list[str]]]) -> dict[str, list[str]]:
-    """Capacitors dealt to the parts that ask for them, each to 1 part: the greatest number of asks met
-    (augmenting paths). `asked`: a name -> (how many, the capacitors within its reach, nearest first)."""
+def share_out(asked: dict[str, tuple[int, dict[str, float]]]) -> dict[str, list[str]]:
+    """Capacitors dealt to the parts that ask for them, each to 1 part: the greatest number of asks met,
+    and of the deals that meet as many the one with the least copper in sum, so that a capacitor 2 parts
+    reach is the one of the part it stands nearest to. `asked`: a name -> (how many, the capacitors within
+    its reach with the mm to each). Each turn takes the shortest augmenting path (Bellman-Ford: a deal
+    taken back counts its mm off)."""
     holder: dict[str, str] = {}
     got: dict[str, list[str]] = {name: [] for name in asked}
-
-    def take(name: str, seen: set[str]) -> bool:
-        for cap in asked[name][1]:
-            if cap in seen or holder.get(cap) == name:
-                continue
-            seen.add(cap)
-            if cap not in holder or take(holder[cap], seen):
-                if cap in holder:
-                    got[holder[cap]].remove(cap)
-                holder[cap] = name
-                got[name].append(cap)
-                return True
-        return False
-
-    for turn in range(max((n for n, _ in asked.values()), default=0)):
-        for name, (count, _) in asked.items():
-            if turn < count:
-                take(name, set())
-    return got
+    caps = sorted({cap for _, near in asked.values() for cap in near})
+    while True:
+        dist = {("part", name): 0.0 for name, (count, _) in asked.items() if len(got[name]) < count}
+        prev: dict[tuple[str, str], str] = {}
+        for _ in range(len(asked) + len(caps) + 1):
+            moved = False
+            for name, (_, near) in asked.items():
+                here = dist.get(("part", name))
+                for cap, mm in near.items() if here is not None else ():
+                    if holder.get(cap) != name and here + mm < dist.get(("cap", cap), math.inf) - 1e-9:
+                        dist[("cap", cap)], prev[("cap", cap)], moved = here + mm, name, True
+            for cap, name in holder.items():
+                here = dist.get(("cap", cap), math.inf) - asked[name][1][cap]
+                if here < dist.get(("part", name), math.inf) - 1e-9:
+                    dist[("part", name)], prev[("part", name)], moved = here, cap, True
+            if not moved:
+                break
+        free = [(dist[("cap", cap)], cap) for cap in caps if cap not in holder and ("cap", cap) in dist]
+        if not free:
+            return got
+        cap = min(free)[1]
+        while cap is not None:
+            name = prev[("cap", cap)]
+            holder[cap] = name
+            got[name].append(cap)
+            cap = prev.get(("part", name))  # the capacitor this part gives up for it, if it held one
+            if cap is not None:
+                got[name].remove(cap)
 
 
 def judge(  # noqa: PLR0913
@@ -618,10 +645,21 @@ def judge(  # noqa: PLR0913
             elif (ref, pin) in pads:
                 caps.setdefault(here, []).append((ref, pin, other))
 
-    reach: dict[str, dict[str, tuple[int, list[str]]]] = {}
+    reach: dict[str, dict[str, tuple[int, dict[str, float]]]] = {}
     for rail in rails:
         rail.pins = [n for n in rail.pins if f"{n.ref}.{n.pin}" not in stated.none and (n.ref, n.pin) in pads]
         if not rail.pins:
+            continue
+        part = net.parts[rail.ref]
+        if is_control(part, rail.ref) and not any(f"{n.ref}.{n.pin}" in stated.within for n in rail.pins):
+            text = (
+                f"{rail.name} on {rail.net}: the symbol {part.symbol} of {rail.ref} names a hand control (a "
+                "stick, a potentiometer), whose pin is a sensor's supply or the end of a resistor's track, "
+                f"and the board cannot say which; {pack['away_mm'].cite.split(',')[0]} speaks of a logic "
+                f"device's supply pin. State what {rail.ref}'s datasheet asks of the pin: `none` for a "
+                f"resistor's end, or `within_mm`, under `pins` of {STATED}"
+            )
+            say("not judged", "missing", rail.ref, text)
             continue
         ground = " or ".join(sorted(rail.grounds)) or "its ground"
         if not rail.grounds:
@@ -702,7 +740,7 @@ def judge(  # noqa: PLR0913
             count = 1
             if is_ball_grid(net.parts[rail.ref]):
                 count = math.ceil(len(rail.pins) / pack["balls_a_capacitor"].value)
-            reach.setdefault(rail.net, {})[rail.ref] = (count, nearest)
+            reach.setdefault(rail.net, {})[rail.ref] = (count, {cap: within[cap] for cap in nearest})
             _judge_return(net, pads, ways, rail, nearest[0], pack, say)
 
     for name, asked in reach.items():
