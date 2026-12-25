@@ -58,9 +58,9 @@
       "id": "ti-slusc88c",
       "kind": "datasheet",
       "maker": "Texas Instruments",
-      "number": "SLUSC88C (BQ25895)",
+      "number": "SLUSC88C",
       "names": ["SLUSC88C"],
-      "title": "BQ25895 I2C Controlled Single Cell 5-A Fast Charger",
+      "title": "BQ25895 I2C Controlled Single Cell 5-A Fast Charger with MaxCharge",
       "revision": "March 2015, revised October 2022",
       "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
       "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
@@ -1117,20 +1117,6 @@
       "revision": "Revision D, March 2017",
       "url": "https://ntrs.nasa.gov/api/citations/20170009182/downloads/20170009182.pdf",
       "sha256": "b5a74e1f79658f62719244a544661a638121d9d3a775c493cc570f5170018714",
-      "read": "2026-12-24"
-    },
-    {
-      "id": "ti-slusc88",
-      "kind": "datasheet",
-      "maker": "Texas Instruments",
-      "number": "SLUSC88C",
-      "names": [
-        "SLUSC88C"
-      ],
-      "title": "BQ25895 I2C Controlled Single Cell 5-A Fast Charger with MaxCharge",
-      "revision": "March 2015, revised October 2022",
-      "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
-      "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
       "read": "2026-12-24"
     },
     {

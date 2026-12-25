@@ -131,8 +131,8 @@ def test_a_gate_with_a_line_not_judged_is_red_with_strict_alone(tmp_path):
     # a footprint no maker's row of the rules names: nothing says what its contact carries
     edit(folder, ".kicad_pcb", lambda t: t.replace("Connector_PinHeader_2.54mm:", "Connector_Wire:"))
     project = types.SimpleNamespace(dir=folder, pcb=folder / "paths.kicad_pcb")
-    assert not currentpaths.gate(project, False, None)["red"]
-    strict = currentpaths.gate(project, True, None)
+    assert not currentpaths.gate(project, None, False, None)["red"]
+    strict = currentpaths.gate(project, None, True, None)
     assert strict["red"] and "what 1 contact carries" in strict["failures"][0]
 
 
@@ -159,7 +159,8 @@ def test_a_header_no_file_rates_is_held_to_its_makers_table(tmp_path):
 
 def test_a_regulators_path_is_found_with_no_statement_of_it(tmp_path):
     """The 2x buck's 1 A, on its fixture's tracks narrowed to 0.25 mm: the output from U1 through its
-    inductor, the return, by the pins' types and the parts' facts alone."""
+    inductor, by the pins' types and the parts' facts alone. Its return is a pour on both faces, which no
+    track's width narrows: the return holds, and fail-current-return is the board whose return fails."""
     import importlib.machinery
     import importlib.util
 
@@ -170,13 +171,13 @@ def test_a_regulators_path_is_found_with_no_statement_of_it(tmp_path):
     folder = copy("pass-block-buck-2x", tmp_path)
     shutil.copytree(BOARDS / "library", folder / "library", dirs_exist_ok=True)
     project = types.SimpleNamespace(dir=folder, pcb=next(folder.glob("*.kicad_pcb")))
-    assert currentpaths.gate(project, False, module)["failures"] == []
+    assert currentpaths.gate(project, None, False, module)["failures"] == []
     edit(folder, ".kicad_pcb", lambda t: re.sub(r"\(width 0\.[3-9]\d*\)", "(width 0.25)", t))
-    found = currentpaths.gate(project, False, module)["failures"]
+    found = currentpaths.gate(project, None, False, module)["failures"]
     assert any(
         re.match(r"fail current path .*\+3V3 from U1\.3 .*to J2\.1: 1 A through 1 track", x) for x in found
     )
-    assert any(re.match(r"fail return path GND from J2\.2 back to U1\.2: 1 A", x) for x in found), found
+    assert not any(x.startswith("fail return path") for x in found), found
 
 
 # ---------------------------------------------------------------- 1 way of fooling it a test
@@ -234,7 +235,7 @@ def test_a_supply_input_stated_at_0_amps_is_refused(tmp_path):
     edit(folder, ".kicad_pcb", lambda t: t.replace('(pintype "passive")', '(pintype "power_in")'))
     state(folder, currents={"J2.1": amps(0)})
     project = types.SimpleNamespace(dir=folder, pcb=folder / "paths.kicad_pcb")
-    got = currentpaths.gate(project, False, None)
+    got = currentpaths.gate(project, None, False, None)
     assert got["red"] and "0 A, and the pin is a supply input" in got["failures"][0]
 
 
@@ -252,7 +253,7 @@ def test_a_statement_that_does_not_fit_the_board_is_refused_by_name(tmp_path, ch
     folder = copy("pass-current-paths", tmp_path)
     state(folder, **changes)
     project = types.SimpleNamespace(dir=folder, pcb=folder / "paths.kicad_pcb")
-    got = currentpaths.gate(project, False, None)
+    got = currentpaths.gate(project, None, False, None)
     assert got["red"] and words in got["failures"][0], got
 
 
@@ -261,7 +262,7 @@ def test_a_number_stated_otherwise_in_ratings_json_is_refused(tmp_path):
     rated = {"pack": "nasa-eee-inst-002", "nets": {}, "parts": {"J2.1": {"amps": 1, "source": "a test's"}}}
     (folder / "ratings.json").write_text(json.dumps(rated), encoding="utf-8")
     project = types.SimpleNamespace(dir=folder, pcb=folder / "paths.kicad_pcb")
-    assert "state it 1 time" in currentpaths.gate(project, False, None)["failures"][0]
+    assert "state it 1 time" in currentpaths.gate(project, None, False, None)["failures"][0]
 
 
 # ---------------------------------------------------------------- the flow
@@ -356,4 +357,4 @@ def test_the_drc_gate_is_red_for_the_planted_fault_alone(name, tmp_path):
     good = name.startswith("pass")
     assert proc.returncode == (0 if good else 1), proc.stdout + proc.stderr
     assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in proc.stdout, proc.stdout
-    assert ("current paths: 0 fail, 0 not judged" in proc.stdout) is good, proc.stdout
+    assert ("current paths: " in proc.stdout) is not good, proc.stdout

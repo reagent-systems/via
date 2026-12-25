@@ -40,7 +40,7 @@
       "read": "2026-12-24",
       "second_reader": "no"
     },
-    "ti-slusc88": {
+    "ti-slusc88c": {
       "issuer": "Texas Instruments",
       "number": "SLUSC88C",
       "title": "BQ25895 I2C Controlled Single Cell 5-A Fast Charger with MaxCharge",
@@ -135,7 +135,7 @@
       "volts": 4.22904,
       "amps": 2.2528,
       "firmware": {"volts": 4.63104, "amps": 5.5616},
-      "document": "ti-slusc88",
+      "document": "ti-slusc88c",
       "where": "VBAT(REG) 4.208 V and its accuracy of 0.5 %, the range to 4.608 V and to 5056 mA, the current's accuracy of 10 %, page 8; the defaults of ICHG, 2048 mA, page 36, and of VREG, 4.208 V, page 38"
     }
   ]

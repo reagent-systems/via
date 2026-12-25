@@ -98,7 +98,6 @@ An entry is 1 of 3 sorts:
 | `ti-sces651k` | datasheet | SCES651K (TXS0104E) | June 2006, revised October 2023 |
 | `ti-sllses1e` | datasheet | SLLSES1E (HD3SS3220) | December 2015, revised July 2025 |
 | `nasa-jsc-20793d` | standard | JSC-20793 Rev D (crewed space vehicle battery safety) | Revision D, March 2017 |
-| `ti-slusc88` | datasheet | SLUSC88C (BQ25895) | March 2015, revised October 2022 |
 | `microchip-ds20001984h` | datasheet | DS20001984H (MCP73831/2) | H, 2020 |
 | `rohm-60an066e` | application note | 60AN066E Rev.004 (buck converter layout) | Rev.004, January 2024 |
 | `ti-snvsan3f` | datasheet | SNVSAN3F (LMR33630) | August 2017, revised November 2020 |
