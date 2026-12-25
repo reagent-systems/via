@@ -526,10 +526,10 @@ def check_board(text: str, name: str) -> None:
             check(filled)
 
 
-def read_board(text: str) -> Board:
+def read_board(text: str | list) -> Board:
     """The copper of a .kicad_pcb: its layers and their thickness, its outline's area, and the tracks,
-    arcs (as chords), vias, pads and filled zones of each net."""
-    root = kicadgen.parse(text)
+    arcs (as chords), vias, pads and filled zones of each net. Takes the file's text, or its parsed root."""
+    root = kicadgen.parse(text) if isinstance(text, str) else text  # current-paths: 1 parse for 2 readers
     ids: dict[str, str] = {}
     for node in kicadgen.children(root, "net"):
         a = kicadgen.atoms(node)

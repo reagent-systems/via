@@ -1160,6 +1160,44 @@
       "url": "https://www.ti.com/lit/an/slyt512/slyt512.pdf",
       "sha256": "4c0a7ea78878e3e0abaa48787fa69b2b649b7e8f910d4d9c6e6b6b7a13dc9db4",
       "read": "2026-12-24"
+    },
+    {
+      "id": "pcbway-trace-width",
+      "kind": "web page",
+      "maker": "PCBWay",
+      "title": "PCB Trace Width Calculator",
+      "url": "https://www.pcbway.com/pcb_prototype/trace-width-calculator.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "For IPC-2221 internal layers: k = 0.024, b = 0.44, c = 0.725", "for": "current-paths: k_inner 0.024, b 0.44, c 0.725"},
+        {"says": "For IPC-2221 external layers: k = 0.048, b = 0.44, c = 0.725", "for": "current-paths: k_outer 0.048, b 0.44, c 0.725"},
+        {"says": "Temp rise: 10 °C", "for": "current-paths: rise_c 10"}
+      ]
+    },
+    {
+      "id": "ti-slva959b",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLVA959B",
+      "names": [
+        "SLVA959B"
+      ],
+      "title": "Best Practices for Board Layout of Motor Drivers",
+      "revision": "November 2018, revised October 2021",
+      "url": "https://www.ti.com/lit/an/slva959b/slva959b.pdf",
+      "sha256": "89adbce11092779a4c024ea5832c3b3f62ff9c2a153646530dc8847f89c45eb9",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "samtec-tsw",
+      "kind": "datasheet",
+      "maker": "Samtec",
+      "number": "TSW/HTSW catalog page",
+      "title": "TSW, HTSW Series, .025 in square post headers, .100 in pitch",
+      "revision": "the PDF of November 2025",
+      "url": "https://suddendocs.samtec.com/catalog_english/tsw_th.pdf",
+      "sha256": "3a5770b11668f4e5a11ba9ceeb4817a23f467b8507e3592f55fb6bd8f96e71bc",
+      "read": "2026-12-24"
     }
   ]
 }

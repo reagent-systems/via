@@ -1308,7 +1308,7 @@ def judge(board: Board, folder: Path, name: str, pack: dict | None = None) -> li
     return out
 
 
-def gate(project, strict: bool) -> dict:
+def gate(project, out, strict: bool, cli) -> dict:
     """The DRC gate's part: red on a failure, and with --strict on what was not judged."""
     try:
         text = project.pcb.read_text(encoding="utf-8")
@@ -1325,7 +1325,7 @@ def gate(project, strict: bool) -> dict:
     unjudged = [f.line for f in found if f.status != "fail"]
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
-        "summary": f"ground-structure: {len(fails)} fail, {len(unjudged)} not judged",
+        "summary": f"ground-structure: {len(fails)} fail, {len(unjudged)} not judged" if found else "",
         "failures": fails + (unjudged if strict else []),
         "warnings": [] if strict else unjudged,
     }

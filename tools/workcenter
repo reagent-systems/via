@@ -250,6 +250,11 @@ def timed(fn):
 # The checks of what nobody declares, by the gate that runs each: (module under tools/, its key in the
 # gate's details). Each module's gate() answers {red, summary, failures, warnings}.
 ERC_CHECKS = (("powerentry", "power_entry"), ("powerseq", "power_sequence"), ("battery", "battery"))
+DRC_CHECKS = (
+    ("groundstructure", "ground_structure"),
+    ("reglayout", "regulator_layout"),
+    ("currentpaths", "current_paths"),
+)
 
 
 @timed
@@ -375,11 +380,11 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     text = legend.gate(project, data, strict, fab)
     red = red or text["red"]
-    # ground-structure: the board's grounds, read from its file: tools/groundstructure.py.
-    import groundstructure
-
-    ground = groundstructure.gate(project, strict)
-    red = red or ground["red"]
+    # The checks of what nobody declares, on the board: as ERC_CHECKS on the schematic.
+    basics = {}
+    for module, key in DRC_CHECKS:
+        basics[key] = part = importlib.import_module(module).gate(project, out, strict, sys.modules[__name__])
+        red = red or part["red"]
     return Result(
         "drc",
         "fail" if red else "pass",
@@ -388,7 +393,7 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         + (f", fab rules {Path(fab).stem}" if fab else "")
         + (f", {rules['summary']}" if rules else "")
         + f", {text['summary']}"
-        + (f", {ground['summary']}" if ground["failures"] or ground["warnings"] else ""),
+        + "".join(f", {part['summary']}" for part in basics.values() if part["summary"]),
         {
             "fab": Path(fab).stem if fab else None,
             "counts": counts,
@@ -397,9 +402,13 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             ),
             **({"board_rules": rules} if rules else {}),
             "legend": text,
-            "ground_structure": ground,
-            "failures": (rules["failures"] if rules else []) + text["failures"] + ground["failures"],
-            "warnings": (rules["warnings"] if rules else []) + text["warnings"] + ground["warnings"],
+            **basics,
+            "failures": (rules["failures"] if rules else [])
+            + text["failures"]
+            + [line for part in basics.values() for line in part["failures"]],
+            "warnings": (rules["warnings"] if rules else [])
+            + text["warnings"]
+            + [line for part in basics.values() for line in part["warnings"]],
         },
         [str(report)],
     )

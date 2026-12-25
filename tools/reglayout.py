@@ -1404,7 +1404,7 @@ def judge(pcb: Path, sch: Path | None) -> Judge:
     return held
 
 
-def gate(project, strict: bool) -> dict:
+def gate(project, out, strict: bool, cli) -> dict:
     """The DRC gate's part: red on a failure, and with --strict on what was not judged."""
     try:
         held = judge(project.pcb, project.sch)
