@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.17] - 2026-12-25
+### Added
+- The DRC gate fails copper and parts too near the board's edge, a V-cut, a mouse bite or a screw hole, whatever the project's own minimums say: copper to a routed edge and a V-cut by the fab's published distance, a part and a ceramic chip capacitor to a V-cut and to a tab by the assembler's, a ceramic capacitor in the 5 mm round a screw hole or across a V-cut by its makers'. A body over the edge is `part-clearance`'s to fail, and copper too near a hole the hole check's of v0.2.2. Each line names the part or the net, the layer, the place, the distance, the limit with its document, and the fix. The EXPORT gate holds the panel KiKit makes to the same. What cannot be read is stated once, with its reason, in `mechanical.json` under `edge-hole-parts` (`tools/edgeparts.py`, `rules/edge-hole-parts.json`).
+
 ## [0.2.16] - 2026-12-25
 ### Added
 - `mechanical.json`, beside the board, is the 1 file a project states in what its board cannot say of its build: 1 part for each mechanical check of the DRC gate, under the check's id (`part-clearance`, `connector-access`, `edge-hole-parts`, `solderability`, `fiducials-tooling`; `tools/mechfile.py`). A design file writes it with `d.files`. The 7 mechanical checks run from the DRC gate's table `DRC_CHECKS`, after the 4 checks of the layout, share 1 parse of the board, 1 reading of a part's body and 1 reading of a connector and its mating side, and name 1 fault on 1 line: a body over the edge is `part-clearance`'s alone, copper at a hole or a cutout the hole check's, and the solder mask's web `copper mask`. A board that holds adds nothing to the DRC line, and what a check did not judge counts in `GREEN with N warnings`. The template of `workcenter new` states who assembles its board and that it stands in the open, so a new project reaches `gates --strict` GREEN with the 7 checks on.
