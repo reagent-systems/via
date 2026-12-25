@@ -104,6 +104,10 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--part REF`, `--net NET`, `--stage STAGE`, `--id ID` | decisions | all | Only the entries about this part, this net (with or without KiCad's leading `/`), this stage (`track width` or `track-width`), or the 1 of this id. |
 | `--no-source` | decisions | off | Only the entries no document, rule or line of the design file explains. |
 | `--out DIR` | decisions | `<project>/build` | The output folder that holds `decisions.json`. |
+| `--against STATE` | diff | `HEAD` | The board before: a `.kicad_pcb`, a folder that holds 1, a build folder (its `route/before/`, the board before the last `design --route`) or a commit. A file or folder with a board comes before a commit of the same name. |
+| `--decisions FILE` | diff | `<project>/build/decisions.json` | The decision log whose entry ids each change carries; an absent log links nothing. |
+| `--exit-code` | diff | off | Exit 1 when the boards differ; without it a comparison made is exit 0. |
+| `--out DIR` | diff | `<project>/build` | The files go into `<out>/diff/`: `diff.json` (`"format": 1`, the docstring of `tools/boarddiff.py`), `diff.md` and the picture. |
 | `--break MINUTES` | timings --session | `60` | A gap longer than this starts a new session; the time away is in no session. |
 
 | Flag | Commands | Default | Use |
@@ -419,6 +423,7 @@ at each run.
 | `docs` | no | 0.21 s | Last Hit v0.16 |
 | `diagram` | no | 0.21 s | Last Hit v0.16 |
 | `decisions` | no: it reads `build/decisions.json` and the board file | not measured | |
+| `diff` | no: it reads 2 board files and starts no engine | 20.1 s of processor time; 0.5 s | the largest pair of the examples (2 boards of 42 and 45 MB); a board of 4 parts |
 | `feasible` | no | 0.44 s of CPU | tests/feasibility/pack-short |
 | `image` | no | 0.22 s | this tree, at HEAD |
 | `next` | no | 0.18 s | pass-rc-divider |

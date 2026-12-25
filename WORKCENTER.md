@@ -160,6 +160,7 @@ file: it needs nothing else.
 | `user-round` | The roadmap is to be checked against the goal: 3 users of different sizes, 1 board spec, their logs checked and ranked into roadmap candidates, each with what the small user does after the change. |
 | `highspeed` | A board carries a fast interface (USB 2.0, USB 3.x): `interfaces.json` names each pair, and `workcenter highspeed` until every width, gap, length, skew, via count and ground plane holds; then `workcenter drc --fab build/highspeed/highspeed.kicad_dru`. |
 | `copper` | A routed board carries a stated current or a part's stated heat: each power net's drop and current density, in its copper and in each barrel, and the board's temperature, against the limits of `copper.json`, with a picture of each and `workcenter copper` until every limit holds. |
+| `design-diff` | What changed on a board between 2 states of it: after a design file changed, before the commit, and on a pull request. |
 | `fields` | A fast interface or an antenna on a routed board: a track's impedance, loss or crosstalk, held by `workcenter fields` to the limits `fields.json` states, each with its source. |
 | `fabrication` | The files a fab and an assembler take, each read back against the board, a panel from `panel.json`, and `workcenter measure`: the plan of measurements for the built board, from the project's own sim bounds. |
 | `kistack` | Placing parts, reviewing a schematic, a layout or the Gerbers, choosing a part's derating, a footprint or symbol, or a panel: it names the kistack skill for the step, and where this workcenter's rules win. |
@@ -749,6 +750,12 @@ can reach (`tools/bringup.py`). A rail with none is 1 more record, `bringup`: a 
 `--strict`. A project whose rails can all be measured gets no line. `workcenter bringup <project>` writes
 the first power-on checklist, `build/bringup/checklist.md` and `checklist.json`; the `bringup` skill is the
 procedure.
+
+Not a gate: `workcenter diff <project> [--against STATE] [--decisions FILE] [--exit-code]` says what changed
+on the board since the last commit, or from another commit, a build folder or a board file: parts added,
+removed, moved, turned or with another value or footprint, each net's tracks with length and width before
+and after, vias, zones and renamed nets. It reads the board files without KiCad and writes `diff.json`,
+`diff.md` and the picture into `build/diff/`.
 
 Not a gate: `workcenter new <dir>` starts a board project
 (`tools/newboard.py`). It writes `design.py` from

@@ -158,7 +158,9 @@ def redrawn(before: Path, after: Path) -> dict[str, list[str]]:
     ("old", "new", "parts"),
     [
         ('        "100n",', '        "220n",', ["C1"]),
-        ("pcb_at=(110.0, 114.0)", "pcb_at=(116.0, 113.0)", ["C1"]),
+        # 4 mm to the right: clear of the washer of H2 at (120.5, 114.6), where FreeRouting leaves GND open
+        # at (116.0, 113.0).
+        ("pcb_at=(110.0, 114.0)", "pcb_at=(114.0, 114.0)", ["C1"]),
     ],
     ids=["value", "place"],
 )

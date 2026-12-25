@@ -1,9 +1,9 @@
 """`workcenter diff`: 2 states of 1 board compared by meaning (tools/boarddiff.py).
 
-The boards are the committed fixtures `pass-first-design` (4 parts, 3 nets, no pour) and `pass-layout`
-(pours, saved by KiCad 10), each with 1 edit made here on its S-expressions, so that what changed is known
-before the diff says it. No engine runs. tests/test_boarddiff_design.py holds the "regenerate a design
-after 1 change" half.
+The boards are the committed fixtures `pass-first-design` (6 parts, 2 of them mounting holes, 3 nets, no
+pour) and `pass-layout` (pours, saved by KiCad 10), each with 1 edit made here on its S-expressions, so
+that what changed is known before the diff says it. No engine runs. tests/test_boarddiff_design.py holds
+the "regenerate a design after 1 change" half.
 """
 
 from __future__ import annotations
@@ -607,7 +607,7 @@ def test_the_comment_holds_each_changed_board_and_no_other(repo, tmp_path):
     assert proc.returncode == 0, proc.stderr
     assert said.startswith("<!-- workcenter diff -->\n")
     assert "`R2`" in said and "`gone/divider.kicad_pcb`" in said and "`new board/divider.kicad_pcb`" in said
-    assert "same/" not in said and "new board, 4 parts" in said and "removed" in said
+    assert "same/" not in said and "new board, 6 parts" in said and "removed" in said
     assert "`R2`" not in said.split("new board/")[1]
 
 

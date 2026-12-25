@@ -52,6 +52,7 @@ already defines.
 | Comparing routers, or the order a board routes in | `../.claude/skills/autoroute/SKILL.md` | `workcenter bench` and `design --route --order`; a router becomes a board's default only by the benchmark. |
 | A routed board's gaps, track widths or vias against a standard (ECSS-Q-ST-70-12C), or against a fab's limits | `../.claude/skills/board-rules/SKILL.md` | `board-rules.json` names the pack; volts and amps from `ratings.json`; every failure names its clause and page. |
 | A built board gets power for the first time; a rail needs a pad to measure at | `../.claude/skills/bringup/SKILL.md` | `workcenter bringup`: the order, the current limits, the pads, the spans and the wrong readings |
+| What a regeneration changed on a board; a diff for a pull request | `../.claude/skills/design-diff/SKILL.md` | `workcenter diff`; `tools/ci/diffcomment.py` |
 | ESD at a connector, or power traces of a 2-layer board, against a maker's note | `../.claude/skills/board-rules/SKILL.md` | `board-rules.json` names the layout packs under `layout`; the project names its connectors, protectors, ground and power nets |
 | A board's labels: their size, overlap, designators placed or hidden | `../.claude/skills/legend/SKILL.md` | `workcenter legend`; `Design.place_designators`; the DRC gate prints each `legend` line. |
 | What a product must meet: its kind's requirements and what holds each | `../.claude/skills/standards/SKILL.md` | `product.json` names the kind; `workcenter standards` lists each requirement as held by a gate, a test, or not held |
