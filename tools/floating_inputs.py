@@ -62,6 +62,7 @@ CITES = {
     "ti-scba004e": "section 2, pages 4 and 5: hold an input when the part driving it is high-impedance",
     "ti-slua618a": "section 3.5, page 21: a resistor between the gate and the source",
     "ti-slau272d": "section 8.3.1, page 296: a microcontroller's pins are inputs after a reset",
+    "ti-sces651": "section 8.4, page 20: with OE low every I/O of the translator is high-impedance",
 }
 DRIVEN = "driven"  # what the project states of a pin its symbol gives no type: an output that never lets go
 OFF_BOARD = ("up", "down", "driven")  # what the part behind a connector does to a line at all times

@@ -33,6 +33,7 @@ BOARDS = ROOT / "tests" / "boards"
 CITES = {
     "ti-slua618a": "section 3.5, page 21: the resistor between gate and source",
     "ti-scba004e": "section 2, pages 4 and 5: an input held while its driver is high-impedance",
+    "ti-sces651": "sections 8.3.5 and 8.4: 10 kohm from each I/O to its supply, and none with OE low",
 }
 needs_kicad = engine(
     pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")

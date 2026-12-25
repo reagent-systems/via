@@ -27,6 +27,15 @@
       "read": "2026-12-24",
       "cite": "TI SLAU272D, section 8.3.1, page 296",
       "says": "After a reset, all port pins are configured as inputs with their module functions disabled."
+    },
+    "enable": {
+      "id": "ti-sces651",
+      "document": "TI SCES651K, TXS0104E 4-Bit Bidirectional Voltage-Level Translator",
+      "url": "https://www.ti.com/lit/ds/symlink/txs0104e.pdf",
+      "sha256": "88295316d8d520f1b967af2ce9c7dc4b7491c1e647968728b9690c6514fb7b41",
+      "read": "2026-12-25",
+      "cite": "TI SCES651K, section 8.4, page 20",
+      "says": "To disable the device set the OE input low, which places all I/Os in a high impedance state."
     }
   },
   "enable_pins": [
