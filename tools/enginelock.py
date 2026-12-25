@@ -111,6 +111,8 @@ SHORT = (
     "doctor",
     "erc",
     "drc",
+    "lock",  # 1 DRC of an unrouted board, as `drc` (tools/layoutlock.py)
+    "unlock",
     "procure",
     "sources",
     "fetch",

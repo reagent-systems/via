@@ -145,6 +145,9 @@ class Rules:
     margins: dict[str, float] = field(default_factory=dict)  # ref -> mm kept clear round it besides `spacing`
     escapes: dict[str, float] = field(default_factory=dict)  # ref -> mm of fan-out room, in place of its own
     aparts: list[tuple[tuple[str, ...], float]] = field(default_factory=list)  # (nets, mm from other nets)
+    # layout-lock: accepted copper no free part's pad of another net comes near (tools/layoutlock.py):
+    # (pcb net, one end, other end, half the width, its layer or "" for every layer)
+    copper: list[tuple] = field(default_factory=list)
 
     def group(self, *refs: str) -> None:
         """Parts that sit together: each is pulled to the others' centre as it is placed."""
@@ -249,8 +252,20 @@ def _turn(fx: float, fy: float, rot: float, back: bool) -> tuple[float, float]:
     """A footprint point on the board relative to the part's centre, as Design.pad_boxes() turns it."""
     if back:
         fy = -fy
-    c, s = {0.0: (1, 0), 90.0: (0, 1), 180.0: (-1, 0), 270.0: (0, -1)}[rot % 360]
+    right = {0.0: (1, 0), 90.0: (0, 1), 180.0: (-1, 0), 270.0: (0, -1)}
+    # A fixed part may stand at any angle; a right angle is exact.
+    c, s = right.get(rot % 360) or (math.cos(math.radians(rot)), math.sin(math.radians(rot)))
     return fx * c + fy * s, -fx * s + fy * c
+
+
+def _extent(w: float, h: float, angle: float, rot: float) -> tuple[float, float]:
+    """The sides of the box a pad of w x h at `angle` in its footprint takes with the part at `rot`: as
+    Design.pad_boxes() takes them at a right angle, and the upright box round the pad at any other."""
+    if rot % 90 == 0:
+        return (h, w) if round((angle + rot) % 180) == 90 else (w, h)
+    turned = math.radians(angle + rot)
+    c, s = abs(math.cos(turned)), abs(math.sin(turned))
+    return w * c + h * s, w * s + h * c
 
 
 def _shape(d: kicadgen.Design, part: kicadgen.Part, rot: float, layer: str, open_nets: dict) -> Shape:
@@ -264,7 +279,7 @@ def _shape(d: kicadgen.Design, part: kicadgen.Part, rot: float, layer: str, open
     for pad in fp.pads:
         copper = any(lay.endswith(".Cu") for lay in pad.layers)
         dx, dy = _turn(pad.x, pad.y, rot, back)
-        w, h = (pad.h, pad.w) if round((pad.angle + rot) % 180) == 90 else (pad.w, pad.h)
+        w, h = _extent(pad.w, pad.h, pad.angle, rot)
         if pad.kind in ("thru_hole", "np_thru_hole"):
             # A hole goes through the board whatever its layers: a connector's peg is an NPTH with
             # `*.Mask` alone, no copper, and drills through the part on the other face all the same.
@@ -310,8 +325,7 @@ def _holes(part: kicadgen.Part) -> list[tuple[str, Box]]:
     for pad in part.footprint.pads:
         if pad.kind in ("thru_hole", "np_thru_hole"):
             dx, dy = _turn(pad.x, pad.y, part.pcb_rot, back)
-            turned = round((pad.angle + part.pcb_rot) % 180) == 90
-            w, h = (pad.h, pad.w) if turned else (pad.w, pad.h)
+            w, h = _extent(pad.w, pad.h, pad.angle, part.pcb_rot)
             box = _hole_box(pad, dx, dy, w, h, any(lay.endswith(".Cu") for lay in pad.layers))
             x, y = px + dx, py + dy
             label = (
@@ -700,7 +714,34 @@ class _Board:
         for poly, layers in self.keepouts:
             if (layer in layers or s.through) and _polygon_meets_box(poly, c):
                 return False
+        if self.rules.copper and self.on_copper(ref, x, y, s):
+            return False
         return not self.reach or not self.too_near(ref, x, y, s, around)
+
+    def on_copper(self, ref: str, x: float, y: float, s: Shape) -> tuple[str, str, float, float] | None:
+        """layout-lock: the first pad of `ref` at (x, y) nearer accepted copper of another net than the 2
+        nets' clearance: the pad's number, the copper's net, the gap and the clearance."""
+        layer = self.layer[ref]
+        for net, a, b, half, on in self.rules.copper:
+            if on and on != layer and not s.through:
+                continue
+            for dx, dy, hw, hh, mine, number in s.pads:
+                if mine == net:
+                    continue
+                need = max(self.d.clearance, self.clear.get(net, 0.0), self.clear.get(mine, 0.0))
+                x1, y1, x2, y2 = x + dx - hw, y + dy - hh, x + dx + hw, y + dy + hh
+                far = need + half
+                if (
+                    max(a[0], b[0]) + far < x1
+                    or min(a[0], b[0]) - far > x2
+                    or max(a[1], b[1]) + far < y1
+                    or min(a[1], b[1]) - far > y2
+                ):
+                    continue
+                gap = kicadgen._seg_polygon_dist(a, b, [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]) - half
+                if gap < need - 1e-6:
+                    return number, net, max(gap, 0.0), need
+        return None
 
     def net_gap(self, a: str, b: str) -> float:
         """The clearance 2 pads on nets `a` and `b` keep, 0 where the board's own covers it."""
@@ -1353,6 +1394,8 @@ def place(d: kicadgen.Design, rules: Rules, cache: Path | None = None) -> Placem
     With a cache file (`cache`, else `CACHE`), places found for the same inputs before are read back
     from it instead (`placement_key`), and every rule is checked on them all the same."""
     t0 = time.monotonic()
+    if kicadgen.LOCKS is not None:  # layout-lock: accepted places are fixed, and an input of the key
+        rules = kicadgen.LOCKS.before_place(d, rules)
     path = Path(cache) if cache is not None else CACHE
     key = placement_key(d, rules) if path is not None else ""
     hit = None
@@ -1595,6 +1638,17 @@ def check(d: kicadgen.Design, rules: Rules, b: _Board | None = None) -> list[str
                     )
                     if line not in out:  # a pad through the board is 1 pad on each layer
                         out.append(line)
+    for ref in b.free if rules.copper else ():  # layout-lock
+        part = b.parts[ref]
+        if part.pcb_at is None:
+            continue
+        b.layer[ref] = part.pcb_layer
+        hit = b.on_copper(ref, *part.pcb_at, b.shape(ref, part.pcb_rot % 360))
+        if hit:
+            out.append(
+                f"copper: {ref} pad {hit[0]} is {fmt(round(hit[2], 3))} mm from the accepted copper of "
+                f"{hit[1].removeprefix('/')}, under {fmt(hit[3])} mm"
+            )
     for n in b.nears:
         pin = d.pad_box(n.to, n.pin)
         own = d.pad_boxes(only=next(p for p in d.parts if p.ref == n.ref))
