@@ -100,6 +100,9 @@ An entry is 1 of 3 sorts:
 | `nasa-jsc-20793d` | standard | JSC-20793 Rev D (crewed space vehicle battery safety) | Revision D, March 2017 |
 | `ti-slusc88` | datasheet | SLUSC88C (BQ25895) | March 2015, revised October 2022 |
 | `microchip-ds20001984h` | datasheet | DS20001984H (MCP73831/2) | H, 2020 |
+| `rohm-60an066e` | application note | 60AN066E Rev.004 (buck converter layout) | Rev.004, January 2024 |
+| `ti-snvsan3f` | datasheet | SNVSAN3F (LMR33630) | August 2017, revised November 2020 |
+| `ti-slusc88c` | datasheet | SLUSC88C (BQ25895) | March 2015, revised October 2022 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and

@@ -6,6 +6,7 @@
     "rules/power/*.json",
     "rules/interfaces/*.json",
     "rules/products/*.json",
+    "rules/regulators/*.json",
     "rules/*.kicad_dru",
     "rules/blocks/*.json",
     "rules/battery/*.json",
@@ -29,6 +30,42 @@
     {"pattern": "\\b(?:UM|AN)1\\d{4}\\b", "family": "NXP's user manuals and application notes (UM10204, AN10441)"}
   ],
   "documents": [
+    {
+      "id": "rohm-60an066e",
+      "kind": "application note",
+      "maker": "ROHM Co., Ltd.",
+      "number": "60AN066E Rev.004",
+      "names": ["60AN066E"],
+      "title": "PCB Layout Techniques of Buck Converter",
+      "revision": "Rev.004, January 2024",
+      "url": "https://fscdn.rohm.com/en/products/databook/applinote/ic/power/switching_regulator/converter_pcb_layout_appli-e.pdf",
+      "sha256": "1333c51eaa8ef252f2fafd7e1db77869cb023083cd492883c2d460f9cddd87d7",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-snvsan3f",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SNVSAN3F (LMR33630)",
+      "names": ["SNVSAN3F"],
+      "title": "LMR33630 SIMPLE SWITCHER 3.8-V to 36-V, 3-A Synchronous Step-Down Voltage Converter",
+      "revision": "August 2017, revised November 2020",
+      "url": "https://www.ti.com/lit/ds/symlink/lmr33630.pdf",
+      "sha256": "3b0920a4e56a0b3f5f214a6317d3c06cff6e541e5054024adc31c30acc50c04a",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slusc88c",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLUSC88C (BQ25895)",
+      "names": ["SLUSC88C"],
+      "title": "BQ25895 I2C Controlled Single Cell 5-A Fast Charger",
+      "revision": "March 2015, revised October 2022",
+      "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
+      "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
+      "read": "2026-12-24"
+    },
     {
       "id": "ti-slva689a",
       "kind": "application note",

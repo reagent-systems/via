@@ -516,20 +516,25 @@ def buck(  # noqa: PLR0913, PLR0915
     px, py = pcb_at
     p = chip["pins"]
     value = chip["value"]
+    # regulator-layout: the input capacitor over the VIN pin, the switch pin towards the inductor, the output
+    # capacitors behind it and the divider under the FB pin, away from both (tools/reglayout.py).
     d.add(u, chip["symbol"], value, chip["footprint"], sch_at=(sx + 25.4, sy), pcb_at=(px + 6.0, py + 2.0),
+          pcb_rot=180,
           nets={p["VIN"]: vin_net, p["EN"]: vin_net, p["GND"]: gnd, p["SW"]: sw, p["FB"]: fb})  # fmt: skip
     d.add(coil, "Device:L", inductor.value, inductor.footprint, sch_at=(sx + 50.8, sy - 7.62),
-          pcb_at=(px + 13.0, py), nets={"1": sw, "2": vout_net})  # fmt: skip
+          pcb_at=(px + 11.0, py + 1.05), nets={"1": sw, "2": vout_net})  # fmt: skip
     d.add(refs["top"], "Device:R", top[0].value, top[0].footprint, sch_at=(sx + 66.04, sy),
-          pcb_at=(px + 6.0, py - 3.0), nets={"1": vout_net, "2": fb})  # fmt: skip
+          pcb_at=(px + 6.6, py + 6.2), pcb_rot=180, nets={"1": vout_net, "2": fb})  # fmt: skip
     d.add(refs["bottom"], "Device:R", bottom[0].value, bottom[0].footprint, sch_at=(sx + 66.04, sy + 15.24),
-          pcb_at=(px + 9.0, py - 3.0), nets={"1": fb, "2": gnd})  # fmt: skip
+          pcb_at=(px + 3.0, py + 6.2), pcb_rot=180, nets={"1": fb, "2": gnd})  # fmt: skip
     d.add(refs["input"], "Device:C", in_cap[0].value, in_cap[0].footprint, sch_at=(sx, sy + 7.62),
-          pcb_at=(px + 1.0, py + 6.0), nets={"1": vin_net, "2": gnd})  # fmt: skip
+          pcb_at=(px + 5.8, py - 0.9), nets={"1": vin_net, "2": gnd})  # fmt: skip
     for k, ref in enumerate(outs):
         d.add(ref, "Device:C", out_cap[0].value, out_cap[0].footprint,
               sch_at=(sx + 83.82 + 12.7 * k, sy + 7.62), pcb_at=(px + 22.0, py + 3.0 * k),
               nets={"1": vout_net, "2": gnd})  # fmt: skip
+    _right_of(d, _right_of(d, px + 8.1, [coil]), outs)
+    _buck_tracks(d, u, p, refs, coil, outs, nets)
 
     chip_stock = Stock(chip["maker"], ic, value, chip["footprint"])
     rows = rows_of(
@@ -547,6 +552,30 @@ def buck(  # noqa: PLR0913, PLR0915
         u, ic, vin_high, vout, amps, hertz, inductor, coil, f, outs, *out_cap, chip_facts, short, sums
     )
     return Block("buck", sums, entries, rows, files)
+
+
+def _right_of(d, left: float, refs: list[str]) -> float:
+    """Moves each part so that its courtyard starts at `left`; the right edge of the widest."""
+    right = left
+    for part in (q for q in d.parts if q.ref in refs):
+        box = d.courtyard_box(part)
+        part.pcb_at = (round(part.pcb_at[0] + left - box[0], 4), part.pcb_at[1])
+        right = max(right, left + box[2] - box[0])
+    return right + 0.2
+
+
+def _buck_tracks(d, u: str, p: dict, refs: dict, coil: str, outs: list[str], nets) -> None:
+    """The tracks a router does not know to draw its own way: the loop of the input capacitor on the IC's
+    face, and the sense taken at the last output capacitor, round the inductor."""
+    vin_net, vout_net, gnd = nets
+    cap, top = refs["input"], refs["top"]
+    d.track(vin_net, [d.pad_at(cap, "1"), d.pad_at(u, p["VIN"])])
+    (cx, cy), (gx, gy) = d.pad_at(cap, "2"), d.pad_at(u, p["GND"])
+    middle = next(q for q in d.parts if q.ref == u).pcb_at[0]
+    d.track(gnd, [(cx, cy), (middle, cy + cx - middle), (middle, gy), (gx, gy)])
+    (rx, ry), (ox, oy) = d.pad_at(top, "1"), d.pad_at(outs[-1], "1")
+    under = max(ry, d.courtyard_box(next(q for q in d.parts if q.ref == coil))[3] + 0.4)
+    d.track(vout_net, [q for q in dict.fromkeys([(rx, ry), (rx, under), (ox, under), (ox, oy)])])
 
 
 def _lacks(s: Stock, cf: ratings.Facts) -> str | None:
