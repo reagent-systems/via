@@ -1,3 +1,0 @@
-### Added
-- The DRC gate holds every crystal to the makers' documents (`tools/crystal_layout.py`, `rules/crystal-layout.json`), with no declaration to start it: each wire to the IC 10 mm at the most (Renesas R01AN7202), a load capacitor on each terminal and the load they make with the stray within 5 % of the crystal's, no signal under the crystal or across its wires unless a ground plane lies between, ground under it, each capacitor's ground by itself, the ESR or start margin, the drive level, and the RP2040's, RP2350's, ESP32-S3's and ESP32-C6's own rules. `crystals.json` states what no file says; what nobody states is `not judged`, which `--strict` fails.
-- 6 fixture boards, `fail-crystal-far`, `-load`, `-nocap`, `-under`, `-ground` and `-start`.

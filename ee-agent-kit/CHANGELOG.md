@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.12] - 2026-12-25
+### Added
+- The DRC gate holds every crystal to the makers' documents (`tools/crystal_layout.py`, `rules/crystal-layout.json`), with no declaration to start it: each wire to the IC 10 mm at the most (Renesas R01AN7202), a load capacitor on each terminal and the load they make with the stray within 5 % of the crystal's, no signal under the crystal or across its wires unless a ground plane lies between, ground under it, each capacitor's ground by itself, the ESR or start margin, the drive level, and the RP2040's, RP2350's, ESP32-S3's and ESP32-C6's own rules. `crystals.json` states what no file says; what nobody states is `not judged`, which `--strict` fails.
+- 6 fixture boards, `fail-crystal-far`, `-load`, `-nocap`, `-under`, `-ground` and `-start`.
+### Fixed
+- `blocks.mcu` places the crystal 5 mm from XIN and XOUT with its load capacitors beside its pads; it stood 14 mm away on the IC's other side, and `pass-block-mcu` routed XIN over 20 mm and 2 vias with no ground under it.
+
 ## [0.2.11] - 2026-12-25
 ### Added
 - The DRC gate finds a board's fast nets itself and holds each to an unbroken ground plane, declared or not: clocks, clocked data, USB and serial pairs, oscillator outputs, switching nodes and low-side gates, by the pins on them (`tools/returnpaths.py`, `rules/returns/fast-nets.json`). A line `return path gap` names a fast net over a split, a slot, a power pour or no ground at all; `return path via` a via that moves one to another plane with no ground via within 5.08 mm (TI SPRAAR7J section 2.4, page 8).
