@@ -49,7 +49,13 @@ by `Design.keepout()` does not stop a pour: give the pour a polygon that ends th
 
 - `tests/test_references_pages.py` names every web page of the index: 5 pages of Espressif's guides joined
   it. Another check that adds a page meets this list on the merge: keep both.
-- `rules/references/index.json`: 15 entries joined (10 held, 5 web pages) and 1 value of JLCPCB's page.
+- `rules/references/index.json`: 14 entries joined (9 held, 5 web pages) and 1 value of JLCPCB's page.
+  `tests/test_references.py` counts the documents the rules name: 91 to 106, in 45 to 46 files. Every
+  check that adds a rule file moves this count: work it out again on the merge.
+- The ESP32-C6-MINI-1's own datasheet is not in the index: `examples/fan-bulb/library/espressif/` tracks
+  the PDF, and `test_the_repository_holds_no_document_the_index_names` refuses a document that is in both.
+  The entry cites the ESP32-C3-MINI-1's datasheet, whose figure has the same body and pads. For the owner:
+  the index's rule says the makers' terms forbid a copy, and the examples' libraries hold copies.
 
 ## rules/references/README.md: rows of the table
 
@@ -58,7 +64,6 @@ by `Design.keepout()` does not stop a pour: give the pour a polygon that ends th
 | `espressif-esp32-wroom-32e` | datasheet | ESP32-WROOM-32E | Version 2.1 |
 | `espressif-esp32-s3-wroom-1` | datasheet | ESP32-S3-WROOM-1 | Version 1.8 |
 | `espressif-esp32-c3-wroom-02` | datasheet | ESP32-C3-WROOM-02 | Version 1.7 |
-| `espressif-esp32-c6-mini-1` | datasheet | ESP32-C6-MINI-1 | Version 1.5 |
 | `espressif-esp32-c3-mini-1` | datasheet | ESP32-C3-MINI-1 | Version 2.3 |
 | `espressif-esp32-s2-mini-1` | datasheet | ESP32-S2-MINI-1 | Version 1.6 |
 | `espressif-esp32-s3-mini-1` | datasheet | ESP32-S3-MINI-1 | Version 1.7 |

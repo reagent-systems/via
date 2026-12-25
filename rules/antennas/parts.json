@@ -28,15 +28,6 @@
    "sha256": "622db737a711a75e89185aed850f3854c77d515c32ddf0ba9886653663cfdabe",
    "read": "2026-12-24"
   },
-  "espressif-esp32-c6-mini-1": {
-   "maker": "Espressif Systems",
-   "number": "ESP32-C6-MINI-1",
-   "title": "ESP32-C6-MINI-1 and ESP32-C6-MINI-1U Datasheet",
-   "revision": "Version 1.5",
-   "url": "https://documentation.espressif.com/esp32-c6-mini-1_mini-1u_datasheet_en.pdf",
-   "sha256": "26691033f31cbebf623842c16624e61151b152533c13a850c091c8e858c510a2",
-   "read": "2026-12-24"
-  },
   "espressif-esp32-c3-mini-1": {
    "maker": "Espressif Systems",
    "number": "ESP32-C3-MINI-1",
@@ -308,8 +299,8 @@
     "parts",
     "board"
    ],
-   "document": "espressif-esp32-c6-mini-1",
-   "where": "figure 11-1, page 44: the antenna area, 13.2 x 5.4 mm, and the pads",
+   "document": "espressif-esp32-c3-mini-1",
+   "where": "figure 11-1, page 38: the antenna area, 13.2 x 5.4 mm, and the pads; the ESP32-C6-MINI-1 datasheet, version 1.5, draws the same body and the same pads in its figure 11-1, page 44",
    "clear_document": "espressif-guide-esp32c6",
    "clear_where": "section \"Positioning a Module on a Base Board\": the figure of the module antenna's keep-out zone and \"at least 15 mm ... in all directions\"; \"cut off the base board on both sides of the antenna and below it\""
   },

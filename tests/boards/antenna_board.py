@@ -26,7 +26,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import kicadgen  # noqa: E402
 
-CITES = {"espressif-esp32-c6-mini-1": "figure 11-1", "johanson-2450at18a100": "pages 1 and 2"}
+CITES = {
+    "espressif-esp32-c3-mini-1": "figure 11-1, the body and pads the ESP32-C6-MINI-1 has too",
+    "johanson-2450at18a100": "pages 1 and 2",
+}
 
 C0603 = "Capacitor_SMD:C_0603_1608Metric"
 R0603 = "Resistor_SMD:R_0603_1608Metric"

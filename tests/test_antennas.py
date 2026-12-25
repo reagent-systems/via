@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import antennas  # noqa: E402
 
 BOARDS = ROOT / "tests" / "boards"
-CITES = {"espressif-esp32-c6-mini-1": "figure 11-1"}
+CITES = {"espressif-esp32-c3-mini-1": "figure 11-1, the body and pads the ESP32-C6-MINI-1 has too"}
 FIXTURES = [
     "pass-antenna-module",
     "fail-antenna-module",
