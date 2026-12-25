@@ -301,7 +301,7 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 48 commands</summary>
+<summary>The 50 commands</summary>
 
 | Command | What |
 |---|---|
@@ -310,6 +310,8 @@ has every flag.
 | `new` | Start a board project in a folder: the template's design file under the folder's name, `.gitignore`, `.gitattributes` (`* -text`), `parts.csv` and `library/sources.csv` with their headers. Refuses a folder that holds a design. `--empty` makes the folder alone; `--deck <template>` copies a template deck and its bounds into `sim/`. |
 | `chip` | A chip project, from RTL to a GDSII layout: `chip init`, `chip gates`, 1 command for each of its 10 gates, and `chip render` for a picture of the layout. Tests hold all 10 gates. The acceptance design, an 8-bit processor of 760 cells on the sky130A process, is GREEN with `--strict` in under 4 minutes. |
 | `design` | Build a design file into a KiCad project; `--route` routes it (`--router auto`, the default, picks the router by the board and says why, and a route that leaves the board worse than it was is not kept); `--check` compares; `--rules-only` writes the copied fab rule file again and nothing else. |
+| `lock` | Keep the places of parts, and nets' copper, as the board file holds them now, a board edited by hand in KiCad too, in `design.lock.json` beside the design file; every later `design` holds them, or stops and says why. A place that breaks a DRC rule is refused with the rule. |
+| `unlock` | Take locks out of `design.lock.json`: the design places those parts again. |
 | `diff` | What changed on a board since a commit, or from another board file (`--against`): parts, values, places, each net's tracks with length and width before and after, vias, zones, renamed nets. Text, JSON, Markdown and a picture with the changes marked. No gate. |
 | `erc`, `drc`, `sim`, `export` | One gate, alone. |
 | `gates` | The 4 gates in order; the last line is the verdict. |
@@ -466,6 +468,7 @@ images are drawn.
 | `tools/boarddiff.py` | `workcenter diff`: 2 states of a board compared by meaning, from the board files alone, and the picture of what changed. Standard library only. |
 | `tools/holes.py` | The hole check: the DRC gate's `hole` lines and `workcenter inspect holes`, every hole's distance to copper on each layer against `rules/holes.json`, and each mounting hole against the project's `mounting.json`. Standard library only; `tools/kicadchild.py` reads the board. |
 | `tools/placer.py` | Parts placed by rules in a design file (`placer.place(d, rules)`): fixed parts, edges, sides, groups, `near` and decoupling rules, parts keep-outs; no courtyard overlap, the shortest airwire, the same board on every run, and 1 `place:` line from `workcenter design` for each rule that does not hold. Standard library only. |
+| `tools/layoutlock.py` | The layout locks: `workcenter lock` and `unlock`, the hooks in `Design.add`, `kicadgen.load_design` and `placer.place`, and the judge of a lock a design can no longer keep. Standard library only. |
 | `tools/image.py` | `workcenter image` and the image's own command line: the content tag of the toolchain's files, where CI's `full` job runs (`decide`), the record the Dockerfile writes (`record`), the check inside CI (`check`). Standard library only. |
 | `tools/mcpserver.py` | `workcenter mcp`: the MCP server on stdio. Each tool call runs `tools/workcenter` as a child; the reader answers `ping` and a cancel while a gate runs. Standard library only. |
 | `tools/xsection.py` | The cross-section solver: a track's or a pair's impedance and eps_eff on a layer stack, and the width for a target. Needs numpy; `workcenter highspeed` runs it under the venv. |
@@ -498,7 +501,7 @@ images are drawn.
 | `tools/ci/` | `scope.py`: what a change needs, `site`, `fast` or `full`; `diffcomment.py`: the diff of every board a branch changed, as Markdown; the `engine` marker's plugin and its guard; `nightly_issue.py`: what the nightly run does with its `ci-failure` issue. `make scope`, `make verify-site`. |
 | `WORKCENTER.md` | The contract a project gets from this workcenter. |
 | `AGENTS.md`, `CLAUDE.md` | Where an agent starts. The same text. |
-| `.claude/skills/` | `attached-repos`, `autoroute`, `blocks`, `blog-post`, `board-ci`, `board-design`, `board-gates`, `board-loop`, `board-rules`, `bringup`, `charger-block`, `chip-design`, `chip-gates`, `copper`, `design-diff`, `fabrication`, `feasible`, `fields`, `highspeed`, `kistack`, `land`, `lead`, `legend`, `mcp`, `now`, `procurement`, `ratings`, `references`, `review`, `simulate`, `standards`, `user-round`, `verification`. |
+| `.claude/skills/` | `attached-repos`, `autoroute`, `blocks`, `blog-post`, `board-ci`, `board-design`, `board-gates`, `board-loop`, `board-rules`, `bringup`, `charger-block`, `chip-design`, `chip-gates`, `copper`, `design-diff`, `fabrication`, `feasible`, `fields`, `highspeed`, `kistack`, `land`, `layout-lock`, `lead`, `legend`, `mcp`, `now`, `procurement`, `ratings`, `references`, `review`, `simulate`, `standards`, `user-round`, `verification`. |
 | `templates/` | A first design file, a version's README and gates report, `corners.json`, `frequency-plan.json`, the verification package. |
 | `rules/` | Fabrication houses' limits as KiCad design rules: Sierra Circuits, JLCPCB, PCBWay, OSH Park. `rules/ratings/`: 2 derating standards as packs for `workcenter ratings`, each limit with its table and page. `rules/board/`: ECSS-Q-ST-70-12C Rev.1 as a board rule pack for `workcenter drc`, each limit with its clause, table and page. `rules/copper/`: the 5 constants of `workcenter copper`, each with its document and page. `rules/interfaces/`: the fast interfaces `workcenter highspeed` holds a pair to, each limit with its document, clause and page. `rules/feasibility/`: the limits of USB ports, connectors, cells, data rates and 2 topologies, each with its document and page, the relaxations, and the spec's JSON Schema. `rules/references/`: the index of the 18 documents the rules cite (7 standards, 2 application notes, 9 datasheets), each with its URL and SHA256; no document itself. |
 | `tests/` | The tests of the tools. `tests/boards/` holds the fixture boards and what each proves. |

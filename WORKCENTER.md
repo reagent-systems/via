@@ -157,6 +157,7 @@ file: it needs nothing else.
 | `mcp` | A host that is not Claude Code is to run the gates: `workcenter mcp <project>` serves `doctor`, `gates`, `erc`, `drc`, `sim`, `export` and `autoroute` as MCP tools over stdio, each answering its command's lines and exit code. |
 | `lead` | Roadmap work is to be done by helpers: a worktree and a brief per piece, a build, an attack and a fix, a second attack for a piece called not sound, and `ee-agent-kit/lead/landed.py` to see which pieces have finished. |
 | `land` | Finished pieces are to go onto the work branch, and later onto the default branch: commits in a straight line, docs files applied, a push on `make check`, CI's `verdict` green on the pushed commit before anything builds on it, a merge that names its head (`ee-agent-kit/lead/gate-and-push.sh` where there is no CI), a merge commit only at the owner's word. |
+| `layout-lock` | A person moved a part or drew copper in KiCad, or a review accepted a placement, and it must stay when the board is generated again; `design` prints a `lock:` line. |
 | `user-round` | The roadmap is to be checked against the goal: 3 users of different sizes, 1 board spec, their logs checked and ranked into roadmap candidates, each with what the small user does after the change. |
 | `highspeed` | A board carries a fast interface (USB 2.0, USB 3.x): `interfaces.json` names each pair, and `workcenter highspeed` until every width, gap, length, skew, via count and ground plane holds; then `workcenter drc --fab build/highspeed/highspeed.kicad_dru`. |
 | `copper` | A routed board carries a stated current or a part's stated heat: each power net's drop and current density, in its copper and in each barrel, and the board's temperature, against the limits of `copper.json`, with a picture of each and `workcenter copper` until every limit holds. |
@@ -756,6 +757,14 @@ on the board since the last commit, or from another commit, a build folder or a 
 removed, moved, turned or with another value or footprint, each net's tracks with length and width before
 and after, vias, zones and renamed nets. It reads the board files without KiCad and writes `diff.json`,
 `diff.md` and the picture into `build/diff/`.
+
+Not a gate: `workcenter lock <project> [REF...] [--net NET] [--note TEXT] [--board FILE] [--list]` keeps the
+places of parts, and nets' copper, from the board file in `design.lock.json` beside `design.py`. With no name
+it takes every part and the tracks and vias locked in KiCad. It loads the design with the new locks and runs
+KiCad's DRC on the board the design would write; exit 1 with the rule and nothing written for a place that
+breaks one, exit 2 and nothing written with no kicad-cli. `workcenter design` holds every lock. A lock whose
+part is gone, whose footprint changed or that breaks a rule stops it: 1 `lock:` line each, exit 1, nothing
+written. `workcenter unlock <project> [REF...] [--net NET] [--all]` gives locks up. Commit the lock file.
 
 Not a gate: `workcenter new <dir>` starts a board project
 (`tools/newboard.py`). It writes `design.py` from

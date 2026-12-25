@@ -42,11 +42,13 @@ needs_pcbnew = engine(pytest.mark.skipif(not HAS_PCBNEW, reason="KiCad's pcbnew 
 
 
 def project(folder: Path, call: str = "typed()") -> Path:
-    """A project whose design file builds `lock_board.<call>`."""
+    """A project whose design file builds `lock_board.<call>`. The command that loads it is another
+    process: it too writes no __pycache__ beside lock_board.py, where a test lists the folders."""
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / "design.py"
     path.write_text(
-        f"import sys\nsys.path.insert(0, {str(ROOT / 'tests' / 'boards')!r})\n"
+        "import sys\nsys.dont_write_bytecode = True\n"
+        f"sys.path.insert(0, {str(ROOT / 'tests' / 'boards')!r})\n"
         f"import lock_board\n\n\ndef build():\n    return lock_board.{call}\n",
         encoding="utf-8",
     )

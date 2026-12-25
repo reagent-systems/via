@@ -2308,3 +2308,9 @@ What happened: `tools/bringup.py` was written before its tests, against "tests f
 Cost: 1 more round of the tests.
 Root cause: the module was written whole after the reading, with no failing test asked for first.
 Process: P18
+
+## M384 — 2026-12-24 — The layout locks' code and first tests went in by heredoc and replace scripts
+What happened: `tools/layoutlock.py`, `tests/boards/lock_board.py` and the first `tests/test_layoutlock.py` were written with `cat > ... <<'EOF'`, and the hooks in `tools/kicadgen.py`, `tools/placer.py`, `tools/workcenter` and `tools/enginelock.py` with a `python3` replace script: the slip of M370, M373 and M375. The replace script asserted that each anchor stood once, but it wrote file by file, not after every anchor of every file was checked. `git diff` was read after it, and the later edits went through the Edit and Write tools. The code was written before its tests; the tests were then run against the tree without the hooks, where 34 of the 35 that start no engine failed.
+Cost: none found; recorded because the rule says every slip is.
+Root cause: P9 was read after the first edits, not before them.
+Process: P9

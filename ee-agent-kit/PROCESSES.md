@@ -308,6 +308,10 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     at the point it is made: a sum with its source in square brackets,
     `decisions.pick(refs, where, missed)` for a part taken from a stock
     (`tools/decisions.py`).
+19. Before `workcenter design` runs on a board a person edited in KiCad,
+    lock what they changed (`workcenter lock <project> REF...`, `--net
+    NET` for copper). `design` writes the board over, and only a lock
+    brings the edit back.
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
