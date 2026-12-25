@@ -660,6 +660,28 @@
       "read": "2026-11-17"
     },
     {
+      "id": "gct-usb4085",
+      "kind": "datasheet",
+      "maker": "GCT",
+      "number": "USB4085",
+      "title": "USB4085, USB 2.0 Type C Receptacle, Dip Type, PCB Top Mount (drawing)",
+      "revision": "revision B, 28/02/23",
+      "url": "https://gct.co/Files/Drawings/USB4085.pdf",
+      "sha256": "39afb82c5104579e8c2db4f4e758825c48cab1c4b06d4c61c62056470ff09e9e",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "jst-ph",
+      "kind": "datasheet",
+      "maker": "J.S.T. Mfg. Co.",
+      "number": "ePH",
+      "title": "PH Connector",
+      "revision": "no revision printed; the copy of 2026-12-24",
+      "url": "https://www.jst-mfg.com/product/pdf/eng/ePH.pdf",
+      "sha256": "447624f4f2f7d37c58c1eaa7ee314ad757fe7aff48f6186491ef6f69fbc00b96",
+      "read": "2026-12-24"
+    },
+    {
       "id": "gct-usb4115",
       "kind": "datasheet",
       "maker": "GCT",

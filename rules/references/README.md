@@ -43,6 +43,8 @@ An entry is 1 of 3 sorts:
 | `ti-slps260` | datasheet | SLPS260E (CSD17313Q2, the charger block's transistors) | March 2010, revised September 2015 |
 | `usb-typec-r2.5` | standard | USB Type-C Cable and Connector Specification (a zip) | Release 2.5, March 2026 |
 | `ti-sllseg9c` | datasheet | SLLSEG9C (TPD2E2U06) | June 2013, revised December 2019 |
+| `gct-usb4085` | datasheet | USB4085 (a drawing) | revision B, 28/02/23 |
+| `jst-ph` | datasheet | ePH (the PH series) | the copy of 2026-12-24 |
 | `gct-usb4115` | datasheet | USB4115 (a drawing) | revision B, 17/12/25 |
 | `samsung-cl10a475ko8nnn` | datasheet | CL10A475KO8NNN (the maker's page) | the page as fetched on 2026-11-17 |
 | `ti-slva689a` | application note | SLVA689A (I2C pull-ups) | February 2015, revised October 2026 |

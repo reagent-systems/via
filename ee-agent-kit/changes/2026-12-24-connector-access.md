@@ -1,0 +1,2 @@
+### Added
+- The DRC gate judges whether a user can reach each connector, card slot, terminal block, button, light and display (`tools/access.py`): a connector that faces into the board, whose way to its edge is blocked, that stands too far behind its edge, at an edge or on a side the user does not have, or under another part, fails with 1 line that names the part, the place, the distance and the step. The mating side comes from the footprint; `access.json` states once what no board file holds, and what nothing says is not judged and fails `--strict`.

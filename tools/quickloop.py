@@ -198,6 +198,7 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
         "drc": fingerprint(
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
             + of("board-rules.json", "ratings.json", "mechanical.json")  # the last: check part-clearance
+            + of("access.json")  # connector-access: tools/access.py
             + packs,
             via,
         ),
