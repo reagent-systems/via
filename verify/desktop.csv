@@ -112,6 +112,7 @@ tests/test_routeorder.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routerepeat.py,posix,not on the desktop list; not run on Windows yet
 tests/test_routers.py,linux,"FreeRouting 1.9.0 under xvfb-run; its Windows time-limit test is a stand-in on Linux"
 tests/test_routing.py,posix,not on the desktop list; not run on Windows yet
+tests/test_signals.py,posix,not on the desktop list; not run on Windows yet
 tests/test_simfields.py,posix,not on the desktop list; not run on Windows yet
 tests/test_simgate.py,desktop,"SIM: the gate's soundness, its words and the bundle a deck leaves"
 tests/test_simneeds.py,posix,not on the desktop list; not run on Windows yet

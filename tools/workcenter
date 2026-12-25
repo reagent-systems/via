@@ -273,11 +273,23 @@ def gate_erc(project: Project, out: Path, strict: bool = False) -> Result:
     violations = [v for sheet in data.get("sheets", []) for v in sheet.get("violations", [])]
     counts = count_severity(violations)
     red = counts["error"] > 0 or (strict and counts["warning"] > 0)
+    # swapped-signals: a UART not crossed, SDA on SCL, a crystal off its oscillator: tools/signals.py.
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import signals
+
+    crossed = signals.gate(project, out, strict, sys.modules[__name__])
+    red = red or bool(crossed and crossed["red"])
     return Result(
         "erc",
         "fail" if red else "pass",
-        f"{counts['error']} errors, {counts['warning']} warnings",
-        {"counts": counts, "first": first_violations(violations)},
+        f"{counts['error']} errors, {counts['warning']} warnings"
+        + (f", {crossed['summary']}" if crossed else ""),
+        {
+            "counts": counts,
+            "first": first_violations(violations),
+            **({"signals": crossed} if crossed else {}),
+            **({k: crossed[k] for k in ("failures", "warnings")} if crossed else {}),
+        },
         [str(report)],
     )
 
@@ -7489,8 +7501,8 @@ def warning_count(result: Result) -> int:
     """The warnings a gate named and did not fail on: ERC's and DRC's by severity, a list elsewhere."""
     counts = result.details.get("counts")
     if isinstance(counts, dict):
-        if "warning" in counts:
-            return int(counts["warning"])
+        if "warning" in counts:  # ERC's, and what its swapped-signals check could not judge
+            return int(counts["warning"]) + len(result.details.get("warnings", []))
         return sum(int(c.get("warning", 0)) for c in counts.values() if isinstance(c, dict))
     return len(result.details.get("warnings", []))
 

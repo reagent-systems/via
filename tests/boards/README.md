@@ -80,6 +80,17 @@ behave in a known way.
 | `fail-highspeed-skew` | `highspeed` fails on `skew` and `gap`, 1 line each | USB_D_N steps 1 mm aside and back: 32.1136 mm against 30.1136 mm, 2 mm of skew against 1.27 mm (50 mil). The 1 mm of the step runs 1.2 mm apart, not the 0.2 mm its `interfaces.json` gives: a gap that fails. Its 2 legs, 1 mm each, have no partner: coupling not judged. |
 | `fail-highspeed-plane` | `highspeed` fails on `plane` alone, 2 lines | The plane on In1.Cu is 2 pours with a 1 mm gap at x = 120 to 121 mm; both tracks cross it. |
 | `library` | No board: the facts of the ratings fixtures' parts | `library/facts/`, found by `workcenter ratings` as a project's own library is: in a folder above the project. The regulator, the 2 buffers, the resistors, the bypass capacitors and the 2 inductors are real parts, each entry read from its maker's datasheet with the URL, the SHA256 and the pages. The 10 uF capacitors and the headers are made up, and their entries say so. `ti-tlv755p.json` is the thermal fixtures' regulator, with its thermal figures; no second reader has read it yet. `samsung-cl10a106kp8nnn.json` is the buck block's output capacitor, a real part: its entry is the one `fail-sim-bias` holds. The blocks' parts are real parts, each read from its maker's datasheet, and no second reader has read them yet: the USB-C block's receptacle, clamp and 4.7 uF capacitor (`gct-usb4115.json`, `ti-tpd2e2u06.json`, `samsung-cl10a475ko8nnn.json`), the I2C fixtures' TCA9534 (`ti-tca9534.json`), the charger block's charger, protector and transistor (`ti-bq21040.json`, `ti-bq2970.json`, `ti-csd17313q2.json`), and the microcontroller block's MSP430 and its crystals and capacitors (`ti-msp430fr572x.json`, `mcu-block.json`, whose made-up crystal and header say so). `made-up-i2c.json` is the I2C fixtures' connector, made up. `battery-blocks.json` holds the battery blocks' 13 parts: a second reader read each cited page of the 11 with a fetched document on 2026-12-10 and corrected 1 page (the Cortex debug connector's drawing is on page 2); the FH12 connector and the test pad have no document. |
+| `pass-signals` | ERC pass with `--strict`: `signals: 0 fail, 0 not judged` | The board of `signals_board.py`, schematic only: an RP2040 with its 12 MHz crystal, a USB to UART bridge behind 27 ohm, a BMP280 on SPI, a PCF8563 with a 32.768 kHz crystal on I2C, an LVDS pair and a USB port on 2 pins its PIO drives, which `signals.json` states. |
+| `fail-signals-uart` | ERC fail on 2 `swapped-signals` lines, 0 errors of KiCad's own | The bridge's TXD on the controller's TX, its RXD on the RX. |
+| `fail-signals-spi` | ERC fail on 2 `swapped-signals` lines | The BMP280's SDI on MISO, its SDO on MOSI. |
+| `fail-signals-i2c` | ERC fail on 2 `swapped-signals` lines | The clock chip's SDA on SCL, its SCL on SDA. |
+| `fail-signals-usb` | ERC fail on 2 `swapped-signals` lines | D+ and D- exchanged at J1, on the far side of the 2 series resistors. |
+| `fail-signals-pair` | ERC fail on 1 `swapped-signals` line | The LVDS receiver's + input on the driver's - output. |
+| `fail-signals-crystal` | ERC fail on 1 `swapped-signals` line | Y1 on GPIO18 and GPIO19; the oscillator's pins are XIN and XOUT. |
+| `fail-signals-pullup-none` | ERC fail on 1 `swapped-signals` line | R5 left out: SCL has no pull-up. |
+| `fail-signals-pullup-two` | ERC fail on 1 `swapped-signals` line | R6, 10k, beside R4, 4.7k, on SDA. |
+| `fail-signals-pullup-weak` | ERC fail on 1 `swapped-signals` line | R4 is 100k: 2 pins of 10 pF rise in 1000 ns only up to 1000 ns / (0.8473 x 20 pF) = 59011 ohm. |
+| `fail-signals-unstated` | ERC pass with 1 warning; fail with `--strict` | The pass board with no `signals.json`: nothing names what GPIO16 and GPIO17 do on D+ and D-. |
 
 Symbols and footprints are embedded in the files, so no library tables are
 needed to run them. `build/` output is ignored by git.
@@ -96,6 +107,10 @@ reads the schematic alone.
 
 `pass-sim-bus` is `sim_bus.py`; its `bus.kicad_sch` and `bus.kicad_pro` are
 what `workcenter design` writes from it, with no board, and a test compares.
+
+The 11 signals fixtures are 1 design, `signals_board.py`, with 1 fault planted in each of 10. Their
+`signals.kicad_sch`, `signals.kicad_pro` and `signals.json` are what `workcenter design` writes, with no
+board, and a test compares 2 of them.
 
 The 2 copper fixtures are 1 design, `copper_strip.py`, with the neck planted in 1. Their tracks are
 drawn in the design, not routed; `workcenter design tests/boards/<fixture>/design.py` writes all 3

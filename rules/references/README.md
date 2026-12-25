@@ -88,6 +88,13 @@ An entry is 1 of 3 sorts:
 | `vishay-89020` | datasheet | 89020 (MSS1P2L, MSS1P3L) | 03-Aug-2020 |
 | `diodes-ds36196` | datasheet | DS36196 Rev. 8-2 (DMG2305UX) | July 2021 |
 | `arm-cortex-m-debug-connectors` | application note | no number (Cortex-M Debug Connectors) | the copy of 2011-02-09 |
+| `raspberrypi-rp2040` | datasheet | RP2040 Datasheet | Release 14, build 17/12/2026 |
+| `raspberrypi-rp2350` | datasheet | RP2350 Datasheet | Release 9, build 19/11/2026 |
+| `espressif-esp32` | datasheet | ESP32 Series Datasheet | Version 5.3 |
+| `espressif-esp32-s2` | datasheet | ESP32-S2 Series Datasheet | Version 1.9 |
+| `espressif-esp32-s3` | datasheet | ESP32-S3 Series Datasheet | Version 2.2 |
+| `espressif-esp32-c3` | datasheet | ESP32-C3 Series Datasheet | Version 2.5 |
+| `espressif-esp32-c6` | datasheet | ESP32-C6 Series Datasheet | Version 1.6 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and

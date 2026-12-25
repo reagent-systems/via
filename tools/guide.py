@@ -237,6 +237,23 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (r"^drc: courtyards_overlap", "Move the footprint.", f'{GATES}, "Common violations"'),
     (r"^drc: silk", "Move the silkscreen text off the copper or the edge.", f'{GATES}, "Common violations"'),
+    # swapped-signals: the ERC gate's part in tools/signals.py; its lines end with the step that fixes them
+    (
+        r"^erc: swapped-signals: (not judged: )?signals\.json: ",
+        "Correct the entry of signals.json the line names. The keys are in the module's first lines.",
+        "tools/signals.py, its first lines",
+    ),
+    (
+        r"^erc: swapped-signals: not judged: ",
+        "Read the pin's function in its datasheet, or in the firmware that sets it. Correct the net in the "
+        "design file where they differ. Then state the pin in signals.json with that document.",
+        "tools/signals.py, its first lines",
+    ),
+    (
+        r"^erc: swapped-signals: ",
+        "Correct the nets the line names in the design file. Then write and route the board again.",
+        f'{DESIGN}, "Steps"',
+    ),
     (
         r"^drc: legend (size|overlap|hidden|nearest|direction|not judged): ",
         "Move or enlarge the text the line names in the design file. "
@@ -548,6 +565,7 @@ def hint(gate: str, line: str) -> tuple[str, str]:
 def inputs_of(project) -> list[Path]:
     """The files a gates report is made from: when one is newer than the report, the report is stale."""
     found = [p for p in project.dir.iterdir() if p.suffix in INPUT_SUFFIXES or p.name == "design.py"]
+    found += [p for p in [project.dir / "signals.json"] if p.is_file()]  # swapped-signals
     sim = project.dir / "sim"
     found += [p for p in sim.rglob("*") if p.is_file()] if sim.is_dir() else []
     return sorted(found)

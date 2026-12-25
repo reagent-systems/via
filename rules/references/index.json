@@ -5,6 +5,7 @@
     "rules/copper/*.json",
     "rules/interfaces/*.json",
     "rules/products/*.json",
+    "rules/signals/*.json",
     "rules/*.kicad_dru",
     "rules/blocks/*.json",
     "tests/boards/**/facts/*.json"
@@ -952,6 +953,104 @@
       "url": "https://documentation-service.arm.com/static/5fce6c49e167456a35b36af1",
       "sha256": "52aeca98e5dcb59ca7f82c945622e1aaa551db33bc8f5ceef92cc85ba3248d39",
       "read": "2026-12-10"
+    },
+    {
+      "id": "raspberrypi-rp2040",
+      "kind": "datasheet",
+      "maker": "Raspberry Pi",
+      "number": "RP2040 Datasheet",
+      "names": [
+        "RP2040 Datasheet"
+      ],
+      "title": "RP2040 Datasheet: A microcontroller by Raspberry Pi",
+      "revision": "Release 14, build 17/12/2026",
+      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "raspberrypi-rp2350",
+      "kind": "datasheet",
+      "maker": "Raspberry Pi",
+      "number": "RP2350 Datasheet",
+      "names": [
+        "RP2350 Datasheet"
+      ],
+      "title": "RP2350 Datasheet: A microcontroller by Raspberry Pi",
+      "revision": "Release 9, build 19/11/2026",
+      "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+      "sha256": "b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32 Series Datasheet",
+      "names": [
+        "ESP32 Series Datasheet"
+      ],
+      "title": "ESP32 Series Datasheet",
+      "revision": "Version 5.3",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+      "sha256": "a7917e6b47528c9dcab06837a49d452e582751335797db879f1cf2d17cd29adf",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-s2",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-S2 Series Datasheet",
+      "names": [
+        "ESP32-S2 Series Datasheet"
+      ],
+      "title": "ESP32-S2 Series Datasheet",
+      "revision": "Version 1.9",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s2_datasheet_en.pdf",
+      "sha256": "7c0c54f11e79cc77b09ae070221f056e2c21a3746a8f3a23a0371c4efcf8e02d",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-s3",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-S3 Series Datasheet",
+      "names": [
+        "ESP32-S3 Series Datasheet"
+      ],
+      "title": "ESP32-S3 Series Datasheet",
+      "revision": "Version 2.2",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf",
+      "sha256": "2d5a7cb7fd559d8d972bd88db32669c0196d23f22d7afaafb0f63d099b589a3f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-c3",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-C3 Series Datasheet",
+      "names": [
+        "ESP32-C3 Series Datasheet"
+      ],
+      "title": "ESP32-C3 Series Datasheet",
+      "revision": "Version 2.5",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf",
+      "sha256": "fede706c39ce663c861136724ffe32dff3f1407fa7f2dac18bbd0d21f0634205",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-c6",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-C6 Series Datasheet",
+      "names": [
+        "ESP32-C6 Series Datasheet"
+      ],
+      "title": "ESP32-C6 Series Datasheet",
+      "revision": "Version 1.6",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf",
+      "sha256": "c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339",
+      "read": "2026-12-24"
     }
   ]
 }
