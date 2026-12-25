@@ -134,6 +134,20 @@ An entry is 1 of 3 sorts:
 | `espressif-esp32-s3-trm` | user's guide | ESP32-S3 Technical Reference Manual | Version 1.8 |
 | `espressif-esp32-c3` | datasheet | ESP32-C3 Series Datasheet | Version 2.5 |
 | `espressif-esp32-c6` | datasheet | ESP32-C6 Series Datasheet | Version 1.6 |
+| `ti-slusc88` | datasheet | SLUSC88C (BQ25895) | March 2015, revised October 2022 |
+| `ti-slusbh1` | datasheet | SLUSBH1C (bq27441-G1) | November 2013, revised December 2014 |
+| `ti-sbos397` | datasheet | SBOS397I (TMP102) | August 2007, revised June 2024 |
+| `ti-sbas444` | datasheet | SBAS444E (ADS111x) | May 2009, revised December 2024 |
+| `ti-scps207` | datasheet | SCPS207H (TCA9548A) | May 2012, revised September 2024 |
+| `ti-sbos448` | datasheet | SBOS448G (INA219) | August 2008, revised December 2015 |
+| `ti-sbos547` | datasheet | SBOS547C (INA226) | June 2011, revised August 2026 |
+| `ti-slys021` | datasheet | SLYS021A (INA228) | January 2021, revised May 2022 |
+| `ti-scps068` | datasheet | SCPS068K (PCF8574) | July 2001, revised September 2024 |
+| `st-lsm6dsl` | datasheet | DocID028475 (LSM6DSL) | Rev 7, September 2017 |
+| `nxp-pca9685` | datasheet | PCA9685 product data sheet | Rev. 4, 16 April 2015 |
+| `microchip-ds20006532` | datasheet | DS20006532A (EMC2301/2/3/5) | A, 2021 |
+| `microchip-ds20001952` | datasheet | DS20001952C (MCP23017/MCP23S17) | C, 2016 |
+| `bosch-bme280` | datasheet | BST-BME280-DS001-24 | 1.24, February 2024 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and

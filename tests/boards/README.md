@@ -54,6 +54,12 @@ behave in a known way.
 | `fail-power-up-enable` | ERC fail on 1 line | No R4: the TPS2051C's EN hangs on IO25, an input until the program runs. |
 | `fail-power-up-off` | ERC fail on 1 line | The regulator's EN on GND: the board never has 3.3 V. |
 | `fail-power-up-unsaid` | ERC pass with a `not judged` line, fail with `--strict` | A MIC5219-3.3, which `rules/power-up.json` does not hold, with EN open. |
+| `pass-bus` | ERC pass with `--strict`: `buses: 3 addresses, 2 selects, 0 fail, 0 not judged` | The board of `bus_board.py`, schematic only: U1, a TCA9534 at 0x20, U2, a PCF8574 at 0x21, and U3, a PCA9685 at 0x40, on SDA and SCL; U4 and U5, 2 W25Q128JVS on 1 SPI bus with a select each; U6 and U7, 2 TLV62569 into +1V8 and +1V2. Its `buses.json` says J2 holds the controller. |
+| `fail-bus-address` | ERC fail on 1 line, `bus address:`; KiCad's own ERC finds 0 errors | `pass-bus` with U2's A0 on ground: 2 makers' parts both at 0x20 (SCPS197D, page 19; SCPS068K, page 14). |
+| `fail-bus-reserved` | ERC fail on 1 line, `bus address:` | `pass-bus` with U3's A5 to A3 high: 0x40 + 32 + 16 + 8 = 0x78, reserved by UM10204, table 4, page 16. |
+| `fail-bus-select` | ERC fail on 1 line, `bus select:` | `pass-bus` with U5's select on CS_A, U4's: both drive MISO. |
+| `fail-bus-supply` | ERC fail on 1 line, `bus driver:` | `pass-bus` with U7's inductor on +1V8, U6's output. KiCad's pin types stop at the inductor. |
+| `fail-bus-unstated` | ERC pass with 1 warning, fail with `--strict` | `pass-bus` with no `buses.json`: nothing says what is behind J2. |
 | `pass-block-buck` | GREEN on `workcenter gates` with 4 warnings; `workcenter ratings --strict` passes | The buck block of `tools/blocks.py` (`block_buck.py`): 4.75 to 5.25 V in, 3.3 V out, 0.5 A on J2. By TI SLVA477C the peak is 828 mA (equation 4, the ripple at 2.2 uH less 30 %), 993 mA with the datasheet's 20 % of margin, and the block takes the first stocked inductor, SRN2010TA-2R2M (1.26 A). R1 is 453k by equation 11 and sets 3.318 V; 2 Samsung CL10A106KP8NNN give 20 uF, within 10 uF to 47 uF. `design.py` writes `ratings.json`, `parts.csv`, `library/sources.csv` and `sim/`. Over 20 corner runs `ipeak` is 0.672 to 0.763 A. The 4 warnings: the capacitors' maker's page is kept outside the repository (2), no frequency plan, and no deck steps U1's load (`tools/simneeds.py`). |
 | `pass-block-buck-2x` | As `pass-block-buck` | The same block into 1.0 A, twice the load: the peak is 1.33 A, 1.59 A with the margin, over SRN2010TA-2R2M's 1.26 A, and the block takes XAL4020-222MEC (5.6 A). Over 20 corner runs `ipeak` is 1.174 to 1.260 A. |
 | `pass-block-ldo` | GREEN on `workcenter gates` with 2 warnings after `workcenter ratings` (`RATINGS held`), RED on `--strict` on those 2 alone (no deck steps U1's load; no deck runs C1 and C2 on their makers' data); `workcenter ratings --strict` passes | The linear regulator block of `tools/blocks_ldo.py` (`block_ldo.py`): 4.75 to 5.25 V in, 3.3 V out, 0.1 A on J2, 0 to 30 C, the NASA pack. TLV75533PDBVR (SOT-23-5) holds: it regulates to 3.3 V (SBVS320D table 8-1, page 23), 3.2505 to 3.3495 V with its 1.5 % (5.5, page 5), VDO = 0.1 x 0.238 / 0.5 = 47.6 mV (TI SLVA079 equation 1), PD at the least output = 0.10004 x (5.25 - 3.2505) = 0.20003 W, TJ = 30 + 231.1 x 0.20003 = 76.227 C under the pack's 85 C, and from 0 C to it within TJ's -40 to 125 C (5.3, page 4). C1 and C2 are Samsung CL10A106KP8NNN: 2.38 uF and 3.9 uF kept at 5.25 V and 3.35 V and at 30 C, over 0.47 uF. The SIM gate runs `sim/ldo.cir` at 0 C and 30 C, U1's output drawn at 3.2505 V and not judged, and holds U1's junction by `sim/thermal.json`: 76.257 C at 30 C. The legend holds. |
@@ -134,6 +140,9 @@ The 7 power-up fixtures are 1 design, `power_up.py`, with 1 fault planted in eac
 The 11 signals fixtures are 1 design, `signals_board.py`, with 1 fault planted in each of 10. Their
 `signals.kicad_sch`, `signals.kicad_pro` and `signals.json` are what `workcenter design` writes, with no
 board, and a test compares 2 of them.
+
+The 6 bus fixtures are 1 design, `bus_board.py`, with 1 fault planted in each of 5; each holds the
+`bus.kicad_sch` and `bus.kicad_pro` that `workcenter design` writes, and no board.
 
 The 2 copper fixtures are 1 design, `copper_strip.py`, with the neck planted in 1. Their tracks are
 drawn in the design, not routed; `workcenter design tests/boards/<fixture>/design.py` writes all 3

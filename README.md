@@ -429,6 +429,7 @@ images are drawn.
 | `tools/workcenter` | The CLI and the gates. Standard library only. |
 | `tools/kicadgen.py` | Design a board in Python from the KiCad libraries; writes the KiCad project and routes it headless. |
 | `tools/kicadchild.py` | The pour stitching of `design`, run as a child process under KiCad's own Python (`hostos.kicad_python()`), with a JSON request in and a JSON answer out: on macOS and Windows only that Python imports pcbnew. The child's half is standard library and pcbnew only, valid Python 3.9. |
+| `tools/busaddr.py` | No 2 parts at 1 I2C address, on 1 chip select or driving 1 net, from the schematic's netlist and the address tables of `rules/buses/`. Read by the ERC gate. |
 | `tools/simcorners.py`, `tools/freqplan.py`, `tools/thermal.py`, `tools/simneeds.py` | The corners a deck runs at; the frequency plan; each part's junction temperature at every run; the decks the schematic asks for. Read by the SIM gate. |
 | `tools/signals.py` | Signals that cross where they must and do not where they must not: UART, SPI, I2C with its pull-ups, USB, pairs, crystals. Read by the ERC gate; what no file says, a project's `signals.json` states. Rule data in `rules/signals/`. Standard library only. |
 | `tools/partdata.py` | The makers' data of a deck's capacitors and inductors: picks each curve from the part's facts when its maker's file has its row in `library/sources.csv`, and rewrites the deck's part as ngspice's behavioural element on it. Standard library only; the SIM gate runs it. |

@@ -54,7 +54,7 @@ PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
 POWER_UP = 'rules/README.md, "power-up.json, by part"'  # power-up-state
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
-OWN_FILES = ("design.py", "floating-inputs.json", "power-up.json", "signals.json")  # what the ERC gate and the design step read beside them
+OWN_FILES = ("design.py", "floating-inputs.json", "power-up.json", "signals.json", "buses.json")  # what the ERC gate and the design step read beside them
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 # A path that is not there and ends like these is a file's name: a folder made under it is no project.
@@ -200,6 +200,12 @@ HINTS: list[tuple[str, str, str]] = [
         "Do the last sentence of the line in the design file and write the schematic again. Never write a "
         "level in power-up.json that the board does not want.",
         POWER_UP,
+    ),
+    (  # bus-addresses (tools/busaddr.py)
+        r"^erc: (not judged: )?bus (address|select|driver|file): ",
+        "Do what the end of the line says. Wire the pin it names in the design file, and regenerate the "
+        "board. State in buses.json only what the schematic cannot say.",
+        f'{GATES}, "Common violations"',
     ),
     (r"^erc: power_pin_not_driven", "Add a PWR_FLAG symbol to the net.", f'{GATES}, "Common violations"'),
     (r"^erc: lib_symbol", "Update the symbol from its library.", f'{GATES}, "Common violations"'),

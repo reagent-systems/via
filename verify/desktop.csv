@@ -14,6 +14,7 @@ tests/test_boardrouter.py,posix,not on the desktop list; not run on Windows yet
 tests/test_boardrules.py,posix,not on the desktop list; not run on Windows yet
 tests/test_boardrules_drc.py,desktop,DRC: the rule packs of the fixture boards
 tests/test_boardrules_left.py,posix,not on the desktop list; not run on Windows yet
+tests/test_busaddr.py,posix,not on the desktop list; not run on Windows yet
 tests/test_bytes.py,posix,"its Git fixtures hold first lines and its stand-in kicad-cli writes one by hand; not run on Windows yet"
 tests/test_chipback.py,linux,the chip flow: its engines are installed on Ubuntu only
 tests/test_chipflow.py,linux,the chip flow: its engines are installed on Ubuntu only
