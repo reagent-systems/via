@@ -341,7 +341,9 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     ends there (M393).
 22. Run `workcenter drc <fixture> --strict` on each fixture board written
     again, before its commit: 0 fail of 1 check's own sweep is not the DRC
-    gate's (M397).
+    gate's (M397). Run it before any test reads that board too: a test
+    run that waits behind a route starts only when `design` exited 0 and
+    that `drc` passed (M401).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -532,7 +534,16 @@ When: every shell command.
    hours where that cannot be counted. A command that is not a
    `workcenter` command and starts an engine (a bare `kicad-cli`, a
    `pytest` file of engine tests) runs under
-   `python3 tools/enginelock.py hold -- <command>` (M231).
+   `python3 tools/enginelock.py hold -- <command>` (M231). So does a
+   `pytest` run of tests not marked `engine`, over more than the files a
+   change touches: some start a long command with a stand-in for the
+   engine, and that command waits in the line. The whole folder is
+   `make verify-site`, which holds the lock for them (M399).
+10. A gate run on a fixture board where it lies leaves kicad-cli's
+    `.kicad_prl` beside it, whatever `--out` says. Before the tests run,
+    `git status --short --ignored tests/boards` shows what such runs
+    left, and `git clean -X -d -f tests/boards` takes out the ignored
+    files alone (M400).
 
 Done when: the command ran where and how you meant, and the paths it
 printed are the ones you expected.

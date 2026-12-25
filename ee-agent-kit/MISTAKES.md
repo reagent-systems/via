@@ -2398,3 +2398,21 @@ What happened: The code, rules, tests and fixtures' design files of the checks r
 Cost: none found by the tests; the reading after it found 1 fault in return-paths (a connector lettered X taken for a crystal) and 1 in part-lifecycle (`Names` of `F` passed for `F*`).
 Root cause: the slip of M370, M373 and M375 a fourth time: P9 was read after the first edit, not before it, by 6 helpers and by the session that merged them. From the point it was read, edits went through the Edit and Write tools.
 Process: P9
+
+## M399 — 2026-12-25 — A run of every test not marked `engine` was started outside the engine lock and stood still at a route
+What happened: On the train of v0.2.10, to prove a merge early, the whole `tests/` folder was run with `-m "not engine"` and `WORKCENTER_NO_ENGINES=1` as a bare `pytest` in the background, not as `make verify-site`. `tests/test_boardrouter.py` starts `workcenter design --route` with a stand-in router. That is a long command: it took a ticket 8 places back in the machine's line and waited, and the run stood at 11 %. The run was stopped by its pid. A second run of 21 files with a limit of 450 s met the same test, which failed on its own limit of 300 s.
+Cost: 12 minutes, 1 red line that was no fault of the code, and 2 tickets the other runs saw in the line.
+Root cause: `not engine` was read as "takes no lock". The fast lane holds the lock for its whole run because its tests start long commands with stand-ins (`verify/verify.sh`); a bare `pytest` of the same tests holds nothing.
+Process: P8
+
+## M400 — 2026-12-25 — Gate runs on fixture boards in the checkout left kicad-cli's settings files beside them, and 1 test failed on them
+What happened: On the same train `workcenter drc` and `erc` were run on fixture boards where they lie, to read each check's lines. kicad-cli writes a `.kicad_prl` beside a project it opens, and 114 ignored files and folders (`.kicad_prl`, `build/`, `__pycache__/`) stood under `tests/boards`. `tests/test_review_boards.py` copies `pass-review` and compares the folder's names after a review: it failed on `sensor.kicad_prl`, on a board that was right.
+Cost: 2 runs of the review tests inside a turn of the engine lock, 4 minutes.
+Root cause: `--out` moves a gate's own files, not the engine's. The ignored files do not show in `git status`, so nothing said they were there.
+Process: P8
+
+## M401 — 2026-12-25 — A test run was queued behind 4 routes with nothing between them, and it ran on a board with 2 connections open
+What happened: On the same train the 4 block fixtures were routed again with links drawn by hand, and the engine tests were queued to start when the routes ended. pass-block-display's first link, straight between U1's 2 output pads, left J1_VDD and U1_CT open: `design` exited 1 and said so. The tests started all the same and `tests/test_new.py` failed on that board.
+Cost: 1 more route and 1 more run of 9 test files, 4 minutes of the lock's turn.
+Root cause: the queue ran each job whatever the one before answered. A link drawn without the router was held to `drc` on the unrouted board, which cannot say what the router will then fail to join.
+Process: P4
