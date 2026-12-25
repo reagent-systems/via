@@ -16,11 +16,15 @@ own id:
     }
 
 Each check's module reads its own part with `section()` and holds every key in it; this file refuses a part
-no check reads. `NAMES` also says which names the reports and the fast loop watch. Standard library only.
+no check reads. What 1 part says is not asked for under another: battery-safety leaves a connector that
+input-protection states as fed by a board, input-protection leaves a cell to battery-safety, and
+current-paths takes both for its sources. `netlist()` is the 1 export of the schematic the 3 checks of the
+ERC gate read. Standard library only.
 """
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 import ratings
@@ -35,9 +39,6 @@ CHECKS = {
     "regulator-layout": "reglayout",
     "current-paths": "currentpaths",
 }
-# The files of a project's folder that these checks read beside the schematic and the board: a gates report
-# older than one is stale (guide.inputs_of), and the fast loop runs ERC and DRC again (quickloop).
-NAMES = (FILE,)
 
 
 def label(check: str) -> str:
@@ -63,3 +64,21 @@ def section(path: Path, check: str) -> dict | None:
     """A check's part of the file, None when the file or the part is absent."""
     assert check in CHECKS, check
     return read(path).get(check)
+
+
+_NETLISTS: dict[tuple[str, str], tuple[str | None, str]] = {}
+
+
+def netlist(project, folder: Path, cli) -> tuple[str | None, str]:
+    """The schematic's netlist in KiCad's XML form: (its text, kicad-cli's stderr), the text None when
+    kicad-cli wrote none. The checks of 1 ERC run read 1 export: the first asker's `folder` takes the file,
+    and a later asker of the same sheets, byte for byte, gets the same text and starts no engine."""
+    sheets = [p for p in sorted(project.dir.rglob("*.kicad_sch")) if "build" not in p.parts]
+    seen = hashlib.sha256()
+    for sheet in sheets:
+        seen.update(sheet.read_bytes())
+    key = (str(project.sch), seen.hexdigest())
+    if key not in _NETLISTS:
+        folder.mkdir(parents=True, exist_ok=True)
+        _NETLISTS[key] = cli.schematic_netlist(project, folder)
+    return _NETLISTS[key]

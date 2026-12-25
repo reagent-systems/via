@@ -389,6 +389,7 @@ class Check:
     def __init__(self, board: Board, stated: dict, rules: dict, extra: dict[str, str]):
         self.b, self.stated, self.rules = board, stated, rules
         self.sourced = extra  # nets ratings.json says a cell holds
+        self.elsewhere: frozenset[str] = frozenset()  # connectors input-protection's part says a board feeds
         self.out: list[Finding] = []
         self.cells: list[Cell] = []
         self.chargers = self._role("chargers", r"charger|charge management")
@@ -616,6 +617,8 @@ class Check:
             )
             for j in joints:
                 weak.pop(j, None)
+        for ref in self.elsewhere:  # input-protection's part says what feeds it, and that is no cell
+            weak.pop(ref, None)
         # An output is said of a cell's net: it answers for a joint only where a cell, or why there is none,
         # is stated too. A pad is asked for only when nothing else is joined on its net: wires go there.
         told = bool(self.cells or self.stated["not_cells"])
@@ -1368,9 +1371,11 @@ def judge(
     mpns: dict[str, str],
     stated: dict,
     extra: dict[str, str] | None = None,
+    elsewhere: frozenset[str] = frozenset(),
 ) -> tuple[list[Cell], list[Finding]]:
     rules = json.loads(RULES.read_text(encoding="utf-8"))
     check = Check(Board(net, words, mpns), stated, rules, extra or {})
+    check.elsewhere = elsewhere
     check.judge()
     return check.cells, check.out
 
@@ -1394,6 +1399,18 @@ def judged_cells(
     return out
 
 
+def fed_elsewhere(folder: Path) -> frozenset[str]:
+    """The connectors that input-protection's part of power.json says a board, an adapter, a vehicle or a
+    cable feeds: no cell is joined there, and this check does not ask a 2nd time. input-protection holds
+    its own part to the board."""
+    entries = powerfile.read(folder).get("input-protection", {}).get("entries", {})
+    if not isinstance(entries, dict):
+        return frozenset()
+    return frozenset(
+        ref for ref, raw in entries.items() if isinstance(raw, dict) and raw.get("from") not in (None, "cell")
+    )
+
+
 def asked(project) -> bool:
     """Whether a sheet of the project, or power.json, says a word of a cell: no netlist is made else."""
     if CHECK in powerfile.read(project.dir):
@@ -1408,12 +1425,11 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
     """The check's part of the ERC gate: {summary, failures, warnings, red, cells}."""
     if not asked(project):
         return {"summary": "", "failures": [], "warnings": [], "red": False, "cells": []}
-    folder = out / "battery"
-    folder.mkdir(parents=True, exist_ok=True)
+    folder = out / "power"  # the 1 netlist of the ERC gate's checks (powerfile.netlist)
     cells: list[Cell] = []
     try:
         stated = read_stated(project.dir / powerfile.FILE)
-        text, stderr = cli.schematic_netlist(project, folder)
+        text, stderr = powerfile.netlist(project, folder, cli)
         if text is None:
             found = [
                 Finding("fail", f"kicad-cli wrote no netlist, so no cell is judged: {stderr.strip()[-200:]}")
@@ -1423,7 +1439,8 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
             table = project.dir / "parts.csv"
             rows = ratings.parts_rows([table], cli) if table.is_file() else []
             mpns = ratings.part_numbers(net, rows)
-            cells, found = judge(net, library_words(text), mpns, stated, sourced_nets(project.dir))
+            fed = fed_elsewhere(project.dir)
+            cells, found = judge(net, library_words(text), mpns, stated, sourced_nets(project.dir), fed)
     except (ratings.Refusal, ValueError) as exc:
         found = [Finding("fail", str(exc))]
     fails = [f"{CHECK}: {f.text}" for f in found if f.kind == "fail"]

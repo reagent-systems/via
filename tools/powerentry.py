@@ -197,6 +197,7 @@ class Circuit:
 
     def __init__(self, net: ratings.Netlist, texts: dict[str, str], facts: dict, spans: dict, rules: Rules):
         self.net, self.texts, self.facts, self.spans, self.rules = net, texts, facts, spans, rules
+        self.left: set[str] = set()  # the connectors power leaves at, as find_entries reads them
         self.kinds = {ref: self._kind(p) for ref, p in net.parts.items()}
         self.names = {(n.ref, n.pin): n.name for nodes in net.nets.values() for n in nodes}
         self.types = {(n.ref, n.pin): n.kind for nodes in net.nets.values() for n in nodes}
@@ -640,6 +641,7 @@ def find_entries(c: Circuit, stated: Stated) -> tuple[list[Entry], list[Entry], 
         by = c.driven(set(same))
         if by and not cell and not e.stated:
             notes.append(Finding("note", f"{'/'.join(e.connectors)}: {by} drives it: power leaves there"))
+            c.left.update(e.connectors)
             continue
         found.append((e, seen))
     supplied = {r for e, seen in found if _takes(c, seen) for r in e.connectors}
@@ -677,6 +679,7 @@ def find_entries(c: Circuit, stated: Stated) -> tuple[list[Entry], list[Entry], 
                 )
             )
             continue
+        c.left.update(left)
         if left and not e.stated:
             e.connectors = [r for r in e.connectors if r not in stated.leaves]
             e.pins = [(r, p) for r, p in e.pins if r in e.connectors]
@@ -1369,8 +1372,7 @@ def _place(pcb: Path | None, ref: str, pin: str) -> str:
 
 def judge_project(project, folder: Path, cli, asked: tuple[Path, ...] = ()) -> list[Finding]:
     """A project's schematic, its power.json, its facts, its ratings.json's voltages and its board."""
-    folder.mkdir(parents=True, exist_ok=True)
-    text, stderr = cli.schematic_netlist(project, folder)
+    text, stderr = powerfile.netlist(project, folder, cli)
     if text is None:
         raise Refusal(f"kicad-cli wrote no netlist of {project.sch.name}: {stderr.strip()[-200:]}")
     try:
@@ -1392,7 +1394,7 @@ def judge_project(project, folder: Path, cli, asked: tuple[Path, ...] = ()) -> l
         sub = folder / f"feeds-{len(asked)}-{other.name}"
         try:
             found = judge_project(other, sub, cli, (*asked, project.dir.resolve()))
-            fed = ratings.read_netlist((sub / "netlist.xml").read_text(encoding="utf-8"))
+            fed = ratings.read_netlist(powerfile.netlist(other, sub, cli)[0])
         except ValueError as exc:
             return f"which is not judged: {exc}"
         if entry["connector"] not in fed.parts:
@@ -1411,6 +1413,20 @@ def judge_project(project, folder: Path, cli, asked: tuple[Path, ...] = ()) -> l
     )
 
 
+def leaves(project, net: ratings.Netlist, text: str, cli) -> set[str]:
+    """The connectors power leaves the board at, as this check reads them: a part of the board drives the
+    net, or power.json says so. power-sequence asks for no source's charge there. What this check refuses
+    of its part of power.json is its own line to print: here no connector is then known."""
+    try:
+        stated = read_stated(project.dir / powerfile.FILE, net)
+        spans = _spans(project.dir / "ratings.json", net)
+        c = Circuit(net, descriptions(text), _facts(project.dir, net, cli), spans, Rules())
+        find_entries(c, stated)
+        return set(c.left)
+    except ValueError:
+        return set()
+
+
 def _cells(project, net: ratings.Netlist, text: str) -> dict[str, dict]:
     """The cells battery-safety judges on this board. What that check refuses of its own part of power.json
     is its line to print: here no cell is then known."""
@@ -1426,7 +1442,7 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
     """The ERC gate's part: red on a failure, and with --strict on what was not judged. A board that holds
     gives no summary; its `findings` name each entry and what holds it."""
     try:
-        found = judge_project(project, out / "power-entry", cli)
+        found = judge_project(project, out / "power", cli)
     except (ValueError, OSError) as exc:
         lines = [f"{CHECK}: not run: {line}" for line in str(exc).splitlines() or [str(exc)]]
         return {

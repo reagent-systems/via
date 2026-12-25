@@ -28,6 +28,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import powerentry
 import powerfile
 import ratings
 
@@ -630,6 +631,9 @@ def known(rules: dict, part, mpn: str) -> dict | None:
 
 
 class Judge:
+    # The connectors power leaves the board at (powerentry.leaves): no source's charge is asked there.
+    leaves: frozenset[str] = frozenset()
+
     def __init__(self, net, rules: dict, stated: dict, mpns=None, facts=None) -> None:  # noqa: PLR0913
         self.b, self.rules, self.stated = Board(net), rules, stated
         self.net, self.mpns = net, mpns or {}
@@ -759,6 +763,11 @@ class Judge:
         where = (
             f"{pins[0].ref} pin {pins[0].pin} ({name})" if pins else f"{name}, which no part read here feeds,"
         )
+        if said is None and pins and all(n.ref in self.leaves for n in pins):
+            self.out.held.append(
+                f"{CHECK}: source: {where}: a part of the board drives it, power leaves there"
+            )
+            return
         if said is None:
             self.out.unjudged.append(
                 f"{CHECK}: source: not judged: {where} charges {si(total, 'F')} at switch-on "
@@ -1181,17 +1190,19 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
         return answer([], [], [], "")
     try:
         said = read_stated(stated)
-        folder = out / "power"
-        folder.mkdir(parents=True, exist_ok=True)
-        net, stderr = ratings.export_netlist(project, folder, cli)
-        if net is None:
+        folder = out / "power"  # the 1 netlist of the ERC gate's checks (powerfile.netlist)
+        xml, stderr = powerfile.netlist(project, folder, cli)
+        if xml is None:
             return answer(
                 [f"{CHECK}: not run: kicad-cli wrote no netlist: {stderr.strip()}"],
                 [],
                 [],
                 f"{CHECK}: not run",
             )
-        report = Judge(net, read_rules(), said, *_facts(project, net, cli)).run()
+        net = ratings.read_netlist(xml)
+        judge = Judge(net, read_rules(), said, *_facts(project, net, cli))
+        judge.leaves = frozenset(powerentry.leaves(project, net, xml, cli))
+        report = judge.run()
     except ValueError as exc:
         return answer([f"{CHECK}: not run: {exc}"], [], [], f"{CHECK}: not run")
     if not (report.fails or report.unjudged):  # a board that holds adds nothing to the gate's line
