@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.18] - 2026-12-25
+### Added
+- The DRC gate holds every part's pads to its maker's package drawing (`footprint-drawing`, `tools/landpattern.py`, `rules/footprint-drawing.json`): each lead stands on the pad of its own number as ECSS-Q-ST-70-61C asks of its joint, on no other pad, with none left over. The part number comes from the project's parts files, where every check finds them (`ratings.parts_files`). A part on the footprint of a package that looks like its own, a mirrored numbering, a missing exposed pad and a footprint whose name says another pitch fail the gate; a part no drawing judges is a warning, and fails under `--strict`. A project adds drawings in `library/packages/*.json`.
+
 ## [0.2.17] - 2026-12-25
 ### Added
 - The DRC gate fails copper and parts too near the board's edge, a V-cut, a mouse bite or a screw hole, whatever the project's own minimums say: copper to a routed edge and a V-cut by the fab's published distance, a part and a ceramic chip capacitor to a V-cut and to a tab by the assembler's, a ceramic capacitor in the 5 mm round a screw hole or across a V-cut by its makers'. A body over the edge is `part-clearance`'s to fail, and copper too near a hole the hole check's of v0.2.2. Each line names the part or the net, the layer, the place, the distance, the limit with its document, and the fix. The EXPORT gate holds the panel KiKit makes to the same. What cannot be read is stated once, with its reason, in `mechanical.json` under `edge-hole-parts` (`tools/edgeparts.py`, `rules/edge-hole-parts.json`).
