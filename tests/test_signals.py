@@ -80,7 +80,7 @@ def netlist(parts: dict[str, tuple], nets: dict[str, str]) -> str:
 
 def judged(tmp_path, parts, nets, stated=None, texts=(), elsewhere=lambda say: ""):
     if stated is not None:
-        (tmp_path / "signals.json").write_text(json.dumps(stated), encoding="utf-8")
+        (tmp_path / "pins.json").write_text(json.dumps({"swapped-signals": stated}), encoding="utf-8")
     return signals.judge(netlist(parts, nets), list(texts), tmp_path, elsewhere)
 
 
@@ -337,7 +337,7 @@ def test_a_pin_nothing_names_is_not_judged(tmp_path, name):
     )
 
 
-# ---------------------------------------------------------------- signals.json
+# ---------------------------------------------------------------- the project's part of pins.json
 
 
 def test_a_stated_pin_is_judged_and_a_lie_is_refused(tmp_path):
@@ -430,7 +430,24 @@ def test_a_bus_that_leaves_the_board_says_where_its_pull_up_is(tmp_path):
     found = judged(tmp_path, parts, nets, stated)
     assert (found.fails, found.unjudged) == ([], [])
     lies = judged(tmp_path, parts, nets, stated, elsewhere=lambda say: "that board has no net SDA").fails
-    assert lies == ["I2C pull-ups: net SDA: signals.json states ../motion: that board has no net SDA"]
+    assert lies == [
+        'I2C pull-ups: net SDA: pins.json under "swapped-signals" states ../motion: that board has no net SDA'
+    ]
+
+
+def test_a_pull_up_the_file_states_under_logic_levels_is_not_asked_for_again(tmp_path):
+    """1 statement of a pull-up inside a part serves both checks (tools/pinsfile.py)."""
+    parts = {"U2": I2C["U2"], "J1": ("BUS", "Connector_Generic:Conn_01x02", HEADER)}
+    nets = {"SDA": "U2.5 J1.1", "SCL": "U2.6 J1.2"}
+    pull = {"ohms": 4700, "source": "its datasheet, page 4"}
+    said = {"logic-levels": {"pulls": {"SDA": {"pin": "U2.5", **pull}, "SCL": {"pin": "U2.6", **pull}}}}
+    (tmp_path / "pins.json").write_text(json.dumps(said), encoding="utf-8")
+    found = signals.judge(netlist(parts, nets), [], tmp_path)
+    assert (found.fails, found.unjudged) == ([], [])
+    said["logic-levels"]["pulls"].pop("SCL")
+    (tmp_path / "pins.json").write_text(json.dumps(said), encoding="utf-8")
+    found = signals.judge(netlist(parts, nets), [], tmp_path)
+    assert found.fails == [] and len(found.unjudged) == 1 and "net SCL" in found.unjudged[0]
 
 
 def test_the_other_boards_pull_up_is_looked_for():
@@ -519,12 +536,14 @@ def test_every_fixture_has_its_fault():
 
 @kicad
 def test_the_board_with_every_signal_in_its_place_passes_strict(tmp_path):
-    code, result = erc(BOARDS / "pass-signals", tmp_path, "--strict")
-    assert (code, result["status"]) == (0, "pass")
-    assert result["summary"] == "0 errors, 0 warnings"
-    held = result["details"]["signals"]
+    """This check's own part holds with --strict, and a plain run of the gate passes.
+    tests/test_pins_group.py holds every line of every check on this board."""
+    held = erc(BOARDS / "pass-signals", tmp_path, "--strict")[1]["details"]["signals"]
     # 2 UART lines, 4 of SPI, 2 of I2C, 2 USB pairs, the 2 lines of the LVDS pair, 2 crystals
     assert held["judged"] == 2 + 4 + 2 + 4 + 2 + 2 and held["failures"] == held["warnings"] == []
+    assert (held["red"], held["summary"]) == (False, "")
+    code, result = erc(BOARDS / "pass-signals", tmp_path)
+    assert (code, result["status"]) == (0, "pass")
 
 
 @kicad
@@ -533,7 +552,7 @@ def test_each_planted_fault_fails_the_erc_gate_alone(tmp_path, fault):
     code, result = erc(BOARDS / f"fail-signals-{fault}", tmp_path, "--strict")
     assert (code, result["status"]) == (1, "fail")
     assert sum(result["details"]["counts"].values()) == 0
-    lines = result["details"]["failures"]
+    lines = result["details"]["signals"]["failures"]
     assert len(lines) == len(ALONE[fault])
     for line, says in zip(lines, ALONE[fault], strict=True):
         assert line.startswith(f"swapped-signals: {says}"), line
@@ -543,7 +562,8 @@ def test_each_planted_fault_fails_the_erc_gate_alone(tmp_path, fault):
 def test_what_nobody_can_judge_is_a_warning_of_a_run_that_is_not_strict(tmp_path):
     code, result = erc(BOARDS / "fail-signals-unstated", tmp_path)
     assert (code, result["status"]) == (0, "pass")
-    assert len(result["details"]["warnings"]) == 1 and result["details"]["failures"] == []
+    own = result["details"]["signals"]
+    assert len(own["warnings"]) == 1 and result["details"]["failures"] == []
 
 
 @kicad
@@ -555,7 +575,7 @@ def test_the_fixtures_are_what_the_generator_writes(tmp_path):
             check=True,
             capture_output=True,
         )
-        for file in ("signals.kicad_sch", "signals.kicad_pro", "signals.json"):
+        for file in ("signals.kicad_sch", "signals.kicad_pro", "pins.json"):
             assert (out / file).read_bytes() == (BOARDS / name / file).read_bytes(), (name, file)
 
 
@@ -563,7 +583,10 @@ def test_next_answers_each_kind_of_line_with_its_step():
     for line, starts in (
         ("swapped-signals: UART not crossed: x", "Correct the nets"),
         ("swapped-signals: not judged: nothing names", "Read the pin's function"),
-        ("swapped-signals: signals.json: pins: U1.9: the schematic has no such pin", "Correct the entry"),
+        (
+            'swapped-signals: pins.json under "swapped-signals": pins: U1.9: the schematic has no such pin',
+            "Correct the entry",
+        ),
     ):
         do, _ = guide.hint("erc", line)
         assert do.startswith(starts)

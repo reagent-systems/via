@@ -118,7 +118,7 @@ def test_an_esp32_with_its_en_circuit_and_nothing_on_its_straps_is_clean():
 
 def test_a_pull_up_on_gpio12_fails_with_the_part_the_level_the_page_and_the_step():
     line = one(found(esp32(IO12="SENSOR_CS") | {"R7": R(V33, "SENSOR_CS", "4k7")}))
-    assert line.startswith("power-up: U1 pin 12 (IO12) on SENSOR_CS: R7 holds it high")
+    assert line.startswith("power-up-state: U1 pin 12 (IO12) on SENSOR_CS: R7 holds it high")
     assert "it must be low" in line and "1.8 V" in line
     assert "ESP32 Series Datasheet, Version 5.3, table 3-1, page 22" in line
     assert "Take what holds it high off the pin" in line
@@ -348,10 +348,32 @@ def test_an_msp430s_reset_capacitor_is_held_to_its_users_guide():
 def test_an_unknown_parts_open_enable_is_not_judged_until_its_datasheet_is_cited():
     part = {"U1": buck(None, "X:MP2307", "MP2307")}
     line = one(found(part), "not judged")
-    assert "this part is not in rules/power-up.json" in line and "power-up.json: U1.1" in line
+    assert (
+        "this part is not in rules/power-up.json" in line and 'pins.json under "power-up-state": U1.1' in line
+    )
     entry = {"open": "high", "document": "MP2307 Rev. 1.9", "where": "page 3"}
     assert found(part, {"U1.EN": entry}) == CLEAN and found(part, {"u1.1": entry}) == CLEAN
     assert "keeps the part off" in one(found(part, {"U1.EN": entry | {"open": "low"}}))
+
+
+def test_a_pull_the_file_states_under_floating_inputs_is_read_as_the_pins_open_level(tmp_path):
+    """1 statement of the pull inside a part serves both checks (tools/pinsfile.py)."""
+    part = {"U1": buck(None, "X:MP2307", "MP2307")}
+    text = netlist(part)
+    net = ratings.read_netlist(text)
+
+    def judged(held: str) -> dict[str, list[str]]:
+        said = {"held": held, "part": "MP2307", "source": "MP2307 Rev. 1.9", "page": 3}
+        (tmp_path / "pins.json").write_text(json.dumps({"floating-inputs": {"pins": {"U1.1": said}}}))
+        _, out = powerup.judge(
+            net, {}, None, None, powerup.absent_on(text), elsewhere=powerup.borrowed(tmp_path)
+        )
+        return powerup.lines_of(out)
+
+    assert judged("up") == CLEAN
+    assert "keeps the part off" in one(judged("down")) and "MP2307 Rev. 1.9, page 3" in one(judged("down"))
+    # `floats` is no pull: the pin is still this check's to ask about
+    assert "this part is not in rules/power-up.json" in one(judged("floats"), "not judged")
 
 
 @pytest.mark.parametrize(
@@ -489,8 +511,8 @@ def test_a_wanted_level_is_still_measured_against_the_board():
     ],
 )
 def test_a_file_that_says_nothing_is_refused_with_its_place(tmp_path, text, says):
-    path = tmp_path / "power-up.json"
-    path.write_text(text, encoding="utf-8")
+    path = tmp_path / "pins.json"
+    path.write_text(f'{{"power-up-state": {text}}}', encoding="utf-8")
     with pytest.raises(powerup.Refusal, match=re.escape(says)):
         powerup.read_project(path)
 
@@ -513,8 +535,8 @@ def test_next_says_what_to_do_about_each_line():
     unknown = one(found({"U1": buck(None, "X:MP2307", "MP2307")}), "not judged")
     for line, word in ((unknown, "with the page"), (one(found({"U1": buck(GND)})), "last sentence")):
         do, read = guide.hint("erc", line)
-        assert word in do and read == 'rules/README.md, "power-up.json, by part"'
-    assert "\n## power-up.json, by part\n" in (ROOT / "rules" / "README.md").read_text(encoding="utf-8")
+        assert word in do and read == 'rules/README.md, "The power-up check, by part"'
+    assert "\n## The power-up check, by part\n" in (ROOT / "rules" / "README.md").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------- the gate on the fixtures
@@ -534,6 +556,8 @@ WANTED = {
 @needs_kicad
 @pytest.mark.parametrize("name", WANTED)
 def test_the_erc_gate_judges_each_fixture(tmp_path, name):
+    """This check's own part of the gate, plain and with --strict; a plain run fails on no other check's
+    line. tests/test_pins_group.py holds every line of every check on these boards."""
     plain, strict, says = WANTED[name]
     for flags, code in (([], plain), (["--strict"], strict)):
         run = subprocess.run(
@@ -541,8 +565,11 @@ def test_the_erc_gate_judges_each_fixture(tmp_path, name):
             capture_output=True, text=True, check=False,
         )  # fmt: skip
         record = json.loads(run.stdout)[0]
-        lines = record["details"]["failures"] or record["details"]["warnings"]
-        assert run.returncode == code, (flags, record)
+        own = record["details"]["power_up"]
+        lines = own["failures"] or own["warnings"]
+        assert own["red"] == bool(code), (flags, record)
+        assert flags or run.returncode == code, record
+        assert all(line.startswith("power-up-state: ") for line in lines), lines
         assert [says in line for line in lines] == ([True] if says else []), lines
         counts = record["details"]["counts"]
         assert counts["error"] == counts["warning"] == 0, "KiCad's own ERC sees none of the 6 faults"

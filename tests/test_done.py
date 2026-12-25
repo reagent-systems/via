@@ -491,7 +491,7 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     lines = green.stdout.splitlines()
     assert lines[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", green.stdout
     assert green.returncode == 0 and lines[-1].startswith("GREEN with 2 warnings "), green.stdout
-    assert deckless in green.stdout and "floating input: U3 pin 2 on IN: not judged" in green.stdout
+    assert deckless in green.stdout and "floating-inputs: U3 pin 2 on IN: not judged" in green.stdout
     strict = run("gates", proj, "--strict")
     lines = strict.stdout.splitlines()
     assert lines[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", strict.stdout

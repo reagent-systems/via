@@ -22,8 +22,14 @@ value that says so, or left out of the BOM.
 
 A gate nothing holds fails: a MOSFET has no pull of its own. An IC's input nothing holds is not judged,
 and fails under --strict, until its datasheet's word on an undriven pin is stated: in the part's facts as
-the pin's `undriven`, or in floating-inputs.json beside the schematic, which also states what stands
-behind a connector. A statement the schematic does not bear out fails.
+the pin's `undriven`, or in pins.json beside the schematic under "floating-inputs" (tools/pinsfile.py),
+which also states what stands behind a connector. A statement the schematic does not bear out fails. A pull
+the same file states for the pin under "power-up-state" (`open`, with its document) is read here too.
+
+What another check of the ERC gate judges is left to it, so 1 fault is 1 line: a reset, a strap or an
+enable pin to power-up-state (tools/powerup.py), a line that only open drains drive to logic-levels
+(tools/logiclevels.py), which fails it without a pull-up. A net whose pull-up the project states under
+"swapped-signals" (`pullups`) or "logic-levels" (`pulls`) is held.
 
 An SPI slave's clock and data are passed while its chip select is held off: it does not read them.
 A bipolar transistor's base is no input here: with the base open it is off. Standard library only.
@@ -39,12 +45,15 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import pinsfile
+import powerup
 import ratings
 from ratings import UNDRIVEN, Netlist, Node, Part, Refusal
 
 RULES = Path(__file__).resolve().parent.parent / "rules" / "floating-inputs.json"
-STATED = "floating-inputs.json"
-CHECK = "floating input"
+ID = "floating-inputs"
+STATED = pinsfile.label(ID)  # the place of what the project states, as a line names it
+CHECK = ID  # each line starts with it
 # The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
 CITES = {
     "ti-scba004e": "section 2, pages 4 and 5: hold an input when the part driving it is high-impedance",
@@ -95,21 +104,38 @@ def read_names(path: Path = RULES) -> Names:
 
 @dataclass
 class Stated:
-    """The project's floating-inputs.json: what a datasheet says of a pin, and what stands off the board."""
+    """This check's part of pins.json: what a datasheet says of a pin, and what stands off the board."""
 
     pins: dict[tuple[str, str], str] = field(default_factory=dict)  # (reference, pin) -> of UNDRIVEN
     lines: dict[tuple[str, str], str] = field(default_factory=dict)  # (connector, pin) -> of OFF_BOARD
     used: set[tuple[str, str]] = field(default_factory=set)
+    # (reference, pin) -> up or down: the pull inside the part that "power-up-state" states with its page
+    elsewhere: dict[tuple[str, str], str] = field(default_factory=dict)
+    # the nets whose pull-up the file states under "swapped-signals" (`pullups`) or "logic-levels" (`pulls`)
+    pulled: set[str] = field(default_factory=set)
 
     def drives(self) -> set[tuple[str, str]]:
         return {key for key, held in self.pins.items() if held == DRIVEN}
 
 
 def read_stated(path: Path, net: Netlist) -> Stated:
+    """This check's part of pins.json; `path` is the file or its folder."""
     out = Stated()
-    if not path.is_file():
+    names = {(n.ref, n.name.upper()): n.pin for nodes in net.nets.values() for n in nodes}
+    for key, level in pinsfile.pulls(path).items():
+        ref, _, word = key.partition(".")
+        pin = word if word in getattr(net.parts.get(ref), "pins", {}) else names.get((ref, word.upper()))
+        if pin:
+            out.elsewhere[(ref, pin)] = "up" if level == "high" else "down"
+    for check, table in (("swapped-signals", "pullups"), ("logic-levels", "pulls")):
+        try:
+            out.pulled |= set((pinsfile.section(path, check) or {}).get(table) or {}) & set(net.nets)
+        except (ValueError, TypeError):
+            pass  # that check names the fault of its own part
+    said = pinsfile.section(path, ID)
+    if said is None:
         return out
-    data = ratings._keys(STATED, ratings._json(path), (), ("pins", "connectors"))
+    data = ratings._keys(STATED, said, (), ("pins", "connectors"))
     for table, words, held in (("pins", (*UNDRIVEN, DRIVEN), out.pins), ("connectors", OFF_BOARD, out.lines)):
         for key, raw in ratings._object(f"{STATED}: {table}", data.get(table, {}), "pins").items():
             where = f"{STATED}: {table}: {key}"
@@ -435,7 +461,7 @@ class Circuit:
                     f"part's facts say `{by_facts}`: read the datasheet's page and correct 1 of the 2"
                 )
             return stated.pins[key]
-        return by_facts
+        return by_facts or stated.elsewhere.get(key, "")
 
     # ------------------------------------------------------------ which supplies can be off
 
@@ -668,7 +694,8 @@ def cause(c: Circuit, name: str, taker: str) -> tuple[str, str]:
     return "; ".join(list(dict.fromkeys(said))[:3]) or "no other part drives it", soft
 
 
-def judge(c: Circuit, stated: Stated) -> list[Finding]:
+def judge(c: Circuit, stated: Stated, taken: frozenset[tuple[str, str]] = frozenset()) -> list[Finding]:
+    """`taken`: the pins power-up-state judges (powerup.judged), left to that check."""
     found, bare = [], {}
     c.driven = stated.drives()
     stated.used |= c.driven
@@ -680,9 +707,16 @@ def judge(c: Circuit, stated: Stated) -> list[Finding]:
         stated.used |= {(n.ref, n.pin) for n in nodes}
         if name in c.rails or name in sources:
             continue
+        if name in stated.pulled:
+            found.append(Finding("note", f"{at}: held by the pull-up {pinsfile.FILE} states for {name}"))
+            continue
         if sort == "input" and c.converter(ref, name):
             continue
         said = {c.undriven(n, stated) for n in nodes} - {""}
+        # A reset, a strap or an enable that no datasheet's word is known of here is 1 line of 1 check.
+        if sort == "input" and not said and all((n.ref, n.pin) in taken for n in nodes):
+            found.append(Finding("note", f"{at}: left to power-up-state, which judges it at power-up"))
+            continue
         if said & ({"up", "down"} if sort == "gate" else {"up", "down", "biased"}):
             continue
         if "open" in said and sort == "input":
@@ -694,6 +728,9 @@ def judge(c: Circuit, stated: Stated) -> list[Finding]:
         why, soft = cause(c, name, ref)
         if off:
             why = off[0]
+        elif sort == "input" and not soft and all(w.endswith("only pulls one way") for w in why.split("; ")):
+            found.append(Finding("note", f"{at}: left to logic-levels: only open drains drive {name}"))
+            continue
         behind = beyond(c, name, ref, stated)
         if behind == "held" and not off:
             continue
@@ -812,7 +849,7 @@ def gated(c: Circuit, ref: str, nodes: list[Node], name: str, stated: Stated) ->
 
 def gate(project, out: Path, strict: bool, cli) -> dict:
     """The ERC gate's part: red on an input nothing holds, and with --strict on one not judged."""
-    text, stderr = cli.schematic_netlist(project, out)
+    text, stderr = pinsfile.netlist(project, out / "pins", cli)
     if text is None:
         return told([Finding("fail", f"{CHECK}: kicad-cli wrote no netlist: {stderr}")], strict)
     names, spans, unread = read_names(), volts(project.dir), []
@@ -827,7 +864,13 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
         unread = [Finding("not judged", f"{CHECK}: not judged with the parts' facts: {first}")]
         circuit = Circuit(text, [], lambda net: {}, names, spans)
     try:
-        found = judge(circuit, read_stated(project.dir / STATED, circuit.net))
+        taken = powerup.judged(
+            circuit.net,
+            powerup.part_numbers(circuit.net, project.dir / "parts.csv"),
+            powerup.stated_volts(project.dir / "ratings.json"),
+            powerup.absent_on(text),
+        )
+        found = judge(circuit, read_stated(project.dir, circuit.net), frozenset(taken))
     except Refusal as exc:
         found = [Finding("fail", f"{CHECK}: {exc}")]
     return told(unread + found, strict)
@@ -846,9 +889,11 @@ def volts(folder: Path) -> dict[str, tuple[float, float]]:
 def told(found: list[Finding], strict: bool) -> dict:
     fails = [f.line for f in found if f.status == "fail"]
     unjudged = [f.line for f in found if f.status == "not judged"]
+    said = f"floating inputs: {len(fails)} fail, {len(unjudged)} not judged"
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
-        "summary": f"floating inputs: {len(fails)} fail, {len(unjudged)} not judged",
+        # Said only where there is something to say: ERC's summary is quoted in every board's report.
+        "summary": said if fails or unjudged else "",
         "failures": short(fails + (unjudged if strict else [])),
         "warnings": [] if strict else short(unjudged),
         "notes": [f.line for f in found if f.status == "note"],

@@ -8,7 +8,7 @@ name holds it. tests/boards/README.md says what the ERC gate makes of each.
     reserved  U3, a PCA9685, has A5 to A3 high: 0x78, of the group UM10204 reserves for 10-bit addresses
     select    U5's chip select is on CS_A, U4's: both drive MISO
     supply    U7's inductor ends on +1V8, U6's output: KiCad's pin types stop at the inductor
-    unstated  no buses.json says what is behind J2
+    unstated  no pins.json says what is behind J2
 
 The board is not routed: the ERC gate reads the schematic.
 """
@@ -71,9 +71,11 @@ def build(fault: str = "") -> kicadgen.Design:
             {"1": select, "2": "MISO", "3": "IO_HIGH", "4": "GND", "5": "MOSI", "6": "SCK", "7": "IO_HIGH",
              "8": "+3V3"})  # fmt: skip
 
-    # The flashes' write protect and hold are held high, and a select while the controller is off.
+    # The flashes' write protect and hold are held high, and a select while the controller is off. 47k on
+    # the 2 flashes' 4 pins: 70 uA, under the 100 uA their datasheet states its output's low at.
     for n, name in enumerate(("IO_HIGH", "CS_A", "CS_B")):
-        add(f"R{n + 7}", "Device:R", "10k", R_0603, 1, 3 if n == 0 else 7 + n, {"1": "+3V3", "2": name})
+        value = "47k" if n == 0 else "10k"
+        add(f"R{n + 7}", "Device:R", value, R_0603, 1, 3 if n == 0 else 7 + n, {"1": "+3V3", "2": name})
 
     for n, (ref, out) in enumerate((("U6", "+1V8"), ("U7", "+1V8" if fault == "supply" else "+1V2"))):
         add(ref, "Regulator_Switching:TLV62569DBV", "TLV62569", "Package_TO_SOT_SMD:SOT-23-5", 2, 3 * n,

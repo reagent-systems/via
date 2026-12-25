@@ -7,7 +7,7 @@ load:      the same board with C2, 100 nF, from SWCLK to ground.
 boot:      an ESP32-C3-WROOM-02 with its UART on a header, and its boot pin IO9 on the pull-up R2 alone.
 probe:     a regulator and a sensor, both with their pads under the package, and the 3.3 V between them on
            no other pad.
-unstated:  an STM8S003F3P6, which rules/debug-access.json has no family for, and no debug.json.
+unstated:  an STM8S003F3P6, which rules/debug-access.json has no family for, and no pins.json.
 
 Each fixture's own `design.py` calls `build()` with its variant; made with
 `workcenter design tests/boards/<fixture>/design.py`; the tracks stand in debug_tracks.py.

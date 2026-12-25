@@ -697,16 +697,16 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     swapped-signals check adds rules/signals/signals.json, 11 (NXP's UM10204, the 3 usb.org
     specifications, and the documents of the RP2040, the RP2350 and 5 ESP32 chips); the bus check's
     rules/buses/addresses.json 17 (UM10204 and the datasheets of its 16 others); the logic-levels
-    check's rules/logic/levels.json 22; and debug-access's rules/debug-access.json 20 (18 documents of
-    its own, the MSP430's SLAU278AH and ARM's connector note): 139 + 11 + 17 + 22 + 20 = 209 named in
-    48 + 4 = 52 files. A document 2 of these files name is counted in each, and is 1 entry of the
-    index."""
+    check's rules/logic/levels.json 23 (22, and the TLV755P's SBVS320D for its enable pin); and
+    debug-access's rules/debug-access.json 20 (18 documents of its own, the MSP430's SLAU278AH and ARM's
+    connector note): 139 + 11 + 17 + 23 + 20 = 210 named in 48 + 4 = 52 files. A document 2 of these
+    files name is counted in each, and is 1 entry of the index."""
     globs = json.loads(INDEX.read_text(encoding="utf-8"))["rules"]
     files = sorted({p for pattern in globs for p in ROOT.glob(pattern)})
     code, out = run("rules", *files)
     assert code == 0, out
     assert out.splitlines()[-1] == (
-        "references rules: 209 documents named in 52 files, 209 in the index, 0 not; 22 not judged"
+        "references rules: 210 documents named in 52 files, 210 in the index, 0 not; 22 not judged"
     )
 
 

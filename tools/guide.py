@@ -52,16 +52,10 @@ VERIFICATION = ".claude/skills/verification/SKILL.md"
 RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
-POWER_UP = 'rules/README.md, "power-up.json, by part"'  # power-up-state
+PINS = f'{GATES}, "pins.json"'  # what a project states for the checks of what nobody declares
+POWER_UP = 'rules/README.md, "The power-up check, by part"'
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
-OWN_FILES = (
-    "design.py",
-    "floating-inputs.json",
-    "power-up.json",
-    "signals.json",
-    "buses.json",
-    "logic.json",
-)  # what the ERC gate and the design step read beside them
+OWN_FILES = ("design.py", "pins.json")  # what the gates' own checks and the design step read beside them
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 # A path that is not there and ends like these is a file's name: a folder made under it is no project.
@@ -185,34 +179,40 @@ HINTS: list[tuple[str, str, str]] = [
         "Wire the pin, or place a no-connect flag on it.",
         f'{GATES}, "Common violations"',
     ),
+    # The checks of what nobody declares: each line starts with its check's id (tools/pinsfile.py).
     (
-        r"^erc: floating input: ",
+        r"^(erc|drc): pins\.json",
+        "Correct pins.json at the place the line names: 1 part for each check, under the check's id.",
+        PINS,
+    ),
+    (
+        r"^erc: floating-inputs: ",
         "Hold the input: add the resistor the line names to the design file and regenerate. Where the "
         "datasheet gives the pin its own pull, state it with its page, where the line says.",
-        f'{GATES}, "Common violations"',
+        PINS,
     ),
     (
-        r"^erc: power-up: not judged",
+        r"^erc: power-up-state: not judged",
         "Hold the pin with a resistor to a rail, in the design file. Its datasheet may say the part holds "
-        "it inside. Then write that, with the page, in power-up.json beside the schematic.",
+        'it inside. Then write that, with the page, in pins.json under "power-up-state".',
         POWER_UP,
     ),
     (
-        r"^erc: power-up: power-up\.json",
-        "Correct power-up.json at the entry the line names.",
-        POWER_UP,
+        r"^erc: power-up-state: pins\.json",
+        "Correct pins.json at the entry the line names.",
+        PINS,
     ),
     (
-        r"^erc: power-up: ",
+        r"^erc: power-up-state: ",
         "Do the last sentence of the line in the design file and write the schematic again. Never write a "
-        "level in power-up.json that the board does not want.",
+        "level in pins.json that the board does not want.",
         POWER_UP,
     ),
-    (  # bus-addresses (tools/busaddr.py)
-        r"^erc: (not judged: )?bus (address|select|driver|file): ",
+    (
+        r"^erc: bus-addresses: ",
         "Do what the end of the line says. Wire the pin it names in the design file, and regenerate the "
-        "board. State in buses.json only what the schematic cannot say.",
-        f'{GATES}, "Common violations"',
+        "board. State in pins.json only what the schematic cannot say.",
+        PINS,
     ),
     (r"^erc: power_pin_not_driven", "Add a PWR_FLAG symbol to the net.", f'{GATES}, "Common violations"'),
     (r"^erc: lib_symbol", "Update the symbol from its library.", f'{GATES}, "Common violations"'),
@@ -295,15 +295,15 @@ HINTS: list[tuple[str, str, str]] = [
     (r"^drc: silk", "Move the silkscreen text off the copper or the edge.", f'{GATES}, "Common violations"'),
     # swapped-signals: the ERC gate's part in tools/signals.py; its lines end with the step that fixes them
     (
-        r"^erc: swapped-signals: (not judged: )?signals\.json: ",
-        "Correct the entry of signals.json the line names. Each key is in the file named under READ.",
-        'rules/signals/README.md, "What a project states"',
+        r"^erc: swapped-signals: (not judged: )?pins\.json",
+        "Correct the entry of pins.json the line names. Each key is in the file named under READ.",
+        PINS,
     ),
     (
         r"^erc: swapped-signals: not judged: ",
         "Read the pin's function in its datasheet, or in the firmware that sets it. Correct the net in the "
-        "design file where they differ. Then state the pin in signals.json with that document.",
-        'rules/signals/README.md, "What a project states"',
+        "design file where they differ. Then state the pin in pins.json with that document.",
+        PINS,
     ),
     (
         r"^erc: swapped-signals: ",
@@ -319,8 +319,20 @@ HINTS: list[tuple[str, str, str]] = [
     (  # the check debug-access, tools/debugaccess.py
         r"^drc: debug-access: ",
         "In the design file, bring each signal the line names to a connector or a Connector:TestPoint. "
-        "Take off what loads it. Where the line asks for a statement, write it in debug.json.",
-        f'{GATES}, "Common violations"',
+        "Take off what loads it. Where the line asks for a statement, write it in pins.json.",
+        PINS,
+    ),
+    (
+        r"^drc: decoupling: not judged: ",
+        "Give the schematic beside the board, or the value the line asks for. A part whose datasheet says "
+        'otherwise is stated in pins.json under "decoupling", with the page.',
+        PINS,
+    ),
+    (
+        r"^drc: decoupling: ",
+        "In the design file, add the capacitor the line asks for, or move it beside its pin. Then route "
+        "the board again. Never state a distance no datasheet gives.",
+        PINS,
     ),
     (
         r"^sim: no sim/corners\.json",

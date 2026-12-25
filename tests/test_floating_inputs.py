@@ -54,21 +54,21 @@ def erc(project: Path, out: Path, *flags: str) -> dict:
 
 FAILS = {
     "fail-floating-reset": (
-        "floating input: Q1 pin 1 (G) on GATE: nothing holds this gate: "
+        "floating-inputs: Q1 pin 1 (G) on GATE: nothing holds this gate: "
         "U2 pin 24 PB4 is high-impedance in reset (a port pin is an input after a reset, "
     ),
     "fail-floating-unplugged": (
-        "floating input: U3 pin 2 on SENSE: nothing holds it, and its datasheet gives it no pull: "
+        "floating-inputs: U3 pin 2 on SENSE: nothing holds it, and its datasheet gives it no pull: "
         "J2 pin 1 Pin_1 is "
         "a connector's, open while nothing is plugged in"
     ),
     "fail-floating-supply": (
-        "floating input: U5 pin 2 on FAR: nothing holds it, and its datasheet gives it no pull: "
+        "floating-inputs: U5 pin 2 on FAR: nothing holds it, and its datasheet gives it no pull: "
         "U6, which drives it, "
         "is on +3V3_SW, which U4 can turn off, while U5 has its supply"
     ),
     "fail-floating-unfitted": (
-        "floating input: Q1 pin 1 (G) on GATE: nothing holds this gate: "
+        "floating-inputs: Q1 pin 1 (G) on GATE: nothing holds this gate: "
         "U2 pin 24 PB4 is high-impedance in reset; "
         "R2 to GND is valued `100k DNP`"
     ),
@@ -77,9 +77,12 @@ FAILS = {
 
 @needs_kicad
 def test_the_board_with_every_input_held_passes_strict(tmp_path):
-    r = erc(BOARDS / "pass-floating-inputs", tmp_path, "--strict")
-    assert (r["status"], r["summary"]) == ("pass", "0 errors, 0 warnings")
-    assert (r["details"]["failures"], r["details"]["warnings"]) == ([], [])
+    """This check's own part holds with --strict. The gate's other checks speak for themselves:
+    tests/test_pins_group.py holds every line of every check on this board."""
+    own = erc(BOARDS / "pass-floating-inputs", tmp_path, "--strict")["details"]["floating_inputs"]
+    assert (own["red"], own["summary"], own["failures"], own["warnings"]) == (False, "", [], [])
+    r = erc(BOARDS / "pass-floating-inputs", tmp_path)
+    assert r["status"] == "pass" and not [ln for ln in r["details"]["warnings"] if ln.startswith(fi.CHECK)]
 
 
 @pytest.mark.parametrize("name", FAILS)
@@ -90,7 +93,7 @@ def test_each_way_to_lose_the_level_fails_on_1_line(name, tmp_path):
     r = erc(BOARDS / name, tmp_path)
     (line,) = r["details"]["failures"]
     assert r["status"] == "fail" and not any(r["details"]["counts"].values()), r["details"]["counts"]
-    assert r["summary"] == "0 errors, 0 warnings, floating inputs: 1 fail, 0 not judged"
+    assert r["summary"].startswith("0 errors, 0 warnings, floating inputs: 1 fail, 0 not judged")
     assert line.startswith(FAILS[name]), line
     assert "add a resistor" in line and re.search(r"TI S(LUA618A|CBA004E), section [\d.]+, page", line)
 
@@ -171,15 +174,24 @@ def board(**more) -> dict:
     }
 
 
-def judged(tmp_path: Path, parts: dict, stated: dict | None = None, facts: list | None = None, strict=False):
-    if stated is not None:
-        (tmp_path / fi.STATED).write_text(json.dumps(stated), encoding="utf-8")
+def judged(
+    tmp_path: Path,
+    parts: dict,
+    stated: dict | None = None,
+    facts: list | None = None,
+    strict=False,
+    others: dict | None = None,
+):
+    """`stated` is this check's part of pins.json, `others` the parts of other checks."""
+    if stated is not None or others is not None:
+        said = {**({"floating-inputs": stated} if stated is not None else {}), **(others or {})}
+        (tmp_path / "pins.json").write_text(json.dumps(said), encoding="utf-8")
     if facts:
         (tmp_path / "library" / "facts").mkdir(parents=True, exist_ok=True)
         for i, one in enumerate(facts):
             (tmp_path / "library" / "facts" / f"{i}.json").write_text(json.dumps(one), encoding="utf-8")
     cli = SimpleNamespace(schematic_netlist=lambda project, out: (netlist(parts), ""))
-    return fi.gate(SimpleNamespace(dir=tmp_path), tmp_path, strict, cli)
+    return fi.gate(SimpleNamespace(dir=tmp_path, sch=tmp_path / "inputs.kicad_sch"), tmp_path, strict, cli)
 
 
 def words(result: dict) -> tuple[int, int]:
@@ -323,23 +335,63 @@ ON = {"1": "+3V3", "2": "GND"}
 
 
 def test_an_input_nothing_holds_is_not_judged_and_fails_strict(tmp_path):
-    parts = board(U3=(ic(EN=IN), {**ON, "3": "CTL"}))
+    parts = board(U3=(ic(DIN=IN), {**ON, "3": "CTL"}))
     found = judged(tmp_path, parts)
     (line,) = found["warnings"]
     assert not found["red"] and found["not_judged"] == 1
     assert line.startswith(
-        "floating input: U3 pin 3 (EN) on CTL: not judged: nothing on the board holds it: U2 pin 3 PA0"
+        "floating-inputs: U3 pin 3 (DIN) on CTL: not judged: nothing on the board holds it: U2 pin 3 PA0"
     )
-    assert "`U3.3` under `pins` of floating-inputs.json" in line
+    assert '`U3.3` under `pins` of pins.json under "floating-inputs"' in line
     strict = judged(tmp_path, parts, strict=True)
     assert strict["red"] and strict["failures"] == [line] and strict["warnings"] == []
 
 
 def test_a_control_pin_a_symbol_types_passive_is_an_input(tmp_path):
-    for name in ("EN", "~{RESET}", "nCS", "CS#", "EN/UVLO", "BOOT0", "A0"):
+    """Each is read as an input: a select, an address or a threshold pin is judged here, and a reset, a
+    strap or an enable is left to power-up-state (tools/powerup.py), whose line it then is."""
+    for name, here in (
+        ("EN", False), ("~{RESET}", False), ("nCS", True), ("CS#", True), ("EN/UVLO", True),
+        ("BOOT0", False), ("A0", True),
+    ):  # fmt: skip
         found = judged(tmp_path, board(U3=(ic(**{name: SOFT}), {**ON, "3": "CTL"})))
-        assert words(found) == (0, 1), name
-    assert words(judged(tmp_path, board(U3=(ic(OUT=SOFT), {**ON, "3": "CTL"})))) == (0, 0)
+        left = [n for n in found["notes"] if "left to power-up-state" in n]
+        assert (words(found), len(left)) == (((0, 1), 0) if here else ((0, 0), 1)), name
+    quiet = judged(tmp_path, board(U3=(ic(OUT=SOFT), {**ON, "3": "CTL"})))
+    assert (words(quiet), quiet["notes"]) == ((0, 0), [])
+
+
+def test_what_another_checks_part_of_the_file_states_is_not_asked_for_again(tmp_path):
+    """1 statement of 1 fact serves each check that needs it (tools/pinsfile.py): the pull inside a part
+    that power-up-state's part states, and the pull-up of a net that swapped-signals' or logic-levels'
+    part states."""
+    parts = board(U3=(ic(DIN=IN), {**ON, "3": "CTL"}))
+    assert words(judged(tmp_path, parts, others={})) == (0, 1)
+    entry = {"open": "high", "document": "SENSOR datasheet, revision B", "where": "page 4"}
+    for key in ("U3.3", "U3.DIN", "U3.din"):
+        assert words(judged(tmp_path, parts, others={"power-up-state": {"pins": {key: entry}}})) == (0, 0)
+    assert words(judged(tmp_path, parts, others={"power-up-state": {"pins": {"U3.4": entry}}})) == (0, 1)
+    for said in (
+        {"swapped-signals": {"pullups": {"CTL": {"board": "../main", "net": "CTL"}}}},
+        {
+            "logic-levels": {
+                "pulls": {"CTL": {"pin": "U2.3", "ohms": 50e3, "source": "its datasheet, page 9"}}
+            }
+        },
+    ):
+        found = judged(tmp_path, parts, others=said)
+        assert words(found) == (0, 0), said
+        assert [n for n in found["notes"] if "held by the pull-up pins.json states for CTL" in n], found
+    # a pull-up stated for another net holds nothing here
+    other = {"swapped-signals": {"pullups": {"CTL2": {"board": "../main", "net": "CTL"}}}}
+    assert words(judged(tmp_path, parts, others=other)) == (0, 1)
+
+
+def test_an_enable_the_projects_file_says_floats_is_still_this_checks_failure(tmp_path):
+    """What power-up-state judges is left to it only while no datasheet's word on the pin is known here."""
+    parts = board(U3=(ic(EN=IN), {**ON, "3": "CTL"}))
+    assert words(judged(tmp_path, parts)) == (0, 0)
+    assert words(judged(tmp_path, parts, {"pins": {"U3.3": pin("floats")}})) == (1, 0)
 
 
 def test_an_ic_whose_symbol_types_no_pin_is_not_judged(tmp_path):
@@ -357,7 +409,7 @@ def test_an_inputs_driver_with_no_type_is_named(tmp_path):
     drv = {"lib": "Mine:DRV", "pins": {"1": ("VDD", PWR), "2": ("GATE", SOFT)}}
     (line,) = judged(tmp_path, board(Q1=(FET, GATE), U3=(drv, {"1": "+3V3", "2": "GATE"})))["warnings"]
     assert "not judged: U3 pin 2 GATE may drive it, and its symbol gives the pin no type" in line
-    assert "state `driven`" in line and "`U3.2` under `pins` of floating-inputs.json" in line
+    assert "state `driven`" in line and '`U3.2` under `pins` of pins.json under "floating-inputs"' in line
     parts = board(Q1=(FET, GATE), U3=(drv, {"1": "+3V3", "2": "GATE"}))
     assert words(judged(tmp_path, parts, {"pins": {"U3.2": pin("driven", part="DRV")}})) == (0, 0)
     parts = gate_board()  # a port pin has a type: no word of the project's makes it an output
@@ -517,10 +569,13 @@ def test_no_statement_lets_a_gate_stand_open(held, tmp_path):
 def test_a_line_from_the_board_that_feeds_this_one(tmp_path):
     """A connector's stated line holds an input only where the input's part is fed through it: with the
     plug out, neither has a supply. From another plug the statement changes nothing."""
-    parts = board(U3=(ic(EN=IN), {**ON, "3": "FAR_EN"}))
+    parts = board(U3=(ic(DIN=IN), {**ON, "3": "FAR_EN"}))
     parts["J1"] = (CONN, {"1": "+5V", "2": "GND", "3": "FAR_EN"})
     (line,) = judged(tmp_path, parts)["warnings"]
-    assert "or state what holds J1.3 on the other board, under `connectors` of floating-inputs.json" in line
+    assert (
+        'or state what holds J1.3 on the other board, under `connectors` of pins.json under "floating-inputs"'
+        in line
+    )
     assert words(judged(tmp_path, parts, {"connectors": {"J1.3": line_of()}})) == (0, 0)
     parts["J1"], parts["J2"] = (CONN, {"1": "+5V", "2": "GND"}), (CONN, {"1": "FAR_EN", "2": "GND"})
     (line,) = judged(tmp_path, parts, {"connectors": {"J2.1": line_of()}})["warnings"]

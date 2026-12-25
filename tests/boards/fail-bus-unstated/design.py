@@ -1,4 +1,4 @@
-"""fail-bus-unstated: the board of tests/boards/bus_board.py; no buses.json."""
+"""fail-bus-unstated: the board of tests/boards/bus_board.py; no pins.json."""
 
 from __future__ import annotations
 

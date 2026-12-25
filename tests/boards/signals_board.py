@@ -7,7 +7,8 @@ LVDS pair (U5 to U6); and holds a second USB port, J2, on GPIO16 and GPIO17, whi
 The RP2040's functions are its datasheet's table 2 (section 1.4.3, page 13).
 
 `build()` returns the board right; `build(fault)` with 1 fault planted. tests/boards/README.md says what
-the ERC gate makes of each. The board is not placed: the check reads the schematic.
+the ERC gate makes of each. Each part has its footprint, so it is in the BOM and on the board; the parts
+stand on a grid and nothing is routed: the check reads the schematic.
 """
 
 from __future__ import annotations
@@ -31,6 +32,19 @@ FAULTS = {  # a fixture's fault -> the nets it exchanges, as {(reference, pin): 
     "unstated": {},
 }
 PIO_USB = {"software": True, "from": "this fixture's firmware: USB on the RP2040's PIO, D+ on GPIO16"}
+FOOTPRINTS = {  # by reference, or by the reference's letter
+    "U1": "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm",
+    "U2": "Package_SO:SSOP-16_3.9x4.9mm_P0.635mm",
+    "U3": "Package_LGA:Bosch_LGA-8_2x2.5mm_P0.65mm_ClockwisePinNumbering",
+    "U4": "Package_SO:MSOP-8_3x3mm_P0.65mm",
+    "U5": "Package_TO_SOT_SMD:SOT-23-5",
+    "U6": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+    "J1": "Connector_USB:USB_Micro-B_Amphenol_10118194_Horizontal",
+    "J2": "Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+    "Y": "Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm",
+    "R": "Resistor_SMD:R_0603_1608Metric",
+    "C": "Capacitor_SMD:C_0603_1608Metric",
+}
 
 
 def build(fault: str = "") -> kicadgen.Design:
@@ -56,7 +70,10 @@ def build(fault: str = "") -> kicadgen.Design:
                 nets.pop(pin, None)
                 if net:
                     nets[pin] = net
-        d.add(ref, symbol, value, None, sch_at=at, nets=nets)
+        spot = (106.0 + 10.0 * (len(d.parts) % 5), 106.0 + 9.0 * (len(d.parts) // 5))
+        d.add(
+            ref, symbol, value, FOOTPRINTS.get(ref, FOOTPRINTS.get(ref[0])), sch_at=at, pcb_at=spot, nets=nets
+        )
 
     supplies = dict.fromkeys(("1", "10", "22", "33", "42", "49", "43", "44", "48"), "+3V3")
     core = dict.fromkeys(("45", "23", "50"), "+1V1")
@@ -103,8 +120,13 @@ def build(fault: str = "") -> kicadgen.Design:
         **dict.fromkeys(("A4", "A9", "B4", "B9"), "+5V"), "A7": "HOST_D-", "B7": "HOST_D-"})  # fmt: skip
     add("R8", "Device:R", "27", (76.2, 101.6), {"1": "HOST_D+", "2": "PIO_D+"})
     add("R9", "Device:R", "27", (88.9, 101.6), {"1": "HOST_D-", "2": "PIO_D-"})
+    # What the RP2040 drives is held while it is in reset, its pins inputs: U2's receiver and U3's select
+    # idle high, and U5 sends a 0. U3 does not read its clock or its data with its select held off.
+    add("R10", "Device:R", "10k", (139.7, 50.8), {"1": "+3V3", "2": "UART_TX"})
+    add("R11", "Device:R", "10k", (228.6, 50.8), {"1": "+3V3", "2": "BARO_CS"})
+    add("R12", "Device:R", "10k", (228.6, 203.2), {"1": "LVDS_IN", "2": "GND"})
     if fault != "unstated":
-        d.files = {"signals.json": stated()}
+        d.files = {"pins.json": stated()}
     return d
 
 
@@ -112,4 +134,7 @@ def stated() -> str:
     import json
 
     pins = {"U1.GPIO16": {"as": "USB_D+", **PIO_USB}, "U1.GPIO17": {"as": "USB_D-", **PIO_USB}}
-    return json.dumps({"pins": pins}, indent=2) + "\n"
+    # SWCLK is left open on this board: the RP2040 pulls it up (the datasheet's table 639, Reset State).
+    swclk = {"held": "up", "part": "RP2040", "source": "RP2040 Datasheet, release 14, table 639", "page": 590}
+    said = {"swapped-signals": {"pins": pins}, "floating-inputs": {"pins": {"U1.24": swclk}}}
+    return json.dumps(said, indent=2) + "\n"

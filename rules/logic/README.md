@@ -11,19 +11,20 @@ form. A part this table holds is read here: a project's own entry for it is not 
 
 | The line says | Do |
 |---|---|
-| `nothing states the logic levels of its pin ...` | Write the part's entry in `library/logic/`, below. A pin that carries no logic level (an audio output, a USB pair, a sense input): state it in `logic.json` under `pins` as `analog`. |
-| `nothing states the voltage of <rail>` | State the rail in `logic.json` under `nets`, or in `ratings.json`'s `nets` where the project has one. |
+| `nothing states the logic levels of its pin ...` | Write the part's entry in `library/logic/`, below. A pin that carries no logic level (an audio output, a USB pair, a sense input): state it in `pins.json`, under "logic-levels", under `pins` as `analog`. The 2 halves of a differential pair of 1 part (OUT+ beside OUT-) are not asked for. |
+| `nothing states the voltage of <rail>` | State the rail under `nets`, or in `ratings.json`'s `nets` where the project has one. |
 | `only pulls low, and no resistor joins ... to a rail` | Fit the pull-up. Where the firmware switches on a pull-up inside a part, state it under `pulls` with the greatest ohms of the datasheet. |
 | `can each drive, and only 1 way holds` | Where the signal never runs the failing way, state the pin that only reads as `input` under `pins`. |
 | `the datasheet states that level at ...` | The 2 datasheets leave the level open. Fit parts whose datasheets meet. Else the owner may accept it under `accepted`. |
-| `and nothing states from what voltage it reads a high` | Write the entry of the part that reads. The line fails until then: the signal comes from a lower supply. |
+| `and nothing states from what voltage it reads a high` | Write the entry of the part that reads: the signal comes from a lower supply. The line is `not judged`, a warning, and fails with `--strict` until then. Where the reader's VIH is above the driver's high, fit a level shifter. |
 
-## logic.json, beside the schematic
+## pins.json, beside the schematic
 
-Every key may be left out, and most projects need no file.
+What the project states for this check stands under "logic-levels" in `pins.json` (`tools/pinsfile.py`).
+Every key may be left out, and most projects need no part.
 
 ```json
-{
+{"logic-levels": {
   "nets": {"VSYS": {"volts": [3.0, 4.2], "source": "the cell's datasheet, page 4"}},
   "pins": {
     "U4.10": {"role": "input", "source": "the firmware's pin plan, README"},
@@ -33,7 +34,7 @@ Every key may be left out, and most projects need no file.
   "accepted": [
     {"net": "TX", "state": "low", "why": "...", "by": "the owner's decision of 2026-12-24"}
   ]
-}
+}}
 ```
 
 - `pins`: `input`, `output`, `io`, `open_drain`, `analog` or `unused`. A statement the part's datasheet

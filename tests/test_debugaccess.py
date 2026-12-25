@@ -136,9 +136,9 @@ def project(folder: Path, *parts: dict, stated: dict | None = None, schematic: b
     else:
         (folder / "b.kicad_sch").unlink(missing_ok=True)
     if stated is not None:
-        (folder / "debug.json").write_text(json.dumps(stated), encoding="utf-8")
+        (folder / "pins.json").write_text(json.dumps({"debug-access": stated}), encoding="utf-8")
     else:
-        (folder / "debug.json").unlink(missing_ok=True)
+        (folder / "pins.json").unlink(missing_ok=True)
     return pcb
 
 
@@ -351,7 +351,7 @@ def test_a_stated_pin_the_symbol_names_elsewhere_fails(tmp_path):
     [
         ({"skip": True}, "key 'skip'"),
         ({"not_programmable": {"U1": " "}}, "say why"),
-        ([], "no object"),
+        ([], "an object is asked"),
         ({"pins": {"U1": {"signals": {"SWIM": "1", "GND": "2"}}}}, '"document"'),
         ({"pins": {"U1": {"document": "D, page 1", "signals": {"SWIM": "1"}}}}, "name the ground"),
         ({"host": {"U1": "U2"}}, '"why"'),
@@ -359,7 +359,7 @@ def test_a_stated_pin_the_symbol_names_elsewhere_fails(tmp_path):
     ],
 )
 def test_a_debug_json_of_another_form_is_refused(tmp_path, stated, says):
-    with pytest.raises(debugaccess.Refusal, match="debug.json") as exc:
+    with pytest.raises(debugaccess.Refusal, match='pins.json under "debug-access"') as exc:
         judged(tmp_path, stm(), header("J1", *SWD), stated=stated)
     assert says in str(exc.value)
 
@@ -499,7 +499,12 @@ def test_an_unknown_programmable_part_is_not_judged_until_its_pins_are_stated(tm
     chip = part("U1", "MCU_ST_STM8:STM8S003F3P", pins, "STM8S003F3P6")
     line = header("J1", "+3V3", "SWIM", "NRST", "GND")
     _, unjudged, _ = judged(tmp_path, chip, line)
-    one(unjudged, "U1", "looks programmable: its name has MCU_ST_STM8:", "debug.json (`pins`)")
+    one(
+        unjudged,
+        "U1",
+        "looks programmable: its name has MCU_ST_STM8:",
+        'pins.json under "debug-access" (`pins`)',
+    )
     _, unjudged, _ = judged(tmp_path, dict(chip, symbol="Mine:Y", value="Y"), line)
     one(unjudged, "4 of its pins are named like a port")
     said = {
@@ -514,7 +519,7 @@ def test_an_unknown_programmable_part_is_not_judged_until_its_pins_are_stated(tm
         "U1 by its stated pins (SWIM at J1.2, NRST at J1.3)"
     ]
     fails, _, _ = judged(tmp_path, chip, header("J1", "+3V3", "NRST", "GND"), stated=said)
-    one(fails, "SWIM", "debug.json: UM0470, page 10")
+    one(fails, "SWIM", 'pins.json under "debug-access": UM0470, page 10')
     said["pins"]["U1"]["signals"]["SWIM"] = "33"
     one(judged(tmp_path, chip, line, stated=said)[0], "U1 has no pin 33")
 
@@ -533,7 +538,11 @@ def test_a_processor_module_with_a_recovery_pin_states_the_way_in_it_uses(tmp_pa
     module = part("U1", "Mine:SOM", pins, "SOM")
     line = header("J1", "+5V", "GND", "DP", "DM", "REC")
     _, unjudged, _ = judged(tmp_path, module, line)
-    one(unjudged, "its debug port is not connected, and U1 pin 5 (FORCE_RECOVERY#)", "debug.json (`pins`)")
+    one(
+        unjudged,
+        "its debug port is not connected, and U1 pin 5 (FORCE_RECOVERY#)",
+        'pins.json under "debug-access" (`pins`)',
+    )
     way = {"D+": "6", "D-": "7", "RECOVERY": "5", "GND": "2"}
     said = {"pins": {"U1": {"document": "the module's data sheet, page 9", "signals": way}}}
     assert judged(tmp_path, module, line, stated=said)[2][0].startswith("U1 by its stated pins (")
@@ -648,7 +657,10 @@ def test_a_rail_with_no_bare_pad_fails_and_a_switch_node_is_no_rail(tmp_path):
 
 def test_a_net_stated_to_be_probed_needs_a_place(tmp_path):
     board = (stm(), header("J1", *SWD), two("R1", "Device:R", "CLK", "X", "1k"))
-    one(judged(tmp_path, *board, stated={"probe": ["CLK"]})[0], "net CLK, stated in debug.json")
+    one(
+        judged(tmp_path, *board, stated={"probe": ["CLK"]})[0],
+        'net CLK, stated in pins.json under "debug-access"',
+    )
     one(judged(tmp_path, *board, stated={"probe": ["NONE"]})[0], "the board has no net NONE")
     assert judged(tmp_path, *board, pad("TP1", "CLK"), stated={"probe": ["CLK"]})[0] == []
 
@@ -759,7 +771,9 @@ def test_the_command_alone_exits_by_its_verdict(capsys):
 @pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")
 @pytest.mark.parametrize("name", EXPECT)
 def test_the_drc_gate_holds_the_check(name, tmp_path):
-    """KiCad finds nothing on any of the 6 boards: the check alone turns the gate red."""
+    """KiCad finds nothing on any of the 6 boards, and this check fails the 4 it should. On 3 of them
+    (way-in, boot, probe) the decoupling check also finds the board's capacitor far or missing:
+    tests/test_pins_group.py holds those lines."""
     proc = subprocess.run(
         [
             sys.executable,
@@ -776,9 +790,9 @@ def test_the_drc_gate_holds_the_check(name, tmp_path):
     )
     fails, unjudged, ways, says = EXPECT[name]
     assert proc.returncode == int(name.startswith("fail-")), proc.stdout + proc.stderr
-    assert (
-        "0 errors, 0 warnings (0 unconnected, 0 parity)" in proc.stdout
-        and ": 0 fail, 0 not judged, debug-access: " in proc.stdout
-    )
-    assert f"debug-access: {fails} fail, {unjudged} not judged" in proc.stdout
+    assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in proc.stdout
+    if fails or unjudged:
+        assert f"debug-access: {fails} fail, {unjudged} not judged" in proc.stdout
+    else:  # a board that holds adds nothing to the gate's line
+        assert "debug-access" not in proc.stdout
     assert all(w in proc.stdout for w in says), proc.stdout

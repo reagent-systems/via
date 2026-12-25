@@ -195,12 +195,12 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
     sim += walk(facts) if facts else []
     shelf = walk(library.parent) if library else []
     named = deck_reads(cli, folder)
-    # logic-levels: ERC also reads the parts' logic levels and facts, and what logic.json states
+    # logic-levels: ERC also reads the parts' logic levels and facts, and the project's own library/logic
     levels = cli.logiclevels().files(folder)
     return {
         "erc": fingerprint(
             of("*.kicad_sch", "*.kicad_pro", "sym-lib-table")
-            + of("floating-inputs.json", "power-up.json", "signals.json", "ratings.json", "parts.csv")
+            + of("pins.json", "ratings.json", "parts.csv")
             + (walk(facts) if facts else [])
             + levels,
             via,
@@ -209,7 +209,7 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
             of("*.kicad_pcb", "*.kicad_sch", "*.kicad_pro", "*.kicad_dru", "fp-lib-table")
             + of("board-rules.json", "ratings.json")
             + packs
-            + of("decoupling.json", "parts.csv")  # check `decoupling`, tools/decoupling.py
+            + of("pins.json", "parts.csv")  # the checks of DRC_CHECKS: tools/decoupling.py, debugaccess.py
             + (walk(facts) if facts else []),
             via,
         ),

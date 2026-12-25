@@ -84,9 +84,9 @@ clearance to pads, solder mask expansion. Their rigid-PCB "Standard" tier is loo
 ring) and is a different order; the pages also disagree in places (a "2 mil trace/space" card, a 5 mil
 "preferred" ring). Ask Sierra before relying on anything looser than this file.
 
-## power-up.json, by part
+## The power-up check, by part
 
-What each reset, boot-mode, strapping and enable pin needs while a board powers up. The ERC gate reads it
+`power-up.json` here: what each reset, boot-mode, strapping and enable pin needs while a board powers up. The ERC gate reads it
 (`tools/powerup.py`). A family names its parts by `match`, a pattern searched in the symbol, the value and
 the part number. Each pin holds:
 
@@ -101,17 +101,19 @@ the part number. Each pin holds:
 To add a part: read its datasheet's pin table, strapping table and electrical table, add the document to
 `references/index.json`, and write the family. Where a document gives no number, write none.
 
-A project says of its own pins what no rule here holds, in a `power-up.json` beside its schematic:
+A project says of its own pins what no rule here holds, in `pins.json` beside its schematic, under
+"power-up-state" (`tools/pinsfile.py`):
 
 ```json
-{"pins": {
+{"power-up-state": {"pins": {
   "U3.EN": {"open": "high", "document": "MP2307 datasheet, Rev. 1.9", "where": "page 3"},
   "U1.GPIO0": {"level": "low", "why": "a test board that always starts the download mode"},
   "U5.2": {"driven": "J2.4", "level": "high", "why": "the main board holds it, its R7"}
-}}
+}}}
 ```
 
 A key is the reference and the pin's number or name. `open` is the level the part gives the pin with nothing
 on it, from its datasheet. `level` is the level the project wants, and the board is still measured against it.
 `driven` names the pin on the same net that holds it. An entry that fits no pin, or that the rule of a known
-part contradicts, fails the gate.
+part contradicts, fails the gate. A pull the same file states for the pin under "floating-inputs" (`held`: up
+or down, with its page) is read as the pin's `open` level, and an `open` here serves that check.

@@ -99,6 +99,8 @@ tests/test_partdata.py,posix,not on the desktop list; not run on Windows yet
 tests/test_pictures.py,posix,"its stand-in engines are started by their first line; not run on Windows yet"
 tests/test_placement.py,posix,not on the desktop list; not run on Windows yet
 tests/test_placer.py,posix,not on the desktop list; not run on Windows yet
+tests/test_pins_group.py,posix,not on the desktop list; not run on Windows yet
+tests/test_pinsfile.py,posix,not on the desktop list; not run on Windows yet
 tests/test_powerup.py,posix,not on the desktop list; not run on Windows yet
 tests/test_procure_rows.py,posix,not on the desktop list; not run on Windows yet
 tests/test_product_name.py,posix,not on the desktop list; not run on Windows yet

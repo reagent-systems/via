@@ -1,4 +1,4 @@
-"""fail-debug-unstated: a microcontroller Via has no family for, and no debug.json."""
+"""fail-debug-unstated: a microcontroller Via has no family for, and no pins.json."""
 
 from __future__ import annotations
 

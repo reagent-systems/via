@@ -9,7 +9,7 @@ what the ERC gate makes of it. Schematic only: the check reads the netlist.
     U4   that rail's regulator, its EN on a port pin of U2: R5 to GND holds it off
 
 SN74LVC1G17's inputs have no pull of their own (SCES351Y, page 5: held at VCC or GND), which each folder's
-floating-inputs.json states.
+pins.json states.
 """
 
 from __future__ import annotations

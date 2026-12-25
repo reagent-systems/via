@@ -810,6 +810,15 @@
           "open": "low",
           "says": "the option bytes choose the boot area as delivered, and the pin is not read",
           "where": "table 3, page 21; section 6.1.3, page 28"
+        },
+        {
+          "names": ["PF2-NRST", "NRST", "PF2"],
+          "optional": true,
+          "role": "reset",
+          "want": "high",
+          "open": "high",
+          "says": "a low level on the pin resets the device, and the pin has a pull-up to VDD inside the part",
+          "where": "NRST pin (external reset) and figure 5, page 8"
         }
       ]
     },

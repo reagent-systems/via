@@ -634,8 +634,8 @@ def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_n
             "Value,Footprint,MPN\n10u,C_0603,OTHER-PART\n",
             ["design", "drc", "erc", "sim"],
         ),
-        (bench.folder / "floating-inputs.json", '{"pins": {}}\n', ["design", "erc"]),
-        (bench.folder / "power-up.json", '{"pins": {}}\n', ["design", "erc"]),
+        # pins.json holds what the project states for the checks of both gates (tools/pinsfile.py)
+        (bench.folder / "pins.json", '{"floating-inputs": {"pins": {}}}\n', ["design", "drc", "erc"]),
         (bench.folder / "packs" / "own.json", '{"pack": "own", "more": 1}\n', ["design", "drc", "sim"]),
     ):
         path.write_text(text, encoding="utf-8")

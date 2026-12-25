@@ -13,11 +13,13 @@ netlist:
     driver    1 net has 1 push-pull output, and 1 supply: KiCad's pin conflict check names no parts,
               takes a severity a project can lower, and stops at the inductor of a switching regulator.
 
-What the netlist cannot say, the project states once in `buses.json` beside its schematic:
+What the netlist cannot say, the project states once in `pins.json` beside its schematic, under
+"bus-addresses" (tools/pinsfile.py):
 
-    {"parts": {"J2": {"addresses": [], "source": "the controller's header: it answers at none"},
-               "U7": {"addresses": ["0x40"], "source": "its datasheet, page 12, both straps low"}},
-     "joined": {"+3V3": {"parts": ["U1", "U2"], "source": "their datasheet, page 20: outputs may be joined"}}}
+    {"bus-addresses": {
+       "parts": {"J2": {"addresses": [], "source": "the controller's header: it answers at none"},
+                 "U7": {"addresses": ["0x40"], "source": "its datasheet, page 12, both straps low"}},
+       "joined": {"+3V3": {"parts": ["U1", "U2"], "source": "their datasheet, page 20: may be joined"}}}}
 
 `parts` gives a connector's, an unknown part's or a firmware-strapped part's addresses, and a reserved
 address that is meant; it is held to the part's table where there is one. `joined` names regulators whose
@@ -39,11 +41,13 @@ from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
 
+import pinsfile
 import simneeds
 from ratings import Netlist, Node, Part, part_value
 
 RULES = Path(__file__).resolve().parents[1] / "rules" / "buses" / "addresses.json"
-STATED = "buses.json"
+ID = "bus-addresses"
+STATED = pinsfile.label(ID)  # the place of what the project states, as a line names it
 SKILL = ".claude/skills/board-gates/SKILL.md"
 
 SDA_RE = re.compile(r"SDA(?:\d+|[A-D]|IN|OUT)?\d*|SMB?DATA?\d*")
@@ -103,14 +107,15 @@ def address(where: str, value: object) -> int:
 
 
 def read_stated(path: Path, net: Netlist) -> tuple[dict[str, list[int]], dict[str, set[str]]]:
-    """buses.json as (part -> its addresses, net -> the parts joined on it), held to the netlist."""
-    if not path.is_file():
-        return {}, {}
+    """This check's part of pins.json (`path` is the file or its folder) as (part -> its addresses, net ->
+    the parts joined on it), held to the netlist."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (ValueError, OSError) as exc:
-        raise Refused(f"{STATED}: not JSON ({exc})") from None
-    if not isinstance(data, dict) or not set(data) <= {"parts", "joined"}:
+        data = pinsfile.section(path, ID)
+    except ValueError as exc:
+        raise Refused(str(exc)) from None
+    if data is None:
+        return {}, {}
+    if not set(data) <= {"parts", "joined"}:
         raise Refused(f"{STATED}: an object with `parts` and `joined` is asked, and no other key")
     parts: dict[str, list[int]] = {}
     joined: dict[str, set[str]] = {}
@@ -879,32 +884,39 @@ def judge(
 def gate(project, out: Path, strict: bool, cli) -> dict:
     """The ERC gate's part: red on a failure, and with --strict on what was not judged."""
     texts, unread = simneeds.schematic_texts(project.sch)
-    stated_file = project.dir / STATED
-    if not unread and not stated_file.is_file() and not any(WORTH_RE.search(t) for t in texts):
+    try:
+        stated = pinsfile.section(project.dir, ID) is not None
+    except ValueError:
+        stated = True  # read_stated says what the file's fault is
+    if not unread and not stated and not any(WORTH_RE.search(t) for t in texts):
         return {"red": False, "summary": "", "failures": [], "warnings": []}
     try:
-        text, err = cli.schematic_netlist(project, out)
+        text, err = pinsfile.netlist(project, out / "pins", cli)
         if text is None:
             raise Refused(f"no netlist ({err.strip()[-200:]})")
         net = cli.ratings().read_netlist(text)
         mpns = {}
         if (project.dir / "parts.csv").is_file():
             mpns = cli.ratings().part_numbers(net, cli.read_parts(project.dir / "parts.csv"))
-        report = judge(net, mpns, *read_stated(stated_file, net))
+        report = judge(net, mpns, *read_stated(project.dir, net))
     except ValueError as exc:
         return {
             "red": True,
             "summary": "buses: not run",
-            "failures": [f"bus file: {exc}"],
+            "failures": [f"{ID}: bus file: {exc}"],
             "warnings": [],
         }
-    said = report.targets or report.devices or report.fails or report.unjudged
+    fails = [f"{ID}: {line}" for line in report.fails]
+    unjudged = [f"{ID}: not judged: {line}" for line in report.unjudged]
     return {
-        "red": bool(report.fails) or (strict and bool(report.unjudged)),
-        "summary": f"buses: {report.targets} addresses, {report.devices} selects, {len(report.fails)} fail, "
-        f"{len(report.unjudged)} not judged"
-        if said
+        "red": bool(fails) or (strict and bool(unjudged)),
+        # Said only where there is something to say: ERC's summary is quoted in every board's report.
+        "summary": f"buses: {report.targets} addresses, {report.devices} selects, {len(fails)} fail, "
+        f"{len(unjudged)} not judged"
+        if fails or unjudged
         else "",
-        "failures": report.fails + ([f"not judged: {u}" for u in report.unjudged] if strict else []),
-        "warnings": [] if strict else [f"not judged: {u}" for u in report.unjudged],
+        "addresses": report.targets,
+        "selects": report.devices,
+        "failures": fails + (unjudged if strict else []),
+        "warnings": [] if strict else unjudged,
     }

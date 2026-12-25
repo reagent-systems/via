@@ -211,7 +211,7 @@ def test_a_part_in_no_table_is_not_judged_until_the_project_states_it():
     rows = (expander("U1", "GND"), "U2 oled 1=GND 2=+3V3 3=SCL 4=SDA", *PULLS)
     report = judge(*rows)
     assert not report.fails and len(report.unjudged) == 1
-    assert "U2 (OLED-1) on SDA/SCL beside U1" in report.unjudged[0] and "buses.json" in report.unjudged[0]
+    assert "U2 (OLED-1) on SDA/SCL beside U1" in report.unjudged[0] and "pins.json" in report.unjudged[0]
     assert held(judge(*rows, stated={"U2": [0x3C]}))
     assert "both answer at 0x20" in judge(*rows, stated={"U2": [0x20]}).fails[0]
 
@@ -398,9 +398,10 @@ def test_a_statement_settles_only_what_the_wiring_leaves_open():
     ],
 )
 def test_a_buses_json_that_is_not_as_asked_is_refused_by_its_place(tmp_path, data, fault):
-    path = tmp_path / "buses.json"
-    path.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
-    with pytest.raises(busaddr.Refused, match=r"^buses\.json: ") as said:
+    path = tmp_path / "pins.json"
+    text = data if isinstance(data, str) else json.dumps(data)
+    path.write_text(f'{{"bus-addresses": {text}}}', encoding="utf-8")
+    with pytest.raises(busaddr.Refused, match=r"^pins\.json") as said:
         busaddr.read_stated(path, netlist(expander("U1", "GND"), expander("U2", "GND")))
     assert fault in str(said.value)
 
@@ -504,19 +505,23 @@ def test_each_entry_of_the_table_is_whole_and_names_an_indexed_document():
 
 def test_each_failure_line_has_its_hint():
     for word in ("address", "select", "driver", "file"):
-        do, read = guide.hint("erc", f"not judged: bus {word}: U1")
-        assert "buses.json" in do and "board-gates" in read
+        do, read = guide.hint("erc", f"bus-addresses: not judged: bus {word}: U1")
+        assert "pins.json" in do and "board-gates" in read
 
 
 # -- the gate, on the fixtures ---------------------------------------------------------------------------
 
 LINES = {
     "pass-bus": "",
-    "fail-bus-address": "bus address: U1 (TCA9534) and U2 (PCF8574) on SDA/SCL both answer at 0x20",
-    "fail-bus-reserved": "bus address: U3 (PCA9685) on SDA/SCL answers at 0x78",
-    "fail-bus-select": "bus select: U4 (W25Q128JVS) pin 1 and U5 (W25Q128JVS) pin 1 share",
-    "fail-bus-supply": "bus driver: +1V8 is driven by 2 supplies: U6 (TLV62569) pin 3, U7 (TLV62569) pin 3",
-    "fail-bus-unstated": "not judged: bus address: J2 (I2C) on SDA/SCL beside U1, U2, U3",
+    "fail-bus-address": (
+        "bus-addresses: bus address: U1 (TCA9534) and U2 (PCF8574) on SDA/SCL both answer at 0x20"
+    ),
+    "fail-bus-reserved": "bus-addresses: bus address: U3 (PCA9685) on SDA/SCL answers at 0x78",
+    "fail-bus-select": "bus-addresses: bus select: U4 (W25Q128JVS) pin 1 and U5 (W25Q128JVS) pin 1 share",
+    "fail-bus-supply": (
+        "bus-addresses: bus driver: +1V8 is driven by 2 supplies: U6 (TLV62569) pin 3, U7 (TLV62569) pin 3"
+    ),
+    "fail-bus-unstated": "bus-addresses: not judged: bus address: J2 (I2C) on SDA/SCL beside U1, U2, U3",
 }
 needs_kicad = [
     pytest.mark.engine,
@@ -538,22 +543,27 @@ def erc(project: Path, out: Path, *flags: str) -> tuple[int, dict, str]:
 @pytest.mark.parametrize("name", LINES, ids=LINES)
 @pytest.mark.parametrize("mark", [pytest.param("", marks=needs_kicad)], ids=["erc"])
 def test_each_fixture_holds_or_fails_on_its_own_line(name, mark, tmp_path):
+    """This check's own part of the gate. tests/test_pins_group.py holds every line of every check on
+    these boards."""
     code, result, err = erc(BOARDS / name, tmp_path, *(["--strict"] if name == "fail-bus-unstated" else []))
-    failures = result["details"]["failures"]
+    own = result["details"]["bus_addresses"]
+    failures = own["failures"]
     # KiCad's own check finds none of the 5: the board passed before this one.
     assert result["details"]["counts"]["error"] == 0, err
     if not LINES[name]:
-        assert (code, failures, result["details"]["warnings"]) == (0, [], [])
-        assert "buses: 3 addresses, 2 selects, 0 fail, 0 not judged" in result["summary"]
+        assert (code, failures, own["warnings"], own["summary"]) == (0, [], [], "")
+        assert (own["addresses"], own["selects"]) == (3, 2)
     else:
         assert code == 1 and len(failures) == 1 and failures[0].startswith(LINES[name]), failures
 
 
 @pytest.mark.parametrize("mark", [pytest.param("", marks=needs_kicad)], ids=["erc"])
 def test_what_is_not_judged_is_a_warning_the_verdict_counts(mark, tmp_path):
+    """The line stands among the gate's warnings, which the verdict counts (warning_count)."""
     code, result, _ = erc(BOARDS / "fail-bus-unstated", tmp_path)
-    assert code == 0 and result["details"]["warnings"][0].startswith(LINES["fail-bus-unstated"])
-    assert result["details"]["counts"]["warning"] == 1
+    own = result["details"]["bus_addresses"]["warnings"]
+    assert code == 0 and len(own) == 1 and own[0].startswith(LINES["fail-bus-unstated"])
+    assert own[0] in result["details"]["warnings"] and result["details"]["counts"]["warning"] == 0
 
 
 @pytest.mark.parametrize("mark", [pytest.param("", marks=needs_kicad)], ids=["erc"])

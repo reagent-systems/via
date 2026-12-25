@@ -15,14 +15,18 @@ Nothing is stated for a part and a rail the module can read by itself:
                              on the board, and a resistor out of the BOM pulls nothing
     levels                   rules/logic/levels.json, or the project's own library/logic/*.json in the same
                              form for a part Via's table lacks; each entry names its document and page
-    a rail's voltage         logic.json's or ratings.json's `nets`; what the parts' facts make of a
+    a rail's voltage         ratings.json's `nets`, or pins.json's under "logic-levels" (tools/pinsfile.py,
+                             which holds what else this check is told); what the parts' facts make of a
                              regulator; else the number in the rail's name (+3V3, 5V, VDD_1V8)
 
 What no file gives is `not judged`, 1 line a part, and fails a strict run. A signal from an output at a
-lower supply into a part at a higher one whose levels nothing states fails every run: that is the case the
-check is for. A failure is a line the 2 datasheets prove: the driver's own supply is under the receiver's
-threshold, or the datasheet's row at the net's own load is. Where the datasheet states a level only at a
-heavier load than the net's, a shortfall is `not judged`: the true level lies between that row and the rail.
+lower supply into a part at a higher one whose levels nothing states is `not judged` too, on a line of its
+own that names the 2 voltages: the case the check is for, and not a fault until the reader's datasheet
+says from what voltage it reads a high. A failure is a line the 2 datasheets prove: the driver's own
+supply is under the receiver's threshold, or the datasheet's row at the net's own load is. The 2 halves
+of a differential pair (OUT+ beside OUT-) carry no logic level and are not asked for one. Where the
+datasheet states a level only at a heavier load than the net's, a shortfall is `not judged`: the true
+level lies between that row and the rail.
 
 Resistors are taken at their nominal values. Standard library only.
 """
@@ -36,12 +40,14 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import pinsfile
 import ratings
 from ratings import Netlist, Node, Part, Refusal, Span, si
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = ROOT / "rules" / "logic" / "levels.json"
 CHECK = "logic-levels"
+STATED = pinsfile.label(CHECK)  # the place of what the project states, as a line names it
 EPS = 1e-9
 SHOWN = 20  # the most lines of each kind the gate prints; <out>/logic-levels.json holds them all
 ROLES = ("input", "output", "io", "open_drain", "analog", "unused")
@@ -210,9 +216,10 @@ def plain(name: str) -> str:
 
 @dataclass
 class Stated:
-    """logic.json: what the board cannot say of itself. nets: a rail's span, with its source. pins: what
-    the firmware or the circuit makes of a pin (`REF.PIN`): 1 of ROLES. pulls: a pull-up inside a part
-    that the firmware switches on: net -> (REF.PIN, greatest ohms). accepted: see below."""
+    """This check's part of pins.json: what the board cannot say of itself. nets: a rail's span, with its
+    source. pins: what the firmware or the circuit makes of a pin (`REF.PIN`): 1 of ROLES. pulls: a
+    pull-up inside a part that the firmware switches on: net -> (REF.PIN, greatest ohms). accepted: see
+    below."""
 
     nets: dict[str, Span] = field(default_factory=dict)
     pins: dict[str, str] = field(default_factory=dict)
@@ -222,19 +229,21 @@ class Stated:
 
 
 def read_stated(path: Path, net: Netlist) -> Stated:
+    """`path` is pins.json or its folder."""
     out = Stated()
-    if not path.is_file():
+    said = pinsfile.section(path, CHECK)
+    if said is None:
         return out
-    data = ratings._keys(path.name, ratings._json(path), (), ("nets", "pins", "pulls", "accepted"))
-    for name, raw in ratings._object(f"{path.name}: nets", data.get("nets", {}), "net").items():
-        here = f"{path.name}: nets: {name}"
+    data = ratings._keys(STATED, said, (), ("nets", "pins", "pulls", "accepted"))
+    for name, raw in ratings._object(f"{STATED}: nets", data.get("nets", {}), "net").items():
+        here = f"{STATED}: nets: {name}"
         if name not in net.nets:
             raise Refusal(f"{here}: the schematic has no such net")
         ratings._keys(here, raw, ("volts", "source"))
         ratings._text(f"{here}: source", raw["source"])
         out.nets[name] = ratings._span(f"{here}: volts", raw["volts"])
-    for key, raw in ratings._object(f"{path.name}: pins", data.get("pins", {}), "pin").items():
-        here = f"{path.name}: pins: {key}"
+    for key, raw in ratings._object(f"{STATED}: pins", data.get("pins", {}), "pin").items():
+        here = f"{STATED}: pins: {key}"
         ref, _, number = key.partition(".")
         if (
             ref in net.parts and "*" in number
@@ -251,8 +260,8 @@ def read_stated(path: Path, net: Netlist) -> Stated:
         for one in keys:  # a pin named by itself wins over a pattern
             if one == key or one not in data["pins"]:
                 out.pins[one] = raw["role"]
-    for name, raw in ratings._object(f"{path.name}: pulls", data.get("pulls", {}), "net").items():
-        here = f"{path.name}: pulls: {name}"
+    for name, raw in ratings._object(f"{STATED}: pulls", data.get("pulls", {}), "net").items():
+        here = f"{STATED}: pulls: {name}"
         ratings._keys(here, raw, ("pin", "ohms", "source"))
         ratings._text(f"{here}: source", raw["source"])
         if name not in net.nets:
@@ -263,9 +272,9 @@ def read_stated(path: Path, net: Netlist) -> Stated:
         out.pulls[name] = (raw["pin"], ratings._number(f"{here}: ohms", raw["ohms"], above=0))
     accepted = data.get("accepted", [])
     if not isinstance(accepted, list):
-        raise Refusal(f"{path.name}: accepted: a list is asked")
+        raise Refusal(f"{STATED}: accepted: a list is asked")
     for i, raw in enumerate(accepted, start=1):
-        here = f"{path.name}: accepted {i}"
+        here = f"{STATED}: accepted {i}"
         ratings._keys(here, raw, ("net", "state", "why", "by"))
         ratings._text(f"{here}: why", raw["why"])
         if raw["state"] not in ("high", "low"):
@@ -634,7 +643,7 @@ def judge(net: Netlist, mpns: dict[str, str], entries: list[Entry], stated: Stat
         text = (
             f"{_few(refs)} ({name}): nothing states the logic levels of its pin{'s' * (len(on) > 1)} "
             f"{_few(on)}: write them from its datasheet's DC characteristics in library/logic/<part>.json "
-            "(rules/logic/README.md), or state a pin that carries no logic level in logic.json `pins`"
+            f"(rules/logic/README.md), or state a pin that carries no logic level under `pins` of {STATED}"
         )
         report.findings.append(Finding("not judged", "levels", refs, "", text))
     for rail, on in sorted(unstated.items()):
@@ -642,13 +651,13 @@ def judge(net: Netlist, mpns: dict[str, str], entries: list[Entry], stated: Stat
         refs = sorted({k.partition(".")[0] for k in on})
         if rail in net.nets:
             text = (
-                f"nothing states the voltage of {rail}, the supply of {named}: state it in logic.json as "
+                f"nothing states the voltage of {rail}, the supply of {named}: state it in {STATED} as "
                 f'"nets": {{"{rail}": {{"volts": [least, greatest], "source": "..."}}}}'
             )
         else:
             text = (
                 f"nothing gives the voltage the levels of {named} follow, {rail}: name the pin in the symbol "
-                "as the datasheet does, or state the rail it stands on in logic.json `nets`"
+                f"as the datasheet does, or state the rail it stands on under `nets` of {STATED}"
             )
         report.findings.append(Finding("not judged", "rail", refs, rail, text))
     report.findings = _accepted(_merged(report.findings), stated, report)
@@ -692,13 +701,13 @@ def _accepted(findings: list[Finding], stated: Stated, report: Report) -> list[F
             met.update(k for k in keys if f.status == "not judged" and f.same)
     for net, state in stated.accepted:
         if (net, state) not in met:
-            text = f"logic.json accepts a {state} on {net}, and no line leaves one open there: take it out"
+            text = f"{STATED} accepts a {state} on {net}, and no line leaves one open there: take it out"
             out.append(Finding("fail", "accepted", [], net, text))
     return out
 
 
 def _pins(net, mpns, entries, stated, wiring, report) -> list[Pin]:
-    """Each chip's logic pins with their role and levels: what logic.json states, then the part's entry,
+    """Each chip's logic pins with their role and levels: what the project states, then the part's entry,
     then the symbol's pin type. A statement a datasheet contradicts fails."""
     out = []
     by_value = []
@@ -715,13 +724,14 @@ def _pins(net, mpns, entries, stated, wiring, report) -> list[Pin]:
         for number, name in part.pins.items():
             for key in (number, plain(wiring.kinds[(ref, number)].name)):
                 nets_of.setdefault(key, set()).add(name)
+        halves = {plain(wiring.kinds[(ref, number)].name) for number in part.pins}
         for number, name in part.pins.items():
             node = wiring.kinds[(ref, number)]
             if node.kind in ("power_in", "power_out", "no_connect", "free") or node.open:
                 continue
             group = _group_of(entry, number, plain(node.name)) if entry else None
             role = group["role"] if group else ROLE_OF_KIND.get(node.kind, "unknown")
-            if group is None and library(part).startswith("Amplifier_"):
+            if group is None and (library(part).startswith("Amplifier_") or _half(plain(node.name), halves)):
                 role = "analog"
             if group is None and role == "unknown" and ref in typed:
                 continue
@@ -744,7 +754,7 @@ def _pins(net, mpns, entries, stated, wiring, report) -> list[Pin]:
                 }[said]  # fmt: skip
                 if group and role in against:
                     text = (
-                        f"logic.json states {pin.label} as `{said}`, and its datasheet gives it the levels "
+                        f"{STATED} states {pin.label} as `{said}`, and its datasheet gives it the levels "
                         f"of an `{role}` pin [{entry.cite(group)}]: take the statement out"
                     )
                     report.findings.append(Finding("fail", "statement", [ref], name, text))
@@ -752,13 +762,19 @@ def _pins(net, mpns, entries, stated, wiring, report) -> list[Pin]:
                     pin.role = said
             out.append(pin)
     for (ref, said), numbers in stated_on.items():
-        report.notes.append(f"logic.json states {ref} pin {_few(numbers)} as `{said}`")
+        report.notes.append(f"{STATED} states {ref} pin {_few(numbers)} as `{said}`")
     if by_value:
         report.notes.append(
             f"named by their Value alone, with no part number in parts.csv: {', '.join(by_value)}: "
             "another maker's part of that name may read other levels"
         )
     return out
+
+
+def _half(name: str, names: set[str]) -> bool:
+    """A pin that is 1 half of a differential pair of its part (OUT+ beside OUT-, D+ beside D-): the 2
+    carry a difference, no logic level of their own, unless the part's entry gives the pin levels."""
+    return name[-1:] in ("+", "-") and name[:-1] + ("-" if name[-1] == "+" else "+") in names
 
 
 def _group_of(entry: Entry, number: str, name: str) -> dict | None:
@@ -881,7 +897,7 @@ def _signal(s: Signal) -> None:
             driver, reader, found = fails[0]
             text = (
                 f"{driver.label} and {reader.label} on {reader.net} can each drive, and only 1 way holds: "
-                f"{found[0].text}; if the signal never runs that way, state in logic.json `pins` "
+                f"{found[0].text}; if the signal never runs that way, state under `pins` of {STATED} "
                 f'"{driver.key}": {{"role": "input", "source": "the firmware\'s pin plan"}}'
             )
             both = [
@@ -948,7 +964,7 @@ def _pulled(s: Signal, drains: list[Pin]) -> bool:
     text = (
         f"{names} on {line} only pulls low, and no resistor joins {line} to a rail{why}: the line never "
         f"reads high; fit a pull-up from {line} to the supply of the part that reads it, or state a pull-up "
-        "inside a part in logic.json `pulls`"
+        f"inside a part under `pulls` of {STATED}"
     )
     s.report.findings.append(Finding("fail", "pull-up", refs, line, text))
     return False
@@ -1010,7 +1026,7 @@ def _link(s: Signal, driver: Pin, reader: Pin, released: bool) -> list[Finding] 
                 f"states from what voltage it reads a high: write its levels in library/logic/<part>.json, "
                 "and fit a level shifter where its VIH is above"
             )
-            return [Finding("fail", "crossing", refs, reader.net, text)]
+            return [Finding("not judged", "crossing", refs, reader.net, text)]
         if driver.levels is None:
             s.lacks.setdefault(driver.ref, set()).add(driver.number)
         return None
@@ -1200,11 +1216,11 @@ def rail_spans(net: Netlist, stated: Stated, rated: dict[str, Span], made: dict[
         if name in stated.nets and name in rated and stated.nets[name] != rated[name]:
             a, b = stated.nets[name], rated[name]
             text = (
-                f"{name}: logic.json states {a[0]:g} to {a[1]:g} V and ratings.json {b[0]:g} to {b[1]:g} V: "
+                f"{name}: {STATED} states {a[0]:g} to {a[1]:g} V and ratings.json {b[0]:g} to {b[1]:g} V: "
                 "state it in ratings.json alone"
             )
             findings.append(Finding("fail", "statement", [], name, text))
-        for spans, what in ((rated, "ratings.json"), (stated.nets, "logic.json"), (made, "its parts' facts")):
+        for spans, what in ((rated, "ratings.json"), (stated.nets, STATED), (made, "its parts' facts")):
             if name in spans:
                 out[name] = (spans[name], what)
                 break
@@ -1259,7 +1275,7 @@ def by_facts(
 def files(folder: Path) -> list[Path]:
     """The files a run on a project reads beside its schematic: `workcenter check` runs ERC again when 1
     changed."""
-    out = [folder / name for name in ("logic.json", "ratings.json", "parts.csv")]
+    out = [folder / name for name in (pinsfile.FILE, "ratings.json", "parts.csv")]
     own = next(
         (p / "library" / "logic" for p in (folder, *folder.parents) if (p / "library" / "logic").is_dir()),
         None,
@@ -1277,7 +1293,7 @@ def run(net: Netlist, project_dir: Path, rows: list) -> Report:
         number = next((v for k, v in part.fields.items() if k.upper() == "MPN" and v.strip()), "")
         if number:
             mpns.setdefault(ref, number.strip())
-    stated = read_stated(project_dir / "logic.json", net)
+    stated = read_stated(project_dir, net)
     entries = read_table(TABLE)
     own = read_own(project_dir)
     notes = []
@@ -1315,9 +1331,13 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
     folder = out / "logic-levels"
     folder.mkdir(parents=True, exist_ok=True)
     try:
-        net, stderr = ratings.export_netlist(project, folder, cli)
-        if net is None:
+        text, stderr = pinsfile.netlist(project, out / "pins", cli)
+        if text is None:
             raise Refusal(f"kicad-cli wrote no netlist: {stderr.strip()}")
+        try:
+            net = ratings.read_netlist(text)
+        except ValueError as exc:
+            raise Refusal(f"{project.sch.name}: {exc}") from None
         parts = project.dir / "parts.csv"
         report = run(net, project.dir, ratings.parts_rows([parts], cli) if parts.is_file() else [])
     except (ValueError, OSError) as exc:
@@ -1338,8 +1358,8 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
     )
     fails = [f.line for f in report.findings if f.status == "fail"]
     left = [f.line for f in report.findings if f.status != "fail"]
-    # a schematic with no logic signal between 2 chips has nothing to say, and says nothing
-    said = report.held or fails or left
+    # Said only where there is something to say: ERC's summary is quoted in every board's report.
+    said = fails or left
     summary = f"{CHECK}: {len(report.held)} held, {len(fails)} fail, {len(left)} not judged" if said else ""
 
     def cut(lines: list[str]) -> list[str]:
@@ -1349,6 +1369,7 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
     return {
         "red": bool(fails) or (strict and bool(left)),
         "summary": summary,
+        "held": len(report.held),
         "failures": cut(fails) + (cut(left) if strict else []),
         "warnings": [] if strict else cut(left),
     }

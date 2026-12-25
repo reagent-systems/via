@@ -300,6 +300,28 @@ def test_a_part_is_read_by_its_pins_and_not_by_its_reference(ref):
     assert rules(judge(ic(ref, 10, 10), cap("C1", 30, 10))) == [("far", ref)]
 
 
+@pytest.mark.parametrize(
+    "more",
+    [
+        {"symbol": "Connector:M.2_Key_E"},
+        {"footprint": "Connector_PCBEdge:M2"},
+        {"symbol": "Basalt:PCIe_x16_SLOT"},
+        {"footprint": "Basalt:DDR5_DIMM_288_SMT"},
+    ],
+)
+def test_a_socket_is_held_to_a_capacitor_and_to_no_distance(more):
+    """A card's socket, by a Connector library of its symbol or its footprint, or by its name in a
+    project's own library under a connector's reference: the card has its own capacitors at its pins, and
+    the notes the distance comes from speak of a device's pin."""
+    socket = ic("J1", 10, 10) | more
+    assert rules(judge(socket, cap("C1", 30, 10))) == []
+    assert rules(judge(socket)) == [("missing", "J1")]
+
+
+def test_a_sockets_name_under_a_chips_reference_is_a_chip():
+    assert rules(judge(ic("U1", 10, 10, symbol="Mine:SLOT_DRIVER"), cap("C1", 30, 10))) == [("far", "U1")]
+
+
 @pytest.mark.parametrize("name", ["VCC", "VDD", "AVDD", "VDDIO", "V_{CCA}", "V+", "DVDD33"])
 def test_a_symbol_that_calls_its_supply_passive_is_read_by_the_name(name):
     part = ic("U1", 10, 10, names=(name, "GND", "A"), kinds=("passive", "passive", "passive"))
@@ -352,7 +374,7 @@ def test_the_facts_name_a_supply_the_symbol_does_not():
 
 
 def stated(tmp_path, pins):
-    (tmp_path / "decoupling.json").write_text(json.dumps({"pins": pins}), encoding="utf-8")
+    (tmp_path / "pins.json").write_text(json.dumps({"decoupling": {"pins": pins}}), encoding="utf-8")
     return decoupling.read_stated(tmp_path)
 
 
@@ -360,7 +382,8 @@ def test_a_datasheet_that_asks_no_capacitor_is_stated_and_named_on_every_run(tmp
     word = stated(tmp_path, {"U1.1": {"none": True, "source": SOURCE}})
     found, notes = judge(ic("U1", 10, 10), stated=word)
     assert found == [] and notes == [
-        "decoupling: U1.1: no capacitor asked: Made Up MU1, section 9, page 31, as decoupling.json states"
+        "decoupling: U1.1: no capacitor asked: Made Up MU1, section 9, page 31, as pins.json under "
+        '"decoupling" states'
     ]
 
 
@@ -394,7 +417,7 @@ def test_a_word_with_no_document_is_refused(tmp_path, entry, why):
         stated(tmp_path, {"U1.1": entry})
 
 
-@pytest.mark.parametrize("name", ["decoupling.json", "parts.csv", "library/facts/u.json"])
+@pytest.mark.parametrize("name", ["pins.json", "parts.csv", "library/facts/u.json"])
 def test_check_runs_the_drc_again_when_a_file_the_judgement_reads_changes(name, tmp_path):
     """`workcenter check` skips a stage whose files are as its last pass read them."""
     loader = importlib.machinery.SourceFileLoader("workcenter_cli_decoupling", str(CLI))
@@ -411,19 +434,21 @@ def test_check_runs_the_drc_again_when_a_file_the_judgement_reads_changes(name, 
 
 FAULTS = {
     "missing": [
-        "decoupling missing: U1.5 (VCC) on +3V3 has no capacitor to GND; ",
-        "decoupling missing: U2.5 (VCC) on +3V3 has no capacitor to GND; ",
+        "decoupling: missing: U1.5 (VCC) on +3V3 has no capacitor to GND; ",
+        "decoupling: missing: U2.5 (VCC) on +3V3 has no capacitor to GND; ",
     ],
-    "far": ["decoupling far: U1.5 (VCC) on +3V3 at (113.14, 109.05) on F.Cu: its nearest capacitor to GND, "],
+    "far": [
+        "decoupling: far: U1.5 (VCC) on +3V3 at (113.14, 109.05) on F.Cu: its nearest capacitor to GND, "
+    ],
     "long": [
-        "decoupling far: U1.5 (VCC) on +3V3 at (113.14, 109.05) on F.Cu: its nearest capacitor to GND, "
+        "decoupling: far: U1.5 (VCC) on +3V3 at (113.14, 109.05) on F.Cu: its nearest capacitor to GND, "
     ],
-    "shared": ["decoupling shared: U2 on +3V3 has no capacitor of its own: C1 "],
+    "shared": ["decoupling: shared: U2 on +3V3 has no capacitor of its own: C1 "],
     "value": [
-        "decoupling value: U1.5 (VCC) on +3V3: its capacitors to GND are C1 (1p), C2 (1p), each under 10 nF",
-        "decoupling value: U2.5 (VCC) on +3V3: its capacitors to GND are C1 (1p), C2 (1p), each under 10 nF",
+        "decoupling: value: U1.5 (VCC) on +3V3: its capacitors to GND are C1 (1p), C2 (1p), each under 10 nF",
+        "decoupling: value: U2.5 (VCC) on +3V3: its capacitors to GND are C1 (1p), C2 (1p), each under 10 nF",
     ],
-    "return": ["decoupling return: C1, the capacitor of U1.5 (VCC) on +3V3, reaches GND by "],
+    "return": ["decoupling: return: C1, the capacitor of U1.5 (VCC) on +3V3, reaches GND by "],
 }
 
 
@@ -443,7 +468,8 @@ needs_kicad = pytest.mark.skipif(
 def test_the_sound_board_passes_strict(tmp_path):
     code, result = drc("pass-decoupling", tmp_path, "--strict")
     assert (code, result["status"], result["details"]["failures"]) == (0, "pass", [])
-    assert result["details"]["decoupling"]["summary"] == "decoupling: 0 fail, 0 not judged"
+    own = result["details"]["decoupling"]
+    assert (own["red"], own["summary"], own["failures"], own["warnings"]) == (False, "", [], [])
 
 
 @pytest.mark.engine

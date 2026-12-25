@@ -292,6 +292,21 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     rules around a route" that KiCad's DRC does not judge: no track on a
     plane layer, hand copper as drawn, the layers it was told. A DRC
     report of 0 unconnected and 0 errors is not that check (M344).
+18. Before the route, run `workcenter erc <project>`: it costs seconds
+    and names each crossed signal, each input nothing holds and each pin
+    with no state at power-up. A crossing found after the route is a new
+    route (M377).
+19. Before the route, each supply pin has its own capacitor beside it: the
+    same rail, the part's own ground, the rail pad turned to the pin, a
+    via or the pour at the ground pad. A debug header or test pads go
+    down with the microcontroller. After the route, read the DRC gate's
+    `decoupling` and `debug-access` lines: a capacitor beside its pin can
+    be 50 mm of track from it, because the router joins a net and does
+    not know which pin a capacitor is for. Turn or move the capacitor, or
+    draw the track with `d.track`, and route again (M377, M379).
+20. A change that writes boards again runs `workcenter drc --strict` on
+    each of them, not the new check alone: a board routed before its
+    design file's last change is another board (M379).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -847,6 +862,14 @@ reason you caused, or you had to redo work.
 4. If the cause is the environment (a tool, a proxy, a runner), add a row
    to the landmine map in `AGENTS.md` too.
 5. Say it in the report to the human: the mistake, the cost, the process.
+6. When the mistake is a fault a gate passed, ask what an entry-level
+   engineer would have seen on the board. A thing everybody knows is
+   checked on every board with no word in the design file, in a gate: a
+   check that is off until a design asks for it judges only the boards
+   whose author knew of it. 1 fixture gets the thing wrong and fails. The
+   project states only what no file of it holds, 1 time, and a missing
+   statement is `not judged`, never a pass and never a failure of a plain
+   run (M377, M378).
 
 Done when: `make verify` is green with the entry, and the process it
 names has a "Done when" line.
@@ -1038,7 +1061,22 @@ When: choosing or changing which MCU pin carries which signal.
    no resistor to a rail (or, for a gate, to its own source). Add the pull,
    or name the net in `defined_nets` with the reason: the datasheet line
    for an internal pull and the firmware line that sets it, or the part on
-   the other board of a joint.
+   the other board of a joint. ERC judges the same on the netlist with no
+   word in the design file (`floating-inputs`), and also a driver whose
+   supply is off, a pull that is not fitted and a line from a connector.
+   A pull inside a part is stated 1 time, with its page, in `pins.json`.
+6. Before a part's nets are drawn, read its datasheet's strapping table,
+   its enable pin and its reset pin. Each such pin has a level with no
+   program running: a strap at the level that starts the program, an
+   enable tied or pulled, a reset as the datasheet draws it. A part
+   `rules/power-up.json` lacks gets a family there, with the page (M377).
+7. Give each I2C part an address of its own by its address pins, and each
+   SPI part a select of its own. Read each signal between 2 chips against
+   both datasheets: the driver's VOH at its least and VOL at its greatest,
+   at its supply and the net's load, and the receiver's VIH and VIL at
+   its own supply. A 1.8 V output into a 3.3 V CMOS input never reads
+   high. An open-drain line takes a pull-up to the supply of the part
+   that reads it (M377).
 
 Done when: the README's pin table names the function of every used pin,
 the shared-resource checks are written next to it, the firmware that
@@ -1818,6 +1856,20 @@ a task.
     writes a ref there), and every number in a commit message or a note
     counted from the run. A break is written in the helper's notes, and
     the lead names it in the round's MISTAKES entry (M323).
+20. Checks built apart are joined before they land. Every fixture of each
+    runs through `erc` and `drc` with all of them on: a fail fixture
+    fails on its own check's lines, and each line another check prints on
+    a fixture is read until its cause is the board's or the check's. A
+    line that stays is written, word for word by its check, in the test
+    that holds every line of the group (`tests/test_pins_group.py`). 1
+    fact has 1 place in the project's files, 1 fault is 1 line, a
+    document has 1 entry in the index, and a board that holds adds
+    nothing to a gate's line (M381).
+21. A helper's check is read again with its documents open before its
+    sweep is reported. For each kind of failing line, the cited sentence
+    must say that this board is wrong. A line the sentence does not
+    cover is a false alarm: the rule is narrowed to what the sentence
+    says, or the line becomes `not judged` (M382).
 
 Done when: every report is read, each helper's changes are merged or
 removed, and `git worktree list` shows only what is still in use.

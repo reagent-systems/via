@@ -81,6 +81,14 @@
       "read": "2026-12-24",
       "second_reader": "no"
     },
+    "ti-sbvs320": {
+      "document": "SBVS320D datasheet",
+      "revision": "November 2017, revised September 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/tlv755p.pdf",
+      "sha256": "96e2706d4b13656d2d550fdbb5be9861c56b058822109bb39a906d4ad1beb019",
+      "read": "2026-12-25",
+      "second_reader": "no"
+    },
     "ti-slvsar1e": {
       "document": "SLVSAR1E datasheet",
       "revision": "January 2011, revised July 2015",
@@ -486,6 +494,21 @@
           "page": 6
         },
         {"names": ["SRP", "SRN"], "role": "analog", "page": 4}
+      ]
+    },
+    {
+      "mpns": ["TLV755*"],
+      "values": ["TLV755*"],
+      "source": "ti-sbvs320",
+      "note": "EN turns the regulator on from VHI, 1 V at the least, and off up to VLO, 0.3 V; the table holds from the input's least 1.45 V to 5.5 V",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "input",
+          "supply": "IN",
+          "in": [{"supply": [1.45, 5.5], "vih": 1, "vil": 0.3}],
+          "page": 6
+        }
       ]
     },
     {

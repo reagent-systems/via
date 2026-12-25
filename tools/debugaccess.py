@@ -17,13 +17,15 @@ the BOM is judged like any other. The families, their ways in and each limit wit
 rules/debug-access.json. Way in goes through what stands in series: a resistor, a ferrite, an inductor, a
 bridged jumper, a line filter, a protection array's 2 pads of 1 name; not through a part marked DNP.
 
-What the files cannot say, the project says once in `debug.json` beside the board:
+What the files cannot say, the project says once in `pins.json` beside the board, under "debug-access"
+(tools/pinsfile.py):
 
-    {"pins": {"U7": {"document": "<maker's document, page>", "signals": {"SWDIO": "14", "GND": "3"}}},
-     "host": {"U3": {"part": "U1", "why": "<the firmware that hands the program on>"}},
-     "not_programmable": {"U4": "<what it is, and where its document says so>"},
-     "through": {"U9": "<why its path is closed with no firmware running>"},
-     "probe": ["SPI_CLK"]}
+    {"debug-access": {
+       "pins": {"U7": {"document": "<maker's document, page>", "signals": {"SWDIO": "14", "GND": "3"}}},
+       "host": {"U3": {"part": "U1", "why": "<the firmware that hands the program on>"}},
+       "not_programmable": {"U4": "<what it is, and where its document says so>"},
+       "through": {"U9": "<why its path is closed with no firmware running>"},
+       "probe": ["SPI_CLK"]}}
 
 A part that looks programmable and is of no known family, and a folder firmware/ with no programmable part on
 the board, are `not judged`: a warning, and a failure under --strict. Standard library only.
@@ -41,12 +43,13 @@ from pathlib import Path
 
 import kicadgen
 import legend
+import pinsfile
 from kicadgen import atoms, child, children
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES = ROOT / "rules" / "debug-access.json"
 INDEX = ROOT / "rules" / "references" / "index.json"
-STATED = "debug.json"
+STATED = pinsfile.label("debug-access")  # the place of what the project states, as a line names it
 KEYS = ("pins", "host", "not_programmable", "through", "probe")
 GROUND = re.compile(r"[ADPS]?GND[A-Z0-9_]*|V_?SS[A-Z0-9_]*|[AD]V_?SS")
 SUPPLY = re.compile(r"(A|D|IO|QSPI_IO|Q)?V_?(DD|CC)(_?IO\d?)?(\(.*\))?|VDDIN|VDD3P3(_CPU)?|\+?3V3")
@@ -410,18 +413,16 @@ def read_rules(path: Path = RULES) -> dict:
 
 
 def read_stated(folder: Path) -> dict:
-    path = folder / STATED
-    if not path.is_file():
-        return {}
+    """This check's part of pins.json; `folder` is the file's folder, or the file."""
+    path = STATED
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise Refusal(f"{path}: {exc}") from exc
-    if not isinstance(data, dict) or (odd := [k for k in data if k not in KEYS]):
-        raise Refusal(
-            f"{path}: {'no object' if not isinstance(data, dict) else f'key {odd[0]!r}'}: the keys are "
-            f"{', '.join(KEYS)}"
-        )
+        data = pinsfile.section(folder, "debug-access")
+    except ValueError as exc:
+        raise Refusal(str(exc)) from exc
+    if data is None:
+        return {}
+    if odd := [k for k in data if k not in KEYS]:
+        raise Refusal(f"{path}: key {odd[0]!r}: the keys are {', '.join(KEYS)}")
     for key in KEYS[:-1]:
         if not isinstance(data.get(key, {}), dict):
             raise Refusal(f"{path}: {key}: an object of references is asked")
@@ -691,7 +692,7 @@ def judge_part(
 
 
 def stated_way(board: Board, part: Part, one: dict, fails: list[str]) -> dict | None:
-    """The way in `debug.json` states for this part, or none and a failure where the part has no such pin,
+    """The way in the project states for this part, or none and a failure where the part has no such pin,
     its symbol gives the signal's name to another pin, or the ground's pin is on no ground net."""
     for name, number in one["signals"].items():
         if number not in {p.number for p in part.pads}:
@@ -847,7 +848,7 @@ def check(folder: Path, pcb: Path, sch: Path | None) -> tuple[list[str], list[st
 
 def gate(project, out: Path, strict: bool, cli) -> dict:
     """The DRC gate's part: red on a failure, and with --strict on what was not judged. The summary is
-    empty on a board with nothing to say: no programmable part, and each supply net reached."""
+    empty on a board that holds; `ways` names each programmable part's way in."""
     try:
         fails, unjudged, ways = check(project.dir, project.pcb, project.sch)
     except (ValueError, OSError) as exc:
@@ -863,7 +864,8 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
     )
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
-        "summary": said if fails or unjudged or ways else "",
+        # Said only where there is something to say: DRC's summary is quoted in every board's report.
+        "summary": said if fails or unjudged else "",
         "failures": fails + (unjudged if strict else []),
         "warnings": [] if strict else unjudged,
         "ways": ways,

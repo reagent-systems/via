@@ -14,7 +14,8 @@ distance, the limit with its document and the step:
     shared     2 parts have 1 capacitor between them, or a ball grid array too few
     return     the capacitor's own way to the ground is long
 
-A project states what a part's own datasheet says otherwise in `decoupling.json` (`read_stated`). Each
+A project states what a part's own datasheet says otherwise in `pins.json` under "decoupling"
+(`read_stated`, tools/pinsfile.py). Each
 limit stands in `rules/decoupling.json` with its document. Standard library only.
 """
 
@@ -31,12 +32,14 @@ import boardrules
 import kicadgen
 import layoutrules
 import legend
+import pinsfile
 import ratings
 from kicadgen import atoms, child, children
 from ratings import Refusal
 
 PACK = Path(__file__).resolve().parents[1] / "rules" / "decoupling.json"
-STATED = "decoupling.json"
+ID = "decoupling"
+STATED = pinsfile.label(ID)  # the place of what the project states, as a line names it
 
 # A ground pin by its name on the symbol: GND, AGND, GNDA, VSS, DVSS, VSSA, EP. A net that holds one is a
 # ground. V- and VEE are no ground: a negative rail wants its own capacitor.
@@ -47,6 +50,8 @@ SUPPLY_RE = re.compile(r"[A-Z]{0,3}(?:VDD|VCC)[A-Z0-9]*|V\+")
 # signal to measure. A connector's pin named so is the rail's way in or out (`CONNECTOR_RE`).
 INPUT_RAIL_RE = re.compile(r"[AP]?VIN\d*|VBAT[A-Z0-9]*|\+?\d+V\d*")
 CONNECTOR_RE = re.compile(r"(?:J|P|CN|X)\d+")
+# What a project's own library calls a socket for a card, a module or a cable.
+SOCKET_RE = re.compile(r"SLOT|SOCKET|CONN|HEADER|RECEPTACLE|JACK|PLUG|DIMM|PCIE|M\.?2", re.IGNORECASE)
 # A power switch's source: its own reference, which the symbol calls a power input.
 SOURCE_NAMES = ("S", "SOURCE")
 BALL_RE = re.compile(r"[A-Z]{1,2}\d{1,2}")
@@ -75,7 +80,8 @@ class Finding:
 
     @property
     def line(self) -> str:
-        return f"decoupling {self.rule}: {self.text}" + ("" if self.status == "fail" else " (not judged)")
+        mark = "" if self.status == "fail" else "not judged: "
+        return f"{ID}: {mark}{self.rule}: {self.text}"
 
 
 @dataclass
@@ -133,17 +139,18 @@ class Stated:
 
 
 def read_stated(folder: Path) -> Stated:
-    """`decoupling.json` beside the board: what a part's own datasheet says of its pin's capacitor.
+    """This check's part of `pins.json` beside the board: what a part's own datasheet says of its pin's
+    capacitor. `folder` is the file's folder, or the file.
 
-    {"pins": {"U3.4": {"none": true, "source": {"document": "...", "url": "https://...",
-                                                "where": "section 9.3, page 31", "read": "2026-12-24"}},
-              "U5.1": {"within_mm": 10, "source": {...}}}}
+    {"decoupling": {"pins": {
+        "U3.4": {"none": true, "source": {"document": "...", "url": "https://...",
+                                          "where": "section 9.3, page 31", "read": "2026-12-24"}},
+        "U5.1": {"within_mm": 10, "source": {...}}}}}
     """
-    path = folder / STATED
     out = Stated()
-    if not path.is_file():
+    data = pinsfile.section(folder, ID)
+    if data is None:
         return out
-    data = ratings._json(path)
     pins = _keys(STATED, data, ("pins",))["pins"]
     if not isinstance(pins, dict) or not pins:
         raise Refusal(f"{STATED}: pins: an object is asked, each pin as REF.NUMBER")
@@ -208,6 +215,18 @@ def is_header(part: ratings.Part) -> bool:
     card's socket has a card in it, with a supply pin of its own."""
     lib, _, name = part.symbol.partition(":")
     return lib.startswith("Connector") and name.startswith("Conn_")
+
+
+def is_socket(part: ratings.Part, ref: str) -> bool:
+    """A connector that is no plain header: a card's or a module's socket, whose supply pins feed what is
+    plugged in. It is held to a capacitor on each rail, and to no distance: the notes this check cites
+    speak of a device's own pin. By a `Connector` library of its symbol or its footprint, or by a
+    connector's reference together with a socket's name in a project's own library (`PCIe_x16_SLOT`).
+    Never by its reference alone: a chip called J1 is a chip."""
+    names = (part.symbol, part.footprint)
+    if any(name.partition(":")[0].startswith("Connector") for name in names):
+        return True
+    return bool(CONNECTOR_RE.fullmatch(ref)) and any(SOCKET_RE.search(n.partition(":")[2]) for n in names)
 
 
 def is_capacitor(part: ratings.Part, facts: ratings.Facts | None) -> bool:
@@ -640,6 +659,8 @@ def judge(  # noqa: PLR0913
             continue
         within: dict[str, float] = {}
         away = []
+        if is_socket(net.parts[rail.ref], rail.ref):
+            continue  # the card behind a socket has its capacitors at its own pins: no distance is asked here
         for n in rail.pins:
             limit = stated.within.get(f"{n.ref}.{n.pin}", pack["away_mm"])
             found = []
@@ -767,14 +788,16 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
             return _answer(fails, unjudged, notes, strict)
         if not project.sch:
             unjudged = [
-                "decoupling: the board has supply pins and no schematic beside it to name them (not judged)"
+                "decoupling: not judged: the board has supply pins and no schematic beside it to name them"
             ]
             return _answer(fails, unjudged, notes, strict)
-        folder = out / "decoupling"
-        folder.mkdir(parents=True, exist_ok=True)
-        net, stderr = ratings.export_netlist(project, folder, cli)
-        if net is None:
+        netlist, stderr = pinsfile.netlist(project, out / "pins", cli)
+        if netlist is None:
             raise Refusal(f"kicad-cli wrote no netlist: {stderr.strip()}")
+        try:
+            net = ratings.read_netlist(netlist)
+        except ValueError as exc:
+            raise Refusal(f"{project.sch.name}: {exc}") from None
         boardrules.check_board(text, project.pcb.name)
         found, notes = judge(
             net,
@@ -794,7 +817,8 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
 def _answer(fails: list[str], unjudged: list[str], notes: list[str], strict: bool) -> dict:
     return {
         "red": bool(fails) or (strict and bool(unjudged)),
-        "summary": f"decoupling: {len(fails)} fail, {len(unjudged)} not judged",
+        # Said only where there is something to say: DRC's summary is quoted in every board's report.
+        "summary": f"decoupling: {len(fails)} fail, {len(unjudged)} not judged" if fails or unjudged else "",
         "failures": fails + (unjudged if strict else []),
         "warnings": ([] if strict else unjudged) + notes,
     }

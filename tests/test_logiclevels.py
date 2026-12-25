@@ -12,7 +12,7 @@ SCES351Y (SN74LVC1G17), page 6, and SCES296AG (SN74LVC1G07), page 5:
     divider    VOL is at most 0.3 to 0.4 V; the net joins 3.3 V through 2.2k and 10k: over 2.7 V
 
 The second half judges netlists made here, with no engine: the levels at a supply and a load, what
-logic.json and an own library may state, and each way tried to hide a fault from the check.
+pins.json and an own library may state, and each way tried to hide a fault from the check.
 """
 
 from __future__ import annotations
@@ -69,11 +69,13 @@ FAULTS = {
         f"U1 pin 4 drives U2 pin 2 on SIG_B: a low is 2.79 V at the most at +3V3 {LVC17}; U2 reads a low up "
         f"to 1.01 V at +3V3 {LVC17}: weaken the resistor that holds the line up"
     ],
-    "fail-logic-unknown": [
-        "U3 pin 4 drives U4 pin 2 on WAKE_N: a high is at most 1.8 V (its pull-up), U4 is supplied at 3.3 V "
-        "(+3V3), and nothing states from what voltage it reads a high"
-    ],
 }
+# A signal pulled up to 1.8 V into a part at 3.3 V whose levels nothing states: no fault is proved, so the
+# line is `not judged`, a warning of a plain run and a failure with --strict.
+UNKNOWN = (
+    "not judged: U3 pin 4 drives U4 pin 2 on WAKE_N: a high is at most 1.8 V (its pull-up), U4 is supplied "
+    "at 3.3 V (+3V3), and nothing states from what voltage it reads a high"
+)
 
 
 def erc(board: str, out: Path, *flags: str) -> tuple[int, dict]:
@@ -89,9 +91,18 @@ def erc(board: str, out: Path, *flags: str) -> tuple[int, dict]:
 @needs_kicad
 @pytest.mark.engine
 def test_the_board_with_no_fault_holds_strictly(tmp_path):
-    code, record = erc("pass-logic-levels", tmp_path, "--strict")
+    """This check's own part holds with --strict, and a plain run of the gate passes.
+    tests/test_pins_group.py holds every line of every check on this board."""
+    own = erc("pass-logic-levels", tmp_path, "--strict")[1]["details"]["logic_levels"]
+    assert (own["red"], own["summary"], own["held"], own["failures"], own["warnings"]) == (
+        False,
+        "",
+        3,
+        [],
+        [],
+    )
+    code, record = erc("pass-logic-levels", tmp_path)
     assert (code, record["status"]) == (0, "pass")
-    assert record["summary"] == "0 errors, 0 warnings, logic-levels: 3 held, 0 fail, 0 not judged"
     report = json.loads((tmp_path / "logic-levels" / "report.json").read_text(encoding="utf-8"))
     assert report["held"] == [
         "U1 pin 4 on SIG_B into U2 pin 2",
@@ -107,6 +118,7 @@ def test_each_fault_fails_the_erc_gate_on_its_line(board, tmp_path):
     code, record = erc(board, tmp_path)
     assert (code, record["status"]) == (1, "fail")
     lines = record["details"]["failures"]
+    assert lines == record["details"]["logic_levels"]["failures"]
     assert len(lines) == len(FAULTS[board])
     for line, said in zip(lines, FAULTS[board], strict=True):
         assert line.startswith(f"logic-levels: {said}")
@@ -118,8 +130,22 @@ def test_each_fault_fails_the_erc_gate_on_its_line(board, tmp_path):
 
 @needs_kicad
 @pytest.mark.engine
+def test_a_crossing_into_a_part_of_unknown_levels_is_not_judged_and_fails_strict(tmp_path):
+    code, record = erc("fail-logic-unknown", tmp_path)
+    own = record["details"]["logic_levels"]
+    assert (code, record["status"], own["failures"]) == (0, "pass", [])
+    assert len(own["warnings"]) == 2
+    assert len([w for w in own["warnings"] if w.startswith(f"logic-levels: {UNKNOWN}")]) == 1
+    assert "0 fail, 2 not judged" in record["summary"]
+    code, record = erc("fail-logic-unknown", tmp_path, "--strict")
+    assert code == 1 and record["details"]["logic_levels"]["red"]
+    assert len(record["details"]["logic_levels"]["failures"]) == 2
+
+
+@needs_kicad
+@pytest.mark.engine
 @needs_libs
-@pytest.mark.parametrize("board", ["pass-logic-levels", *sorted(FAULTS)])
+@pytest.mark.parametrize("board", ["pass-logic-levels", "fail-logic-unknown", *sorted(FAULTS)])
 def test_a_fixture_is_what_its_design_writes(board, tmp_path):
     d = kicadgen.load_design(BOARDS / board / "design.py")
     d.write(tmp_path)
@@ -169,7 +195,7 @@ def pair(driver=LVC, reader=LVC, low="+3V3", high="+3V3", pulled="", more=(), **
 
 def look(net, folder: Path, stated: dict | None = None, own: dict | None = None) -> ll.Report:
     if stated is not None:
-        (folder / "logic.json").write_text(json.dumps(stated), encoding="utf-8")
+        (folder / "pins.json").write_text(json.dumps({"logic-levels": stated}), encoding="utf-8")
     if own is not None:
         (folder / "library" / "logic").mkdir(parents=True)
         (folder / "library" / "logic" / "own.json").write_text(json.dumps(own), encoding="utf-8")
@@ -251,11 +277,12 @@ def test_a_pull_up_too_strong_for_the_output_is_not_judged_held(tmp_path):
     assert said(found) == [("not judged", "low")] and "raise the ohms" in found.findings[0].text
 
 
-def test_a_board_that_states_no_levels_is_not_judged_and_a_crossing_fails(tmp_path):
+def test_a_board_that_states_no_levels_is_not_judged_and_a_crossing_is_named(tmp_path):
     maker = ("Made:UP", "MADE-UP")
     alike = look(pair(reader=maker), tmp_path)
     assert said(alike) == [("not judged", "levels")] and alike.held == []
-    assert ("fail", "crossing") in said(look(pair(driver=maker, reader=maker, low="+1V8"), tmp_path))
+    # a lower supply into a higher one is a line of its own: no fault until the reader's levels are known
+    assert ("not judged", "crossing") in said(look(pair(driver=maker, reader=maker, low="+1V8"), tmp_path))
     # a driver nothing is known of still gives no more than its supply
     assert ("fail", "high") in said(look(pair(driver=maker, low="+1V8"), tmp_path))
 

@@ -21,13 +21,15 @@ symbols list none. A net is followed through series resistors, capacitors, ferri
 level shifters and flow-through ESD parts, so a crossing behind one of them is the same crossing. A part
 marked DNP keeps its pads, so its pins are judged; a series part or a pull-up marked DNP joins nothing.
 
-What the files cannot say, `signals.json` beside the schematic says once:
+What the files cannot say, `pins.json` beside the schematic says once, under "swapped-signals"
+(tools/pinsfile.py):
 
-    {"pins": {"U1.GPIO16": {"as": "USB_DP", "software": true, "from": "firmware/usb.c, PIO USB"}},
-     "pullups": {"I2C_SDA": {"board": "../motion", "net": "I2C_SDA"},
-                 "SOM_SDA": {"inside": "U1", "from": "module datasheet, section 5, page 21"}},
-     "speeds": {"I2C_SDA": "fast-plus"},
-     "polarity": {"U2.RXN": "datasheet, section 8.3, page 20: the receiver inverts"}}
+    {"swapped-signals": {
+       "pins": {"U1.GPIO16": {"as": "USB_DP", "software": true, "from": "firmware/usb.c, PIO USB"}},
+       "pullups": {"I2C_SDA": {"board": "../motion", "net": "I2C_SDA"},
+                   "SOM_SDA": {"inside": "U1", "from": "module datasheet, section 5, page 21"}},
+       "speeds": {"I2C_SDA": "fast-plus"},
+       "polarity": {"U2.RXN": "datasheet, section 8.3, page 20: the receiver inverts"}}}
 
 A pin that nothing names a function for is `not judged`: a warning, and a failure under --strict.
 
@@ -42,12 +44,13 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import pinsfile
 import ratings
 from simneeds import GROUND_RE, is_rail, schematic_texts
 
 RULES = Path(__file__).resolve().parents[1] / "rules" / "signals" / "signals.json"
-STATED = "signals.json"
 TAG = "swapped-signals"
+STATED = pinsfile.label(TAG)  # the place of what the project states, as a line names it
 # The documents this file cites, by their ids in rules/references/index.json (`workcenter references rules`).
 CITES = {
     "nxp-um10204": "Rev. 7.0, section 3.1.1, page 8; tables 10 and 11, pages 43 and 44; section 7.1, page 50",
@@ -233,7 +236,7 @@ class Pin:
     kind: str
     part: ratings.Part
     opts: set[tuple[str, str]] = field(default_factory=set)
-    named: bool = False  # its functions stand in its own name, or signals.json states them
+    named: bool = False  # its functions stand in its own name, or the project states them
     flexible: bool = False  # software may give it another function
     matrix: bool = False  # the chip routes any UART, I2C or SPI signal to it
     listed: str = ""  # where its functions come from, when not its name
@@ -331,20 +334,15 @@ def symbol_alternates(texts: list[str]) -> dict[str, dict[str, set[str]]]:
     return out
 
 
-# ---------------------------------------------------------------- signals.json
+# ---------------------------------------------------------------- the project's part of pins.json
 
 
 def read_stated(path: Path, parts: dict[str, ratings.Part], nets: dict) -> dict:
-    """signals.json, or empty sections with no file. Refuses what it does not know: a misspelt key would
-    be a statement nobody reads."""
+    """This check's part of pins.json (`path` is the file or its folder), or empty sections with none.
+    Refuses what it does not know: a misspelt key would be a statement nobody reads."""
     empty = {"pins": {}, "pullups": {}, "speeds": {}, "polarity": {}}
-    if not path.is_file():
-        return empty
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise ValueError(f"{STATED}: not JSON: {exc}") from None
-    if not isinstance(data, dict) or set(data) - set(empty):
+    data = pinsfile.section(path, TAG) or {}
+    if set(data) - set(empty):
         raise ValueError(f"{STATED}: an object of {', '.join(empty)} is asked, and nothing else")
     out = {k: data.get(k, {}) for k in empty}
     for section, value in out.items():
@@ -398,6 +396,12 @@ def read_stated(path: Path, parts: dict[str, ratings.Part], nets: dict) -> dict:
             )
         if inside and up["inside"] not in parts:
             raise ValueError(f"{STATED}: pullups: {net}: the schematic has no part {up['inside']}")
+    # A pull-up inside a part that the file states under "logic-levels" (`pulls`, with its ohms and its
+    # source) is not asked for a second time here.
+    for net, up in ((pinsfile.section(path, "logic-levels") or {}).get("pulls") or {}).items():
+        ref = str(up.get("pin", "")).partition(".")[0] if isinstance(up, dict) else ""
+        if net in nets and net not in out["pullups"] and ref in parts and said(up.get("source")):
+            out["pullups"][net] = {"inside": ref, "from": up["source"]}
     return out
 
 
@@ -512,7 +516,7 @@ def by_mode(pins: list[Pin], net: ratings.Netlist) -> None:
 
 
 def pin_stated(pin: Pin, say: dict) -> None:
-    """signals.json's word for a pin. It may choose among what the pin can do. A pin whose name is its
+    """The project's word for a pin. It may choose among what the pin can do. A pin whose name is its
     function takes no other, and a function no table gives the pin is `software`."""
     asked = set().union(*(functions(a, None) for a in alternates(say["as"]))) or osc_functions(say["as"])
     where = f"{STATED}: pins: {pin.ref}.{plain(pin.name)}"
@@ -777,6 +781,8 @@ def judge_spi(pins: list[Pin], side: dict[str, str], others: list[Pin]) -> list[
                     continue
             if not led and {*x, *y} <= {"MOSI", "MISO", "IN", "OUT"}:
                 continue  # peripherals in a chain: 1's data out feeds the next one's data in
+            if not led and {*x, *y} <= {"Q2", "Q3"}:
+                continue  # no controller on the net: write protect and hold, tied off together
             told = [
                 f"{p.ref}'s is {' or '.join(sorted(SAID[('spi', w)] for w in s))}"
                 + (f" (it is the bus's {side[p.ref]})" if p.ref in side and p.wires("spi") & raw else "")
@@ -1307,7 +1313,7 @@ def read_rules(path: Path = RULES) -> dict:
 def judge(text: str, texts: list[str], project_dir: Path, elsewhere=lambda say: "") -> Found:
     """Everything the module holds, on 1 netlist (kicadxml) and the texts of its sheets. `elsewhere`
     answers a stated pull-up on another board: '' when it is there, else why not."""
-    board = Board(text, texts, project_dir / STATED, read_rules())
+    board = Board(text, texts, project_dir, read_rules())
     i2c = judge_signals(board)
     judge_pairs(board)
     judge_pullups(board, i2c, project_dir, elsewhere)
@@ -1329,15 +1335,19 @@ def pulled_there(text: str, net: str) -> str:
     return f"no resistor of that board holds {net} to a supply"
 
 
-def gate(project, out: Path, strict: bool, cli) -> dict | None:
-    """The ERC gate's part: None for a schematic with none of these signals. Red on a failure, and with
-    --strict on what was not judged."""
+def gate(project, out: Path, strict: bool, cli) -> dict:
+    """The ERC gate's part: nothing to say for a schematic with none of these signals. Red on a failure,
+    and with --strict on what was not judged."""
+    quiet = {"red": False, "summary": "", "judged": 0, "failures": [], "warnings": [], "notes": []}
     texts, _ = schematic_texts(project.sch)
-    stated = (project.dir / STATED).is_file()
+    try:
+        stated = pinsfile.section(project.dir, TAG) is not None
+    except ValueError as exc:
+        line = f"{TAG}: {exc}"
+        return {**quiet, "red": True, "summary": "signals: not run", "failures": [line]}
     if not stated and not any(WORTH_RE.search(t) for t in texts):
-        return None
-    folder = out / "signals"
-    folder.mkdir(parents=True, exist_ok=True)
+        return quiet
+    folder = out / "pins"
 
     def elsewhere(say: dict) -> str:
         try:
@@ -1346,16 +1356,14 @@ def gate(project, out: Path, strict: bool, cli) -> dict | None:
             return str(exc)
         if not other.sch:
             return "no schematic there"
-        there = folder / "other"
-        there.mkdir(exist_ok=True)
-        text, stderr = cli.schematic_netlist(other, there)
+        text, stderr = pinsfile.netlist(other, folder / "other", cli)
         return (
             pulled_there(text, say["net"])
             if text
             else f"its netlist was not exported: {stderr.strip()[-200:]}"
         )
 
-    text, stderr = cli.schematic_netlist(project, folder)
+    text, stderr = pinsfile.netlist(project, folder, cli)
     try:
         if text is None:
             raise ValueError(f"kicad-cli exported no netlist: {stderr.strip()[-300:]}")
@@ -1364,7 +1372,7 @@ def gate(project, out: Path, strict: bool, cli) -> dict | None:
         line = f"{TAG}: {exc}"
         return {"red": True, "summary": "signals: not run", "failures": [line], "warnings": [], "notes": []}
     if not (found.judged or found.fails or found.unjudged):
-        return None
+        return quiet
     fails = [f"{TAG}: {line}" for line in found.fails]
     unjudged = [f"{TAG}: {line}" for line in found.unjudged]
     return {

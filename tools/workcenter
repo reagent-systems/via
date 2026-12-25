@@ -262,9 +262,14 @@ DRC_CHECKS = (("decoupling", "decoupling"), ("debugaccess", "debug_access"))
 
 def undeclared_checks(project: Project, out: Path, strict: bool, table: tuple) -> dict:
     """The checks of 1 gate, run in the table's order: {red, summary, failures, warnings, parts}, `parts`
-    each check's own answer by its key. A board that holds adds nothing to the summary."""
+    each check's own answer by its key. A board that holds adds nothing to the summary. A pins.json that
+    is not as tools/pinsfile.py reads it is 1 failure, and no check of the gate runs on it."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
+    import pinsfile
+
     found: dict = {"red": False, "summary": "", "failures": [], "warnings": [], "parts": {}}
+    if refused := pinsfile.refused(project.dir):
+        return found | {"red": True, "summary": ", pins.json: not read", "failures": [refused]}
     for module, key in table:
         part = importlib.import_module(module).gate(project, out, strict, sys.modules[__name__])
         found["parts"][key] = part

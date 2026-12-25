@@ -1,4 +1,4 @@
-"""fail-signals-unstated: the board of tests/boards/signals_board.py with no signals.json: nothing
+"""fail-signals-unstated: the board of tests/boards/signals_board.py with no pins.json: nothing
 says what GPIO16 and GPIO17 do.
 """
 

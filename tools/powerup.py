@@ -21,16 +21,20 @@ and a resistor left out of the BOM.
 
 A part the pack does not know is judged by its pins' names (EN, SHDN, nRESET, BOOT0, ...). Such a pin with
 nothing to hold it is `not judged`: the part may hold it inside, and only its document says so. The line
-fails with --strict. `power-up.json` beside the schematic then states it once:
+fails with --strict. `pins.json` beside the schematic then states it once, under "power-up-state"
+(tools/pinsfile.py):
 
-    {"pins": {"U3.EN":     {"open": "high", "document": "MP2307 datasheet, Rev. 1.9", "where": "page 3"},
-              "U1.GPIO0":  {"level": "low", "why": "this fixture board always starts the download mode"},
-              "U5.2":      {"driven": "J2.4", "level": "high", "why": "the main board holds it: its R7"}}}
+    {"power-up-state": {"pins": {
+        "U3.EN":    {"open": "high", "document": "MP2307 datasheet, Rev. 1.9", "where": "page 3"},
+        "U1.GPIO0": {"level": "low", "why": "this fixture board always starts the download mode"},
+        "U5.2":     {"driven": "J2.4", "level": "high", "why": "the main board holds it: its R7"}}}}
 
 A key is the reference and the pin's number or name. `open` is the level the part takes with nothing on the
 pin. `level` is the level this project wants; the net is still measured against it. `driven` names a pin on
 the same net that holds it from off the board, or an output whose level at power-up is known. An entry that
-names no such pin, or that the pack contradicts, fails. Standard library only.
+names no such pin, or that the pack contradicts, fails. A pull inside a part that the same file states
+with its page under "floating-inputs" (`held`: up or down) is read here as the pin's `open` level.
+Standard library only.
 """
 
 from __future__ import annotations
@@ -43,12 +47,14 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import pinsfile
 from ratings import Netlist, Node, Part, part_value, resistor_spans
 from simneeds import GROUND_RE, is_rail, schematic_texts
 
 ROOT = Path(__file__).resolve().parent.parent
 PACK = ROOT / "rules" / "power-up.json"
-PROJECT_FILE = "power-up.json"
+ID = "power-up-state"
+PROJECT_FILE = pinsfile.label(ID)  # the place of what the project states, as a line names it
 HIGH, LOW, EITHER = "high", "low", "either"
 FORBIDDEN, UNSAID = "forbidden", "unsaid"
 WORD = {HIGH: "high", LOW: "low"}
@@ -96,7 +102,8 @@ KEYS = {"open", "level", "driven", "document", "where", "why"}
 
 
 class Refusal(ValueError):
-    """power-up.json, or an entry of it, that says nothing the check can hold: 1 line with the place."""
+    """This check's part of pins.json, or an entry of it, that says nothing the check can hold: 1 line
+    with the place."""
 
 
 @dataclass
@@ -115,7 +122,7 @@ class Finding:
             "" if all(n.startswith("unconnected-") for n in nets) else f" on {', '.join(dict.fromkeys(nets))}"
         )
         mark = "not judged: " if self.status == "not judged" else ""
-        return f"power-up: {mark}{', '.join(refs)} {self.pin}{on}: {self.rest}"
+        return f"{ID}: {mark}{', '.join(refs)} {self.pin}{on}: {self.rest}"
 
 
 @dataclass
@@ -534,17 +541,18 @@ def by_name(name: str) -> str:
 
 
 def read_project(path: Path) -> dict[str, dict]:
-    if not path.is_file():
-        return {}
+    """This check's part of pins.json; `path` is the file or its folder."""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise Refusal(f"power-up: {PROJECT_FILE}: not JSON: {exc}") from None
-    pins = data.get("pins") if isinstance(data, dict) else None
+        data = pinsfile.section(path, ID)
+    except ValueError as exc:
+        raise Refusal(f"{ID}: {exc}") from None
+    if data is None:
+        return {}
+    pins = data.get("pins")
     if not isinstance(pins, dict) or set(data) != {"pins"}:
-        raise Refusal(f'power-up: {PROJECT_FILE}: write {{"pins": {{"U1.EN": {{...}}}}}} and nothing else')
+        raise Refusal(f'{ID}: {PROJECT_FILE}: write {{"pins": {{"U1.EN": {{...}}}}}} and nothing else')
     for key, entry in pins.items():
-        at = f"power-up: {PROJECT_FILE}: {key}"
+        at = f"{ID}: {PROJECT_FILE}: {key}"
         if not isinstance(entry, dict) or not all(isinstance(v, str) and v.strip() for v in entry.values()):
             raise Refusal(f"{at}: every value is a text that says something")
         if set(entry) - KEYS:
@@ -570,8 +578,25 @@ def entry_for(pin: Pin, project: dict[str, dict], used: set[str]) -> dict:
     found = [k for k in project if k.upper() in keys]
     used.update(found)
     if len(found) > 1:
-        raise Refusal(f"power-up: {PROJECT_FILE}: {' and '.join(found)} speak of 1 pin")
+        raise Refusal(f"{ID}: {PROJECT_FILE}: {' and '.join(found)} speak of 1 pin")
     return project[found[0]] if found else {}
+
+
+def borrowed(path: Path) -> dict[str, dict]:
+    """The pulls inside parts that the file states under "floating-inputs" (`held`: up or down, with the
+    datasheet and its page), each as an `open` entry of this check: {"U3.4": {"open": "high", ...}}. A pin
+    stated there is not asked for a second time here."""
+    try:
+        said = (pinsfile.section(path, "floating-inputs") or {}).get("pins") or {}
+    except ValueError:
+        return {}
+    out = {}
+    for key, entry in said.items():
+        if isinstance(entry, dict) and entry.get("held") in ("up", "down"):
+            level = HIGH if entry["held"] == "up" else LOW
+            where = f'page {entry.get("page")}, as stated under "floating-inputs"'
+            out[key] = {"open": level, "document": str(entry.get("source", "")), "where": where}
+    return out
 
 
 # ---------------------------------------------------------------- the judgement
@@ -686,7 +711,7 @@ def judge_pin(board: Board, pin: Pin, entry: dict, pack: dict, mpns: dict[str, s
     net = part.pins[pin.number]
     where = f"pin {pin.number} ({pin.name})"
     doc = f": {pin.document}" if pin.document else ""
-    fix = f"power-up.json: {part.ref}.{pin.number}"
+    fix = f"{PROJECT_FILE}: {part.ref}.{pin.number}"
 
     def say(status: str, rest: str) -> list[Finding]:
         return [Finding(part.ref, where, net, rest, status)]
@@ -880,14 +905,20 @@ def judge(
     volts: dict[str, tuple[float, float]] | None = None,
     absent: dict[str, list[str]] | None = None,
     pack: dict | None = None,
+    elsewhere: dict[str, dict] | None = None,
 ) -> tuple[int, list[Finding]]:
-    """Every reset, strap and enable pin of a netlist: how many there are, and what is wrong with them."""
+    """Every reset, strap and enable pin of a netlist: how many there are, and what is wrong with them.
+    `elsewhere`: the `open` entries another check's part of the file gives (`borrowed`), each read for a
+    pin this check's own part says nothing of."""
     project, mpns, pack = project or {}, mpns or {}, pack or read_pack()
     board = Board(net, volts, absent)
     pins, out = pins_of(board, mpns, pack)
     used: set[str] = set()
     for pin in pins:
-        out += judge_pin(board, pin, entry_for(pin, project, used), pack, mpns)
+        entry = entry_for(pin, project, used)
+        if "open" not in entry:
+            entry = {**entry_for(pin, elsewhere or {}, set()), **entry}
+        out += judge_pin(board, pin, entry, pack, mpns)
     for key in project:
         if key not in used:
             out.append(
@@ -898,6 +929,13 @@ def judge(
                 )
             )  # fmt: skip
     return len(pins), out
+
+
+def judged(net: Netlist, mpns: dict[str, str], volts: dict, absent: dict) -> set[tuple[str, str]]:
+    """The pins this check judges, each as (reference, pin number): floating-inputs leaves them to it, so a
+    reset, a strap or an enable with nothing to hold it is 1 line of 1 check."""
+    pins, _ = pins_of(Board(net, volts, absent), mpns, read_pack())
+    return {(pin.part.ref, pin.number) for pin in pins}
 
 
 def lines_of(found: list[Finding]) -> dict[str, list[str]]:
@@ -965,33 +1003,38 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
     def said(fails: list[str], warned: list[str], count: int = 0, stated: int = 0) -> dict:
         shown = [*fails, *(warned if strict else [])]
         text = f"power-up ({count} pins, {len(fails)} failed, {len(warned)} warned of or not judged"
-        text += f", {stated} stated in {PROJECT_FILE})" if stated else ")"
+        text += f", {stated} stated in {pinsfile.FILE})" if stated else ")"
         return {
             "red": bool(shown),
-            "summary": text if count or fails or warned else "",
+            # Said only where there is something to say: ERC's summary is quoted in every board's report.
+            "summary": text if fails or warned else "",
+            "pins": count,
             "failures": shown,
-            "warnings": warned,
+            "warnings": [] if strict else warned,
         }
 
-    mine = project.dir / PROJECT_FILE
     texts, unread = schematic_texts(project.sch)
-    if not unread and not mine.is_file() and not worth_reading(texts):
+    try:
+        entries = read_project(project.dir)
+    except Refusal as exc:
+        return said([str(exc)], [])
+    if not unread and not entries and not worth_reading(texts):
         return said([], [])
-    ratings = cli.ratings()
+    text, err = pinsfile.netlist(project, out / "pins", cli)
     try:
-        net, err = ratings.export_netlist(project, out, cli)
+        net = cli.ratings().read_netlist(text) if text is not None else None
     except ValueError as exc:
-        net, err = None, str(exc)
+        net, err = None, f"{project.sch.name}: {exc}"
     if net is None:
-        return said([], [f"power-up: not judged: the schematic gives no netlist: {err.strip()[-200:]}"])
+        return said([], [f"{ID}: not judged: the schematic gives no netlist: {err.strip()[-200:]}"])
     try:
-        entries = read_project(mine)
         count, found = judge(
             net,
             entries,
             part_numbers(net, project.dir / "parts.csv"),
             stated_volts(project.dir / "ratings.json"),
-            absent_on((out / "netlist.xml").read_text(encoding="utf-8")),
+            absent_on(text),
+            elsewhere=borrowed(project.dir),
         )
     except Refusal as exc:
         return said([str(exc)], [])
