@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-25
+### Added
+- `workcenter feasible <spec>`: says before any design work whether a product can exist. It checks the power, runtime, size, data rates, voltages and temperatures of a `feasibility.json` against limits that each name their document and page (`rules/feasibility/`), and prints FEASIBLE, or INFEASIBLE with what is required, what is available, the shortfall as a factor and ranked relaxations with their costs. `workcenter next` stops at a `feasibility.json` that no design can meet.
+
 ## [0.2.5] - 2026-12-25
 ### Added
 - `workcenter review <project>` checks a KiCad 10 project that was drawn by hand, with no design file. It proposes the facts the board does not state (ground and power nets, the connectors that leave the device, the ESD protectors, each regulator's nets and input range) in `build/review/proposal.json`. You correct that file, and `--accept` writes it into `ratings.json` and `board-rules.json`; until then no check uses it. Then ERC, DRC with the board rules, the ratings, SIM and, on a board with no error, EXPORT run without stopping at the first red gate. 1 report, `build/review/review.md` and `review.json`, lists each finding with its rule, its source and page, the measured value, the limit, and the part, net, layer, x and y in mm. A rule of KiCad's own has no page: its source names the rule and your project's setting. The `review` skill gives the steps.
