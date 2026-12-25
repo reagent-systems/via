@@ -180,7 +180,7 @@ HINTS: list[tuple[str, str, str]] = [
     (
         r"^erc: floating input: ",
         "Hold the input: add the resistor the line names to the design file and regenerate. Where the "
-        "part's datasheet gives the pin a pull of its own, state it, with its page, where the line says.",
+        "datasheet gives the pin its own pull, state it with its page, where the line says.",
         f'{GATES}, "Common violations"',
     ),
     (r"^erc: power_pin_not_driven", "Add a PWR_FLAG symbol to the net.", f'{GATES}, "Common violations"'),
