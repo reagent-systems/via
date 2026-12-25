@@ -178,8 +178,8 @@ HINTS: list[tuple[str, str, str]] = [
     ),
     (  # bus-addresses (tools/busaddr.py)
         r"^erc: (not judged: )?bus (address|select|driver|file): ",
-        "Do what the end of the line says: wire the address pin, the chip select or the output it names in "
-        "the design file and regenerate it, or state in buses.json what the schematic cannot say.",
+        "Do what the end of the line says. Wire the pin it names in the design file, and regenerate the "
+        "board. State in buses.json only what the schematic cannot say.",
         f'{GATES}, "Common violations"',
     ),
     (r"^erc: power_pin_not_driven", "Add a PWR_FLAG symbol to the net.", f'{GATES}, "Common violations"'),
