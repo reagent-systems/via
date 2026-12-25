@@ -359,6 +359,8 @@ def markdown(project: str, rows: list[dict], srcs: list[dict], sim_said: str) ->
 
 
 def cmd_measure_plan(args, cli) -> int:
+    import measured  # it imports this module
+
     project = cli.find_project(args.project)
     out = cli.out_dir_for(project, args.out)
     sim_dir = project.dir / "sim"
@@ -377,7 +379,8 @@ def cmd_measure_plan(args, cli) -> int:
         for p in problems:
             print(f"NOT PLANNED {deck.stem}.expect.json: {p}")
         ran = sim.details.get("decks", {}).get(deck.stem, {})
-        rows += plan_rows(deck.stem, measures(text), bounds, ran, nets if project.pcb else {})
+        planned = plan_rows(deck.stem, measures(text), bounds, ran, nets if project.pcb else {})
+        rows += measured.turned(text, planned)  # bench-feedback: `-v(out)` is ground against /OUT
         for s in sources(text):
             a, why_a = _where(s["nodes"][0], nets)
             b, why_b = _where(s["nodes"][1], nets)
