@@ -5162,6 +5162,7 @@ def cmd_design(args) -> int:
     """Build a kicadgen design file into a KiCad project, routing it when asked."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import kicadgen
+    import layoutlock
     import placer
 
     design_path = Path(args.design).resolve()
@@ -5173,6 +5174,8 @@ def cmd_design(args) -> int:
     try:
         with timings.stage("load"):
             design = kicadgen.load_design(design_path)
+    except layoutlock.NotHonoured as exc:  # layout-lock: a lock the design cannot keep; nothing is written
+        return layoutlock.report(exc, design_path, args.json)
     except (TypeError, ValueError) as exc:
         # A design file the generator refuses (a namespace that is no UUID, power_nets that is no dict)
         # is 1 line and exit 1, as every other refusal of this step is: the message says what to write,
@@ -5455,6 +5458,15 @@ def cmd_design(args) -> int:
     summary["seconds"] = round(time.monotonic() - t0, 2)
     # The verdict is the exit code even though every file is written (M85): say so on the last line.
     red = []
+    # layout-lock: the written board read back, but for a route that ended early and wrote none.
+    if design.locks:
+        summary["locks"] = {k: v for k, v in design.locks.items() if k != "tracks"}
+        ended = any(k in summary.get("route", {}) for k in ("failed", "refused", "skip"))
+        board_file = out_dir / f"{design.name}.kicad_pcb"
+        summary["locks"]["problems"] = [] if ended else layoutlock.read_back(design, board_file)
+        if summary["locks"]["problems"]:
+            code = EXIT_FAIL
+            red.append(f"{len(summary['locks']['problems'])} lock(s) not on the written board")
     if summary["via_problems"]:
         red.append(f"{len(summary['via_problems'])} via problem(s)")
     if summary["part_problems"]:
@@ -5508,6 +5520,8 @@ def cmd_design(args) -> int:
         print(
             f"design {design.name}: {summary['parts']} parts, {summary['nets']} nets  [{summary['seconds']}s]"
         )
+        for line in layoutlock.lines(design) + summary.get("locks", {}).get("problems", []):
+            print(f"  {line}")
         pl = summary.get("placement")
         if pl:
             wire = f"{pl['airwire_mm']} mm of airwire" + (", cached" if pl.get("cached") else "")
@@ -8216,6 +8230,9 @@ def command(argv: list[str] | None = None) -> int:
     import mcpserver
 
     mcpserver.register(sub, sys.modules[__name__])
+    import layoutlock
+
+    layoutlock.register(sub, sys.modules[__name__])
 
     # `--json` is read on either side of the command: `workcenter --json gates P` and `workcenter
     # gates P --json`. SUPPRESS keeps a command that does not carry the flag from clearing the one

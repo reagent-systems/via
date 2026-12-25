@@ -1234,6 +1234,9 @@ class Design:
     # The report of tools/placer.py's place(), for a design that places its parts by rules: the count
     # placed, each rule that does not hold (`problems`), the airwire and the time. Empty for every other.
     placement: dict = field(default_factory=dict)
+    # The locks load_design() kept (tools/layoutlock.py): the file, the parts, the nets, the notes. Empty
+    # for a design with no lock file beside it.
+    locks: dict = field(default_factory=dict)
     zones: list[dict] = field(default_factory=list)  # copper pours, see zone()
     keepouts: list[dict] = field(default_factory=list)  # areas no track, via or part enters, see keepout()
     islands: list[list[str]] = field(default_factory=list)  # pads cut off from their pour, set by write()
@@ -1358,6 +1361,8 @@ class Design:
         )
         part.zone_connect = zone_connect
         part.sch_rot = sch_rot
+        if LOCKS is not None:  # layout-lock: a part whose place was accepted stands there (layoutlock.py)
+            LOCKS.added(part)
         self.parts.append(part)
         return part
 
@@ -5361,9 +5366,25 @@ def router_breaks(
 # ------------------------------------------------------- design files, routing
 
 
-def load_design(path: Path) -> Design:
-    """Import a design file and call its build() -> Design."""
+LOCKS = None  # layout-lock: the layoutlock.Session in force while a build() runs
+
+
+def load_design(path: Path, locks=None) -> Design:
+    """Import a design file and call its build() -> Design. The layout locks beside the file
+    (tools/layoutlock.py; `locks` is a session in place of the file's) hold on the design it gives;
+    where 1 cannot, layoutlock.NotHonoured, a ValueError, names each."""
     path = Path(path).resolve()
+    import layoutlock
+
+    locks = locks or layoutlock.Session.of(path)
+    with layoutlock.holding(locks):
+        design = _build_design(path)
+    if locks is not None:
+        locks.finish(design)
+    return design
+
+
+def _build_design(path: Path) -> Design:
     spec = importlib.util.spec_from_file_location(path.stem, path)
     if spec is None or spec.loader is None:
         raise ImportError(f"cannot import {path}")
