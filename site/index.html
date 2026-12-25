@@ -435,8 +435,10 @@
             <h3 class="proof-title">What Via looks like in the CLI</h3>
             <div class="run">
 <pre data-run="example"><span class="prompt">$ </span><span class="cmd">workcenter gates examples/fire-alarm-communicator/v0.1</span>
-<span class="out">PASS   erc        0 errors, 0 warnings  [0.4s]
-FAIL   drc        0 errors, 7 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 18 fail, 0 not judged, holes (no fab named): 4 measured, 4 fail, 0 not judged  [1.57s]
+<span class="out">PASS   erc        0 errors, 0 warnings, firmware pins: 0 names, 0 fail, 2 not judged  [0.77s]
+       - warning: firmware pins: not judged: U3 (BG95-M1) has GPIO pins as a microcontroller has and its firmware names no pin: write its pin map, 1 name to a net, in firmware/pins.h, or state why it has none in firmware-pins.json: {"U3": {"no_firmware": "&lt;why&gt;"}}
+       - warning: firmware pins: not judged: U5 (ESP32-S3-MINI-1U) is a microcontroller and its firmware names no pin: write its pin map, 1 name to a net, in firmware/pins.h, or state why it has none in firmware-pins.json: {"U5": {"no_firmware": "&lt;why&gt;"}}
+FAIL   drc        0 errors, 7 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 18 fail, 0 not judged, holes (no fab named): 4 measured, 4 fail, 0 not judged, return path (5 fast nets): 0 fail, 0 not judged, antennas (2): 2 fail, 1 not judged, copper defects (no fab named: held to the least of the 4 fabs Via knows): 0 fail, 6 not judged  [4.25s]
        - warning: silk_edge_clearance: Silkscreen clipped by board edge
        - warning: silk_edge_clearance: Silkscreen clipped by board edge
        - warning: silk_edge_clearance: Silkscreen clipped by board edge
@@ -468,6 +470,15 @@ FAIL   drc        0 errors, 7 warnings (0 unconnected, 0 parity), legend (no fab
        - hole H2: H2 is a mounting hole and the project does not say what goes through it or what it is bonded to: write its entry in mounting.json
        - hole H3: H3 is a mounting hole and the project does not say what goes through it or what it is bonded to: write its entry in mounting.json
        - hole H4: H4 is a mounting hole and the project does not say what goes through it or what it is bonded to: write its entry in mounting.json
+       - fail antenna matching U3 (BG95-M1) pin 60 (ANT_MAIN): the feed ANT_MAIN has no part; limit: the footprints of a pi network, 1 part in series and 1 to ground on each side of it [Quectel BG95 Series Hardware Design, Version 1.3, 2021-01-08, section 5.1.3 and figure 31, pages 66 and 67 (the pi-type matching circuit); section 5.4, pages 69 and 70 (50 ohm RF traces; clearance under the signal pin of the antenna connector); https://www.quectel.com/content/uploads/2024/02/Quectel_BG95_Series_Hardware_Design_V1.3-2.pdf, read 2026-12-24]; fix: add a 0 ohm resistor in series and a capacitor footprint to ground on each side of it, beside the antenna, the capacitors not fitted until the antenna is tuned
+       - fail antenna connector J4 (LTE): pour of GND on In1.Cu runs under its signal pad 1 at (113.15, 103.93); limit: clearance under the signal pin [Quectel BG95 Series Hardware Design, Version 1.3, 2021-01-08, section 5.1.3 and figure 31, pages 66 and 67 (the pi-type matching circuit); section 5.4, pages 69 and 70 (50 ohm RF traces; clearance under the signal pin of the antenna connector); https://www.quectel.com/content/uploads/2024/02/Quectel_BG95_Series_Hardware_Design_V1.3-2.pdf, read 2026-12-24]; fix: cut GND away under that pad on In1.Cu
+       - warning: not judged antenna impedance U3 (BG95-M1) pin 60 (ANT_MAIN): ANT_MAIN on F.Cu, 0.35 mm wide at (113.15, 106.80): GND is poured 0.30 mm beside it, which the cross-section leaves out; asked: 50 ohm [Quectel BG95 Series Hardware Design, Version 1.3, 2021-01-08, section 5.1.3 and figure 31, pages 66 and 67 (the pi-type matching circuit); section 5.4, pages 69 and 70 (50 ohm RF traces; clearance under the signal pin of the antenna connector); https://www.quectel.com/content/uploads/2024/02/Quectel_BG95_Series_Hardware_Design_V1.3-2.pdf, read 2026-12-24]; fix: name the net in fields.json (skill `fields`), which solves it with the copper beside it
+       - warning: copper acute not judged: net VIN, F.Cu, at (110.850, 135.900) mm: a 0.5 mm track enters pad C2.1 through its side with 45.0 degrees of bare board between them: Epec's check #4 names trace junctions and Sierra's handbook, 9.1, page 67, any acute angle, and neither says a slanted pad entry fails: bring it in square to the side or through a corner of the pad (the points of `d.track`)
+       - warning: copper acute not judged: net VIN, F.Cu, at (111.840, 135.900) mm: a 0.5 mm track enters pad C2.1 through its side with 45.0 degrees of bare board between them: Epec's check #4 names trace junctions and Sierra's handbook, 9.1, page 67, any acute angle, and neither says a slanted pad entry fails: bring it in square to the side or through a corner of the pad (the points of `d.track`)
+       - warning: copper acute not judged: net +3V3, F.Cu, at (168.300, 137.286) mm: a 0.3 mm track enters pad D6.1 through its side with 45.0 degrees of bare board between them: Epec's check #4 names trace junctions and Sierra's handbook, 9.1, page 67, any acute angle, and neither says a slanted pad entry fails: bring it in square to the side or through a corner of the pad (the points of `d.track`)
+       - warning: copper acute not judged: net +3V8, F.Cu, at (127.836, 139.150) mm: a 0.5 mm track enters pad L1.2 through its side with 45.0 degrees of bare board between them: Epec's check #4 names trace junctions and Sierra's handbook, 9.1, page 67, any acute angle, and neither says a slanted pad entry fails: bring it in square to the side or through a corner of the pad (the points of `d.track`)
+       - warning: copper acute not judged: net +3V8, F.Cu, at (128.314, 139.150) mm: a 0.5 mm track enters pad L1.2 through its side with 45.0 degrees of bare board between them: Epec's check #4 names trace junctions and Sierra's handbook, 9.1, page 67, any acute angle, and neither says a slanted pad entry fails: bring it in square to the side or through a corner of the pad (the points of `d.track`)
+       - warning: copper acute not judged: net /FEED_E, F.Cu, at (137.658, 142.950) mm: a 0.4 mm track enters pad Q4.1 through its side with 45.0 degrees of bare board between them: Epec's check #4 names trace junctions and Sierra's handbook, 9.1, page 67, any acute angle, and neither says a slanted pad entry fails: bring it in square to the side or through a corner of the pad (the points of `d.track`)
 RATINGS not asked for: no ratings.json beside the schematic</span>
 <span class="verdict">RED: herald  report /home/user/via/examples/fire-alarm-communicator/v0.1/build/gates.json</span></pre>
             </div>
@@ -689,15 +700,16 @@ PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab
 PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
 PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.18s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
-thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (4 parts; 3 with no facts entry, which `workcenter ratings` names)
+thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (4 parts; 1 with no facts entry, which `workcenter ratings` names)
 RATINGS not asked for: no ratings.json beside the schematic</span>
 <span class="verdict">GREEN: rc_divider  report tests/boards/pass-rc-divider/build/gates.json</span>
 
 <span class="prompt">$ </span><span class="cmd">workcenter gates tests/boards/fail-drc-clearance</span>
 <span class="out">PASS   erc        0 errors, 0 warnings  [0.3s]
-FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged  [0.65s]
+FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, copper defects (no fab named: held to the least of the 4 fabs Via knows): 1 fail, 0 not judged  [0.81s]
        - error: clearance: Clearance violation ( clearance 0.2000 mm; actual 0.0500 mm)
        - warning: track_dangling: Track has unconnected end
+       - copper stub: net /GND, F.Cu, at (116.500, 112.650) mm: a track 2.500 mm long ends on nothing [Sierra Circuits, The Designer's Handbook for DFM, page 67: "Stubs in copper layers", connected on 1 side and unterminated on the other]: end the track on a pad, a via or a track of its net, or take it out
 RATINGS not asked for: no ratings.json beside the schematic</span>
 <span class="verdict">RED: rc_divider  report tests/boards/fail-drc-clearance/build/gates.json</span></pre>
               </div>

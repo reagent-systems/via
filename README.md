@@ -38,7 +38,7 @@ PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab
 PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
 PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.09s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
-thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (6 parts; 5 with no facts entry, which `workcenter ratings` names)
+thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (6 parts; 3 with no facts entry, which `workcenter ratings` names)
 RATINGS not asked for: no ratings.json beside the schematic
 GREEN: divider  report /home/user/via/tests/boards/pass-first-design/build/gates.json
 
