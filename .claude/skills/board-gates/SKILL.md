@@ -305,6 +305,15 @@ A held barrier is copper measured against the distances the project
 states. It is no safety approval: the choice of the standard, the working
 voltage, the parts' ratings and the enclosure stay with an engineer and a
 test laboratory.
+   Its entry in `claims.json` is `{"hole": ["H1", ...]}`.
+
+## The README's claims
+
+`gates` holds each sentence of `README.md` that promises something, and
+each number with a unit, to the check `claims.json` names (`workcenter
+claims`). The line `CLAIMS not held: N open` counts what is left: 1 warning,
+and `RED (claims not held)` with `--strict`. The `verification` skill, "What
+the README says", is the procedure.
 
 ## Checks
 

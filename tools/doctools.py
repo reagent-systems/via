@@ -666,13 +666,22 @@ def cmd_costs(args, cli) -> int:
 
 # ------------------------------------------------------------ gates report
 
+# A block's heading in the report, before the project's name, by the first word of the block's marker.
+REPORT_TITLES = {
+    "gates": "",
+    "decks": "Simulation: ",
+    "holes": "Holes: ",
+    "claims": "Said and not verified: ",
+}
+
 
 def gates_report(
-    report: Path, project, results: list, cli, verdict: str | None = None, ratings: str = ""
+    report: Path, project, results: list, cli, verdict: str | None = None, ratings: str = "", claims: str = ""
 ) -> list[str]:
     """Write or refresh the project's gates table and deck list in a Markdown report, between markers
     named after the project; prose outside the markers is left as it is. Returns the blocks written.
-    `verdict` and `ratings` are the last 2 lines `gates` printed, when it names them."""
+    `verdict` and `ratings` are the last 2 lines `gates` printed, when it names them. `claims`: the
+    sentences of the README that no check stands behind (tools/claims.py), under a heading of their own."""
     ran = {r.gate: r for r in results}
     verdict = verdict or cli.gates_verdict(results)[0]
     kicad = cli.tool_version([cli.KICAD_CLI, "version"]) or "absent"
@@ -742,6 +751,8 @@ def gates_report(
         if held_on:
             lines += [""] + [f"- {line}" for line in held_on]
         blocks[f"decks {project.name}"] = "\n".join(lines)
+    if claims:
+        blocks[f"claims {project.name}"] = claims
     text = report.read_text(encoding="utf-8") if report.is_file() else f"# Gates report: {project.name}\n"
     holed = holes_table((ran["drc"].details or {}).get("holes") or {}) if "drc" in ran else ""
     # A report that has the table keeps it true: a board whose holes went away says so.
@@ -752,8 +763,7 @@ def gates_report(
             raise SystemExit(f"{report}: `<!-- workcenter {name} -->` has no closing marker")
         text, n = fill_block(text, name, body)
         if not n:
-            words = {"gates": "", "decks": "Simulation: ", "holes": "Holes: "}
-            heading = f"## {words[name.split()[0]]}{project.name}"
+            heading = f"## {REPORT_TITLES[name.split()[0]]}{project.name}"
             text = text.rstrip("\n") + f"\n\n{heading}\n\n" + wrap_block(name, body)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(text, encoding="utf-8")

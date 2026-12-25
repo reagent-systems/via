@@ -75,6 +75,23 @@ one.
 
 Evidence: branch fix/isolation-generator; tests/test_holeroom.py, tests/test_holesheet.py; M382.
 
+## 2026-12-24 — A README's promises now need a check that runs
+
+The sentence a reader caught, "nothing ties GND to them", had no check behind it. We made the gates read
+the page. A new command finds each sentence that promises something, such as isolated, protected or
+tested, and each number with a unit. Each one must name its evidence in a small file beside the page: a
+simulation, a hole the gate measured, a datasheet with its page. The evidence runs again every time. If a
+sentence has none, it must say that it is not verified, and the report lists it. A page may not say a
+board was built or measured unless a record of that board is there. A new project starts with a page that
+says it has not been built.
+
+Rewording does not help much: we wrote about 40 other ways to say the same things, and widened the list
+until it found them. The command still does not understand a sentence, so a person must read each one
+beside its evidence. On the fire alarm page it found 74 sentences with no evidence named. Filling them in
+is not part of this change.
+
+Evidence: branch fix/claims-evidence; tests/test_claims.py; M384.
+
 ## 2026-12-24 — A reader found ground copper round holes our README called isolated; the gates now look
 
 A reader on X opened our published fire alarm board. Its README says nothing ties ground to the 4 mounting

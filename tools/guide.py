@@ -52,6 +52,7 @@ VERIFICATION = ".claude/skills/verification/SKILL.md"
 RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
+CLAIMS = f'{VERIFICATION}, "What the README says"'
 MOUNTING = f'{GATES}, "Mounting holes"'
 ISOLATION = f'{GATES}, "Isolation"'
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
@@ -589,6 +590,31 @@ HINTS: list[tuple[str, str, str]] = [
         "A requirement is not met. FAIL: change the design. OPEN: produce the evidence the row names. "
         "No corners: write sim/corners.json.",
         f"{VERIFICATION}",
+    ),
+    (
+        r"^claims: .*has no entry in claims\.json",
+        "Give the sentence an entry in claims.json with the check that shows it. `workcenter claims "
+        "<project> --init` writes each entry to fill. With no check, take the sentence out, or write in it "
+        "that it is not verified.",
+        CLAIMS,
+    ),
+    (
+        r"^claims: .*says a board was built, measured or certified",
+        "Name the check that was run (the gate, the deck) in the sentence. When a board was built, write "
+        "build-record.json with who, when and each reading.",
+        CLAIMS,
+    ),
+    (
+        r"^claims: .*first section",
+        "Write the status paragraph at the top of README.md. It says that the board is a design that has "
+        "not been built. It names what stands behind the claims.",
+        CLAIMS,
+    ),
+    (
+        r"^claims: ",
+        "Correct the sentence or its entry in claims.json as the line says. Evidence that fails means the "
+        "sentence is wrong. Never loosen a bound to keep a sentence.",
+        CLAIMS,
     ),
     (r"^verify: ", "Correct the verification package as the line says.", f"{VERIFICATION}"),
     (r"", f"Read the gate's report, then fix the design. {RULE}", f'{GATES}, "Steps"'),
@@ -1156,6 +1182,18 @@ def next_step(cli, target: str, run_check=True) -> Step:
             f"STOCK not held: {stocked.why}",
             f'{PROCUREMENT}, "Stock before routing"',
             "the last line is STOCK HELD",
+        )
+    import claims
+
+    left, why = claims.state(project)
+    if left:
+        do, read = hint("claims", why) if left == "open" else ("Hold the README to its checks.", CLAIMS)
+        return Step(
+            do,
+            f"{wc} claims {quoted} --strict",
+            f"CLAIMS not held: {why}" if left == "open" else why,
+            read,
+            "the last line starts with CLAIMS HELD",
         )
     package = project.dir / "verification"
     if package.is_dir():

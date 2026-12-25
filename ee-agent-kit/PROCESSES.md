@@ -1649,6 +1649,21 @@ inspect resistance` run it came from, and the report to the user gives the
 command's last line, the counts of PASS, FAIL and OPEN, and each withdrawn
 requirement.
 
+**The README (M384).** This part binds every project, with a package or
+without one: each time a README or a document it links gains or changes a
+sentence.
+
+1. Say in the first section that the board is a design that has not been
+   built, and what stands behind the page.
+2. For each sentence that promises something, ask which check fails when
+   the sentence is false. Name that check in `claims.json`. If there is
+   none, write in the sentence that it is not verified.
+3. Run `workcenter claims <project> --strict` after the last edit of the
+   text.
+
+Done when: the last line starts with `CLAIMS HELD`, and a reader who did
+not write the page has read each printed sentence beside its evidence.
+
 ## P29 — Placing a part on a routed board
 
 When: before a part goes onto a board that has been routed, or moves on

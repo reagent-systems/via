@@ -33,6 +33,10 @@ inner layers alone, OSH Park's 2-layer page none, and Sierra no drill position: 
 fab publishes is `not judged` on their boards, not a failure. Not checked: a slot's own looser tolerance
 (JLCPCB's ±0.2 mm for a routed slot is on its size, not its place).
 
+`claims.json` is a list of words, not of limits: what `workcenter claims` reads as a promise in a README,
+each word with its reason and an example a test holds, the evidence each kind of claim takes, and the units
+that make a number a claim. A promise that gets past it is a fault of this file: add the word.
+
 Each fab's page was fetched under Via's own client name, `ee-workcenter/1.0`; each file
 names the page's SHA256 as fetched.
 

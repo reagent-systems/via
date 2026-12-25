@@ -7611,6 +7611,7 @@ def gates_verdict(
     strict: bool = False,
     stock_open: bool = False,
     stock_expired: bool = False,
+    claims_open: bool = False,
 ) -> tuple[str, int]:
     """A run's verdict and its exit code. GREEN says every gate that had something to run passed. It
     names the count of warnings beside the word, never behind it, and the gates that had nothing to
@@ -7621,7 +7622,9 @@ def gates_verdict(
     warning of a GREEN run, and a strict run is `RED (ratings not held)`. `stock_open`: the project has a
     stock.json that does not say STOCK HELD (stock.state): 1 warning too, and `RED (stock not held)`
     for a strict run. `stock_expired`: the record said STOCK HELD and is only too old; that is 1
-    warning and never RED. A record that was not held stays `stock_open` at any age."""
+    warning and never RED. A record that was not held stays `stock_open` at any age. `claims_open`: the
+    README says something no check of this run stands behind (claims.judge): 1 warning too, and
+    `RED (claims not held)` for a strict run."""
     statuses = {r.status for r in results}
     absent = [r.gate.upper() for r in results if r.status == "skip" and r.details.get("engine_missing")]
     if statuses & {"fail", "error"}:
@@ -7634,7 +7637,9 @@ def gates_verdict(
         return "RED (ratings not held)", EXIT_FAIL
     if stock_open and strict and not stock_expired:
         return "RED (stock not held)", EXIT_FAIL
-    warnings = sum(warning_count(r) for r in results) + int(ratings_open) + int(stock_open)
+    if claims_open and strict:
+        return "RED (claims not held)", EXIT_FAIL
+    warnings = sum(warning_count(r) for r in results) + int(ratings_open) + int(stock_open) + int(claims_open)
     idle = [r.gate for r in results if r.status == "skip"]
     said = "GREEN" + (f" with {warnings} warning{'' if warnings == 1 else 's'}" if warnings else "")
     return said + (f" (nothing to run for: {', '.join(idle)})" if idle else ""), EXIT_PASS
@@ -7732,12 +7737,23 @@ def cmd_gates(args) -> int:
         rated = guide().ratings_state(sys.modules[__name__], project)
     # The same for a project with a stock.json: the gates read the record, and ask no source.
     stocked = stock().state(sys.modules[__name__], project)
+    # What the README says is held to this run's own results, and to evidence run now: no record is read.
+    # A gate that did not pass leaves nothing to stand behind a sentence.
+    said_so = claims().judge
+    ran = gates_verdict(results)[0].startswith("GREEN")
+    with timings.stage("claims"):
+        told = said_so(project, out, sys.modules[__name__], args.strict, results, run=ran)
+    if told.asked and ran:
+        claims().write(told, out)
+    elif told.asked:
+        (out / claims().FILE).unlink(missing_ok=True)
     said, code = gates_verdict(
         results,
         rated.asked and not rated.held,
         args.strict,
         stocked.asked and not stocked.held,
         stocked.expired,
+        told.asked and ran and not told.held,
     )
     named = hostos.shell_word(str(args.project))
     emit(results, args, out)
@@ -7748,6 +7764,11 @@ def cmd_gates(args) -> int:
             if result.gate == "sim":
                 for line in thermal().lines(result.details):
                     print(line)
+        if ran:
+            for line in told.not_verified:
+                print(f"       not verified: {line}")
+            for line in told.failures + told.warnings:
+                print(f"       - claims: {line}")
     if args.report:
         # The one file a gate run writes outside `out`: named by the user, only between its markers.
         with timings.stage("report"):
@@ -7758,6 +7779,7 @@ def cmd_gates(args) -> int:
                 sys.modules[__name__],
                 verdict=said,
                 ratings=rated.line(named),
+                claims=claims().report(told) if told.asked and ran else "",
             )
         if not args.json:
             print(f"wrote {', '.join(blocks)} into {args.report}")
@@ -7765,6 +7787,14 @@ def cmd_gates(args) -> int:
     # With --json, stdout holds the gates' records alone, and the 2 lines go to stderr.
     last = (rated.line(named), f"{said}: {project.name}  report {out / 'gates.json'}")
     # A project with no stock.json gets no line for it: the line above the verdict stays the ratings'.
+    # Nor a project with no README for its claims.
+    if told.asked:
+        how = (
+            f"{'held' if told.held else 'not held'}: {told.said}"
+            if ran
+            else "not judged: a gate did not pass"
+        )
+        last = (f"CLAIMS {how}" + ("" if told.held and ran else f" (workcenter claims {named})"), *last)
     for line in ((stocked.line(named),) if stocked.asked else ()) + last:
         print(line, file=sys.stderr if args.json else sys.stdout)
     return code
@@ -7782,6 +7812,14 @@ def guide():
     """tools/guide.py: `next`, the one next step for a project."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import guide as module
+
+    return module
+
+
+def claims():
+    """tools/claims.py: `claims`, what the README says held to the check behind each sentence."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import claims as module
 
     return module
 
@@ -8308,6 +8346,7 @@ def command(argv: list[str] | None = None) -> int:
     guide().register(sub, sys.modules[__name__])
     chipflow().register(sub, sys.modules[__name__])
     ratings().register(sub, sys.modules[__name__])
+    claims().register(sub, sys.modules[__name__])
     stock().register(sub, sys.modules[__name__])
     references().register(sub, sys.modules[__name__])
     routebench().register(sub, sys.modules[__name__])
