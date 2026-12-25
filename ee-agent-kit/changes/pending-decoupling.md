@@ -41,6 +41,18 @@ judged after.
 Root cause: M375's again.
 Process: P9
 
+### 2026-12-25 — 4 regenerated fixtures were older than their design files
+
+What happened: `connect="solid"` went into the design files of
+`pass-block-buck`, `-buck-2x`, `-charger` and `-switch` after their boards
+were routed, and the session stopped there. The boards held starved thermals,
+and a sweep of the new check alone said 0 fail.
+Cost: 1 more turn at the engine lock, 1 h 24 min.
+Root cause: The sweep ran 1 check and not the whole DRC gate on the changed
+boards.
+Process: P4 (run `workcenter drc --strict` on every board a change
+regenerates, not the new check alone)
+
 ## PROCESSES.md: a step for P4, "Before every route"
 
 Before the route, each supply pin has its own capacitor beside it: the same
@@ -94,7 +106,9 @@ to it: `blocks.buck` under VIN, `blocks.ldo` on the side its package has IN
 and OUT, `blocks.mcu` on each side of the part. Give a board that takes a
 block a ground pour, `d.zone("GND", layers=("F.Cu", "B.Cu"), connect="solid")`:
 without it a capacitor's way back to its part can be long, and `decoupling
-return` says so.
+return` says so. Draw the buck's input track, `d.track("+5V",
+[d.pad_at("C1", "1"), d.pad_at("U1", "4")])`: the router joined
+`pass-block-buck`'s C1 at the header's end, 11.51 mm round from VIN.
 
 ## CONFIGURATION.md: a row for a project's files
 
@@ -110,6 +124,14 @@ return` says so.
 ## STATUS.md: a row
 
 | Decoupling (`workcenter drc`'s `decoupling` lines) | 🚧 | `tools/decoupling.py`, `rules/decoupling.json`, 7 fixtures of `tests/boards/decoupling_board.py`, `tests/test_decoupling.py` (69 tests). Not held: a capacitor's kind (a ceramic or an electrolytic), a regulator's output pins (`workcenter ratings` holds those whose facts state the need), a part's own count and value where its facts state none. A pour is crossed in a straight line, so a slot in it is not seen. |
+
+## Notes for the integrator
+
+- `pass-block-charger/node.kicad_sch` stays as `main` has it. A regeneration
+  on KiCad 10.0.8 writes that release's library text into it, and CI has
+  10.0.9.
+- `tests/test_check.py`: a change of `parts.csv` or of a part's facts now
+  runs DRC again too, since DRC reads both.
 
 ## AGENTS.md: invariant 14
 
