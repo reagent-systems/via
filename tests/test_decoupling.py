@@ -306,10 +306,16 @@ def test_a_symbol_that_calls_its_supply_passive_is_read_by_the_name(name):
     assert rules(judge(part, cap("C1", 30, 10))) == [("far", "U1")]
 
 
-@pytest.mark.parametrize("name", ["VIN", "PVIN", "VBAT", "VIN1"])
+@pytest.mark.parametrize("name", ["VIN", "PVIN", "VBAT", "VIN1", "3V3", "+5V", "3.3V"])
 def test_an_input_rail_a_symbol_calls_passive_is_a_supply(name):
     part = ic("U1", 10, 10, names=(name, "GND", "A"), kinds=("passive", "passive", "passive"))
     assert rules(judge(part)) == [("missing", "U1")]
+
+
+def test_a_header_of_the_projects_own_symbol_is_no_supply():
+    """A light strip's header, in a project's library, its pins Passive: basalt's J19."""
+    pins = {"names": ("+5V", "GND", "A"), "kinds": ("passive", "passive", "passive")}
+    assert judge(ic("J19", 10, 10, **pins)) == ([], [])
 
 
 def test_a_signal_input_named_vin_is_no_supply():
