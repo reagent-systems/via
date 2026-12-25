@@ -12,6 +12,7 @@
     "rules/blocks/*.json",
     "rules/polarity-marks.json",
     "rules/edge-hole-parts.json",
+    "rules/solderability.json",
     "tests/boards/**/facts/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
@@ -422,6 +423,10 @@
         {
           "says": "Silkscreen/Legend Minimum Width 5 mil ( 0.005 in/0.127 mm) on both sides",
           "for": "sierra-web: legend text stroke 5 mil"
+        },
+        {
+          "says": "Solder Mask Minimum Dam Size 3 mil (0.003 in/0.076 mm )-4 mil (0.004 in/0.101 mm) for green 5 mil (0.005 in/0.127 mm) for Black and Blue",
+          "for": "solderability: the solder mask web 0.1016 mm in green, 0.127 mm in black and blue"
         }
       ]
     },
@@ -442,6 +447,10 @@
         {
           "says": "Legend should have minimum 5 mils (0.005″) trace width",
           "for": "sierra-web: legend text stroke 5 mil"
+        },
+        {
+          "says": "All vias in such boards will be filled with non-conductive filling.",
+          "for": "solderability: a board with vias in pads has its vias filled"
         }
       ]
     },
@@ -479,6 +488,14 @@
         {
           "says": "Recommended diameter of mouse bite is 0.5mm-0.8mm; Recommended distance between the two mouse-bites is 0.2-0.3mm.",
           "for": "edge-hole-parts: what is taken for a mouse bite"
+        },
+        {
+          "says": "Soldermask bridge 0.10mm 1oz: Min. pad spacing: 0.10 mm (green, red, yellow, blue, purple) Min. pad spacing: 0.13 mm (black, white) 2oz: Min. pad spacing: 0.20 mm (any color)",
+          "for": "solderability: the solder mask web 0.10 mm, 0.13 mm in black or white, 0.20 mm on 2 oz"
+        },
+        {
+          "says": "This process is the default for 6-layer and above multilayer boards. ... Compatible with via diameters from 0.15 to 0.55 mm.",
+          "for": "solderability: filled and capped vias, on every board of 6 layers and more, holes 0.15 to 0.55 mm"
         }
       ]
     },
@@ -495,7 +512,15 @@
         {"says": "Drill Sizes (CNC) 0.15-6.0mm Min drill size is 0.15mm", "for": "pcbway-standard: drill 0.15 mm"},
         {"says": "Min Width of Annular Ring 0.15mm(6mil)", "for": "pcbway-standard: annular ring 0.15 mm"},
         {"says": "Minimum Character Width(Legend) 0.15mm", "for": "pcbway-standard: legend 0.15 mm stroke"},
-        {"says": "Minimum Character Height (Legend) - 0.8mm", "for": "pcbway-standard: legend 0.8 mm high"}
+        {"says": "Minimum Character Height (Legend) - 0.8mm", "for": "pcbway-standard: legend 0.8 mm high"},
+        {
+          "says": "green solder mask Bridge（mil） ... 4（spacing between ICs is 8 mil, green oil），variegated or black oil≥4.5mil",
+          "for": "solderability: the solder mask web 4 mil in green, 4.5 mil in another colour"
+        },
+        {
+          "says": "copper thicknesss≥2OZ ... 5 ... 4 ... Plug Hole diameter",
+          "for": "solderability: the solder mask web 5 mil on 2 oz and more"
+        }
       ]
     },
     {
@@ -597,6 +622,14 @@
         {
           "says": "Silkscreen minimum line width ... 3 mil (0.0762mm) (short lines, text, graphics)",
           "for": "oshpark-2layer: legend text stroke 3 mil"
+        },
+        {
+          "says": "Minimum soldermask web 4 mil (0.1016mm)",
+          "for": "solderability: the solder mask web 0.1016 mm"
+        },
+        {
+          "says": "Filled+Plated Vias (via-in-pad) No",
+          "for": "solderability: no via is filled"
         }
       ]
     },
@@ -1562,6 +1595,56 @@
         {
           "says": "a circular non-drilled copper layer without a solder mask on both the pad and stencil",
           "for": "rules/assembly/assemblers.json"
+        }
+      ]
+    },
+    {
+      "id": "fct-tombstone-2021",
+      "kind": "report",
+      "issuer": "FCT Assembly and BlueRing Stencils",
+      "number": "SMTA International 2021",
+      "title": "What Do You Want on Your Tombstone?",
+      "revision": "presented at SMTA International 2021",
+      "url": "https://fctsolder.com/wp-content/uploads/2022/02/2021-SMTAI-What-Do-You-Want-On-Your-Tombstone.pdf",
+      "sha256": "611701a60c9c9be997b97b6a46e94b9c0933555b70bfb6057f7b583543096e1d",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slua271c",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLUA271C",
+      "title": "QFN and SON PCB Attachment",
+      "revision": "June 2002, revised December 2023",
+      "url": "https://www.ti.com/lit/an/slua271c/slua271c.pdf",
+      "sha256": "4693fd4df14f57f67088d881b9509a56db4a084a333caac53f81bc5c800b23ce",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "eurocircuits-tombstoning",
+      "kind": "web page",
+      "maker": "Eurocircuits",
+      "title": "PCB Assembly Guidelines, Tombstoning",
+      "url": "https://www.eurocircuits.com/technical-guidelines/pcb-assembly-guidelines/tombstoning/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "Large copper areas act as Heatsinks and therefore connecting a component pad to one as in the graphics above would most likely result in Tombstoning. To solve this issue ensure a track of a similar size is connected to both pads",
+          "for": "solderability: the 2 pads of a chip part, 1 on a plane"
+        }
+      ]
+    },
+    {
+      "id": "eurocircuits-solder-escape",
+      "kind": "web page",
+      "maker": "Eurocircuits",
+      "title": "PCB Assembly Guidelines, Solder Escape/Wick",
+      "url": "https://www.eurocircuits.com/technical-guidelines/pcb-assembly-guidelines/solder-escape-wick/",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "The problem is that Solder will flow from the SMD Pad into the Via Hole resulting in a dry or weak Solder joint of the SMD pad.",
+          "for": "solderability: an open via in a soldered pad"
         }
       ]
     }

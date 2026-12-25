@@ -204,6 +204,7 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
             + of("board-rules.json", "ratings.json")
             + landpattern.reads(folder)  # footprint-drawing: the parts list and the package drawings
             + fiducials.files(folder)  # fiducials-tooling: who assembles the board, and what they ask
+            + of("solder.json")  # check id "solderability": tools/solderability.py
             + packs,
             via,
         ),

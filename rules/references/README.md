@@ -3,7 +3,8 @@
 `index.json` names each document a rule of Via cites: the standards of the rating packs
 (`rules/ratings/*.json`) and of the board rule pack (`rules/board/*.json`), the documents of the
 constants of `workcenter copper` (`rules/copper/*.json`, a table `documents: {id: {...}}`), the
-documents of the fast interfaces (`rules/interfaces/*.json`, the same table), the fab pages of the fab
+documents of the fast interfaces (`rules/interfaces/*.json`, the same table), those of the solderability
+rules (`rules/solderability.json`, the same table), the fab pages of the fab
 rule files (`rules/*.kicad_dru`), the datasheets of the fixtures' facts (`tests/boards/**/facts/*.json`),
 and each document the tools and the tests cite in their code (`tools/*.py`, `tools/workcenter`,
 `tests/*.py`, `tests/boards/*.py`, the lead's tools `ee-agent-kit/lead/*.py`). A document served in a zip (usb.org's specifications) is held by the
@@ -67,17 +68,16 @@ An entry is 1 of 3 sorts:
 | `hammerstad-jensen-1980` | paper | IEEE MTT-S Int. Microwave Symp. Digest 1980 | pp. 407-409 |
 | `incropera-heat-and-mass-transfer` | book | Fundamentals of Heat and Mass Transfer | edition not named where cited |
 | `pozar-microwave-engineering-4` | book | Microwave Engineering | 4th edition |
-| `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17 |
-| `sierra-web-pcb-specs` | web page | Sierra Circuits, Web PCB specs | 4 values read on 2026-11-17 |
-| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 9 values read on 2026-11-17 and 2026-12-24 |
-| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 8 values read on 2026-11-17, 3 on 2026-12-24 |
+| `sierra-web-pcb-order` | web page | Sierra Circuits, Online PCB Fab Capabilities | 6 values read on 2026-11-17, 1 on 2026-12-24 |
+| `sierra-web-pcb-specs` | web page | Sierra Circuits, Web PCB specs | 4 values read on 2026-11-17, 1 on 2026-12-24 |
+| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 8 values read on 2026-11-17, 6 on 2026-12-24 |
 | `jlcpcb-panelization` | web page | JLCPCB help, PCB Panelization | 2 values read on 2026-12-24 |
 | `jlcpcb-depaneling` | web page | JLCPCB, Achieving Clean PCB Separation | 1 value read on 2026-12-24 |
 | `mcl-component-edge` | web page | Millennium Circuits, PCB Component-to-Edge Clearance | 4 values read on 2026-12-24 |
 | `vishay-49088` | application note | 49088 | no revision printed; printed from the web 2011-03-11 |
 | `knowles-board-flex` | application note | Technical Article 5mm Board Flex (002) | no revision printed |
-| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 6 values read on 2026-11-17 |
-| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 6 values read on 2026-11-17 |
+| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 6 values read on 2026-11-17, 2 on 2026-12-24 |
+| `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 6 values read on 2026-11-17, 2 on 2026-12-24 |
 | `nist-codata-2022-z0` | web page | NIST, CODATA Value: characteristic impedance of vacuum | 2 values read on 2026-11-17 |
 | `nist-codata-2022-c` | web page | NIST, CODATA Value: speed of light in vacuum | 2 values read on 2026-11-17 |
 | `nist-dlmf-19.8` | web page | NIST DLMF, section 19.8 | 1 value read on 2026-11-17 |
@@ -116,6 +116,10 @@ An entry is 1 of 3 sorts:
 | `pcbway-assembly-panel` | web page | PCBWay, Panel Requirements for Assembly | 5 values read on 2026-12-24 |
 | `sierra-assembly-panel` | web page | Sierra Circuits, Panel requirements for PCB assembly | 5 values read on 2026-12-24 |
 | `sierra-dfa-checklist` | web page | Sierra Circuits, PCB Design for Assembly Checklist | 1 value read on 2026-12-24 |
+| `ti-slua271c` | application note | SLUA271C (QFN and SON PCB attachment) | June 2002, revised December 2023 |
+| `fct-tombstone-2021` | report | SMTA International 2021 (What Do You Want on Your Tombstone?) | 2021 |
+| `eurocircuits-tombstoning` | web page | Eurocircuits, PCB Assembly Guidelines, Tombstoning | 1 value read on 2026-12-24 |
+| `eurocircuits-solder-escape` | web page | Eurocircuits, PCB Assembly Guidelines, Solder Escape/Wick | 1 value read on 2026-12-24 |
 
 The last 5 entries joined on 2026-11-17 when the index's check met the high-speed pieces:
 `rules/interfaces/constants.json` takes its 2 constants from NIST's 2 pages, and
