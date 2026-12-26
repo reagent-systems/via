@@ -235,6 +235,7 @@ def test_a_board_that_exists_asks_for_the_build_record_however_it_is_said(tmp_pa
         "No creepage test or hipot test has been run.",
         "# Isolation",
         "R1 is a metal film resistor.",
+        "The field wiring lands on the black screw terminals along its front edge.",
     ],
 )
 def test_a_true_plain_sentence_asks_for_nothing(sentence):
@@ -766,6 +767,17 @@ def test_a_check_named_in_the_sentence_is_no_bench(tmp_path):
     body = "The divider is verified in ngspice."
     entry = {"quote": body, "kind": "status", "evidence": {**VOUT["evidence"]}}
     assert judged(make(tmp_path, body, [entry])).failures == []
+
+
+def test_firmware_tested_on_the_host_is_no_bench_and_still_asks_for_its_check(tmp_path):
+    """Herald's README, line 184: `tested` was read as a board on a bench. The host's tests are the check."""
+    body = "The zone classifier and the DTMF decoder are written and tested on the host."
+    entry = {"quote": body, "kind": "status", "evidence": {**VOUT["evidence"]}}
+    assert judged(make(tmp_path / "held", body, [entry])).failures == []
+    open_ = judged(make(tmp_path / "open", body, [])).failures
+    assert open_ and not any("build-record.json" in line for line in open_), open_
+    bench = judged(make(tmp_path / "bench", "The decoder was tested on the board.", [])).failures
+    assert any("build-record.json" in line for line in bench), bench
 
 
 RECORD = {

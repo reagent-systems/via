@@ -21,6 +21,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 - `workcenter gates --strict` is `RED (claims not held)` for a project whose `README.md` says something no check of the run stands behind; without `--strict` it is 1 warning. A project with a README and no `claims.json` starts with `workcenter claims <project> --init`. A project with no README is not asked.
 - `workcenter new` writes a `README.md` with the status paragraph, and an empty `claims.json`.
 - `workcenter next` names the first claim that is not held.
+- `workcenter claims` asks for no hole behind the words `screw terminals`, and reads `tested on the host` as the host's tests, which need an entry and no build record.
 
 ## [0.2.35] - 2026-12-26
 ### Added
@@ -41,7 +42,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 - The DRC gate fails copper of another net bare of solder mask under a metal shell, on every board. `workcenter inspect isolation` prints the least distance of copper to the board's edge on every layer, planes included; the failure for it stays `edge-hole copper-edge`'s. PCBWay's 0.25 mm to a routed edge is in `rules/holes.json`.
 - `Design.isolation` writes `barriers` and `bodies` into `mounting.json`; a connector's facts take `shell`, the pads of its metal shell; `workcenter inspect isolation <project>` prints the same reading without the gate.
 ### Changed
-- The DRC gate asks what goes through every hole a screw passes, from 2.0 mm, a pad's on any net, a via, a cutout and a slot open to the board's edge, whatever its footprint is called (M452). A hole with no entry in `mounting.json` is a warning, and red with `--strict`.
+- The DRC gate asks what goes through every hole a screw passes, from 2.0 mm, a pad's on any net, a via, a cutout and a slot open to the board's edge, whatever its footprint is called (M452). Such a hole with no entry in `mounting.json` is a warning, and red with `--strict`; a mounting hole with no entry fails as before.
 - A washer slides on its screw: the distance copper keeps from an M3 hole under a washer is 2.241 mm, not 2.051. Metal that slips into its hole fails; a screw smaller than its hole takes and an `insulated` face ask for `why`.
 - A barrier fails when 1 of its groups holds no metal, and does not judge a net a part joins to a group until it is in one. Tracks under a connector's own metal shell are let out by the shortest way alone.
 - A `source` in `mounting.json` names a document of `rules/references/index.json` or of the project's `library/sources.csv`, or it is not judged.
