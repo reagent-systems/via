@@ -39,6 +39,21 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-26 — A test of the installer's download watch failed once because the runner was slow
+
+The installer watches a big download and ends a pass that is too slow to finish. A test proves the watch
+does not end a pass whose file apt removed and fetched again. It failed once in CI and passed when the same
+commit ran again. We made the test 0.2 s late on purpose and got CI's line word for word. The watch was
+right: the stand-in for apt had sent nothing for a whole window, and the file was still there. The test slept
+0.8 s of real time inside a window of 1 s, so a slow machine turned a short pause into a true stall.
+
+The stand-in now moves the watch's clock itself and waits at each step until the watch has looked. How fast
+the machine is no longer matters. 4 more tests of the same file leaned on real time in the same way, 1 of
+them failed under load here, and they are repaired too. `install.sh` did not change.
+
+Evidence: `tests/test_install_apt.py`; the repaired test passed 100 of 100 runs alone and 30 of 30 with 16
+busy loops on 4 processors; M443 with P18.
+
 ## 2026-12-26 — 9 battery fixtures held an older KiCad's words for 1 transistor
 
 The full gate on the pull request of `release/0.2.30-train` ran in the image, which has KiCad 10.0.9. 7608
