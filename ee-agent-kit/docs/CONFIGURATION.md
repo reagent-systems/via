@@ -123,6 +123,9 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--strict` | gates, erc, drc, sim, export, render, procure, sources, verify, ratings, copper, standards, legend, bringup | off | Warnings fail the gate; for erc, drc, export and gates, each `not judged` line of a check nobody declares (`firmware pins: not judged`, `return path not judged`, `crystal ... not judged`, `not judged antenna`, `copper ... not judged`, `bom: not judged`, a line `<id>: not judged` of the 7 checks of the pins, which `pins.json` answers, and a line `<check>: not judged: ...` of the 4 checks that read `power.json`); for gates and drc, what a mechanical check of the DRC gate did not judge (a part with no package drawing, a board with surface-mount parts that states no assembler, a mounted board that states no enclosure, a connector whose mating side nothing says); for gates, ratings that are not held (`RED (ratings not held)`), for a project with a `ratings.json`, and a rail with no pad to measure at; for bringup, a line that is not planned (a supply with no current limit, a rail with no span, a part with no facts); for ratings, a stress that was not judged; for copper, a net with a stated current, or named in `ratings.json`, that `copper.json` does not name, a pin of a judged net with no stated current, a pin of the entry's part that `from` does not name, a part's heat with no pad on the board, or a limit it does not state; for verify, a requirement whose verdict is FAIL or OPEN, and decks that ran without corners; for render, a part the 3D views draw without a body fails it; for procure, a line short of stock or a price older than 90 days; for sim, a model outside a `warn` bound (its datasheet), a project with no `sim/corners.json` or with decks that drive periodic sources and no `sim/frequency-plan.json`, a deck with no bound, a deck whose measures do not move with temperature, a part named like a board reference that no tolerance covers, and an operating point ngspice doubts (`singular matrix`), and a circuit the schematic implies that no deck answers (an I2C line with a pull-up, a regulator with a load stated in ratings.json; tools/simneeds.py); for sources, a datasheet kept as a note only, a file with no SHA256 or revision recorded, a model older than its datasheet, or a load check skipped; for standards, a requirement not held. |
 | `--parts FILE` | procure, sources, ratings | `<project>/parts.csv` | A parts CSV, repeatable; the first row whose Value and Footprint match a BOM line prices it (procure) or names its MPN (sources, ratings), and every row with no Footprint is an item off the board. Columns in the `procurement` skill. |
 | `--init` | ratings | off | Write `ratings.json` beside the schematic, with the pack `nasa-eee-inst-002` and no net, when there is none; never over a file that exists. Nothing is judged, and no output folder is made. |
+| `--strict` (claims) | claims | off | A claim entered as `none: not verified` fails unless its sentence says that it is not verified. For `gates --strict`, any claim that is not held is `RED (claims not held)`. |
+| `--text` | claims | off | Read the words and `claims.json` alone: no evidence runs, no lock is taken and nothing is written. |
+| `--init` (claims) | claims | off | Add an entry to `claims.json` for each sentence that has none, with the evidence `fill`. The entries that are there stay as they are. |
 | `--facts-skeleton REF` (`--facts REF`) | ratings | none | Write an entry of facts to fill for 1 part of the schematic: its part number or its symbol, a kind guessed from its reference, every pin of its symbol grouped by name with a role guessed from its KiCad type, the source (document, URL, revision, SHA256) from the part's datasheet row of `library/sources.csv`, and `FILL` in every number, page and date, which the loader refuses at its place. Printed, or written to `--out FILE.json` (an `--out` ending in `.json`), never over a file that is there. Nothing is judged: the netlist it reads is left in `<out>/ratings/`, with no record and no page of a run. |
 | `--index FILE` | references | `rules/references/index.json` | The index of the documents the rules cite. |
 | `--to DIR` | references fetch, references check | `$XDG_CACHE_HOME/ee-workcenter/references` when that variable is an absolute path (a relative one is ignored: XDG Base Directory Specification 0.8, section 2), else `~/.cache/ee-workcenter/references` | The folder the copies and `ledger.json` go to. Refused when it lies inside a repository (a `.git` in it or above it) or is a file. |
@@ -243,7 +246,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--plating MM` | inspect resistance | the board's hole plating (KiCad's default 0.02 mm) | The copper of each via barrel, round a hole the size of the via's drill. |
 | `--new BOARD` | inspect crossed | none | The board after the change: which of the nets that crossed the window it no longer connects (exit 1 on one). |
 | `--width PX` | render | `1600` | Image width; the schematic PNG is twice that, the GIF's frames at most 640. |
-| `--views LIST` | render | `schematic,2d,3d,layers` | What to draw, comma-separated, from `schematic`, `2d`, `3d`, `layers`, `spin`, or `all`. `layers` writes `render/layers/<layer>.png` for each layer with something on it and `render/layers.png`; `spin` writes `render/board-spin.gif`. |
+| `--views LIST` | render | `schematic,2d,3d,layers,isolation` | What to draw, comma-separated, from `schematic`, `2d`, `3d`, `layers`, `isolation`, `spin`, or `all`. `layers` writes `render/layers/<layer>.png` for each layer with something on it and `render/layers.png`; `isolation` writes `render/isolation/<layer>.png` for each copper layer of a board with a hole the hole check judges, and `render/isolation.png`; `spin` writes `render/board-spin.gif`. |
 | `--spin-frames N` | render | `36` | Frames in the turning GIF, 12 a second. |
 | `--spin-tilt DEG` | render | `-55` | The GIF's tilt about the board's x axis (kicad-cli `--rotate x`): `-55` looks down at the top face, `-125` up at the bottom face. |
 | `--spin-zoom Z` | render | `1.0` | The GIF's zoom; below 1 keeps long or tall parts in frame end-on. |
@@ -408,6 +411,7 @@ at each run.
 | `mutate` | yes | 1210.74 s (`--jobs 4`); 1.90 s and 2.08 s (4 at once, the default), 5.86 s and 6.63 s (`--jobs 1`) | Last Hit v0.16 firmware; 16 mutations of the fire-alarm example's firmware |
 | `verify` | yes: it runs the decks again, or each run the gates did not keep; `--init` too, which writes the package and then judges it | 11.23 s (every run started, as `--fresh` does now); 0.47 s (47 of 47 runs taken), 0.56 s (`--fresh`); 566.13 s (`--init`, 131 of 259 runs taken) | Last Hit v0.16 (12 decks); pass-rc-divider with a package, after `gates`; fan-bulb v0.1 `driver`, after `gates`: the 128 runs not kept are its `led_channel` deck's, which includes a maker's library that calls `limit(` |
 | `autoroute` | yes: FreeRouting, as `design --route` | not measured | |
+| `claims` (all but `--text` and `--init`) | yes: it runs each gate its evidence names | not measured | |
 | `bench` | yes: it routes each board with each router | not measured | |
 | `ci` | yes: it replays a workflow, `make verify` among its steps | not measured | |
 | `review` | yes: it runs ERC, DRC, the ratings, SIM and, when none failed, EXPORT | not measured | |
@@ -722,14 +726,69 @@ is read into these fields.
 
 ## `mounting.json` (beside a board, for `workcenter drc`, `gates` and `inspect holes`)
 
-`{"holes": {"<reference>": {...}}}`, and no other key. `Design.mounting_hole()` writes the file for a design. A key is a hole's reference, or `@x,y` (mm on the board) for a cutout on Edge.Cuts.
+`{"holes": {"<reference>": {...}}}`, and the keys of the next section. `Design.mounting_hole()` and `Design.no_fastener()` write the file for a design. A key is the reference of a footprint, for each of its holes a fastener goes through, or `@x,y` (mm on the board) for 1 hole by its centre: a cutout on Edge.Cuts, a slot in the edge, a via, 1 hole of several.
 
 | Field | Type | Default | Use |
 |---|---|---|---|
 | `fastener` | name | none (required) | What goes through the hole: `M2`, `M2.5`, `M3`, `M4`, `M5`, `M6`, `#2`, `#4`, `#6`, `#8`, `#10` (`rules/holes.json`), or `none` for a hole no fastener uses, with `why` and no other field. |
-| `front`, `back` | name or object | none (required) | The widest metal that touches the board on the F.Cu and the B.Cu face: `pan head`, `socket head`, `washer`, `standoff`, `insulated` (none), or `{"diameter_mm": number, "source": text}`. No copper of another net may lie under it. |
+| `front`, `back` | name or object | none (required) | The widest metal that touches the board on the F.Cu and the B.Cu face: `pan head`, `socket head`, `washer`, `standoff`, `insulated` (none, with `why`), or `{"diameter_mm": number, "bore_mm": number, "source": text}`: `bore_mm` for metal loose on the screw, and a source that names a document of the references index or of `library/sources.csv`. No copper of another net may lie under it. |
 | `bond` | `none` or a net | none (required) | The net the fastener is tied to. `none`: no net's copper may meet the fastener. A net: the hole is plated, with a pad of it on both faces. A local label's net is found with or without its `/`. |
-| `why` | text | none; required with `fastener` `none` | What the hole is for. |
+| `why` | text | none; required with `fastener` `none`; without it a face that is `insulated`, and a screw smaller than its hole takes, are `not judged` | What the hole is for, what insulates the face, or why the screw is that one. |
+
+Every hole a screw passes is asked for, from 2.0 mm to the widest metal of `rules/holes.json`, by its width and not by its name. A hole with no entry is a `not judged:` warning, which fails with `--strict`; round one whose footprint or reference says it is a mounting hole, copper under the least metal of the largest screw that passes it fails without `--strict` too.
+
+## `barriers` and `bodies` in `mounting.json` (for `workcenter drc`, `gates` and `inspect isolation`)
+
+`tools/isolation.py` reads them. `Design.isolation` holds the 2 keys for a design. A distance is `{"mm": number, "source": text, "volts": number or list}`: the document, its table and page, and, when a README names them, the voltages it is for. A source that names no document of `rules/references/index.json` or `library/sources.csv` is `not judged`. The gate invents none.
+
+| Field | Type | Default | Use |
+|---|---|---|---|
+| `barriers` | object, name: barrier | none | 2 groups that must stay apart. Its name is the evidence of a README's sentence about it (`claims.json`, `{"barrier": "<name>"}`). |
+| `a`, `b` | object | none (required) | The 2 groups. `nets`: names and patterns, `*` for every net the other group does not take. `chassis` (true, of 1 group): every fastener of `holes`, every metal shell on no net of the other group, `edges` and `shells`. |
+| `edges` | object, `left`, `right`, `top`, `bottom`: mm | none | With `chassis`: the sides where metal bears on the board, and how far in over its faces. |
+| `shells` | list of references | none | With `chassis`: connectors whose metal shell touches the enclosure. |
+| `clearance` | distance | none (required) | The least distance on a face, and round the edge or through a hole with no plating. |
+| `creepage` | distance, and `slot_mm` | none: not asked | The least way along a face; not under the clearance. `slot_mm`: the least width of a slot with 4 corners that lengthens the way; with none a slot counts for nothing. |
+| `laminate` | distance | the clearance | The least distance through the board's material: on an inner layer and between 2 layers. |
+| `bridges` | object, reference: `why`, `rating`, `source`, and `pads` | none | Each part with a pad in both groups, and each fastener or shell that ties a net of the other group to the chassis. `pads`: the distance its own pads keep; with none, the barrier's. |
+| `bodies` | object, reference: `source`, and `pads` | none | A part with a metal body its footprint does not show by a pad `SH` nor its facts by `shell`; `pads` are its shell's. |
+
+Copper to the board's edge is held to `cutout` of `rules/holes.json`, or to `edge_clearance` of a rule file of the project's own, on every board.
+
+## `claims.json` (beside a project's README, for `workcenter claims` and `gates`)
+
+`{"claims": [...], "documents": [...]}`, and no other key.
+
+| Field | Type | Default | Use |
+|---|---|---|---|
+| `documents` | list of paths | none | Documents read beside the README and each document of the project it links (`.md`, `.txt`, `.rst`, `.adoc`). |
+| `claims[].quote` | text | none (required) | The words of the document, without their Markdown marks: a whole sentence, or 3 words or more that stand there once. |
+| `claims[].kind` | name | none (required) | `isolation`, `protection`, `rating`, `behaviour`, `status` or `number`. The words quoted say which are allowed, and the kind says which evidence (`rules/claims.json`). |
+| `claims[].evidence` | object, a list of them, or `none: not verified` | none (required) | The check, by its form: `gate`, `deck`, `ratings`, `net`, `facts`, `stated`, `hole`, `barrier`, `part`, `board`, `requirement`, `firmware` or `record`, with the keys the `verification` skill's table gives. `fill`, which `--init` writes, fails. |
+| `claims[].in` | path | the README | The document the quote stands in, or `the board` for a text printed on it. |
+| `claims[].board` | folder, or a list of them | none; required under a version's README | The board of a version (`v0.1/driver/`) whose run holds the entry, where 1 README stands over several boards. |
+| `claims[].why` | text | none | A note; nothing reads it. |
+
+## `build-record.json` (beside a project's README, for `workcenter claims`)
+
+The one file that lets a README say a board was built, measured or certified. With it, the README's first section says that the board has been built.
+
+| Field | Type | Default | Use |
+|---|---|---|---|
+| `built` | date | none (required) | The day, `2027-01-10`. |
+| `units` | integer, 1 or more | none (required) | How many were built. |
+| `by` | text | none (required) | Who built them. |
+| `measurements` | list | none | Each reading: `what`, `value` (with its unit), `instrument`, `date`. |
+| `certificates` | list | none | Each certificate: `standard`, `body`, `number`, `date`. |
+
+## `rules/claims.json` (for `workcenter claims`)
+
+| Key | Type | Default | Use |
+|---|---|---|---|
+| `words` | list | 26 | Each word or phrase that asks for a check: `pattern` (a regular expression, with the `macros`), `kinds`, `why`, `examples` (each held by a test), `negatable` (`not isolated` promises nothing) and `record` (what of the build record it asks for). |
+| `kinds` | object | 6 | The evidence each kind of claim takes, and why. |
+| `units` | object | V, A, mm, ... | The units that make a number a claim, with their scale. |
+| the others | pattern and why | | How a sentence says that it is not verified, not built, simulated, or about holes. |
 
 ## `pins.json` (beside a schematic, for `workcenter erc`, `drc`, `gates`, `check` and `next`)
 
@@ -786,9 +845,9 @@ Every number is a document's, each named in `rules/references/index.json`. A num
 
 | Key | Type | Default | Use |
 |---|---|---|---|
-| `fabs` | object, a rule set's name: its page's numbers | the 4 fabs of `rules/` | mm from a hole's wall to copper, `outer_` and `inner_` with `bare`, `plated` or `any` (`by_layers`: by the board's count of copper layers), `cutout`, and `position`, how far off the drill may be. A board that names no fab takes the least; one whose fab publishes no number is `not judged` under the least any fab publishes. |
+| `fabs` | object, a rule set's name: its page's numbers | the 4 fabs of `rules/` | mm from a hole's wall to copper, `outer_` and `inner_` with `bare`, `plated` or `any` (`by_layers`: by the board's count of copper layers), `cutout`, and `position` and `route`, how far off the drill and the router may be. A board that names no fab takes the least; one whose fab publishes no number is `not judged` under the least any fab publishes. |
 | `bearings` | object | 4 kinds | The document and the place of each kind's diameters, metric and inch. |
-| `fasteners` | object, a size: mm | 11 sizes | `screw`, the greatest diameter of a `pan head`, a `socket head` and a `washer`, `standoff_hex` across flats (the corners bear), and `footprint`, KiCad's clearance hole that `mounting_hole()` takes. |
+| `fasteners` | object, a size: mm | 11 sizes | `screw`, the greatest diameter of a `pan head`, a `socket head` and a `washer`, `washer_bore`, the greatest bore, `standoff_hex` across flats (the corners bear), and `footprint`, KiCad's clearance hole that `mounting_hole()` takes. |
 
 ## The project files of the checks nobody declares
 
@@ -899,6 +958,7 @@ Via's own numbers for the legend; none is from a standard. The least height and 
 | `boards[].strict` | bool | `true` | A part the 3D views draw without a body fails the board (`render --strict`). |
 | `boards[].stills` | list | the five board views and `schematic.png` | The images of `build/render/` copied into `docs/`. |
 | `boards[].layers` | file name | `layers-<name>.png` | The layer sheet's name in `docs/`; `null` copies no layers. |
+| `boards[].isolation` | file name | `isolation-<name>.png` on a board with a hole the hole check judges, else absent | The isolation sheet's name in `docs/`, with 1 image a copper layer in `docs/isolation/`; absent copies none. |
 | `boards[].spins[]` | list | from above; from below too with parts on both faces | Each turning GIF: `as` (its name in `docs/`), `tilt`, `zoom`, `pivot`, `frames` (36). |
 | `scenes[].script` | path | each top-level script that imports `scene` | Run with the venv's Python from the version folder. |
 | `scenes[].what` | string | the script's docstring | What the script draws; `workcenter docs` lists the script with it. |

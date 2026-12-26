@@ -87,13 +87,13 @@ An entry is 1 of 3 sorts:
 | `epec-top-10-checks` | application note | Top 10 Printed Circuit Board Design Checks (Epec) | January 2021 |
 | `sierra-dfm-rules` | web page | Sierra Circuits, DFM Rules | 1 value read on 2026-12-24 |
 | `sierra-dfm-issues` | web page | Sierra Circuits, DFM Issues to Check Before PCB Manufacturing | 1 value read on 2026-12-24 |
-| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 19 values read on 2026-12-24 |
+| `jlcpcb-pcb-capabilities` | web page | JLCPCB, PCB Capabilities | 19 values read on 2026-12-24 and 2026-12-25 |
 | `jlcpcb-panelization` | web page | JLCPCB help, PCB Panelization | 2 values read on 2026-12-24 |
 | `jlcpcb-depaneling` | web page | JLCPCB, Achieving Clean PCB Separation | 1 value read on 2026-12-24 |
 | `mcl-component-edge` | web page | Millennium Circuits, PCB Component-to-Edge Clearance | 4 values read on 2026-12-24 |
 | `vishay-49088` | application note | 49088 | no revision printed; printed from the web 2011-03-11 |
 | `knowles-board-flex` | application note | Technical Article 5mm Board Flex (002) | no revision printed |
-| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 13 values read on 2026-12-24 |
+| `pcbway-capabilities` | web page | PCBWay, PCB Manufacturing Capabilities | 15 values read on 2026-12-24 and 2026-12-25 |
 | `oshpark-two-layer` | web page | OSH Park, 2 Layer Prototype Service | 9 values read on 2026-12-24 |
 | `nist-codata-2022-z0` | web page | NIST, CODATA Value: characteristic impedance of vacuum | 2 values read on 2026-11-17 |
 | `nist-codata-2022-c` | web page | NIST, CODATA Value: speed of light in vacuum | 2 values read on 2026-11-17 |
@@ -246,6 +246,12 @@ An entry is 1 of 3 sorts:
 | `pcbway-trace-width` | web page | PCBWay, PCB Trace Width Calculator | 3 values read on 2026-12-24 |
 | `ti-slva959b` | application note | SLVA959B (the current of a via) | November 2018, revised October 2021 |
 | `samtec-tsw` | datasheet | TSW/HTSW catalog page (2.54 mm pin headers) | the PDF of November 2025 |
+| `sharp-op18002en` | datasheet | OP18002EN (PC817XxNSZ1B, a photocoupler) | Jan.15.2018 |
+
+The last entry joined on 2026-12-25: the bridge of the fixture `pass-barrier` takes its rating from page 4,
+Viso(rms) 5 kV, AC for 1 minute. The same day the washers' bores were read from the 2 washer tables, and the
+2 fabs' tolerance of a routed edge from their pages. Würth Elektronik's datasheets of its steel spacers
+answered Via's name with 403, so the standoff's hex is Keystone's alone.
 
 The 8 entries from `iso-7045-1994` to `keystone-m65-p76` joined on 2026-12-24 with `rules/holes.json`, the
 diameters of the metal round a mounting hole; each copy was fetched that day under Via's own name, and

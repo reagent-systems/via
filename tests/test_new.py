@@ -130,7 +130,7 @@ def test_an_empty_folder_is_told_new_then_the_design_then_the_route(tmp_path):
     made = run_line(step, env)
     assert made.returncode == 0, made.stdout + made.stderr
     assert made.stdout.splitlines()[-1] == (
-        f"new: 5 files written, 0 kept. Next: edit {board}/design.py, then workcenter next {board}"
+        f"new: 7 files written, 0 kept. Next: edit {board}/design.py, then workcenter next {board}"
     )
     code, step = ask(board, env)
     assert (code, step["next"]) == (1, "Generate the KiCad project from its design file.")
@@ -180,6 +180,8 @@ def test_new_writes_the_template_under_the_folders_name_and_the_headers(tmp_path
     assert files(board) == [
         ".gitattributes",
         ".gitignore",
+        "README.md",
+        "claims.json",
         "design.py",
         "library",
         "library/sources.csv",
@@ -245,13 +247,22 @@ def test_new_keeps_what_is_there_and_the_library_above(tmp_path):
     assert made.stdout.splitlines() == [
         f"wrote {board / 'design.py'}",
         f"wrote {board / '.gitattributes'}",
+        f"wrote {board / 'README.md'}",
+        f"wrote {board / 'claims.json'}",
         f"wrote {board / 'parts.csv'}",
         f"kept  {board / '.gitignore'} (it is there already)",
         f"kept  {tmp_path / 'library' / 'sources.csv'} (the library above serves this project)",
-        f"new: 3 files written, 1 kept. Next: edit {board}/design.py, then workcenter next {board}",
+        f"new: 5 files written, 1 kept. Next: edit {board}/design.py, then workcenter next {board}",
     ]
     assert (board / ".gitignore").read_text(encoding="utf-8") == "mine\n"
-    assert files(board) == [".gitattributes", ".gitignore", "design.py", "parts.csv"]
+    assert files(board) == [
+        ".gitattributes",
+        ".gitignore",
+        "README.md",
+        "claims.json",
+        "design.py",
+        "parts.csv",
+    ]
 
 
 def test_new_refuses_a_file(tmp_path):
@@ -325,7 +336,7 @@ def test_new_under_a_git_folder_starts_its_own_library(tmp_path):
     (board / ".git").mkdir(parents=True)
     made = workcenter("new", str(board), env=env)
     assert made.returncode == 0, made.stdout + made.stderr
-    assert made.stdout.splitlines()[-1].startswith("new: 5 files written, 0 kept.")
+    assert made.stdout.splitlines()[-1].startswith("new: 7 files written, 0 kept.")
     assert load_cli().find_sources(board) == board / "library" / "sources.csv"
 
 

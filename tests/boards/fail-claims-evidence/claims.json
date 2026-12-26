@@ -1,0 +1,14 @@
+{
+  "claims": [
+    {
+      "quote": "The output is 2.5 V.",
+      "kind": "number",
+      "evidence": {
+        "deck": "divider",
+        "measure": "vout",
+        "min": 2.4999,
+        "max": 2.5001
+      }
+    }
+  ]
+}

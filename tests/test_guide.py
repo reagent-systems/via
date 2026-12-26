@@ -550,6 +550,10 @@ def test_no_sentence_of_a_hint_or_of_a_step_is_over_20_words(tmp_path, monkeypat
     report(rated, [record("ratings", "pass", short)], "ratings/report.json")
     report(rated, [record("erc", "pass")])
     answer(rated)
+    # a README whose claims no run has judged yet (tools/claims.py)
+    says = project("says", passed)
+    (says / "README.md").write_text("# says\n", encoding="utf-8")
+    answer(says)
     # the stock (tools/stock.py): before the route with a source's key set, a line short, a line not judged
     with monkeypatch.context() as patch:
         matches = types.SimpleNamespace(returncode=0, stdout="")

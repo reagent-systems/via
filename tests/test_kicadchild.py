@@ -181,7 +181,7 @@ def test_the_child_refuses_in_1_line_when_pcbnew_does_not_import(tmp_path):
     [
         (b'{"contract": 99}', "stitch", "kicadchild: the request's contract is 99; this child answers 1"),
         (b"not json", "stitch", "kicadchild: the request is not JSON: "),
-        (b'{"contract": 1}', "fill", "kicadchild: usage: kicadchild.py {stitch,holes} < request.json"),
+        (b'{"contract": 1}', "fill", "kicadchild: usage: kicadchild.py {stitch,holes,copper,sheets} < req"),
     ],
 )
 def test_the_child_refuses_a_request_it_cannot_read_before_it_loads_pcbnew(tmp_path, request_bytes, op, says):

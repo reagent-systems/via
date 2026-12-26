@@ -16,7 +16,8 @@ A design file states what must hold and the placer finds where each part goes:
 
 A part added with `pcb_at` is FIXED: a connector, a cell or a hole where the mechanics put it. The placer
 never moves it unless `rules.free(ref)` says it may. Every part added without `pcb_at` (or freed) is placed.
-Areas no part may enter are the design's own: `d.keepout(polygon, parts=True, ...)` and `d.cutouts`.
+Areas no part may enter are the design's own: `d.keepout(polygon, parts=True, ...)`, `d.cutouts` and the
+room of each `d.mounting_hole()`, where the screw's metal lies.
 
 What a placed board holds:
 
@@ -588,6 +589,12 @@ class _Board:
         ] + [  # a cutout is a keep-out on both faces
             ([(x1, y1), (x2, y1), (x2, y2), (x1, y2)], ("F.Cu", "B.Cu")) for x1, y1, x2, y2 in d.cutouts
         ]
+        # The room of each mounting hole: a pad there is copper under the screw's metal (tools/holes.py).
+        self.metal = [
+            (a["polygon"], a["layers"], (*map(min, zip(*a["polygon"])), *map(max, zip(*a["polygon"]))))  # noqa: B905
+            for a in d.metal_areas()
+            if {"F.Cu", "B.Cu"} & set(a["layers"])
+        ]
         x1, y1, x2, y2 = d.outline
         self.outline = (x1, y1, x2, y2)
         tl, tr, br, bl = d._corner_radii()
@@ -716,6 +723,10 @@ class _Board:
                 return False
         if self.rules.copper and self.on_copper(ref, x, y, s):
             return False
+        for poly, layers, (bx1, by1, bx2, by2) in self.metal:
+            if c[0] < bx2 and bx1 < c[2] and c[1] < by2 and by1 < c[3]:
+                if (layer in layers or s.through) and _polygon_meets_box(poly, c):
+                    return False
         return not self.reach or not self.too_near(ref, x, y, s, around)
 
     def on_copper(self, ref: str, x: float, y: float, s: Shape) -> tuple[str, str, float, float] | None:
@@ -1315,6 +1326,7 @@ def placement_key(d: kicadgen.Design, rules: Rules) -> str:
         "shape": shape,
         "cutouts": d.cutouts,
         "keepouts": [(k["polygon"], k["layers"]) for k in d.keepouts if k.get("parts")],
+        "metal": [(a["polygon"], a["layers"]) for a in d.metal_areas()],
         "pours": sorted({d.pcb_net_name(z["net"]) for z in d.zones}),
         "classes": {k: (v["clearance"], sorted(v["nets"])) for k, v in sorted(d.net_classes.items())},
         "power": sorted(d.power_nets.items()),

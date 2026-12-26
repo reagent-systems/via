@@ -557,6 +557,75 @@ Evidence: branch `checks/group-power`; 318 tests of the 6 checks' files passed, 
 and the 17 boards again after the second reading; MISTAKES.md M430 to M436 here, numbered M377 to M383 on
 that branch.
 
+## 2026-12-25 — The new checks are 1 thing now, and an older project hears what it lacks
+
+The checks of holes, of circuits that must stay apart and of what a README says were built side by side.
+They are together now, and nothing is asked for in 2 places. A sentence such as "the inputs are isolated"
+names the measured barrier in 1 file, `claims.json`, and the gates read that file alone.
+
+An older project has none of these files. Its plain run stays as it was and prints a warning for each thing
+it does not say. It is not called done until it says them. 1 case is red at once: a mounting hole with
+copper so near that any screw that fits would sit on it. The fire alarm board that started this work is that
+case. Its ground plane stands 0.251 mm from the wall of all 4 holes, on 3 layers.
+
+We ran the checks over the newest version of each example. 2 boards of 7 fail on their copper. Every README
+has sentences with no check named for them, from 35 to 146. Those are the next piece of work.
+
+Evidence: branch fix/hole-isolation-checks; tests/test_holes.py, tests/test_claims.py; M450.
+
+## 2026-12-25 — A project can now say which circuits must stay apart, and the gates measure it
+
+The hole check of the day before asks what a screw touches. A wider question had no answer: which circuits on
+a board must never meet, how far apart they must be, and who says so. A KiCad project has no place to write
+that, so our gates could not ask.
+
+A small file beside the board now holds it: 2 groups, the least distances, and the document each distance
+comes from. The gates measure the copper between the groups on every layer, through the board, round its edge
+and through its holes. A part that joins the 2 groups must be named with its reason and its rating, or the
+board fails. On every board the gates now also measure copper to the board's edge, and look for bare copper
+under a connector's metal shell. A README that says a board is isolated fails when the project declares
+nothing to measure. 4 small boards with 1 fault each were made for it, and the gates before this change found
+none of the 4 faults. 3 of our own examples' READMEs fail the new rule on their words.
+
+A measured distance is not a safety approval. The choice of the standard and of the working voltage is still
+a person's.
+
+Evidence: branch fix/isolation-barriers; tests/test_isolation.py; M443.
+
+## 2026-12-24 — The generator keeps copper off every hole by itself, and the drill files are read back
+
+The new hole check says when copper is too near a hole. Now the generator does not draw it there. It works
+out the distance from the same table the check reads, and where the board's own rules ask for less it adds an
+area that no copper may enter. Both routers and the part placer get the same areas. A design can ask for more
+room round a hole. It cannot ask for less.
+
+What the check measures can be seen: 1 picture for each copper layer shows every hole, the metal that sits on
+it and the distance copper must keep, with copper that is too near in red. The fab gets a drawing that says
+of each mounting hole whether it is plated and what it is tied to.
+
+While doing this we found that we gave the fab 1 drill file with plated and bare holes mixed, told apart only
+by a comment, and that no check read it. There are 2 files now. The export fails when a hole is in the wrong
+one.
+
+Evidence: branch fix/isolation-generator; tests/test_holeroom.py, tests/test_holesheet.py; M446.
+
+## 2026-12-24 — A README's promises now need a check that runs
+
+The sentence a reader caught, "nothing ties GND to them", had no check behind it. We made the gates read
+the page. A new command finds each sentence that promises something, such as isolated, protected or
+tested, and each number with a unit. Each one must name its evidence in a small file beside the page: a
+simulation, a hole the gate measured, a datasheet with its page. The evidence runs again every time. If a
+sentence has none, it must say that it is not verified, and the report lists it. A page may not say a
+board was built or measured unless a record of that board is there. A new project starts with a page that
+says it has not been built.
+
+Rewording does not help much: we wrote about 40 other ways to say the same things, and widened the list
+until it found them. The command still does not understand a sentence, so a person must read each one
+beside its evidence. On the fire alarm page it found 74 sentences with no evidence named. Filling them in
+is not part of this change.
+
+Evidence: branch fix/claims-evidence; tests/test_claims.py; M448.
+
 ## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
 
 Main's Windows run failed 1 test of the engine lock: a run started 2 shells deep inside the lock's holder

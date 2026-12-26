@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -21,6 +22,8 @@ POS_REF, POS_SIDE = "Ref", "Side"
 POS_PLACE = ("PosX", "PosY", "Rot")
 # The file writes 6 decimals (mm, degrees); a place that differs by 1 um or 0.001 degree differs.
 POS_TOLERANCE = 1e-3
+# A drill file writes 3 decimals of a mm, and a slot's middle is worked out from 2 such ends.
+DRILL_TOLERANCE = 2e-3
 # The property popup KiCad's PDF plotter writes for each footprint of a plotted layer.
 PDF_REF = re.compile(rb"Reference designator = ([^\"\]\)]+)")
 
@@ -152,7 +155,185 @@ def board_facts(text: str) -> dict:
         "fab_text": fab_text,
         "at": at,
         "size": outline(root)[:2],
+        "holes": board_holes(root),
     }
+
+
+def board_holes(root: list) -> list[dict]:
+    """Each hole the board file asks a drill for: {ref, at, drill, long, way, plated, mounting}. `long` is
+    how far a slot's 2 ends stand apart, `way` the direction from one to the other; a via that does not
+    pass the whole board is left out, since its drill file is its own. `mounting` is a hole whose footprint
+    says so, or any hole of a screw's size."""
+    import holes  # tools/holes.py: what makes a footprint a mounting hole
+
+    pack = holes.read_pack()
+    found = []
+    for fp in _children(root, "footprint"):
+        ref = _reference(fp)
+        where = [float(v) for v in (_child(fp, "at") or ["at", 0, 0])[1:]]
+        turn = math.radians(where[2] if len(where) > 2 else 0.0)
+        drilled = []
+        for pad in _children(fp, "pad"):
+            drill = _child(pad, "drill")
+            sizes = [float(v) for v in (drill or [])[1:] if not isinstance(v, list) and v != "oval"]
+            if not sizes:
+                continue
+            at = [float(v) for v in _child(pad, "at")[1:]]
+            w, h = sizes[0], sizes[1] if len(sizes) > 1 else sizes[0]
+            # The file gives a pad's angle on the board, its footprint's turn included.
+            angle = math.radians((at[2] if len(at) > 2 else 0.0) + (0 if w >= h else 90))
+            drilled.append(
+                {
+                    "ref": ref,
+                    "at": (
+                        where[0] + at[0] * math.cos(turn) + at[1] * math.sin(turn),
+                        where[1] - at[0] * math.sin(turn) + at[1] * math.cos(turn),
+                    ),
+                    "drill": min(w, h),
+                    "long": round(abs(w - h), 6),
+                    "way": (math.cos(angle), -math.sin(angle)),
+                    "plated": pad[2] != "np_thru_hole",
+                    "mounting": False,
+                }
+            )
+        widest = max((h["drill"] for h in drilled), default=0.0)
+        if drilled and holes.is_mounting(str(fp[1]), ref, widest, pack):
+            for h in drilled:
+                h["mounting"] = h["drill"] == widest
+        for h in drilled:
+            h["mounting"] = h["mounting"] or holes.takes_screw({"drill": [h["drill"]]}, pack)
+        found += drilled
+    for via in _children(root, "via"):
+        at, drill, layers = _child(via, "at"), _child(via, "drill"), _child(via, "layers")
+        if at and drill and (not layers or {str(v) for v in layers[1:3]} == {"F.Cu", "B.Cu"}):
+            found.append(
+                {
+                    "ref": "a via",
+                    "at": (float(at[1]), float(at[2])),
+                    "drill": float(drill[1]),
+                    "long": 0.0,
+                    "way": (1.0, 0.0),
+                    "plated": True,
+                    "mounting": holes.takes_screw({"drill": [float(drill[1])]}, pack),
+                }
+            )
+    return found
+
+
+DRILL_SPAN = re.compile(r"TF\.FileFunction,(Plated|NonPlated|MixedPlating),(\d+),(\d+)")
+DRILL_TOOL = re.compile(r"T(\d+)C([\d.]+)$")
+DRILL_HIT = re.compile(r"X(-?[\d.]+)Y(-?[\d.]+)(?:G85X(-?[\d.]+)Y(-?[\d.]+))?$")
+
+
+def read_drill(text: str, name: str) -> tuple[list[dict], str]:
+    """The holes of an Excellon file as kicad-cli 10 writes it (mm, decimal, slots as G85), each {at, drill,
+    long, way, plated, file} in the board's coordinates (y down); and 1 line when it cannot be read. A
+    file that spans fewer layers than the board (a blind via's) gives no hole."""
+    span = DRILL_SPAN.search(text)
+    if span is None or span.group(1) == "MixedPlating":
+        return [], f"{name}: it does not say that its holes are plated or that they are not"
+    if "METRIC" not in text.split():
+        return [], f"{name}: not in mm"
+    tools: dict[str, float] = {}
+    tool, found = 0.0, []
+    for line in text.splitlines():
+        if m := DRILL_TOOL.match(line):
+            tools[m.group(1)] = float(m.group(2))
+        elif re.fullmatch(r"T\d+", line):
+            tool = tools.get(line[1:], 0.0)
+        elif m := DRILL_HIT.match(line):
+            x1, y1 = float(m.group(1)), -float(m.group(2))
+            x2, y2 = (float(m.group(3)), -float(m.group(4))) if m.group(3) else (x1, y1)
+            long = math.hypot(x2 - x1, y2 - y1)
+            found.append(
+                {
+                    "at": ((x1 + x2) / 2, (y1 + y2) / 2),
+                    "drill": tool,
+                    "long": long,
+                    "way": ((x2 - x1) / long, (y2 - y1) / long) if long else (1.0, 0.0),
+                    "plated": span.group(1) == "Plated",
+                    "file": name,
+                    "layers": (int(span.group(2)), int(span.group(3))),
+                }
+            )
+    return found, ""
+
+
+def drill_hits(files: dict[str, str], facts: dict) -> tuple[list[dict], list[str]]:
+    """The holes of a board's drill files that pass every layer, and 1 line for each file not read."""
+    hits, lines = [], []
+    for name, text in files.items():
+        found, why = read_drill(text, name)
+        hits += [h for h in found if h["layers"] == (1, len(facts["copper"]))]
+        lines += [why] if why else []
+    return hits, lines
+
+
+def check_drill(files: dict[str, str], facts: dict) -> list[str]:
+    """The drill files hold each hole of the board in the file of its plating, at its place and size,
+    and no other hole. A hole with no plating in the plated file gets a copper wall that joins every plane
+    it passes to the screw; a plated hole in the other file joins nothing."""
+    if not files:
+        return ["drill: no drill file was written"]
+    hits, lines = drill_hits(files, facts)
+    if lines:
+        return lines
+    spots: dict[tuple[int, int], list[dict]] = {}
+    for hit in hits:
+        spots.setdefault((round(hit["at"][0] * 10), round(hit["at"][1] * 10)), []).append(hit)
+    words = {True: "plated", False: "not plated"}
+    used: set[int] = set()
+    for hole in facts["holes"]:
+        x, y = hole["at"]
+        gx, gy = round(x * 10), round(y * 10)
+        near = [
+            hit
+            for i in (-1, 0, 1)
+            for j in (-1, 0, 1)
+            for hit in spots.get((gx + i, gy + j), [])
+            if math.dist(hit["at"], hole["at"]) < DRILL_TOLERANCE
+        ]
+        what = f"{hole['ref']} at ({x:g}, {y:g})"
+        if not near:
+            lines.append(f"drill: {what} is in no drill file; the board drills it {hole['drill']:g} mm")
+            continue
+        same = [hit for hit in near if _same_hole(hit, hole)]
+        # A second hole of another size at this place stays unused, and is named below.
+        used |= {id(hit) for hit in same or near}
+        for hit in near:
+            if hit["plated"] != hole["plated"]:
+                lines.append(
+                    f"{hit['file']}: {what} is drilled {words[hit['plated']]}; the board says it is "
+                    f"{words[hole['plated']]}"
+                )
+        if not same:
+            hit = near[0]
+            lines.append(
+                f"{hit['file']}: {what} is {_hole_size(hit)}; the board says {_hole_size(hole)}"
+                + (" and another way round" if _hole_size(hit) == _hole_size(hole) else "")
+            )
+    lines += [
+        f"{hit['file']}: a {_hole_size(hit)} hole at ({hit['at'][0]:g}, {hit['at'][1]:g}) "
+        "is no hole of the board"
+        for hit in hits
+        if id(hit) not in used
+    ]
+    return lines
+
+
+def _hole_size(hole: dict) -> str:
+    long = f" x {round(hole['drill'] + hole['long'], 3):g}" if hole["long"] > DRILL_TOLERANCE else ""
+    return f"{hole['drill']:g}{long} mm"
+
+
+def _same_hole(hit: dict, hole: dict) -> bool:
+    if (
+        abs(hit["drill"] - hole["drill"]) > DRILL_TOLERANCE
+        or abs(hit["long"] - hole["long"]) > DRILL_TOLERANCE
+    ):
+        return False
+    cross = hit["way"][0] * hole["way"][1] - hit["way"][1] * hole["way"][0]
+    return hole["long"] <= DRILL_TOLERANCE or abs(cross) < 0.02
 
 
 def _edges(root: list) -> list[tuple[tuple[float, float], tuple[float, float]] | tuple[float, ...]]:

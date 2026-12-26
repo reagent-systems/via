@@ -4,7 +4,8 @@
       "fastener": "M3",
       "front": "insulated",
       "back": "insulated",
-      "bond": "none"
+      "bond": "none",
+      "why": "a nylon screw between 2 nylon spacers"
     }
   }
 }

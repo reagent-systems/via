@@ -96,6 +96,8 @@ stock; do not write the block's parts by hand to get round it.
 2. **Write `design.py`.** Start with `workcenter new <dir>`. It writes
    Via's `templates/project/design.py` into the folder, under
    the folder's name and with a namespace of its own, and `.gitignore`,
+   `README.md` with its status paragraph, `claims.json` (the `verification`
+   skill, "What the README says"),
    `parts.csv` and `library/sources.csv` with their headers. It refuses a
    folder that holds a design. Its last line names the next command.
    The template is the smallest complete design file: it
@@ -324,9 +326,24 @@ stock; do not write the block's parts by hand to get round it.
      writes `mounting.json`, which the DRC gate reads (`board-gates`,
      "Mounting holes"). With `bond="GND"` the hole is plated and its pad
      keeps every other net off. Set `fab` and `copper_layers` first: the
-     room comes from them. Leave 4 mm from an M3 hole's centre free of parts.
+     room comes from them, and `design` refuses a hole placed before them
+     whose room is then too small. `room=3.0` asks for more, in mm from the
+     hole's wall; a room under the check's distance is refused. Any other
+     hole from 2.0 mm (a connector's pegs or shell tabs, a window) is
+     `d.no_fastener("J4", "<why>")` after its part. Leave 4 mm
+     from an M3 hole's centre free of parts: the placer does, and `design`
+     names a fixed part whose pad lies in a hole's room.
+   - Every other hole, cutout and the edge need no call: the generator
+     keeps pours, tracks and vias off them by the DRC gate's own distances
+     on every layer, also where `d.rules` asks less. To widen it, raise
+     `min_hole_clearance` in `d.rules` or `edge_clearance`, or draw a
+     `d.keepout(..., pours=True)`.
    - `d.keepout(polygon, layers=..., pours=True)` keeps pours out as well as
      tracks and vias. Without `pours=True` a pour fills the area.
+   - Nets that must stay apart (mains and logic, a 0 V and the enclosure)
+     are declared: `d.isolation = {"barriers": {...}}`, with each distance's
+     document. The DRC gate measures them on every layer and fails a part
+     across that nobody named (`board-gates`, "Isolation").
    - `d.zone("GND", layers=("F.Cu", "B.Cu"))` for a ground pour on both
      faces: thermal relief, the default. The router treats it as a plane
      and routes no ground track; KiCad fills it when the design is written.

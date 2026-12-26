@@ -41,6 +41,17 @@ inner layers alone, OSH Park's 2-layer page none, and Sierra no drill position: 
 fab publishes is `not judged` on their boards, not a failure. Not checked: a slot's own looser tolerance
 (JLCPCB's ±0.2 mm for a routed slot is on its size, not its place).
 
+`holes.json` holds what a fab publishes of a hole and KiCad's rules do not hold: how near its wall copper may
+come on each layer, how far off its place the drill may be, and the metal that bears on a board at a
+mounting hole. `tools/holes.py` judges every board by it in the DRC gate. PCBWay publishes a distance for
+inner layers alone, OSH Park's 2-layer page none, and Sierra no drill position: copper under the least any
+fab publishes is `not judged` on their boards, not a failure. Not checked: a slot's own looser tolerance
+(JLCPCB's ±0.2 mm for a routed slot is on its size, not its place).
+
+`claims.json` is a list of words, not of limits: what `workcenter claims` reads as a promise in a README,
+each word with its reason and an example a test holds, the evidence each kind of claim takes, and the units
+that make a number a claim. A promise that gets past it is a fault of this file: add the word.
+
 Each fab's page was fetched under Via's own client name, `ee-workcenter/1.0`; each file
 names the page's SHA256 as fetched.
 

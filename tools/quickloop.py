@@ -195,6 +195,7 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
     facts = cli.ratings().find_facts(folder)
     sim = walk(folder / "sim") + of("*.kicad_sch", "ratings.json", "parts.csv") + packs
     sim += walk(facts) if facts else []
+    shells = cli.ratings().shell_facts(facts)
     shelf = walk(library.parent) if library else []
     named = deck_reads(cli, folder)
     # logic-levels: ERC also reads the parts' logic levels and facts, and the project's own library/logic
@@ -214,6 +215,11 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
             + mechfile.files(folder)
             + landpattern.reads(folder)
             + packs
+            # The facts that name a metal shell, with the parts file that says which part has them
+            # (tools/isolation.py). A README is read by `claims`, which no stage here runs.
+            + (shells + of("parts.csv") if shells else [])
+            # What a source of mounting.json may name (tools/documents.py).
+            + ([library] if library and of("mounting.json") else [])
             # tools/decoupling.py and tools/debugaccess.py; the 3 checks of the supplies read power.json
             + of("pins.json", "power.json", "parts.csv")
             + (walk(facts) if facts else []),
@@ -523,6 +529,9 @@ def judge(cli, name: str, project, out: Path) -> list[dict]:
     bored = result.details.get("holes") or {}
     if bored.get("lines") or bored.get("failures"):
         kicad += f", {bored['summary']}"
+    apart = result.details.get("isolation") or {}
+    if apart.get("lines") or apart.get("failures"):
+        kicad += f", {apart['summary']}"
     return [
         row(
             "drc",
