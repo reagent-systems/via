@@ -39,6 +39,51 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-26 — 4 of the 6 power checks ride 1 pull request as 4 releases, and 2 wait on their branches
+
+The 6 checks of a board's power were joined on a branch cut from the `main` of before the release trains
+(the entry "6 checks of a board's power that need nothing declared", below). The branch
+`release/0.2.30-train` merges that group into `main` at a2379f5, which holds 20 other checks, and cuts 1
+release for each check that is in it: v0.2.30 input-protection, v0.2.31 battery-safety, v0.2.32
+power-sequence, v0.2.33 current-paths.
+
+2 checks are taken out again, each merge reverted here and each check left on its branch.
+`regulator-layout` held every maker's switching regulator to ROHM's note 60AN066E, and 1 of its rules to
+the LMR33630's datasheet. On the examples it gave those reasons for an LNK3205, for 14 power stages and
+for a module with its inductor inside, and nobody had read their own documents. That is the fault of M427
+and M429, and a table by part is its own piece of work. `ground-structure`'s 2 passing boards fail 2 of
+`main`'s checks: each header's ground pin is joined solid to its pour, and U1's capacitor stands 14.03 mm
+from its pin along the copper.
+
+The 4 that stay were read line by line on the 2 runs the site shows and on the newest version of each
+example. 3 rules said more than a file shows, and each is narrowed with a test. `battery-safety` failed a
+board for a cell nobody had stated, with a clause of NASA's standard for crewed spacecraft beside it: it is
+`not judged` now, and names no clause. The same check said on Rosetta v0.1 that USB charges the cell
+through Q1. Q1's gate sits on VBUS, so it is off while USB is there; the check had taken a divider to a
+pin of the microcontroller for firmware driving that gate. `current-paths` named the neck of
+`fail-copper-neck` a 2nd time; a net that `copper.json` names is `workcenter copper`'s. `input-protection`
+refused a terminal block stated as fed by another board of the product, which no file contradicts.
+
+`main`'s boards met the 4 checks, and the group's boards met `main`'s 20. The switch of the
+power-sequence board had its enable on a header alone, which its own datasheet forbids: it has a
+pull-down, and the buffer's input beside it too. The swapped-signals board had no capacitor on VBUS: it
+has 1 uF. 99 boards state what feeds their header, what the source starts into and what each load takes,
+as each fixture's own requirement.
+
+The site shows Herald and Rosetta v0.1 as the gates print them now. Both stop at ERC, where they went on
+to DRC before: Herald's USB port charges 51.7 uF through D3, and Rosetta's 28.5 uF, over USB 2.0's 10 uF.
+The words round the 2 runs are not changed, and they still speak of the DRC lines the runs no longer
+reach. No board of `examples/` is changed.
+
+What is not done: P38 step 6 over KiCad's installed libraries, for the 4. The lines `battery-safety` asks
+a cell's limits with still name NASA JSC-20793 beside the request. The Samtec header's 4.3 A a pin is
+taken for every 2.54 mm header. The slips of the train are M437 to M439.
+
+Evidence: branch release/0.2.30-train; `CHANGELOG.md`, `[0.2.30]` to `[0.2.33]`; `make verify-site` GREEN
+on ee38a4f, 6125 passed; the 45 tests the whole gate failed on the merge commit, run again with 5 more
+files: 242 passed, and the 2 that fail hold KiCad 10.0.9's keyword line where this machine has 10.0.8;
+`tests/test_docs.py`, `tests/test_made.py` and `tests/test_battery.py` with engines, 125 passed.
+
 ## 2026-12-25 — A reason on a line now comes from the part's own document, or the line says none is read
 
 A second reader held each line of the 7 checks on the 2 site pages to the part's datasheet, and 7 gave a

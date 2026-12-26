@@ -334,6 +334,30 @@ def renamed(parts: dict, nets: dict[str, str]) -> dict:
     return {r: (*v[:3], {p: nets.get(n, n) for p, n in v[3].items()}, *v[4:]) for r, v in parts.items()}
 
 
+def test_a_transistor_whose_gate_sits_on_the_supply_is_not_firmwares_to_open():
+    """The load-sharing circuit of a small charger: the supply reaches the system through a diode, and the
+    cell through a P-channel transistor whose gate sits on the supply itself, so that it is off while the
+    supply is there. A divider takes the same supply to a microcontroller's pin, to read it. That pin does
+    not drive the gate: the supply's connector does. The check called it firmware's transistor and said
+    the supply charges the cell through it, 4 lines on a published example (Rosetta v0.1)."""
+    parts = good()
+    parts["J3"] = (*parts["J3"][:3], {"1": "VSYS", "2": "GND"})
+    parts |= {
+        "D5": diode("+5V", "VSYS"),
+        "Q5": fet("+5V", "CELL+", "VSYS", "P"),
+        "R8": res("100k", "+5V", "GND"),
+        "R9": res("100k", "+5V", "SENSE"),
+        "R10": res("100k", "SENSE", "GND"),
+        "U9": ("MCU", "MCU:X", "", {"IO": "SENSE", "VDD": "VSYS", "GND": "GND", "2": "N2"}),
+    }
+    fails, _ = judged(parts)
+    assert not [f for f in fails if "feeds the cell" in f], fails
+    # the same transistor with its gate on a pin of the microcontroller alone is firmware's
+    parts["Q5"] = fet("SENSE", "CELL+", "VSYS", "P")
+    fails, _ = judged(parts)
+    assert [f for f in fails if "feeds the cell on J1 through Q5" in f], fails
+
+
 def test_plain_net_names_and_a_house_library_hide_no_cell():
     """J1 is `POWER` on N1 and N2, and every symbol is the house's own: the charger still has a cell. No
     file states that cell, so the line is not judged, and it names no clause of a standard: the charger

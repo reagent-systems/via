@@ -1127,7 +1127,12 @@ class Check:
                     )
 
     def _by_firmware(self, gate: str) -> bool:
-        """A transistor's gate a part's output drives that is neither a charger nor a protector."""
+        """A transistor's gate a part's output drives that is neither a charger nor a protector. A gate
+        that sits on a connector's own pin is that supply's to hold (the load-sharing transistor beside a
+        charger, off while the supply is there): a pin that reads the same supply through a resistor does
+        not drive it."""
+        if any(self.b.is_joint(node.ref) for node in self.b.nets.get(gate, ())):
+            return False
         for net in self.b.reach([gate], channels=False, diodes=False):
             if GROUND.fullmatch(net.split("/")[-1]):
                 continue

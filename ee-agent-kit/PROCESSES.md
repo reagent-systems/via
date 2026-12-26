@@ -571,7 +571,10 @@ When: every shell command.
    `set -e; false; echo went on` must print nothing. Where it prints
    `went on`, join with `&&`, or run the lines in a child shell
    (`bash -e -c '...'`). A hash goes into a command from `git rev-parse`,
-   never from the keyboard (M159).
+   never from the keyboard (M159). A pipe between the check and the `&&`
+   breaks the join: `make lint | tail -1 && git commit` commits on
+   `tail`'s exit code. Send the check's output to a file, and join on
+   the check itself (M438).
 7. In a repository that is read-only for the task, read with
    `git --no-optional-locks`: a plain `git status` rewrites that
    repository's index file (M161).
@@ -636,7 +639,10 @@ Edit tool.
    own, not a command's of Via, the write is the Edit or the
    Write tool's, with a hook loaded or without one (M183). Where a
    brief asks for the Edit tool alone, a table goes in by hand too, or
-   the exception is asked for before the script runs (M426). Read the
+   the exception is asked for before the script runs (M426). The same
+   statement for 99 boards is still 99 files of the repository: where
+   nobody can be asked, the report says which files a script or `cp`
+   wrote, before anything else (M439). Read the
    brief's rules for edits again before the first write of a round
    (M428).
 6. Inside a quoted heredoc (`<<'EOF'`) the shell passes text through as
@@ -2287,7 +2293,10 @@ schematic for a fault no project declares (a row of `DRC_CHECKS` or
    (M412). Before a group of checks is merged into a branch that holds
    other checks, run the gate of the merged tree on every fail fixture
    of both sides, and read each fixture's lines for 2 that name 1 fault
-   (M414).
+   (M414). A group joined on a branch cut before other checks landed is
+   not joined yet: merge the default branch into it first and sweep
+   there, so that each side's boards meet the other side's checks
+   before the group is handed on (M437).
 2. A fact 2 checks need is read by 1 function: what a connector is and
    which side its plug comes from (`tools/access.py`), where a part's body
    is and which plugs a document sizes (`tools/mechfile.py`). A fact a
