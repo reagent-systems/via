@@ -612,7 +612,9 @@ def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_n
     """SIM reads more than sim/: the parts file and the library's facts for a deck's parts on their
     makers' curves, and whatever a deck's text names, wherever it lies. DRC reads the parts file too: a part's
     number says which package drawing its pads are held to (footprint-drawing). ERC's and DRC's checks of
-    the pins read the parts file and the facts too, and pins.json, the file the project states its own in."""
+    the pins read the parts file and the facts too, and pins.json, the file the project states its own in.
+    The checks of supplies, cells and currents read power.json in both gates (tools/powerfile.py names the
+    6)."""
     model = tmp_path / "models" / "scale.lib"
     facts = tmp_path / "library" / "facts" / "caps.json"
     for path, text in ((model, ".param scale=1.0\n"), (facts, '{"parts": []}\n')):
@@ -637,6 +639,8 @@ def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_n
         ),
         # pins.json holds what the project states for the checks of both gates (tools/pinsfile.py)
         (bench.folder / "pins.json", '{"floating-inputs": {"pins": {}}}\n', ["design", "erc", "drc"]),
+        # power.json holds what it states of its supplies, for both gates too (tools/powerfile.py)
+        (bench.folder / "power.json", '{"power-sequence": {"sources": {}}}\n', ["design", "erc", "drc"]),
         (bench.folder / "packs" / "own.json", '{"pack": "own", "more": 1}\n', ["design", "drc", "sim"]),
     ):
         path.write_text(text, encoding="utf-8")

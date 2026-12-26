@@ -1,0 +1,15 @@
+{
+  "power-sequence": {
+    "parts": {
+      "U3": {
+        "first_then": [
+          [
+            "VCCA",
+            "VCCB"
+          ]
+        ],
+        "source": "VCCA first, this fixture's own requirement"
+      }
+    }
+  }
+}

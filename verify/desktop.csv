@@ -1,6 +1,7 @@
 file,runs,reason
 tests/test_access.py,posix,not on the desktop list; not run on Windows yet
 tests/test_antennas.py,posix,not on the desktop list; not run on Windows yet
+tests/test_battery.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blockcalc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks.py,posix,not on the desktop list; not run on Windows yet
 tests/test_blocks_battery.py,posix,not on the desktop list; not run on Windows yet
@@ -48,6 +49,7 @@ tests/test_creepage.py,posix,not on the desktop list; not run on Windows yet
 tests/test_creepage_drc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_crystal_layout.py,posix,not on the desktop list; not run on Windows yet
 tests/test_crystal_layout_drc.py,posix,not on the desktop list; not run on Windows yet
+tests/test_currentpaths.py,posix,not on the desktop list; not run on Windows yet
 tests/test_curve.py,posix,not on the desktop list; not run on Windows yet
 tests/test_debugaccess.py,posix,not on the desktop list; not run on Windows yet
 tests/test_decisions.py,posix,not on the desktop list; not run on Windows yet
@@ -82,6 +84,7 @@ tests/test_forms.py,posix,not on the desktop list; not run on Windows yet
 tests/test_freqplan.py,desktop,SIM: the frequency plan
 tests/test_gate_rule.py,posix,it runs verify/verify.sh in bash
 tests/test_gates.py,desktop,"the gates' verdicts on the fixture boards: ERC, DRC, SIM and EXPORT"
+tests/test_groundstructure.py,posix,not on the desktop list; not run on Windows yet
 tests/test_guide.py,desktop,next: the one next step for a project
 tests/test_guide_ratings.py,posix,not on the desktop list; not run on Windows yet
 tests/test_harvest.py,posix,not on the desktop list; not run on Windows yet
@@ -123,6 +126,8 @@ tests/test_placer.py,posix,not on the desktop list; not run on Windows yet
 tests/test_pins_group.py,posix,not on the desktop list; not run on Windows yet
 tests/test_pinsfile.py,posix,not on the desktop list; not run on Windows yet
 tests/test_polarity.py,posix,not on the desktop list; not run on Windows yet
+tests/test_powerentry.py,posix,not on the desktop list; not run on Windows yet
+tests/test_powerseq.py,posix,not on the desktop list; not run on Windows yet
 tests/test_powerup.py,posix,not on the desktop list; not run on Windows yet
 tests/test_procure_rows.py,posix,not on the desktop list; not run on Windows yet
 tests/test_product_name.py,posix,not on the desktop list; not run on Windows yet
@@ -135,6 +140,7 @@ tests/test_ratings_mutations.py,posix,not on the desktop list; not run on Window
 tests/test_references.py,posix,not on the desktop list; not run on Windows yet
 tests/test_references_code.py,posix,not on the desktop list; not run on Windows yet
 tests/test_references_pages.py,posix,not on the desktop list; not run on Windows yet
+tests/test_reglayout.py,posix,not on the desktop list; not run on Windows yet
 tests/test_review.py,posix,not on the desktop list; not run on Windows yet
 tests/test_review_boards.py,posix,not on the desktop list; not run on Windows yet
 tests/test_returnpaths.py,posix,not on the desktop list; not run on Windows yet

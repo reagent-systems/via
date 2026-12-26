@@ -30,6 +30,23 @@ project and routes it with FreeRouting. No GUI at any step.
 Compose the design from blocks and calculators. Write a part by hand only
 for what neither covers.
 
+The gates check a board's power with nothing declared (the board-gates
+skill, "What nobody declares"). Design for them from the first part:
+
+- Each way in for power gets a fuse, something against a reversed source
+  and, over 5.5 V, a clamp: `blocks.guard`. A USB port's VBUS meets 10 uF
+  at the most.
+- A cell gets its protector in the same step as its connector
+  (`blocks.protect`), or `power.json` states its pack's cut-offs.
+- For each part on 2 supplies or more, read the power-up section of its
+  datasheet before the schematic, and wire the second supply's enable to
+  the first.
+- A switching regulator is placed in the order input capacitor, diode,
+  inductor, output capacitor, divider; its input loop and its sense line
+  are drawn by hand (PROCESSES.md P4 step 18).
+- Each net that carries a load gets a net class wide enough for it, and 2
+  grounds get 1 joint (P4 steps 19 and 20).
+
 1. For each circuit of the spec, look in the `blocks` skill's table. A
    regulator, a USB-C port, a charger, a cell's protector, a current sense,
    a load, heater or motor switch, an NTC, an input's fuse and

@@ -425,6 +425,40 @@ board fails it too, and so do 3 more of our examples; their fixes are not part o
 README needs a check that can fail.
 
 Evidence: branch fix/hole-isolation-checks; tests/test_holes.py; M377.
+## 2026-12-25 — 6 checks of a board's power that need nothing declared, joined on 1 branch
+
+A reader opened a published example and found a fault every gate had passed. The owner asked what else a
+beginner would see that Via does not check. 6 helpers each built 1 check of a board's power: where power
+enters, the order at switch-on, the cell, the grounds, the regulator's layout, and the copper under each
+load. This entry is the round that joined them.
+
+Each check worked alone and they did not fit together. They read 6 files of the project, and 1 connector
+was described in 4 of them. A cell with no fuse was reported 3 times. Each check's own passing fixture
+failed the others. Now 1 file, `power.json`, holds 1 part for each check under the check's id, a fact
+stated in 1 part is read by the others, every line starts with its check's id, and the 3 checks of ERC read
+1 netlist. Every pass fixture of the 6 passes both gates with `--strict` and all 6 on.
+
+The sweep over the newest version of each of the 7 examples found true faults on boards that were GREEN: 3
+USB ports that meet more than 10 uF, 3 lithium cells with no cut-off on the board and no stated pack, and
+regulators whose input capacitor stands far from its pin or behind a via on 4 boards. The examples were not
+changed: the list goes to their owners.
+
+A second reading, with the cited pages open, took 14 lines back. The sweep had called 14 ground pins that
+return through another part's pad true faults. Every one went through a capacitor's, a resistor's or a
+switch's pad, most through the part's own decoupling capacitor, and the cited section of TI SZZA009 speaks
+of active components in a chain. The rule now fails a return through the pad of another part with a power
+pin, and a pour 2 such parts share on 1 via. The same reading found a clamp taken for a way of the supply
+on the guard block's board, and a connector's rating asked for by 1 check and known to another.
+
+Not shown here: a whole `gates` run. The machine's engine lock had 20 to 25 runs waiting, so ERC and DRC ran
+alone on every fixture and every example, and the tests that run `gates` are left to CI. A new project's
+board (`tests/boards/pass-first-design`, the template's own design) passes `erc --strict` and `drc --strict`
+with no line of the 6.
+
+Evidence: branch `checks/group-power`; 318 tests of the 6 checks' files passed, 45 of them on kicad-cli
+10.0.8; the sweep of 123 projects (106 fixtures and the 17 boards of the 7 examples) with `workcenter erc` and `drc`,
+and the 17 boards again after the second reading; MISTAKES.md M430 to M436 here, numbered M377 to M383 on
+that branch.
 
 ## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
 

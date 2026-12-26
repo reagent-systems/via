@@ -243,7 +243,8 @@ def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
     3 pages of JLCPCB and PCBWay on an assembler's files by rules/bom/assembly.json. Espressif's
     schematic checklist of 5 chips, 2 of them the crystal's, and its boot page of the ESP8266 are
     rules/power-up.json's, and the download guidelines of 4 chips are those rules/debug-access.json takes
-    its ESP32 ways in from beside 3 of the same checklists: 1 entry for each page."""
+    its ESP32 ways in from beside 3 of the same checklists: 1 entry for each page. PCBWay's trace width
+    calculator is the page rules/copper/current-paths.json takes its formula from."""
     guide = "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest"
     chips = ("esp32", "esp32s2", "esp32s3", "esp32c3", "esp32c6")
     docs = json.loads((ROOT / "rules" / "references" / "index.json").read_text(encoding="utf-8"))["documents"]
@@ -255,6 +256,7 @@ def test_the_index_holds_each_fab_page_and_samsungs_page_as_web_pages():
         "https://www.protoexpress.com/blog/dfm-issues-pcb-manufacturing/",
         "https://jlcpcb.com/capabilities/pcb-capabilities",
         "https://www.pcbway.com/capabilities.html",
+        "https://www.pcbway.com/pcb_prototype/trace-width-calculator.html",
         "https://docs.oshpark.com/services/two-layer/",
         "https://weblib.samsungsem.com/mlcc/mlcc-ec-data-sheet.do?partNumber=CL10A106KP8NNN",
         "https://physics.nist.gov/cgi-bin/cuu/Value?z0",

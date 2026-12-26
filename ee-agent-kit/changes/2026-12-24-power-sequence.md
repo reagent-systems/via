@@ -1,0 +1,2 @@
+### Added
+- The ERC gate holds the order a board's supplies come up in and the charge at switch-on (`power-sequence`, `tools/powerseq.py`, `rules/power/`): the capacitance on a USB port against USB 2.0's 10 uF, a stated source's, a fuse's and a load switch's charge against their limits, a part's supply order against its datasheet, and a pin driven while its part is off. What it cannot read is `not judged` and fails under `--strict`; the project states it in `power.json`, under "power-sequence". A connector that `input-protection` reads as a way out is asked for no source.

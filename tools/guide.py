@@ -59,8 +59,8 @@ PINS = f'{GATES}, "pins.json"'  # what a project states for the checks of what n
 POWER_UP = 'rules/README.md, "The power-up check, by part"'
 INPUT_SUFFIXES = (".kicad_sch", ".kicad_pcb", ".kicad_pro", ".kicad_dru")
 # EXPORT holds the parts list to the board, DRC a mounting hole to mounting.json, and ERC's and DRC's own
-# checks the pins to pins.json.
-INPUT_NAMES = ("design.py", "parts.csv", "bom.json", "mounting.json", "pins.json")
+# checks the pins to pins.json and the supplies to power.json.
+INPUT_NAMES = ("design.py", "parts.csv", "bom.json", "mounting.json", "pins.json", "power.json")
 # A file of these names its project, as `find_project` reads it. Any other file is inside a project.
 PROJECT_FILES = (".kicad_pro", ".kicad_sch", ".kicad_pcb")
 # A path that is not there and ends like these is a file's name: a folder made under it is no project.
@@ -186,6 +186,48 @@ HINTS: list[tuple[str, str, str]] = [
         f'{RATINGS}, "A part\'s facts"',
     ),
     (r"^ratings: ", "Read build/ratings/report.md and act on its first line.", f"{RATINGS}"),
+    # The checks of what nobody declares (tools/powerfile.py names the 6), by each line's id.
+    (
+        r"^(erc|drc): power\.json: ",
+        "Correct power.json at the place the line names: 1 part for each check, under the check's id.",
+        f'{GATES}, "What nobody declares"',
+    ),
+    (
+        r"^erc: input-protection: not run: ",
+        "Correct power.json at the place the line names.",
+        f'{GATES}, "What nobody declares"',
+    ),
+    (
+        r"^erc: input-protection: not judged: .*nothing says what stands behind it",
+        'Say what feeds the connector in power.json, under "input-protection". Another board of the '
+        "product: the entry on the line. A cell, an adapter or a cable: name it, and fit the protection "
+        "the line names.",
+        f'{GATES}, "What nobody declares"',
+    ),
+    (
+        r"^erc: input-protection: ",
+        "Do the step the line ends with, in the design file. Then regenerate the schematic. State a fact in "
+        "power.json only from its document, with the page.",
+        f'{GATES}, "What nobody declares"',
+    ),
+    # power-sequence: the lines of tools/powerseq.py, each of which ends in its own step.
+    (
+        r"^erc: power-sequence: (usb|source|fuse|switch|order|backfeed|stated): not judged",
+        "Read the value from the datasheet the line asks for. "
+        'State it in power.json, in the project folder, under "power-sequence", with that document as its '
+        "source.",
+        "rules/power/README.md",
+    ),
+    (
+        r"^erc: power-sequence: not run: ",
+        "Correct power.json at the place the line names.",
+        "rules/power/README.md",
+    ),
+    (
+        r"^erc: power-sequence: (usb|source|fuse|switch|order|backfeed|stated): ",
+        "Change the design as the end of the line says, then regenerate the board.",
+        "rules/power/README.md",
+    ),
     (
         r"^erc: pin_not_connected",
         "Wire the pin, or place a no-connect flag on it.",
@@ -340,6 +382,12 @@ HINTS: list[tuple[str, str, str]] = [
         "Correct the nets the line names in the design file. Then write and route the board again.",
         f'{DESIGN}, "Steps"',
     ),
+    (  # battery-safety (tools/battery.py)
+        r"^erc: battery-safety",
+        "Do what stands after `Fix:` on the line. Change the circuit in the design file. Write in "
+        "power.json, under \"battery-safety\", only what the cell's or the part's datasheet says.",
+        'rules/battery/README.md, "power.json"',
+    ),
     (
         r"^drc: legend (size|overlap|hidden|nearest|direction|not judged): ",
         "Move or enlarge the text the line names in the design file. "
@@ -473,6 +521,45 @@ HINTS: list[tuple[str, str, str]] = [
         "In the design file, add the capacitor the line asks for, or move it beside its pin. Then route "
         "the board again. Never state a distance no datasheet gives.",
         PINS,
+    ),
+    (  # regulator-layout
+        r"^drc: regulator-layout: not judged: ",
+        "Write power.json beside the board, as the line says. "
+        "It names the regulator's pins, or says why the inductor is none.",
+        "rules/regulators/README.md",
+    ),
+    (
+        r"^drc: regulator-layout: ",
+        "Move the part or the copper the line names in the design file, then route the board again.",
+        "rules/regulators/README.md",
+    ),
+    (  # ground-structure (tools/groundstructure.py)
+        r"^drc: ground-structure: not run: ",
+        "Correct power.json at the place the line names.",
+        f'{GATES}, "What nobody declares"',
+    ),
+    (
+        r"^drc: ground-structure: ",
+        "Do what the line says after its last `;`, in the design file, then write the board again. State in "
+        'power.json, under "ground-structure", only what the board bears out, with why.',
+        f'{GATES}, "What nobody declares"',
+    ),
+    (  # current-paths (tools/currentpaths.py)
+        r"^drc: current-paths: not run: ",
+        "Correct power.json at the place the line names.",
+        "rules/copper/README.md",
+    ),
+    (
+        r"^drc: current-paths: not judged: ",
+        "State what the line asks for, from the part's datasheet with its page. "
+        'It goes in power.json, under "current-paths", as the line writes it.',
+        "rules/copper/README.md",
+    ),
+    (
+        r"^drc: current-paths: ",
+        "Widen the track, add the vias or take the connector the line names, in the design file. Then "
+        "route the board again.",
+        "rules/copper/README.md",
     ),
     (
         r"^sim: no sim/corners\.json",

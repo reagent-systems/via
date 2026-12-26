@@ -1,0 +1,18 @@
+{
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "board",
+        "why": "its 5 V comes from the board that takes this one, which the fixture does not hold"
+      }
+    }
+  },
+  "power-sequence": {
+    "sources": {
+      "+5V": {
+        "farads_max": 2.2e-05,
+        "source": "the supply on the header starts into 22 uF at the most, this fixture's own requirement"
+      }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "about": "Via's check of a board's grounds (tools/groundstructure.py). It holds properties, not numbers of its own: joined or not, once or several times, by its own copper or through another part. The width a neck is held to is the project's own net class, and its length to width the document's. Each rule names the document that asks for it.",
+  "ground_words": {
+    "value": [
+      "GND",
+      "VSS",
+      "0V",
+      "EARTH",
+      "CHASSIS"
+    ],
+    "why": "A net whose name holds one of these words is a ground: GND, AGND, DGND, PGND, GNDA, GND_PWR, VSS, VSSA, AVSS, 0V, EARTH, CHASSIS. The words are the pin and net names of KiCad's own libraries (symbols of the power library: GND, GNDA, GNDD, GNDPWR, GNDREF, GNDS, Earth, VSS, VSSA)."
+  },
+  "documents": {
+    "SLYT512": {
+      "maker": "Texas Instruments",
+      "number": "SLYT512",
+      "title": "Grounding in mixed-signal systems demystified, Part 2",
+      "revision": "Analog Applications Journal, 2Q 2013",
+      "url": "https://www.ti.com/lit/an/slyt512/slyt512.pdf",
+      "sha256": "4c0a7ea78878e3e0abaa48787fa69b2b649b7e8f910d4d9c6e6b6b7a13dc9db4"
+    },
+    "SZZA009": {
+      "maker": "Texas Instruments",
+      "number": "SZZA009",
+      "title": "PCB Design Guidelines For Reduced EMI",
+      "revision": "November 1999",
+      "url": "https://www.ti.com/lit/an/szza009/szza009.pdf",
+      "sha256": "317f4cb67ff85ae16c769592cabc0128e69f1eaff6a98747ef77be217564e6d2"
+    }
+  },
+  "rules": {
+    "joined": {
+      "document": "SLYT512",
+      "where": "page 1: a split ground plane's halves are connected at one location, to form a bridge for the return current"
+    },
+    "loop": {
+      "document": "SLYT512",
+      "where": "page 3: grounds connected at several points create the possibility of ground loops and make a single-point star ground impossible"
+    },
+    "crossing": {
+      "document": "SLYT512",
+      "where": "page 1 and figure 3: every trace that crosses a split crosses at the bridge"
+    },
+    "orphan": {
+      "document": "SZZA009",
+      "where": "section 2.2.3, page 8: a ground fill joined to ground at no point is no part of the ground grid"
+    },
+    "own_path": {
+      "document": "SZZA009",
+      "where": "section 2.2.1 and figure 6, page 7: each active component has its own ground to the reference; grounds made in a daisy chain have common impedance coupling"
+    },
+    "neck": {
+      "document": "SZZA009",
+      "where": "section 2.1.7 and figure 5, page 6: a cut that parts the ground plane is poor"
+    },
+    "neck_ratio": {
+      "document": "SZZA009",
+      "where": "section 2.1.1, page 4: on a two-layer board the length-to-width ratio of a ground trace should not exceed 3:1",
+      "copper_layers": 2,
+      "most": 3,
+      "looked_at_mm": [
+        0.5,
+        1.0
+      ],
+      "why": "The ratio and the layer count are the document's. looked_at_mm is Via's choice of the widths a neck is looked for under, and no limit: a neck wider than the last is not found."
+    }
+  }
+}

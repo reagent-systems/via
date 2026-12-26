@@ -248,7 +248,6 @@ def timed(fn):
 
 # ------------------------------------------------------------------ gates
 
-
 # The checks of what nobody declares, by the gate that runs each: (module under tools/, its key in the
 # gate's details). Each module's gate() answers {red, summary, failures, warnings}.
 ERC_CHECKS = (
@@ -258,6 +257,9 @@ ERC_CHECKS = (
     ("signals", "signals"),
     ("busaddr", "bus_addresses"),
     ("logiclevels", "logic_levels"),
+    ("powerentry", "power_entry"),
+    ("battery", "battery"),
+    ("powerseq", "power_sequence"),
 )
 DRC_CHECKS = (
     ("returnpaths", "return_paths"),
@@ -273,6 +275,9 @@ DRC_CHECKS = (
     ("fiducials", "assembly"),
     ("decoupling", "decoupling"),
     ("debugaccess", "debug_access"),
+    ("groundstructure", "ground_structure"),
+    ("reglayout", "regulator_layout"),
+    ("currentpaths", "current_paths"),
 )
 
 
@@ -282,10 +287,11 @@ def undeclared_checks(
     """The checks of 1 gate, run in the table's order: {red, summary, failures, warnings, parts}, `parts`
     each check's own answer by its key. A board that holds adds nothing to the summary. A check that holds
     a fab's published limit takes the fab the gate was asked for (`--fab`). A mechanical.json that is not
-    as tools/mechfile.py reads it, or a pins.json that is not as tools/pinsfile.py reads it, is 1 failure,
-    and no check of the gate runs on it."""
+    as tools/mechfile.py reads it, a pins.json that is not as tools/pinsfile.py reads it, or a power.json
+    that is not as tools/powerfile.py reads it, is 1 failure, and no check of the gate runs on it."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import pinsfile
+    import powerfile
 
     found: dict = {"red": False, "summary": "", "failures": [], "warnings": [], "parts": {}}
     if any(module in mechfile().CHECKS.values() for module, _ in table):
@@ -295,6 +301,10 @@ def undeclared_checks(
             return found | {"red": True, "summary": ", mechanical.json: not read", "failures": [str(exc)]}
     if refused := pinsfile.refused(project.dir):
         return found | {"red": True, "summary": ", pins.json: not read", "failures": [refused]}
+    try:
+        powerfile.read(project.dir)
+    except ValueError as exc:
+        return found | {"red": True, "summary": ", power.json: not read", "failures": [str(exc)]}
     for module, key in table:
         gate = importlib.import_module(module).gate
         more = {"fab": fab} if "fab" in inspect.signature(gate).parameters else {}

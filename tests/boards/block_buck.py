@@ -69,28 +69,7 @@ def build(amps: float) -> kicadgen.Design:
         sch_at=(76.2, 76.2),
         pcb_at=(108.0, 106.0),
     )
-    # Whole ground under the switching node, which the DRC gate asks (tools/returnpaths.py). Each capacitor's
-    # way back to its part goes through it too (tools/decoupling.py).
-    d.zone("GND", layers=("B.Cu",))
-    # C1 to VIN, drawn: left to itself the router joined C1 at the header's end, 11.5 mm round from VIN.
-    d.track("+5V", [d.pad_at("C1", "1"), d.pad_at("U1", "4")])
-    # C1 stands on end beside U1: its designator goes above it, clear of U1's pads.
-    c1 = d.pad_box("C1", "2")
-    d.designator("C1", (c1.x1 + c1.x2) / 2, c1.y1 - 1.05)
-    # By hand, square into each pad: the router entered U1's pads at a slant (copper-defects,
-    # tools/copperdefects.py). The switch node from U1 to L1 and +5V from U1's pin 1 to pin 4, and beside
-    # the small inductor +3V3 from R1 to L1.
-    (sw, sw_y), (out, out_y) = (
-        ((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2) for b in (d.pad_box("L1", "1"), d.pad_box("L1", "2"))
-    )
-    d.track("+5V", [(112.8625, 107.05), (114.0, 107.05), (114.0, 108.95), (115.1375, 108.95)])
-    if any(row.mpn == "SRN2010TA-2R2M" for row in block.rows):
-        up = d.pad_box("L1", "2").y1 - 0.6
-        d.track(
-            "+3V3", [(113.175, 103.0), (113.175, 102.0), (116.9, 102.0), (116.9, up), (out, up), (out, out_y)]
-        )
-    x = d.pad_box("L1", "1").x1 - 0.6
-    d.track("U1_SW", [(112.8625, 108.95), (112.8625, 110.3), (x, 110.3), (x, sw_y), (sw, sw_y)])
+    _draw_the_rest(d)
     own = {
         "nets": {"GND": {"volts": [0, 0], "source": "the reference: J1 pin 2"}},
         "parts": {
@@ -104,3 +83,32 @@ def build(amps: float) -> kicadgen.Design:
         **block.files,
     }
     return d
+
+
+def _draw_the_rest(d: kicadgen.Design) -> None:
+    """What the block leaves to the router, drawn by hand, so that `workcenter design` alone writes the
+    whole board: the input, the enable pin's link by B.Cu, the switch node, the feedback and the output.
+    GND is poured on both faces."""
+    at = d.pad_at
+    jack, cap = at("J1", "1"), at("C1", "1")
+    d.track("+5V", [jack, (jack[0], cap[1]), cap], width=0.5)
+    enable, vin = at("U1", "1"), at("U1", "4")
+    # Square out of the enable pad, then aside: the via stands clear of U1's designator.
+    down, left = (enable[0] + 0.5, enable[1] + 1.2), (vin[0] - 1.3, vin[1])
+    d.track("+5V", [enable, (enable[0], down[1]), down])
+    d.via("+5V", *down)
+    d.track("+5V", [down, (left[0], down[1]), left], "B.Cu")
+    d.via("+5V", *left)
+    d.track("+5V", [left, vin])
+    d.track("U1_SW", [at("U1", "3"), at("L1", "1")], width=0.4)
+    feed, top, bottom = at("U1", "5"), at("R1", "2"), at("R2", "1")
+    d.track("U1_FB", [feed, (feed[0], top[1])])
+    d.track("U1_FB", [top, bottom])
+    coil, first, last, load = at("L1", "2"), at("C2", "1"), at("C3", "1"), at("J2", "1")
+    d.track("+3V3", [coil, (first[0], coil[1])], width=0.5)
+    d.track("+3V3", [first, last, (last[0], load[1]), load], width=0.5)
+    d.zone("GND", layers=("F.Cu", "B.Cu"))
+    for ref, number, dx in (("C1", "2", 1.2), ("C2", "2", 1.2), ("C3", "2", 1.2), ("R2", "2", -1.2)):
+        x, y = at(ref, number)
+        d.track("GND", [(x, y), (x + dx, y)])
+        d.via("GND", x + dx, y)
