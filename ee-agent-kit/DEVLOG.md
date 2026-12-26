@@ -123,9 +123,12 @@ An audit of the example boards listed sentences on the site that are not true. T
 sentences to be corrected. The home page told Herald, Hush, Lark, Signet and Rosetta as working devices.
 They are designs, and none is built. The page now names the firmware that is not written.
 
-The caption under Herald's gates run now gives the verdict and the counts of that run. A heading in
-Rosetta v0.1's timeline said GREEN over a run that ends RED, and it now says RED. A new test compares
-the verdict named beside a shown gates run with the run.
+The caption under Herald's gates run now gives the verdict of that run and the gate that fails. A heading
+in Rosetta v0.1's timeline said GREEN over a run that ends RED, and it now says RED. A new test compares
+the verdict, the failed gate and the capacitances named beside a shown gates run with the run.
+
+Releases 0.2.23 to 0.2.33 landed before this change did, and both runs now stop at ERC on the USB power
+line. The caption, the heading and the paragraph under it were written again from those runs.
 
 The home page no longer gives a count of parts for 3 boards, since the count included mounting holes.
 The pages made from the examples' READMEs still hold untrue sentences. They change when the READMEs do.
