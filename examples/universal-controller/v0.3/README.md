@@ -173,10 +173,12 @@ python3 models/make_models.py               # the bodies KiCad's 3D library lack
 ```
 
 <!-- gates:begin -->
-`workcenter gates .` prints GREEN with 5 warnings, all silkscreen at the board's edge: the
-outlines of the 2 USB-C receptacles and the ESP32 module, which hang over it on purpose. 6 decks,
-370 corner runs: the knob's, unchanged from v0.1. The route is 12 passes; a 2-pass route took 6
-minutes and left 30 links open.
+`workcenter gates .` prints RED on 2026-12-26: ERC fails on the logic-levels check (U11's
+open-drain pins on CHG_INT and CHG_STAT have no pull-up), so DRC, SIM and EXPORT did not run.
+Under the checks of the day it was routed it printed GREEN with 5 warnings, all silkscreen at the
+board's edge: the outlines of the 2 USB-C receptacles and the ESP32 module, which hang over it on
+purpose. 6 decks, 370 corner runs: the knob's, unchanged from v0.1. The route is 12 passes; a
+2-pass route took 6 minutes and left 30 links open.
 
 Hand-drawn links in `design.py`, each probed clear on the unrouted board with `workcenter inspect
 probe` before it went in:

@@ -291,15 +291,31 @@ console.log(JSON.stringify(out));
 """
 
 
+# The examples the driver's steps like and make Gerbers for: 3, since the steps take 1 example after
+# another. The site's own list holds the examples whose gates say GREEN today, and changes with them.
+LISTED = {
+    "ex-hush": {"path": "examples/anc-speaker/v0.1", "version": "v0.1", "name": "Hush"},
+    "ex-lark": {"path": "examples/fan-bulb/v0.1", "version": "v0.1", "name": "Lark"},
+    "ex-basalt": {"path": "examples/threadripper-matx/v0.3", "version": "v0.3", "name": "Basalt"},
+}
+
+
 @pytest.fixture(scope="module")
-def run() -> dict:
+def run(tmp_path_factory) -> dict:
     if NODE is None:
         pytest.skip("node runs the site's functions")
+    api = tmp_path_factory.mktemp("api")
+    shutil.copy(API / "_made.js", api / "_made.js")
+    shutil.copy(SITE / "package.json", api / "package.json")
+    (api / "_examples.js").write_text(
+        f"export const EXAMPLES = {json.dumps(list(LISTED))};\nexport const SOURCES = {json.dumps(LISTED)};\n",
+        encoding="utf-8",
+    )
     proc = subprocess.run(
         [NODE, "--input-type=module", "-e", DRIVER],
         capture_output=True,
         text=True,
-        env={**os.environ, "MADE_API": str(API)},
+        env={**os.environ, "MADE_API": str(api)},
         timeout=120,
         check=False,
     )
@@ -647,7 +663,9 @@ def test_the_examples_a_like_may_name_are_what_made_py_writes():
     import re
 
     ids = re.findall(r'"(ex-[a-z0-9-]+)"', re.search(r"export const EXAMPLES = \[(.*?)\];", text).group(1))
-    assert ids and ids == re.findall(r'data-like="(ex-[a-z0-9-]+)"', page)
+    # The gallery's own boards and no other: none while no example's gates say GREEN (2026-12-26).
+    assert ids == re.findall(r'data-like="(ex-[a-z0-9-]+)"', page)
+    assert len(ids) == len(re.findall(r'<article class="thing" ', page))
     # Each has its page, and its folder for the Gerbers is the example's newest version.
     for slug in (i[3:] for i in ids):
         assert (SITE / "made" / f"{slug}.html").is_file(), slug

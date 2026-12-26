@@ -82,7 +82,7 @@
             <h1 class="display" id="ex-title">Basalt</h1>
             <p class="ex-tagline">Basalt is a microATX motherboard for an AMD Threadripper 7000 or 9000 on the sTR5 socket (the TRX50 platform)</p>
             <p class="lede">4 DDR5 RDIMM slots, 3 PCI Express 5.0 x16 slots, 2 M.2 sockets, 14 phases of power stages for a 350 W processor, and the rear I/O, on 244 x 244 mm. No microATX TRX50 board has been made; the smallest is ATX.</p>
-            <ul class="chips" aria-label="The board"><li>v0.3</li><li>243.8 × 243.8 mm</li><li>10 layers</li><li>179 parts</li><li>5,915 track segments</li><li>5,137 vias</li><li class="ok">GREEN (nothing to run for: sim)</li></ul>
+            <ul class="chips" aria-label="The board"><li>v0.3</li><li>243.8 × 243.8 mm</li><li>10 layers</li><li>179 parts</li><li>5,915 track segments</li><li>5,137 vias</li><li>RED</li></ul>
           </div>
           <div class="turntable" data-turntable data-frames="36" data-columns="6" tabindex="0" role="img" aria-label="Basalt in 3D, turning; drag or use the arrow keys to turn it">
             <div class="tt-frames" style="aspect-ratio:616 / 368;background-image:url(basalt/spin.webp)"></div>
@@ -134,9 +134,9 @@
           <div class="head" data-reveal data-stagger>
             <p class="eyebrow">Checks</p>
             <h2 class="title" id="checks-title">The four checks on Basalt v0.3</h2>
-            <p class="lede">The verdict of the last run, as <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/threadripper-matx/v0.3/docs/gates.md">its gates report</a> records it: <b>GREEN (nothing to run for: sim)</b>.</p>
+            <p class="lede">The verdict of the last run, as <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/threadripper-matx/v0.3/docs/gates.md">its gates report</a> records it: <b>RED</b>.</p>
           </div>
-          <div class="checks-run" data-reveal><ul class="checks"><li><span>Electrical rules (ERC)</span><b>0 errors, 0 warnings</b></li><li><span>Design rules (DRC)</span><b>0 errors, 0 warnings (0 unconnected, 0 parity)</b></li><li><span>Simulation (SIM)</span><b>no sim/*.cir in project</b></li><li><span>Fabrication files (EXPORT)</span><b>4/4 outputs, 30 gerber files</b></li></ul></div>
+          <div class="checks-run" data-reveal><ul class="checks"><li><span>Electrical rules (ERC)</span><b>0 errors, 0 warnings, firmware pins: 0 names, 0 fail, 1 not judged, floating inputs: 0 fail, 14 not judged, power-up (16 pins, 1 failed, 0 warned of or not judged), signals: 1 fail, 0 not judged, logic-levels: 2 held, 0 fail, 6 not judged, input-protection: 0 fail, 5 not judged, power-sequence: 0 fail, 8 not judged</b></li></ul></div>
         </div>
       </section>
 

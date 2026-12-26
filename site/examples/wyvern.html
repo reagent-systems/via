@@ -82,7 +82,7 @@
             <h1 class="display" id="ex-title">Wyvern</h1>
             <p class="ex-tagline">A development board with a Snapdragon on it, on one flat board</p>
             <p class="lede">The Qualcomm QCS6490 (8 Kryo 670 cores, 1 at 2.7 GHz, 3 at 2.4 GHz and 4 at 1.9 GHz; an Adreno 643; a Hexagon NPU of 12 TOPS; 8 GB of LPDDR5 and 64 GB of eMMC) comes on Vantron's VOSM6490, a 45 x 45 mm OSM Size-L module that is soldered straight onto the board by its 662 pads, like any other chip, and runs Linux or Android. Beside it, an RP2350 drives 30 pins at 3.3 V the way a Teensy's microcontroller does; the Snapdragon resets it, puts it in its bootloader and talks to it over USB, so Linux flashes it. The Snapdragon's own UART, 2 I2C buses, an SPI bus and 2 GPIOs are on the same rows at the module's end, at 1.8 V. One USB-C cable powers the board and carries USB 3.</p>
-            <ul class="chips" aria-label="The board"><li>v0.2</li><li>76.2 × 53.3 mm</li><li>6 layers</li><li>94 parts</li><li>1,513 track segments</li><li>346 vias</li><li class="ok">GREEN with 16 warnings</li></ul>
+            <ul class="chips" aria-label="The board"><li>v0.2</li><li>76.2 × 53.3 mm</li><li>6 layers</li><li>94 parts</li><li>1,513 track segments</li><li>346 vias</li><li>RED</li></ul>
           </div>
           <div class="turntable" data-turntable data-frames="36" data-columns="6" tabindex="0" role="img" aria-label="Wyvern in 3D, turning; drag or use the arrow keys to turn it">
             <div class="tt-frames" style="aspect-ratio:616 / 368;background-image:url(wyvern/spin.webp)"></div>
@@ -130,9 +130,9 @@
           <div class="head" data-reveal data-stagger>
             <p class="eyebrow">Checks</p>
             <h2 class="title" id="checks-title">The four checks on Wyvern v0.2</h2>
-            <p class="lede">The verdict of the last run, as <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/snapdragon-dev-board/v0.2/docs/gates.md">its gates report</a> records it: <b>GREEN with 16 warnings</b>.</p>
+            <p class="lede">The verdict of the last run, as <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/snapdragon-dev-board/v0.2/docs/gates.md">its gates report</a> records it: <b>RED</b>.</p>
           </div>
-          <div class="checks-run" data-reveal><ul class="checks"><li><span>Electrical rules (ERC)</span><b>0 errors, 0 warnings</b></li><li><span>Design rules (DRC)</span><b>0 errors, 9 warnings (0 unconnected, 0 parity)</b></li><li><span>Simulation (SIM)</span><b>7 decks, 397 corner runs, 0 failures, 7 warnings</b></li><li><span>Fabrication files (EXPORT)</span><b>4/4 outputs, 26 gerber files</b></li></ul></div>
+          <div class="checks-run" data-reveal><ul class="checks"><li><span>Electrical rules (ERC)</span><b>0 errors, 0 warnings, firmware pins: 0 names, 0 fail, 1 not judged, power-up (8 pins, 0 failed, 4 warned of or not judged), logic-levels: 12 held, 0 fail, 1 not judged, power-sequence: 1 fail, 0 not judged</b></li></ul></div>
         </div>
       </section>
 

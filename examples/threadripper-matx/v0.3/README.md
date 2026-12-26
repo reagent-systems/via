@@ -16,7 +16,7 @@ libraries lack, each written by a script from its maker's drawing.
 |---|---|
 | Schematic | 1 A0 sheet drawn with wires, the processor as banks; the 576 bus nets as labels at both ends; ERC 0 errors, 0 warnings; no parity warning |
 | Board | 244 x 244 mm (9.6 x 9.6 in), microATX; 10 layers, 1.6 mm; black mask, white legend, immersion silver; 179 parts, 676 nets, 5137 vias, 5915 track segments |
-| Gates | GREEN with no warning, see [`docs/gates.md`](docs/gates.md): ERC, DRC (0 errors, 0 unconnected), EXPORT (30 Gerber files); no deck for SIM |
+| Gates | RED on 2026-12-26, see [`docs/gates.md`](docs/gates.md): ERC fails on the power-up check (pin EN/FCCM of the 14 power stages Q1 to Q14 is open, which keeps each off) and on the signals check (U4's SPI clock reaches no other part), so DRC and EXPORT did not run. On 2026-11-12, under the checks of that day, it was GREEN with no warning: ERC, DRC (0 errors, 0 unconnected), EXPORT (30 Gerber files); no deck for SIM |
 | Processor | the sTR5 socket's 4844 lands on a 0.94 x 0.81 mm interstitial array; its ground, VDDCR_CPU and VDDCR_SOC lands each with a via; 576 memory lands joined to their slots; the memory bands' other lands ground |
 | Memory | 4 DDR5 RDIMM slots, 1 per channel, each with its 12 V and 3.3 V; the 4 channels' 576 traces drawn by `buses.py`, 144 a layer on F.Cu, In2, In3 and In6, 864 vias |
 | Expansion | 3 PCI Express x16 slots and 2 M.2 sockets with their supplies; the lanes come later |

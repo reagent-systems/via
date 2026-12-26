@@ -82,7 +82,7 @@
             <h1 class="display" id="ex-title">Hush</h1>
             <p class="ex-tagline">Hush is a speaker that listens to the room and plays the inverse wave</p>
             <p class="lede">A ring of circuit board sits on the face of a 40 mm speaker driver. Through the ring's three windows you see the cone; at the centre, on three spokes, a MEMS microphone listens 4 mm in front of it. Two op-amps turn what the mic hears into its inverse, a class-D amplifier plays it, and a hum in front of the speaker cancels in the air: 150 Hz comes out 18.8 dB quieter where the mic listens. Music from a phone plays at the same time; the loop takes it as its target instead of cancelling it. There is no microcontroller and no firmware: the inverse is made by analog parts within a few microseconds, which a feedback loop through 4 mm of air needs.</p>
-            <ul class="chips" aria-label="The board"><li>v0.1</li><li>62 × 62 mm</li><li>4 layers</li><li>62 parts</li><li>472 track segments</li><li>24 vias</li><li class="ok">GREEN with 6 warnings</li></ul>
+            <ul class="chips" aria-label="The board"><li>v0.1</li><li>62 × 62 mm</li><li>4 layers</li><li>62 parts</li><li>472 track segments</li><li>24 vias</li><li>RED</li></ul>
           </div>
           <div class="turntable" data-turntable data-frames="36" data-columns="6" tabindex="0" role="img" aria-label="Hush in 3D, turning; drag or use the arrow keys to turn it">
             <div class="tt-frames" style="aspect-ratio:616 / 368;background-image:url(hush/spin.webp)"></div>
@@ -128,9 +128,9 @@
           <div class="head" data-reveal data-stagger>
             <p class="eyebrow">Checks</p>
             <h2 class="title" id="checks-title">The four checks on Hush v0.1</h2>
-            <p class="lede">The verdict of the last run, as <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/anc-speaker/v0.1/docs/gates.md">its gates report</a> records it: <b>GREEN with 6 warnings</b>.</p>
+            <p class="lede">The verdict of the last run, as <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/anc-speaker/v0.1/docs/gates.md">its gates report</a> records it: <b>RED</b>.</p>
           </div>
-          <div class="checks-run" data-reveal><ul class="checks"><li><span>Electrical rules (ERC)</span><b>0 errors, 0 warnings</b></li><li><span>Design rules (DRC)</span><b>0 errors, 4 warnings (0 unconnected, 0 parity)</b></li><li><span>Simulation (SIM)</span><b>7 decks, 986 corner runs, 0 failures, 2 warnings</b></li><li><span>Fabrication files (EXPORT)</span><b>4/4 outputs, 24 gerber files</b></li></ul></div>
+          <div class="checks-run" data-reveal><ul class="checks"><li><span>Electrical rules (ERC)</span><b>0 errors, 0 warnings, floating inputs: 0 fail, 2 not judged, power-sequence: 1 fail, 0 not judged</b></li></ul></div>
         </div>
       </section>
 
