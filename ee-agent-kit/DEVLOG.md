@@ -39,6 +39,34 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-26 — A review called the train of v0.2.34 not ready, and the examples now say RED
+
+A reviewer ran `workcenter gates` on the 17 boards of the 7 newest example versions. Each printed RED, on
+this branch and on `main`, while 7 READMEs, 5 gates reports, 5 example pages and the gallery said GREEN.
+The reports are written again by today's gate, the READMEs say RED with the check that fails and keep
+the dated GREEN run, and the site's 2 generators wrote the pages again. The gallery lists a board whose
+report says GREEN, so it lists none today, and its own sentence names the 7 as not here yet. The 5 pages
+it wrote for the boards it listed are gone. The boards themselves are not repaired: that work waits on
+`fix/example-claims`, whose 17 boards are RED under today's checks too.
+
+3 more things changed. A mounting hole with no entry in `mounting.json` fails the DRC gate again, as on
+`main`; the branch had made it a warning, and that is the owner's to decide (M458). 2 sentences of the home
+page that the builder wrote by hand are `main`'s text again, and both are older than the run beside them:
+they say 4/4 outputs and "all four" where the run prints 7/7. `workcenter claims` no longer reads `screw
+terminals` as a screw, or `tested on the host` as a board on a bench.
+
+What is left for the owner: whether those 2 sentences follow the run; whether a drill's position belongs
+on top of a fab's hole-to-copper distance on an inner layer, which `main` already asks of a hole with an
+entry and which fails Herald by 2.5 um; and 4 asks of `workcenter claims` on plain prose (a maker's
+certified module, a heading, a parts keep-out, a mask's opacity), which follow the rule that every such
+word and every number with a unit needs an entry. Nobody ran the branch's checks over KiCad's library
+footprints (P38 step 6).
+
+Evidence: commits 95d5e35, a88d0da, 63b5f6b, 539c104; the whole health gate, `make verify`, on 539c104
+with KiCad 10.0.8: 7975 passed, 72 skipped, 2 xfailed, 12 failed: the 11 that hold KiCad 10.0.9's keyword
+line, and the count of `tests/test_claims.py` in STATUS.md, 253 where pytest collects 255, put right in
+the commit that holds this entry.
+
 ## 2026-12-26 — The hole, barrier and claims checks ride 1 pull request as 3 releases, and the corrected examples wait
 
 2 pieces of work were cut from the `main` of before the release trains. The first is the rest of the hole
