@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "tools" / "workcenter"
 BOARDS = ROOT / "tests" / "boards"
 sys.path.insert(0, str(ROOT / "tools"))
+import battery  # noqa: E402
 import guide  # noqa: E402
 import powerseq  # noqa: E402
 import ratings  # noqa: E402
@@ -39,8 +40,8 @@ LDO = "Regulator_Linear:AP2112K-3.3"
 P, I, O, W, G = "passive", "input", "output", "power_in", "power_out"  # noqa: E741
 
 
-def part(ref, symbol, pins, value="", footprint="", dnp=False, bom=True):
-    """A part and its pins: {number: (name, KiCad's type, net)}."""
+def part(ref, symbol, pins, value="", footprint="", dnp=False, bom=True, words=""):  # noqa: PLR0913
+    """A part and its pins: {number: (name, KiCad's type, net)}. `words` is its library's description."""
     return locals()
 
 
@@ -68,7 +69,7 @@ def chip(ref, supplies, signals=None, value="CHIP", symbol="Lib:CHIP"):
     return part(ref, symbol, pins | {"2": ("GND", W, "GND")} | (signals or {}), value)
 
 
-def netlist(*parts):
+def xml_of(*parts):
     comps, nets = [], {}
     for p in parts:
         flags = '<property name="dnp"/>' if p["dnp"] else ""
@@ -76,21 +77,21 @@ def netlist(*parts):
         lib, name = p["symbol"].split(":")
         comps.append(
             f'<comp ref="{p["ref"]}"><value>{p["value"]}</value><footprint>{p["footprint"]}</footprint>'
-            f'<libsource lib="{lib}" part="{name}"/>{flags}</comp>'
+            f'<libsource lib="{lib}" part="{name}" description="{p["words"]}"/>{flags}</comp>'
         )
         for number, (called, kind, net) in p["pins"].items():
             nets.setdefault(net, []).append(
                 f'<node ref="{p["ref"]}" pin="{number}" pinfunction="{called}" pintype="{kind}"/>'
             )
     body = "".join(f'<net name="{n}">{"".join(nodes)}</net>' for n, nodes in nets.items())
-    return ratings.read_netlist(
-        f"<export><components>{''.join(comps)}</components><nets>{body}</nets></export>"
-    )
+    return f"<export><components>{''.join(comps)}</components><nets>{body}</nets></export>"
 
 
 def judged(*parts, facts=None, mpns=None, **stated):
     said = {k: stated.get(k, {}) for k in powerseq.KEYS}
-    return powerseq.Judge(netlist(*parts), powerseq.read_rules(), said, mpns, facts).run()
+    xml = xml_of(*parts)
+    net, words = ratings.read_netlist(xml), battery.library_words(xml)
+    return powerseq.Judge(net, powerseq.read_rules(), said, mpns, facts, words).run()
 
 
 SRC = "the datasheet, page 1"
@@ -288,6 +289,56 @@ def test_a_transistor_that_switches_a_rail_is_asked_for_its_rise():
     drive = part("U9", "Lib:MCU", {"1": ("PA0", O, "GATE"), "2": ("VDD", W, "+3V3"), "3": ("GND", W, "GND")})
     report = judged(*HEADER, q, drive, cap("C2", "SW3", "47u"), chip("U3", {"VCC": "SW3"}))
     assert any(x.startswith("power-sequence: switch: not judged: Q1") for x in report.unjudged)
+
+
+P_CHANNEL = "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23"
+N_CHANNEL = "5.7A Id, 30V Vds, N-Channel MOSFET, SOT-23"
+
+
+def shared(symbol, words, source, drain):
+    """A second supply on J3 that reaches SYS through Q1, beside a diode from IN; Q1's gate sits on IN."""
+    pins = {"1": ("G", I, "IN"), "2": ("S", P, source), "3": ("D", P, drain)}
+    return judged(
+        plug("IN"),
+        plug("AUX", ref="J3"),
+        part("D1", "Device:D_Schottky", {"1": ("K", P, "SYS"), "2": ("A", P, "IN")}, "SS14"),
+        part("Q1", symbol, pins, symbol.split(":")[1], words=words),
+        res("R1", "IN", "GND", "100k"),
+        cap("C2", "SYS", "10u"),
+        ldo("U1", "SYS", "+3V3"),
+    )
+
+
+@pytest.mark.parametrize(
+    ("symbol", "words", "source", "drain"),
+    [
+        ("Transistor_FET:AO3401A", P_CHANNEL, "SYS", "AUX"),
+        ("Device:Q_PMOS_GSD", "", "SYS", "AUX"),
+        ("Transistor_FET:AO3400A", N_CHANNEL, "AUX", "SYS"),
+    ],
+    ids=["p-channel", "p-channel-by-its-symbol", "n-channel"],
+)
+def test_a_transistor_whose_body_diode_passes_its_supply_is_no_load_switch(symbol, words, source, drain):
+    """The diode inside it conducts from the supply to the load whatever the gate does: the capacitors
+    behind it charge with the supply's own, and no gate sets a rate."""
+    report = shared(symbol, words, source, drain)
+    lines = report.fails + report.unjudged + report.held
+    assert not [x for x in lines if ": switch: " in x], lines
+    assert any("J3 pin 1 (AUX) charges 10 uF at switch-on (C2 10u)" in x for x in report.unjudged), lines
+
+
+@pytest.mark.parametrize(
+    ("symbol", "words", "source", "drain"),
+    [
+        ("Transistor_FET:AO3401A", P_CHANNEL, "AUX", "SYS"),
+        ("Transistor_FET:AO3400A", N_CHANNEL, "SYS", "AUX"),
+        ("Transistor_FET:XYZ", "", "SYS", "AUX"),
+    ],
+    ids=["p-channel", "n-channel", "a-channel-nothing-names"],
+)
+def test_a_transistor_whose_body_diode_blocks_is_still_asked_for_its_rise(symbol, words, source, drain):
+    report = shared(symbol, words, source, drain)
+    assert any(x.startswith("power-sequence: switch: not judged: Q1") for x in report.unjudged), report
 
 
 # ---------------------------------------------------------------- order
@@ -522,6 +573,19 @@ def test_the_board_with_no_fault_passes_strict(tmp_path):
 
 @needs_kicad
 @pytest.mark.engine
+def test_a_supply_behind_a_body_diode_passes_strict_and_names_no_switch(tmp_path):
+    """Q1's drain is on J3, its source on +5V and its gate on the port: J3 charges C1 through its diode."""
+    code, record = erc(BOARDS / "pass-power-path", tmp_path, "--strict")
+    assert code == 0, record
+    assert record["summary"] == "0 errors, 0 warnings"
+    held = record["details"]["power_sequence"]["held"]
+    assert not [line for line in held if "Q1" in line], held
+    assert any(line.startswith("power-sequence: source: J3 pin 1 (AUX) charges 4.7 uF") for line in held)
+    assert any(line.startswith("power-sequence: usb: J1 pin A9 (VBUS) charges 5.7 uF") for line in held)
+
+
+@needs_kicad
+@pytest.mark.engine
 @pytest.mark.parametrize("fault", FAULTS)
 def test_each_planted_fault_fails_on_its_own_line(fault, tmp_path):
     code, record = erc(BOARDS / f"fail-power-{fault}", tmp_path)
@@ -568,8 +632,9 @@ def test_the_fixtures_are_what_their_design_files_write():
 
     if not (kicadgen.SYMBOL_DIR / "Connector_Generic.kicad_sym").is_file():
         pytest.skip("KiCad symbol libraries are not installed")
-    for fault in power_board.FAULTS:
-        folder = BOARDS / (f"fail-power-{fault}" if fault else "pass-power-sequence")
+    for fault in (*power_board.FAULTS, "path"):
+        passing = {"": "pass-power-sequence", "path": "pass-power-path"}
+        folder = BOARDS / passing.get(fault, f"fail-power-{fault}")
         built = power_board.build(fault)
         assert (folder / "power.kicad_pro").read_text(encoding="utf-8") == built.project()
         # KiCad's own library text moves between patch releases (AGENTS.md, landmines): the parts are held

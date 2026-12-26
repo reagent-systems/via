@@ -2333,6 +2333,11 @@ schematic for a fault no project declares (a row of `DRC_CHECKS` or
    pass fixture has no line of any check, and a fail fixture has its own
    check's lines alone, or its row in `tests/boards/README.md` says which
    other lines it has and why. Each false alarm gets a test (M412).
+   A `not judged` line is read against the board as a failing line is:
+   it asks the board's owner for a statement, so ask first whether the
+   part can do what the line says of it. A transistor whose body diode
+   passes its supply switches nothing, and no rise time answers the
+   line (M440).
    A rule that reads pads or holes also runs over every footprint of
    KiCad's libraries (`/usr/share/kicad/footprints`), before its
    release: read each footprint it fails, and put the rule right with a

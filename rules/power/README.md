@@ -36,7 +36,7 @@ with its document, section and page.
 | `power-sequence: usb` | More capacitance on a USB port's VBUS than a port charges at plug-in. What stands behind a fuse, a ferrite, a coil, a diode, a transistor that is always on or a resistor under 44 ohm counts too | 10 uF: USB 2.0, section 7.2.4.1, page 177 |
 | `power-sequence: source` | More charge at switch-on than the source behind a connector or a battery gives | What `power.json` states of the source |
 | `power-sequence: fuse` | The capacitors behind a fuse melt it: C x V x V / (2 x R), with the fuse's own R | What `power.json` states of the fuse |
-| `power-sequence: switch` | A load switch charges the capacitors behind it over its own limit: C x dV/dt (TI SLVA670A, section 1, page 2) | The switch's datasheet, here or in `power.json` |
+| `power-sequence: switch` | A load switch charges the capacitors behind it over its own limit: C x dV/dt (TI SLVA670A, section 1, page 2). A MOSFET whose body diode conducts from the supply to the load (an N-channel's source, a P-channel's drain on the supply) is no load switch: it counts as a diode on the supply's way | The switch's datasheet, here or in `power.json` |
 | `power-sequence: order` | A part on 2 supplies or more, whose first supply does not come up first by what feeds and enables each | The part's datasheet, here or in `power.json` |
 | `power-sequence: backfeed` | A driver or a pull-up on another supply holds a pin up while the pin's part is off, and the pin's limit follows its supply | The pin's `abs` in the part's facts (the ratings skill) |
 

@@ -39,6 +39,26 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-26 — A review of the train of v0.2.30 found 1 false line, and it is gone
+
+A reviewer read the branch `release/0.2.30-train` and called it not ready for 1 line. On Rosetta v0.1
+`power-sequence` asked how fast Q1 switches 12 capacitors onto VSYS. Q1 is a P-channel transistor with its
+drain on the cell and its source on VSYS, so the diode inside it feeds VSYS whatever its gate does. No rise
+time answers that line. `tools/powerseq.py` now reads the channel from the symbol or its library's words,
+and a transistor with the supply on the end its diode conducts from passes the supply on as a diode does.
+A new fixture, `pass-power-path`, failed with the old code and passes `--strict` with the new. Rosetta's
+shown run lost that line and nothing else; Herald's run printed what it printed before.
+
+The review named 3 smaller things. The 1.0 uF a USB port needs on VBUS was cited to a sentence that only
+recommends it; the limit stands in table 7-7 of USB 2.0, page 179, and the rule names that page now. The
+generator's 4 lines that keep a net tie's pad groups have a test again. The caption under Herald's run on
+the site, and the prose round Rosetta's run, still speak of DRC lines the runs no longer reach: those are
+the owner's words, and they wait for the owner.
+
+Evidence: `tests/test_powerseq.py`, `tests/test_powerentry.py` and `tests/test_battery.py` with KiCad
+10.0.8, 184 passed; `tests/test_kicadgen.py::test_a_net_tie_keeps_its_pad_groups` fails with the 4 lines
+out; `python3 site/examples.py --check` exit 0; M440 with P38 step 6.
+
 ## 2026-12-26 — 4 of the 6 power checks ride 1 pull request as 4 releases, and 2 wait on their branches
 
 The 6 checks of a board's power were joined on a branch cut from the `main` of before the release trains

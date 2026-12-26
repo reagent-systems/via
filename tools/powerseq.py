@@ -8,7 +8,8 @@ wiring say which net waits for which. 5 rules:
     usb       the capacitance a USB port meets at plug-in, against USB 2.0's limit
     source    the same behind any other connector or battery, against what power.json states of the source
     fuse      the charge through a fuse on that way, against the fuse's stated melting I2t
-    switch    the charging current of a load switch, C x dV/dt, against the switch's own limit
+    switch    the charging current of a load switch, C x dV/dt, against the switch's own limit. A MOSFET
+              whose body diode conducts from the supply to the load is none: it passes on, as a diode does
     order     a part on 2 supplies or more, against the order its datasheet asks for
     backfeed  a pin that a driver or a pull-up on another supply holds up while its own part is off
 
@@ -28,6 +29,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import battery
 import powerentry
 import powerfile
 import ratings
@@ -139,8 +141,9 @@ class Report:
 class Board:
     """The supplies of a netlist: wires joined, grounds named, and each supply net's stages."""
 
-    def __init__(self, net) -> None:
+    def __init__(self, net, words: dict[str, str] | None = None) -> None:
         self.net = net
+        self.words = words or {}  # reference -> its library's description and keywords
         self.kind = {ref: kind_of(part) for ref, part in net.parts.items()}
         self.pins: dict[str, list] = {ref: [] for ref in net.parts}  # ref -> (node of the netlist, net)
         for name, nodes in net.nets.items():
@@ -429,7 +432,17 @@ class Board:
         source, load = (a, b) if a in live else (b, a)
         if load not in self._taken() | self._before(self._taken()):
             return []
+        # The diode inside a MOSFET conducts from an N-channel's source, and from a P-channel's drain.
+        # Where the supply stands on that end, the load follows it whatever the gate does.
+        if source == {"N": a, "P": b}.get(self._channel(ref)):
+            return [Stage(ref, "transistor", (source,), load)]
         return [Stage(ref, "transistor", (source,), load, gated=self._gate(ref, ends["G"][0]))]
+
+    def _channel(self, ref: str) -> str:
+        """N or P, as a MOSFET's symbol or its library's words say; '' where neither says, or both do."""
+        said = f"{self.net.parts[ref].symbol} {self.words.get(ref, '')}"
+        sorts = {s.upper() for s in re.findall(r"(?i)(?<![a-z])([np])-?(?:channel|mos)", said)}
+        return sorts.pop() if len(sorts) == 1 else ""
 
     def _gate(self, ref: str, at: str) -> str:
         """'' for a gate that hangs at ground, which is a transistor always on; else what drives it."""
@@ -634,8 +647,8 @@ class Judge:
     # The connectors power leaves the board at (powerentry.leaves): no source's charge is asked there.
     leaves: frozenset[str] = frozenset()
 
-    def __init__(self, net, rules: dict, stated: dict, mpns=None, facts=None) -> None:  # noqa: PLR0913
-        self.b, self.rules, self.stated = Board(net), rules, stated
+    def __init__(self, net, rules: dict, stated: dict, mpns=None, facts=None, words=None) -> None:  # noqa: PLR0913
+        self.b, self.rules, self.stated = Board(net, words), rules, stated
         self.net, self.mpns = net, mpns or {}
         self.facts = {}
         for ref, part in net.parts.items():
@@ -1200,7 +1213,7 @@ def gate(project, out: Path, strict: bool, cli) -> dict:
                 f"{CHECK}: not run",
             )
         net = ratings.read_netlist(xml)
-        judge = Judge(net, read_rules(), said, *_facts(project, net, cli))
+        judge = Judge(net, read_rules(), said, *_facts(project, net, cli), battery.library_words(xml))
         judge.leaves = frozenset(powerentry.leaves(project, net, xml, cli))
         report = judge.run()
     except ValueError as exc:

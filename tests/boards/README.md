@@ -263,6 +263,7 @@ behave in a known way.
 | `fail-signals-pullup-weak` | ERC fail on 1 `swapped-signals` line | R4 is 100k: 2 pins of 10 pF rise in 1000 ns only up to 1000 ns / (0.8473 x 20 pF) = 59011 ohm. |
 | `fail-signals-unstated` | ERC pass with 1 warning; fail with `--strict` | The pass board with no `pins.json`: nothing names what GPIO16 and GPIO17 do on D+ and D-. |
 | `pass-power-sequence` | ERC pass with `--strict`; the record's `power_sequence` lists what holds | The board of `power_board.py`, schematic only: USB-C, 4.7 uF, a 3.3 V regulator, a TPS22917 with 1 nF on CT into 47 uF, a level translator that asks VCCA first, 2 buffers. `power.json` states the translator's order. |
+| `pass-power-path` | ERC pass with `--strict`; no `power-sequence: switch` line names Q1 | The same board with VBUS on the port, D1 (SS14) from VBUS to +5V and a second supply on J3 behind Q1 (AO3401A, P-channel): drain on J3, source on +5V, gate on VBUS with 100k to ground. Q1's body diode conducts from J3 to +5V, so its gate sets no charging rate: J3 charges C1, 4.7 uF, under the 10 uF `power.json` states for its source, and the port charges 1 uF and through D1 the 4.7 uF, 5.7 uF. |
 | `fail-power-usb` | ERC fail on 1 line, `power-sequence: usb` | C1 is 22 uF. |
 | `fail-power-switch` | ERC fail on 1 line, `power-sequence: switch` | CT is open: 47 uF x 72 mV/us = 3.38 A, over 2.5 A. |
 | `fail-power-order` | ERC fail on 1 line, `power-sequence: order` | The supply asked for first stands behind the load switch. |

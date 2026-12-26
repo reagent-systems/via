@@ -14,6 +14,10 @@ its own, and ee-agent-kit/changes/pending-power-sequence.md says what each makes
     source        the board is fed by a header, and its power.json states a source that gives 1 uF
     undeclared    the same board with no power.json: nothing says what the header's source gives
 
+`build("path")` is no fault (pass-power-path): the port feeds +5V through D1, and a second supply on J3
+through Q1, a P-channel transistor with its drain on J3, its source on +5V and its gate on the port. Q1's
+body diode conducts from J3 to +5V, so Q1 is no load switch and J3 charges what stands on +5V.
+
 The boards are not routed and not built: the ERC gate reads the schematic.
 """
 
@@ -28,6 +32,8 @@ FAULTS = ("", "usb", "switch", "order", "order-none", "backfeed", "fuse", "sourc
 
 HEADER = "Connector_PinHeader_2.54mm:PinHeader_1x0{}_P2.54mm_Vertical"
 USB = "Connector_USB:USB_C_Receptacle_GCT_USB4125-xx-x_6P_TopMnt_Horizontal"
+SOT_23 = "Package_TO_SOT_SMD:SOT-23"
+SOD_123 = "Diode_SMD:D_SOD-123"
 SOT_23_5 = "Package_TO_SOT_SMD:SOT-23-5"
 SOT_23_6 = "Package_TO_SOT_SMD:SOT-23-6"
 R_0603 = "Resistor_SMD:R_0603_1608Metric"
@@ -40,7 +46,7 @@ MSP430 = {"1": "SIG", "2": "OUT2", "19": "GND", "20": "+3V3_SW", "23": "GND", "2
 
 
 def build(fault: str = "") -> kicadgen.Design:
-    if fault not in FAULTS:
+    if fault not in (*FAULTS, "path"):
         raise ValueError(f"{fault!r} is no fault of this board: {', '.join(FAULTS[1:])}")
     d = kicadgen.Design(
         name="power",
@@ -60,12 +66,24 @@ def build(fault: str = "") -> kicadgen.Design:
     if fault == "order-none":
         first, last = "+1V8", "+3V3"
 
-    plug = "VBUS" if fault == "fuse" else "+5V"
-    if fault == "fuse":
+    plug = "VBUS" if fault in ("fuse", "path") else "+5V"
+    if fault in ("fuse", "path"):
         d.power_nets["VBUS"] = "VBUS"
         d.flagged_nets.append("VBUS")
+    if fault == "fuse":
         d.add("F1", "Device:Fuse", "250mA", FUSE, sch_at=(76.2, 63.5), pcb_at=(112.0, 104.0),
               nets={"1": "VBUS", "2": "+5V"})  # fmt: skip
+    if fault == "path":
+        d.add("D1", "Device:D_Schottky", "SS14", SOD_123, sch_at=(76.2, 63.5), pcb_at=(112.0, 104.0),
+              nets={"1": "+5V", "2": "VBUS"})  # fmt: skip
+        d.add("C6", "Device:C", "1u", C_0603, sch_at=(63.5, 50.8), pcb_at=(108.0, 104.0),
+              nets={"1": "VBUS", "2": "GND"})  # fmt: skip
+        d.add("R5", "Device:R", "100k", R_0603, sch_at=(76.2, 127.0), pcb_at=(116.0, 124.0),
+              nets={"1": "VBUS", "2": "GND"})  # fmt: skip
+        d.add("J3", "Connector_Generic:Conn_01x02", "AUX IN", HEADER.format(2), sch_at=(50.8, 25.4),
+              pcb_at=(104.0, 144.0), nets={"1": "AUX", "2": "GND"})  # fmt: skip
+        d.add("Q1", "Transistor_FET:AO3401A", "AO3401A", SOT_23, sch_at=(101.6, 25.4), pcb_at=(112.0, 144.0),
+              nets={"1": "VBUS", "2": "+5V", "3": "AUX"})  # fmt: skip
     if fault in ("source", "undeclared"):
         d.add("J1", "Connector_Generic:Conn_01x02", "5V IN", HEADER.format(2), sch_at=(50.8, 76.2),
               pcb_at=(104.0, 108.0), nets={"1": plug, "2": "GND"})  # fmt: skip

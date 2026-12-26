@@ -2643,3 +2643,9 @@ What happened: On the train of v0.2.30 the brief said to edit with the Edit tool
 Cost: none found: each file was run through `erc --strict` and `drc --strict` afterwards, and `git diff --stat` shows only the files meant. The rule was still not kept.
 Root cause: 99 boards asked for the same 3 statements, and the cost of 99 hand edits was weighed against the rule, without asking first. P9 step 5 says the exception is asked for before the script runs.
 Process: P9
+
+## M440 — 2026-12-26 — `power-sequence` asked how fast a transistor switches a rail that its own body diode feeds
+What happened: On the train of v0.2.30 the 4 power checks' failing lines on the examples were read against the boards, and the `not judged` lines were counted. 1 of them, on Rosetta v0.1 and so on the site's page of that board, said `Q1 (AO3401A) switches C5 10u ... onto VSYS, and nothing says how fast`, and asked for volts, rise_seconds and amps_max. Q1 is a P-channel transistor with its drain on the cell, its source on VSYS and its gate on VBUS: its body diode conducts from the cell to VSYS whatever the gate does, so the gate sets no charging rate and no statement answers the line. The same review found `input-protection`'s 1.0 uF on a USB port cited to section 7.2.4.2, page 178, which recommends it; table 7-7, page 179, is where CRPB is 1.0 uF at the least. And `tools/kicadgen.py` kept a net tie's pad groups with no test, since the boards that held it left with `ground-structure`.
+Cost: 1 false line on a pushed branch and on 1 page the site would have shown, found by the reviewer before the merge; 1 citation that said more than its sentence; 4 lines of the generator with no test for 1 round.
+Root cause: A line that fails nothing was taken to need no reading. `tools/powerseq.py` took every transistor between 2 supplies whose gate something drives for a switch, and never asked which way its body diode points.
+Process: P38
