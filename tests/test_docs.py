@@ -450,6 +450,43 @@ def test_every_run_a_document_shows_is_what_the_command_prints(tmp_path):
         assert [masked(line) for line in lines] == printed[argv], f"{name}: workcenter {' '.join(argv)}"
 
 
+def test_the_words_beside_a_shown_gates_run_name_its_verdict():
+    """A run shown again after the gates change can end with another verdict, and the words beside it
+    stay. A heading of Rosetta's timeline read "GREEN with 5 warnings" over a run that ends RED (M442).
+    A verdict named in a TIMELINE.md heading is the one its run ends with, and the home page's caption
+    under the example's run names that run's verdict. A gate the heading names, and the gate the caption
+    names in brackets, is the one that failed. Each capacitance in the words is in the run."""
+    verdict = re.compile(r"\b(GREEN|RED|SKIPPED)\b")
+    gate = r"ERC|DRC|SIM|EXPORT"
+
+    def failed(run: str) -> set[str]:
+        return {name.upper() for name in re.findall(r'^(?:<span class="out">)?FAIL +(\w+)', run, re.M)}
+
+    def farads(text: str) -> set[str]:
+        return set(re.findall(r"([\d.]+) [uµ]F\b", text))
+
+    judged = 0
+    for path in sorted((ROOT / "examples").glob("*/v*/TIMELINE.md")):
+        for entry in re.split(r"^## ", path.read_text(encoding="utf-8"), flags=re.M)[1:]:
+            run = re.search(r"^\$ workcenter gates .*?^(GREEN|RED|SKIPPED)\b", entry, re.S | re.M)
+            if run:
+                heading = entry.partition("\n")[0]
+                where = f"{path.relative_to(ROOT)}: {heading}"
+                assert set(verdict.findall(heading)) <= {run.group(1)}, where
+                assert set(re.findall(rf"\b({gate})\b", heading)) <= failed(run.group()), where
+                assert farads(entry[: run.start()]) <= farads(run.group()), where
+                judged += 1
+    assert judged >= 1
+    page = (SITE / "index.html").read_text(encoding="utf-8")
+    run, caption = re.search(
+        r'<pre data-run="example">(.*?)</pre>.*?<figcaption>(.*?)</figcaption>', page, re.S
+    ).groups()
+    ends = verdict.search(run.partition('<span class="verdict">')[2]).group(1)
+    assert set(verdict.findall(caption)) == {ends}, caption
+    assert set(re.findall(rf"\(({gate})\)", caption)) == failed(run), caption
+    assert farads(caption) <= farads(run), caption
+
+
 # Each command of the README's quick start, in its order: the exit code it ends with, and the start
 # of a line it prints ("^" for its first line). From runs of 2026-11-11 on fresh copies.
 QUICK_START = {

@@ -1550,7 +1550,7 @@ esac
 
 # A pass the watch must not cut runs in step with the watch, not beside it. In real time a late start or
 # a slow write on a busy machine is a pause or a low rate, which the watch is right to cut: such a test
-# measured the machine (M442). Here the stand-in apt drives the watch's clock. `tick <n>` moves it n
+# measured the machine (M443). Here the stand-in apt drives the watch's clock. `tick <n>` moves it n
 # times by 100 ms and waits each time until the watch has counted the folder's bytes at the new time;
 # `begun` waits until the watch can read apt's size, so every sample after the first window is judged.
 # The bytes are counted by the script's own archive_bytes, in real files. `tick` and `begun` end with 99
@@ -2001,7 +2001,7 @@ def test_the_watch_samples_about_24_times_a_window(tmp_path):
     """A pause shorter than a sample's interval hides between 2 samples: the watch samples every
     APT_WATCH_WINDOW/24 s (5 s in CI). With a window of 1 s each wait asked of `read` is 0.041 s, and each
     wait that runs out is followed by 1 sample. The waits are read, not timed: how many fit in 1 s is the
-    machine's number (M442)."""
+    machine's number (M443)."""
     waits = r"""read() {
   local r=0
   builtin read "$@" || r=$?
