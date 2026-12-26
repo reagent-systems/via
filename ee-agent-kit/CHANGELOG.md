@@ -5,6 +5,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.36] - 2026-12-26
+### Added
+- `workcenter claims <project>` holds what a README says to a check. Each sentence of `README.md`, and of each `docs/*.md` it links, that promises something (isolated, protected, cannot, tested, an absent connection however it is said) and each number with a unit needs an entry in `claims.json`, whose evidence runs again: a deck's measure at every corner, a mounting hole, a gate, the ratings, a datasheet's fact with its page, a requirement, the firmware's tests (`tools/claims.py`, `rules/claims.json`; M384).
+- A README that says a board was built, measured or certified needs `build-record.json`. Without one its first section says that the board is a design that has not been built, and what stands behind its claims.
+- `workcenter claims --init` writes an entry to fill for each sentence that has none, and `--text` reads the words without running anything.
+- `gates --report` writes the claims that no check stands behind under a heading of their own.
+### Changed
+- `workcenter claims` takes a hole or a barrier for a sentence that keeps copper off a screw, a cabinet or a ground, whatever `kind` its entry has, and each hole the sentence speaks of. A bound typed in an entry holds a number only when the deck's own `.expect.json` has the same, facts come from `library/facts` alone, and a value with a unit is held by a value of the same sort.
+- `workcenter claims` reads a README by any spelling, each document it links and the texts printed on the board, and says so when a project has no README or a sentence is not in English.
+- `gates` prints each sentence of the README beside the check taken for it, and `gates --report` writes them as a table, with the documents of the project that nothing read.
+- A README's sentence that says isolated, galvanic, earth fault, floating, creepage, clearance, SELV, mains, reinforced and the like needs an entry in `claims.json`, and a barrier of `mounting.json` is evidence for it: `{"barrier": "<its name>"}` holds while the DRC gate holds the barrier.
+- `workcenter claims` reads the README of a version folder (`v0.1/README.md`) for each board under it (`v0.1/driver/`); each entry of the `claims.json` beside it names its `board`.
+- `workcenter ratings` lists KiCad's mounting hole symbols in a note and no longer as parts not judged, so a board with a mounting hole and a `ratings.json` can be GREEN with `--strict`.
+- `workcenter gates --strict` is `RED (claims not held)` for a project whose `README.md` says something no check of the run stands behind; without `--strict` it is 1 warning. A project with a README and no `claims.json` starts with `workcenter claims <project> --init`. A project with no README is not asked.
+- `workcenter new` writes a `README.md` with the status paragraph, and an empty `claims.json`.
+- `workcenter next` names the first claim that is not held.
+
 ## [0.2.35] - 2026-12-26
 ### Added
 - `d.no_fastener("J4", "<why>")` says in a design which holes a screw would pass take none: a connector's pegs, a window, a tooling hole. `@x,y` names 1 hole of any sort by its centre, in a design and in `mounting.json`.
