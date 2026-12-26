@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.32] - 2026-12-26
+### Added
+- The ERC gate holds the order a board's supplies come up in and the charge at switch-on (`power-sequence`, `tools/powerseq.py`, `rules/power/`): the capacitance on a USB port against USB 2.0's 10 uF, a stated source's, a fuse's and a load switch's charge against their limits, a part's supply order against its datasheet, and a pin driven while its part is off. What it cannot read is `not judged` and fails under `--strict`; the project states it in `power.json`, under "power-sequence". A connector that `input-protection` reads as a way out is asked for no source.
+
 ## [0.2.31] - 2026-12-26
 ### Added
 - ERC holds every cell of a schematic to its hardware protection, whatever the firmware does (`battery-safety`, `tools/battery.py`): a protector whose 2 transistors open the cell's circuit with nothing round them, its thresholds inside the cell's limits, a cut-off or a fuse against a short, a connector or a transistor against a reversed cell, a charger whose voltage, current and temperature sense suit the cell, and no other supply into the cell. What no schematic says stands in `power.json`, under "battery-safety"; a missing statement is `not judged` and fails `--strict`.
