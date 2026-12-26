@@ -15,9 +15,9 @@ mask between, which is no insulation. The DRC gate (tools/workcenter) asks this 
                     footprint is called and whatever net it is on: a pad's, a via, a cutout, a slot open
                     to the board's edge. `mounting.json` beside the board says what goes through it and
                     what it is bonded to, or that no fastener does. One with no entry is `not judged`, a
-                    warning that fails with --strict; round one whose footprint or reference says that it
-                    is a mounting hole, copper that the least metal of its own screw would stand on fails
-                    without it (least_metal). Round one with an entry:
+                    warning that fails with --strict; one whose footprint or reference says that it is a
+                    mounting hole fails with no entry, and so does copper that the least metal of its
+                    own screw would stand on (least_metal). Round one with an entry:
                     outer layer   no copper of another net from the wall out to the edge of the metal that
                                   bears there, the screw pushed against the wall, a washer against the
                                   screw, and the hole drilled as far off as the fab allows: (bearing
@@ -601,7 +601,7 @@ class Judged:
     ref: str
     line: str  # the 1 line the gate prints
     failures: list[str]
-    # A mounting hole nobody spoke for; copper under another fab's distance where the board's publishes none.
+    # A screw's hole nobody spoke for; copper under another fab's distance where the board's publishes none.
     unjudged: list[str]
     layers: dict[str, dict]  # layer -> {least, net, what, limit, why}
     entry: Entry | None
@@ -696,7 +696,7 @@ def judge_hole(
                     unjudged.append(f"hole not judged: {line}: ask the fab, or keep the copper that far off")
     asked = entry is None and not mounting and takes_screw(h, fab.pack)
     if mounting and entry is None:
-        unjudged.insert(
+        fails.insert(
             0,
             f"hole {name}: {h['ref']} is a mounting hole and the project does not say what goes through it "
             f"or what it is bonded to: write its entry in {PROJECT_FILE}",

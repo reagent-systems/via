@@ -2745,3 +2745,15 @@ What happened: 35 files conflicted when fix/hole-isolation-checks met `main`. Th
 Cost: 1 duplicated block: `tools/guide.py` held the hole check's 4 hints of `main` and the branch's 6 after the merge, both sides having added them at different places with no conflict, and the older 4 answered first; tests/test_holes.py found it.
 Root cause: A conflict block was taken for something the Edit tool cannot hold, because its lines are long. A side taken whole is also not read line by line: the duplicate was outside any block and no script would have shown it.
 Process: P9
+
+## M457 — 2026-12-26 — The train of v0.2.34 was handed on with every example's page saying GREEN over boards today's gates call RED
+What happened: `workcenter gates` on the 17 boards of the 7 newest example versions printed RED on each, on the branch and on `main`. 7 READMEs, 5 `docs/gates.md`, 5 example pages and the gallery said GREEN, from runs of 2026-11-11 to 2026-11-17. The branch changed none of it and was called ready. A reviewer ran the 17 gates.
+Cost: 1 review round. The gallery listed 5 boards as passing Via's checks for the weeks since the checks that fail them landed.
+Root cause: A gates report is written by a run and read by the site for as long as nobody runs the gate again. Each check that landed on `main` was run on its own fixtures and on the examples for its own lines; no step wrote the examples' reports again, so the reports kept the verdict of the checks of their day.
+Process: P5
+
+## M458 — 2026-12-26 — A mounting hole with no entry went from a failure to a warning with no word of the owner, and 2 sentences of the home page were written by hand
+What happened: Commit 893bf55 made a mounting hole with no `mounting.json` entry `not judged`, where `main` fails it, and moved the test's assertion with it. The train's builder also changed an SVG label and a paragraph of `site/index.html` to match a run; the owner's rule for `site/` allows the shown lines of a command and no other word.
+Cost: 1 review round. Rosetta v0.3's and Basalt v0.3's hole lines read 0 fail where `main` reads 4 and 11.
+Root cause: A verdict that gets weaker, and a sentence on the site, are the owner's to decide. Both were taken as part of a repair because each made a run and a page agree.
+Process: P14

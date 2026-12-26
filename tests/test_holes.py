@@ -175,8 +175,8 @@ def test_a_distance_at_its_limit_holds_and_1_under_it_fails():
 def test_a_plated_hole_s_own_net_may_reach_it_until_its_entry_says_isolated():
     near = {"F": {"GND": [0.0, "the pour"], "/V": [2.5, "a track"]}}
     said = judged(None, "plated", "GND", mounting=True, drill=3.2, **near)
-    assert said.failures == []
-    assert len(said.unjudged) == 1 and "does not say what goes through it" in said.unjudged[0]
+    assert len(said.failures) == 1 and "does not say what goes through it" in said.failures[0]
+    assert said.unjudged == []
     said = judged(
         None, "plated", "GND", entry=holes.read_entry("J1", ISOLATED), mounting=True, drill=3.2, **near
     ).failures
@@ -456,15 +456,16 @@ def stripped(tmp_path: Path, board: str) -> Path:
 
 
 @needs_kicad
-def test_a_hole_nobody_spoke_for_is_a_warning_and_fails_strict(tmp_path):
-    """No copper is near it, so nothing is known to be wrong: it is said, and the board is not done."""
+def test_a_mounting_hole_nobody_spoke_for_fails_with_no_copper_near_it(tmp_path):
+    """No copper is near it, and the board fails with --strict and without it, as it did before the hole
+    was held to its screw's least metal: nothing says what the screw touches."""
     folder = stripped(tmp_path, "fail-holes-unsaid")
     found = holes.check(folder / "holes.kicad_pcb", folder, None)
-    assert (found["failures"], found["not_judged"]) == ([], [UNSAID])
-    assert "hole H1: not judged: 3.2 mm bare hole, a mounting hole with no entry" in found["lines"][0]
+    assert (found["failures"], found["not_judged"]) == ([UNSAID], [])
+    assert "hole H1: FAIL: 3.2 mm bare hole, a mounting hole with no entry" in found["lines"][0]
     project = type("P", (), {"pcb": folder / "holes.kicad_pcb", "dir": folder, "name": "holes"})
     plain, strict = holes.gate(project, False, None), holes.gate(project, True, None)
-    assert (plain["red"], plain["warnings"]) == (False, [UNSAID])
+    assert (plain["red"], plain["failures"], plain["warnings"]) == (True, [UNSAID], [])
     assert (strict["red"], strict["failures"]) == (True, [UNSAID])
 
 
@@ -476,8 +477,8 @@ def test_a_hole_nobody_spoke_for_is_held_to_the_least_metal_of_its_screw(tmp_pat
         BOARDS / "fail-holes-washer", folder, ignore=shutil.ignore_patterns("build", "mounting.json")
     )
     found = holes.check(folder / "holes.kicad_pcb", folder, None)
-    assert len(found["failures"]) == 1 and found["not_judged"] == [UNSAID]
-    assert found["failures"][0].startswith(
+    assert len(found["failures"]) == 2 and found["failures"][0] == UNSAID and found["not_judged"] == []
+    assert found["failures"][1].startswith(
         "hole H1: F.Cu: copper of GND (the pour) is 0.251 mm from the wall, under 1.351 mm (a 5.6 mm pan "
         "head on a 3 mm screw against the wall + 0.0508 drill position"
     )
@@ -498,7 +499,7 @@ def test_each_faulty_board_fails_on_its_hole_and_kicad_finds_nothing(variant, tm
     code, fails, text = drc(BOARDS / f"fail-holes-{variant}", tmp_path)
     assert code == 1, text
     assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in text
-    assert fails == [FAULTS[variant], *([f"warning: {UNSAID}"] if variant == "unsaid" else [])]
+    assert fails == [*([UNSAID] if variant == "unsaid" else []), FAULTS[variant]]
 
 
 @needs_kicad

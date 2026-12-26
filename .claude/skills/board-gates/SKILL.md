@@ -625,8 +625,9 @@ the enclosure. The DRC gate (`tools/holes.py`) judges what KiCad does not:
 - Each hole a screw goes through: any hole from 2.0 mm, a pad's, a via, a
   cutout or a slot open to the board's edge, whatever its footprint is
   called and whatever net it is on. `mounting.json`, beside the board, says
-  what goes through it, or that no fastener does. A hole with no entry is
-  `not judged`: see "A project from before these checks", below.
+  what goes through it, or that no fastener does. A mounting hole with no
+  entry fails; any other hole with none is `not judged`: see "A project
+  from before these checks", below.
 
 1. In a design file, place the hole with `d.mounting_hole()`
    (`board-design`, step 2). It writes the entry. For a connector's pegs or
@@ -787,8 +788,8 @@ known to be wrong is red at once:
 
 | The project | `gates` | `gates --strict` |
 |---|---|---|
-| A mounting hole with no entry, and no copper near it; any other hole from 2.0 mm with none | 1 warning a footprint, by name | RED |
-| A mounting hole with no entry, and copper under the least metal its screw can have | RED | RED |
+| A hole from 2.0 mm with no entry, in a footprint that is not a mounting hole's | 1 warning a footprint, by name | RED |
+| A mounting hole with no entry, with copper under the least metal its screw can have or with none near it | RED | RED |
 | A README with a sentence that no check is named for | 1 warning, the missing file and the first 5 sentences | RED |
 | A mounting hole with an entry it breaks; a barrier crossed; copper bare under a shell | RED | RED |
 

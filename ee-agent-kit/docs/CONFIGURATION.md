@@ -735,7 +735,7 @@ is read into these fields.
 | `bond` | `none` or a net | none (required) | The net the fastener is tied to. `none`: no net's copper may meet the fastener. A net: the hole is plated, with a pad of it on both faces. A local label's net is found with or without its `/`. |
 | `why` | text | none; required with `fastener` `none`; without it a face that is `insulated`, and a screw smaller than its hole takes, are `not judged` | What the hole is for, what insulates the face, or why the screw is that one. |
 
-Every hole a screw passes is asked for, from 2.0 mm to the widest metal of `rules/holes.json`, by its width and not by its name. A hole with no entry is a `not judged:` warning, which fails with `--strict`; round one whose footprint or reference says it is a mounting hole, copper under the least metal of the largest screw that passes it fails without `--strict` too.
+Every hole a screw passes is asked for, from 2.0 mm to the widest metal of `rules/holes.json`, by its width and not by its name. A hole with no entry is a `not judged:` warning, which fails with `--strict`; one whose footprint or reference says it is a mounting hole fails with no entry, and so does copper under the least metal of the largest screw that passes it.
 
 ## `barriers` and `bodies` in `mounting.json` (for `workcenter drc`, `gates` and `inspect isolation`)
 

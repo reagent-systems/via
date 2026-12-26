@@ -385,9 +385,9 @@ face, and the net it is bonded to or `none`; or that no fastener goes through
 it, with why. No copper of another net may lie under that metal with the screw
 pushed against the hole's wall, a washer slid on the screw and the drill as far
 off as the fab allows; the solder mask is not counted as insulation. A hole with
-no entry is not judged, a warning that fails with `--strict`; round one whose
-footprint says it is a mounting hole, copper that the least metal of the largest
-screw that passes it would stand on fails without `--strict` too. The gate prints 1 line a hole, and the summary ends `holes
+no entry is not judged, a warning that fails with `--strict`; one whose
+footprint says it is a mounting hole fails with no entry, and so does copper
+that the least metal of the largest screw that passes it would stand on. The gate prints 1 line a hole, and the summary ends `holes
 (<fab>): N measured, M fail, K not judged` on a board that has one;
 `workcenter inspect holes <project>` prints the same without the gate. A design
 places a mounting hole with `d.mounting_hole()`, which writes the entry and the
@@ -1536,7 +1536,8 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
   `pack` needs `ratings.json`
 - With a mounting hole: `mounting.json` beside the board, `{"holes": {"H1":
   {"fastener": "M3", "front": "washer", "back": "standoff", "bond":
-  "none"}}}`; a hole from 2.0 mm with no entry fails `--strict`.
+  "none"}}}`; a mounting hole with no entry fails, and any other hole from
+  2.0 mm with none fails `--strict`.
   `d.mounting_hole()` and `d.no_fastener()` write it for a design
 - With a `README.md`: `claims.json` beside it, `{"claims": [{"quote": "...",
   "kind": "...", "evidence": {...}}]}`, for `workcenter claims`; and, once a
