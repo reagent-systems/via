@@ -186,7 +186,7 @@ HINTS: list[tuple[str, str, str]] = [
         f'{RATINGS}, "A part\'s facts"',
     ),
     (r"^ratings: ", "Read build/ratings/report.md and act on its first line.", f"{RATINGS}"),
-    # The checks of what nobody declares (tools/powerfile.py names the 5), by each line's id.
+    # The checks of what nobody declares (tools/powerfile.py names the 4), by each line's id.
     (
         r"^(erc|drc): power\.json: ",
         "Correct power.json at the place the line names: 1 part for each check, under the check's id.",
@@ -521,17 +521,6 @@ HINTS: list[tuple[str, str, str]] = [
         "In the design file, add the capacitor the line asks for, or move it beside its pin. Then route "
         "the board again. Never state a distance no datasheet gives.",
         PINS,
-    ),
-    (  # ground-structure (tools/groundstructure.py)
-        r"^drc: ground-structure: not run: ",
-        "Correct power.json at the place the line names.",
-        f'{GATES}, "What nobody declares"',
-    ),
-    (
-        r"^drc: ground-structure: ",
-        "Do what the line says after its last `;`, in the design file, then write the board again. State in "
-        'power.json, under "ground-structure", only what the board bears out, with why.',
-        f'{GATES}, "What nobody declares"',
     ),
     (  # current-paths (tools/currentpaths.py)
         r"^drc: current-paths: not run: ",

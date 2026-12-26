@@ -719,17 +719,16 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     the release train: DS12991, DS12992, the PCA9685's sheet and the ESP32 Series Datasheet); and
     debug-access's rules/debug-access.json 20 (18 documents of its own, the MSP430's SLAU278AH and ARM's
     connector note): 245 + 5 + 18 + 40 + 11 + 17 + 27 + 20 = 383 named in 64 + 7 = 71 files. A document
-    2 of these files name is counted in each, and is 1 entry of the index. The rules of the 5 checks of
+    2 of these files name is counted in each, and is 1 entry of the index. The rules of the 4 checks of
     a board's power add 1 file each, by the command's count of each alone: rules/power/entry.json 8,
-    rules/power/power-sequence.json 6, rules/battery/limits.json 8, rules/ground-structure.json 2 and
-    rules/copper/current-paths.json 4: 383 + 28 = 411 named in 71 + 5 = 76 files, and none more not
-    judged."""
+    rules/power/power-sequence.json 6, rules/battery/limits.json 8 and rules/copper/current-paths.json 4:
+    383 + 26 = 409 named in 71 + 4 = 75 files, and none more not judged."""
     globs = json.loads(INDEX.read_text(encoding="utf-8"))["rules"]
     files = sorted({p for pattern in globs for p in ROOT.glob(pattern)})
     code, out = run("rules", *files)
     assert code == 0, out
     assert out.splitlines()[-1] == (
-        "references rules: 411 documents named in 76 files, 411 in the index, 0 not; 22 not judged"
+        "references rules: 409 documents named in 75 files, 409 in the index, 0 not; 22 not judged"
     )
 
 

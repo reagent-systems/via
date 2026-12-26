@@ -537,8 +537,8 @@ called `not_programmable`.
 
 ## What nobody declares
 
-5 checks of a board's power run on every board with nothing declared: 3 in ERC on the schematic's netlist,
-2 in DRC on the board. Each line starts with the check's id and ends with its step. A line `<id>: not judged: ...` names
+4 checks of a board's power run on every board with nothing declared: 3 in ERC on the schematic's netlist,
+1 in DRC on the board. Each line starts with the check's id and ends with its step. A line `<id>: not judged: ...` names
 1 fact no file of the project holds: a warning, and a failure with `--strict`. A board that holds adds
 nothing to the gate's line.
 
@@ -547,7 +547,6 @@ nothing to the gate's line.
 | ERC | `input-protection` | A way in for power with nothing against a reversed source, no fuse or limit, or no clamp where the source is over 5.5 V | `rules/power/README.md` |
 | ERC | `power-sequence` | More than 10 uF on a USB port's VBUS; a source, a fuse or a load switch charged over its limit at switch-on; a part whose supplies come up in the wrong order; a pin held up while its part is off | `rules/power/README.md` |
 | ERC | `battery-safety` | A cell with no hardware cut-off, no interrupter, a connector that takes it reversed, a charger over its limits, a path that charges it with no charger | `rules/battery/README.md` |
-| DRC | `ground-structure` | 2 grounds no part joins or that meet at 2 parts, a track across the split, an orphan pour, a ground pad of a part with a power pin that returns through the pad of another such part (a capacitor's pad on the way is no fault), a plane piece behind a neck | `rules/ground-structure.json` |
 | DRC | `current-paths` | A track, a via, a pour's neck or a connector's contact on a supply's path or its return that carries less than the loads beyond it | `rules/copper/README.md` |
 
 For each line, by its start:
@@ -564,10 +563,6 @@ For each line, by its start:
 | `power-sequence: order` | Tie the second supply's enable to the first supply, or to the power-good pin of its source. |
 | `power-sequence: backfeed` | Put the driver or the pull-up on the supply of the part it drives. |
 | `battery-safety: ...` | Do what stands after `Fix:`. A cell gets its protector (`blocks.protect`), and a pack with its own protection board gets its cut-offs stated under `cells`, `protected`, from the pack's datasheet. Never write `protected` for a bare cell. |
-| `ground-structure: grounds A and B: no part joins them` | Place 1 net tie (`Device:NetTie_2`) or 1 fitted 0 ohm part; or state them under `apart` with why. |
-| `ground-structure: ... they meet at N parts` | Take out all but 1. |
-| `ground-structure: split ...: NET crosses it` | Route the track between the joint's pads. |
-| `ground-structure: ... reaches the GND pour only through` | `d.via("GND", x, y)` beside that pad, with a track to it. |
 | `current-paths: current path NET from A to B: 2 A through 1 track ...` | Widen that copper to the width the line gives: `d.net_class("power", nets=[...], width=...)` or `d.zone(NET, ...)`. For a via, put the count the line gives. Route again. |
 | `current-paths: return path GND ...` | The same for the ground: a pour on 1 layer, with vias at the pads. |
 | `current-paths: connector J2 ...` | Give the net the count of contacts the line gives, or take another connector. |
@@ -596,7 +591,6 @@ the document.
                      "source": {"document": "the cell's datasheet", "url": "https://...",
                                 "read": "2026-12-24", "second_reader": "no"}}}
   },
-  "ground-structure": {"apart": [{"nets": ["GND", "GND_ISO"], "why": "the isolated side"}]},
   "current-paths": {"currents": {"J3.1": {"amps": 2, "source": "the motor's datasheet, page 3"}}}
 }
 ```
@@ -606,7 +600,6 @@ the document.
 | `input-protection` | `entries.<J>`: `from` (`board`, `cell`, `adapter`, `vehicle`, `cable`) and `why`; `volts`; `carries`, `limited` (`amps`, `document`, `where` with its page); `one_way`; `project` and `connector`, the board that feeds this one, which is judged too. `leaves.<J>`: power leaves there. `protects.<U>`: an IC that guards the way in, with `gives` and its document. |
 | `power-sequence` | `sources.<net>`, `fuses.<F>`, `switches.<Q>`, `parts.<U>`, `signals.<net>`, each with `source`: `rules/power/README.md`. |
 | `battery-safety` | `cells.<J>`, `protectors.<U>`, `chargers.<U>`, `outputs.<J>`, `not_cells.<J>`: `rules/battery/README.md`. |
-| `ground-structure` | `apart` and `joints` (lists of `nets`, `why`; `joints` with `at`), `crosses` and `not_ground` (net: why). |
 | `current-paths` | `currents.<U3.1>` and `contacts.<J>` (`amps`, `source`), `sources.<J>`: what feeds it. |
 
 1 fact is stated 1 time. A connector under `entries` with `from` other than `cell` is no cell to

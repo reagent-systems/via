@@ -10,7 +10,6 @@ own id:
       "input-protection": {"entries": {"J1": {"from": "board", "why": "..."}}},
       "power-sequence": {"sources": {"+12V": {"farads_max": 1e-3, "source": "..."}}},
       "battery-safety": {"cells": {"J2": {...}}},
-      "ground-structure": {"apart": [...]},
       "current-paths": {"currents": {"J3.1": {"amps": 2, "source": "..."}}}
     }
 
@@ -34,7 +33,6 @@ CHECKS = {
     "input-protection": "powerentry",
     "power-sequence": "powerseq",
     "battery-safety": "battery",
-    "ground-structure": "groundstructure",
     "current-paths": "currentpaths",
 }
 

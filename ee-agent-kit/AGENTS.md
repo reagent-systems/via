@@ -61,7 +61,7 @@ provides them. `python3 tools/workcenter doctor` says what is present.
     `tools/references.py`, `tools/partdata.py`, `tools/feasible.py`, `tools/clock.py`, `tools/pinsfile.py`,
     `tools/floating_inputs.py`, `tools/powerup.py`, `tools/signals.py`, `tools/busaddr.py`,
     `tools/logiclevels.py`, `tools/decoupling.py`, `tools/debugaccess.py`, `tools/powerfile.py`,
-    `tools/powerentry.py`, `tools/powerseq.py`, `tools/battery.py`, `tools/groundstructure.py`
+    `tools/powerentry.py`, `tools/powerseq.py`, `tools/battery.py`
     and `tools/currentpaths.py` use the standard
     library only, as the CLI does. They run no engine:
     `tools/workcenter` does.

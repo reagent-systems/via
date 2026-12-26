@@ -275,7 +275,6 @@ DRC_CHECKS = (
     ("fiducials", "assembly"),
     ("decoupling", "decoupling"),
     ("debugaccess", "debug_access"),
-    ("groundstructure", "ground_structure"),
     ("currentpaths", "current_paths"),
 )
 

@@ -1,3 +1,0 @@
-### Added
-- `ground-structure`: the DRC gate reads a board's grounds from its file and fails 2 grounds that no part joins or that meet at more than 1, a track that crosses the split away from the joint, an orphan piece of a ground pour, a power pin or connector whose ground returns only through the pad of another part with a power pin, a pour 2 such parts share on 1 via, and a plane that hangs on a neck. `power.json` states, under "ground-structure", what no file can say, and a statement the board contradicts fails (`tools/groundstructure.py`, `rules/ground-structure.json`).
-- A generated board keeps a net tie's pad groups; KiCad's DRC called every net tie a design file placed a short.

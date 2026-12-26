@@ -262,16 +262,6 @@ behave in a known way.
 | `fail-signals-pullup-two` | ERC fail on 1 `swapped-signals` line | R6, 10k, beside R4, 4.7k, on SDA. |
 | `fail-signals-pullup-weak` | ERC fail on 1 `swapped-signals` line | R4 is 100k: 2 pins of 10 pF rise in 1000 ns only up to 1000 ns / (0.8473 x 20 pF) = 59011 ohm. |
 | `fail-signals-unstated` | ERC pass with 1 warning; fail with `--strict` | The pass board with no `pins.json`: nothing names what GPIO16 and GPIO17 do on D+ and D-. |
-| `pass-ground-tie` | DRC pass with `--strict` | The board of `ground_board.py`, 2 layers: GND and GNDA poured on their halves of B.Cu, joined at net tie NT1 under the 1 track that crosses the split. Regenerate each `*-ground-*` fixture with `workcenter design` on its `design.py`. |
-| `pass-ground-apart` | DRC pass with `--strict` | No tie and no crossing track; `power.json` says, under "ground-structure", why the 2 grounds are kept apart. |
-| `fail-ground-floating` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | `pass-ground-apart` with no such statement: no part joins GND and GNDA. |
-| `fail-ground-loop` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | A 2nd net tie, NT2, 8 mm from NT1. |
-| `fail-ground-crossing` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | SIG crosses the split at (120, 108.54), 3.46 mm from NT1. |
-| `fail-ground-return` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | U1's ground pad has no via: it returns through the pad of U2, a 2nd part with a power pin. The same return through a capacitor's pad is no fault. |
-| `fail-ground-thread` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | U1, U2 and C3 share a pour on F.Cu that 1 via joins to B.Cu. |
-| `fail-ground-neck` | DRC fail on 1 line of `ground-structure`; KiCad warns of the cut's open end | A VIN track cuts the plane to a neck of 0.55 mm; GND's net class asks 0.8 mm. |
-| `fail-ground-strip` | DRC fail on 1 line of `ground-structure`; KiCad warns of the cut's open ends | The same neck, 4 mm long: over the 3 to 1 of SZZA009 section 2.1.1 for 2 layers. |
-| `fail-ground-lie` | DRC fail on 1 line of `ground-structure`, 0 of KiCad's own | `power.json` says the 2 grounds are kept apart, and NT1 joins them. |
 | `pass-power-sequence` | ERC pass with `--strict`; the record's `power_sequence` lists what holds | The board of `power_board.py`, schematic only: USB-C, 4.7 uF, a 3.3 V regulator, a TPS22917 with 1 nF on CT into 47 uF, a level translator that asks VCCA first, 2 buffers. `power.json` states the translator's order. |
 | `fail-power-usb` | ERC fail on 1 line, `power-sequence: usb` | C1 is 22 uF. |
 | `fail-power-switch` | ERC fail on 1 line, `power-sequence: switch` | CT is open: 47 uF x 72 mV/us = 3.38 A, over 2.5 A. |

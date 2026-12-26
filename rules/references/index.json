@@ -30,8 +30,7 @@
     "rules/logic/*.json",
     "rules/debug-access.json",
     "rules/power/*.json",
-    "rules/battery/*.json",
-    "rules/ground-structure.json"
+    "rules/battery/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
   "numbers": [
@@ -3424,20 +3423,6 @@
       "revision": "H, 2020",
       "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
       "sha256": "75297f2a5235599368381adfb63df2652cc22d757f171f388147b2ab3d32776f",
-      "read": "2026-12-24"
-    },
-    {
-      "id": "ti-slyt512",
-      "kind": "application note",
-      "maker": "Texas Instruments",
-      "number": "SLYT512",
-      "names": [
-        "SLYT512"
-      ],
-      "title": "Grounding in mixed-signal systems demystified, Part 2",
-      "revision": "Analog Applications Journal, 2Q 2013",
-      "url": "https://www.ti.com/lit/an/slyt512/slyt512.pdf",
-      "sha256": "4c0a7ea78878e3e0abaa48787fa69b2b649b7e8f910d4d9c6e6b6b7a13dc9db4",
       "read": "2026-12-24"
     },
     {
