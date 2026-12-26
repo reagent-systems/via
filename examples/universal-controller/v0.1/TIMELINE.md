@@ -70,10 +70,11 @@ apart in 3 runs; that link is drawn by hand.
 
 Evidence: `rosetta.kicad_pcb`.
 
-## 2026-11-11 · Gates · GREEN with 5 warnings
+## 2026-11-11 · Gates · RED at ERC
 
-The 5 warnings are the silkscreen outlines of the 2 USB-C receptacles and the ESP32 module, which
-hang over the board's edge on purpose. The firmware's host tests pass: `make -C firmware test`.
+ERC fails on the USB power line: when a cable is plugged in, J1's VBUS pin charges 28.5 uF, and the
+USB 2.0 limit is 10 uF. Via stops at the first gate that fails, so DRC, SIM and EXPORT did not run.
+The firmware's host tests pass: `make -C firmware test`.
 
 ```
 $ workcenter gates examples/universal-controller/v0.1

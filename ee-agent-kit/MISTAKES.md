@@ -2655,3 +2655,9 @@ What happened: CI's `full` job on fe635e1, in the image with KiCad 10.0.9, faile
 Cost: 1 red `full` job on the release's pull request, and 1 more run of it.
 Root cause: M364's rule, P6 step 4, starts from a red CI: it speaks to someone who changes an engine, not to someone who writes a fixture. The landmine row named the symbol, and nobody read it against the symbols the new fixtures place. A byte test on the machine that wrote the file compares that machine's libraries with themselves, so its green said nothing. All 58 schematics and boards the branch changed were read against GitLab's compare of the tags 10.0.8 and 10.0.9 (218 symbol files, 8 footprints): CSD17313Q2 is the only symbol they embed that changed, and no footprint they embed did.
 Process: P4
+
+## M442 — 2026-12-25 — The words beside 2 shown runs were not updated when the runs were
+What happened: Commits 57223e3 and c0f0985 replaced the `workcenter gates` run of Herald on the home page and the run of Rosetta v0.1 in its TIMELINE.md, as the gates printed them with the checks of that day. The caption under Herald's run still said that DRC fails on its printed text alone and that the run has 7 warnings. That run also failed on mounting holes, antennas and solderability, and printed 21 warning lines. The heading over Rosetta's run still said `GREEN with 5 warnings`, and that run ended RED.
+Cost: 2 false statements on the site, found by an audit of the examples, and 1 more change.
+Root cause: `tests/test_docs.py` holds the lines of a shown run to the command, and nothing held the words beside it. The commit that replaced the runs named the words as unchanged and did not read them against the new output.
+Process: P5

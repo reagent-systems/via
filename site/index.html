@@ -212,7 +212,7 @@
           <div class="head" data-reveal data-stagger>
             <p class="eyebrow">An example</p>
             <h2 class="title" id="herald-title">Here's a board made with Via!</h2>
-            <p class="lede">This is Herald, a fire alarm communicator. It sits beside a fire alarm panel and passes the panel's reports on to a monitoring station, over LTE-M with Wi-Fi as a backup. We gave an agent a written brief, and Via took it the whole way to a routed four-layer board and the files a fab needs. It's 84.4 × 64 mm, with all 127 parts on the front. Every one of those parts has a label below with what Via learned about it.</p>
+            <p class="lede">This is Herald, a design for a fire alarm communicator. It's meant to sit beside a fire alarm panel and pass the panel's reports on to a monitoring station, over LTE-M with Wi-Fi as a backup. The firmware that would send the reports isn't written, and no board has been built. We gave an agent a written brief, and it used Via to make a routed four-layer board. It's 84.4 × 64 mm, with all its parts on the front. Every one of those parts has a label below with what Via learned about it.</p>
           </div>
 
           <div class="stage tour" data-reveal data-tour>
@@ -408,14 +408,14 @@
           <p class="after">We drew this straight from Herald's design file and routed board. Clicking a part opens its label, with what Via recorded for it, from its value and datasheet to the simulations that test it.</p>
 
           <div class="hard" data-reveal data-stagger>
-            <div><span class="ref">J2 · Q3 · Q4</span><h3>A phone line for a panel that expects one</h3><p>Fire panels report by telephone. Herald supplies the panel's dialer with a current-limited line from its 24 V input and detects when the dialer goes off hook.</p></div>
-            <div><span class="ref">U5 · GPIO7</span><h3>Tone decoding in firmware</h3><p>A Goertzel filter decodes the dialer's DTMF digits to the limits of ITU-T Q.24, verified on the host with a complete Contact ID call.</p></div>
-            <div><span class="ref">GPIO14 · R25–R27</span><h3>Line tones from a PWM pin</h3><p>Dial tone, handshake and acknowledgment come from a microcontroller pin through two RC stages. Simulation caught a first design that was too weak for the line before any board was made.</p></div>
+            <div><span class="ref">J2 · Q3 · Q4</span><h3>A phone line for a panel that expects one</h3><p>Fire panels report by telephone. Herald's circuit is designed to give the panel's dialer a current-limited line from its 24 V input. The code that tells when the dialer goes off hook has been tested only on a computer, with readings from the simulations.</p></div>
+            <div><span class="ref">U5 · GPIO7</span><h3>Tone decoding in firmware</h3><p>A Goertzel filter decodes DTMF digits, with limits based on AT&amp;T's column of ITU-T Q.24, Table A-1. It has been tested only on a computer, with generated samples that include a whole Contact ID message.</p></div>
+            <div><span class="ref">GPIO14 · R25–R27</span><h3>Line tones from a PWM pin</h3><p>A microcontroller pin reaches the line through two RC stages, for dial tone, handshake and acknowledgment. The firmware that would play them isn't written. Simulation caught a first design that was too weak for the line before any board was made.</p></div>
             <div><span class="ref">J3 · R31 · R32 · U8</span><h3>Three supervised inputs</h3><p>End-of-line resistors let one ADC reading tell a closed contact, an intact loop and a cut wire apart, with at least 0.2 V of margin at every simulated corner.</p></div>
-            <div><span class="ref">K1 · Q6 · J7</span><h3>A fail-safe trouble relay</h3><p>The relay is held on while Herald is healthy. A power loss or a reset releases it, and the panel reports the fault.</p></div>
+            <div><span class="ref">K1 · Q6 · J7</span><h3>A trouble relay</h3><p>The relay follows one pin of the ESP32-S3. A power loss or a reset releases it. A crash that leaves the pin high doesn't, and no watchdog is written.</p></div>
             <div><span class="ref">U3 · J4 · J5</span><h3>Cellular first</h3><p>A Quectel BG95-M1 LTE-M module with a nano SIM, level-shifted to the ESP32-S3, with a hand-routed 50 Ω antenna feed.</p></div>
             <div><span class="ref">U5</span><h3>Wi-Fi as backup</h3><p>The ESP32-S3's own radio, with an external antenna connector for installation in a metal cabinet.</p></div>
-            <div><span class="ref">Q5 · R21</span><h3>When both paths fail</h3><p>Herald drops the line feed, so the panel reports a communication fault just as it would for a cut phone line.</p></div>
+            <div><span class="ref">Q5 · R21</span><h3>When both paths fail</h3><p>One pin of the ESP32-S3 can drop the line feed, so the panel sees no phone line. The firmware that would drop it isn't written, and what the panel reports then is up to the panel.</p></div>
           </div>
 
           <div class="renders" data-reveal>
@@ -448,7 +448,7 @@
 RATINGS not asked for: no ratings.json beside the schematic</span>
 <span class="verdict">RED: herald  report /home/user/via/examples/fire-alarm-communicator/v0.1/build/gates.json</span></pre>
             </div>
-            <figcaption>Herald going through Via's checks, straight from the terminal. The DRC check now fails Herald on its own printed text. Seven notes are under the 0.8 mm least height, and 11 sit on other text or on a via. Herald's own agents are fixing the text and running the checks again. The seven warnings are only silkscreen outlines touching the board edge, where the terminal blocks and the USB-C connector face out. <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/fire-alarm-communicator/v0.1/README.md">The project README</a> has the specification, the pin plan, every part and what's still open. Via builds the board from <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/fire-alarm-communicator/v0.1/design.py">the design file</a>.</figcaption>
+            <figcaption>Herald going through Via's checks, straight from the terminal. The verdict is RED. The electrical rules (ERC) fail on the USB power line. When a cable is plugged in, that line charges 51.7 µF of capacitors, and the USB 2.0 limit is 10 µF. Via stops at the first check that fails, so the design rules, the simulations and the export didn't run. <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/fire-alarm-communicator/v0.1/README.md">The project README</a> has the specification, the pin plan, every part and what's still open. Via builds the board from <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/fire-alarm-communicator/v0.1/design.py">the design file</a>.</figcaption>
           </figure>
         </div>
       </section>
@@ -463,23 +463,23 @@ RATINGS not asked for: no ratings.json beside the schematic</span>
           <div class="built" data-reveal data-stagger>
             <a class="proj" href="examples/herald.html">
               <div class="shot3d"><img src="examples/herald/card.png" width="760" height="530" loading="lazy" alt="Herald in 3D: a red board with an LTE-M module, a nano SIM, an ESP32-S3 module, a relay, status lights and black screw terminals"></div>
-              <div><h3>Herald</h3><p>A fire alarm communicator that answers the panel's dialer as a phone line and reports over LTE-M or Wi-Fi.</p><p class="spec">84.4 × 64 mm · 4 layers · 127 parts</p></div>
+              <div><h3>Herald</h3><p>A design for a fire alarm communicator, meant to answer the panel's dialer as a phone line and report over LTE-M or Wi-Fi. The reporting firmware isn't written, and no board has been built.</p><p class="spec">84.4 × 64 mm · 4 layers</p></div>
             </a>
             <a class="proj" href="examples/hush.html">
               <div class="shot3d"><img src="examples/hush/card.png" width="760" height="476" loading="lazy" alt="Hush in 3D on its speaker: a black ring with 3 spokes to a microphone on the hub, parts round the ring, a line-in jack and a USB-C port at the edge"></div>
-              <div><h3>Hush</h3><p>A speaker that cancels noise. A microphone in front of the cone drives an analog loop that plays back the inverse of what it hears.</p><p class="spec">62 mm across · 4 layers · 62 parts</p></div>
+              <div><h3>Hush</h3><p>A design for a speaker that cancels noise at its own microphone. The microphone sits in front of the cone and drives an analog loop, made to play back the inverse of what it hears. It has only been simulated, and no board has been built.</p><p class="spec">62 mm across · 4 layers</p></div>
             </a>
             <a class="proj" href="examples/lark.html">
               <div class="shot3d"><img src="examples/lark/card.png" width="760" height="603" loading="lazy" alt="Lark's light disc in 3D: 16 LEDs on a ring round 3 slots, on an aluminum disc"></div>
-              <div><h3>Lark</h3><p>A light bulb for a ceiling fan that you talk to. It hears its wake word and its commands inside the bulb, with no hub and no network.</p><p class="spec">A19 bulb · 4 boards · 16 LEDs</p></div>
+              <div><h3>Lark</h3><p>A design for a ceiling fan's light bulb that you'd talk to. It's meant to hear its wake word and its commands inside the bulb, with no hub and no network. The voice firmware isn't written, and no bulb has been built.</p><p class="spec">A19 bulb · 4 boards · 16 LEDs</p></div>
             </a>
             <a class="proj" href="examples/signet.html">
               <div class="shot3d"><img src="examples/signet/card.png" width="760" height="558" loading="lazy" alt="Signet in 3D: 8 black boards in an octagonal ring, soldered edge to edge, the radio module on top and a foil cell at the bottom"></div>
-              <div><h3>Signet</h3><p>A mouse worn as a ring. The cursor follows your hand, and your thumb scrolls and clicks.</p><p class="spec">8 boards around the finger · 4 layers each · 61 parts</p></div>
+              <div><h3>Signet</h3><p>A design for a mouse worn as a ring. The cursor is meant to follow your hand, and your thumb to scroll and click. The Bluetooth firmware isn't written, and no ring has been built.</p><p class="spec">8 boards around the finger · 4 layers each · 61 parts</p></div>
             </a>
             <a class="proj" href="examples/rosetta.html">
               <div class="shot3d"><img src="examples/rosetta/card.png" width="760" height="533" loading="lazy" alt="Rosetta v0.3 in 3D: a green Xbox 360-style board with 2 thumbsticks, a selector knob, a screen above the knob and 2 USB receptacles at the bottom edge"></div>
-              <div><h3>Rosetta</h3><p>A wireless game controller with a selector knob that switches between consoles, a screen, and a ring of light round each stick.</p><p class="spec">145.5 × 82 mm · 6 layers · 176 parts</p></div>
+              <div><h3>Rosetta</h3><p>A design for a wireless game controller with a selector knob meant to switch between consoles, a screen, and a ring of light round each stick. The USB firmware isn't written, and it hasn't been tried on a console.</p><p class="spec">145.5 × 82 mm · 6 layers</p></div>
             </a>
             <a class="proj" href="examples/wyvern.html">
               <div class="shot3d"><img src="examples/wyvern/card.png" width="760" height="522" loading="lazy" alt="Wyvern v0.2 in 3D: one flat black board with 2 rows of 30 pins, a USB-C port and the QCS6490 module soldered on top"></div>
