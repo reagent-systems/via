@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.31] - 2026-12-26
+### Added
+- ERC holds every cell of a schematic to its hardware protection, whatever the firmware does (`battery-safety`, `tools/battery.py`): a protector whose 2 transistors open the cell's circuit with nothing round them, its thresholds inside the cell's limits, a cut-off or a fuse against a short, a connector or a transistor against a reversed cell, a charger whose voltage, current and temperature sense suit the cell, and no other supply into the cell. What no schematic says stands in `power.json`, under "battery-safety"; a missing statement is `not judged` and fails `--strict`.
+### Fixed
+- `battery-safety` calls a cell nobody stated `not judged`, where it failed the board: a charger with no named cell, and a cell's connector with no protector on the board, are lines that ask for the cell in `power.json` and name no clause of a standard. A cell that `power.json` states with no protection still fails.
+- `battery-safety` no longer says a supply charges the cell through a transistor whose gate sits on that supply's own connector: the load-sharing transistor beside a small charger is off while the supply is there. A pin that reads the supply through a divider was taken for firmware driving the gate, 4 false lines on Rosetta v0.1.
+
 ## [0.2.30] - 2026-12-26
 ### Added
 - `power.json`, beside the board, is the 1 file a project states in what its schematic and board cannot say of its power (`tools/powerfile.py`): 1 part for each of the 4 checks `input-protection`, `power-sequence`, `battery-safety` and `current-paths`, under the check's id. A fact is stated 1 time: a way in or a cell named in 1 part is read by the others. Every line of the 4 checks starts with its check's id, `workcenter next` has a step for each, and a line not judged counts beside GREEN in ERC and in DRC.

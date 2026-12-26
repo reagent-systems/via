@@ -1,3 +1,0 @@
-### Fixed
-- `battery-safety` calls a cell nobody stated `not judged`, where it failed the board: a charger with no named cell, and a cell's connector with no protector on the board, are lines that ask for the cell in `power.json` and name no clause of a standard. A cell that `power.json` states with no protection still fails.
-- `battery-safety` no longer says a supply charges the cell through a transistor whose gate sits on that supply's own connector: the load-sharing transistor beside a small charger is off while the supply is there. A pin that reads the supply through a divider was taken for firmware driving the gate, 4 false lines on Rosetta v0.1.
