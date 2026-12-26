@@ -1325,7 +1325,13 @@ charger, or any other load from a battery.
    stalled or the tool judged it wrong. A wrong judgement that leaves a
    trace (a waiting line) fails at once (M376). A count of what a
    process printed is waited for, with a limit, and never read after a
-   fixed sleep (M388).
+   fixed sleep (M388). Where the code under test judges by a clock (a
+   watch's window, a rate), a test that it lets a healthy run pass drives
+   that clock and waits after each step until the code has read it: beside
+   the real clock a late machine is a true stall, and the code is right to
+   cut it. After a repair of this kind, read the test file for every
+   fixed sleep and repair the ones of the same shape in the same PR
+   (M442).
 
 Done when: the host tests cover steps 1, 2, 3 and 5, the mutation run
 catches every mutation after the last firmware change, and the cut-off

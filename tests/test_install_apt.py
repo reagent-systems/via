@@ -1548,6 +1548,53 @@ esac
 {DEFAULTS["apt-get"]}"""
 
 
+# A pass the watch must not cut runs in step with the watch, not beside it. In real time a late start or
+# a slow write on a busy machine is a pause or a low rate, which the watch is right to cut: such a test
+# measured the machine (M442). Here the stand-in apt drives the watch's clock. `tick <n>` moves it n
+# times by 100 ms and waits each time until the watch has counted the folder's bytes at the new time;
+# `begun` waits until the watch can read apt's size, so every sample after the first window is judged.
+# The bytes are counted by the script's own archive_bytes, in real files. `tick` and `begun` end with 99
+# after 30 s without an answer, inside the 60 s `run` gives the whole script.
+IN_STEP = r"""
+: > "$STUB_DIR/ticks"; echo 0 > "$STUB_DIR/asked"; : > "$STUB_DIR/counted"
+clock() {
+  local -a t
+  mapfile -t t < "$STUB_DIR/ticks"
+  echo "${#t[@]}" > "$STUB_DIR/asked"
+  printf '%s\n' "$((${#t[@]} * 100))"
+}
+real_count="$(declare -f archive_bytes)"
+eval "real_${real_count}"
+archive_bytes() {
+  real_archive_bytes
+  cat "$STUB_DIR/asked" >> "$STUB_DIR/counted"
+}
+step_apt
+"""
+TICK = r"""
+waited() { /bin/sleep 0.01; ((SECONDS < $1)) || { echo "no answer from the watch: $2" >&2; exit 99; }; }
+begun() {
+  local by=$((SECONDS + 30))
+  until grep -qs 'Need to get' "$TMPDIR"/*; do waited "$by" "apt's size"; done
+}
+tick() {
+  local i at by
+  local -a t c
+  for ((i = 0; i < $1; i++)); do
+    echo >> "$STUB_DIR/ticks"
+    mapfile -t t < "$STUB_DIR/ticks"
+    at=${#t[@]} by=$((SECONDS + 30))
+    while mapfile -t c < "$STUB_DIR/counted"; ((${c[-1]:-0} < at)); do waited "$by" "tick $at"; done
+  done
+}
+"""
+
+
+def in_step(tmp_path: Path, apt: str, env: dict):
+    """`run` of step_apt with a download of 1 pass, `apt`, that drives the watch's clock."""
+    return run(tmp_path, {"apt-get": TICK + by_pass(apt)}, env=env, body=IN_STEP)
+
+
 def alive(tmp_path: Path, within: float = 3.0) -> list[int]:
     """The stand-in apt-gets still running after `within` s: none may be left behind."""
     listed = tmp_path / "apt-pids"
@@ -1723,19 +1770,18 @@ def test_a_healthy_pass_is_not_cut(tmp_path):
     """R5: 0.3 s before the first byte (apt reads its lists and connects), 1 big file (3 MB into
     partial/ at 1 MB/s), a pause of half a window (APT_FILE_TIMEOUT is half of CI's window: a stall apt
     ends itself), then 2 windows with nothing to fetch (apt's own work after the last byte): 1 pass,
-    no cut."""
-    grow = "for _ in $(seq {n}); do printf '%050000d' 0 >> \"$APT_ARCHIVES/partial/big.deb\"; "
-    grow += "/bin/sleep 0.05; done"
+    no cut. The times are those of the watch's clock (IN_STEP)."""
+    grow = "for _ in $(seq {n}); do printf '%0100000d' 0 >> \"$APT_ARCHIVES/partial/big.deb\"; tick 1; done"
     apt = (
         'echo "Need to get 3000 kB of archives."; echo "Get:5 http://fast.example/ubuntu big [3000 kB]"; '
-        'echo "$$" >> "$STUB_DIR/apt-pids"; /bin/sleep 0.3; '
+        "begun; tick 3; "
+        + grow.format(n=10)
+        + "; tick 5; "
         + grow.format(n=20)
-        + "; /bin/sleep 0.5; "
-        + grow.format(n=40)
-        + '; mv "$APT_ARCHIVES/partial/big.deb" "$APT_ARCHIVES/big.deb"; /bin/sleep 2; exit 0'
+        + '; mv "$APT_ARCHIVES/partial/big.deb" "$APT_ARCHIVES/big.deb"; tick 20; exit 0'
     )
     env = {"APT_DOWNLOAD_TIMEOUT": "10", "APT_WATCH_WINDOW": "1"}
-    code, out, err, calls = run(tmp_path, {"apt-get": by_pass(apt)}, env=env)
+    code, out, err, calls = in_step(tmp_path, apt, env)
     assert code == 0, err
     assert len(downloads(calls)) == 1
     assert " was too slow" not in out + err
@@ -1953,18 +1999,29 @@ def test_bytes_in_partial_at_the_start_are_not_in_the_rest(tmp_path):
 
 def test_the_watch_samples_about_24_times_a_window(tmp_path):
     """A pause shorter than a sample's interval hides between 2 samples: the watch samples every
-    APT_WATCH_WINDOW/24 s (5 s in CI). Over 1 s of real time with a window of 1 s, at least 12 samples
-    (24 less the time each takes on a busy machine)."""
-    waits = "/bin/sleep 1; exit 0"
+    APT_WATCH_WINDOW/24 s (5 s in CI). With a window of 1 s each wait asked of `read` is 0.041 s, and each
+    wait that runs out is followed by 1 sample. The waits are read, not timed: how many fit in 1 s is the
+    machine's number (M442)."""
+    waits = r"""read() {
+  local r=0
+  builtin read "$@" || r=$?
+  if [[ "$1 $2" == "-r -t" ]]; then echo "$3 $((r > 128))" >> "$STUB_DIR/waited"; fi
+  return "$r"
+}
+"""
     (tmp_path / "times").write_text("0\n", encoding="utf-8")
-    (tmp_path / "sizes").write_text("0\n" * 1000, encoding="utf-8")
+    (tmp_path / "sizes").write_text("0\n" * 24, encoding="utf-8")
     (tmp_path / "sampled").write_text("", encoding="utf-8")
     (tmp_path / "shown").write_text(f"[apt] {NEED}\n", encoding="utf-8")
-    body = FAKES + "apt_watched 8 waits"
-    code, out, err, _ = run(tmp_path, {"waits": waits}, env={"APT_WATCH_WINDOW": "1"}, body=body)
+    body = FAKES + waits + "apt_watched 8 waits"
+    code, out, err, _ = run(tmp_path, {"waits": WAITS}, env={"APT_WATCH_WINDOW": "1"}, body=body)
     assert code == 0, err
+    *ran_out, last = (tmp_path / "waited").read_text().splitlines()
+    assert last == "0.041 0"  # the end of the command, not of the wait
+    assert set(ran_out) == {"0.041 1"}
+    # The first sample is taken before the command starts.
     samples = len((tmp_path / "sampled").read_text().splitlines())
-    assert 12 <= samples <= 26, samples
+    assert samples == len(ran_out) + 1 and samples >= 24, samples
 
 
 def test_the_watch_closes_what_it_opened(tmp_path):
@@ -1985,23 +2042,22 @@ def test_the_watch_closes_what_it_opened(tmp_path):
 # ---------------------------------------------------------------- the watch on the stand-in apt
 
 
-def steady(stall: float, chunk: int, ticks: int, first: str = "") -> str:
-    """A pass that prints apt's size, runs `first`, pauses `stall` s, then writes `chunk` bytes into
-    partial/ every 0.05 s, `ticks` times, and ends with 0."""
+def steady(first: str, chunk: int, ticks: int) -> str:
+    """A pass in step with the watch (IN_STEP): it prints apt's size, runs `first`, then writes `chunk`
+    bytes into partial/ every 100 ms of the watch's clock, `ticks` times, and ends with 0."""
     return f"""echo {shlex.quote(NEED)}; echo {shlex.quote(FAST_GET)}
-        echo "$$" >> "$STUB_DIR/apt-pids"
-        {first or ":"}
-        /bin/sleep {stall}
+        begun
+        {first}
         for _ in $(seq {ticks}); do
-          printf '%0{chunk}d' 0 >> "$APT_ARCHIVES/partial/big.deb"; /bin/sleep 0.05
+          printf '%0{chunk}d' 0 >> "$APT_ARCHIVES/partial/big.deb"; tick 1
         done
         exit 0"""
 
 
 def test_a_pause_of_half_the_window_then_a_rate_that_finishes_is_not_cut(tmp_path):
     """A pause of 0.5 s (half the window, as apt's 60 s is half of CI's 120 s), then 2 MB/s: the 10 MB are
-    in by about 5.5 s of the 8 s bound. 1 pass, no cut."""
-    code, out, err, calls = run(tmp_path, {"apt-get": by_pass(steady(0.5, 100000, 100))}, env=WATCH)
+    in by 5.5 s of the 8 s bound. 1 pass, no cut."""
+    code, out, err, calls = in_step(tmp_path, steady("tick 5", 200000, 50), WATCH)
     assert code == 0, err
     assert " was too slow" not in out + err
     assert len(downloads(calls)) == 1
@@ -2009,10 +2065,12 @@ def test_a_pause_of_half_the_window_then_a_rate_that_finishes_is_not_cut(tmp_pat
 
 def test_a_file_removed_and_fetched_again_is_not_cut(tmp_path):
     """9 MB arrive, apt removes them at 0.8 s (a wrong hash) and fetches 10 MB at 2 MB/s: 1 pass, no cut,
-    and no line with a negative number."""
-    first = 'head -c 9000000 /dev/zero > "$APT_ARCHIVES/partial/big.deb"; /bin/sleep 0.8; '
+    and no line with a negative number. The watch has counted the 9 MB before they go: `tick` returns only
+    then. (In real time a machine 0.2 s late still had them there, and nothing new, when the first window
+    ended: a stall of a whole window, which the watch cut before any removal.)"""
+    first = 'head -c 9000000 /dev/zero > "$APT_ARCHIVES/partial/big.deb"; tick 8; '
     first += 'rm -f "$APT_ARCHIVES/partial/big.deb"'
-    code, out, err, calls = run(tmp_path, {"apt-get": by_pass(steady(0, 100000, 100, first))}, env=WATCH)
+    code, out, err, calls = in_step(tmp_path, steady(first, 200000, 50), WATCH)
     assert code == 0, err
     assert " was too slow" not in out + err
     assert len(downloads(calls)) == 1
@@ -2023,7 +2081,7 @@ def test_a_partial_file_at_the_start_counts_as_fetched(tmp_path):
     at 400 kB/s, in 5 s of the 8 s: 1 pass, no cut."""
     (tmp_path / "archives" / "partial").mkdir(parents=True)
     (tmp_path / "archives" / "partial" / "big.deb").write_bytes(b"\0" * 8_000_000)
-    code, out, err, calls = run(tmp_path, {"apt-get": by_pass(steady(0, 20000, 100))}, env=WATCH)
+    code, out, err, calls = in_step(tmp_path, steady(":", 40000, 50), WATCH)
     assert code == 0, err
     assert " was too slow" not in out + err
     assert len(downloads(calls)) == 1
