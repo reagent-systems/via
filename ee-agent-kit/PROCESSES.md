@@ -6,8 +6,9 @@ process names, you follow its steps, in order, and you do not call the
 thing done until its "Done when" line holds. A process you cannot follow
 is a blocker to report, not a step to skip.
 
-`make verify` checks that every mistake names a process that exists and
-that every process says when it is done.
+`make verify` checks that every mistake names a process that exists, that
+every mistake above M443 names what in the repository prevents it (P13),
+and that every process says when it is done.
 
 Numbering is permanent. A process is never deleted; one that no longer
 applies is marked retired with the date and the reason.
@@ -989,11 +990,34 @@ reason you caused, or you had to redo work.
    through the case that caused it, step by step, before the PR: each step
    must be one that case can follow and each check one it passes. Two
    steps that cannot both hold are a mistake in the process.
-3. If a machine can check the process, add the check to
-   `verify/verify.sh` or a test in the same PR.
+3. A mistake is closed only when the repository prevents it. Ask of each
+   kind below, in this order, whether it can stop the mistake, and take
+   the first that can. Build it in the same pull request, its test first,
+   and see the test fail without the fix (M444):
+   - `DEFAULT`: the tool no longer makes the mistake. A default, a block,
+     the template or the generator changed, and a test holds it.
+   - `REFUSAL`: a command refuses it before the costly step (a check at
+     design time, before a push, in `make check`), and a test holds it.
+   - `GATE`: a gate or a kit check fails it, with the fixture or the test
+     that fails without the fix.
+   - `TEST`: a test fails if it returns.
+   - `PROCESS ONLY`: a written step, and nothing else. Allowed only with
+     a line `Why no check:` that says why none of the 4 above can hold
+     it. "No time" and "it is rare" are no such reason.
+   Then write under `Process:` the line `Prevention: <KIND>: <what now
+   stops it>`. It names the file that changed and its test or fixture,
+   each path in backticks from the repository's root, a test as
+   `tests/test_x.py::test_name`. A second thing that stops it is a
+   second `Prevention:` line. `python3 tools/ci/mistakes.py check` reads
+   the lines, in `make kit`: a kind that is none of the 5, a path that
+   does not exist or a missing reason fails.
+   A mistake that names an earlier entry is one its step did not stop:
+   take a stronger kind than that entry has. A mistake found in a board
+   follows P39 as well.
 4. If the cause is the environment (a tool, a proxy, a runner), add a row
    to the landmine map in `AGENTS.md` too.
-5. Say it in the report to the human: the mistake, the cost, the process.
+5. Say it in the report to the human: the mistake, the cost, the process,
+   and what in the repository now prevents it.
 6. When the mistake is a fault a gate passed, ask what an entry-level
    engineer would have seen on the board. A thing everybody knows is
    checked on every board with no word in the design file, in a gate: a
@@ -1002,9 +1026,16 @@ reason you caused, or you had to redo work.
    project states only what no file of it holds, 1 time, and a missing
    statement is `not judged`, never a pass and never a failure of a plain
    run (M419, M420, M430).
+7. At the end of a piece of work, before its close-out (P14), read again
+   the mistakes it recorded: `grep -n -B5 -A1 "^Prevention: PROCESS ONLY"
+   ee-agent-kit/MISTAKES.md`. Ask of each whether a check has since
+   become possible, now that the work is built. Where one has, build it
+   and add a `Prevention:` line of its kind under the first; the first
+   line and its reason stay.
 
-Done when: `make verify` is green with the entry, and the process it
-names has a "Done when" line.
+Done when: `make verify` is green with the entry, the process it names
+has a "Done when" line, and each `PROCESS ONLY` entry of the work has
+been read again at its end.
 
 ## P14 — Closing out a change
 
@@ -2372,3 +2403,36 @@ schematic for a fault no project declares (a row of `DRC_CHECKS` or
 Done when: the sweep's table has no false alarm, each engine test of the
 check has passed 1 time on the merged tree, and a new project is GREEN on
 `gates --strict`.
+
+## P39 — A fault found in a board
+
+When: a fault is found in a board Via made, an example's or a user's, by a
+reader, a reviewer, a fab or a measurement, and no gate had failed it. A
+board task with this repository read-only reports the fault, and the
+steps are a task on Via itself.
+
+1. The fault is a mistake of Via: it gets an entry (P13), also when the
+   board is put right the same day.
+2. Add the gate first. Draw the fault as a fixture under `tests/boards`,
+   see the gates pass it, write the check (P38), and see it fail the
+   fixture. The entry's line is `Prevention: GATE: ...` with the check's
+   file and the fixture.
+3. Then ask what let the fault be drawn, of each in turn:
+   - the generator (`tools/kicadgen.py`) and its defaults;
+   - the block that drew the part of the board (`tools/blocks.py` and the
+     files beside it);
+   - the template a new project starts from (`templates/project/`);
+   - the skill the design followed (`.claude/skills/`);
+   - what `workcenter next` said at that step (`tools/guide.py`).
+   Change each that led to it. Where the generator or a block drew the
+   fault, a new board must not have it: change the default, or refuse
+   the fault at design time, with a test that draws the same circuit
+   again. The entry has a second line for it, `Prevention: DEFAULT: ...`
+   or `Prevention: REFUSAL: ...`.
+4. Run the new gate on every example's newest version (P38 step 6). The
+   same fault on another board is the same entry; each board's repair is
+   a version of its own (P22).
+
+Done when: the fixture fails on the new check's line, the entry names the
+gate, and the entry names the default or the refusal too, or says that
+neither the generator nor a block drew the fault.

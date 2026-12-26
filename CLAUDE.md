@@ -10,7 +10,9 @@ Read in this order:
 3. `WORKCENTER.md` is the contract projects get from this workcenter.
 4. `ee-agent-kit/PROCESSES.md` is binding before any action it names;
    every mistake lands in `ee-agent-kit/MISTAKES.md` with its process, in
-   the same PR.
+   the same PR. A mistake is closed only when the repository prevents it:
+   the entry's `Prevention:` line names the default, refusal, gate or test
+   that now stops it (P13), and `make kit` checks the line.
 
 Setting Via up on a computer (Linux, macOS, Windows, or Docker): follow
 `INSTALL.md` step by step until its "Done when" holds. Ask the person

@@ -177,6 +177,23 @@ A line written straight under `## [Unreleased]` stays valid: every action
 reads both places, and so does the roadmap pointer test in
 `tests/test_docs.py`. The script is Python's standard library only.
 
+## What prevents each mistake
+
+`python3 tools/ci/mistakes.py check` reads `ee-agent-kit/MISTAKES.md` and
+judges each entry above M443, the last one written before the rule
+(`ee-agent-kit/PROCESSES.md` P13 step 3). A fault is 1 line, `<file>:<line>:
+M<n>: <why>`, and the exit is 1. It refuses:
+
+1. an entry with no `Prevention:` line;
+2. a kind that is not `DEFAULT`, `REFUSAL`, `GATE`, `TEST` or `PROCESS ONLY`;
+3. a line that names no path in backticks, a path that does not exist, or a
+   test (`tests/test_x.py::test_name`) its file does not hold;
+4. a kind other than `PROCESS ONLY` that names nothing under `tests/`;
+5. `PROCESS ONLY` with no `Why no check:` line, or an empty one.
+
+It reads names, not meaning: whether the named test fails without the fix is
+the reviewer's to ask. The kit checks run it in every gate and in `make check`.
+
 ## The nightly's `ci-failure` issue
 
 The nightly run's last step runs on a passed and a failed night. It lists

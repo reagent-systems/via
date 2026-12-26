@@ -16,11 +16,14 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "ci"))
+import mistakes  # noqa: E402
 
 # The old rule's sentences, as they stood on 2026-11-19, each in the place a reader met it.
 OLD = (
@@ -120,6 +123,8 @@ KIT_FILES = (
     # The kit checks run `tools/ci/changes.py check` on the changelog and the change files.
     "tools/ci/changes.py",
     "ee-agent-kit/CHANGELOG.md",
+    # They run `tools/ci/mistakes.py check` too: it asks for each path a Prevention line names.
+    "tools/ci/mistakes.py",
 )
 
 
@@ -246,15 +251,23 @@ def test_make_check_is_lint_and_the_kit_tests_and_starts_no_engine():
 
 
 def kit_copy(dest: Path) -> Path:
-    """A copy of what the kit checks read, and nothing else: no tools/, so a kit run that reached for
-    the engine lock (`tools/enginelock.py`) would fail."""
+    """A copy of what the kit checks read, and nothing else: no tools/ but tools/ci's 2 scripts and what
+    a mistake's Prevention line names, so a kit run that reached for the engine lock
+    (`tools/enginelock.py`) would fail."""
     files = [*KIT_FILES]
+    for rel in mistakes.named_paths((ROOT / "ee-agent-kit/MISTAKES.md").read_text(encoding="utf-8")):
+        if (ROOT / rel).is_dir():
+            (dest / rel).mkdir(parents=True, exist_ok=True)
+        else:
+            files.append(rel)
     files += [str(p.relative_to(ROOT)) for p in sorted(ROOT.glob(".claude/skills/*/SKILL.md"))]
     files += [str(p.relative_to(ROOT)) for p in sorted(ROOT.glob("ee-agent-kit/skills/*/SKILL.md"))]
     files += [str(p.relative_to(ROOT)) for p in sorted(ROOT.glob("ee-agent-kit/changes/*.md"))]
     for rel in files:
         (dest / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, dest / rel)
+    if "tools/enginelock.py" in files:  # a mistake names it: there, and of no use to a run that calls it
+        (dest / "tools/enginelock.py").write_text("raise SystemExit('the kit checks take no lock')\n")
     return dest
 
 

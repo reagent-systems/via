@@ -37,6 +37,7 @@ tests/test_ci_changes.py,posix,not on the desktop list; not run on Windows yet
 tests/test_ci_desktop.py,posix,"it runs the WSL leg's report step in bash, its stand-ins write a first line by hand, and 1 test kills by SIGKILL"
 tests/test_ci_dispatch.py,posix,it runs CI's scripts in bash
 tests/test_ci_kept_logs.py,linux,"CI's kept logs: steps of the Ubuntu jobs, run in bash"
+tests/test_ci_mistakes.py,posix,not on the desktop list; not run on Windows yet
 tests/test_ci_nightly_issue.py,linux,"the nightly's issue, written by an Ubuntu job"
 tests/test_ci_notjudged.py,linux,CI.md's table against a collection made as on GitHub's Ubuntu runner
 tests/test_ci_scope.py,linux,"CI's scope of a change, run in bash as the Ubuntu job runs it"

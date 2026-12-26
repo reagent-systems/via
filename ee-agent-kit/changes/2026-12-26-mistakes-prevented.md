@@ -1,0 +1,2 @@
+### Added
+- A mistake is closed only when the repository prevents it. Each entry of `MISTAKES.md` from M444 on has a `Prevention:` line that names the default, refusal, gate or test that now stops the mistake, or a written step with the reason no check can hold it. `tools/ci/mistakes.py check`, in the kit checks, refuses an entry without one, an unknown kind, a path or test that does not exist, a check with no test or fixture, and a written step with no reason. `PROCESSES.md` P13 says how to choose the kind, and P39 what to do with a fault found in a board Via made.
