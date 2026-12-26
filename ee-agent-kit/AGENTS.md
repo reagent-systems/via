@@ -222,3 +222,24 @@ provides them. `python3 tools/workcenter doctor` says what is present.
   a change is done when the process's "Done when" holds.
 - Every mistake gets an entry in `MISTAKES.md` and a process that prevents
   it, in the same PR as the fix (`P13`). `make verify` checks the link.
+- Catch the mistake, then change this repository so that it cannot be made
+  again. A mistake is closed only when the repository prevents it: a step
+  an agent must remember does not close it. Every new entry has a
+  `Prevention:` line that names what now stops the mistake, by the
+  strongest kind that fits, in this order:
+  1. `DEFAULT`: the tool no longer makes it (a default, a block, the
+     template or the generator changed), and a test holds that.
+  2. `REFUSAL`: a command refuses it before the costly step (a check at
+     design time, before a push, in `make check`), and a test holds that.
+  3. `GATE`: a gate or a kit check fails it, with the fixture or the test
+     that fails without the fix.
+  4. `TEST`: a test fails if it returns.
+  5. `PROCESS ONLY`: a written step. Allowed only with a `Why no check:`
+     line that says why none of the 4 above can hold it.
+  The line names the file and its test by path, and both exist in the same
+  PR. `make kit` refuses an entry above M443 that does not hold to this
+  (`tools/ci/mistakes.py`).
+- A fault in a board Via made, an example or a user's board, is a mistake
+  of Via. Its entry names the gate that now catches it and, where the
+  generator or a block drew the fault, the `DEFAULT` or the `REFUSAL` that
+  stops Via drawing it (`P39`).

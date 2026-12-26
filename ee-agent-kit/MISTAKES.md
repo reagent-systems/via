@@ -4,6 +4,13 @@ Append only. Each entry names what happened, what it cost, the root
 cause, and the process in `PROCESSES.md` that prevents it. A mistake with
 no process is not recorded yet: write the process first (`P13`).
 
+A mistake is closed only when the repository prevents it. From M444 on
+each entry has a `Prevention:` line: its kind, `DEFAULT`, `REFUSAL`,
+`GATE`, `TEST` or `PROCESS ONLY`, the strongest that fits, and the file
+and the test that now stop the mistake. `P13` step 3 says what each kind
+is, and `python3 tools/ci/mistakes.py check` holds the line. A stronger
+kind built later is a `Prevention:` line added under the first.
+
 Entry shape:
 
 ```
@@ -12,6 +19,8 @@ What happened: <plain words>
 Cost: <time, a red run, a redo>
 Root cause: <the real one, not the symptom>
 Process: P<n>
+Prevention: <KIND>: <what now stops it, `path/to/file` and `tests/test_x.py::test_name`>
+Why no check: <PROCESS ONLY alone: why none of the 4 other kinds can hold it>
 ```
 
 ## M1 — 2026-10-22 — The PPA step assumed the host's python
@@ -2667,3 +2676,10 @@ What happened: CI failed `tests/test_install_apt.py::test_a_file_removed_and_fet
 Cost: 1 red CI job and its re-run.
 Root cause: the slip of M388 again: a fixed sleep held against a fixed window measures the machine. M388's repair changed 1 test and its rule spoke of counts of printed lines only, so nobody read the other test files for a sleep beside a clock.
 Process: P18
+
+## M444 — 2026-12-26 — Mistakes were closed with a written step, and came back
+What happened: 53 earlier entries of this log are dated 2026-12-25 or 2026-12-26. Many were closed with a sentence added to a process, which the next agent had to remember. Several came back in another form: a test bound to the machine's speed (M376, M388, M443), a reason taken from a document that does not speak of the part (M427, M429, M437), a test of a file the branch hooked into and nobody ran (M386, M403), a fixture written with an older KiCad's library text (M364, M441). The owner's words: "We should be catching these errors and making sure that via doesnt make these mistakes again."
+Cost: each return cost what the first had: a red CI run, a repair round or a review round, as those entries say.
+Root cause: The log asked each entry for a process and for nothing more, and the kit checks asked the same. P13 step 3 asked for a check only if a machine could make one, and nobody had to say why one could not. A written step does not stop an agent who does not recall it.
+Process: P13
+Prevention: GATE: the kit checks refuse an entry above M443 that names nothing in the repository that stops its mistake: `tools/ci/mistakes.py`, run by `verify/verify.sh` in every gate and in `make check`, held by `tests/test_ci_mistakes.py::test_an_entry_with_no_prevention_line_is_refused` and `tests/test_ci_mistakes.py::test_process_only_with_no_reason_is_refused`.

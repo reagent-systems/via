@@ -39,6 +39,21 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-26 — A mistake now has to change the repository before it counts as closed
+
+We write down every mistake. Until today most entries ended in a sentence added to a checklist, which the
+next agent had to remember. Several mistakes came back in another form: tests that measured the machine's
+speed, reasons taken from the wrong document, a change whose tests nobody ran. The owner asked that Via
+catch its mistakes and stop making them.
+
+A new entry now says what in the repository stops the mistake: a changed default, a command that refuses it,
+a gate, a test, or, with a reason, a written step alone. The kit checks read that line and fail when it is
+missing or names a file that is not there. A fault found in a board Via made is a mistake of Via too, and
+has a checklist of its own. The check reads names. Whether a named test would really fail is still for a
+reviewer to ask. The 443 older entries stay as they are.
+
+Evidence: `tools/ci/mistakes.py`, `tests/test_ci_mistakes.py`; M444 with P13; P39.
+
 ## 2026-12-26 — A test of the installer's download watch failed once because the runner was slow
 
 The installer watches a big download and ends a pass that is too slow to finish. A test proves the watch

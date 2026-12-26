@@ -71,7 +71,8 @@ Make tree A once: `git worktree add <scratch>/wt/int <work>`.
    `make -C <scratch>/wt/int check && git -C <scratch>/wt/int push origin HEAD:refs/heads/<work>`.
    `make check` is `make lint`, the gate's kit checks (`make kit`: the
    2 copies of every kit skill, each skill's frontmatter, CLAUDE.md =
-   AGENTS.md, every mistake's process and every process's Done when),
+   AGENTS.md, every mistake's process, what in the repository prevents
+   each new mistake, P13 step 3, and every process's Done when),
    and the kit's own tests (the commits' authors, the rule's documents).
    It starts no engine and takes no lock, so it runs while helpers work.
    - The push prints `HEAD -> <work>`: check the remote holds it,
