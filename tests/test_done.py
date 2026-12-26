@@ -485,11 +485,12 @@ def run(*args: object) -> subprocess.CompletedProcess:
 @needs_kicad
 def test_the_real_gates_follow_the_real_ratings(tmp_path):
     """`pass-ratings-node` is held whole (`ratings --strict` prints RATINGS HELD), so the gates say the
-    ratings are held, and a plain run is GREEN with 1 warning: its U1, a `Regulator_Switching` part with
-    a load stated in ratings.json, has no load-step deck (User round 1, G), the SIM gate's own line, which
-    a strict run fails on. The 2 lines print together, the ratings line last before the verdict. With the
-    453k resistor's row taken out of parts.csv the ratings run again leaves something not judged: a
-    strict run says so, and a plain run counts it as a second warning."""
+    ratings are held, and a plain run is GREEN with 2 warnings, each of which a strict run fails on: its
+    U1, a `Regulator_Switching` part with a load stated in ratings.json, has no load-step deck (User
+    round 1, G), the SIM gate's own line; and U3's input comes from the header J3 with nothing on the
+    board to hold it, ERC's (check "floating-inputs"). The 2 lines print together, the ratings line last
+    before the verdict. With the 453k resistor's row taken out of parts.csv the ratings run again leaves
+    something not judged: a strict run says so, and a plain run counts it as a third warning."""
     proj = node(tmp_path / "a")
     shutil.copytree(BOARDS / "library", tmp_path / "a" / "library")  # the facts, above the project
     held = run("ratings", proj, "--strict")
@@ -498,13 +499,16 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     green = run("gates", proj)
     lines = green.stdout.splitlines()
     assert lines[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", green.stdout
-    assert green.returncode == 0 and lines[-1].startswith("GREEN with 1 warning "), green.stdout
-    assert deckless in green.stdout
+    assert green.returncode == 0 and lines[-1].startswith("GREEN with 2 warnings "), green.stdout
+    assert deckless in green.stdout and "floating-inputs: U3 pin 2 on IN: not judged" in green.stdout
     strict = run("gates", proj, "--strict")
     lines = strict.stdout.splitlines()
     assert lines[-2] == "RATINGS held: build/ratings/report.json says RATINGS HELD", strict.stdout
     assert strict.returncode == 1 and lines[-1].startswith("RED: node"), strict.stdout
-    assert deckless in strict.stdout
+    # The gates stop at the first red one, ERC on its line; SIM's line fails SIM's own strict run.
+    assert "floating-inputs: U3 pin 2 on IN: not judged" in strict.stdout and deckless not in strict.stdout
+    sim = run("sim", proj, "--strict")
+    assert sim.returncode == 1 and deckless in sim.stdout, sim.stdout
     rows = (proj / "parts.csv").read_text(encoding="utf-8").splitlines(keepends=True)
     (proj / "parts.csv").write_text("".join(r for r in rows if not r.startswith("453k,")), "utf-8")
     stale = run("gates", proj, "--strict")
@@ -521,7 +525,7 @@ def test_the_real_gates_follow_the_real_ratings(tmp_path):
     assert lines[-2].startswith("RATINGS not held: ") and lines[-2].endswith(f"(workcenter ratings {proj})")
     plain = run("gates", proj)
     lines = plain.stdout.splitlines()
-    assert plain.returncode == 0 and lines[-1].startswith("GREEN with 2 warnings "), plain.stdout
+    assert plain.returncode == 0 and lines[-1].startswith("GREEN with 3 warnings "), plain.stdout
     assert lines[-2].startswith("RATINGS not held: ") and lines[-2].endswith(f"(workcenter ratings {proj})")
 
 
@@ -563,9 +567,10 @@ def test_the_real_record_names_the_files_its_run_read(tmp_path):
     # The 3 others are roadmap item 7's: the SIM gate reads part numbers from parts.csv beside the
     # schematic alone, and this copy keeps them in ../parts/catalog.csv. So U1, U2 and U3 have no number
     # there and the pins of TLV75533PDBVR, whose facts carry a thermal figure: each is not judged.
+    # The fifth is ERC's: U3's input comes from the header J3 and nothing on the board holds it.
     green = run("gates", proj)
     assert green.returncode == 0 and green.stdout.splitlines()[-2].startswith("RATINGS held:"), green.stdout
-    assert green.stdout.splitlines()[-1].startswith("GREEN with 4 warnings "), green.stdout
+    assert green.stdout.splitlines()[-1].startswith("GREEN with 5 warnings "), green.stdout
     thermal = [line.strip() for line in green.stdout.splitlines() if "warning: thermal:" in line]
     assert [line.split(" not judged:")[0] for line in thermal] == [
         f"- warning: thermal: {ref}" for ref in ("U1", "U2", "U3")

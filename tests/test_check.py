@@ -611,7 +611,8 @@ def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_n
 ):
     """SIM reads more than sim/: the parts file and the library's facts for a deck's parts on their
     makers' curves, and whatever a deck's text names, wherever it lies. DRC reads the parts file too: a part's
-    number says which package drawing its pads are held to (footprint-drawing)."""
+    number says which package drawing its pads are held to (footprint-drawing). ERC's and DRC's checks of
+    the pins read the parts file and the facts too, and pins.json, the file the project states its own in."""
     model = tmp_path / "models" / "scale.lib"
     facts = tmp_path / "library" / "facts" / "caps.json"
     for path, text in ((model, ".param scale=1.0\n"), (facts, '{"parts": []}\n')):
@@ -627,12 +628,15 @@ def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_n
     assert bench.calls == []
     for path, text, ran in (
         (model, ".param scale=1.2\n", ["sim"]),
-        (facts, '{"parts": [1]}\n', ["sim"]),
+        # ERC's checks and DRC's `decoupling` read the facts, the parts file and what the project states
+        (facts, '{"parts": [1]}\n', ["erc", "drc", "sim"]),
         (
             bench.folder / "parts.csv",
             "Value,Footprint,MPN\n10u,C_0603,OTHER-PART\n",
-            ["design", "drc", "sim"],
+            ["design", "erc", "drc", "sim"],
         ),
+        # pins.json holds what the project states for the checks of both gates (tools/pinsfile.py)
+        (bench.folder / "pins.json", '{"floating-inputs": {"pins": {}}}\n', ["design", "erc", "drc"]),
         (bench.folder / "packs" / "own.json", '{"pack": "own", "more": 1}\n', ["design", "drc", "sim"]),
     ):
         path.write_text(text, encoding="utf-8")

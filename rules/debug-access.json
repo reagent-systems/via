@@ -1,0 +1,932 @@
+{
+  "about": "What `debug-access` (tools/debugaccess.py) knows of the ways into a programmable part: each family's interfaces, the pins of each, and what its maker says must reach the tool and must not load it. A pattern is a regular expression held against a whole word of a pin's name (split at / and -) in capitals. `names` is held against a part's value, symbol, footprint and part number; `pins` finds a part under any name. Every `document` is an id of rules/references/index.json. No limit here is Via's own.",
+  "series": {
+    "debug": {
+      "ohm": 330,
+      "document": "microchip-avr042",
+      "where": "section 4.1.1, page 8: typically 330 ohm in series with a shared programming line"
+    },
+    "reset": {
+      "ohm": 330,
+      "document": "microchip-avr042",
+      "where": "section 4.1.1, page 8: typically 330 ohm in series with a shared programming line"
+    },
+    "usb": {
+      "ohm": 33,
+      "document": "espressif-esp32s3-schematic",
+      "where": "USB: 22/33 ohm in series"
+    },
+    "uart": {
+      "ohm": 499,
+      "document": "espressif-esp32s3-schematic",
+      "where": "UART: 499 ohm in series with U0TXD"
+    },
+    "boot": {
+      "ohm": 1000,
+      "document": "rpi-rp2040-hardware-design",
+      "where": "page 9: 1 kohm between QSPI_SS and the boot header"
+    }
+  },
+  "driven": {
+    "document": "microchip-avr042",
+    "where": "section 4.1.1, page 8: a device that may drive a programming line stands behind a series resistor"
+  },
+  "families": [
+    {
+      "id": "rp2040",
+      "names": "RP2040",
+      "pins": [
+        "(.*_)?SWDIO|SWDAT|SWD_?(DIO|DATA)",
+        "(.*_)?(SWCLK|SWDCLK|SWCK)|SWD_?CLK",
+        "QSPI_SS(_N)?|QSPI_CSN?|QSPI_SS_?N"
+      ],
+      "ways": [
+        {
+          "id": "SWD",
+          "signals": {
+            "SWDIO": {
+              "pins": "(.*_)?SWDIO|SWDAT|SWD_?(DIO|DATA)",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            },
+            "SWCLK": {
+              "pins": "(.*_)?(SWCLK|SWDCLK|SWCK)|SWD_?CLK",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            }
+          },
+          "supply": false,
+          "document": "rpi-rp2040-hardware-design",
+          "where": "section 3.3.2, page 23: SWDIO and SWCLK on a header"
+        },
+        {
+          "id": "USB bootloader",
+          "signals": {
+            "USB D+": {
+              "pins": "USB_DP|USB_D\\+",
+              "role": "usb"
+            },
+            "USB D-": {
+              "pins": "USB_DM|USB_D-",
+              "role": "usb"
+            },
+            "boot": {
+              "pins": "QSPI_SS(_?N)?|QSPI_CSN?",
+              "role": "boot"
+            }
+          },
+          "supply": false,
+          "document": "rpi-rp2040-hardware-design",
+          "where": "page 9: QSPI_SS low at reset is the USB BOOTSEL mode; page 11: the USB pins"
+        }
+      ]
+    },
+    {
+      "id": "rp2350",
+      "names": "RP235\\d",
+      "pins": [],
+      "ways": [
+        {
+          "id": "SWD",
+          "signals": {
+            "SWDIO": {
+              "pins": "(.*_)?SWDIO|SWDAT|SWD_?(DIO|DATA)",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            },
+            "SWCLK": {
+              "pins": "(.*_)?(SWCLK|SWDCLK|SWCK)|SWD_?CLK",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            }
+          },
+          "supply": false,
+          "document": "rpi-rp2350-hardware-design",
+          "where": "section 5.3, pages 17 and 18: the SWD header"
+        },
+        {
+          "id": "USB bootloader",
+          "signals": {
+            "USB D+": {
+              "pins": "USB_DP|USB_D\\+",
+              "role": "usb"
+            },
+            "USB D-": {
+              "pins": "USB_DM|USB_D-",
+              "role": "usb"
+            },
+            "boot": {
+              "pins": "QSPI_SS(_?N)?|QSPI_CSN?",
+              "role": "boot"
+            }
+          },
+          "supply": false,
+          "document": "rpi-rp2350-hardware-design",
+          "where": "pages 10 and 11: QSPI_SS low at reset is the USB BOOTSEL mode"
+        }
+      ]
+    },
+    {
+      "id": "stm32g0",
+      "names": "STM32G0",
+      "pins": [],
+      "ways": [
+        {
+          "id": "SWD",
+          "signals": {
+            "SWDIO": {
+              "pins": "PA13|(.*_)?SWDIO|SWDAT|SWD_?(DIO|DATA)",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            },
+            "SWCLK": {
+              "pins": "PA14|(.*_)?(SWCLK|SWDCLK|SWCK)|SWD_?CLK",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            },
+            "reset": {
+              "pins": "NRST|PF2",
+              "role": "reset"
+            }
+          },
+          "supply": true,
+          "document": "st-an5096",
+          "where": "figure 12, page 24: VDD, SWDIO/PA13, SWCLK/PA14 and NRST on the connector"
+        }
+      ]
+    },
+    {
+      "id": "stm32",
+      "names": "STM32",
+      "pins": [
+        "PA13",
+        "PA14"
+      ],
+      "ways": [
+        {
+          "id": "SWD",
+          "signals": {
+            "SWDIO": {
+              "pins": "PA13|(.*_)?SWDIO|SWDAT|SWD_?(DIO|DATA)",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            },
+            "SWCLK": {
+              "pins": "PA14|(.*_)?(SWCLK|SWDCLK|SWCK)|SWD_?CLK",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            },
+            "reset": {
+              "pins": "NRST",
+              "role": "reset"
+            }
+          },
+          "supply": true,
+          "document": "st-an4989",
+          "where": "section 4.1, page 40: SWD is always on PA13 (SWDIO) and PA14 (SWCLK), and NRST is needed to connect under reset to a part whose firmware took the pins"
+        }
+      ]
+    },
+    {
+      "id": "samd",
+      "names": "SAMD21|SAMDA1",
+      "pins": [
+        "PA30",
+        "PA31",
+        "RESET_?N?"
+      ],
+      "ways": [
+        {
+          "id": "SWD",
+          "signals": {
+            "SWDIO": {
+              "pins": "PA31|(.*_)?SWDIO|SWDAT|SWD_?(DIO|DATA)",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            },
+            "SWCLK": {
+              "pins": "PA30|(.*_)?(SWCLK|SWDCLK|SWCK)|SWD_?CLK",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            },
+            "reset": {
+              "pins": "RESET_?N?",
+              "role": "reset"
+            }
+          },
+          "supply": true,
+          "document": "microchip-ds40001882l",
+          "where": "section 45.7.1, figure 45-11 and table 45-9, page 1132: VTref, SWDIO, SWDCLK, nRESET and GND"
+        }
+      ]
+    },
+    {
+      "id": "esp32s3",
+      "names": "ESP32[-_ ]?S3",
+      "pins": [],
+      "ways": [
+        {
+          "id": "UART bootloader",
+          "signals": {
+            "TXD": {
+              "pins": "U0TXD|TXD0|U0TX|TXD",
+              "role": "uart"
+            },
+            "RXD": {
+              "pins": "U0RXD|RXD0|U0RX|RXD",
+              "role": "uart"
+            },
+            "boot": {
+              "pins": "(GP)?IO0",
+              "role": "boot"
+            }
+          },
+          "supply": false,
+          "document": "espressif-esp32s3-download",
+          "where": "'To download via UART': UART0, and the boot pin sets the download mode"
+        },
+        {
+          "id": "USB bootloader",
+          "signals": {
+            "USB D+": {
+              "pins": "USB_D\\+|(GP)?IO20",
+              "role": "usb"
+            },
+            "USB D-": {
+              "pins": "USB_D-|(GP)?IO19",
+              "role": "usb"
+            },
+            "boot": {
+              "pins": "(GP)?IO0",
+              "role": "boot"
+            }
+          },
+          "supply": false,
+          "document": "espressif-esp32s3-download",
+          "where": "'To download via USB': the boot pin sets the download mode of a chip whose flash is empty, and control of it is to be kept",
+          "pins_from": {
+            "document": "espressif-esp32s3-schematic",
+            "where": "USB: the pins of D+ and D-"
+          }
+        }
+      ]
+    },
+    {
+      "id": "esp32c3",
+      "names": "ESP32[-_ ]?C3",
+      "pins": [],
+      "ways": [
+        {
+          "id": "UART bootloader",
+          "signals": {
+            "TXD": {
+              "pins": "U0TXD|TXD0|U0TX|TXD",
+              "role": "uart"
+            },
+            "RXD": {
+              "pins": "U0RXD|RXD0|U0RX|RXD",
+              "role": "uart"
+            },
+            "boot": {
+              "pins": "(GP)?IO9",
+              "role": "boot"
+            }
+          },
+          "supply": false,
+          "document": "espressif-esp32c3-download",
+          "where": "'To download via UART': UART0, and the boot pin sets the download mode"
+        },
+        {
+          "id": "USB bootloader",
+          "signals": {
+            "USB D+": {
+              "pins": "USB_D\\+|(GP)?IO19",
+              "role": "usb"
+            },
+            "USB D-": {
+              "pins": "USB_D-|(GP)?IO18",
+              "role": "usb"
+            },
+            "boot": {
+              "pins": "(GP)?IO9",
+              "role": "boot"
+            }
+          },
+          "supply": false,
+          "document": "espressif-esp32c3-download",
+          "where": "'To download via USB': the boot pin sets the download mode of a chip whose flash is empty, and control of it is to be kept",
+          "pins_from": {
+            "document": "espressif-esp32c3-schematic",
+            "where": "USB: the pins of D+ and D-"
+          }
+        }
+      ]
+    },
+    {
+      "id": "esp32c6",
+      "names": "ESP32[-_ ]?C6",
+      "pins": [],
+      "ways": [
+        {
+          "id": "UART bootloader",
+          "signals": {
+            "TXD": {
+              "pins": "U0TXD|TXD0|U0TX|TXD",
+              "role": "uart"
+            },
+            "RXD": {
+              "pins": "U0RXD|RXD0|U0RX|RXD",
+              "role": "uart"
+            },
+            "boot": {
+              "pins": "(GP)?IO9",
+              "role": "boot"
+            }
+          },
+          "supply": false,
+          "document": "espressif-esp32c6-download",
+          "where": "'To download via UART': UART0, and the boot pin sets the download mode"
+        },
+        {
+          "id": "USB bootloader",
+          "signals": {
+            "USB D+": {
+              "pins": "USB_D\\+|(GP)?IO13",
+              "role": "usb"
+            },
+            "USB D-": {
+              "pins": "USB_D-|(GP)?IO12",
+              "role": "usb"
+            },
+            "boot": {
+              "pins": "(GP)?IO9",
+              "role": "boot"
+            }
+          },
+          "supply": false,
+          "document": "espressif-esp32c6-download",
+          "where": "'To download via USB': the boot pin sets the download mode of a chip whose flash is empty, and control of it is to be kept",
+          "pins_from": {
+            "document": "espressif-esp32c6-schematic",
+            "where": "USB: the pins of D+ and D-"
+          }
+        }
+      ]
+    },
+    {
+      "id": "esp32",
+      "names": "ESP32(?![-_ ]?[SCHP]\\d)",
+      "pins": [],
+      "ways": [
+        {
+          "id": "UART bootloader",
+          "signals": {
+            "TXD": {
+              "pins": "U0TXD|TXD0|U0TX|TXD",
+              "role": "uart"
+            },
+            "RXD": {
+              "pins": "U0RXD|RXD0|U0RX|RXD",
+              "role": "uart"
+            },
+            "boot": {
+              "pins": "(GP)?IO0",
+              "role": "boot"
+            }
+          },
+          "supply": false,
+          "document": "espressif-esp32-download",
+          "where": "'To download via UART': UART0, and the boot pin sets the download mode"
+        }
+      ]
+    },
+    {
+      "id": "msp430",
+      "names": null,
+      "pins": [
+        "SBWTDIO",
+        "SBWTCK"
+      ],
+      "ways": [
+        {
+          "id": "Spy-Bi-Wire",
+          "signals": {
+            "SBWTDIO": {
+              "pins": "SBWTDIO",
+              "role": "debug",
+              "capacitor": {
+                "farad": 2.2e-09,
+                "document": "ti-slau278",
+                "where": "figure 2-2, note B, page 22: 2.2 nF at the most"
+              }
+            },
+            "SBWTCK": {
+              "pins": "SBWTCK",
+              "role": "debug"
+            }
+          },
+          "supply": true,
+          "document": "ti-slau278",
+          "where": "figure 2-2, page 22"
+        }
+      ]
+    },
+    {
+      "id": "pic",
+      "names": null,
+      "pins": [
+        "ICSPDAT|PGD|PGE?D\\d",
+        "ICSPCLK|PGC|PGE?C\\d"
+      ],
+      "ways": [
+        {
+          "id": "ICSP",
+          "signals": {
+            "PGD": {
+              "pins": "ICSPDAT|PGD|ICPGD",
+              "role": "debug",
+              "bare": {
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no diode and no pull resistor on PGC or PGD"
+              },
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            },
+            "PGC": {
+              "pins": "ICSPCLK|PGC|ICPGC",
+              "role": "debug",
+              "bare": {
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no diode and no pull resistor on PGC or PGD"
+              },
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            },
+            "MCLR": {
+              "pins": "MCLR|VPP",
+              "role": "reset",
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            }
+          },
+          "supply": true,
+          "document": "microchip-ds50002751f",
+          "where": "section 3.2.3, page 11: VPP/MCLR, PGC, PGD, VDD and VSS"
+        },
+        {
+          "id": "ICSP pair 1",
+          "signals": {
+            "PGD": {
+              "pins": "PGE?D1",
+              "role": "debug",
+              "bare": {
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no diode and no pull resistor on PGC or PGD"
+              },
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            },
+            "PGC": {
+              "pins": "PGE?C1",
+              "role": "debug",
+              "bare": {
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no diode and no pull resistor on PGC or PGD"
+              },
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            },
+            "MCLR": {
+              "pins": "MCLR|VPP",
+              "role": "reset",
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            }
+          },
+          "supply": true,
+          "document": "microchip-ds50002751f",
+          "where": "section 3.2.3, page 11: VPP/MCLR, PGC, PGD, VDD and VSS"
+        },
+        {
+          "id": "ICSP pair 2",
+          "signals": {
+            "PGD": {
+              "pins": "PGE?D2",
+              "role": "debug",
+              "bare": {
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no diode and no pull resistor on PGC or PGD"
+              },
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            },
+            "PGC": {
+              "pins": "PGE?C2",
+              "role": "debug",
+              "bare": {
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no diode and no pull resistor on PGC or PGD"
+              },
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            },
+            "MCLR": {
+              "pins": "MCLR|VPP",
+              "role": "reset",
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            }
+          },
+          "supply": true,
+          "document": "microchip-ds50002751f",
+          "where": "section 3.2.3, page 11: VPP/MCLR, PGC, PGD, VDD and VSS"
+        },
+        {
+          "id": "ICSP pair 3",
+          "signals": {
+            "PGD": {
+              "pins": "PGE?D3",
+              "role": "debug",
+              "bare": {
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no diode and no pull resistor on PGC or PGD"
+              },
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            },
+            "PGC": {
+              "pins": "PGE?C3",
+              "role": "debug",
+              "bare": {
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no diode and no pull resistor on PGC or PGD"
+              },
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            },
+            "MCLR": {
+              "pins": "MCLR|VPP",
+              "role": "reset",
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            }
+          },
+          "supply": true,
+          "document": "microchip-ds50002751f",
+          "where": "section 3.2.3, page 11: VPP/MCLR, PGC, PGD, VDD and VSS"
+        },
+        {
+          "id": "ICSP pair 4",
+          "signals": {
+            "PGD": {
+              "pins": "PGE?D4",
+              "role": "debug",
+              "bare": {
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no diode and no pull resistor on PGC or PGD"
+              },
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            },
+            "PGC": {
+              "pins": "PGE?C4",
+              "role": "debug",
+              "bare": {
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no diode and no pull resistor on PGC or PGD"
+              },
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            },
+            "MCLR": {
+              "pins": "MCLR|VPP",
+              "role": "reset",
+              "capacitor": {
+                "farad": 0,
+                "document": "microchip-ds50002751f",
+                "where": "section 3.2.5, page 14: no capacitor on PGC, PGD or MCLR"
+              }
+            }
+          },
+          "supply": true,
+          "document": "microchip-ds50002751f",
+          "where": "section 3.2.3, page 11: VPP/MCLR, PGC, PGD, VDD and VSS"
+        }
+      ]
+    },
+    {
+      "id": "atmega328",
+      "names": "ATMEGA(48|88|168|328)",
+      "pins": [],
+      "ways": [
+        {
+          "id": "ISP",
+          "signals": {
+            "MOSI": {
+              "pins": "PB3",
+              "role": "debug"
+            },
+            "MISO": {
+              "pins": "PB4",
+              "role": "debug"
+            },
+            "SCK": {
+              "pins": "PB5",
+              "role": "debug"
+            },
+            "RESET": {
+              "pins": "RESET",
+              "role": "reset"
+            }
+          },
+          "supply": true,
+          "document": "microchip-avr042",
+          "where": "section 4.1, page 8: MOSI, MISO, SCK, VTG, GND and RESET",
+          "pins_from": {
+            "document": "microchip-atmega328p",
+            "where": "the pin mapping of serial programming, page 254"
+          }
+        }
+      ]
+    },
+    {
+      "id": "attiny85",
+      "names": "ATTINY(25|45|85)(?!\\d)",
+      "pins": [],
+      "ways": [
+        {
+          "id": "ISP",
+          "signals": {
+            "MOSI": {
+              "pins": "PB0",
+              "role": "debug"
+            },
+            "MISO": {
+              "pins": "PB1",
+              "role": "debug"
+            },
+            "SCK": {
+              "pins": "PB2",
+              "role": "debug"
+            },
+            "RESET": {
+              "pins": "RESET",
+              "role": "reset"
+            }
+          },
+          "supply": true,
+          "document": "microchip-avr042",
+          "where": "section 4.1, page 8: MOSI, MISO, SCK, VTG, GND and RESET",
+          "pins_from": {
+            "document": "atmel-2586q",
+            "where": "the pin mapping of serial programming, page 151"
+          }
+        }
+      ]
+    },
+    {
+      "id": "attiny1614",
+      "names": "ATTINY161[467]",
+      "pins": [],
+      "ways": [
+        {
+          "id": "UPDI",
+          "signals": {
+            "UPDI": {
+              "pins": "UPDI|PA0",
+              "role": "debug"
+            }
+          },
+          "supply": true,
+          "document": "microchip-avr042",
+          "where": "section 4.5, page 12, figure 4-8",
+          "pins_from": {
+            "document": "microchip-ds40002204a",
+            "where": "the table of the pins' functions, page 18: PA0 is RESET/UPDI"
+          }
+        }
+      ]
+    },
+    {
+      "id": "updi",
+      "names": null,
+      "pins": [
+        "UPDI"
+      ],
+      "ways": [
+        {
+          "id": "UPDI",
+          "signals": {
+            "UPDI": {
+              "pins": "UPDI",
+              "role": "debug"
+            }
+          },
+          "supply": true,
+          "document": "microchip-avr042",
+          "where": "section 4.5, page 12, figure 4-8"
+        }
+      ]
+    },
+    {
+      "id": "pdi",
+      "names": null,
+      "pins": [
+        "PDI(_DATA)?",
+        "RESET|PDI_CLK"
+      ],
+      "ways": [
+        {
+          "id": "PDI",
+          "signals": {
+            "PDI_DATA": {
+              "pins": "PDI(_DATA)?",
+              "role": "debug"
+            },
+            "PDI_CLK": {
+              "pins": "RESET|PDI_CLK",
+              "role": "debug",
+              "capacitor": {
+                "farad": 1e-09,
+                "document": "microchip-avr042",
+                "where": "section 4.3.1, page 11: up to 1 nF was tested to work"
+              }
+            }
+          },
+          "supply": true,
+          "document": "microchip-avr042",
+          "where": "section 4.3, page 11"
+        }
+      ]
+    },
+    {
+      "id": "arm-swd",
+      "names": null,
+      "other_way": ".*(RECOVERY|BOOT_?(SEL|MODE|CFG)|EDL).*",
+      "pins": [
+        "(.*_)?SWDIO|SWDAT|SWD_?(DIO|DATA)",
+        "(.*_)?(SWCLK|SWDCLK|SWCK)|SWD_?CLK"
+      ],
+      "ways": [
+        {
+          "id": "SWD",
+          "signals": {
+            "SWDIO": {
+              "pins": "(.*_)?SWDIO|SWDAT|SWD_?(DIO|DATA)",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            },
+            "SWCLK": {
+              "pins": "(.*_)?(SWCLK|SWDCLK|SWCK)|SWD_?CLK",
+              "role": "debug",
+              "capacitor": {
+                "farad": 0,
+                "document": "rpi-debug-connector",
+                "where": "page 2: the series resistors drive only the pin's and the shortest track's capacitance"
+              }
+            },
+            "reset": {
+              "pins": "N?RST|RESET_?N?|N_?RESET",
+              "role": "reset",
+              "optional": true,
+              "whole": true
+            }
+          },
+          "supply": true,
+          "document": "arm-cortex-m-debug-connectors",
+          "where": "the 10-pin drawing, page 2: VCC, SWDIO, SWDCLK, GND and nRESET"
+        }
+      ]
+    },
+    {
+      "id": "jtag",
+      "names": null,
+      "pins": [
+        "(JTAG_)?TMS",
+        "(JTAG_)?TCK",
+        "(JTAG_)?TDI",
+        "(JTAG_)?TDO"
+      ],
+      "sure": false,
+      "ways": [
+        {
+          "id": "JTAG",
+          "signals": {
+            "TMS": {
+              "pins": "(JTAG_)?TMS",
+              "role": "debug"
+            },
+            "TCK": {
+              "pins": "(JTAG_)?TCK",
+              "role": "debug"
+            },
+            "TDI": {
+              "pins": "(JTAG_)?TDI",
+              "role": "debug"
+            },
+            "TDO": {
+              "pins": "(JTAG_)?TDO",
+              "role": "debug"
+            }
+          },
+          "supply": true,
+          "document": "arm-cortex-m-debug-connectors",
+          "where": "the 10-pin drawing, page 2: VCC, TMS, TCK, TDO, TDI and GND"
+        }
+      ]
+    }
+  ],
+  "looks_programmable": {
+    "why": "How Via tells a part it has no family for from a part that takes no program. These find, they hold no limit: such a part is `not judged` until pins.json, under \"debug-access\", says which it is. 4 pins with a port's name is Via's choice: a power or sensor IC has 1 to 3 pins named GPIO.",
+    "names": "\\b(MCU|CPU|FPGA|CPLD|DSP)(_\\w+)?:|STM8|ATMEGA|ATTINY|ATXMEGA|AT90|SAM[DCLEVGS]\\d\\d|\\b(DS)?PIC\\d\\d|ESP32|ESP8266|ESP-12|NRF5[1-4]|NRF91|MSP43\\d|MSPM0|\\bLPC\\d{3,4}|IMXRT|\\bMK[EL]?\\d\\d|EFM(8|32)|EFR32|GD32|CH32|CY8C|\\bCC(13|25|26|32)\\d\\d|XC[3-7][SAKV]|\\bLFE\\d|ICE40|\\b10M\\d\\d|\\bEPM\\d|\\bEP\\dC",
+    "pins": "GPIO(_[A-Z])?_?\\d+|P[A-K]\\d{1,2}|P\\d[._]?\\d{1,2}",
+    "count": 4,
+    "not_these": "INTERFACE_EXPANSION|\\b[PT]CA[6L]?\\d{4}|PCF857\\d|MCP230\\d\\d"
+  }
+}

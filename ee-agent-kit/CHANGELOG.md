@@ -5,6 +5,38 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.29] - 2026-12-25
+### Added
+- The DRC gate fails a board that cannot be programmed, debugged or probed, the check `debug-access` (`tools/debugaccess.py`, `rules/debug-access.json`): each programmable part needs 1 whole way in at a connector or bare test pads (SWD, a UART or USB bootloader with its boot pin, ICSP, ISP, UPDI, PDI, Spy-Bi-Wire, JTAG), with no capacitor, diode, pull or other output its maker's document rules out, and each supply rail and the ground needs a place a probe reaches. A part is found by its name or by its pins' names. `pins.json` states what the files cannot say, under "debug-access"; a part that looks programmable and is of no known family is `not judged` and fails under `--strict`. 6 fixture boards, `*-debug-*`, and 18 documents in the reference index.
+
+## [0.2.28] - 2026-12-25
+### Added
+- The ERC gate holds each output's levels to what the input it drives reads (`logic-levels`): the least high a driver gives at its supply and its load, through the resistors on the way, against the receiver's VIH; the greatest low against its VIL; and a pull-up, to a rail the receiver reads high, on a line only open-drain outputs drive. A 1.8 V output into a 3.3 V CMOS input fails, with both datasheets, pages and the fix on the line. The levels of 27 parts and families stand in `rules/logic/levels.json`; a project adds its own parts in `library/logic/`, and states in `pins.json`, under "logic-levels", what the board cannot say. What nothing states is `not judged` and fails `--strict`: a part's levels, and a signal from a lower supply into a part whose levels nothing states, which has a line of its own with the 2 voltages.
+
+## [0.2.27] - 2026-12-25
+### Added
+- The ERC gate fails 2 parts that answer at 1 I2C address, 2 SPI parts on 1 chip select, and 2 outputs or 2 regulators on 1 net (`tools/busaddr.py`). A part's address comes from its datasheet's table in `rules/buses/addresses.json` and from the nets its address pins stand on, through series resistors, level translators and I2C switches; an address UM10204 reserves fails too. What the schematic cannot say (what a connector holds, a part in no table) is stated once in the project's `pins.json`, under "bus-addresses"; unstated, it is `not judged`: a warning, and a failure with `--strict`. 6 fixtures, `tests/boards/pass-bus` and 5 `fail-bus-*`.
+
+## [0.2.26] - 2026-12-25
+### Added
+- The ERC gate fails a board whose signals are crossed or not crossed wrongly (`tools/signals.py`): UART TX on TX, SPI MOSI on MISO, SDA on SCL, USB D+ on D-, a pair's P on N, a crystal off its oscillator's pins, and an I2C line with no pull-up, 2, or 1 of a value outside UM10204's limits. A crossing behind a series part or a level shifter is found; a part marked DNP is judged on its pads. What no file says (a pin only the firmware sets, a pull-up on another board) a project states once in `pins.json`, under "swapped-signals"; until then it is not judged, which fails `--strict`.
+
+## [0.2.25] - 2026-12-25
+### Added
+- The ERC gate works out the level each reset, boot-mode, strapping and enable pin takes while the board powers up, and holds it to the part's document: 33 part families with their pages in `rules/power-up.json` (ESP32 and its S2, S3, C3 and C6, ESP8266, RP2040, RP2350, STM32, MSP430FR57xx, ATmega328P, 13 regulators and power switches, and more). A pull or a load that starts the wrong boot mode, an enable or a reset that nothing holds, and a part held off for good each fail on 1 line with the pin, the net, the level, the page and the fix (`tools/powerup.py`).
+- `pins.json` beside a schematic, under "power-up-state", says what a datasheet says of a pin Via holds no rule for, or the level a project wants. An enable, a reset or a boot pin of an unknown part with nothing on it is `not judged`, and fails with `--strict`.
+
+## [0.2.24] - 2026-12-25
+### Added
+- `erc` and `gates` hold every input of a board at a level while its driver is off, in reset, unplugged or not fitted (`tools/floating_inputs.py`, on by default). A MOSFET's gate that only a microcontroller's pin, a connector or a part marked DNP reaches fails, with the resistor to add and the page of TI's application note. An IC's input that nothing on the board holds is not judged, 1 warning, and fails `--strict`, until the part's facts (`undriven`) or `pins.json` beside the schematic, under "floating-inputs", say what its datasheet gives the pin. A reset, a strap or an enable is left to `power-up-state`, and a line only open drains drive to `logic-levels`: 1 fault is 1 line.
+
+## [0.2.23] - 2026-12-25
+### Added
+- `pins.json` beside a schematic holds what a project states for the 7 checks of what nobody declares, 1 part for each check under the check's id: `decoupling`, `floating-inputs`, `power-up-state`, `swapped-signals`, `bus-addresses`, `logic-levels`, `debug-access` (`tools/pinsfile.py`). 1 fact is stated 1 time: the pull inside a part serves `floating-inputs` and `power-up-state`, and a pull-up stated for a net serves `swapped-signals`, `logic-levels` and `floating-inputs`. A part no check reads is refused on 1 line. Each line of the 7 checks starts with its check's id, the checks of 1 gate run read 1 export of the netlist, a check with nothing to say adds nothing to the gate's line, and the count beside GREEN holds what ERC's and DRC's checks did not judge.
+- The DRC gate holds every supply pin to its decoupling capacitor, with nothing declared: a fitted capacitor of 10 nF or more (TI SZZA009) from the pin's rail to its part's own ground, under 7.62 mm of track from the pin (TI SCBA007A), 1 for each part and 1 for every 2 supply balls of a ball grid array (TI SPRABV2), with a short way back to the ground. Each `decoupling` line names the pin, the net, the capacitor, the distance, the document and the step. A card's or a module's socket is held to a capacitor on each rail and to no distance. A project states a datasheet's other word in `pins.json`, under "decoupling". The blocks `buck`, `ldo` and `mcu` place their input and bypass capacitors by their pins.
+### Fixed
+- `solderability relief` no longer fails the thermal vias of an exposed pad drawn as several lands: a plated hole of the pad's own number, no wider than the maker's thermal via (0.3 mm), in the gap between 2 of its lands is a via, not a pin. KiCad's `RF_Module:ESP32-WROOM-32E` and `ESP32-S3-WROOM-2` draw their ground pad so, 9 squares with 12 holes between them. A wider hole, one of another number and one beside the lands fail as before.
+
 ## [0.2.22] - 2026-12-25
 ### Added
 - The DRC gate judges whether a user can reach each connector, card slot, terminal block, button, light and display (`tools/access.py`): a port that faces into the board, whose way to its edge is blocked, that stands further behind its edge than its maker's stated figure, at an edge or on a side the user does not have, or under a cover, fails with 1 line that names the part, the place, the distance and the step. The mating side comes from the footprint; `mechanical.json` states once, under `connector-access`, what no board file holds, and what nothing says is not judged and fails `--strict`. A cable's connector inside the product has no user and is asked nothing; the room a plug's own body needs is `part-clearance`'s.

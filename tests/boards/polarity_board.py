@@ -58,7 +58,10 @@ def build(fault: str = "") -> kicadgen.Design:
           "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical", sch_at=(152.4, 76.2),
           pcb_at=(104.0, 107.0), nets={})  # fmt: skip
     d.add("Q1", "Transistor_FET:2N7002", "2N7002", "Package_TO_SOT_SMD:SOT-23", sch_at=(152.4, 50.8),
-          pcb_at=(109.0, 104.5), nets={})  # fmt: skip
+          pcb_at=(109.0, 104.5), nets={"1": "Q1_OFF", "2": "Q1_OFF"})  # fmt: skip
+    # Q1's gate goes to its source: a gate nothing holds is a fault of any board (tools/floating_inputs.py).
+    # No other pin of this board is on a net.
+    d.track("Q1_OFF", [d.pad_at("Q1", "1"), d.pad_at("Q1", "2")])
     d.add("R1", "Device:R", "1k", "Resistor_SMD:R_0603_1608Metric", sch_at=(50.8, 101.6),
           pcb_at=(108.5, 116.0), nets={})  # fmt: skip
     return d

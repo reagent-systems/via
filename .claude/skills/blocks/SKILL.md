@@ -374,7 +374,10 @@ NXP's specification UM10204 could not be had; the note's table 2-1 gives the
 specification's tr, Cb and VOL.
 
 1. Add every device on the bus to the design first, with its own parts. A
-   connector stands for what is off the board.
+   connector stands for what is off the board. The ERC gate's
+   `bus-addresses` check then asks what is behind it: state its addresses
+   in `pins.json`, `[]` for the controller (the `board-gates` skill,
+   "pins.json").
 2. Give each device facts in `library/facts/` (the `ratings` skill). Each pin
    on SDA or SCL needs its role (`open_drain`, `io` or `input`), `abs`, and
    `operating`. An `open_drain` or `io` pin needs `"sink": {"amps": A,

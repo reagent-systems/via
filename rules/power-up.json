@@ -1,0 +1,1208 @@
+{
+  "what": "The level each reset, boot-mode, strapping and enable pin takes at power-up, by part (tools/powerup.py; rules/README.md). `match` and `unless` are searched in a part's symbol, value, part number and footprint. `want` is the level at which the part runs its program; `open` is the level the pin takes with nothing on it, `forbidden` where the document says it may not be left so, `unsaid` where it says nothing. `high` and `low` are thresholds as shares of the part's supply, `high_v` and `low_v` in volts. A page is counted from the first of the PDF.",
+  "documents": {
+    "diodes-ds39724": {
+      "maker": "Diodes Incorporated",
+      "number": "DS39724",
+      "title": "AP2112 600mA CMOS LDO Regulator With Enable",
+      "revision": "Rev. 2 - 2, June 2017",
+      "url": "https://www.diodes.com/assets/Datasheets/AP2112.pdf",
+      "sha256": "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f",
+      "read": "2026-12-24"
+    },
+    "espressif-esp32-c3": {
+      "maker": "Espressif Systems",
+      "number": "ESP32-C3 Series Datasheet",
+      "title": "ESP32-C3 Series Datasheet",
+      "revision": "Version 2.5",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf",
+      "sha256": "fede706c39ce663c861136724ffe32dff3f1407fa7f2dac18bbd0d21f0634205",
+      "read": "2026-12-24"
+    },
+    "espressif-esp32c3-schematic": {
+      "maker": "Espressif Systems",
+      "title": "ESP32-C3 Hardware Design Guidelines: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c3/schematic-checklist.html",
+      "read": "2026-12-24"
+    },
+    "espressif-esp32-c6": {
+      "maker": "Espressif Systems",
+      "number": "ESP32-C6 Series Datasheet",
+      "title": "ESP32-C6 Series Datasheet",
+      "revision": "Version 1.6",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf",
+      "sha256": "c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339",
+      "read": "2026-12-24"
+    },
+    "espressif-esp32c6-schematic": {
+      "maker": "Espressif Systems",
+      "title": "ESP32-C6 Hardware Design Guidelines: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/schematic-checklist.html",
+      "read": "2026-12-24"
+    },
+    "espressif-esp32": {
+      "maker": "Espressif Systems",
+      "number": "ESP32 Series Datasheet",
+      "title": "ESP32 Series Datasheet",
+      "revision": "Version 5.3",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
+      "sha256": "a7917e6b47528c9dcab06837a49d452e582751335797db879f1cf2d17cd29adf",
+      "read": "2026-12-24"
+    },
+    "espressif-esp32-s2": {
+      "maker": "Espressif Systems",
+      "number": "ESP32-S2 Series Datasheet",
+      "title": "ESP32-S2 Series Datasheet",
+      "revision": "Version 1.9",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s2_datasheet_en.pdf",
+      "sha256": "7c0c54f11e79cc77b09ae070221f056e2c21a3746a8f3a23a0371c4efcf8e02d",
+      "read": "2026-12-24"
+    },
+    "espressif-esp32-s2-schematic": {
+      "maker": "Espressif Systems",
+      "title": "ESP32-S2 Hardware Design Guidelines: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s2/schematic-checklist.html",
+      "read": "2026-12-24"
+    },
+    "espressif-esp32s3-schematic": {
+      "maker": "Espressif Systems",
+      "title": "ESP32-S3 Hardware Design Guidelines: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html",
+      "read": "2026-12-24"
+    },
+    "espressif-esp32-s3-wroom-1": {
+      "maker": "Espressif Systems",
+      "number": "ESP32-S3-WROOM-1",
+      "title": "ESP32-S3-WROOM-1 and ESP32-S3-WROOM-1U Datasheet",
+      "revision": "Version 1.8",
+      "url": "https://documentation.espressif.com/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf",
+      "sha256": "27d71971da07c280c6068d08c74720d1a25b8f20cf8494dc1765bdd28d40d435",
+      "read": "2026-12-24"
+    },
+    "espressif-esp32-schematic": {
+      "maker": "Espressif Systems",
+      "title": "ESP32 Hardware Design Guidelines: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html",
+      "read": "2026-12-24"
+    },
+    "espressif-esp8266-hdg": {
+      "maker": "Espressif Systems",
+      "number": "ESP8266 Hardware Design Guidelines",
+      "title": "ESP8266 Hardware Design Guidelines",
+      "revision": "Version 2.8",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp8266_hardware_design_guidelines_en.pdf",
+      "sha256": "ff98aeeed7fd07e2fac43cdeca9b0170e03de395b0c79d28a35a40408a16638c",
+      "read": "2026-12-24"
+    },
+    "espressif-esptool-esp8266-boot": {
+      "maker": "Espressif Systems",
+      "title": "esptool documentation: Boot Mode Selection - ESP8266",
+      "url": "https://docs.espressif.com/projects/esptool/en/latest/esp8266/advanced-topics/boot-mode-selection.html",
+      "read": "2026-12-24"
+    },
+    "microchip-atmega328p": {
+      "maker": "Microchip Technology",
+      "number": "Atmel-7810",
+      "title": "ATmega328P 8-bit AVR Microcontroller with 32K Bytes In-System Programmable Flash",
+      "revision": "7810D-AVR-01/15",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf",
+      "sha256": "fb84858d0b12c695a12b13f0c74b962d81210247d440c7a24c0ed23dfabfdfaf",
+      "read": "2026-12-24"
+    },
+    "raspberrypi-rp2040": {
+      "maker": "Raspberry Pi Ltd",
+      "number": "RP2040 Datasheet",
+      "title": "RP2040 Datasheet",
+      "revision": "release 14, build of 2026-12-17",
+      "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+      "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+      "read": "2026-12-24"
+    },
+    "raspberrypi-rp2350": {
+      "maker": "Raspberry Pi Ltd",
+      "number": "RP2350 Datasheet",
+      "title": "RP2350 Datasheet",
+      "revision": "release 9, build of 2026-11-19",
+      "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+      "sha256": "b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537",
+      "read": "2026-12-24"
+    },
+    "st-an2586": {
+      "maker": "STMicroelectronics",
+      "number": "AN2586",
+      "title": "Getting started with STM32F10xxx hardware development",
+      "revision": "Rev 8",
+      "url": "https://www.st.com/resource/en/application_note/an2586-getting-started-with-stm32f10xxx-hardware-development-stmicroelectronics.pdf",
+      "sha256": "a83b2fa28161386e6c7a6fc7b4eb2bf234465ab70c75304dbd0b83543ed21360",
+      "read": "2026-12-24"
+    },
+    "st-an2606": {
+      "maker": "STMicroelectronics",
+      "number": "AN2606",
+      "title": "Introduction to system memory boot mode on STM32 MCUs",
+      "revision": "Rev 71",
+      "url": "https://www.st.com/resource/en/application_note/an2606-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf",
+      "sha256": "dd8e48f0ae32ae3fb168d9d8da72092714289b9e410d2fcb5964b10dfc86396a",
+      "read": "2026-12-24"
+    },
+    "st-an4488": {
+      "maker": "STMicroelectronics",
+      "number": "AN4488",
+      "title": "Getting started with STM32F4xxxx MCU hardware development",
+      "revision": "Rev 7, October 2018",
+      "url": "https://www.st.com/resource/en/application_note/an4488-getting-started-with-stm32f4xxxx-mcu-hardware-development-stmicroelectronics.pdf",
+      "sha256": "7704a013f43fc4b5d85e4e91548bc7a578570d8f35dc9b5fada24655768d7655",
+      "read": "2026-12-24"
+    },
+    "st-an5096": {
+      "maker": "STMicroelectronics",
+      "number": "AN5096",
+      "title": "Getting started with STM32G0 MCUs hardware development",
+      "revision": "Rev 4",
+      "url": "https://www.st.com/resource/en/application_note/an5096-getting-started-with-stm32g0-mcus-hardware-development-stmicroelectronics.pdf",
+      "sha256": "7fe09e379ef913c9b313b55ecddc5b29d0a1157f577cf09e2a4bbeb5a859d563",
+      "read": "2026-12-24"
+    },
+    "st-ds13252": {
+      "maker": "STMicroelectronics",
+      "number": "DS13252",
+      "title": "STM32WB5MMG: Bluetooth Low Energy and 802.15.4 module",
+      "revision": "Rev 8",
+      "url": "https://www.st.com/resource/en/datasheet/stm32wb5mmg.pdf",
+      "sha256": "3d63de4b48e2e00d351d2f9406fb98394664e0bd1f8b5adc74017960ed06af9e",
+      "read": "2026-12-24"
+    },
+    "st-ds13560": {
+      "maker": "STMicroelectronics",
+      "number": "DS13560",
+      "title": "STM32G0B1xB/xC/xE: Arm Cortex-M0+ 32-bit MCU",
+      "revision": "Rev 6",
+      "url": "https://www.st.com/resource/en/datasheet/stm32g0b1kb.pdf",
+      "sha256": "8433e47bc5da5cac459a1d3d5a6add183655061f5655d3c653248de65ca535c9",
+      "read": "2026-12-24"
+    },
+    "ti-sbvs320": {
+      "maker": "Texas Instruments",
+      "number": "SBVS320D",
+      "title": "TLV755P 500mA, Low-IQ, Small-Size, Low-Dropout Regulator",
+      "revision": "November 2017, revised September 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/tlv755p.pdf",
+      "sha256": "96e2706d4b13656d2d550fdbb5be9861c56b058822109bb39a906d4ad1beb019",
+      "read": "2026-11-17"
+    },
+    "ti-sbvs322c": {
+      "maker": "Texas Instruments",
+      "number": "SBVS322C",
+      "title": "TLV757P linear regulator",
+      "revision": "October 2017, revised March 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/tlv757p.pdf",
+      "sha256": "bb12480b287e2a097121807d9a454c48758bcd2c84818e44bf81c64cb13d88cd",
+      "read": "2026-12-24"
+    },
+    "ti-slau272d": {
+      "maker": "Texas Instruments",
+      "number": "SLAU272D",
+      "title": "MSP430FR57xx Family User's Guide",
+      "revision": "May 2011, revised March 2018",
+      "url": "https://www.ti.com/lit/ug/slau272d/slau272d.pdf",
+      "sha256": "fe3fbea973299ff37ec3406b54a34e545c2cc6207c135fcc2157fd4988250363",
+      "read": "2026-11-17"
+    },
+    "ti-slps669a": {
+      "maker": "Texas Instruments",
+      "number": "SLPS669A",
+      "title": "CSD95490Q5MC Synchronous Buck NexFET Smart Power Stage",
+      "revision": "March 2017, revised January 2018",
+      "url": "https://www.ti.com/lit/ds/symlink/csd95490q5mc.pdf",
+      "sha256": "4f00cffc4ca8309d52a4669d71e962ca8c685c9e98d4cd29d2a807be05a48201",
+      "read": "2026-12-24"
+    },
+    "ti-slusc88c": {
+      "maker": "Texas Instruments",
+      "number": "SLUSC88C",
+      "title": "BQ25895 I2C Controlled Single Cell 5-A Fast Charger",
+      "revision": "March 2015, revised October 2022",
+      "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
+      "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
+      "read": "2026-12-24"
+    },
+    "ti-slvs520c": {
+      "maker": "Texas Instruments",
+      "number": "SLVS520C",
+      "title": "TPS6300x High-Efficient Single Inductor Buck-Boost Converter With 1.8-A Switches",
+      "revision": "March 2006, revised October 2015",
+      "url": "https://www.ti.com/lit/ds/symlink/tps63001.pdf",
+      "sha256": "9cac9b7c360f493fcd5a765c25718ce6df4fc26134e7d7ca39ced0dcfc760b95",
+      "read": "2026-12-24"
+    },
+    "ti-slvs632l": {
+      "maker": "Texas Instruments",
+      "number": "SLVS632L",
+      "title": "TPS5430, TPS5431 step-down converters",
+      "revision": "January 2006, revised April 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/tps5430.pdf",
+      "sha256": "7b79bdb7b425c81987920c102d2c115647e510f4c4591fd1c5f9c54b2998b434",
+      "read": "2026-12-24"
+    },
+    "ti-slvs839h": {
+      "maker": "Texas Instruments",
+      "number": "SLVS839H",
+      "title": "TPS54331 3-A, 28-V Input, Step Down DC-DC Converter With Eco-mode",
+      "revision": "July 2008, revised October 2023",
+      "url": "https://www.ti.com/lit/ds/symlink/tps54331.pdf",
+      "sha256": "f038dc3e6d1e6ab348fc1fe478f76510a7704f32f73bc6260b7713fbf46a0346",
+      "read": "2026-12-24"
+    },
+    "ti-slvsag7f": {
+      "maker": "Texas Instruments",
+      "number": "SLVSAG7F",
+      "title": "TPS6213x 3-V to 17-V, 3-A Step-Down Converter",
+      "revision": "November 2011, revised November 2021",
+      "url": "https://www.ti.com/lit/ds/symlink/tps62130.pdf",
+      "sha256": "f9b1af285622c0cf1a5991f9641a6e64c5e6d899e52cc0b1632808742019579f",
+      "read": "2026-12-24"
+    },
+    "ti-slvsar1e": {
+      "maker": "Texas Instruments",
+      "number": "SLVSAR1E",
+      "title": "DRV8833 Dual H-Bridge Motor Driver",
+      "revision": "January 2011, revised July 2015",
+      "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+      "sha256": "3e400e333f08f1b93ec99a2d52a6af2a864e88462cc892282208548d9e9f0de4",
+      "read": "2026-12-24"
+    },
+    "ti-slvsau6i": {
+      "maker": "Texas Instruments",
+      "number": "SLVSAU6I",
+      "title": "TPS20xxC, TPS20xxC-2 current-limited, power-distribution switches",
+      "revision": "June 2011, revised May 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/tps2051c.pdf",
+      "sha256": "734f3265de6d4c489488e5c93f7d7203481c60c1892df0f835929ec97835d078",
+      "read": "2026-12-24"
+    },
+    "ti-slvsdg1": {
+      "maker": "Texas Instruments",
+      "number": "SLVSDG1C",
+      "title": "TLV62569 2-A High Efficiency Synchronous Buck Converter in SOT Package",
+      "revision": "December 2016, revised October 2017",
+      "url": "https://www.ti.com/lit/ds/symlink/tlv62569.pdf",
+      "sha256": "1ba6f55dfe678d06d563acd6632f1f950a497d812270806021097b55cd81d3c4",
+      "read": "2026-11-17"
+    },
+    "ti-slvsdw8b": {
+      "maker": "Texas Instruments",
+      "number": "SLVSDW8B",
+      "title": "TPS22917x 1 V-5.5-V, 2-A, 80-mohm Ultra-Low Leakage Load Switch",
+      "revision": "September 2017, revised December 2021",
+      "url": "https://www.ti.com/lit/ds/symlink/tps22917.pdf",
+      "sha256": "9e428109074d48937f40f0d93237440cfaef04f8fa2d7852ae61d8fa7728ddf3",
+      "read": "2026-12-10"
+    },
+    "ti-slvsh28a": {
+      "maker": "Texas Instruments",
+      "number": "SLVSH28A",
+      "title": "TPS552892 36-V, 8-A, Fully Integrated Buck-boost Converter",
+      "revision": "December 2022, revised April 2023",
+      "url": "https://www.ti.com/lit/ds/symlink/tps552892.pdf",
+      "sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+      "read": "2026-12-24"
+    },
+    "ti-snvsa34e": {
+      "maker": "Texas Instruments",
+      "number": "SNVSA34E",
+      "title": "LP5907-Q1 automotive 250-mA, ultra-low-noise, low-IQ LDO",
+      "revision": "September 2014, revised December 2019",
+      "url": "https://www.ti.com/lit/ds/symlink/lp5907-q1.pdf",
+      "sha256": "9de43625b4950da2f4decb73fe49660e4a2bd06857efcde203e9d1c9f8293556",
+      "read": "2026-12-25"
+    },
+    "ti-snvsan3f": {
+      "maker": "Texas Instruments",
+      "number": "SNVSAN3F",
+      "title": "LMR33630 SIMPLE SWITCHER 3.8-V to 36-V, 3-A synchronous step-down converter",
+      "revision": "August 2017, revised November 2020",
+      "url": "https://www.ti.com/lit/ds/symlink/lmr33630.pdf",
+      "sha256": "3b0920a4e56a0b3f5f214a6317d3c06cff6e541e5054024adc31c30acc50c04a",
+      "read": "2026-12-24"
+    },
+    "vantron-vosm6490": {
+      "maker": "Vantron",
+      "number": "VOSM6490 Product Brief",
+      "title": "VOSM6490 System-on-Module Product Brief",
+      "revision": "V1.5",
+      "url": "https://vt-website-service.s3.us-west-1.amazonaws.com/VOSM_6490_System_on_Module_Datasheet_V1_5_8237fb0617.pdf",
+      "sha256": "7119e52d98e241d9225cd3e07afc8cf45a9f248c169d4d1cb82d2e39112ae902",
+      "read": "2026-12-24"
+    },
+    "quectel-bg95-hardware-design": {
+      "maker": "Quectel",
+      "number": "BG95 Series Hardware Design",
+      "title": "BG95 Series Hardware Design",
+      "revision": "Version 1.3, 2021-01-08",
+      "url": "https://www.quectel.com/content/uploads/2024/02/Quectel_BG95_Series_Hardware_Design_V1.3-2.pdf",
+      "sha256": "7f479ff9409bd9fc40c958f91f16250c5f13978d92e690665636da1206ae973e",
+      "read": "2026-12-25"
+    }
+  },
+  "parts": {
+    "BG95": {
+      "match": "BG95",
+      "document": "quectel-bg95-hardware-design",
+      "pins": [
+        {
+          "names": ["RESET", "RESET_N"],
+          "optional": true,
+          "role": "reset",
+          "want": "high",
+          "open": "high",
+          "says": "RESET_N stands on PWRKEY inside the module, which gives 1.5 V, and under 0.45 V for 2 s resets it; an open drain or a button drives it",
+          "where": "table 8, page 41; section 3.7 and table 10, pages 45 and 46"
+        },
+        {
+          "names": ["USB_BOOT"],
+          "optional": true,
+          "role": "strap",
+          "want": "low",
+          "open": "low",
+          "says": "USB_BOOT high at the start is the emergency download mode; if unused, the pin is kept open",
+          "where": "table 5, page 34; section 3.16 and table 22, page 59"
+        }
+      ]
+    },
+    "ESP32": {
+      "match": "ESP32(?!-?(S[23]|C\\d|H\\d|P4))",
+      "unless": "DEVKIT|NODEMCU",
+      "document": "espressif-esp32",
+      "pins": [
+        {
+          "names": ["CHIP_PU", "EN"],
+          "role": "reset",
+          "want": "high",
+          "open": "forbidden",
+          "high": 0.75,
+          "low": 0.25,
+          "says": "do not leave the CHIP_PU pin floating",
+          "where": "the pin table, page 14; VIH_nRST and VIL_nRST, page 52",
+          "advised": [
+            {
+              "what": "resistor",
+              "to": "high",
+              "document": "espressif-esp32-schematic",
+              "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
+            },
+            {
+              "what": "capacitor",
+              "to": "low",
+              "document": "espressif-esp32-schematic",
+              "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
+            }
+          ]
+        },
+        {
+          "names": ["GPIO0", "IO0"],
+          "role": "strap",
+          "want": "high",
+          "open": "high",
+          "pull_ohms": [45000, 45000],
+          "high": 0.75,
+          "low": 0.25,
+          "says": "GPIO0 low at reset is the download mode, not the program in flash",
+          "where": "the default configuration, page 22; table 3-3, page 23; VIH and VIL, page 52",
+          "no_capacitor": {
+            "document": "espressif-esp32-schematic",
+            "where": "Strapping Pins: no high-value capacitor at the pin"
+          }
+        },
+        {
+          "names": ["GPIO12", "IO12", "MTDI"],
+          "role": "strap",
+          "want": "low",
+          "open": "low",
+          "pull_ohms": [45000, 45000],
+          "high": 0.75,
+          "low": 0.25,
+          "unless": "WROVER(?!-I?E)|D2WD",
+          "says": "GPIO12 high at reset sets the flash supply to 1.8 V, and a 3.3 V flash does not start",
+          "where": "table 3-1, page 22; section 3.2, page 24; VIH and VIL, page 52"
+        }
+      ]
+    },
+    "ESP32-S2": {
+      "match": "ESP32-?S2",
+      "unless": "DEVKIT|SAOLA",
+      "document": "espressif-esp32-s2",
+      "pins": [
+        {
+          "names": ["CHIP_PU", "EN"],
+          "role": "reset",
+          "want": "high",
+          "open": "forbidden",
+          "high": 0.75,
+          "low": 0.25,
+          "says": "do not leave the CHIP_PU pin floating",
+          "where": "the pin table, page 25; VIH_nRST and VIL_nRST, page 49",
+          "advised": [
+            {
+              "what": "resistor",
+              "to": "high",
+              "document": "espressif-esp32-s2-schematic",
+              "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
+            },
+            {
+              "what": "capacitor",
+              "to": "low",
+              "document": "espressif-esp32-s2-schematic",
+              "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
+            }
+          ]
+        },
+        {
+          "names": ["GPIO0", "IO0"],
+          "role": "strap",
+          "want": "high",
+          "open": "high",
+          "pull_ohms": [45000, 45000],
+          "high": 0.75,
+          "low": 0.25,
+          "says": "GPIO0 low at reset is the download mode, not the program in flash",
+          "where": "the default configuration, page 29; table 3-3, page 30; VIH and VIL, page 49",
+          "no_capacitor": {
+            "document": "espressif-esp32-s2-schematic",
+            "where": "Strapping Pins: no high-value capacitor at the pin"
+          }
+        },
+        {
+          "names": ["GPIO45", "IO45"],
+          "role": "strap",
+          "want": "low",
+          "open": "low",
+          "pull_ohms": [45000, 45000],
+          "high": 0.75,
+          "low": 0.25,
+          "says": "GPIO45 high at reset sets the flash supply to 1.8 V, and a 3.3 V flash does not start",
+          "where": "table 3-1, page 29; table 3-4, page 31; VIH and VIL, page 49"
+        }
+      ]
+    },
+    "ESP32-S3": {
+      "match": "ESP32-?S3",
+      "unless": "DEVKIT",
+      "document": "espressif-esp32-s3-wroom-1",
+      "pins": [
+        {
+          "names": ["CHIP_PU", "EN"],
+          "role": "reset",
+          "want": "high",
+          "open": "forbidden",
+          "high": 0.75,
+          "low": 0.25,
+          "says": "do not leave the CHIP_PU pin floating",
+          "where": "the pin table, page 11; VIH_nRST and VIL_nRST, page 27 and 28",
+          "advised": [
+            {
+              "what": "resistor",
+              "to": "high",
+              "document": "espressif-esp32s3-schematic",
+              "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
+            },
+            {
+              "what": "capacitor",
+              "to": "low",
+              "document": "espressif-esp32s3-schematic",
+              "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
+            }
+          ]
+        },
+        {
+          "names": ["GPIO0", "IO0"],
+          "role": "strap",
+          "want": "high",
+          "open": "high",
+          "pull_ohms": [45000, 45000],
+          "high": 0.75,
+          "low": 0.25,
+          "says": "GPIO0 low at reset is the download mode, not the program in flash",
+          "where": "the default configuration, page 13; table 4-3, page 14; VIH and VIL, page 27 and 28",
+          "no_capacitor": {
+            "document": "espressif-esp32s3-schematic",
+            "where": "Strapping Pins: no high-value capacitor at the pin"
+          }
+        },
+        {
+          "names": ["GPIO45", "IO45"],
+          "role": "strap",
+          "want": "low",
+          "open": "low",
+          "pull_ohms": [45000, 45000],
+          "high": 0.75,
+          "low": 0.25,
+          "unless": "R(8|16)V|WROOM-2|N16R16V",
+          "says": "GPIO45 high at reset sets the flash supply to 1.8 V, and a 3.3 V flash does not start",
+          "where": "table 4-1, page 13; table 4-4, page 15; VIH and VIL, page 27"
+        }
+      ]
+    },
+    "ESP32-C3": {
+      "match": "ESP32-?C3",
+      "unless": "DEVKIT",
+      "document": "espressif-esp32-c3",
+      "pins": [
+        {
+          "names": ["CHIP_EN", "EN"],
+          "role": "reset",
+          "want": "high",
+          "open": "forbidden",
+          "high": 0.75,
+          "low": 0.25,
+          "says": "do not leave the CHIP_EN pin floating",
+          "where": "the pin table, page 25; VIH_nRST and VIL_nRST, page 56",
+          "advised": [
+            {
+              "what": "resistor",
+              "to": "high",
+              "document": "espressif-esp32c3-schematic",
+              "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
+            },
+            {
+              "what": "capacitor",
+              "to": "low",
+              "document": "espressif-esp32c3-schematic",
+              "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
+            }
+          ]
+        },
+        {
+          "names": ["GPIO9", "IO9"],
+          "role": "strap",
+          "want": "high",
+          "open": "high",
+          "high": 0.75,
+          "low": 0.25,
+          "says": "GPIO9 low at reset is the download mode, not the program in flash",
+          "where": "the default configuration, page 30; table 3-3, page 31; VIH and VIL, page 56",
+          "no_capacitor": {
+            "document": "espressif-esp32c3-schematic",
+            "where": "Strapping Pins: no high-value capacitor at the pin"
+          }
+        },
+        {
+          "names": ["GPIO2", "IO2"],
+          "role": "strap",
+          "want": "high",
+          "open": "unsaid",
+          "high": 0.75,
+          "low": 0.25,
+          "says": "it is recommended to pull GPIO2 up",
+          "where": "table 3-3 and its note 2, page 31; table 3-1, page 30: the pin floats"
+        }
+      ]
+    },
+    "ESP32-C6": {
+      "match": "ESP32-?C6(?!1)",
+      "unless": "DEVKIT",
+      "document": "espressif-esp32-c6",
+      "pins": [
+        {
+          "names": ["CHIP_PU", "EN"],
+          "role": "reset",
+          "want": "high",
+          "open": "forbidden",
+          "high": 0.75,
+          "low": 0.25,
+          "says": "do not leave the CHIP_PU pin floating",
+          "where": "the pin table, page 28; VIH_nRST and VIL_nRST, page 65",
+          "advised": [
+            {
+              "what": "resistor",
+              "to": "high",
+              "document": "espressif-esp32c6-schematic",
+              "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
+            },
+            {
+              "what": "capacitor",
+              "to": "low",
+              "document": "espressif-esp32c6-schematic",
+              "where": "Chip Power-up and Reset Timing: an RC delay circuit at the pin"
+            }
+          ]
+        },
+        {
+          "names": ["GPIO9", "IO9"],
+          "role": "strap",
+          "want": "high",
+          "open": "high",
+          "high": 0.75,
+          "low": 0.25,
+          "says": "GPIO9 low at reset is the download mode, not the program in flash",
+          "where": "the default configuration, page 33; table 3-3, page 34; VIH and VIL, page 65",
+          "no_capacitor": {
+            "document": "espressif-esp32c6-schematic",
+            "where": "Strapping Pins: no high-value capacitor at the pin"
+          }
+        }
+      ]
+    },
+    "ESP8266": {
+      "match": "ESP8266|ESP8285|^ESP-(0[1-9]|1[0-9])|ESP-WROOM-02",
+      "unless": "NODEMCU|WEMOS|DEVKIT",
+      "document": "espressif-esptool-esp8266-boot",
+      "pins": [
+        {
+          "names": ["CHIP_EN", "CHIP_PU", "CH_PD", "EN"],
+          "role": "reset",
+          "want": "high",
+          "open": "forbidden",
+          "document": "espressif-esp8266-hdg",
+          "says": "CHIP_EN cannot be left floating",
+          "where": "section 1.4.2.2, page 13 of the PDF"
+        },
+        {
+          "names": ["GPIO0", "IO0"],
+          "role": "strap",
+          "want": "high",
+          "open": "unsaid",
+          "says": "GPIO0 low on reset is the serial bootloader, not the program in flash",
+          "where": "Select Bootloader Mode"
+        },
+        {
+          "names": ["GPIO2", "IO2"],
+          "role": "strap",
+          "want": "high",
+          "open": "high",
+          "says": "GPIO2 is high or open at reset; nothing works as expected otherwise",
+          "where": "Required Pins"
+        },
+        {
+          "names": ["GPIO15", "IO15", "MTDO"],
+          "optional": true,
+          "role": "strap",
+          "want": "low",
+          "open": "forbidden",
+          "says": "GPIO15 is held low at reset; nothing works as expected otherwise",
+          "where": "Required Pins"
+        }
+      ]
+    },
+    "RP2040": {
+      "match": "RP2040",
+      "unless": "PICO|ZERO|XIAO",
+      "document": "raspberrypi-rp2040",
+      "gpio_open": {
+        "level": "low",
+        "ohms": [50000, 80000],
+        "where": "the pin list, the column Reset State, page 589; RPD, page 593"
+      },
+      "pins": [
+        {
+          "names": ["RUN"],
+          "role": "reset",
+          "want": "high",
+          "open": "unsaid",
+          "says": "reset when driven low; if no external reset is required, tie it to IOVDD",
+          "where": "the pin descriptions, page 14"
+        },
+        {
+          "names": ["QSPI_SS", "QSPI_CSN", "QSPI_SS_N"],
+          "role": "strap",
+          "want": "high",
+          "open": "high",
+          "pull_ohms": [50000, 80000],
+          "high_v": 2.0,
+          "says": "the flash's chip select low at reset is the USB bootloader, not the program in flash",
+          "where": "section 2.8.1, page 132; the pin list, the column Reset State, page 590; VIH, page 592; RPU, page 593"
+        },
+        {
+          "names": ["TESTEN"],
+          "role": "strap",
+          "want": "low",
+          "open": "forbidden",
+          "says": "factory test mode pin: tie to GND",
+          "where": "the pin descriptions, page 14"
+        }
+      ]
+    },
+    "RP2350": {
+      "match": "RP235[0-9]",
+      "unless": "PICO|ZERO|XIAO",
+      "document": "raspberrypi-rp2350",
+      "gpio_open": {
+        "level": "low",
+        "where": "the pin list, the column Reset State, page 1333"
+      },
+      "pins": [
+        {
+          "names": ["RUN"],
+          "role": "reset",
+          "want": "high",
+          "open": "high",
+          "pull_ohms": [50000, 50000],
+          "says": "the chip is held in reset while RUN is low",
+          "where": "the pin descriptions, page 18"
+        },
+        {
+          "names": ["QSPI_SS", "QSPI_CSN", "QSPI_SS_N"],
+          "role": "strap",
+          "want": "high",
+          "open": "high",
+          "says": "the flash's chip select low at reset is BOOTSEL, not the program in flash",
+          "where": "section 5.2.8, pages 345 and 346; the pin list, the column Reset State, page 1334"
+        }
+      ]
+    },
+    "STM32F1": {
+      "match": "STM32F1",
+      "document": "st-an2586",
+      "pins": [
+        {
+          "names": ["BOOT0"],
+          "role": "strap",
+          "want": "low",
+          "open": "forbidden",
+          "says": "BOOT0 high at reset is the system memory's bootloader; the user sets the pin",
+          "where": "table 2 and figure 10, page 16"
+        },
+        {
+          "names": ["NRST"],
+          "role": "reset",
+          "want": "high",
+          "open": "high",
+          "says": "the chip is held in reset while NRST is low",
+          "where": "figure 5, page 11",
+          "advised": [
+            {
+              "what": "capacitor",
+              "to": "low",
+              "where": "page 11: a capacitor on NRST against parasitic resets"
+            }
+          ]
+        }
+      ]
+    },
+    "STM32F4": {
+      "match": "STM32F4",
+      "document": "st-an4488",
+      "pins": [
+        {
+          "names": ["BOOT0"],
+          "role": "strap",
+          "want": "low",
+          "open": "forbidden",
+          "says": "the MCU may not work properly if BOOT0 floats; high is the system memory's bootloader",
+          "where": "table 6, page 26; the checklist, page 46"
+        },
+        {
+          "names": ["NRST"],
+          "role": "reset",
+          "want": "high",
+          "open": "unsaid",
+          "says": "a low level on NRST is a reset",
+          "where": "page 13; the checklist, page 46",
+          "advised": [
+            {
+              "what": "capacitor",
+              "to": "low",
+              "where": "the checklist, page 46: 100 nF from NRST to ground"
+            }
+          ]
+        }
+      ]
+    },
+    "STM32G0B1": {
+      "match": "STM32G0[BC]1",
+      "document": "st-ds13560",
+      "pins": [
+        {
+          "names": ["PF2-NRST", "NRST", "PF2"],
+          "role": "reset",
+          "want": "high",
+          "open": "high",
+          "pull_ohms": [25000, 55000],
+          "high": 0.7,
+          "low": 0.3,
+          "says": "the device does not leave the power-on reset while the pin is under VIH",
+          "where": "table 60, pages 98 and 99; figure 27 and its note 2, page 99",
+          "advised": [
+            {
+              "what": "capacitor",
+              "to": "low",
+              "where": "figure 27, page 99: a capacitor against parasitic resets"
+            }
+          ]
+        }
+      ]
+    },
+    "STM32G0": {
+      "match": "STM32G0",
+      "document": "st-an5096",
+      "pins": [
+        {
+          "names": ["BOOT0"],
+          "optional": true,
+          "role": "strap",
+          "want": "either",
+          "open": "low",
+          "says": "the option bytes choose the boot area as delivered, and the pin is not read",
+          "where": "table 3, page 21; section 6.1.3, page 28"
+        },
+        {
+          "names": ["PF2-NRST", "NRST", "PF2"],
+          "optional": true,
+          "role": "reset",
+          "want": "high",
+          "open": "high",
+          "says": "a low level on the pin resets the device, and the pin has a pull-up to VDD inside the part",
+          "where": "NRST pin (external reset) and figure 5, page 8"
+        }
+      ]
+    },
+    "STM32WB5MMG": {
+      "match": "STM32WB5MMG",
+      "document": "st-ds13252",
+      "pins": [
+        {
+          "names": ["PH3-BOOT0", "PH3_BOOT0", "BOOT0"],
+          "role": "strap",
+          "want": "low",
+          "open": "low",
+          "says": "BOOT0 high at reset is not a start from flash memory",
+          "where": "section 6.1, page 10"
+        },
+        {
+          "names": ["NRST"],
+          "role": "reset",
+          "want": "high",
+          "open": "high",
+          "says": "the module is held in reset while NRST is low",
+          "where": "section 6.1 and figure 3, page 10",
+          "advised": [
+            {
+              "what": "capacitor",
+              "to": "low",
+              "where": "section 6.1 and figure 3, page 10: an external capacitor on NRST"
+            }
+          ]
+        }
+      ]
+    },
+    "STM32": {
+      "match": "STM32(?!G0|C0)",
+      "document": "st-an2606",
+      "pins": [
+        {
+          "names": ["BOOT0"],
+          "optional": true,
+          "role": "strap",
+          "want": "low",
+          "open": "unsaid",
+          "says": "Boot0(pin) = 1 is the condition of the bootloader, not the program in flash",
+          "where": "table 2, pages 35 and 36"
+        }
+      ]
+    },
+    "MSP430FR57xx": {
+      "match": "MSP430FR57",
+      "document": "ti-slau272d",
+      "pins": [
+        {
+          "names": ["RST", "RST/NMI/SBWTDIO"],
+          "role": "reset",
+          "want": "high",
+          "open": "unsaid",
+          "says": "RST/NMI takes a 47 kohm pullup, or the internal one",
+          "where": "table 1-4, page 40",
+          "capacitor_max": {
+            "farads": 2.2e-09,
+            "where": "table 1-4, note 2, page 40: more stops Spy-Bi-Wire"
+          }
+        }
+      ]
+    },
+    "ATmega328P": {
+      "match": "ATMEGA(48|88|168|328)",
+      "document": "microchip-atmega328p",
+      "pins": [
+        {
+          "names": ["RESET", "PC6"],
+          "role": "reset",
+          "want": "high",
+          "open": "high",
+          "pull_ohms": [30000, 60000],
+          "high": 0.9,
+          "low": 0.1,
+          "says": "a low level on RESET is a reset",
+          "where": "section 1.1.5, page 4; VIH2, VIL2 and RRST, page 259"
+        }
+      ]
+    },
+    "TLV62569": {
+      "match": "TLV62569",
+      "document": "ti-slvsdg1",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "enable",
+          "active": "high",
+          "open": "forbidden",
+          "says": "do not leave EN floating",
+          "where": "the pin table, page 3; VIH and VIL, page 4; section 7.4.1, page 7",
+          "high_v": 1.2,
+          "low_v": 0.4
+        }
+      ]
+    },
+    "TLV755P": {
+      "match": "TLV755",
+      "document": "ti-sbvs320",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "enable",
+          "active": "high",
+          "open": "forbidden",
+          "says": "EN is forced over VHI to turn the regulator on; with no shutdown needed, EN goes to IN",
+          "where": "section 6.3.2, page 12; VHI and VLO, page 6",
+          "high_v": 1.0,
+          "low_v": 0.3
+        }
+      ]
+    },
+    "TLV757P": {
+      "match": "TLV757",
+      "document": "ti-sbvs322c",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "enable",
+          "active": "high",
+          "open": "forbidden",
+          "says": "EN is forced over VHI to turn the regulator on; with no shutdown needed, EN goes to IN",
+          "where": "section 6.3.2, page 12"
+        }
+      ]
+    },
+    "AP2112": {
+      "match": "AP2112",
+      "document": "diodes-ds39724",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "enable",
+          "active": "high",
+          "open": "low",
+          "says": "a 3 Mohm resistor inside pulls EN low, and low is off",
+          "where": "the pin table and the block diagram, page 2"
+        }
+      ]
+    },
+    "LP5907-Q1": {
+      "match": "LP5907Q|LP5907-Q1",
+      "document": "ti-snvsa34e",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "enable",
+          "active": "high",
+          "open": "low",
+          "says": "a 1 Mohm resistor inside holds EN low, and low is off",
+          "where": "the pin table, page 4; VIH and VIL, page 6; page 14",
+          "high_v": 1.2,
+          "low_v": 0.4
+        }
+      ]
+    },
+    "LMR33630": {
+      "match": "LMR33630",
+      "document": "ti-snvsan3f",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "enable",
+          "active": "high",
+          "open": "forbidden",
+          "says": "EN must not be allowed to float",
+          "where": "the pin table, page 5; section 8.3.2, page 13; VEN-H, page 7",
+          "high_v": 1.26
+        }
+      ]
+    },
+    "TPS552892": {
+      "match": "TPS552892",
+      "document": "ti-slvsh28a",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "enable",
+          "active": "high",
+          "open": "unsaid",
+          "says": "low on EN/UVLO is shutdown; the pin is pulled over its logic high threshold to enable",
+          "where": "the pin table, page 3; VEN_H, VEN_L and VUVLO, page 6; section 7.3.4, page 14",
+          "high_v": 1.15,
+          "low_v": 0.4
+        }
+      ]
+    },
+    "TPS6300x": {
+      "match": "TPS6300[0-2]",
+      "document": "ti-slvs520c",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "enable",
+          "active": "high",
+          "open": "unsaid",
+          "says": "the converter runs when EN is set high",
+          "where": "section 7.3.1, page 8; VIH and VIL, page 5",
+          "high_v": 1.2,
+          "low_v": 0.4
+        }
+      ]
+    },
+    "TPS20xxC": {
+      "match": "TPS20[0-9]{2}C",
+      "document": "ti-slvsau6i",
+      "pins": [
+        {
+          "names": ["EN", "ENABLE"],
+          "role": "enable",
+          "active": "name",
+          "open": "forbidden",
+          "says": "the enable must not be left open",
+          "where": "section 7.3.2, page 15; VIH and VIL, page 5",
+          "high_v": 2.0,
+          "low_v": 0.7
+        }
+      ]
+    },
+    "TPS22917": {
+      "match": "TPS22917",
+      "unless": "TPS22917L",
+      "document": "ti-slvsdw8b",
+      "pins": [
+        {
+          "names": ["ON"],
+          "role": "enable",
+          "active": "high",
+          "open": "forbidden",
+          "says": "do not leave ON floating",
+          "where": "the pin table, page 4"
+        }
+      ]
+    },
+    "TPS54331": {
+      "match": "TPS54331",
+      "document": "ti-slvs839h",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "enable",
+          "active": "high",
+          "open": "high",
+          "says": "a current inside pulls EN up: float it to enable",
+          "where": "the pin table, page 3; page 10"
+        }
+      ]
+    },
+    "TPS543x": {
+      "match": "TPS543[01](?!\\d)",
+      "document": "ti-slvs632l",
+      "pins": [
+        {
+          "names": ["ENA", "EN"],
+          "role": "enable",
+          "active": "high",
+          "open": "high",
+          "says": "a 1.5 Mohm resistor inside pulls ENA up: it can float",
+          "where": "the pin table, page 3; page 9"
+        }
+      ]
+    },
+    "TPS6213x": {
+      "match": "TPS6213[0-3]",
+      "document": "ti-slvsag7f",
+      "pins": [
+        {
+          "names": ["EN"],
+          "role": "enable",
+          "active": "high",
+          "open": "forbidden",
+          "says": "the EN signal must be set externally to high or low",
+          "where": "section 8.3.1, page 9"
+        }
+      ]
+    },
+    "DRV8833": {
+      "match": "DRV8833",
+      "document": "ti-slvsar1e",
+      "pins": [
+        {
+          "names": ["SLEEP", "NSLEEP"],
+          "role": "enable",
+          "active": "high",
+          "open": "low",
+          "says": "a pulldown inside holds nSLEEP low, and low is sleep: every output off",
+          "where": "the pin table, page 3; RPD and VIH, page 6",
+          "high_v": 2.5
+        }
+      ]
+    },
+    "CSD95490Q5MC": {
+      "match": "CSD95490",
+      "document": "ti-slps669a",
+      "pins": [
+        {
+          "names": ["EN/FCCM", "EN", "FCCM"],
+          "role": "enable",
+          "active": "high",
+          "open": "low",
+          "says": "a resistor inside pulls EN/FCCM low, and low holds both FETs off",
+          "where": "the pin table, page 3"
+        }
+      ]
+    },
+    "BQ25895": {
+      "match": "BQ25895",
+      "document": "ti-slusc88c",
+      "pins": [
+        {
+          "names": ["CE"],
+          "role": "enable",
+          "active": "low",
+          "open": "forbidden",
+          "says": "CE pin must be pulled high or low; low enables the charger",
+          "where": "table 6-1, page 4"
+        }
+      ]
+    },
+    "VOSM6490": {
+      "match": "VOSM6490",
+      "document": "vantron-vosm6490",
+      "pins": [
+        {
+          "names": ["FORCE_RECOVERY"],
+          "role": "strap",
+          "want": "high",
+          "open": "high",
+          "pull_ohms": [10000, 10000],
+          "says": "FORCE_RECOVERY# low boots from USB",
+          "where": "the pinout, pin T17, page 5: PU 10K"
+        },
+        {
+          "names": ["BOOT_SEL0"],
+          "role": "strap",
+          "want": "either",
+          "open": "unsaid",
+          "says": "BOOT config[1:0]: 11 is eMMC, 10 is UFS; no pull inside is stated",
+          "where": "the pinout, pin U19, page 5"
+        },
+        {
+          "names": ["BOOT_SEL1"],
+          "role": "strap",
+          "want": "either",
+          "open": "unsaid",
+          "says": "BOOT config[1:0]: 11 is eMMC, 10 is UFS; no pull inside is stated",
+          "where": "the pinout, pin R18, page 5"
+        }
+      ]
+    }
+  }
+}

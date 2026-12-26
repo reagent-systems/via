@@ -1,0 +1,33 @@
+{
+  "decoupling": {
+    "pins": {
+      "U1.1": {
+        "none": true,
+        "source": {
+          "document": "Microchip DS20005588B, HV9961",
+          "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/HV9961-LED-Driver-with-Average-Current-Mode-Constant-Current-Control-Data-Sheet-20005588B.pdf",
+          "where": "table 2-1, page 5, and section 3.5, page 7: VIN is the input of the 8 V to 450 V regulator, and the capacitor is asked at VDD",
+          "read": "2026-12-25"
+        }
+      },
+      "U2.1": {
+        "none": true,
+        "source": {
+          "document": "Microchip DS20005588B, HV9961",
+          "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/HV9961-LED-Driver-with-Average-Current-Mode-Constant-Current-Control-Data-Sheet-20005588B.pdf",
+          "where": "table 2-1, page 5, and section 3.5, page 7: VIN is the input of the 8 V to 450 V regulator, and the capacitor is asked at VDD",
+          "read": "2026-12-25"
+        }
+      },
+      "U3.4": {
+        "none": true,
+        "source": {
+          "document": "Power Integrations LinkSwitch-TN2 Family Datasheet, Rev. Q 06/23",
+          "url": "https://www.power.com/sites/default/files/documents/linkswitch-tn2_family_datasheet.pdf",
+          "where": "Pin Functional Description, page 2, and page 4: DRAIN is the power MOSFET's drain, and the capacitor is asked at BYPASS, close to SOURCE and BYPASS",
+          "read": "2026-12-25"
+        }
+      }
+    }
+  }
+}

@@ -58,8 +58,10 @@ provides them. `python3 tools/workcenter doctor` says what is present.
     GREEN. GREEN names the count of warnings beside it. `PASS verify`
     is followed by a line that says whether the requirements are met.
 14. `tools/simcorners.py`, `tools/freqplan.py`, `tools/thermal.py`, `tools/guide.py`,
-    `tools/references.py`, `tools/partdata.py`, `tools/feasible.py` and `tools/clock.py` use the standard library
-    only, as the CLI does. They run no engine:
+    `tools/references.py`, `tools/partdata.py`, `tools/feasible.py`, `tools/clock.py`, `tools/pinsfile.py`,
+    `tools/floating_inputs.py`, `tools/powerup.py`, `tools/signals.py`, `tools/busaddr.py`,
+    `tools/logiclevels.py`, `tools/decoupling.py` and `tools/debugaccess.py` use the standard
+    library only, as the CLI does. They run no engine:
     `tools/workcenter` does.
 15. A bound holds at every corner the project names, or it does not hold.
     A corner run is a copy of the deck in its own folder; no corner

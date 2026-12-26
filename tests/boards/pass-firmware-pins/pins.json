@@ -1,0 +1,7 @@
+{
+  "swapped-signals": {
+    "pins": {
+      "U1.19": {"as": "SWCLK", "from": "DS12991 Rev 6, table 12, page 33: PA14-BOOT0 on pin 19 of the TSSOP20 carries SWCLK"}
+    }
+  }
+}

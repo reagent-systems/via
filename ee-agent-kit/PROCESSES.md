@@ -341,7 +341,8 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     ends there (M393).
 22. Run `workcenter drc <fixture> --strict` on each fixture board written
     again, before its commit: 0 fail of 1 check's own sweep is not the DRC
-    gate's (M397). Run it before any test reads that board too: a test
+    gate's (M397), and a board routed before its design file's last change
+    is another board (M421). Run it before any test reads that board too: a test
     run that waits behind a route starts only when `design` exited 0 and
     that `drc` passed (M401).
 23. Before the first part is placed, state in `mechanical.json` what the
@@ -363,7 +364,22 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     lines give, 1 fixture at a time or by a list of names, never by a
     loop over every folder a pattern matches. `git status --short
     tests/boards` after the run shows no file a fixture did not hold
-    before (M416).
+    before (M416). A list of names is read against `git ls-files` first:
+    a fixture that holds a schematic and no board is written with its
+    board, which is then taken out by name before anything is staged
+    (M425).
+27. Before the route, run `workcenter erc <project>`: it costs seconds
+    and names each crossed signal, each input nothing holds and each pin
+    with no state at power-up. A crossing found after the route is a new
+    route (M419).
+28. Before the route, each supply pin has its own capacitor beside it: the
+    same rail, the part's own ground, the rail pad turned to the pin, a
+    via or the pour at the ground pad. A debug header or test pads go
+    down with the microcontroller. After the route, read the DRC gate's
+    `decoupling` and `debug-access` lines: a capacitor beside its pin can
+    be 50 mm of track from it, because the router joins a net and does
+    not know which pin a capacitor is for. Turn or move the capacitor, or
+    draw the track with `d.track`, and route again (M419, M421).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -603,7 +619,11 @@ Edit tool.
    `>`, `tee`, `sed -i`, `printf` into a file, `write_text`, `open(`
    with `w`. When the path is in the repository and the text is your
    own, not a command's of Via, the write is the Edit or the
-   Write tool's, with a hook loaded or without one (M183).
+   Write tool's, with a hook loaded or without one (M183). Where a
+   brief asks for the Edit tool alone, a table goes in by hand too, or
+   the exception is asked for before the script runs (M426). Read the
+   brief's rules for edits again before the first write of a round
+   (M428).
 6. Inside a quoted heredoc (`<<'EOF'`) the shell passes text through as
    written. Write no backslash escapes in it at all: `chr(10)` for a line
    break, real line breaks inside a triple-quoted string.
@@ -938,6 +958,14 @@ reason you caused, or you had to redo work.
 4. If the cause is the environment (a tool, a proxy, a runner), add a row
    to the landmine map in `AGENTS.md` too.
 5. Say it in the report to the human: the mistake, the cost, the process.
+6. When the mistake is a fault a gate passed, ask what an entry-level
+   engineer would have seen on the board. A thing everybody knows is
+   checked on every board with no word in the design file, in a gate: a
+   check that is off until a design asks for it judges only the boards
+   whose author knew of it. 1 fixture gets the thing wrong and fails. The
+   project states only what no file of it holds, 1 time, and a missing
+   statement is `not judged`, never a pass and never a failure of a plain
+   run (M419, M420).
 
 Done when: `make verify` is green with the entry, and the process it
 names has a "Done when" line.
@@ -1141,7 +1169,22 @@ When: choosing or changing which MCU pin carries which signal.
    no resistor to a rail (or, for a gate, to its own source). Add the pull,
    or name the net in `defined_nets` with the reason: the datasheet line
    for an internal pull and the firmware line that sets it, or the part on
-   the other board of a joint.
+   the other board of a joint. ERC judges the same on the netlist with no
+   word in the design file (`floating-inputs`), and also a driver whose
+   supply is off, a pull that is not fitted and a line from a connector.
+   A pull inside a part is stated 1 time, with its page, in `pins.json`.
+6. Before a part's nets are drawn, read its datasheet's strapping table,
+   its enable pin and its reset pin. Each such pin has a level with no
+   program running: a strap at the level that starts the program, an
+   enable tied or pulled, a reset as the datasheet draws it. A part
+   `rules/power-up.json` lacks gets a family there, with the page (M419).
+7. Give each I2C part an address of its own by its address pins, and each
+   SPI part a select of its own. Read each signal between 2 chips against
+   both datasheets: the driver's VOH at its least and VOL at its greatest,
+   at its supply and the net's load, and the receiver's VIH and VIL at
+   its own supply. A 1.8 V output into a 3.3 V CMOS input never reads
+   high. An open-drain line takes a pull-up to the supply of the part
+   that reads it (M419).
 
 Done when: the README's pin table names the function of every used pin,
 the shared-resource checks are written next to it, the firmware that
@@ -1939,6 +1982,20 @@ a task.
 20. A helper stops a run by the process id it started it with, never by a
     pattern (`pkill -f <a board's name>`): on a shared machine the pattern
     matches the other helpers' runs of the same fixture (M411).
+21. Checks built apart are joined before they land. Every fixture of each
+    runs through `erc` and `drc` with all of them on: a fail fixture
+    fails on its own check's lines, and each line another check prints on
+    a fixture is read until its cause is the board's or the check's. A
+    line that stays is written, word for word by its check, in the test
+    that holds every line of the group (`tests/test_pins_group.py`). 1
+    fact has 1 place in the project's files, 1 fault is 1 line, a
+    document has 1 entry in the index, and a board that holds adds
+    nothing to a gate's line (M423).
+22. A helper's check is read again with its documents open before its
+    sweep is reported. For each kind of failing line, the cited sentence
+    must say that this board is wrong. A line the sentence does not
+    cover is a false alarm: the rule is narrowed to what the sentence
+    says, or the line becomes `not judged` (M424).
 
 Done when: every report is read, each helper's changes are merged or
 removed, and `git worktree list` shows only what is still in use.
@@ -2215,7 +2272,19 @@ schematic for a fault no project declares (a row of `DRC_CHECKS` or
 4. Each line names the part, the place, the measure, the limit with its
    document, and the step. `tools/guide.py` has a hint for the start of
    every line, and the hint's heading exists in a skill. A line that asks
-   for a statement shows the whole of what to write.
+   for a statement shows the whole of what to write. A reason or a
+   number on a line comes from a document that speaks of that kind of
+   part: read the sentence, and where it speaks of another kind (a
+   microcontroller's reset for a translator's pin, a logic device's VCC
+   pin for a potentiometer's end) the line says only what the files show,
+   or it is `not judged`. Before a default reason is kept, read the
+   part's own entry in the tables the other checks hold (M427). Kind is
+   not enough: 1 family's guide says nothing of another family (an
+   MSP430's reset for an RP2040). What a part does is looked up in a table
+   by the part, each row with its own document and page. A part with no
+   row prints that no word of it is read, with no cause and no cure. A
+   test hands the check a made-up part of the same kind and asserts that
+   its line names no document (M429).
 5. A declaration the project lacks is `not judged`: a warning, and a
    failure with `--strict`. A fault read from the files alone fails
    without it. A board that holds adds nothing to the gate's line.

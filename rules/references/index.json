@@ -21,7 +21,14 @@
     "rules/footprint-drawing.json",
     "rules/polarity-marks.json",
     "rules/edge-hole-parts.json",
-    "rules/solderability.json"
+    "rules/solderability.json",
+    "rules/decoupling.json",
+    "rules/floating-inputs.json",
+    "rules/power-up.json",
+    "rules/signals/*.json",
+    "rules/buses/*.json",
+    "rules/logic/*.json",
+    "rules/debug-access.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
   "numbers": [
@@ -1495,6 +1502,17 @@
         {
           "says": "Equivalent series resistance (ESR) ≤ 70 k",
           "for": "esr_most_ohms of ESP32-S3, 32.768 kHz in rules/crystal-layout.json"
+        },
+        {"says": "GPIO19 and GPIO20 can be used as D- and D+ of USB respectively", "for": "rules/debug-access.json, esp32s3: the USB pins"},
+        {"says": "It is recommended to reserve series resistors (initial value can be 22/33 Ω)", "for": "rules/debug-access.json, series: usb"},
+        {"says": "It is recommended to connect a 499 Ω series resistor to the U0TXD line", "for": "rules/debug-access.json, series: uart"},
+        {
+          "says": "CHIP_PU must not be left floating. To ensure the correct power-up and reset timing, it is advised to add an RC delay circuit at the CHIP_PU pin.",
+          "for": "rules/power-up.json: the resistor and the capacitor at CHIP_PU"
+        },
+        {
+          "says": "Do not add high-value capacitors at GPIO0, or the chip may enter download mode.",
+          "for": "rules/power-up.json: no capacitor at GPIO0"
         }
       ]
     },
@@ -1514,6 +1532,15 @@
         {
           "says": "Equivalent series resistance (ESR) ≤ 70 k",
           "for": "esr_most_ohms of ESP32-C6, 32.768 kHz in rules/crystal-layout.json"
+        },
+        {"says": "GPIO12 and GPIO13 can be used as D- and D+ of USB respectively", "for": "rules/debug-access.json, esp32c6: the USB pins"},
+        {
+          "says": "CHIP_PU must not be left floating. To ensure the correct power-up and reset timing, it is advised to add an RC delay circuit at the CHIP_PU pin.",
+          "for": "rules/power-up.json: the resistor and the capacitor at CHIP_PU"
+        },
+        {
+          "says": "Do not add high-value capacitors at GPIO9, or the chip may enter download mode.",
+          "for": "rules/power-up.json: no capacitor at GPIO9"
         }
       ]
     },
@@ -1788,6 +1815,9 @@
       "kind": "datasheet",
       "maker": "Raspberry Pi",
       "number": "RP2040 Datasheet",
+      "names": [
+        "RP2040 Datasheet"
+      ],
       "title": "RP2040 Datasheet",
       "revision": "build date 17/12/2026",
       "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
@@ -1806,10 +1836,24 @@
       "read": "2026-12-24"
     },
     {
+      "id": "st-ds12992",
+      "kind": "datasheet",
+      "maker": "STMicroelectronics",
+      "number": "DS12992 Rev 4",
+      "title": "STM32G031x4/x6/x8 datasheet",
+      "revision": "Rev 4, June 2025",
+      "url": "https://www.st.com/resource/en/datasheet/stm32g031g8.pdf",
+      "sha256": "0e25cbbf2cd173845545b61b91a9a7011724b4e5bd7b00498176129d48684e99",
+      "read": "2026-12-25"
+    },
+    {
       "id": "espressif-esp32",
       "kind": "datasheet",
       "maker": "Espressif Systems",
       "number": "ESP32 Series Datasheet v5.3",
+      "names": [
+        "ESP32 Series Datasheet"
+      ],
       "title": "ESP32 Series Datasheet",
       "revision": "v5.3",
       "url": "https://www.espressif.com/sites/default/files/documentation/esp32_datasheet_en.pdf",
@@ -2402,6 +2446,883 @@
           "says": "The problem is that Solder will flow from the SMD Pad into the Via Hole resulting in a dry or weak Solder joint of the SMD pad.",
           "for": "solderability: an open via in a soldered pad"
         }
+      ]
+    },
+    {
+      "id": "ti-scba007a",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SCBA007A",
+      "names": ["SCBA007A"],
+      "title": "The Bypass Capacitor in High-Speed Environments",
+      "revision": "November 1996",
+      "url": "https://www.ti.com/lit/an/scba007a/scba007a.pdf",
+      "sha256": "5012215b22c53ab6c006407b1430eedb857bffddcc96467d399c6b4014b4234a",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sprabv2",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SPRABV2",
+      "names": ["SPRABV2"],
+      "title": "General hardware design/BGA PCB design/BGA decoupling",
+      "revision": "February 2019",
+      "url": "https://www.ti.com/lit/an/sprabv2/sprabv2.pdf",
+      "sha256": "315c34e08f7e0e8a041a353dbaa29e589b20a0f77b227d7fd3d89c6bf074c31b",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-scba004e",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SCBA004E",
+      "names": ["SCBA004E"],
+      "title": "Implications of Slow or Floating CMOS Inputs",
+      "revision": "July 1994, revised July 2021",
+      "url": "https://www.ti.com/lit/an/scba004e/scba004e.pdf",
+      "sha256": "5d7713f57a2ce8dff1613efba91dcabcea6f306147380225f3f157ae5632f63e",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-scls378p",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCLS378P",
+      "names": ["SCLS378P"],
+      "title": "SN74AHCT1G125 Single Bus Buffer Gate With 3-State Output",
+      "revision": "August 1997, revised March 2024",
+      "url": "https://www.ti.com/lit/ds/scls378p/scls378p.pdf",
+      "sha256": "564b239f73ff629f960832fa7e1c64f6a651eea28f64115ecefcdb7af22ca416",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sces223u",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCES223U",
+      "names": ["SCES223U"],
+      "title": "SN74LVC1G125 Single Bus Buffer Gate With 3-State Output",
+      "revision": "April 1999, revised August 2026",
+      "url": "https://www.ti.com/lit/ds/sces223u/sces223u.pdf",
+      "sha256": "1098d46e4565695e9823a08309bc581e2c9ead26b19e99a43a011a38642b27ca",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp8266-hdg",
+      "kind": "application note",
+      "maker": "Espressif Systems",
+      "number": "ESP8266 Hardware Design Guidelines",
+      "title": "ESP8266 Hardware Design Guidelines",
+      "revision": "Version 2.8",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp8266_hardware_design_guidelines_en.pdf",
+      "sha256": "ff98aeeed7fd07e2fac43cdeca9b0170e03de395b0c79d28a35a40408a16638c",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "st-ds13560",
+      "kind": "datasheet",
+      "maker": "STMicroelectronics",
+      "number": "DS13560",
+      "names": [
+        "DS13560"
+      ],
+      "title": "STM32G0B1xB/xC/xE: Arm Cortex-M0+ 32-bit MCU",
+      "revision": "Rev 6",
+      "url": "https://www.st.com/resource/en/datasheet/stm32g0b1kb.pdf",
+      "sha256": "8433e47bc5da5cac459a1d3d5a6add183655061f5655d3c653248de65ca535c9",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "st-an2586",
+      "kind": "application note",
+      "maker": "STMicroelectronics",
+      "number": "AN2586",
+      "names": [
+        "AN2586"
+      ],
+      "title": "Getting started with STM32F10xxx hardware development",
+      "revision": "Rev 8",
+      "url": "https://www.st.com/resource/en/application_note/an2586-getting-started-with-stm32f10xxx-hardware-development-stmicroelectronics.pdf",
+      "sha256": "a83b2fa28161386e6c7a6fc7b4eb2bf234465ab70c75304dbd0b83543ed21360",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "st-an4488",
+      "kind": "application note",
+      "maker": "STMicroelectronics",
+      "number": "AN4488",
+      "names": [
+        "AN4488"
+      ],
+      "title": "Getting started with STM32F4xxxx MCU hardware development",
+      "revision": "Rev 7, October 2018",
+      "url": "https://www.st.com/resource/en/application_note/an4488-getting-started-with-stm32f4xxxx-mcu-hardware-development-stmicroelectronics.pdf",
+      "sha256": "7704a013f43fc4b5d85e4e91548bc7a578570d8f35dc9b5fada24655768d7655",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "st-an2606",
+      "kind": "application note",
+      "maker": "STMicroelectronics",
+      "number": "AN2606",
+      "names": [
+        "AN2606"
+      ],
+      "title": "Introduction to system memory boot mode on STM32 MCUs",
+      "revision": "Rev 71",
+      "url": "https://www.st.com/resource/en/application_note/an2606-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf",
+      "sha256": "dd8e48f0ae32ae3fb168d9d8da72092714289b9e410d2fcb5964b10dfc86396a",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-atmega328p",
+      "kind": "datasheet",
+      "maker": "Microchip Technology",
+      "number": "Atmel-7810",
+      "title": "ATmega328P 8-bit AVR Microcontroller with 32K Bytes In-System Programmable Flash",
+      "revision": "7810D-AVR-01/15",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf",
+      "sha256": "fb84858d0b12c695a12b13f0c74b962d81210247d440c7a24c0ed23dfabfdfaf",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sbvs322c",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SBVS322C",
+      "names": [
+        "SBVS322C"
+      ],
+      "title": "TLV757P linear regulator",
+      "revision": "October 2017, revised March 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/tlv757p.pdf",
+      "sha256": "bb12480b287e2a097121807d9a454c48758bcd2c84818e44bf81c64cb13d88cd",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "diodes-ds39724",
+      "kind": "datasheet",
+      "maker": "Diodes Incorporated",
+      "number": "DS39724",
+      "names": [
+        "DS39724"
+      ],
+      "title": "AP2112 600mA CMOS LDO Regulator With Enable",
+      "revision": "Rev. 2 - 2, June 2017",
+      "url": "https://www.diodes.com/assets/Datasheets/AP2112.pdf",
+      "sha256": "ef8d376f2ec356e29172eb9e053819a0ebdcc576dba7fc9ab0505c568427920f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-snvsan3f",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SNVSAN3F",
+      "names": [
+        "SNVSAN3F"
+      ],
+      "title": "LMR33630 SIMPLE SWITCHER 3.8-V to 36-V, 3-A synchronous step-down converter",
+      "revision": "August 2017, revised November 2020",
+      "url": "https://www.ti.com/lit/ds/symlink/lmr33630.pdf",
+      "sha256": "3b0920a4e56a0b3f5f214a6317d3c06cff6e541e5054024adc31c30acc50c04a",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvsh28a",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLVSH28A",
+      "names": [
+        "SLVSH28A"
+      ],
+      "title": "TPS552892 36-V, 8-A, Fully Integrated Buck-boost Converter",
+      "revision": "December 2022, revised April 2023",
+      "url": "https://www.ti.com/lit/ds/symlink/tps552892.pdf",
+      "sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvs520c",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLVS520C",
+      "names": [
+        "SLVS520C"
+      ],
+      "title": "TPS6300x High-Efficient Single Inductor Buck-Boost Converter With 1.8-A Switches",
+      "revision": "March 2006, revised October 2015",
+      "url": "https://www.ti.com/lit/ds/symlink/tps63001.pdf",
+      "sha256": "9cac9b7c360f493fcd5a765c25718ce6df4fc26134e7d7ca39ced0dcfc760b95",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvsau6i",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLVSAU6I",
+      "names": [
+        "SLVSAU6I"
+      ],
+      "title": "TPS20xxC, TPS20xxC-2 current-limited, power-distribution switches",
+      "revision": "June 2011, revised May 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/tps2051c.pdf",
+      "sha256": "734f3265de6d4c489488e5c93f7d7203481c60c1892df0f835929ec97835d078",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvsar1e",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLVSAR1E",
+      "names": [
+        "SLVSAR1E"
+      ],
+      "title": "DRV8833 Dual H-Bridge Motor Driver",
+      "revision": "January 2011, revised July 2015",
+      "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+      "sha256": "3e400e333f08f1b93ec99a2d52a6af2a864e88462cc892282208548d9e9f0de4",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slusc88c",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLUSC88C",
+      "names": [
+        "SLUSC88C"
+      ],
+      "title": "BQ25895 I2C Controlled Single Cell 5-A Fast Charger",
+      "revision": "March 2015, revised October 2022",
+      "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
+      "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slps669a",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLPS669A",
+      "names": [
+        "SLPS669A"
+      ],
+      "title": "CSD95490Q5MC Synchronous Buck NexFET Smart Power Stage",
+      "revision": "March 2017, revised January 2018",
+      "url": "https://www.ti.com/lit/ds/symlink/csd95490q5mc.pdf",
+      "sha256": "4f00cffc4ca8309d52a4669d71e962ca8c685c9e98d4cd29d2a807be05a48201",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvs839h",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLVS839H",
+      "names": [
+        "SLVS839H"
+      ],
+      "title": "TPS54331 3-A, 28-V Input, Step Down DC-DC Converter With Eco-mode",
+      "revision": "July 2008, revised October 2023",
+      "url": "https://www.ti.com/lit/ds/symlink/tps54331.pdf",
+      "sha256": "f038dc3e6d1e6ab348fc1fe478f76510a7704f32f73bc6260b7713fbf46a0346",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvs632l",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLVS632L",
+      "names": [
+        "SLVS632L"
+      ],
+      "title": "TPS5430, TPS5431 step-down converters",
+      "revision": "January 2006, revised April 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/tps5430.pdf",
+      "sha256": "7b79bdb7b425c81987920c102d2c115647e510f4c4591fd1c5f9c54b2998b434",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvsag7f",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLVSAG7F",
+      "names": [
+        "SLVSAG7F"
+      ],
+      "title": "TPS6213x 3-V to 17-V, 3-A Step-Down Converter",
+      "revision": "November 2011, revised November 2021",
+      "url": "https://www.ti.com/lit/ds/symlink/tps62130.pdf",
+      "sha256": "f9b1af285622c0cf1a5991f9641a6e64c5e6d899e52cc0b1632808742019579f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "vantron-vosm6490",
+      "kind": "datasheet",
+      "maker": "Vantron",
+      "number": "VOSM6490 Product Brief",
+      "title": "VOSM6490 System-on-Module Product Brief",
+      "revision": "V1.5",
+      "url": "https://vt-website-service.s3.us-west-1.amazonaws.com/VOSM_6490_System_on_Module_Datasheet_V1_5_8237fb0617.pdf",
+      "sha256": "7119e52d98e241d9225cd3e07afc8cf45a9f248c169d4d1cb82d2e39112ae902",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-schematic",
+      "kind": "web page",
+      "maker": "Espressif Systems",
+      "title": "ESP32 Hardware Design Guidelines: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "CHIP_PU must not be left floating. To ensure the correct power-up and reset timing, it is advised to add an RC delay circuit at the CHIP_PU pin.",
+          "for": "rules/power-up.json: the resistor and the capacitor at CHIP_PU"
+        },
+        {
+          "says": "Do not add high-value capacitors at GPIO0, or the chip may enter download mode.",
+          "for": "rules/power-up.json: no capacitor at GPIO0"
+        }
+      ]
+    },
+    {
+      "id": "espressif-esp32-s2-schematic",
+      "kind": "web page",
+      "maker": "Espressif Systems",
+      "title": "ESP32-S2 Hardware Design Guidelines: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s2/schematic-checklist.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "CHIP_PU must not be left floating. To ensure the correct power-up and reset timing, it is advised to add an RC delay circuit at the CHIP_PU pin.",
+          "for": "rules/power-up.json: the resistor and the capacitor at CHIP_PU"
+        },
+        {
+          "says": "Do not add high-value capacitors at GPIO0, or the chip may enter download mode.",
+          "for": "rules/power-up.json: no capacitor at GPIO0"
+        }
+      ]
+    },
+    {
+      "id": "espressif-esptool-esp8266-boot",
+      "kind": "web page",
+      "maker": "Espressif Systems",
+      "title": "esptool documentation: Boot Mode Selection - ESP8266",
+      "url": "https://docs.espressif.com/projects/esptool/en/latest/esp8266/advanced-topics/boot-mode-selection.html",
+      "read": "2026-12-24",
+      "values": [
+        {
+          "says": "15 Pulled Low/GND (directly connected to GND, or external pull-down resistor)",
+          "for": "rules/power-up.json: GPIO15 low"
+        },
+        {
+          "says": "2 Pull-up resistor High/VCC, or No Connection (pin has internal weak pullup, external pullup resistor is optional)",
+          "for": "rules/power-up.json: GPIO2 high or open"
+        },
+        {
+          "says": "The ESP8266 will enter the serial bootloader when GPIO0 is held low on reset. Otherwise it will run the program in flash.",
+          "for": "rules/power-up.json: GPIO0 high"
+        }
+      ]
+    },
+    {
+      "id": "st-an5096",
+      "kind": "application note",
+      "maker": "STMicroelectronics",
+      "number": "AN5096",
+      "names": [
+        "AN5096"
+      ],
+      "title": "Getting started with STM32G0 MCUs hardware development",
+      "revision": "Rev 4",
+      "url": "https://www.st.com/resource/en/application_note/an5096-getting-started-with-stm32g0-mcus-hardware-development-stmicroelectronics.pdf",
+      "sha256": "7fe09e379ef913c9b313b55ecddc5b29d0a1157f577cf09e2a4bbeb5a859d563",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-snvsa34e",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SNVSA34E",
+      "names": [
+        "SNVSA34E"
+      ],
+      "title": "LP5907-Q1 automotive 250-mA, ultra-low-noise, low-IQ LDO",
+      "revision": "September 2014, revised December 2019",
+      "url": "https://www.ti.com/lit/ds/symlink/lp5907-q1.pdf",
+      "sha256": "9de43625b4950da2f4decb73fe49660e4a2bd06857efcde203e9d1c9f8293556",
+      "read": "2026-12-25"
+    },
+    {
+      "id": "raspberrypi-rp2350",
+      "kind": "datasheet",
+      "maker": "Raspberry Pi",
+      "number": "RP2350 Datasheet",
+      "names": [
+        "RP2350 Datasheet"
+      ],
+      "title": "RP2350 Datasheet: A microcontroller by Raspberry Pi",
+      "revision": "Release 9, build 19/11/2026",
+      "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+      "sha256": "b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-s2",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-S2 Series Datasheet",
+      "names": [
+        "ESP32-S2 Series Datasheet"
+      ],
+      "title": "ESP32-S2 Series Datasheet",
+      "revision": "Version 1.9",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s2_datasheet_en.pdf",
+      "sha256": "7c0c54f11e79cc77b09ae070221f056e2c21a3746a8f3a23a0371c4efcf8e02d",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-s3-trm",
+      "kind": "user's guide",
+      "maker": "Espressif Systems",
+      "number": "ESP32-S3 Technical Reference Manual",
+      "names": [
+        "ESP32-S3 Technical Reference Manual"
+      ],
+      "title": "ESP32-S3 Technical Reference Manual",
+      "revision": "Version 1.8",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-s3_technical_reference_manual_en.pdf",
+      "sha256": "4484bf8a69035ec42a731c58c64ada6fbd1f1618c5559409f134d9ea083f444f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-c3",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-C3 Series Datasheet",
+      "names": [
+        "ESP32-C3 Series Datasheet"
+      ],
+      "title": "ESP32-C3 Series Datasheet",
+      "revision": "Version 2.5",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c3_datasheet_en.pdf",
+      "sha256": "fede706c39ce663c861136724ffe32dff3f1407fa7f2dac18bbd0d21f0634205",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-c6",
+      "kind": "datasheet",
+      "maker": "Espressif Systems",
+      "number": "ESP32-C6 Series Datasheet",
+      "names": [
+        "ESP32-C6 Series Datasheet"
+      ],
+      "title": "ESP32-C6 Series Datasheet",
+      "revision": "Version 1.6",
+      "url": "https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf",
+      "sha256": "c9bf7ece109859a93be2b4d780370478655a7830c0c171cea6670caf8ab3c339",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slusbh1",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLUSBH1C",
+      "names": ["SLUSBH1C"],
+      "title": "bq27441-G1 System-Side Impedance Track Fuel Gauge",
+      "revision": "November 2013, revised December 2014",
+      "url": "https://www.ti.com/lit/ds/symlink/bq27441-g1.pdf",
+      "sha256": "8779b67adfe7683f4a142d582424f5a85f66645cdd912121836e172578f301e6",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sbos397",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SBOS397I",
+      "names": ["SBOS397I"],
+      "title": "TMP102 Low-Power Digital Temperature Sensor",
+      "revision": "August 2007, revised June 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/tmp102.pdf",
+      "sha256": "c9da6620ef95f75ce94372f670a84d168e05922dd32cebfaa6517083f15ebfaf",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sbas444",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SBAS444E",
+      "names": ["SBAS444E"],
+      "title": "ADS111x 16-Bit ADCs with an I2C interface",
+      "revision": "May 2009, revised December 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/ads1115.pdf",
+      "sha256": "733a32a2833bc8336a917a86a7e839a7ce3f50477f098425fd5fc2f5e24be22e",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-scps207",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCPS207H",
+      "names": ["SCPS207H"],
+      "title": "TCA9548A Low-Voltage 8-Channel I2C Switch with Reset",
+      "revision": "May 2012, revised September 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/tca9548a.pdf",
+      "sha256": "2137822fd7128945ea44e83f4e100a932b30964d763715eeffe217ee6080a2dc",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sbos448",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SBOS448G",
+      "names": ["SBOS448G"],
+      "title": "INA219 Bidirectional Current/Power Monitor With I2C Interface",
+      "revision": "August 2008, revised December 2015",
+      "url": "https://www.ti.com/lit/ds/symlink/ina219.pdf",
+      "sha256": "58004eda854d07478e6fc6f4398c114f60a3bcf18d4877471c7c1a306d1fa1cb",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sbos547",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SBOS547C",
+      "names": ["SBOS547C"],
+      "title": "INA226 Current, Voltage, and Power Monitor With Alert",
+      "revision": "June 2011, revised August 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/ina226.pdf",
+      "sha256": "d47ac326aebaaa45c5502c2a1000c8441e37808e8d3a0c961f8349827e705dcb",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slys021",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLYS021A",
+      "names": ["SLYS021A"],
+      "title": "INA228 Power/Energy/Charge Monitor With I2C Interface",
+      "revision": "January 2021, revised May 2022",
+      "url": "https://www.ti.com/lit/ds/symlink/ina228.pdf",
+      "sha256": "6dd06c522c1ea8847ca6c7486b35fc59fc9571a7129f4f3b26e15bdd453abaf9",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-scps068",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCPS068K",
+      "names": ["SCPS068K"],
+      "title": "PCF8574 Remote 8-Bit I/O Expander for I2C Bus",
+      "revision": "July 2001, revised September 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/pcf8574.pdf",
+      "sha256": "3a0159435486d682209efd2fa2c84731fb76e373c046eb8ad8c54645e590d8ce",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "st-lsm6dsl",
+      "kind": "datasheet",
+      "maker": "STMicroelectronics",
+      "number": "DocID028475",
+      "names": ["DocID028475"],
+      "title": "LSM6DSL iNEMO inertial module: 3D accelerometer and 3D gyroscope",
+      "revision": "Rev 7, September 2017",
+      "url": "https://www.st.com/resource/en/datasheet/lsm6dsl.pdf",
+      "sha256": "3449f752fff3bc69023ef9da18698e8e14379e3a920093d003c867bea195bcf2",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "nxp-pca9685",
+      "kind": "datasheet",
+      "maker": "NXP Semiconductors",
+      "number": "PCA9685 product data sheet",
+      "names": ["PCA9685 product data sheet"],
+      "title": "PCA9685 16-channel, 12-bit PWM Fm+ I2C-bus LED controller",
+      "revision": "Rev. 4, 16 April 2015",
+      "url": "https://www.nxp.com/docs/en/data-sheet/PCA9685.pdf",
+      "sha256": "237d47f339cac4c3a0d56a5f0b4d3c93df71e3eb43f36ac57ea4ff38e6b2e585",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds20006532",
+      "kind": "datasheet",
+      "maker": "Microchip Technology",
+      "number": "DS20006532A",
+      "names": ["DS20006532A"],
+      "title": "EMC2301/2/3/5 Fan Controllers with an SMBus interface",
+      "revision": "A, 2021",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/EMC2301-2-3-5-Data-Sheet-DS20006532A.pdf",
+      "sha256": "6cb6c487d2a6d82796c8a3e4815222f1b1c65c641b6bbf9d334d63cc70e1e344",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds20001952",
+      "kind": "datasheet",
+      "maker": "Microchip Technology",
+      "number": "DS20001952C",
+      "names": ["DS20001952C"],
+      "title": "MCP23017/MCP23S17 16-Bit I/O Expander with Serial Interface",
+      "revision": "C, 2016",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/20001952C.pdf",
+      "sha256": "14159c6f5655e943e93ed1e34947e46844f114ec893f305a889898828e4055cb",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "bosch-bme280",
+      "kind": "datasheet",
+      "maker": "Bosch Sensortec",
+      "number": "BST-BME280-DS001-24",
+      "names": ["BST-BME280-DS001"],
+      "title": "BME280 Combined humidity and pressure sensor",
+      "revision": "1.24, February 2024",
+      "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf",
+      "sha256": "a2ccdb449fec94380742fe8eec851a11d9bd4142252d332b34682b4deecd7d89",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sces296",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCES296AG",
+      "names": [
+        "SCES296AG"
+      ],
+      "title": "SN74LVC1G07 Single Buffer/Driver With Open-Drain Output",
+      "revision": "February 2000, revised October 2025",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74lvc1g07.pdf",
+      "sha256": "771bc49a138ebfe0adbb87aeffbfab1112cb74a742da38323331dd085cdbc4b1",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-scls116",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCLS116H",
+      "names": [
+        "SCLS116H"
+      ],
+      "title": "SNx4HC165 8-Bit Parallel-Load Shift Registers",
+      "revision": "December 1982, revised December 2015",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74hc165.pdf",
+      "sha256": "15601c0a9237b670c223fcfd246ac500cdf5788b334260c03002da9ea0357d5f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sces651",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SCES651K",
+      "names": [
+        "SCES651K"
+      ],
+      "title": "TXS0104E 4-Bit Bidirectional Voltage-Level Translator for Open-Drain and Push-Pull Applications",
+      "revision": "June 2006, revised October 2023",
+      "url": "https://www.ti.com/lit/ds/symlink/txs0104e.pdf",
+      "sha256": "88295316d8d520f1b967af2ce9c7dc4b7491c1e647968728b9690c6514fb7b41",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sbas640",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SBAS640C",
+      "names": [
+        "SBAS640C"
+      ],
+      "title": "DRV5055 Ratiometric Linear Hall-Effect Sensor",
+      "revision": "January 2018, revised June 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/drv5055.pdf",
+      "sha256": "015e2d6c8bfceaa9dea13ba856be0494023f34fb053a44779536540dce93a260",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sllses1",
+      "kind": "datasheet",
+      "maker": "Texas Instruments",
+      "number": "SLLSES1E",
+      "names": [
+        "SLLSES1E"
+      ],
+      "title": "HD3SS3220 USB Type-C DRP Port Controller with SuperSpeed 2:1 MUX",
+      "revision": "December 2015, revised July 2025",
+      "url": "https://www.ti.com/lit/ds/symlink/hd3ss3220.pdf",
+      "sha256": "44ad645ff24f1bf27915a491df9af6d71812663cb14936a87b1e814ce8eeb108",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds21298",
+      "kind": "datasheet",
+      "maker": "Microchip Technology",
+      "number": "DS21298E",
+      "title": "MCP3204/3208 2.7V 4-Channel/8-Channel 12-Bit A/D Converters with SPI Serial Interface",
+      "revision": "E, 2008",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/21298e.pdf",
+      "sha256": "89bc1e17c35e2bb1c7b8fbf0b775b3729ce9fe4d27f7e9c052a774757afc0c20",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "worldsemi-ws2812b-2020",
+      "kind": "datasheet",
+      "maker": "Worldsemi",
+      "number": "WS2812B-2020",
+      "title": "WS2812B-2020 Intelligent control LED integrated light source",
+      "revision": "V1.3 by the file's name, 2020-06-30 by the PDF's own date",
+      "url": "https://cdn-shop.adafruit.com/product-files/4684/4684_WS2812B-2020_V1.3_EN.pdf",
+      "sha256": "4af8693e601ffee4a361e4a6f5f6815efba0b580541a1321bbf83ed7fb090e3f",
+      "read": "2026-12-25"
+    },
+    {
+      "id": "winbond-w25q128jv",
+      "kind": "datasheet",
+      "maker": "Winbond",
+      "number": "W25Q128JV",
+      "title": "W25Q128JV 3V 128M-bit Serial Flash Memory with Dual/Quad SPI",
+      "revision": "Revision M, December 24, 2024",
+      "url": "https://www.winbond.com/resource-files/W25Q128JV%20RevM%2012242024%20Plus.pdf",
+      "sha256": "b51bb4303e17a17750c9cbcafc9a776dea842a8971d7cdd5edc70ff738efb1fe",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "rpi-debug-connector",
+      "kind": "application note",
+      "maker": "Raspberry Pi",
+      "number": "RP-003139-SP",
+      "title": "Raspberry Pi 3-pin Debug Connector Specification",
+      "revision": "4",
+      "url": "https://datasheets.raspberrypi.com/debug/debug-connector-specification.pdf",
+      "sha256": "3172eab4da6271e3bfcbc5a081e2047ebd7caa9033f00566578839083b6beb4a",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "st-an4989",
+      "kind": "application note",
+      "maker": "STMicroelectronics",
+      "number": "AN4989",
+      "title": "STM32 microcontroller debug toolbox",
+      "revision": "Rev 4, February 2026",
+      "url": "https://www.st.com/resource/en/application_note/an4989-stm32-microcontroller-debug-toolbox-stmicroelectronics.pdf",
+      "sha256": "d15648bbb473b3ac35ec0572e3c32f5c85a3175494fa0614eb387ddd5a7bc8af",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds50002751f",
+      "kind": "user's guide",
+      "maker": "Microchip",
+      "number": "DS50002751F",
+      "title": "MPLAB PICkit 4 In-Circuit Debugger User's Guide",
+      "revision": "F, 2020",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/50002751F.pdf",
+      "sha256": "0b66f0c0daa3f7aa7e2966f6ae5f0d13d13eefb846489a70ec5aa32e6123cf05",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds40001882l",
+      "kind": "datasheet",
+      "maker": "Microchip",
+      "number": "DS40001882L",
+      "title": "SAM D21/DA1 Family Data Sheet",
+      "revision": "L, 2026",
+      "url": "https://ww1.microchip.com/downloads/aemDocuments/documents/MCU32/ProductDocuments/DataSheets/SAM-D21-DA1-Family-Data-Sheet-DS40001882.pdf",
+      "sha256": "cd6d39e3e5c2f2116cf99224a102f707444e0395f6faa7ddec75093bd249e394",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "atmel-2586q",
+      "kind": "datasheet",
+      "maker": "Microchip (Atmel)",
+      "number": "2586Q-AVR-08/2013",
+      "title": "ATtiny25/V, ATtiny45/V, ATtiny85/V Datasheet",
+      "revision": "Q, August 2013",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-2586-AVR-8-bit-Microcontroller-ATtiny25-ATtiny45-ATtiny85_Datasheet.pdf",
+      "sha256": "0e3fa6a7d608de9b4403cf9fc12867a529cc891ab6a83f9be9ed0db595480837",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds40002204a",
+      "kind": "datasheet",
+      "maker": "Microchip",
+      "number": "DS40002204A",
+      "title": "ATtiny1614/1616/1617 tinyAVR 1-series Data Sheet",
+      "revision": "A, 2020",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/ATtiny1614-16-17-DataSheet-DS40002204A.pdf",
+      "sha256": "382df42b05acd53e1a34d0430c99116c6fee4f5a2a709aa085a2919b0d012bc2",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "espressif-esp32-download",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32",
+      "title": "ESP Hardware Design Guidelines, ESP32: Download Guidelines",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/download-guidelines.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "You can download firmware to ESP32 via UART.", "for": "rules/debug-access.json, esp32: its ways in"},
+        {"says": "check the log via the UART0 serial port", "for": "rules/debug-access.json, esp32: the UART is UART0"},
+        {"says": "pull GPIO0 high or leave it floating to make sure that the chip or module enters SPI Boot mode", "for": "rules/debug-access.json, esp32: the boot pin"}
+      ]
+    },
+    {
+      "id": "espressif-esp32s3-download",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-S3",
+      "title": "ESP Hardware Design Guidelines, ESP32-S3: Download Guidelines",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/download-guidelines.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "You can download firmware to ESP32-S3 via UART and USB.", "for": "rules/debug-access.json, esp32s3: its ways in"},
+        {"says": "check the log via the UART0 serial port", "for": "rules/debug-access.json, esp32s3: the UART is UART0"},
+        {"says": "pull GPIO0 high or leave it floating to make sure that the chip or module enters SPI Boot mode", "for": "rules/debug-access.json, esp32s3: the boot pin"},
+        {"says": "It is recommended that the user retains control of the strapping pins", "for": "rules/debug-access.json, esp32s3: the boot pin beside USB"}
+      ]
+    },
+    {
+      "id": "espressif-esp32c3-download",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-C3",
+      "title": "ESP Hardware Design Guidelines, ESP32-C3: Download Guidelines",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c3/download-guidelines.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "You can download firmware to ESP32-C3 via UART and USB.", "for": "rules/debug-access.json, esp32c3: its ways in"},
+        {"says": "check the log via the UART0 serial port", "for": "rules/debug-access.json, esp32c3: the UART is UART0"},
+        {"says": "pull GPIO9 high or leave it floating to make sure that the chip or module enters SPI Boot mode", "for": "rules/debug-access.json, esp32c3: the boot pin"},
+        {"says": "It is recommended that the user retains control of the strapping pins", "for": "rules/debug-access.json, esp32c3: the boot pin beside USB"}
+      ]
+    },
+    {
+      "id": "espressif-esp32c3-schematic",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-C3",
+      "title": "ESP Hardware Design Guidelines, ESP32-C3: Schematic Checklist",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c3/schematic-checklist.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "GPIO18 and GPIO19 can be used as D- and D+ of USB respectively", "for": "rules/debug-access.json, esp32c3: the USB pins"},
+        {
+          "says": "CHIP_EN must not be left floating. To ensure the correct power-up and reset timing, it is advised to add an RC delay circuit at the CHIP_EN pin.",
+          "for": "rules/power-up.json: the resistor and the capacitor at CHIP_EN"
+        },
+        {
+          "says": "Do not add high-value capacitors at GPIO9, or the chip may enter download mode.",
+          "for": "rules/power-up.json: no capacitor at GPIO9"
+        }
+      ]
+    },
+    {
+      "id": "espressif-esp32c6-download",
+      "kind": "web page",
+      "maker": "Espressif",
+      "number": "ESP32-C6",
+      "title": "ESP Hardware Design Guidelines, ESP32-C6: Download Guidelines",
+      "url": "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32c6/download-guidelines.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "You can download firmware to ESP32-C6 via UART and USB.", "for": "rules/debug-access.json, esp32c6: its ways in"},
+        {"says": "check the log via the UART0 serial port", "for": "rules/debug-access.json, esp32c6: the UART is UART0"},
+        {"says": "pull GPIO9 high or leave it floating to make sure that the chip or module enters SPI Boot mode", "for": "rules/debug-access.json, esp32c6: the boot pin"},
+        {"says": "It is recommended that the user retains control of the strapping pins", "for": "rules/debug-access.json, esp32c6: the boot pin beside USB"}
       ]
     }
   ]
