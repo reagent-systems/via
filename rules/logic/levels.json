@@ -401,6 +401,7 @@
       "values": ["TXS0104E*"],
       "source": "ti-sces651",
       "note": "Each I/O holds a 10 kohm pull-up to its own supply (page 20). VIL of an I/O is 0.15 V",
+      "channels": [["A1", "B1"], ["A2", "B2"], ["A3", "B3"], ["A4", "B4"]],
       "pins": [
         {
           "names": ["OE"],
@@ -800,7 +801,7 @@
       "mpns": ["ESP32-WROOM-32D*"],
       "values": ["ESP32-WROOM-32D*"],
       "source": "espressif-esp32",
-      "note": "The module's pins are those of its ESP32-D0WD chip: table 5-3, page 52, at 3.3 V and 25 C. VOH and VOL carry no load in the table; the current is the typical one of the weakest power domain, VDD_SDIO, at the greatest drive",
+      "note": "The module's pins are those of its ESP32-D0WD chip: table 5-3, page 52, at 3.3 V and 25 C. VOH and VOL carry no load in the table. The currents are its typical ones at the greatest drive: 20 mA at 2.64 V in the weakest power domain, VDD_SDIO, and 28 mA at 0.495 V",
       "pins": [
         {
           "names": ["EN"],
@@ -823,7 +824,11 @@
           "role": "io",
           "supply": "VDD",
           "in": [{"supply": 3.3, "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
-          "out": [{"supply": 3.3, "amps": 0.02, "voh": {"times": 0.8}, "vol": {"times": 0.1}}],
+          "out": [
+            {"supply": 3.3, "amps": 0, "load": "and names no load for it", "voh": {"times": 0.8}, "vol": {"times": 0.1}},
+            {"supply": 3.3, "amps": 0.02, "load": "at 20 mA, a typical current", "voh": {"times": 0.8}},
+            {"supply": 3.3, "amps": 0.028, "load": "at 28 mA, a typical current", "vol": {"times": 0.15}}
+          ],
           "leak": 5e-08,
           "page": 52
         }
@@ -833,7 +838,7 @@
       "mpns": ["ESP32-WROOM-32E*", "ESP32-WROOM-32UE*"],
       "values": ["ESP32-WROOM-32E*", "ESP32-WROOM-32UE*"],
       "source": "espressif-esp32-wroom-32e",
-      "note": "VOH and VOL carry no load in the table; the currents are the typical ones of the weakest power domain at the greatest drive (page 29)",
+      "note": "VOH and VOL carry no load in the table. The currents are its typical ones at the greatest drive (page 29): 20 mA at 2.64 V in the weakest power domain, and 28 mA at 0.495 V",
       "pins": [
         {
           "names": ["EN"],
@@ -856,7 +861,11 @@
           "role": "io",
           "supply": "VDD",
           "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
-          "out": [{"supply": [3.0, 3.6], "amps": 0.02, "voh": {"times": 0.8}, "vol": {"times": 0.1}}],
+          "out": [
+            {"supply": [3.0, 3.6], "amps": 0, "load": "and names no load for it", "voh": {"times": 0.8}, "vol": {"times": 0.1}},
+            {"supply": [3.0, 3.6], "amps": 0.02, "load": "at 20 mA, a typical current", "voh": {"times": 0.8}},
+            {"supply": [3.0, 3.6], "amps": 0.028, "load": "at 28 mA, a typical current", "vol": {"times": 0.15}}
+          ],
           "leak": 5e-08,
           "page": [28, 29]
         }
@@ -866,7 +875,7 @@
       "mpns": ["ESP32-S3-MINI-1*"],
       "values": ["ESP32-S3-MINI-1*"],
       "source": "espressif-esp32-s3-mini-1",
-      "note": "VOH and VOL are measured with a high-impedance load; the current is the typical one at the greatest drive",
+      "note": "VOH and VOL are measured with a high-impedance load (note 2 of table 6-3, page 28). The currents are the table's typical ones at the greatest drive: 40 mA at 2.64 V and 28 mA at 0.495 V",
       "pins": [
         {"names": ["USB_D*"], "role": "analog", "page": 27},
         {
@@ -882,9 +891,13 @@
           "role": "io",
           "supply": "3V3",
           "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
-          "out": [{"supply": [3.0, 3.6], "amps": 0.04, "voh": {"times": 0.8}, "vol": {"times": 0.1}}],
+          "out": [
+            {"supply": [3.0, 3.6], "amps": 0, "load": "with a high-impedance load", "voh": {"times": 0.8}, "vol": {"times": 0.1}},
+            {"supply": [3.0, 3.6], "amps": 0.028, "load": "at 28 mA, a typical current", "vol": {"times": 0.15}},
+            {"supply": [3.0, 3.6], "amps": 0.04, "load": "at 40 mA, a typical current", "voh": {"times": 0.8}}
+          ],
           "leak": 5e-08,
-          "page": 27
+          "page": [27, 28]
         }
       ]
     },
@@ -892,7 +905,7 @@
       "mpns": ["ESP32-C6-MINI-1*"],
       "values": ["ESP32-C6-MINI-1*"],
       "source": "espressif-esp32-c6",
-      "note": "The chip of the module, whose own table gives the same levels. VOH and VOL are measured with a high-impedance load; the current is the typical one at the greatest drive",
+      "note": "The chip of the module, whose own table gives the same levels. VOH and VOL are measured with a high-impedance load. The currents are the table's typical ones at the greatest drive: 40 mA at 2.64 V and 28 mA at 0.495 V",
       "pins": [
         {
           "names": ["EN"],
@@ -907,7 +920,11 @@
           "role": "io",
           "supply": "3V3",
           "in": [{"supply": [3.0, 3.6], "vih": {"times": 0.75}, "vil": {"times": 0.25}}],
-          "out": [{"supply": [3.0, 3.6], "amps": 0.04, "voh": {"times": 0.8}, "vol": {"times": 0.1}}],
+          "out": [
+            {"supply": [3.0, 3.6], "amps": 0, "load": "with a high-impedance load", "voh": {"times": 0.8}, "vol": {"times": 0.1}},
+            {"supply": [3.0, 3.6], "amps": 0.028, "load": "at 28 mA, a typical current", "vol": {"times": 0.15}},
+            {"supply": [3.0, 3.6], "amps": 0.04, "load": "at 40 mA, a typical current", "voh": {"times": 0.8}}
+          ],
           "leak": 5e-08,
           "page": 65
         }

@@ -1,5 +1,19 @@
 {
-  "about": "The limits of tools/decoupling.py: each supply pin's capacitor, from its rail to its part's ground. Each number was read in the document its source names, on the day it says. A part's own datasheet comes before them: a project states its number in pins.json, under \"decoupling\", with its page.",
+  "about": "The limits of tools/decoupling.py: each supply pin's capacitor, from its rail to its part's ground. Each number was read in the document its source names, on the day it says. A part's own datasheet comes before them: a project states its number in pins.json, under \"decoupling\", with its page. \"no_capacitor\" names the parts whose own datasheet says that they need none: a general note does not fail them.",
+  "no_capacitor": [
+    {
+      "parts": ["WS2812B-2020*"],
+      "says": "All external electronic components including capacitors are not required.",
+      "where": "page 1",
+      "source": {
+        "document": "Worldsemi WS2812B-2020 datasheet, Intelligent control LED integrated light source",
+        "revision": "V1.3, 2020-06-30, the PDF's own date",
+        "url": "https://cdn-shop.adafruit.com/product-files/4684/4684_WS2812B-2020_V1.3_EN.pdf",
+        "sha256": "4af8693e601ffee4a361e4a6f5f6815efba0b580541a1321bbf83ed7fb090e3f",
+        "read": "2026-12-25"
+      }
+    }
+  ],
   "asked": {
     "value": 1,
     "where": "the summary, page 8: without the bypass capacitor a device can give false signals",

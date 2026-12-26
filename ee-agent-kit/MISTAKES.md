@@ -2578,3 +2578,9 @@ What happened: The repair round's brief said: edit files with the Edit tool, not
 Cost: none found in the file: `git diff` was read line by line, and the file's 82 tests pass.
 Root cause: The brief's last sentence was read at the start and not again before the first write.
 Process: P9
+
+## M429 — 2026-12-25 — 5 lines on 2 site pages gave a cause from a guide about another part family
+What happened: A read-only recheck of the train of v0.2.23 read each line of the 7 checks of the pins on the 2 site pages against the part's own document, after M427's repair had passed. 4 lines on universal-controller v0.1 said that nothing holds the DRV8833's inputs, because an RP2040's GPIO20 to GPIO23 are high-impedance in reset `as in TI SLAU272D`, the guide of the MSP430FR57xx. The RP2040 Datasheet, table 636, gives each of them a pull-down in reset, and the DRV8833's own datasheet a pull-down at each input. A 5th said it of the RP2040's SWCLK, which table 639 pulls up. `rules/power-up.json` held the RP2040's pull-down on the same day, and this check did not read it. 2 lines of `logic-levels` called an ESP32-S3's VOH `stated at 40 mA`: its table measures VOH with a high-impedance load, and 40 mA is a typical current of another row. They also named the ESP32-S3 the driver of 3 nets the modem drives. All 7 were `not judged`: no pass or fail was wrong, and each reason was.
+Cost: a pull request held after its gate, 1 repair round over 4 checks, 13 new tests, both pages run again.
+Root cause: M427's repair kept the default reason for the pins that looked like a microcontroller's. It took the kind of the part for the part. No test handed the check a microcontroller whose document nobody had read, and no reader held each reason to the part's own datasheet before the repair was called done.
+Process: P38

@@ -195,13 +195,16 @@ def test_the_way_to_a_pour_is_not_made_shorter_by_the_grounds_pin():
     assert rules((found, [])) == [("return", "U1")] and "reaches GND by 8.70 mm of track" in found[0].line
 
 
-def test_the_line_names_the_capacitor_that_stands_by_the_pin():
-    """C1 stands 1.4 mm away and 30 mm of track off, C2 9.4 mm away and straight on: the line names C1."""
+def test_the_nearest_capacitor_is_the_nearest_along_the_copper_in_every_line():
+    """C1 stands 1.4 mm away and 30 mm of track off, C2 9.4 mm away and straight on: the nearest is C2, and
+    the line names C1 too, as the one that stands by the pin and whose track goes round."""
     round_ = track("+3V3", (10, 10), (10, -5), (12, -5), (12, 10)) + track("+3V3", (10, 10), (10, 20))
     found, _ = judge(ic("U1", 10, 10), cap("C1", 12, 10), cap("C2", 10, 20), copper=round_)
-    assert (
-        rules((found, [])) == [("far", "U1")] and "C1, stands 31.40 mm away along the copper" in found[0].line
-    )
+    assert rules((found, [])) == [("far", "U1")]
+    line = found[0].line
+    assert "its nearest capacitor to GND, C2, stands 9.40 mm away, and less than 7.62 mm is asked" in line
+    assert "C1 stands 1.40 mm from the pin in a straight line and 31.40 mm along the copper" in line
+    assert line.endswith("Shorten the track from C1 to pin 1, or put a capacitor by pin 1")
 
 
 # ---------------------------------------------------------------- whose capacitor it is
@@ -221,6 +224,38 @@ def test_a_shared_capacitor_is_the_one_of_the_part_it_stands_nearest_to():
         line = found[0][0].line
         assert "U1 on +3V3 has no capacitor of its own: C1 within 7.62 mm of its pin is the" in line
         assert "is the capacitor of U2; Texas Instruments SCBA007A" in line and line.endswith("Add 1 by U1")
+
+
+def test_a_capacitor_has_1_owner_in_every_line():
+    """C1 is U2's, as above, and its way to the ground is long: the `return` line is U2's alone, and U1,
+    which has no capacitor of its own, is told so once."""
+    round_ = ((13.55, 16), (30, 16), (30, 16.95), (10, 16.95), (8, 16.95), (8, 10.95), (10, 10.95))
+    back = track("GND", *round_)
+    found = judge(ic("U1", 10, 10), ic("U2", 10, 16), cap("C1", 12, 16), copper=back)
+    assert rules(found) == [("shared", "U1"), ("return", "U2")]
+    assert [f.line for f in found[0] if "the capacitor of U1" in f.line] == []
+
+
+def led(ref, x, y, value="WS2812B-2020"):
+    return ic(ref, x, y, symbol=f"LED:{value}", names=("VDD", "VSS", "DIN")) | {"value": value}
+
+
+def test_a_part_whose_own_datasheet_asks_for_no_capacitor_is_not_failed_by_a_general_note(tmp_path):
+    """Worldsemi's WS2812B-2020, page 1: `All external electronic components including capacitors are not
+    required.` 1 line for its parts on a rail, with that sentence; the project's own word comes first."""
+    parts = (led("D2", 10, 10), led("D3", 10, 30), cap("C1", 40, 10))
+    found, _ = judge(*parts)
+    (line,) = (f.line for f in found)
+    assert rules((found, []), "not judged") == [("far", "D2")]
+    assert line.startswith("decoupling: not judged: far: D2, D3 (WS2812B-2020) on +3V3: ")
+    assert "`All external electronic components including capacitors are not required.`" in line
+    assert "WS2812B-2020 datasheet, page 1" in line and "Texas Instruments" not in line
+    none = stated(tmp_path, {f"{r}.1": {"none": True, "source": SOURCE} for r in ("D2", "D3")})
+    assert judge(*parts, stated=none)[0] == []
+    within = stated(tmp_path, {f"{r}.1": {"within_mm": 5, "source": SOURCE} for r in ("D2", "D3")})
+    assert rules(judge(*parts, stated=within)) == [("far", "D2"), ("far", "D3")]
+    # another part of the family has its own document
+    assert rules(judge(led("D2", 10, 10, "WS2812B"), cap("C1", 40, 10))) == [("far", "D2")]
 
 
 def test_the_nearest_part_does_not_cost_another_its_capacitor():

@@ -34,6 +34,8 @@ CITES = {
     "ti-slua618a": "section 3.5, page 21: the resistor between gate and source",
     "ti-scba004e": "section 2, pages 4 and 5: an input held while its driver is high-impedance",
     "ti-sces651": "sections 8.3.5 and 8.4: 10 kohm from each I/O to its supply, and none with OE low",
+    "raspberrypi-rp2040": "tables 636 and 639, pages 589 and 590: each pin's reset state",
+    "ti-slvsar1e": "the pin table, page 3: the inputs' own pull-downs",
 }
 needs_kicad = engine(
     pytest.mark.skipif(shutil.which("kicad-cli") is None, reason="kicad-cli is not installed")
@@ -56,7 +58,7 @@ def erc(project: Path, out: Path, *flags: str) -> dict:
 FAILS = {
     "fail-floating-reset": (
         "floating-inputs: Q1 pin 1 (G) on GATE: nothing holds this gate: "
-        "U2 pin 24 PB4 is high-impedance in reset (a port pin is an input after a reset, "
+        "U2 pin 24 PB4 is high-impedance in reset [ST DS12992, the note of the pin table's legend, page 35]"
     ),
     "fail-floating-unplugged": (
         "floating-inputs: U3 pin 2 on SENSE: nothing holds it, and its datasheet gives it no pull: "
@@ -70,7 +72,7 @@ FAILS = {
     ),
     "fail-floating-unfitted": (
         "floating-inputs: Q1 pin 1 (G) on GATE: nothing holds this gate: "
-        "U2 pin 24 PB4 is high-impedance in reset; "
+        "U2 pin 24 PB4 is high-impedance in reset [ST DS12992, the note of the pin table's legend, page 35]; "
         "R2 to GND is valued `100k DNP`"
     ),
 }
@@ -138,7 +140,13 @@ def r(value="10k", **more):
 
 
 FET = {"lib": "Transistor_FET:2N7002", "pins": {"1": ("G", IN), "2": ("S", SOFT), "3": ("D", SOFT)}}
-MCU = {"lib": "MCU:M0", "pins": {"1": ("VDD", PWR), "2": ("VSS", PWR), "3": ("PA0", IO), "4": ("PA1", IO)}}
+# A microcontroller whose datasheet is read: ST DS12992, page 35, sets every I/O as an analog input in reset.
+MCU = {
+    "lib": "MCU_ST_STM32G0:STM32G031G8Ux",
+    "value": "STM32G031G8U6",
+    "pins": {"1": ("VDD", PWR), "2": ("VSS", PWR), "3": ("PA0", IO), "4": ("PA1", IO)},
+}
+UNREAD = {"lib": "MCU:M0", "pins": MCU["pins"]}  # 1 whose datasheet nobody read
 CONN = {"lib": "Connector_Generic:Conn_01x03", "pins": {str(i): (f"Pin_{i}", SOFT) for i in (1, 2, 3)}}
 LOGIC = {"lib": "74xGxx:BUF", "pins": {"1": ("A", IN), "2": ("GND", PWR), "3": ("VCC", PWR), "4": ("Y", OUT)}}
 LDO = {
@@ -274,7 +282,7 @@ NOT_HELD = {
     },
     "a port pin its symbol calls an output": {
         "U3": (
-            {"lib": "Mine:MCU", "pins": {"1": ("VDD", PWR), "2": ("GPIO7", OUT)}},
+            {**MCU, "pins": {"1": ("VDD", PWR), "2": ("PB7", OUT)}},
             {"1": "+3V3", "2": "GATE"},
         )
     },
@@ -343,8 +351,10 @@ def test_an_input_nothing_holds_is_not_judged_and_fails_strict(tmp_path):
     (line,) = found["warnings"]
     assert not found["red"] and found["not_judged"] == 1
     assert line.startswith(
-        "floating-inputs: U3 pin 3 (DIN) on CTL: not judged: nothing on the board holds it: U2 pin 3 PA0"
+        "floating-inputs: U3 pin 3 (DIN) on CTL: not judged: nothing is known to hold it: U2 pin 3 PA0"
     )
+    assert "No document read here says what U3 (SENSOR) does with the pin undriven" in line
+    assert " TI " not in line  # a general note says nothing of the pin of a part nobody read
     assert '`U3.3` under `pins` of pins.json under "floating-inputs"' in line
     strict = judged(tmp_path, parts, strict=True)
     assert strict["red"] and strict["failures"] == [line] and strict["warnings"] == []
@@ -416,7 +426,7 @@ def test_an_inputs_driver_with_no_type_is_named(tmp_path):
     parts = board(Q1=(FET, GATE), U3=(drv, {"1": "+3V3", "2": "GATE"}))
     assert words(judged(tmp_path, parts, {"pins": {"U3.2": pin("driven", part="DRV")}})) == (0, 0)
     parts = gate_board()  # a port pin has a type: no word of the project's makes it an output
-    found = judged(tmp_path, parts, {"pins": {"U2.3": pin("driven", part="M0")}})
+    found = judged(tmp_path, parts, {"pins": {"U2.3": pin("driven", part=MCU["value"])}})
     assert found["red"] and "`driven` is for a pin whose symbol gives no type" in found["failures"][0]
 
 
@@ -496,8 +506,8 @@ def test_a_translator_that_can_be_off_holds_nothing_and_is_not_called_a_port_pin
     parts = board(U3=(ic(DIN=IN), {**ON, "3": "RXD"}), U4=(XLAT, {**XLAT_ON, "8": oe}), **more)
     (line,) = judged(tmp_path, parts)["warnings"]
     assert line.startswith(
-        "floating-inputs: U3 pin 3 (DIN) on RXD: not judged: nothing on the board holds it: "
-        "U4 pin 2 A1 is bidirectional, and nothing says it drives the line at all times. TI SCBA004E"
+        "floating-inputs: U3 pin 3 (DIN) on RXD: not judged: nothing is known to hold it: "
+        "U4 pin 2 A1 is bidirectional, and nothing says it drives the line at all times. No document"
     )
     assert "reset" not in line and "SLAU272D" not in line
 
@@ -514,9 +524,97 @@ def test_a_bidirectional_pin_with_no_entry_and_no_ports_name_is_not_called_a_por
     (line,) = judged(tmp_path, board(U3=(ic(DIN=IN), {**ON, "3": "DATA"}), U4=codec))["warnings"]
     assert "U4 pin 3 SDIO is bidirectional, and nothing says it drives the line at all times" in line
     assert "reset" not in line
-    # a microcontroller's port pin keeps its line, with the document
+    # a microcontroller's port pin keeps its line, with its own part's document
     (line,) = judged(tmp_path, board(U3=(ic(DIN=IN), {**ON, "3": "CTL"})))["warnings"]
-    assert "U2 pin 3 PA0 is high-impedance in reset (a port pin is an input after a reset, as in TI" in line
+    assert "U2 pin 3 PA0 is high-impedance in reset [ST DS12992, the note of the pin table's legend" in line
+
+
+# ------------------------------------------------------------------ what the part's own document says
+
+
+def test_no_reason_is_taken_from_another_familys_guide(tmp_path):
+    """A microcontroller nobody read: neither a cause nor a cure, and the line says what is not known. The
+    first text of this check gave each port pin TI's guide of the MSP430FR57xx."""
+    parts = gate_board()
+    parts["U2"] = (UNREAD, parts["U2"][1])
+    found = judged(tmp_path, parts)
+    (line,) = found["warnings"]
+    assert words(found) == (0, 1)
+    assert line.startswith(
+        "floating-inputs: Q1 pin 1 (G) on GATE: not judged: no reset state is read for U2 (M0), whose port "
+        "pin 3 PA0 may hold it: state what its datasheet gives the pin in reset"
+    )
+    assert "TI " not in line and "add a resistor" not in line and "high-impedance" not in line
+    parts = board(U3=(ic(DIN=IN), {**ON, "3": "CTL"}))
+    parts["U2"] = (UNREAD, parts["U2"][1])
+    (line,) = judged(tmp_path, parts)["warnings"]
+    assert "U2 pin 3 PA0 is a port pin, and no reset state is read for U2 (M0)" in line and "TI " not in line
+
+
+RP2040 = {
+    "lib": "MCU_RaspberryPi:RP2040",
+    "pins": {
+        "1": ("IOVDD", PWR), "57": ("GND", PWR), "24": ("SWCLK", IN), "31": ("GPIO20", IO),
+        "38": ("GPIO26/ADC0", IO),
+    },
+}  # fmt: skip
+RP_ON = {"1": "+3V3", "57": "GND", "24": "SWCLK", "31": "CTL", "38": "CTL2"}
+
+
+def test_a_pull_the_parts_own_pin_table_gives_holds_the_line(tmp_path):
+    """RP2040 Datasheet, table 636: each GPIO's reset state is Pull-Down; table 639: SWCLK's is Pull-Up
+    (universal-controller v0.1: 5 lines said that nothing held them)."""
+    parts = board(U3=(ic(DIN=IN, SDI=IN), {**ON, "3": "CTL", "4": "CTL2"}), Q1=(FET, {**GATE, "1": "CTL"}))
+    parts["U2"] = (RP2040, RP_ON)
+    parts["J2"] = (CONN, {"1": "SWCLK"})
+    found = judged(tmp_path, parts)
+    assert words(found) == (0, 0), found
+    # the pull lives on the part's own supply: with that off, the line has no level
+    parts["U4"] = (LDO, {"1": "+5V", "2": "GND", "3": "EN_SW", "4": "+3V3_SW"})
+    parts["J3"] = (CONN, {"1": "EN_SW"})
+    parts["U2"] = (RP2040, {**RP_ON, "1": "+3V3_SW"})
+    lines = judged(tmp_path, parts)["warnings"]
+    assert len(lines) == 2 and all(
+        "U2, which drives it, is on +3V3_SW, which U4 can turn off" in x for x in lines
+    )
+
+
+def test_an_input_with_its_makers_own_pull_is_held(tmp_path):
+    """DRV8833, SLVSAR1E, page 3: AIN1 to BIN2 `Internal pulldown`."""
+    pins = {"1": ("VM", PWR), "2": ("GND", PWR), "16": ("AIN1", IN), "9": ("BIN1", IN)}
+    parts = board(U3=({"lib": "Driver_Motor:DRV8833PWP", "pins": pins}, {**ON, "16": "CTL"}))
+    parts["U2"] = (UNREAD, parts["U2"][1])
+    assert words(judged(tmp_path, parts)) == (0, 0)
+
+
+def test_a_pin_its_maker_leaves_open_is_not_told_to_be_tied(tmp_path):
+    """Quectel's BG95 Hardware Design, table 5: `If unused, keep this pin open` (fire-alarm-communicator
+    v0.1: 1 line told the reader to wire 6 of them to a rail)."""
+    pins = {"32": ("VBAT_BB", PWR), "3": ("GND", PWR)}
+    pins |= {str(i): (name, IN) for i, name in enumerate(("ADC0", "ADC1", "MAIN_DTR", "MAIN_RTS"), 40)}
+    pins |= {"96": ("PON_TRIG", IN), "42": ("USIM_DET", IN)}
+    modem = ({"lib": "RF_GSM:BG95-M1", "pins": pins}, {"32": "+3V3", "3": "GND"})
+    assert words(judged(tmp_path, board(U3=modem))) == (0, 0)
+
+
+def test_the_parts_table_agrees_with_the_power_up_checks():
+    """What 2 rule files say of 1 pin of 1 part is the same, and each row names its place in the document."""
+    rules = json.loads(fi.RULES.read_text(encoding="utf-8"))
+    ups = json.loads((ROOT / "rules" / "power-up.json").read_text(encoding="utf-8"))
+    shas = {d.get("sha256") for d in ups["documents"].values()}
+    seen = 0
+    for part in rules["parts"]:
+        assert set(part) <= {"match", "unless", "source", "pins"}
+        for row in part["pins"]:
+            assert ("undriven" in row) != ("reset" in row) and row["says"] and "page" in row["where"]
+            assert row.get("undriven", "open") in ("up", "down", "biased", "open")
+            assert row.get("reset", "none") in ("up", "down", "none")
+        for family in ups["parts"].values():
+            if family["match"] == part["match"] and "gpio_open" in family:
+                assert part["source"]["sha256"] in shas
+                assert part["pins"][0]["reset"] == {"low": "down", "high": "up"}[family["gpio_open"]["level"]]
+                seen += 1
+    assert seen == 2  # the RP2040 and the RP2350
 
 
 # ------------------------------------------------------------------ the driver's supply
@@ -611,11 +709,14 @@ def test_a_statement_the_schematic_does_not_bear_out_fails(stated, said, tmp_pat
 
 @pytest.mark.parametrize(("held", "want"), [("down", (0, 0)), ("floats", (1, 0))])
 def test_a_port_pins_own_pull_in_reset_holds_the_gate(held, want, tmp_path):
-    """Some microcontrollers pull each port pin down in reset: the line says where to state it."""
-    (line,) = judged(tmp_path, gate_board())["failures"]
-    assert "or state the pull its datasheet gives the port pin in reset, under `pins`" in line
+    """Some microcontrollers pull each port pin down in reset: the line of 1 nobody read says where to
+    state it, and what is stated then holds the gate or fails it."""
+    parts = gate_board()
+    parts["U2"] = (UNREAD, parts["U2"][1])
+    (line,) = judged(tmp_path, parts)["warnings"]
+    assert "state what its datasheet gives the pin in reset (`up`, `down` or `floats`), as `U2.3`" in line
     stated = {"pins": {"U2.3": pin(held, part="M0")}}
-    assert words(judged(tmp_path, gate_board(), stated)) == want
+    assert words(judged(tmp_path, parts, stated)) == want
 
 
 @pytest.mark.parametrize("held", ["open", "biased"])

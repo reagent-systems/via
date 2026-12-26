@@ -2,9 +2,9 @@
 """floating_inputs — no input of a board left without a level while its driver is off, in reset or not fitted.
 
 The ERC gate's part (tools/workcenter, check "floating-inputs"). KiCad's own ERC passes an input that
-any pin could drive: a microcontroller's pin, which is high-impedance until firmware sets it, a
-connector's, which may be unplugged, an output whose supply is switched off. This module reads the
-netlist kicad-cli exports and asks of each input: does something hold it at all times?
+any pin could drive: a microcontroller's pin, which its firmware has not set yet, a connector's, which
+may be unplugged, an output whose supply is switched off. This module reads the netlist kicad-cli exports
+and asks of each input: does something hold it at all times?
 
 An input is a pin KiCad's symbol types `input`, a pin the part's facts give the role `input` or
 `analog`, the gate of a MOSFET or a JFET, and a pin of an IC with no facts whose symbol types it
@@ -15,18 +15,22 @@ An input is a pin KiCad's symbol types `input`, a pin the part's facts give the 
     an output  a push-pull output of a fitted part that has its supply whenever the input's part has
     a pull     inside a part on the net, as the datasheet says and the facts or the project's file state,
                or the part's logic levels (`pull` in rules/logic/levels.json or library/logic): a
-               translator's pull-up to its side's supply, while nothing can take its enable low
+               translator's pull-up to its side's supply, while nothing can take its enable low; or the
+               pull a port pin holds in reset, by its own part's document (`parts` in
+               rules/floating-inputs.json)
     a crystal  the oscillator's own part biases its pins
 
 It is not held by a bidirectional, 3-state, open-drain or passive pin, a connector, a switch, a diode, a
 capacitor, a transistor's channel, or any part that is not fitted: marked DNP, off the board, with a
 value that says so, or left out of the BOM.
 
-A gate nothing holds fails: a MOSFET has no pull of its own. An IC's input nothing holds is not judged,
-and fails under --strict, until its datasheet's word on an undriven pin is stated: in the part's facts as
-the pin's `undriven`, or in pins.json beside the schematic under "floating-inputs" (tools/pinsfile.py),
-which also states what stands behind a connector. A statement the schematic does not bear out fails. A pull
-the same file states for the pin under "power-up-state" (`open`, with its document) is read here too.
+A gate nothing holds fails: a MOSFET has no pull of its own. It is not judged where a port pin on it
+belongs to a part whose reset state nobody read: what 1 family does in reset says nothing of another. An
+IC's input nothing holds is not judged, and fails under --strict, until its datasheet's word on an undriven
+pin is known: in `parts`, in the part's facts as the pin's `undriven`, or in pins.json beside the
+schematic under "floating-inputs" (tools/pinsfile.py), which also states what stands behind a connector. A
+statement the schematic does not bear out fails. A pull the same file states for the pin under
+"power-up-state" (`open`, with its document) is read here too.
 
 What another check of the ERC gate judges is left to it, so 1 fault is 1 line: a reset, a strap or an
 enable pin to power-up-state (tools/powerup.py), a line that only open drains drive to logic-levels
@@ -61,7 +65,6 @@ CHECK = ID  # each line starts with it
 CITES = {
     "ti-scba004e": "section 2, pages 4 and 5: hold an input when the part driving it is high-impedance",
     "ti-slua618a": "section 3.5, page 21: a resistor between the gate and the source",
-    "ti-slau272d": "section 8.3.1, page 296: a microcontroller's pins are inputs after a reset",
     "ti-sces651": "section 8.4, page 20: with OE low every I/O of the translator is high-impedance",
 }
 DRIVEN = "driven"  # what the project states of a pin its symbol gives no type: an output that never lets go
@@ -86,6 +89,7 @@ class Names:
     sorts: dict[str, re.Pattern]
     cite: dict[str, str]
     enables: list[tuple[str, list[str]]]  # a symbol's pattern -> the numbers of its unnamed enable pins
+    parts: list[dict] = field(default_factory=list)  # what a part's own document says of its pins
 
     def sort(self, name: str) -> str:
         """The sort of a pin's name: `~{RESET}`, `nCS`, `EN/UVLO` and `CS#` are read past their marks."""
@@ -104,7 +108,7 @@ def read_names(path: Path = RULES) -> Names:
     data = json.loads(path.read_text(encoding="utf-8"))
     sorts = {sort: re.compile("|".join(f"(?:{n})" for n in names)) for sort, names in data["names"].items()}
     enables = [(one["symbol"], one["pins"]) for one in data["enable_pins"]]
-    return Names(sorts, {key: doc["cite"] for key, doc in data["documents"].items()}, enables)
+    return Names(sorts, {key: doc["cite"] for key, doc in data["documents"].items()}, enables, data["parts"])
 
 
 @dataclass
@@ -462,6 +466,8 @@ class Circuit:
                     out.append(Hold(f"{where}, pulled up inside to {inside}", rail=inside))
                 elif self.role(n) == "output":
                     out.append(Hold(where, needs=n.ref))
+                elif self.role(n) == "idle" and self.reset(n, stated)[0] in ("up", "down"):
+                    out.append(Hold(f"{where}, pulled {self.reset(n, stated)[0]} in reset", needs=n.ref))
                 elif self.sorts[n.ref] == "crystal" and net == name:
                     out.append(Hold(f"the oscillator of {n.ref}"))
         return out
@@ -497,9 +503,11 @@ class Circuit:
         return rails.pop()
 
     def undriven(self, node: Node, stated: Stated) -> str:
-        """What the project's file or the part's facts say of a pin nothing drives, or ""."""
+        """What the project's file, the part's facts or its own document (`parts`) say of a pin nothing
+        drives, or ""."""
         key = (node.ref, node.pin)
         by_facts = self.pin_facts.get(key, {}).get("undriven", {}).get("held", "")
+        by_document = self.own_word(node).get("undriven", "")
         if key in stated.pins:
             stated.used.add(key)
             if by_facts and by_facts != stated.pins[key]:
@@ -508,7 +516,32 @@ class Circuit:
                     f"part's facts say `{by_facts}`: read the datasheet's page and correct 1 of the 2"
                 )
             return stated.pins[key]
-        return by_facts or stated.elsewhere.get(key, "")
+        return by_facts or stated.elsewhere.get(key, "") or by_document
+
+    def own_word(self, node: Node) -> dict:
+        """What the document of the part itself says of a pin with nothing on it: its row of `parts` in
+        rules/floating-inputs.json, with `cite`. {} for a part or a pin nobody read."""
+        if self.sorts[node.ref] != "ic":
+            return {}
+        name = re.sub(r"~?\{([^}]*)\}|~", r"\1", node.name).upper()
+        texts = powerup.texts_of(self.net.parts[node.ref], self.numbers.get(node.ref, ""))
+        for entry in self.names.parts:
+            if not powerup.speaks_of(entry, texts):
+                continue
+            for row in entry["pins"]:
+                if any(re.fullmatch(n, word) for n in row["names"] for word in (name, *name.split("/"))):
+                    return {**row, "cite": f"{entry['source']['document'].split(',')[0]}, {row['where']}"}
+        return {}
+
+    def reset(self, node: Node, stated: Stated) -> tuple[str, str]:
+        """(up, down or none: what a port pin does until its program sets it, where that is said). "" for a
+        pin whose reset state nobody read."""
+        said = self.undriven(node, stated)
+        if said in ("up", "down", "open", "floats"):
+            by = STATED if (node.ref, node.pin) in stated.pins else "its part's facts"
+            return said if said in ("up", "down") else "none", by
+        row = self.own_word(node)
+        return row.get("reset", ""), row.get("cite", "")
 
     # ------------------------------------------------------------ which supplies can be off
 
@@ -703,9 +736,11 @@ class Circuit:
         ]
 
 
-def cause(c: Circuit, name: str, taker: str) -> tuple[str, str]:
-    """(what could drive the net and why it does not always, the pin nobody has said a word of)."""
-    said, soft = [], ""
+def cause(c: Circuit, name: str, taker: str, stated: Stated) -> tuple[str, str, Node | None]:
+    """(what could drive the net and why it does not always, the pin nobody has said a word of, a pin that
+    can let the net go and of which nobody has read whether it does). Each reason is the part's own
+    document's, the schematic's, or the word that nothing is known."""
+    said, soft, unread = [], "", None
     for net in c.reach(name):
         if net in c.rails:
             continue
@@ -724,13 +759,17 @@ def cause(c: Circuit, name: str, taker: str) -> tuple[str, str]:
                     "open_collector": "only pulls one way",
                     "open_emitter": "only pulls one way",
                     "tri_state": "lets go while it is not enabled",
-                }.get(kind) or (
-                    # a port pin's reset is a microcontroller's: of any other bidirectional pin only its
-                    # type is known
-                    "is high-impedance in reset"
-                    if c.names.sort(n.name) == "io"
-                    else "is bidirectional, and nothing says it drives the line at all times"
-                )
+                }.get(kind)
+                if quiet is None:
+                    state, by = c.reset(n, stated)
+                    if state:
+                        quiet = "high-impedance" if state == "none" else f"pulled {state}"
+                        quiet = f"is {quiet} in reset [{by}]"
+                    else:
+                        unread = unread or n
+                        quiet = "is bidirectional, and nothing says it drives the line at all times"
+                        if c.names.sort(n.name) == "io":
+                            quiet = f"is a port pin, and no reset state is read for {called(c, n.ref)}"
                 said.append(f"{pin} {quiet}")
             elif sort == "connector":
                 said.append(f"{pin} is a connector's, open while nothing is plugged in")
@@ -744,7 +783,13 @@ def cause(c: Circuit, name: str, taker: str) -> tuple[str, str]:
         gone = [ref for ref in way.split(", ") if ref in c.absent]
         if net in c.rails and gone:
             said.append(f"{gone[0]} to {net} is {c.absent[gone[0]]}")
-    return "; ".join(list(dict.fromkeys(said))[:3]) or "no other part drives it", soft
+    return "; ".join(list(dict.fromkeys(said))[:3]) or "no other part drives it", soft, unread
+
+
+def called(c: Circuit, ref: str) -> str:
+    """A part as a line names it: U2 (STM32G031G8U6)."""
+    part = c.net.parts[ref]
+    return f"{ref} ({c.numbers.get(ref) or part.value or part.symbol.partition(':')[2]})"
 
 
 def judge(c: Circuit, stated: Stated, taken: frozenset[tuple[str, str]] = frozenset()) -> list[Finding]:
@@ -778,9 +823,9 @@ def judge(c: Circuit, stated: Stated, taken: frozenset[tuple[str, str]] = frozen
         off = [why for h in holds if (why := c.off_without(h, ref))]
         if len(off) < len(holds):
             continue
-        why, soft = cause(c, name, ref)
+        why, soft, unread = cause(c, name, ref, stated)
         if off:
-            why = off[0]
+            why, soft, unread = off[0], "", None
         elif sort == "input" and not soft and all(w.endswith("only pulls one way") for w in why.split("; ")):
             found.append(Finding("note", f"{at}: left to logic-levels: only open drains drive {name}"))
             continue
@@ -790,42 +835,35 @@ def judge(c: Circuit, stated: Stated, taken: frozenset[tuple[str, str]] = frozen
         if gated(c, ref, nodes, name, stated):
             found.append(Finding("note", f"{at}: passed while the chip select of {ref} is held off"))
             continue
-        port, other = "", ""
-        if "in reset" in why:
-            port = f" (a port pin is an input after a reset, as in {c.names.cite['reset']})"
-            other = f", or state the pull its datasheet gives the port pin in reset, under `pins` of {STATED}"
+        # Nothing is known to hold it. It is a failure only where each reason is known too: a pin whose
+        # part nobody read may hold it.
+        if soft:
+            found.append(Finding("not judged", f"{at}: {untold(c, soft)}"))
+            continue
+        if unread and (sort == "gate" or "floats" in said):
+            found.append(Finding("not judged", f"{at}: {unsaid(c, unread)}"))
+            continue
         if sort == "gate":
             to = f"{min(sources)}, the source of {ref}" if sources else "its source"
             fix = f"add a resistor from {name} to {to}, in the design file"
-            line = f"{at}: nothing holds this gate: {why}{port}. {c.names.cite['gate']}: {fix}{other}{behind}"
-            if soft and not off and "floats" not in said:
-                line = f"{at}: {untold(c, soft)}"
-                found.append(Finding("not judged", line))
-            else:
-                found.append(Finding("fail", line))
+            line = f"{at}: nothing holds this gate: {why}. {c.names.cite['gate']}: {fix}{behind}"
+            found.append(Finding("fail", line))
             continue
-        fix = "add a resistor to a rail that gives its safe level, in the design file"
         if "floats" in said:
-            line = f"{at}: nothing holds it, and its datasheet gives it no pull: {why}{port}"
-            found.append(Finding("fail", f"{line}. {c.names.cite['input']}: {fix}{other}{behind}"))
-            continue
-        if soft and not off:
-            line = f"{at}: {untold(c, soft)}"
-            found.append(Finding("not judged", line))
+            fix = "add a resistor to a rail that gives its safe level, in the design file"
+            line = f"{at}: nothing holds it, and its datasheet gives it no pull: {why}"
+            found.append(Finding("fail", f"{line}. {c.names.cite['input']}: {fix}{behind}"))
             continue
         if len(nodes) == len(c.net.nets[name]):
             bare.setdefault(ref, []).append(nodes)
             continue
-        page = f"or state what its datasheet says of the pin undriven ({ask(c, f'{ref} pin {nodes[0].pin}')})"
-        line = f"{at}: not judged: nothing on the board holds it: {why}{port}"
-        found.append(Finding("not judged", f"{line}. {c.names.cite['input']}: {fix}, {page}{behind}"))
+        line = f"{at}: not judged: nothing is known to hold it: {why}. {step(c, nodes[0])}{behind}"
+        found.append(Finding("not judged", line))
     for ref, open_pins in bare.items():  # every pin of a part that stands alone on its net, in 1 line
         pins = [n for nodes in open_pins for n in nodes]
         named = ", ".join(f"{n.pin} ({n.name})" if n.name else n.pin for n in pins)
         line = f"{CHECK}: {ref} pin{'s' * (len(pins) > 1)} {named}: not judged: left open, wired to nothing"
-        fix = "wire each to the rail that gives its safe level, in the design file, or state what its "
-        fix += f"datasheet says of the pin undriven ({ask(c, f'{ref} pin {pins[0].pin}')})"
-        found.append(Finding("not judged", f"{line}. {c.names.cite['input']}: {fix}"))
+        found.append(Finding("not judged", f"{line}. {step(c, pins[0], len(pins) > 1)}"))
     for ref in c.untyped():
         kind = c.net.parts[ref].symbol
         found.append(
@@ -850,6 +888,32 @@ def ask(c: Circuit, pin: str) -> str:
     if ref in c.facts:
         return f"`undriven` of pin {number} in {c.facts[ref].where}"
     return f"`{ref}.{number}` under `pins` of {STATED}"
+
+
+def step(c: Circuit, node: Node, several: bool = False) -> str:
+    """What to do about an input of a part whose document nobody read here: read it, and no other part's."""
+    it = "each pin" if several else "the pin"
+    return (
+        f"No document read here says what {called(c, node.ref)} does with {it} undriven: state what its "
+        f"datasheet says ({ask(c, f'{node.ref} pin {node.pin}')}), or, where it asks for a level, give the "
+        "pin that level in the design file"
+    )
+
+
+def unsaid(c: Circuit, node: Node) -> str:
+    """The line of an input a pin may hold whose own document nobody read."""
+    pin = f"{node.ref} pin {node.pin}"
+    at = ask(c, pin)
+    if c.names.sort(node.name) == "io":
+        return (
+            f"not judged: no reset state is read for {called(c, node.ref)}, whose port pin {node.pin} "
+            f"{node.name} may hold it: state what its datasheet gives the pin in reset (`up`, `down` or "
+            f"`floats`), as {at}, with its page"
+        )
+    return (
+        f"not judged: {pin} {node.name} may hold it: it is bidirectional, and nothing says whether it drives "
+        f"the line at all times: state what the pin does undriven, as {at}, with its datasheet's page"
+    )
 
 
 def untold(c: Circuit, soft: str) -> str:

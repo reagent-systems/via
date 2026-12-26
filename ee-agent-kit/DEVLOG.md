@@ -39,6 +39,30 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-25 — A reason on a line now comes from the part's own document, or the line says none is read
+
+A second reader held each line of the 7 checks on the 2 site pages to the part's datasheet, and 7 gave a
+false reason. The pull request of v0.2.23 to v0.2.29 was held. No pass or fail was wrong.
+
+5 of the 7 came from the floating-inputs check. It said of every microcontroller's port pin what TI's
+guide says of the MSP430FR57xx. The RP2040 pulls its pins down in reset. The check now looks a pin up in a
+table by its part: 13 parts and families, each row read in its own document, with the page. A part with no
+row gets a line that says so, and no cause or cure. A gate behind such a pin is `not judged` where it
+failed before, since that pin may hold it. The same table takes the 6 open pins of Herald's modem off the
+page: Quectel says to keep them open, and the line had said to wire them to a rail.
+
+The other 2 came from the logic levels. 4 Espressif entries carried a typical current as the load of a
+level measured with no load. Every other row of the table was read again beside its page, and holds. The
+check now takes the direction of a translator's pins from what stands on its 2 sides.
+
+The decoupling check used `nearest` in 2 senses and gave 1 capacitor 2 owners. It has 1 of each now. The
+WS2812B-2020's own datasheet asks for no capacitor, so a general note no longer fails it.
+
+What stays owed is as below: P38 step 6 over KiCad's own libraries, and the ESP32 family's pins in reset.
+
+Evidence: branch release/0.2.23-train; the 9 test files of the group, 589 tests; `workcenter erc` and
+`workcenter drc` on the newest version of each example; M429 and P38 step 4.
+
 ## 2026-12-25 — A review of the train found 4 lines no document bears out, and 3 wrong counts and names
 
 An independent reviewer read the branch of v0.2.23 to v0.2.29 and called it not ready. The home page

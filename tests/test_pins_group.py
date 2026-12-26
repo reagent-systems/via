@@ -73,9 +73,6 @@ LEFT: dict[str, dict[tuple[str, str], int]] = {
     "fail-power-up-unsaid": {("erc", "floating-inputs"): 1},
     "signals": {("erc", "logic-levels"): 4},
     "fail-signals-crystal": {("erc", "floating-inputs"): 1, ("erc", "logic-levels"): 4},
-    "fail-signals-pullup-none": {("erc", "floating-inputs"): 1, ("erc", "logic-levels"): 4},
-    "fail-signals-uart": {("erc", "floating-inputs"): 1, ("erc", "logic-levels"): 4},
-    "fail-signals-unstated": {("erc", "floating-inputs"): 1, ("erc", "logic-levels"): 4},
 }
 # The fail fixtures another check fails too, each with that check's failures: true faults of those boards.
 ALSO: dict[str, dict[tuple[str, str], int]] = {

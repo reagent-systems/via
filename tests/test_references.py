@@ -706,24 +706,26 @@ def test_every_document_a_rule_of_the_repository_names_is_in_the_index():
     6 more, and 0 more not judged: 181 + 64 = 245 named in 58 + 6 = 64 files. The 2 fewer than the 66 of
     the checks' own branch are the 2 fab pages solderability.json named for the solder mask's web alone,
     which copper-defects.json holds. The 7 checks of the pins add 7 rule files: `decoupling`
-    rules/decoupling.json, 4 (SCBA007A for 2 of its limits, SZZA009 and SPRABV2); "floating-inputs"
-    rules/floating-inputs.json, 6 (TI's notes SCBA004E and SLUA618A, the guide SLAU272D, the 2
-    buffers' datasheets SCLS378P and SCES223U, and the TXS0104E's SCES651K for its enable); the power-up
-    check rules/power-up.json, 39; the
+    rules/decoupling.json, 5 (SCBA007A for 2 of its limits, SZZA009, SPRABV2, and the WS2812B-2020's
+    datasheet, which asks for no capacitor); "floating-inputs" rules/floating-inputs.json, 18 (TI's notes
+    SCBA004E and SLUA618A, the 2 buffers' datasheets SCLS378P and SCES223U, the TXS0104E's SCES651K for
+    its enable, and the own document of each of the 13 parts whose pins it holds with nothing on them,
+    the guide SLAU272D for the MSP430FR57xx alone); the power-up
+    check rules/power-up.json, 40; the
     swapped-signals check rules/signals/signals.json, 11 (NXP's UM10204, the 3 usb.org specifications,
     and the documents of the RP2040, the RP2350 and 5 ESP32 chips); the bus check's
     rules/buses/addresses.json 17 (UM10204 and the datasheets of its 16 others); the logic-levels
     check's rules/logic/levels.json 27 (22, the TLV755P's SBVS320D for its enable pin, and the 4 read on
     the release train: DS12991, DS12992, the PCA9685's sheet and the ESP32 Series Datasheet); and
     debug-access's rules/debug-access.json 20 (18 documents of its own, the MSP430's SLAU278AH and ARM's
-    connector note): 245 + 4 + 6 + 39 + 11 + 17 + 27 + 20 = 369 named in 64 + 7 = 71 files. A document
+    connector note): 245 + 5 + 18 + 40 + 11 + 17 + 27 + 20 = 383 named in 64 + 7 = 71 files. A document
     2 of these files name is counted in each, and is 1 entry of the index."""
     globs = json.loads(INDEX.read_text(encoding="utf-8"))["rules"]
     files = sorted({p for pattern in globs for p in ROOT.glob(pattern)})
     code, out = run("rules", *files)
     assert code == 0, out
     assert out.splitlines()[-1] == (
-        "references rules: 369 documents named in 71 files, 369 in the index, 0 not; 22 not judged"
+        "references rules: 383 documents named in 71 files, 383 in the index, 0 not; 22 not judged"
     )
 
 

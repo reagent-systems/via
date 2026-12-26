@@ -19,12 +19,14 @@ part is left without one for it. A stick or a potentiometer of a project's own l
 not judged: its pin named VCC is a sensor's supply or the end of a resistor's track.
 
 A project states what a part's own datasheet says otherwise in `pins.json` under "decoupling"
-(`read_stated`, tools/pinsfile.py). Each
+(`read_stated`, tools/pinsfile.py). A part whose own datasheet, by the pack, asks for no capacitor is `not
+judged` with its sentence: a general note does not fail it. `Nearest` is nearest along the copper. Each
 limit stands in `rules/decoupling.json` with its document. Standard library only.
 """
 
 from __future__ import annotations
 
+import fnmatch
 import heapq
 import json
 import math
@@ -137,6 +139,16 @@ def read_pack(path: Path = PACK) -> dict[str, Limit]:
         if isinstance(entry, dict):
             value = ratings._number(f"{path.name}: {name}", entry["value"], above=0)
             out[name] = Limit(value, f"{entry['source']['document'].split(',')[0]}, {entry['where']}")
+    return out
+
+
+def read_needless(path: Path = PACK) -> list[tuple[list[str], str]]:
+    """The parts whose own datasheet asks for no capacitor: (the names, what a line says of them)."""
+    out = []
+    for i, raw in enumerate(json.loads(path.read_text(encoding="utf-8")).get("no_capacitor", []), start=1):
+        entry = _keys(f"{path.name}: no_capacitor {i}", raw, ("parts", "says", "where", "source"))
+        document = entry["source"]["document"].split(",")[0]
+        out.append((entry["parts"], f"`{entry['says']}` [{document}, {entry['where']}]"))
     return out
 
 
@@ -646,6 +658,9 @@ def judge(  # noqa: PLR0913
                 caps.setdefault(here, []).append((ref, pin, other))
 
     reach: dict[str, dict[str, tuple[int, dict[str, float]]]] = {}
+    judged: dict[tuple[str, str], Rail] = {}  # (net, reference) -> the rail whose capacitor is dealt below
+    needless = read_needless()
+    spared: dict[tuple[str, str], list[Rail]] = {}  # (net, its datasheet's words) -> the parts it frees
     for rail in rails:
         rail.pins = [n for n in rail.pins if f"{n.ref}.{n.pin}" not in stated.none and (n.ref, n.pin) in pads]
         if not rail.pins:
@@ -660,6 +675,11 @@ def judge(  # noqa: PLR0913
                 f"resistor's end, or `within_mm`, under `pins` of {STATED}"
             )
             say("not judged", "missing", rail.ref, text)
+            continue
+        named = (part.value, part.symbol.partition(":")[2])
+        own = next((w for names, w in needless for n in names for x in named if fnmatch.fnmatch(x, n)), "")
+        if own and not any(f"{n.ref}.{n.pin}" in stated.within for n in rail.pins):
+            spared.setdefault((rail.net, own), []).append(rail)
             continue
         ground = " or ".join(sorted(rail.grounds)) or "its ground"
         if not rail.grounds:
@@ -712,21 +732,26 @@ def judge(  # noqa: PLR0913
                     within[cap] = min(mm, within.get(cap, math.inf))
             if not found or found[0][0] < limit.value:
                 continue
-            # The capacitor to name is the one that stands by the pin and is reached the long way round.
-            beside = min(found, key=lambda f: (f[1], f[0]))
-            away.append((beside if beside[1] < limit.value else found[0], n, limit))
+            # `nearest` is the nearest along the copper, here and below. The one that stands by the pin and is
+            # reached the long way round is named beside it, with both its distances.
+            away.append((found[0], n, limit, min(found, key=lambda f: (f[1], f[0]))))
         if away:
-            (mm, straight, cap, pin), n, limit = max(away, key=lambda a: a[0][0])
+            (mm, straight, cap, pin), n, limit, beside = max(away, key=lambda a: a[0][0])
             round_way = mm > straight + NEAR
             side = "" if _same_side(pads, (n.ref, n.pin), (cap, pin)) else ", on the board's other side"
             along = f" along the copper and {_mm(straight)} in a straight line" if round_way else ""
-            step = f"Put a capacitor by pin {n.pin}"
-            if straight < limit.value:
-                step = f"Shorten the track between them, or put a capacitor by pin {n.pin}"
-            more = [f"{o.pin} ({_mm(f[0])} from {f[2]})" for f, o, _ in away if o is not n]
+            step, by = f"Put a capacitor by pin {n.pin}", ""
+            if beside[1] < limit.value:
+                step = f"Shorten the track from {beside[2]} to pin {n.pin}, or put a capacitor by pin {n.pin}"
+                if beside[2] != cap:
+                    by = (
+                        f"; {beside[2]} stands {_mm(beside[1])} from the pin in a straight line and "
+                        f"{_mm(beside[0])} along the copper"
+                    )
+            more = [f"{o.pin} ({_mm(f[0])} from {f[2]})" for f, o, _, _ in away if o is not n]
             text = (
                 f"{pin_name(n)} on {rail.net} at {_at(pads, n)}: its nearest capacitor to {ground}, {cap}"
-                f"{side}, stands {_mm(mm)} away{along}, and less than {_mm(limit.value)} is asked; "
+                f"{side}, stands {_mm(mm)} away{along}, and less than {_mm(limit.value)} is asked{by}; "
                 f"{limit.cite}. {step}"
                 + (f"; the same for pin{'s' * (len(more) > 1)} {', '.join(more)}" if more else "")
             )
@@ -741,11 +766,13 @@ def judge(  # noqa: PLR0913
             if is_ball_grid(net.parts[rail.ref]):
                 count = math.ceil(len(rail.pins) / pack["balls_a_capacitor"].value)
             reach.setdefault(rail.net, {})[rail.ref] = (count, {cap: within[cap] for cap in nearest})
-            _judge_return(net, pads, ways, rail, nearest[0], pack, say)
+            judged[(rail.net, rail.ref)] = rail
 
     for name, asked in reach.items():
         got = share_out(asked)
         for ref, (count, near) in asked.items():
+            if got[ref]:  # the way back is asked of the part the capacitor is dealt to, and of no other
+                _judge_return(net, pads, ways, judged[(name, ref)], min(got[ref], key=near.get), pack, say)
             if len(got[ref]) >= count:
                 continue
             if count > 1:
@@ -761,6 +788,15 @@ def judge(  # noqa: PLR0913
                     f"capacitor of {', '.join(others)}; {pack['away_mm'].cite}. Add 1 by {ref}"
                 )
             say("fail", "shared", ref, text)
+    for (name, own), free in spared.items():
+        refs = sorted({r.ref for r in free}, key=ratings._natural)
+        kind = net.parts[refs[0]].symbol.partition(":")[2]
+        text = (
+            f"{', '.join(refs)} ({kind}) on {name}: the part's own datasheet says {own}, so no distance to a "
+            "capacitor is held here. State what the board is held to, `none` or `within_mm`, for each supply "
+            f"pin under `pins` of {STATED}"
+        )
+        say("not judged", "far", refs[0], text)
     out.sort(key=lambda f: (f.status != "fail", RULES.index(f.rule)))
     return out, notes
 

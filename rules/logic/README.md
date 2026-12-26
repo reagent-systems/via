@@ -71,7 +71,14 @@ Every key may be left out, and most projects need no part.
 - A row's `supply` is the range it holds over, or 1 voltage. Between 2 voltages the gate takes a line.
   Above the last one, up to `operating`, an output counts as strong as at the last, and a threshold as the
   same share of the supply, where the table's own last 2 rows show that share falling.
-- `amps` is the row's load. The gate takes the lightest row at or above the net's own load.
+- `amps` is the row's load, the one the table states the level at. The gate takes the lightest row at or
+  above the net's own load. A level measured with a high-impedance load, or in a table that names no load,
+  is a row of `"amps": 0` with `load`, the words the line prints for it: a typical source current beside
+  VOH is no test condition of VOH. That current is a row of its own, and its `load` says it is typical. A
+  row of no load alone proves no failure: the line is `not judged`.
+- `channels` names a bidirectional translator's 2 pins of each signal. An output on 1 side, or inputs alone,
+  gives both pins their direction. Between 2 other pins that may each drive, the line says `where U1 ...
+  drives U2 ...`.
 - `leak` is the pin's greatest input current. `pull` is a pull-up inside the part that is always there
   while the part is enabled. `floating-inputs` counts it as what holds the pin's net, to the rail of the
   pin's `supply`, where nothing but a rail reaches the part's enable (`tools/floating_inputs.py`).

@@ -270,7 +270,8 @@ def test_a_supervisor_on_the_reset_needs_no_capacitor():
 def test_an_enable_on_a_microcontrollers_pin_alone_fails_and_a_pull_either_way_passes():
     host = ("MCU_X:HOST", "HOST", {"1": ("PA1", "io", "EN"), "2": ("VDD", "p", V33), "3": ("VSS", "p", GND)})
     line = one(found({"U1": buck("EN"), "U2": host}))
-    assert "U2 pin 1 (PA1) is an input until its program runs" in line
+    # what this part does in reset nobody read, and the line does not say that it is an input
+    assert "U2 pin 1 (PA1) is bidirectional, and nothing here says it drives the line at power-up" in line
     assert "SLVSDG1C" in line and "page 3" in line
     for rail in (V5, GND):
         assert found({"U1": buck("EN"), "U2": host, "R1": R("EN", rail)}) == CLEAN
@@ -357,6 +358,26 @@ def test_an_unknown_parts_open_enable_is_not_judged_until_its_datasheet_is_cited
     entry = {"open": "high", "document": "MP2307 Rev. 1.9", "where": "page 3"}
     assert found(part, {"U1.EN": entry}) == CLEAN and found(part, {"u1.1": entry}) == CLEAN
     assert "keeps the part off" in one(found(part, {"U1.EN": entry | {"open": "low"}}))
+
+
+def test_a_modem_whose_maker_leaves_its_boot_and_reset_pins_open_is_clean():
+    """Quectel's BG95 Hardware Design: USB_BOOT `If unused, keep this pin open` (table 5, page 34), and
+    RESET_N stands on PWRKEY inside, 1.5 V until something pulls it low (pages 41 and 45)."""
+    pins = {"32": ("VBAT_BB", "p", V33), "3": ("GND", "p", GND), "75": ("USB_BOOT", "in", None),
+            "17": ("~{RESET}", "in", "RST")}  # fmt: skip
+    modem = {"U1": ("RF_GSM:BG95-M1", "BG95-M1", pins)}
+    assert found(modem) == CLEAN
+    pins["75"] = ("USB_BOOT", "in", V33)
+    assert "emergency download" in one(found(modem))
+
+
+def test_a_pin_the_pack_lacks_of_a_part_it_holds_is_named_so():
+    pins = {"1": ("VDD", "p", V33), "2": ("GND", "p", GND), "U17": ("SYS_RST#", "in", "RST")}
+    pins |= {"T17": ("FORCE_RECOVERY#", "in", None), "U19": ("BOOT_SEL0#", "in", GND)}
+    pins |= {"R18": ("BOOT_SEL1#", "in", GND)}
+    line = one(found({"U1": ("X:VOSM6490", "VOSM6490", pins)}), "not judged")
+    assert "rules/power-up.json has the part and no word of this pin" in line
+    assert "this part is not in" not in line
 
 
 def test_a_pull_the_file_states_under_floating_inputs_is_read_as_the_pins_open_level(tmp_path):

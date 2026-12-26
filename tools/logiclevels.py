@@ -107,7 +107,11 @@ def _rows(where: str, rows: object, required: tuple[str, ...], optional: tuple[s
             else:
                 ratings._number(f"{here}: supply", row["supply"], above=0)
         if "amps" in row:
-            ratings._number(f"{here}: amps", row["amps"], above=0)
+            ratings._number(f"{here}: amps", row["amps"], 0)
+            if row["amps"] == 0 and "load" not in row:
+                raise Refusal(f"{here}: amps: 0 is a row with no load: `load` says what the table names")
+        if "load" in row:
+            ratings._text(f"{here}: load", row["load"])
         for key in ("vih", "vil", "voh", "vol"):
             if key in row:
                 _value(f"{here}: {key}", row[key])
@@ -116,7 +120,10 @@ def _rows(where: str, rows: object, required: tuple[str, ...], optional: tuple[s
 
 
 def read_entry(where: str, raw: object, documents: dict) -> Entry:
-    data = ratings._keys(where, raw, ("source", "pins"), ("mpns", "values", "note"))
+    data = ratings._keys(where, raw, ("source", "pins"), ("mpns", "values", "note", "channels"))
+    for pair in data.get("channels", []):  # a translator's 2 pins of 1 signal
+        if len(ratings._names(f"{where}: channels", pair)) != 2:
+            raise Refusal(f"{where}: channels: each is the 2 pins of 1 signal")
     if not data.get("mpns") and not data.get("values"):
         raise Refusal(f"{where}: `mpns`, or `values`, says which parts the entry speaks of")
     for key in ("mpns", "values"):
@@ -157,7 +164,7 @@ def read_entry(where: str, raw: object, documents: dict) -> Entry:
             _rows(f"{here}: in", pin["in"], ("vih", "vil"), ("supply",))
         if "out" in pin:
             # a pin that only pulls low has no high of its own; every other output has rows of both
-            _rows(f"{here}: out", pin["out"], (), ("supply", "amps", "voh", "vol"))
+            _rows(f"{here}: out", pin["out"], (), ("supply", "amps", "load", "voh", "vol"))
             keys = ("vol",) if pin["role"] == "open_drain" else ("voh", "vol")
             for key in keys:
                 if not any(key in row for row in pin["out"]):
@@ -532,6 +539,7 @@ class Circuit:
 class Level:
     volts: float
     amps: float | None = None  # the load its row states; None where the row states none
+    load: str = ""  # that load in the table's words, where a current alone does not say it
 
 
 def _at(value: object, volts: float | None) -> float:
@@ -553,7 +561,7 @@ def level(group: dict, key: str, supply: float | None, span: Span | None, load: 
     def lightest(some: list[dict]) -> dict | None:
         strong = [r for r in some if r.get("amps") is None or r["amps"] >= load - EPS]
         stops.extend(r["amps"] for r in some if r.get("amps") is not None and r["amps"] < load - EPS)
-        return min(strong, key=lambda r: r.get("amps") or 1e9, default=None)
+        return min(strong, key=lambda r: 1e9 if r.get("amps") is None else r["amps"], default=None)
 
     for row in rows:
         if "supply" not in row:
@@ -585,11 +593,11 @@ def level(group: dict, key: str, supply: float | None, span: Span | None, load: 
                 a, b = _at(low[key], under), _at(high[key], over)
                 share = 0.0 if over == under else (supply - under) / (over - under)
                 share = min(1.0, max(0.0, share))
-                amps = [r["amps"] for r in (low, high) if r.get("amps") is not None]
-                fits.append(({"amps": max(amps, default=None)}, (a + (b - a) * share) * rise))
+                loaded = [r for r in (low, high) if r.get("amps") is not None]
+                fits.append((max(loaded, key=lambda r: r["amps"], default={}), (a + (b - a) * share) * rise))
     good = lightest([{**row, "volts": volts} for row, volts in fits])
     if good is not None:
-        return Level(good["volts"], good.get("amps"))
+        return Level(good["volts"], good.get("amps"), good.get("load", ""))
     if stops:
         most, takes = si(max(stops), "A"), si(load, "A")
         return f"its datasheet states the level up to {most}, and the net takes {takes}: raise the ohms on it"
@@ -611,6 +619,7 @@ def judge(net: Netlist, mpns: dict[str, str], entries: list[Entry], stated: Stat
     by_node: dict[str, list[Pin]] = {}
     for pin in pins:
         by_node.setdefault(pin.node, []).append(pin)
+    _directed(pins, by_node, stated, wiring)
     lacks: dict[str, set[str]] = {}  # a part -> the pins on a signal whose levels nothing states
     unstated: dict[str, set[str]] = {}  # a supply net nothing states -> the pins judged by it
     done: set[frozenset[str]] = set()
@@ -662,6 +671,35 @@ def judge(net: Netlist, mpns: dict[str, str], entries: list[Entry], stated: Stat
         report.findings.append(Finding("not judged", "rail", refs, rail, text))
     report.findings = _accepted(_merged(report.findings), stated, report)
     return report
+
+
+def _directed(pins: list[Pin], by_node: dict[str, list[Pin]], stated: Stated, wiring: Circuit) -> None:
+    """The direction of a bidirectional translator's 2 pins of 1 signal (an entry's `channels`), from the
+    pins on the 2 sides: an output on 1 side drives that pin, and its other pin drives the far side. A side
+    where only inputs of chips stand is driven the same way. A line with anything else on it, or 1 the
+    project states, is left as it is."""
+    of = {(p.ref, plain(p.name)): p for p in pins}
+    for pin in pins:
+        if pin.entry is None or pin.role != "io" or pin.key in stated.pins:
+            continue
+        pairs = [[plain(n) for n in pair] for pair in pin.entry.data.get("channels", [])]
+        name = plain(pin.name)
+        other = next((a if b == name else b for a, b in pairs if name in (a, b)), None)
+        mate = of.get((pin.ref, other))
+        if mate is None or mate.role != "io" or mate.key in stated.pins:
+            continue
+        group = wiring.group(pin.node)
+        beside = [p for n in group for p in by_node.get(n, []) if p is not pin]
+        roles = {p.role for p in beside}
+        strange = any(
+            n.ref not in wiring.chips and wiring._resistor_pairs(wiring.net.parts[n.ref]) is None
+            for g in group
+            for n in wiring.on.get(g, [])
+        )
+        if roles and roles <= {"output", "input"} and "output" in roles:
+            pin.role, mate.role = "input", "output"
+        elif roles == {"input"} and not strange:
+            pin.role, mate.role = "output", "input"
 
 
 def _few(names: list[str], most: int = 8) -> str:
@@ -857,7 +895,7 @@ class Shortfall:
     needs: float
     proved: bool  # the 2 datasheets prove it: not only a row at a heavier load than the net's
     load: float
-    row: float | None
+    row: Level | None  # the driver's own level, with the load its table states it at
 
 
 def _signal(s: Signal) -> None:
@@ -963,8 +1001,8 @@ def _pulled(s: Signal, drains: list[Pin]) -> bool:
     why = f" ({', '.join(left)} is out of the BOM: nothing fits it)" if left else ""
     text = (
         f"{names} on {line} only pulls low, and no resistor joins {line} to a rail{why}: the line never "
-        f"reads high; fit a pull-up from {line} to the supply of the part that reads it, or state a pull-up "
-        f"inside a part under `pulls` of {STATED}"
+        f"reads high without a pull-up; fit 1 from {line} to the supply of the part that reads it, or state "
+        f"a pull-up inside a part under `pulls` of {STATED}"
     )
     s.report.findings.append(Finding("fail", "pull-up", refs, line, text))
     return False
@@ -1140,17 +1178,19 @@ def _worst(s: Signal, driver: Pin | None, reader: Pin, state: str, extra: list):
                         break
                     got, now = reach(given.volts)
                     if now <= load * (1 + 1e-6) + EPS:
+                        load = now  # what the net takes at the level of the row that holds it
                         break
                     load = now
                 if isinstance(given, str):
                     return f"{driver.ref}: {given}"
-                shown, row = got, given.amps
-                # a row at the net's own load proves a shortfall; else the driver's best level must miss
+                shown, row = got, given
+                # a row at the net's own load proves a shortfall; else the driver's best level must miss. A
+                # row with no load proves none: an output that carries nothing may stand nearer its rail.
                 best, _ = reach(0.0 if state == "low" else (rail if rail is not None else given.volts))
                 short = best is not None and (
                     best > read.volts + EPS if state == "low" else best < read.volts - EPS
                 )
-                proved = short or (row is not None and row <= load + EPS)
+                proved = short or (bool(row.amps) and row.amps <= load + EPS)
         if shown is None:
             return "no resistor joins the 2 pins"
         margin = read.volts - shown if state == "low" else shown - read.volts
@@ -1184,17 +1224,23 @@ def _shortfall(s: Signal, driver: Pin | None, reader: Pin, state: str, found: Sh
         give = f"a high is no more than its supply, {found.volts:.3g} V{at}"
     else:
         give = f"a {state} is {found.volts:.3g} V at the {'most' if low else 'least'}{at}{cite}"
-    text = f"{driver.label} drives {reader.label} on {reader.net}: {give}; {reads}"
+    # 2 pins that may each drive: nothing on the schematic says which 1 does
+    where = "where " if driver.role == "io" and reader.role == "io" else ""
+    text = f"{where}{driver.label} drives {reader.label} on {reader.net}: {give}; {reads}"
+    # a level shifter is no cure for a level shifter's own levels, nor for a low
+    shifter = not low and not any(p.entry and "channels" in p.entry.data for p in (driver, reader))
     if not found.proved:
-        row = si(found.row, "A") if found.row else "no load"
+        row = found.row
+        at = row.load or (f"at {si(row.amps, 'A')}" if row.amps else "and names no load for it")
         text += (
-            f": the datasheet states that level at {row}, and the net takes {si(found.load, 'A')}: fit parts "
-            "whose datasheets meet, or a level shifter"
+            f": the datasheet states that level {at}, and the net takes {si(found.load, 'A')}: fit parts "
+            f"whose datasheets meet{', or a level shifter' if shifter else ''}"
         )
         return Finding("not judged", "high" if state == "reach" else state, refs, reader.net, text, same)
     text += (
         ": weaken the resistor that holds the line up, or fit a stronger driver" if low
-        else ": fit a level shifter, a receiver whose VIH is lower (a TTL-input part), or supply the 2 alike"
+        else f": fit {'a level shifter, ' if shifter else ''}a receiver whose VIH is lower (a TTL-input "
+        "part), or supply the 2 alike"
     )  # fmt: skip
     return Finding("fail", "high" if state == "reach" else state, refs, reader.net, text, same)
 

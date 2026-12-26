@@ -221,7 +221,7 @@ behave in a known way.
 | `fail-bom-left-out` | EXPORT fail, 1 line | C1's Value says DNP, and nothing marks the part so: it is fitted. |
 | `fail-bom-unlisted` | GREEN with 1 warning; EXPORT fail with `--strict` | `parts.csv` has no row for C1: not judged. |
 | `pass-floating-inputs` | ERC pass; `floating-inputs` holds with `--strict` | The board of `floating_board.py`, schematic only: a transistor's gate behind an STM32G031's port pin, a buffer on a cable's line, and a buffer whose driver stands on a rail U4 switches; a resistor holds each input. `pins.json` states that the 74LVC1G17's inputs float (SCES351Y, page 5). |
-| `fail-floating-reset` | `erc` fails on 1 line, `Q1 pin 1 (G) on GATE`, 0 of KiCad's own | R2, the gate's pull-down, is left out: U2's pin is high-impedance in reset. |
+| `fail-floating-reset` | `erc` fails on 1 line, `Q1 pin 1 (G) on GATE`, 0 of KiCad's own | R2, the gate's pull-down, is left out: U2's pin is an analog input in reset (ST DS12992, page 35). |
 | `fail-floating-unplugged` | `erc` fails on 1 line, `U3 pin 2 on SENSE`, 0 of KiCad's own | R3 is left out: with J2's cable out nothing holds the line. |
 | `fail-floating-supply` | `erc` fails on 1 line, `U5 pin 2 on FAR`, 0 of KiCad's own | R4 is left out: U6 drives the line from +3V3_SW, which U4 turns off while U5 stays on +3V3. |
 | `fail-floating-unfitted` | `erc` fails on 1 line, `Q1 pin 1 (G) on GATE`, 0 of KiCad's own | R2 is drawn with the value `100k DNP`: the built board has no pull at the gate. |

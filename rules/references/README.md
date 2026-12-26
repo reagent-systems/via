@@ -233,6 +233,7 @@ An entry is 1 of 3 sorts:
 | `ti-sbas640` | datasheet | SBAS640C (DRV5055 Ratiometric Linear Hall-Effect Sensor, the logic levels) | January 2018, revised June 2026 |
 | `ti-sllses1` | datasheet | SLLSES1E (HD3SS3220 USB Type-C DRP Port Controller with SuperSpeed 2, the logic levels) | December 2015, revised July 2025 |
 | `microchip-ds21298` | datasheet | DS21298E (MCP3204/3208 2.7V 4-Channel/8-Channel 12-Bit A/D Converters with SPI Serial Interface, the logic levels) | E, 2008 |
+| `worldsemi-ws2812b-2020` | datasheet | WS2812B-2020 (the addressable LED, no external capacitor asked; Adafruit's copy of the maker's PDF) | V1.3, 2020-06-30 |
 | `winbond-w25q128jv` | datasheet | W25Q128JV (W25Q128JV 3V 128M-bit Serial Flash Memory with Dual/Quad SPI, the logic levels) | Revision M, December 24, 2024 |
 
 The 8 entries from `iso-7045-1994` to `keystone-m65-p76` joined on 2026-12-24 with `rules/holes.json`, the

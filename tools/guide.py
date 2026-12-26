@@ -198,6 +198,12 @@ HINTS: list[tuple[str, str, str]] = [
         PINS,
     ),
     (
+        r"^erc: floating-inputs: .*: not judged: ",
+        "Open the datasheet of the part the line names, never another family's, at the pin's row. State what "
+        "it says of the pin with its page, where the line says. Where it asks for a level, add the resistor.",
+        PINS,
+    ),
+    (
         r"^erc: floating-inputs: ",
         "Hold the input: add the resistor the line names to the design file and regenerate. Where the "
         "datasheet gives the pin its own pull, state it with its page, where the line says.",

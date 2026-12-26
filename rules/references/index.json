@@ -3159,6 +3159,17 @@
       "read": "2026-12-24"
     },
     {
+      "id": "worldsemi-ws2812b-2020",
+      "kind": "datasheet",
+      "maker": "Worldsemi",
+      "number": "WS2812B-2020",
+      "title": "WS2812B-2020 Intelligent control LED integrated light source",
+      "revision": "V1.3 by the file's name, 2020-06-30 by the PDF's own date",
+      "url": "https://cdn-shop.adafruit.com/product-files/4684/4684_WS2812B-2020_V1.3_EN.pdf",
+      "sha256": "4af8693e601ffee4a361e4a6f5f6815efba0b580541a1321bbf83ed7fb090e3f",
+      "read": "2026-12-25"
+    },
+    {
       "id": "winbond-w25q128jv",
       "kind": "datasheet",
       "maker": "Winbond",

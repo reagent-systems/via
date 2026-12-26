@@ -1,5 +1,5 @@
 {
-  "what": "What tools/floating_inputs.py reads beside a schematic: the documents its lines cite, and the pin names it goes by where neither KiCad's pin type nor a part's facts say what a pin is. No number here is a limit: the check holds a property, held at a level or not.",
+  "what": "What tools/floating_inputs.py reads beside a schematic: the documents its lines cite, and the pin names it goes by where neither KiCad's pin type nor a part's facts say what a pin is. No number here is a limit: the check holds a property, held at a level or not. `parts` holds what a part's own document says of its pins with nothing on them: `match` and `unless` are searched in its symbol, value and part number, as rules/power-up.json does; `names` are patterns of the pin's whole name or of a word between slashes; `undriven` is what the pin does at any time (up, down or biased: held inside; open: the maker lets it stand open), `reset` what a port pin does until its program sets it (up, down, or none: high-impedance). A part that is not here has no reset state read, and a line says so. A page is counted from the first of the PDF.",
   "documents": {
     "input": {
       "id": "ti-scba004e",
@@ -19,15 +19,6 @@
       "cite": "TI SLUA618A, section 3.5, page 21",
       "says": "One is during power up where protection can usually be provided by a resistor between the gate and source terminals of the device."
     },
-    "reset": {
-      "id": "ti-slau272d",
-      "document": "TI SLAU272D, MSP430FR57xx Family User's Guide",
-      "url": "https://www.ti.com/lit/ug/slau272d/slau272d.pdf",
-      "sha256": "fe3fbea973299ff37ec3406b54a34e545c2cc6207c135fcc2157fd4988250363",
-      "read": "2026-12-24",
-      "cite": "TI SLAU272D, section 8.3.1, page 296",
-      "says": "After a reset, all port pins are configured as inputs with their module functions disabled."
-    },
     "enable": {
       "id": "ti-sces651",
       "document": "TI SCES651K, TXS0104E 4-Bit Bidirectional Voltage-Level Translator",
@@ -38,6 +29,182 @@
       "says": "To disable the device set the OE input low, which places all I/Os in a high impedance state."
     }
   },
+  "parts": [
+    {
+      "match": "RP2040",
+      "unless": "PICO|ZERO|XIAO",
+      "source": {
+        "document": "RP2040 Datasheet",
+        "url": "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf",
+        "sha256": "32288d6569556cc8347a978b71af030f9e6d317f87f89f29b0c841cf016462c0",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["GPIO\\d+"], "reset": "down", "where": "table 636, the column Reset State, pages 589 and 590", "says": "Pull-Down"},
+        {"names": ["SWCLK"], "undriven": "up", "where": "table 639, the column Reset State, page 590", "says": "Pull-Up"},
+        {"names": ["SWD", "SWDIO"], "reset": "up", "where": "table 639, the column Reset State, page 590", "says": "Pull-Up"}
+      ]
+    },
+    {
+      "match": "RP235[0-9]",
+      "unless": "PICO|ZERO|XIAO",
+      "source": {
+        "document": "RP2350 Datasheet",
+        "url": "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf",
+        "sha256": "b048edd5bed92643912697e04c70f3e482c9b7db88375863d21faf1cae09c537",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["GPIO\\d+(_ADC\\d)?"], "reset": "down", "where": "section 9.3, page 540; the column Reset State, pages 1333 and 1334", "says": "Pulled low"},
+        {"names": ["SWCLK"], "undriven": "up", "where": "table 1677, the column Reset State, page 1335", "says": "Pull-Up"},
+        {"names": ["SWD", "SWDIO"], "reset": "up", "where": "table 1677, the column Reset State, page 1335", "says": "Pull-Up"}
+      ]
+    },
+    {
+      "match": "STM32G030",
+      "source": {
+        "document": "ST DS12991, STM32G030x6/x8 datasheet",
+        "url": "https://www.st.com/resource/en/datasheet/stm32g030f6.pdf",
+        "sha256": "b86b1fa79171e8ed521745305bff03d43d75f07729c077e0c4e7badc896711d3",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["PA13"], "reset": "up", "where": "note 5 of the pin table, page 34", "says": "the internal pull-up on PA13 pin and the internal pull-down on PA14 pin are activated"},
+        {"names": ["PA14"], "reset": "down", "where": "note 5 of the pin table, page 34", "says": "the internal pull-up on PA13 pin and the internal pull-down on PA14 pin are activated"},
+        {"names": ["P[A-F]\\d+"], "reset": "none", "where": "the note of the pin table's legend, page 30", "says": "Upon reset, all I/Os are set as analog inputs, unless otherwise specified."}
+      ]
+    },
+    {
+      "match": "STM32G031",
+      "source": {
+        "document": "ST DS12992, STM32G031x4/x6/x8 datasheet",
+        "url": "https://www.st.com/resource/en/datasheet/stm32g031g8.pdf",
+        "sha256": "0e25cbbf2cd173845545b61b91a9a7011724b4e5bd7b00498176129d48684e99",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["PA13"], "reset": "up", "where": "note 5 of the pin table, page 39", "says": "the internal pull-up on PA13 pin and the internal pull-down on PA14 pin are activated"},
+        {"names": ["PA14"], "reset": "down", "where": "note 5 of the pin table, page 39", "says": "the internal pull-up on PA13 pin and the internal pull-down on PA14 pin are activated"},
+        {"names": ["P[A-F]\\d+"], "reset": "none", "where": "the note of the pin table's legend, page 35", "says": "Upon reset, all I/Os are set as analog inputs, unless otherwise specified."}
+      ]
+    },
+    {
+      "match": "STM32G0B1",
+      "source": {
+        "document": "ST DS13560, STM32G0B1xB/xC/xE datasheet",
+        "url": "https://www.st.com/resource/en/datasheet/stm32g0b1kb.pdf",
+        "sha256": "8433e47bc5da5cac459a1d3d5a6add183655061f5655d3c653248de65ca535c9",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["PA13"], "reset": "up", "where": "note 6 of the pin table, page 55", "says": "the internal pull-up on PA13 pin and the internal pull-down on PA14 pin are activated"},
+        {"names": ["PA14"], "reset": "down", "where": "note 6 of the pin table, page 55", "says": "the internal pull-up on PA13 pin and the internal pull-down on PA14 pin are activated"},
+        {"names": ["P(?!(A8|B15|D0|D2)$)[A-F]\\d+"], "reset": "none", "where": "the note of the pin table's legend, page 46; note 4, page 55, takes out PA8, PB15, PD0 and PD2, which may hold a pull-down", "says": "Upon reset, all I/Os are set as analog inputs, unless otherwise specified."}
+      ]
+    },
+    {
+      "match": "ATMEGA(48|88|168|328)",
+      "source": {
+        "document": "Atmel-7810 datasheet, ATmega328P",
+        "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/Atmel-7810-Automotive-Microcontrollers-ATmega328P_Datasheet.pdf",
+        "sha256": "fb84858d0b12c695a12b13f0c74b962d81210247d440c7a24c0ed23dfabfdfaf",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["PB[0-7]", "PC[0-5]", "PD[0-7]"], "reset": "none", "where": "sections 1.1.3, 1.1.4 and 1.1.6, page 4", "says": "tri-stated when a reset condition becomes active, even if the clock is not running"}
+      ]
+    },
+    {
+      "match": "MSP430FR57",
+      "source": {
+        "document": "TI SLAU272D, MSP430FR57xx Family User's Guide",
+        "url": "https://www.ti.com/lit/ug/slau272d/slau272d.pdf",
+        "sha256": "fe3fbea973299ff37ec3406b54a34e545c2cc6207c135fcc2157fd4988250363",
+        "read": "2026-12-24"
+      },
+      "pins": [
+        {"names": ["P\\d\\.\\d"], "reset": "none", "where": "section 8.3.1, page 296", "says": "After a reset, all port pins are configured as inputs with their module functions disabled."}
+      ]
+    },
+    {
+      "match": "DRV8833",
+      "source": {
+        "document": "TI SLVSAR1E, DRV8833 Dual H-Bridge Motor Driver",
+        "url": "https://www.ti.com/lit/ds/symlink/drv8833.pdf",
+        "sha256": "3e400e333f08f1b93ec99a2d52a6af2a864e88462cc892282208548d9e9f0de4",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["[AB]IN[12]"], "undriven": "down", "where": "the pin table, page 3; RPD, 150 kohm, page 6", "says": "Internal pulldown."}
+      ]
+    },
+    {
+      "match": "BG95",
+      "source": {
+        "document": "Quectel BG95 Series Hardware Design",
+        "url": "https://www.quectel.com/content/uploads/2024/02/Quectel_BG95_Series_Hardware_Design_V1.3-2.pdf",
+        "sha256": "7f479ff9409bd9fc40c958f91f16250c5f13978d92e690665636da1206ae973e",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["PON_TRIG"], "undriven": "down", "where": "table 5, page 34; table 11, page 47", "says": "Pulled-down by default."},
+        {"names": ["W_DISABLE#?"], "undriven": "up", "where": "table 5, page 34", "says": "Pulled up by default."},
+        {"names": ["ADC[01]", "AP_READY"], "undriven": "open", "where": "table 5, page 34", "says": "If unused, keep these pins open."},
+        {"names": ["MAIN_DTR", "MAIN_RXD", "MAIN_RTS"], "undriven": "open", "where": "table 5, page 30", "says": "If unused, keep this pin open."},
+        {"names": ["USIM_DET"], "undriven": "open", "where": "table 5, page 29", "says": "If unused, keep this pin open."},
+        {"names": ["DBG_RXD", "GNSS_RXD", "PCM_DIN"], "undriven": "open", "where": "table 5, page 31", "says": "If unused, keep this pin open."}
+      ]
+    },
+    {
+      "match": "BQ25895",
+      "source": {
+        "document": "TI SLUSC88C, BQ25895",
+        "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
+        "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["QON"], "undriven": "up", "where": "the table of electrical characteristics, page 10", "says": "Internal /QON pull-up resistance"}
+      ]
+    },
+    {
+      "match": "HD3SS3220",
+      "source": {
+        "document": "TI SLLSES1E, HD3SS3220",
+        "url": "https://www.ti.com/lit/ds/symlink/hd3ss3220.pdf",
+        "sha256": "44ad645ff24f1bf27915a491df9af6d71812663cb14936a87b1e814ce8eeb108",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["ADDR"], "undriven": "open", "where": "the pin table, page 4", "says": "NC - GPIO mode (I2C is disabled)"},
+        {"names": ["CURRENT_MODE"], "undriven": "down", "where": "the pin table, page 3", "says": "The pin has 250K internal pull-down."}
+      ]
+    },
+    {
+      "match": "TPS552892",
+      "source": {
+        "document": "TI SLVSH28A, TPS552892",
+        "url": "https://www.ti.com/lit/ds/symlink/tps552892.pdf",
+        "sha256": "e6c43e81cf061644829df94d5a31c01b3ed27999af6bbe71f8ea0837e32e2d92",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["EXTVCC"], "undriven": "open", "where": "the pin table, page 4", "says": "When it is connected to logic high voltage or is left floating, select the internal LDO."}
+      ]
+    },
+    {
+      "match": "CSD95490",
+      "source": {
+        "document": "TI SLPS669A, CSD95490Q5MC",
+        "url": "https://www.ti.com/lit/ds/symlink/csd95490q5mc.pdf",
+        "sha256": "4f00cffc4ca8309d52a4669d71e962ca8c685c9e98d4cd29d2a807be05a48201",
+        "read": "2026-12-25"
+      },
+      "pins": [
+        {"names": ["PWM"], "undriven": "open", "where": "the pin table, page 3", "says": "Both MOSFET gates are set low if PWM stays in Hi-Z for greater than the tri-state shutdown hold-off time (t3HT)."}
+      ]
+    }
+  ],
   "enable_pins": [
     {
       "symbol": "74xGxx:74*1G125",

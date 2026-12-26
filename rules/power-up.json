@@ -333,9 +333,42 @@
       "url": "https://vt-website-service.s3.us-west-1.amazonaws.com/VOSM_6490_System_on_Module_Datasheet_V1_5_8237fb0617.pdf",
       "sha256": "7119e52d98e241d9225cd3e07afc8cf45a9f248c169d4d1cb82d2e39112ae902",
       "read": "2026-12-24"
+    },
+    "quectel-bg95-hardware-design": {
+      "maker": "Quectel",
+      "number": "BG95 Series Hardware Design",
+      "title": "BG95 Series Hardware Design",
+      "revision": "Version 1.3, 2021-01-08",
+      "url": "https://www.quectel.com/content/uploads/2024/02/Quectel_BG95_Series_Hardware_Design_V1.3-2.pdf",
+      "sha256": "7f479ff9409bd9fc40c958f91f16250c5f13978d92e690665636da1206ae973e",
+      "read": "2026-12-25"
     }
   },
   "parts": {
+    "BG95": {
+      "match": "BG95",
+      "document": "quectel-bg95-hardware-design",
+      "pins": [
+        {
+          "names": ["RESET", "RESET_N"],
+          "optional": true,
+          "role": "reset",
+          "want": "high",
+          "open": "high",
+          "says": "RESET_N stands on PWRKEY inside the module, which gives 1.5 V, and under 0.45 V for 2 s resets it; an open drain or a button drives it",
+          "where": "table 8, page 41; section 3.7 and table 10, pages 45 and 46"
+        },
+        {
+          "names": ["USB_BOOT"],
+          "optional": true,
+          "role": "strap",
+          "want": "low",
+          "open": "low",
+          "says": "USB_BOOT high at the start is the emergency download mode; if unused, the pin is kept open",
+          "where": "table 5, page 34; section 3.16 and table 22, page 59"
+        }
+      ]
+    },
     "ESP32": {
       "match": "ESP32(?!-?(S[23]|C\\d|H\\d|P4))",
       "unless": "DEVKIT|NODEMCU",

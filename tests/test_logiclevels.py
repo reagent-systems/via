@@ -346,7 +346,8 @@ def test_a_pull_up_inside_a_part_is_stated_with_its_ohms(tmp_path):
 
 
 def test_what_the_datasheets_leave_open_is_the_owners_to_accept_and_nothing_else(tmp_path):
-    """The ESP32 module states its low at 20 mA alone, 0.33 V, and the translator reads one up to 0.15 V."""
+    """At the current of the translator's pull-up the ESP32 module's datasheet states its low at 28 mA alone,
+    0.495 V, and the translator reads one up to 0.15 V."""
     net = netlist(
         {"U1": ("M:ESP", "ESP32-WROOM-32E"), "U2": ("M:TXS", "TXS0104E")},
         {
@@ -364,6 +365,64 @@ def test_what_the_datasheets_leave_open_is_the_owners_to_accept_and_nothing_else
     # an entry never covers a failure, and one with nothing left open fails
     lies = look(pair(low="+1V8"), tmp_path, {"accepted": [{"net": "SIG", "state": "high", **words}]})
     assert said(lies) == [("fail", "high"), ("fail", "accepted")]
+
+
+def translated(modem: dict[str, str], esp: str = "ESP32-S3-MINI-1U") -> ratings.Netlist:
+    """A module U5 on +3V3 behind a TXS0104E U4 from a modem U3 on +1V8. `modem`: a channel of the
+    translator -> the type the modem's symbol gives the pin on its A side."""
+    nets = {
+        "GND": ["U3.3:power_in:GND", "U4.7:power_in:GND", "U5.1:power_in:GND"],
+        "+1V8": ["U3.29:power_out:VDD_EXT", "U4.1:power_in:V_{CCA}", "U4.8:input:OE"],
+        "+3V3": ["U4.14:power_in:V_{CCB}", "U5.3:power_in:3V3"],
+    }
+    for ch, kind in modem.items():
+        nets[f"MDM{ch}"] = [f"U3.3{ch}:{kind}:M{ch}", f"U4.{int(ch) + 1}:bidirectional:A{ch}"]
+        nets[f"ESP{ch}"] = [f"U4.{14 - int(ch)}:bidirectional:B{ch}", f"U5.1{ch}:bidirectional:IO1{ch}"]
+    parts = {"U3": ("M:MODEM", "MODEM"), "U4": ("M:TXS", "TXS0104E"), "U5": ("M:ESP", esp)}
+    return netlist(parts, nets)
+
+
+def test_the_driver_of_a_net_behind_a_translator_is_the_part_on_its_other_side(tmp_path):
+    """What the modem gives on A1 the translator gives on B1, into the module. The module is said to drive
+    the 1 net alone whose far side the modem reads."""
+    found = look(translated({"1": "output", "2": "input"}), tmp_path)
+    lines = [f.line for f in found.findings if f.rule in ("high", "low")]
+    assert len(lines) == 2 and all("U5 pin 12 (IO12) drives U4 pin 12 (B2) on ESP2" in ln for ln in lines)
+    assert not any("ESP1" in ln for ln in lines)
+    assert "U4 pin 13 (B1) on ESP1 into U5 pin 11 (IO11)" in found.held
+    # what the project states of the pin comes first
+    stated = {"pins": {"U4.13": {"role": "io", "source": "the firmware turns the line round"}}}
+    assert any("ESP1" in f.line for f in look(translated({"1": "output"}), tmp_path, stated).findings)
+
+
+def test_2_pins_that_may_each_drive_are_not_said_to(tmp_path):
+    """With nothing known of the far side, the line says what holds where the module drives."""
+    found = look(translated({"1": "bidirectional"}), tmp_path)
+    lines = [f.line for f in found.findings if f.rule in ("high", "low")]
+    assert lines and all(
+        ln.startswith("logic-levels: not judged: where U5 pin 11 (IO11) drives U4 pin 13 (B1)")
+        for ln in lines
+    )
+
+
+def test_a_level_is_said_at_the_load_its_table_names(tmp_path):
+    """ESP32-S3-MINI-1 v1.7, table 6-3: VOH and VOL `are measured using high-impedance load` (note 2, page
+    28); 28 mA is the typical current at 0.495 V. No line reads 40 mA beside 2.64 V as the table's own load,
+    and none names the translator as the cure for its own levels."""
+    found = look(translated({"2": "input"}), tmp_path)
+    high, low = (next(f.line for f in found.findings if f.rule == r) for r in ("high", "low"))
+    assert "a high is 2.64 V at the least" in high
+    assert "the datasheet states that level with a high-impedance load, and the net takes 0 A" in high
+    assert "a low is 0.495 V at the most" in low
+    # (3.3 - 0.495) V through 10 kohm is 280.5 uA, and the translator's pin leaks 2 uA
+    assert "that level at 28 mA, a typical current, and the net takes 283 uA" in low
+    assert not [ln for ln in (high, low) if "level shifter" in ln or "40 mA" in ln]
+
+
+def test_a_table_that_names_no_load_is_not_said_to_name_one(tmp_path):
+    found = look(translated({"2": "input"}, "ESP32-WROOM-32E"), tmp_path)
+    (high,) = (f.line for f in found.findings if f.rule == "high")
+    assert "the datasheet states that level and names no load for it, and the net takes 0 A" in high
 
 
 # ---------------------------------------------------------------- ways to hide a fault

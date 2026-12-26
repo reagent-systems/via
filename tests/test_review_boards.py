@@ -129,7 +129,7 @@ def test_the_clean_board_has_no_finding(tmp_path):
     # What is left is said: the terminal block's package drawing, the side its wires go in from and who
     # assembles the board; the regulator's circuit has no deck, and its junction only a deck can give;
     # and the parts list's 3 lines, which a person who buys the parts must settle.
-    assert [line.split(" (")[0].split(": nothing on the board")[0] for line in record["unjudged"]] == [
+    assert [line.split(" (")[0].split(": nothing is known")[0] for line in record["unjudged"]] == [
         "erc: floating-inputs: U2 pin 2 on SIG_R: not judged",
         "drc: footprint-drawing: not judged: J1: no part number: write its row in parts.csv",
         "drc: access not judged: terminal block J1",

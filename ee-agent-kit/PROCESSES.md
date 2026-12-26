@@ -2278,7 +2278,13 @@ schematic for a fault no project declares (a row of `DRC_CHECKS` or
    microcontroller's reset for a translator's pin, a logic device's VCC
    pin for a potentiometer's end) the line says only what the files show,
    or it is `not judged`. Before a default reason is kept, read the
-   part's own entry in the tables the other checks hold (M427).
+   part's own entry in the tables the other checks hold (M427). Kind is
+   not enough: 1 family's guide says nothing of another family (an
+   MSP430's reset for an RP2040). What a part does is looked up in a table
+   by the part, each row with its own document and page. A part with no
+   row prints that no word of it is read, with no cause and no cure. A
+   test hands the check a made-up part of the same kind and asserts that
+   its line names no document (M429).
 5. A declaration the project lacks is `not judged`: a warning, and a
    failure with `--strict`. A fault read from the files alone fails
    without it. A board that holds adds nothing to the gate's line.

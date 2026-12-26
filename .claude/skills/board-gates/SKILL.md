@@ -446,11 +446,12 @@ For each line, by its start:
 | `floating-inputs: ... its datasheet gives it no pull` | Add a resistor to the rail that gives the pin its safe level. |
 | `floating-inputs: ... is marked not fitted`, `is left out of the BOM` | The pull is drawn and not built. Fit it. |
 | `floating-inputs: ... which U4 can turn off` | Pull the input to a rail that is on whenever the input's part is, or to ground. |
-| `floating-inputs: ... not judged: nothing on the board holds it`, `left open` | Open the datasheet at the pin's row. For a pull, or a pin that may stay open, state it with its page. Else add the resistor. |
+| `floating-inputs: ... not judged: nothing is known to hold it`, `left open` | Open the datasheet at the pin's row. For a pull, or a pin that may stay open, state it with its page. Where it asks for a level, add the resistor. |
+| `floating-inputs: ... not judged: no reset state is read for U2` | Open U2's own datasheet, never another family's, at its pin table. State what the port pin does in reset: `up`, `down` or `floats`, with the page. |
 | `power-up-state: ... holds it high ..., and it must be low` | Move that part to another pin, or turn the pull round. |
-| `power-up-state: ... nothing holds it while the board powers up` | Add the resistor the line names. A microcontroller's pin holds nothing until its program runs. |
+| `power-up-state: ... nothing holds it while the board powers up` | Add the resistor the line names. A microcontroller's pin holds the line before its program runs only by a pull its datasheet states. |
 | `power-up-state: ... keeps the part off` | Tie the enable to the input supply. |
-| `power-up-state: not judged: ... this part is not in rules/power-up.json` | Hold the pin with a resistor, or state what the datasheet says it does open, with its page. |
+| `power-up-state: not judged: ... this part is not in rules/power-up.json`, `... no word of this pin` | State what the datasheet says the pin does open, with its page. Where it asks for a level, hold the pin with a resistor. |
 | `swapped-signals: UART not crossed`, `SPI crossed`, `... on SCL` | Exchange the 2 nets at 1 of the parts. UART crosses: TX to RX. Every other bus goes like to like. |
 | `swapped-signals: not judged: nothing names the function of ...` | Read the pin's function in the datasheet's pin table or the firmware. State it under `pins`, or move the net. |
 | `swapped-signals: not judged: I2C pull-ups: ... leaves the board` | Fit the pull-up here, or state the board that has it under `pullups`. |
@@ -464,6 +465,7 @@ For each line, by its start:
 | `logic-levels: not judged: ... nothing states from what voltage it reads a high` | A lower supply drives a part on a higher one. Write the reader's levels; where its VIH is above the driver's high, fit a level shifter. |
 | `decoupling: missing` | Add the capacitor the part's datasheet asks for from that rail to that ground, by the pin. |
 | `decoupling: far: ... along the copper` | Turn the capacitor's rail pad to the pin, or draw the track. Else move the capacitor, or add 1 by the pin. |
+| `decoupling: not judged: far: ... the part's own datasheet says` | The maker asks for no capacitor. State `none` with that page, or `within_mm` where the board is held to a distance all the same. |
 | `decoupling: shared` | Add a capacitor of the part's own. On a ball grid array, as many as the line says. |
 | `decoupling: value`, `return` | Fit the datasheet's value. Put a via, or the pour, at the capacitor's ground pad. |
 | `debug-access: ... reaches no connector and no bare test pad` | Bring the signal to a connector or a `Connector:TestPoint`. `blocks.swd` draws the debug header. |

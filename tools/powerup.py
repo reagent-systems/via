@@ -15,9 +15,9 @@ and compares it with the part's document (rules/power-up.json, each pin with its
 
 What holds a net: a rail, a resistor or a resistor array to a rail, an LED, a diode or a transistor's base
 in the way it conducts, a pin of type output, and the pull inside the part when its document states one.
-What does not: a capacitor, a push button, an open jumper, an input, an open drain, a microcontroller's
-bidirectional pin (an input until its program runs), a connector (it may be unplugged), a part marked DNP
-and a resistor left out of the BOM.
+What does not: a capacitor, a push button, an open jumper, an input, an open drain, a bidirectional pin
+whose part's document states no pull in reset (nothing says it drives the line then), a connector (it may
+be unplugged), a part marked DNP and a resistor left out of the BOM.
 
 A part the pack does not know is judged by its pins' names (EN, SHDN, nRESET, BOOT0, ...). Such a pin with
 nothing to hold it is `not judged`: the part may hold it inside, and only its document says so. The line
@@ -630,7 +630,10 @@ def around(board: Board, part: Part, root: str) -> str:
         other = board.net.parts[n.ref]
         name = other.symbol.rsplit(":", 1)[-1]
         if n.kind == "bidirectional":
-            said.append(f"{n.ref} pin {n.pin} ({n.name}) is an input until its program runs")
+            said.append(
+                f"{n.ref} pin {n.pin} ({n.name}) is bidirectional, and nothing here says it drives the line "
+                "at power-up"
+            )
         elif n.kind == "open_collector":
             said.append(f"{n.ref} pin {n.pin} ({n.name}) only pulls low")
         elif other.symbol.startswith("Connector") or re.match(r"(?:J|P|CN)\d", n.ref):
@@ -777,12 +780,22 @@ def judge_pin(board: Board, pin: Pin, entry: dict, pack: dict, mpns: dict[str, s
                 f"a resistor from it, to {to}"
                 + (" (on) or to ground (off)" if role == "enable" and to != "ground" else ""),
             )
+        if open_level == UNSAID and not doc:
+            lacks = "this part is not in rules/power-up.json"
+            if families(part, mpns.get(part.ref, ""), pack):
+                lacks = "rules/power-up.json has the part and no word of this pin"
+            return say(
+                "not judged",
+                f"nothing on the board holds it while it powers up{around(board, part, root)}, and {lacks}. "
+                f"State in {fix} what its datasheet says it does open, with its page, or, where it asks for "
+                "a level, hold it with a resistor to a rail",
+            )
         if open_level == UNSAID:
             return say(
                 "not judged",
                 f"nothing on the board holds it while it powers up{around(board, part, root)}"
-                f"{doc or ', and this part is not in rules/power-up.json'}. Hold it with a resistor to a "
-                f"rail, or state in {fix} what the datasheet says it does open, with its page",
+                f"{doc}. Hold it with a resistor to a rail, or state in {fix} what the datasheet says it "
+                "does open, with its page",
             )
         state = open_level
     by = {HIGH: level.up, LOW: level.down}.get(state, [])
