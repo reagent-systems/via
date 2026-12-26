@@ -1,7 +1,0 @@
-### Changed
-- The DRC gate asks what goes through every hole a screw passes, from 2.0 mm, a pad's on any net, a via, a cutout and a slot open to the board's edge, whatever its footprint is called (M452). A hole with no entry in `mounting.json` is a warning, and red with `--strict`.
-- A washer slides on its screw: the distance copper keeps from an M3 hole under a washer is 2.241 mm, not 2.051. Metal that slips into its hole fails; a screw smaller than its hole takes and an `insulated` face ask for `why`.
-- A barrier fails when 1 of its groups holds no metal, and does not judge a net a part joins to a group until it is in one. Tracks under a connector's own metal shell are let out by the shortest way alone.
-- A `source` in `mounting.json` names a document of `rules/references/index.json` or of the project's `library/sources.csv`, or it is not judged.
-- `workcenter claims` takes a hole or a barrier for a sentence that keeps copper off a screw, a cabinet or a ground, whatever `kind` its entry has, and each hole the sentence speaks of. A bound typed in an entry holds a number only when the deck's own `.expect.json` has the same, facts come from `library/facts` alone, and a value with a unit is held by a value of the same sort.
-- `workcenter claims` reads a README by any spelling, each document it links and the texts printed on the board, and says so when a project has no README or a sentence is not in English.
