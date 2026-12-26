@@ -80,7 +80,9 @@ What is not done: the examples (above). Nobody who did not write the branch's re
 
 Evidence: branch release/0.2.34-train; `CHANGELOG.md`, `[0.2.34]` to `[0.2.36]`; the whole health gate on
 the merge commit 68fe0ec failed 16 tests beside the 11 that hold KiCad 10.0.9's keyword line, and those
-16 with the files they touch pass on 7e32ee2 (683 and 113 passed, with engines).
+16 with the files they touch pass on 7e32ee2 (683 and 113 passed, with engines); the whole health gate,
+`make verify`, on 4ee3c58 with KiCad 10.0.8: 7974 passed, 72 skipped, 2 xfailed, and the same 11 failed;
+`make verify-site` GREEN on 4ee3c58, 6454 passed.
 
 ## 2026-12-26 — 9 battery fixtures held an older KiCad's words for 1 transistor
 
