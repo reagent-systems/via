@@ -1,0 +1,10 @@
+{
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "board",
+        "why": "J1 stands for the board the logic is used on, which holds the way in of each of the 3 supplies; the fixture holds the logic alone"
+      }
+    }
+  }
+}

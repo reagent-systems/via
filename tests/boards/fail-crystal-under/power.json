@@ -1,0 +1,33 @@
+{
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "board",
+        "why": "J1 stands for the board the microcontroller is used on, which holds the way in; the fixture holds the microcontroller and its crystal alone"
+      }
+    }
+  },
+  "power-sequence": {
+    "sources": {
+      "+3V3": {
+        "farads_max": 2.2e-05,
+        "source": "the supply on the header starts into 22 uF at the most, this fixture's own requirement"
+      }
+    }
+  },
+  "current-paths": {
+    "sources": {
+      "J1": "the board the microcontroller is used on feeds +3V3 by J1; J2 is the probe's header"
+    },
+    "currents": {
+      "U1": {
+        "amps": 0.1,
+        "source": "the microcontroller's supply: 0.1 A at the most, this fixture's own requirement"
+      },
+      "J2.4": {
+        "amps": 0.05,
+        "source": "the probe's reference pin: 0.05 A at the most, this fixture's own requirement"
+      }
+    }
+  }
+}

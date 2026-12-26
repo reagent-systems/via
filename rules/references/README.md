@@ -4,6 +4,7 @@
 (`rules/ratings/*.json`) and of the board rule pack (`rules/board/*.json`), the documents of the
 constants of `workcenter copper` (`rules/copper/*.json`, the copper-defects check's
 `rules/copper-defects.json`, a table `documents: {id: {...}}`), the
+documents of the supplies' order and inrush (`rules/power/*.json`, the same table), the
 documents of the fast interfaces (`rules/interfaces/*.json`, the same table), those of the solderability
 rules (`rules/solderability.json`, the same table), the fab pages of the fab
 rule files (`rules/*.kicad_dru`), the datasheets of the fixtures' facts (`tests/boards/**/facts/*.json`),
@@ -52,6 +53,18 @@ An entry is 1 of 3 sorts:
 | `ti-scps197d` | datasheet | SCPS197D (TCA9534) | September 2014, revised October 2017 |
 | `ti-slaa322d` | application note | SLAA322D (MSP430 32-kHz crystal oscillators) | August 2006, revised July 2017 |
 | `ti-slase35` | datasheet | SLASE35C (MSP430FR572x) | May 2014, revised December 2017 |
+| `rpi-debug-connector` | application note | RP-003139-SP (Raspberry Pi 3-pin Debug Connector Specification) | 4 |
+| `st-an4989` | application note | AN4989 (STM32 microcontroller debug toolbox) | Rev 4, February 2026 |
+| `st-an5096` | application note | AN5096 (Getting started with STM32G0 MCUs hardware development) | Rev 4, December 2025 |
+| `microchip-ds50002751f` | user's guide | DS50002751F (MPLAB PICkit 4 In-Circuit Debugger User's Guide) | F, 2020 |
+| `microchip-ds40001882l` | datasheet | DS40001882L (SAM D21/DA1 Family Data Sheet) | L, 2026 |
+| `atmel-2586q` | datasheet | 2586Q-AVR-08/2013 (ATtiny25/V, ATtiny45/V, ATtiny85/V Datasheet) | Q, August 2013 |
+| `microchip-ds40002204a` | datasheet | DS40002204A (ATtiny1614/1616/1617 tinyAVR 1-series Data Sheet) | A, 2020 |
+| `espressif-esp32-download` | web page | ESP Hardware Design Guidelines, ESP32: Download Guidelines | 3 values read on 2026-12-24 |
+| `espressif-esp32s3-download` | web page | ESP Hardware Design Guidelines, ESP32-S3: Download Guidelines | 4 values read on 2026-12-24 |
+| `espressif-esp32c3-download` | web page | ESP Hardware Design Guidelines, ESP32-C3: Download Guidelines | 4 values read on 2026-12-24 |
+| `espressif-esp32c3-schematic` | web page | ESP Hardware Design Guidelines, ESP32-C3: Schematic Checklist | 1 value read on 2026-12-24 |
+| `espressif-esp32c6-download` | web page | ESP Hardware Design Guidelines, ESP32-C6: Download Guidelines | 4 values read on 2026-12-24 |
 | `ti-slau278` | user's guide | SLAU278AH (MSP430 hardware tools) | May 2009, revised March 2021 |
 | `ti-slau272d` | user's guide | SLAU272D (MSP430FR57xx family) | May 2011, revised March 2018 |
 | `abracon-abs25` | datasheet | ABS25 | REVISED: 09-30-19 |
@@ -92,6 +105,10 @@ An entry is 1 of 3 sorts:
 | `ti-slvsdw8b` | datasheet | SLVSDW8B (TPS22917, the switch block) | September 2017, revised December 2021 |
 | `ti-snosd82d` | datasheet | SNOSD82D (TMP117, the sensor block) | June 2018, revised September 2022 |
 | `ti-slva139` | application note | SLVA139 (reverse current and battery protection) | June 2003 |
+| `ti-slva862a` | application note | SLVA862A (the power entry rules: eFuses) | December 2016, revised April 2018 |
+| `ti-slvae57b` | application note | SLVAE57B (the power entry rules: reverse polarity) | February 2021, revised October 2021 |
+| `ti-slvae37` | application note | SLVAE37 (the power entry rules: a surge diode's choice) | January 2019 |
+| `ti-sluaal8` | application note | SLUAAL8 (the power entry rules: hot plugging) | May 2023 |
 | `vishay-28747` | datasheet | 28747 (MFU thin film chip fuses) | 11-Mar-13 |
 | `vishay-28372` | datasheet | 28372 (the values of E3 to E192) | 22-Aug-12 |
 | `vishay-29056` | datasheet | 29056 (NTCS0603E3 NTC thermistors) | 29-Sep-2026 |
@@ -122,9 +139,9 @@ An entry is 1 of 3 sorts:
 | `rpi-rp2040-hardware-design` | application note | RP-008279-DS | Release 2 |
 | `microchip-avr042` | application note | AVR042 | 2521R, 09/2016 |
 | `espressif-guide-esp32s3` | web page | Hardware Design Guidelines, esp32s3: PCB Layout Design (the crystal's and the antenna's rules) | 4 values read on 2026-12-24 |
-| `espressif-esp32s3-schematic` | web page | ESP32-S3 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
+| `espressif-esp32s3-schematic` | web page | ESP32-S3 Hardware Design Guidelines, Schematic Checklist | 7 values read on 2026-12-24 |
 | `espressif-guide-esp32c6` | web page | Hardware Design Guidelines, esp32c6: PCB Layout Design (the crystal's and the antenna's rules) | 4 values read on 2026-12-24 |
-| `espressif-esp32c6-schematic` | web page | ESP32-C6 Hardware Design Guidelines, Schematic Checklist | 2 values read on 2026-12-24 |
+| `espressif-esp32c6-schematic` | web page | ESP32-C6 Hardware Design Guidelines, Schematic Checklist | 5 values read on 2026-12-24 |
 | `ti-scaa082a` | application note | SCAA082A | November 2006, revised August 2017 |
 | `ti-slua618a` | application note | SLUA618A | March 2017, revised October 2018 |
 | `ti-snva638a` | application note | SNVA638A | April 2012, revised April 2013 |
@@ -171,6 +188,64 @@ An entry is 1 of 3 sorts:
 | `fct-tombstone-2021` | report | SMTA International 2021 (What Do You Want on Your Tombstone?) | 2021 |
 | `eurocircuits-tombstoning` | web page | Eurocircuits, PCB Assembly Guidelines, Tombstoning | 1 value read on 2026-12-24 |
 | `eurocircuits-solder-escape` | web page | Eurocircuits, PCB Assembly Guidelines, Solder Escape/Wick | 1 value read on 2026-12-24 |
+| `ti-scba004e` | application note | SCBA004E (floating CMOS inputs) | July 1994, revised July 2021 |
+| `ti-scls378p` | datasheet | SCLS378P (SN74AHCT1G125) | August 1997, revised March 2024 |
+| `ti-sces223u` | datasheet | SCES223U (SN74LVC1G125) | April 1999, revised August 2026 |
+| `espressif-esp8266-hdg` | application note | ESP8266 Hardware Design Guidelines | Version 2.8 |
+| `st-ds13560` | datasheet | DS13560 (STM32G0B1xB/xC/xE) | Rev 6, February 2026 |
+| `st-an2586` | application note | AN2586 | Rev 8 |
+| `st-an4488` | application note | AN4488 | Rev 7, October 2018 |
+| `st-an2606` | application note | AN2606 | Rev 71 |
+| `microchip-atmega328p` | datasheet | Atmel-7810 | 7810D-AVR-01/15 |
+| `ti-sbvs322c` | datasheet | SBVS322C | October 2017, revised March 2024 |
+| `diodes-ds39724` | datasheet | DS39724 | Rev. 2 - 2, June 2017 |
+| `ti-snvsa34e` | datasheet | SNVSA34E (LP5907-Q1) | September 2014, revised December 2019 |
+| `ti-snvsan3f` | datasheet | SNVSAN3F | August 2017, revised November 2020 |
+| `ti-slvsh28a` | datasheet | SLVSH28A | December 2022, revised April 2023 |
+| `ti-slvs520c` | datasheet | SLVS520C | March 2006, revised October 2015 |
+| `ti-slvsau6i` | datasheet | SLVSAU6I | June 2011, revised May 2026 |
+| `ti-slvsar1e` | datasheet | SLVSAR1E | January 2011, revised July 2015 |
+| `ti-slusc88c` | datasheet | SLUSC88C | March 2015, revised October 2022 |
+| `ti-slps669a` | datasheet | SLPS669A | March 2017, revised January 2018 |
+| `ti-slvs839h` | datasheet | SLVS839H | July 2008, revised October 2023 |
+| `ti-slvs632l` | datasheet | SLVS632L | January 2006, revised April 2026 |
+| `ti-slvsag7f` | datasheet | SLVSAG7F | November 2011, revised November 2021 |
+| `vantron-vosm6490` | datasheet | VOSM6490 Product Brief | V1.5 |
+| `espressif-esp32-schematic` | web page | no number (ESP32 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
+| `espressif-esp32-s2-schematic` | web page | no number (ESP32-S2 Hardware Design Guidelines: Schematic Checklist) | read 2026-12-24 |
+| `espressif-esptool-esp8266-boot` | web page | no number (esptool documentation: Boot Mode Selection - ESP8266) | read 2026-12-24 |
+| `raspberrypi-rp2350` | datasheet | RP2350 Datasheet | Release 9, build 19/11/2026 |
+| `espressif-esp32-s2` | datasheet | ESP32-S2 Series Datasheet | Version 1.9 |
+| `espressif-esp32-s3-trm` | user's guide | ESP32-S3 Technical Reference Manual | Version 1.8 |
+| `espressif-esp32-c3` | datasheet | ESP32-C3 Series Datasheet | Version 2.5 |
+| `espressif-esp32-c6` | datasheet | ESP32-C6 Series Datasheet | Version 1.6 |
+| `ti-slusbh1` | datasheet | SLUSBH1C (bq27441-G1) | November 2013, revised December 2014 |
+| `ti-sbos397` | datasheet | SBOS397I (TMP102) | August 2007, revised June 2024 |
+| `ti-sbas444` | datasheet | SBAS444E (ADS111x) | May 2009, revised December 2024 |
+| `ti-scps207` | datasheet | SCPS207H (TCA9548A) | May 2012, revised September 2024 |
+| `ti-sbos448` | datasheet | SBOS448G (INA219) | August 2008, revised December 2015 |
+| `ti-sbos547` | datasheet | SBOS547C (INA226) | June 2011, revised August 2026 |
+| `ti-slys021` | datasheet | SLYS021A (INA228) | January 2021, revised May 2022 |
+| `ti-scps068` | datasheet | SCPS068K (PCF8574) | July 2001, revised September 2024 |
+| `st-lsm6dsl` | datasheet | DocID028475 (LSM6DSL) | Rev 7, September 2017 |
+| `nxp-pca9685` | datasheet | PCA9685 product data sheet | Rev. 4, 16 April 2015 |
+| `microchip-ds20006532` | datasheet | DS20006532A (EMC2301/2/3/5) | A, 2021 |
+| `microchip-ds20001952` | datasheet | DS20001952C (MCP23017/MCP23S17) | C, 2016 |
+| `bosch-bme280` | datasheet | BST-BME280-DS001-24 | 1.24, February 2024 |
+| `ti-sces296` | datasheet | SCES296AG (SN74LVC1G07, the logic levels) | February 2000, revised October 2025 |
+| `ti-scls116` | datasheet | SCLS116H (SNx4HC165 8-Bit Parallel-Load Shift Registers, the logic levels) | December 1982, revised December 2015 |
+| `ti-sces651` | datasheet | SCES651K (TXS0104E 4-Bit Bidirectional Voltage-Level Translator for Open-Drain and Push-Pull Applications, the logic levels) | June 2006, revised October 2023 |
+| `ti-sbas640` | datasheet | SBAS640C (DRV5055 Ratiometric Linear Hall-Effect Sensor, the logic levels) | January 2018, revised June 2026 |
+| `ti-sllses1` | datasheet | SLLSES1E (HD3SS3220 USB Type-C DRP Port Controller with SuperSpeed 2, the logic levels) | December 2015, revised July 2025 |
+| `microchip-ds21298` | datasheet | DS21298E (MCP3204/3208 2.7V 4-Channel/8-Channel 12-Bit A/D Converters with SPI Serial Interface, the logic levels) | E, 2008 |
+| `worldsemi-ws2812b-2020` | datasheet | WS2812B-2020 (the addressable LED, no external capacitor asked; Adafruit's copy of the maker's PDF) | V1.3, 2020-06-30 |
+| `winbond-w25q128jv` | datasheet | W25Q128JV (W25Q128JV 3V 128M-bit Serial Flash Memory with Dual/Quad SPI, the logic levels) | Revision M, December 24, 2024 |
+| `ti-slva670a` | application note | SLVA670A (Managing Inrush Current) | August 2014, revised May 2015 |
+| `nasa-jsc-20793d` | standard | JSC-20793 Rev D (crewed space vehicle battery safety) | Revision D, March 2017 |
+| `microchip-ds20001984h` | datasheet | DS20001984H (MCP73831/2) | H, 2020 |
+| `pcbway-trace-width` | web page | PCBWay, PCB Trace Width Calculator | 3 values read on 2026-12-24 |
+| `ti-slva959b` | application note | SLVA959B (the current of a via) | November 2018, revised October 2021 |
+| `samtec-tsw` | datasheet | TSW/HTSW catalog page (2.54 mm pin headers) | the PDF of November 2025 |
 
 The 8 entries from `iso-7045-1994` to `keystone-m65-p76` joined on 2026-12-24 with `rules/holes.json`, the
 diameters of the metal round a mounting hole; each copy was fetched that day under Via's own name, and
@@ -234,6 +309,15 @@ The 6 entries of the microcontroller block (`rules/blocks/mcu.json`,
 The 9 entries of the crystal layout check (`rules/crystal-layout.json`) were downloaded on 2026-12-24
 under Via's name. Renesas's link ends in `rev101` and serves Rev.1.02. Espressif's PDFs are built again
 with every change of their site, so its 4 pages are held as web pages by their values.
+
+The 35 documents of `rules/power-up.json` were downloaded on 2026-12-24 and 25 under a generic client name. The
+number, title and revision of each are those of its first pages, and the SHA256 is that copy's. TI, Raspberry Pi
+and Espressif write a file again at the same URL, so `workcenter references fetch` can say `changed` for a
+copy whose pages say the same. The 5 schematic checklists and the esptool page are held by the text read.
+
+The 19 datasheets of `rules/logic/levels.json` that joined on 2026-12-24 were downloaded that day, each from its
+maker's site; the title and the revision of each are those of its first pages, and the SHA256 is that copy's.
+Microchip's site refused EMC2305's datasheet (HTTP 403), and its levels are not in the table.
 
 ## The 3 commands
 

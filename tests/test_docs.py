@@ -452,7 +452,7 @@ def test_every_run_a_document_shows_is_what_the_command_prints(tmp_path):
 
 def test_the_words_beside_a_shown_gates_run_name_its_verdict():
     """A run shown again after the gates change can end with another verdict, and the words beside it
-    stay. A heading of Rosetta's timeline read "GREEN with 5 warnings" over a run that ends RED (M419).
+    stay. A heading of Rosetta's timeline read "GREEN with 5 warnings" over a run that ends RED (M442).
     A verdict named in a TIMELINE.md heading is the one its run ends with, and the home page's caption
     under the example's run names that run's verdict."""
     verdict = re.compile(r"\b(GREEN|RED|SKIPPED)\b")

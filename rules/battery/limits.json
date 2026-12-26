@@ -1,0 +1,142 @@
+{
+  "documents": {
+    "nasa-jsc-20793d": {
+      "issuer": "NASA, Lyndon B. Johnson Space Center",
+      "number": "JSC-20793 Rev D",
+      "title": "Crewed Space Vehicle Battery Safety Requirements",
+      "revision": "Revision D, March 2017",
+      "url": "https://ntrs.nasa.gov/api/citations/20170009182/downloads/20170009182.pdf",
+      "sha256": "b5a74e1f79658f62719244a544661a638121d9d3a775c493cc570f5170018714",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-slva139": {
+      "issuer": "Texas Instruments",
+      "number": "SLVA139",
+      "title": "Reverse Current/Battery Protection Circuits",
+      "revision": "June 2003",
+      "url": "https://www.ti.com/lit/an/slva139/slva139.pdf",
+      "sha256": "06819555e3c189b07f4539f569cd80d35ea64f41c18e26cd99ade408b33125ff",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-slusbu9": {
+      "issuer": "Texas Instruments",
+      "number": "SLUSBU9I",
+      "title": "BQ297xx Cost-Effective Voltage and Current Protection Integrated Circuit for Single-Cell Li-Ion and Li-Polymer Batteries",
+      "revision": "March 2014, revised August 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/bq2970.pdf",
+      "sha256": "011527de4b541f4ce5170c7621b383cb5fcc5e2e01fee9caeaaaaa54cc495e56",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-slusce2": {
+      "issuer": "Texas Instruments",
+      "number": "SLUSCE2D",
+      "title": "bq21040 0.8-A, Single-Input, Single Cell Li-Ion and Li-Pol Battery Charger",
+      "revision": "April 2016, revised January 2019",
+      "url": "https://www.ti.com/lit/ds/symlink/bq21040.pdf",
+      "sha256": "66c454e4978439d20bfa64038ffd8e0b85bb0d9c0cc421c6b7a972cbdbb82f3f",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "ti-slusc88c": {
+      "issuer": "Texas Instruments",
+      "number": "SLUSC88C",
+      "title": "BQ25895 I2C Controlled Single Cell 5-A Fast Charger with MaxCharge",
+      "revision": "March 2015, revised October 2022",
+      "url": "https://www.ti.com/lit/ds/symlink/bq25895.pdf",
+      "sha256": "2667a8d185cbf9138aed63f47616d35c0d0d29da877702b32b301caa55f8d404",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    },
+    "microchip-ds20001984h": {
+      "issuer": "Microchip Technology",
+      "number": "DS20001984H",
+      "title": "MCP73831/2 Miniature Single-Cell, Fully Integrated Li-Ion, Li-Polymer Charge Management Controllers",
+      "revision": "H, 2020",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+      "sha256": "75297f2a5235599368381adfb63df2652cc22d757f171f388147b2ab3d32776f",
+      "read": "2026-12-24",
+      "second_reader": "no"
+    }
+  },
+  "clauses": {
+    "hardware": "NASA JSC-20793 Rev D, 4.4 a, page 25: software-based charge and discharge controls operate inside a safe envelope held by hardware",
+    "over": "NASA JSC-20793 Rev D, 5.1.2.1 a, page 34: the design keeps its tolerance against overcharge and over-discharge failure",
+    "limits": "NASA JSC-20793 Rev D, 5.1.2.1 b, page 34: the battery is not operated outside the limits its maker recommends",
+    "charger": "NASA JSC-20793 Rev D, 5.1.2.1 c, page 34: the charger is designed for the type of battery it charges",
+    "tolerance": "NASA JSC-20793 Rev D, 5.1.2.1 i, page 34: the charger's tolerances do not exceed the cell's safe operating range",
+    "primary": "NASA JSC-20793 Rev D, 5.1.2.1 d, page 34: inadvertent charging of primary batteries is prevented",
+    "backfeed": "NASA JSC-20793 Rev D, 5.1.2.1 e, page 34: uncontrolled charging of secondary batteries is prevented",
+    "short": "NASA JSC-20793 Rev D, 5.1.3.1 a, page 36: external shorts are controlled, and a circuit interrupter stands in the battery's power circuit",
+    "parallel": "NASA JSC-20793 Rev D, 6.6.3 i, page 77: each parallel string holds blocking diodes in series",
+    "temperature": "NASA JSC-20793 Rev D, 6.4.2, page 61: charging below the maker's temperature limit deposits lithium dendrites",
+    "reverse": "TI SLVA139, page 1: a mechanical safeguard (a connector that mates 1 way) or an electronic one (a diode, page 1, a FET, page 2) against reverse battery installation"
+  },
+  "protectors": [
+    {
+      "match": "BQ297\\d\\d",
+      "name": "BQ297xx",
+      "cells": 1,
+      "over_current": true,
+      "document": "ti-slusbu9",
+      "where": "section 4, Device Comparison Table, OVP and UVP, page 3; section 6.6, VOVP -20 mV to 20 mV at TA = 0 C to 60 C, VUVP -50 mV to 50 mV at TA = 25 C, page 6",
+      "tolerance": [0.02, 0.05],
+      "thresholds": {
+        "BQ29700": [4.275, 2.8],
+        "BQ29701": [4.28, 2.3],
+        "BQ29702": [4.35, 2.8],
+        "BQ29703": [4.425, 2.3],
+        "BQ29704": [4.425, 2.5],
+        "BQ29705": [4.425, 2.5],
+        "BQ29706": [3.85, 2.5],
+        "BQ29707": [4.28, 2.8],
+        "BQ29716": [4.425, 2.3],
+        "BQ29717": [4.425, 2.5],
+        "BQ29718": [4.425, 2.5],
+        "BQ29723": [4.425, 2.5],
+        "BQ29728": [4.28, 2.8],
+        "BQ29729": [4.275, 2.3],
+        "BQ29732": [4.28, 2.5],
+        "BQ29733": [4.4, 2.8],
+        "BQ29737": [4.25, 2.8],
+        "BQ29740": [4.45, 2.5]
+      }
+    }
+  ],
+  "chargers": [
+    {
+      "match": "BQ21040",
+      "name": "BQ21040",
+      "battery": ["OUT"],
+      "thermistor": "TS",
+      "volts": 4.23,
+      "program": {"pin": "ISET", "rows": [[9833, 590], [24200, 605], [68500, 685]]},
+      "document": "ti-slusce2",
+      "where": "section 7.5, VOUT(REG) MAX 4.23 V and KISET MAX of each row of current (590, 605 and 685 A ohm), page 5"
+    },
+    {
+      "match": "MCP7383[12]",
+      "name": "MCP73831/2",
+      "battery": ["VBAT"],
+      "thermistor": null,
+      "variants": {"2": 4.232, "3": 4.383, "4": 4.433, "5": 4.534},
+      "variant": "MCP7383[12]T?-([2345])",
+      "program": {"pin": "PROG", "rows": [[10000, 1100], [67000, 1105.5]]},
+      "document": "microchip-ds20001984h",
+      "where": "Electrical Characteristics, VREG MAX of each version and IREG MAX at PROG = 2.0 k, 10 k and 67 k, page 3; IREG = 1000 V / RPROG, section 5.1.2, page 15"
+    },
+    {
+      "match": "BQ25895",
+      "name": "BQ25895",
+      "battery": ["BAT"],
+      "thermistor": "TS",
+      "volts": 4.22904,
+      "amps": 2.2528,
+      "firmware": {"volts": 4.63104, "amps": 5.5616},
+      "document": "ti-slusc88c",
+      "where": "VBAT(REG) 4.208 V and its accuracy of 0.5 %, the range to 4.608 V and to 5056 mA, the current's accuracy of 10 %, page 8; the defaults of ICHG, 2048 mA, page 36, and of VREG, 4.208 V, page 38"
+    }
+  ]
+}

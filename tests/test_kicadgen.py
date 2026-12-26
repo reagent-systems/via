@@ -153,6 +153,29 @@ def divider() -> kicadgen.Design:
 
 
 @needs_libs
+def test_a_net_tie_keeps_its_pad_groups():
+    """Without `(net_tie_pad_groups ...)` KiCad's DRC calls the tie's own copper a short of its 2 nets
+    (AGENTS.md, landmines). Only the tie's footprint holds the line."""
+    d = divider()
+    d.add(
+        "NT1",
+        "Device:NetTie_2",
+        "NetTie_2",
+        "NetTie:NetTie-2_SMD_Pad0.5mm",
+        sch_at=(96.52, 71.12),
+        pcb_at=(108.5, 107.0),
+        nets={"1": "GND", "2": "OUT"},
+    )
+    groups = {}
+    for f in kicadgen.children(kicadgen.parse(d.board()), "footprint"):
+        ref = next(p[2] for p in kicadgen.children(f, "property") if p[1] == "Reference")
+        groups[str(ref)] = kicadgen.child(f, "net_tie_pad_groups")
+    assert groups.pop("NT1") == ["net_tie_pad_groups", "1, 2"]
+    assert groups and not any(groups.values()), groups
+    assert '(net_tie_pad_groups "1, 2")' in d.board()
+
+
+@needs_libs
 def test_the_test_boards_print_a_legend_the_drc_gate_holds():
     """The DRC gate holds every text a board prints (tools/legend.py). The library put J1's designator
     0.12 mm over the board's top edge (KiCad's silk_edge_clearance), and the generator's title "GEN" in

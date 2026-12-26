@@ -30,6 +30,23 @@ project and routes it with FreeRouting. No GUI at any step.
 Compose the design from blocks and calculators. Write a part by hand only
 for what neither covers.
 
+The gates check a board's power with nothing declared (the board-gates
+skill, "What nobody declares"). Design for them from the first part:
+
+- Each way in for power gets a fuse, something against a reversed source
+  and, over 5.5 V, a clamp: `blocks.guard`. A USB port's VBUS meets 10 uF
+  at the most.
+- A cell gets its protector in the same step as its connector
+  (`blocks.protect`), or `power.json` states its pack's cut-offs.
+- For each part on 2 supplies or more, read the power-up section of its
+  datasheet before the schematic, and wire the second supply's enable to
+  the first.
+- A switching regulator is placed in the order input capacitor, diode,
+  inductor, output capacitor, divider; its input loop and its sense line
+  are drawn by hand (PROCESSES.md P4 step 18).
+- Each net that carries a load gets a net class wide enough for it, and 2
+  grounds get 1 joint (P4 steps 19 and 20).
+
 1. For each circuit of the spec, look in the `blocks` skill's table. A
    regulator, a USB-C port, a charger, a cell's protector, a current sense,
    a load, heater or motor switch, an NTC, an input's fuse and
@@ -464,6 +481,14 @@ stock; do not write the block's parts by hand to get round it.
    `workcenter stock . --boards <N> --assembler jlcpcb` (the `procurement`
    skill, "Stock before routing"). Take a part the assembler has first.
    Change a line it calls short now, or name an approved alternate.
+   Run `workcenter erc .` before the route too. It costs seconds, and it
+   names each crossed signal, each input nothing holds, each reset, strap
+   and enable with no state at power-up, 2 parts at 1 address and each
+   output the input it drives does not read (the `board-gates` skill,
+   "What nobody declares"). A crossing found after the route is a new
+   route. Stand each supply pin's capacitor beside the pin, its rail pad
+   turned to it, and put the debug header or the test pads down with the
+   microcontroller: the DRC gate measures both on the routed copper.
 5. **Route.** `workcenter design design.py --route --passes 60`. The
    router is `auto` when none is named: FreeRouting first, Tracewright
    after it left a connection open, Tracewright first from 60 connections

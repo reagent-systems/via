@@ -58,8 +58,12 @@ provides them. `python3 tools/workcenter doctor` says what is present.
     GREEN. GREEN names the count of warnings beside it. `PASS verify`
     is followed by a line that says whether the requirements are met.
 14. `tools/simcorners.py`, `tools/freqplan.py`, `tools/thermal.py`, `tools/guide.py`,
-    `tools/references.py`, `tools/partdata.py`, `tools/feasible.py` and `tools/clock.py` use the standard library
-    only, as the CLI does. They run no engine:
+    `tools/references.py`, `tools/partdata.py`, `tools/feasible.py`, `tools/clock.py`, `tools/pinsfile.py`,
+    `tools/floating_inputs.py`, `tools/powerup.py`, `tools/signals.py`, `tools/busaddr.py`,
+    `tools/logiclevels.py`, `tools/decoupling.py`, `tools/debugaccess.py`, `tools/powerfile.py`,
+    `tools/powerentry.py`, `tools/powerseq.py`, `tools/battery.py`
+    and `tools/currentpaths.py` use the standard
+    library only, as the CLI does. They run no engine:
     `tools/workcenter` does.
 15. A bound holds at every corner the project names, or it does not hold.
     A corner run is a copy of the deck in its own folder; no corner
@@ -93,7 +97,7 @@ provides them. `python3 tools/workcenter doctor` says what is present.
 |---|---|
 | `install.sh` PPA step | `add-apt-repository` needs the system python's `apt_pkg`. Images with another default `python3` break it. The script writes the sources file and verifies the key fingerprint itself. Keep it that way. |
 | `install.sh` PPA key | Some proxies reset every connection to keyserver.ubuntu.com. The step falls back to Launchpad's API (`getSigningKeyData`), which returns the same key as a JSON string; the fingerprint check decides either way (M133). |
-| KiCad's libraries in a fixture | A generated schematic embeds each symbol's library text in `lib_symbols`, a board each footprint's. The PPA moves the image to each KiCad 10.0.x patch release, and its libraries move with it: KiCad 10.0.9's `Transistor_FET:CSD17313Q2` says `ki_keywords "Texas Instruments TI N-MOS Single"` where 10.0.8's said `"NexFET Power MOSFET N-MOS"`, and 2 byte-for-byte fixture tests failed on CI. The image's KiCad is the reference (P6 step 4, M364). |
+| KiCad's libraries in a fixture | A generated schematic embeds each symbol's library text in `lib_symbols`, a board each footprint's. The PPA moves the image to each KiCad 10.0.x patch release, and its libraries move with it: KiCad 10.0.9's `Transistor_FET:CSD17313Q2` says `ki_keywords "Texas Instruments TI N-MOS Single"` where 10.0.8's said `"NexFET Power MOSFET N-MOS"`, and byte-for-byte fixture tests failed on CI, 2 of them and later 9 more. The image's KiCad is the reference, so 11 tests fail by that 1 line on a machine with 10.0.8, and on no other line: `test_the_fixture_is_what_its_design_file_writes_and_ratings_names_what_is_not_judged` in `tests/test_blocks_charger.py`, `[protect]` of the fixture test in `tests/test_blocks_battery.py`, and 9 of the 11 of `test_each_fixtures_schematic_is_the_one_its_design_file_writes` in `tests/test_battery.py` (all but `fail-battery-short` and `fail-battery-unprotected`). A fixture written again there gets the image's line back before its commit (P4 step 32, P6 step 4, M364, M441). |
 | `install.sh` package list | `kicad-packages3d` is 3.3 GB installed and pushes the cloud setup past the 5-minute snapshot window. Never add it to the default list. |
 | `tools/workcenter` exit codes | `--exit-code-violations` makes `kicad-cli` return 5 on violations. The CLI treats 0 and 5 as "ran" and parses the JSON report. Every other code is an engine error. |
 | `tools/workcenter` doctor | `java -version` prints to stderr, and some images inject `JAVA_TOOL_OPTIONS` with a proxy address. The version regex anchors on `version "`. |
@@ -161,6 +165,10 @@ provides them. `python3 tools/workcenter doctor` says what is present.
 | A run that crosses midnight | A health gate takes 20 to 30 minutes. A test that keeps the day of its load, or a command that reads the clock 2 times, sees 2 days in 1 run and fails for no fault of the code (M233). `tools/clock.py` is the 1 reader; a test pins the day with `SOURCE_DATE_EPOCH`. |
 | Docker's `--user` | A user id with no passwd line has no usable home: kicad-cli stops with `Environment variable HOME is empty` and the CLI's `Path.home()` raises. The image sets `HOME=/home/workcenter` (mode 1777) after its build's doctor, which runs with `HOME=/root`, so the shared home starts empty. |
 | A chain of starts on the Windows runner | Each Python a test starts from the venv is a launcher plus the base Python, and each `sh` is Git for Windows' MSYS shell. A chain of 2 shells and 2 Pythons that starts in well under 1 s on Linux took about 9 s in 1 run of the desktop leg (run 50798295622, M376). A test waits on such a chain step by step, 5 s from the last mark (`until_moving` in `tests/test_enginelock.py`), never 5 s for the whole of it. |
+| KiCad's `~` pins | A netlist writes no name for a pin called `~`: the 2 AC pins of `Diode_Bridge:MB6S` read as unnamed. `powerentry` takes a bridge's AC pins as those that are neither `+` nor `-`. |
+| A facts folder above the checkout | `ratings.find_facts` climbs to the root: a stray `library/facts` in a folder above the checkout gives a board facts it does not hold. A copy of a fixture in a scratch folder takes `tests/boards/library` beside it. |
+| A net tie's pad groups | KiCad's DRC calls a net tie's own copper `shorting_items` unless the footprint keeps its `(net_tie_pad_groups ...)`. `kicadgen` writes the groups; a footprint item the generator does not know is dropped without a word (P19 step 6, M432). |
+| A connector named as a source | In `tools/currentpaths.py` a connector under `sources` makes a supply of every net it stands on, a signal too. A way in read from another check's part of `power.json` is kept apart (`ways_in`): it only settles which end of a supply feeds it (M435). |
 
 ## House style
 

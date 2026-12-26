@@ -120,7 +120,7 @@ Not yet run on Windows: the first run of CI's Windows leg proves or refutes them
 | `--list` | lock | off | Print the locks and write nothing. |
 | `--all` | unlock | off | Take out every lock; the file goes with the last one. `design.lock.json` (`<design file's stem>.lock.json`) is written by `workcenter lock` alone, and committed. |
 | `--out DIR` | gates, erc, drc, sim, export, autoroute, render, procure, sources, verify, ratings, copper, fields, highspeed; design; ci | `<project>/build`; design: the design file's folder (with `--check`, a temporary folder); ci: `<repo>/build/ci` | Where reports and artifacts go; for design, where the KiCad project is written; for ci, each step's script, `$GITHUB_ENV` file and log. |
-| `--strict` | gates, erc, drc, sim, export, render, procure, sources, verify, ratings, copper, standards, legend, bringup | off | Warnings fail the gate; for erc, drc, export and gates, each `not judged` line of a check nobody declares (`firmware pins: not judged`, `return path not judged`, `crystal ... not judged`, `not judged antenna`, `copper ... not judged`, `bom: not judged`); for gates and drc, what a mechanical check of the DRC gate did not judge (a part with no package drawing, a board with surface-mount parts that states no assembler, a mounted board that states no enclosure, a connector whose mating side nothing says); for gates, ratings that are not held (`RED (ratings not held)`), for a project with a `ratings.json`, and a rail with no pad to measure at; for bringup, a line that is not planned (a supply with no current limit, a rail with no span, a part with no facts); for ratings, a stress that was not judged; for copper, a net with a stated current, or named in `ratings.json`, that `copper.json` does not name, a pin of a judged net with no stated current, a pin of the entry's part that `from` does not name, a part's heat with no pad on the board, or a limit it does not state; for verify, a requirement whose verdict is FAIL or OPEN, and decks that ran without corners; for render, a part the 3D views draw without a body fails it; for procure, a line short of stock or a price older than 90 days; for sim, a model outside a `warn` bound (its datasheet), a project with no `sim/corners.json` or with decks that drive periodic sources and no `sim/frequency-plan.json`, a deck with no bound, a deck whose measures do not move with temperature, a part named like a board reference that no tolerance covers, and an operating point ngspice doubts (`singular matrix`), and a circuit the schematic implies that no deck answers (an I2C line with a pull-up, a regulator with a load stated in ratings.json; tools/simneeds.py); for sources, a datasheet kept as a note only, a file with no SHA256 or revision recorded, a model older than its datasheet, or a load check skipped; for standards, a requirement not held. |
+| `--strict` | gates, erc, drc, sim, export, render, procure, sources, verify, ratings, copper, standards, legend, bringup | off | Warnings fail the gate; for erc, drc, export and gates, each `not judged` line of a check nobody declares (`firmware pins: not judged`, `return path not judged`, `crystal ... not judged`, `not judged antenna`, `copper ... not judged`, `bom: not judged`, a line `<id>: not judged` of the 7 checks of the pins, which `pins.json` answers, and a line `<check>: not judged: ...` of the 4 checks that read `power.json`); for gates and drc, what a mechanical check of the DRC gate did not judge (a part with no package drawing, a board with surface-mount parts that states no assembler, a mounted board that states no enclosure, a connector whose mating side nothing says); for gates, ratings that are not held (`RED (ratings not held)`), for a project with a `ratings.json`, and a rail with no pad to measure at; for bringup, a line that is not planned (a supply with no current limit, a rail with no span, a part with no facts); for ratings, a stress that was not judged; for copper, a net with a stated current, or named in `ratings.json`, that `copper.json` does not name, a pin of a judged net with no stated current, a pin of the entry's part that `from` does not name, a part's heat with no pad on the board, or a limit it does not state; for verify, a requirement whose verdict is FAIL or OPEN, and decks that ran without corners; for render, a part the 3D views draw without a body fails it; for procure, a line short of stock or a price older than 90 days; for sim, a model outside a `warn` bound (its datasheet), a project with no `sim/corners.json` or with decks that drive periodic sources and no `sim/frequency-plan.json`, a deck with no bound, a deck whose measures do not move with temperature, a part named like a board reference that no tolerance covers, and an operating point ngspice doubts (`singular matrix`), and a circuit the schematic implies that no deck answers (an I2C line with a pull-up, a regulator with a load stated in ratings.json; tools/simneeds.py); for sources, a datasheet kept as a note only, a file with no SHA256 or revision recorded, a model older than its datasheet, or a load check skipped; for standards, a requirement not held. |
 | `--parts FILE` | procure, sources, ratings | `<project>/parts.csv` | A parts CSV, repeatable; the first row whose Value and Footprint match a BOM line prices it (procure) or names its MPN (sources, ratings), and every row with no Footprint is an item off the board. Columns in the `procurement` skill. |
 | `--init` | ratings | off | Write `ratings.json` beside the schematic, with the pack `nasa-eee-inst-002` and no net, when there is none; never over a file that exists. Nothing is judged, and no output folder is made. |
 | `--facts-skeleton REF` (`--facts REF`) | ratings | none | Write an entry of facts to fill for 1 part of the schematic: its part number or its symbol, a kind guessed from its reference, every pin of its symbol grouped by name with a role guessed from its KiCad type, the source (document, URL, revision, SHA256) from the part's datasheet row of `library/sources.csv`, and `FILL` in every number, page and date, which the loader refuses at its place. Printed, or written to `--out FILE.json` (an `--out` ending in `.json`), never over a file that is there. Nothing is judged: the netlist it reads is left in `<out>/ratings/`, with no record and no page of a run. |
@@ -463,6 +463,27 @@ How to use it:
    child or grandchild (a service, a process reparented to init) waits on itself forever: run
    the command as a child, or with `WORKCENTER_LOCK=off`.
 
+## `power.json` (beside a board, for `workcenter erc`, `drc` and `gates`)
+
+What the schematic and the board cannot say of the board's power, read by the 4 checks that need nothing
+declared (`tools/powerfile.py`). The file is optional, and so is each part. A key no check reads, a part or a
+net the board lacks, and a statement the board contradicts are refused on 1 line. The board-gates skill,
+"What nobody declares", has an example of the whole file.
+
+| Part | Key | Type | Default | Use |
+|---|---|---|---|---|
+| `input-protection` | `entries` | object, connector: `from`, `why`, and optionally `volts`, `carries`, `limited`, `one_way`, `project` with `connector` | none: a header that feeds the board is `not judged` | What stands behind a connector power enters at. `from` is `board`, `cell`, `adapter`, `vehicle` or `cable`. `carries` and `limited` hold `amps`, `document` and a `where` with its page. A `board` with a `project` is judged too. |
+| | `leaves` | object, connector: why | none | Power leaves the board there. A net no part drives fails. |
+| | `protects` | object, IC: `gives`, `document`, `where`, `amps` with `current` | none | An IC that guards the way in. |
+| `power-sequence` | `sources`, `fuses`, `switches`, `parts`, `signals` | object, each entry with `source` | none: `not judged` where a number is asked | What a source starts into, what a fuse and a switch take, the order a part's supplies come up in, what keeps a pin down. `rules/power/README.md` gives each form. |
+| `battery-safety` | `cells`, `protectors`, `chargers`, `outputs`, `not_cells` | object, by the part | none: `not judged` for each limit asked | The cell's limits and how it is joined, a pack's own cut-offs, the numbers of a part the rules do not hold. `rules/battery/README.md` gives each key. |
+| `current-paths` | `currents` | object, `U3.1` or a part: `amps`, `source` | none: the path is `not judged` | The most a pin takes. 0 is refused for a supply input, and a number that differs from `ratings.json`'s for the same pin. |
+| | `contacts` | object, connector: `amps`, `source` | Samtec's 4.3 A for KiCad's 2.54 mm pin headers | What 1 contact carries. An entry's `carries` under `input-protection` stands for it, and `input-protection` holds a fuse to the default's row where no `carries` is stated. |
+| | `sources` | object, connector: what feeds it | the `entries` of `input-protection` and the `cells` of `battery-safety` | A connector a supply comes in by. |
+
+The rules of the 4 checks: `rules/power/entry.json`, `rules/power/power-sequence.json`, `rules/battery/limits.json`,
+`rules/copper/current-paths.json`. Each limit names its document and page.
+
 ## `ratings.json` (beside a schematic, for `workcenter ratings`)
 
 | Field | Type | Default | Use |
@@ -535,7 +556,7 @@ The DRC gate reads its nets too: each is held to an unbroken ground (`tools/retu
 
 | Field | Type | Default | Use |
 |---|---|---|---|
-| `verify/shards.csv` | CSV: `file`, `seconds`, `engine`, `alone` | 117 rows and `*` | Each test file's seconds in a shard, whether it starts an engine (its `no` files run first in a shard), and why it must run alone (it runs in the shard `serial`, after the others). `*` is the row for a file not listed (41.9 s). `verify/README.md` says how to keep it true. |
+| `verify/shards.csv` | CSV: `file`, `seconds`, `engine`, `alone` | 142 rows and `*` | Each test file's seconds in a shard, whether it starts an engine (its `no` files run first in a shard), and why it must run alone (it runs in the shard `serial`, after the others). `*` is the row for a file not listed (41.9 s). `verify/README.md` says how to keep it true. |
 | `--jobs` | flag of `verify/testshards.py run` | the processors (`os.cpu_count()`) | How many shards run side by side. |
 | `--work` | flag of `verify/testshards.py run` | a new folder under `$TMPDIR` | Where the shards' logs go. A folder named here is kept, and must be empty or new; a folder of its own is deleted when green, or kept with `not-judged.txt` alone when a test was not judged, and kept whole when red. |
 | `--table` | flag of `verify/testshards.py run` and `table` | `verify/shards.csv` | The table the files are split by, or written from. |
@@ -709,6 +730,44 @@ is read into these fields.
 | `front`, `back` | name or object | none (required) | The widest metal that touches the board on the F.Cu and the B.Cu face: `pan head`, `socket head`, `washer`, `standoff`, `insulated` (none), or `{"diameter_mm": number, "source": text}`. No copper of another net may lie under it. |
 | `bond` | `none` or a net | none (required) | The net the fastener is tied to. `none`: no net's copper may meet the fastener. A net: the hole is plated, with a pad of it on both faces. A local label's net is found with or without its `/`. |
 | `why` | text | none; required with `fastener` `none` | What the hole is for. |
+
+## `pins.json` (beside a schematic, for `workcenter erc`, `drc`, `gates`, `check` and `next`)
+
+What a project states for the 7 checks of what nobody declares (`tools/pinsfile.py`): 1 part for each
+check, under the check's id. No file: nothing is stated, and what a check cannot read is `not judged`. A
+key no check reads, and a part that is no object, are refused on 1 line and fail the gate; no check of the
+gate then runs. The `board-gates` skill, "pins.json", shows the whole file.
+
+| Field | Type | Default | Use |
+|---|---|---|---|
+| `floating-inputs.pins` | object, `"U3.4"` to an entry | none | What a part's datasheet says of a pin nothing drives: `held` (`up`, `down`, `biased`, `open`, `floats`, or `driven` for a pin whose symbol gives no type), `part` (the part's Value: an entry is refused after a swap), `source` and `page`. A gate takes `up`, `down` and `floats` alone. An entry that names no input fails. |
+| `floating-inputs.connectors` | object, `"J2.4"` to an entry | none | What the board behind a connector does to a line at all times: `held` (`up`, `down`, `driven`), `by` and `source`. It counts only for a part whose supply comes through that connector. |
+| `power-up-state.pins` | object, `"U1.EN"` to an entry | none | A key is the reference and the pin's number or name. `open` (`high` or `low`) with `document` and `where`: the level the part gives the pin with nothing on it. `level` with `why`: the level this project wants; the net is still measured against it. `driven` (`"J2.4"`) with `level` and `why`: the pin on the same net that holds it. An entry that fits no pin, or that the rule of a known part contradicts, fails. |
+| `swapped-signals.pins` | object, `"U1.GPIO16"` to `{"as", "from"}` | none | The function a pin carries that no table gives it, with the document or the firmware file. `"software": true` for a function the firmware makes by itself. A statement against the pin's own name fails. |
+| `swapped-signals.pullups` | object, net to an entry | none | Where an I2C line's pull-up is when it is not on this board: `{"board": "../motion", "net": "SDA"}`, read from that board's schematic, or `{"inside": "U1", "from": "<document, page>"}`. |
+| `swapped-signals.speeds` | object, net to `standard`, `fast` or `fast-plus` | `standard` | The I2C mode the pull-up's value is held to. |
+| `swapped-signals.polarity` | object, `"U2.RXN"` to text | none | The document and page by which a receiver inverts a swapped pair. |
+| `bus-addresses.parts` | object, reference to `{"addresses", "source"}` | none | The 7-bit addresses of a connector, of a part in no table, or of a part firmware straps; `[]` for the controller. A part in the table is held to its own wiring. A part outside it names a page or a URL. |
+| `bus-addresses.joined` | object, net to `{"parts", "source"}` | none | Regulators whose maker lets their outputs be joined, and SPI parts meant to take 1 write together. |
+| `logic-levels.nets` | object, net to `{"volts": [least, greatest], "source"}` | none | A rail's voltage where `ratings.json` and the rail's name give none. A net stated in both with other numbers fails. |
+| `logic-levels.pins` | object, `"U1.14"` to `{"role", "source"}` | none | What the firmware or the circuit makes of a pin: `input`, `output`, `io`, `open_drain`, `analog` or `unused`. `"J1.*"` takes `analog` or `unused` alone. |
+| `logic-levels.pulls` | object, net to `{"pin", "ohms", "source"}` | none | A pull-up inside a part that the firmware switches on, with the datasheet's greatest ohms. |
+| `logic-levels.accepted` | list of `{"net", "state", "why", "by"}` | none | A level the 2 datasheets leave open, taken on by the owner: `by` is `the owner's decision of YYYY-MM-DD`. |
+| `decoupling.pins` | object, `"U3.4"` to an entry | none | What a part's own datasheet says of its pin's capacitor: `"none": true`, or `"within_mm": 3`, each with `source` (`document`, `url`, `where`, `read`). Each entry is printed on every run. An entry for a pin that is no supply pin fails. |
+| `debug-access.pins` | object, reference to `{"document", "signals"}` | none | The way in of a part of no known family: each signal's name to its pin number, the ground among them. |
+| `debug-access.host` | object, reference to `{"part", "why"}` | none | The part on the board that hands the program on, with the firmware file that does it. |
+| `debug-access.not_programmable`, `.through` | object, reference to text | none | A part that takes no program; a part whose path is closed with no firmware running. A part of a known family cannot be called not programmable. |
+| `debug-access.probe` | list of nets | none | Signals that need a place to probe, beside every supply net and the ground. |
+
+1 fact is stated 1 time: the pull inside a part, stated under `floating-inputs` or `power-up-state`,
+serves both; a pull-up stated under `logic-levels` or `swapped-signals` holds its net for
+`floating-inputs`, and one under `logic-levels` serves `swapped-signals`. A pull-up a part's logic
+levels give a pin (`pull`, a translator's 10 kohm to its side's supply) holds its net for
+`floating-inputs` too, while nothing but a rail reaches the part's enable. The rule files the 7 checks
+read are `rules/floating-inputs.json`, `rules/power-up.json`, `rules/signals/signals.json`,
+`rules/buses/addresses.json`, `rules/logic/levels.json` (and a project's own `library/logic/*.json`, in
+the same form), `rules/decoupling.json` and `rules/debug-access.json`. The checks also read
+`ratings.json` (a net's volts), `parts.csv` (a part's number) and the parts' facts; none is asked for.
 
 ## `product.json` (beside a board, for `workcenter standards`)
 

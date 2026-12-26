@@ -1,0 +1,23 @@
+{
+  "input-protection": {
+    "entries": {
+      "J2": {
+        "from": "board",
+        "why": "J2 stands for the board the block is used on, which holds the way in; the fixture holds the block alone"
+      }
+    }
+  },
+  "power-sequence": {
+    "sources": {
+      "+3V3": {
+        "farads_max": 2.2e-05,
+        "source": "the supply on the header starts into 22 uF at the most, this fixture's own requirement"
+      }
+    }
+  },
+  "battery-safety": {
+    "not_cells": {
+      "J1": "the line the shunt measures, behind the cell's own protection on the board that feeds it"
+    }
+  }
+}

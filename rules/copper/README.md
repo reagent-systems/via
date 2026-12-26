@@ -17,3 +17,24 @@ The barrels' plating is not a constant of this file: it is the board's own setti
 Both documents are free to download; `materials.json` holds each URL and the SHA256 of the file read.
 The TI note gives typical values: a laminate's own datasheet, or a measured `h` for the product's
 enclosure, is better, and a reading of the built board replaces both.
+
+## current-paths.json
+
+The limits of the DRC gate's current paths (`tools/currentpaths.py`). Each value names its document in the file.
+
+| Key | Value | Document |
+|---|---|---|
+| `copper` | I = k x 10^0.44 x A^0.725, A in square mils; k is 0.048 on an outer layer and 0.024 on an inner one | PCBWay's trace width calculator, its FORMULA, which fits the curves of IPC-2221, and its common value of 10 C of rise |
+| `via` | 0.2, 0.55, 0.81, 0.84 and 1.1 A for a hole of 6, 8, 10, 12 and 16 mil | TI SLVA959B, section 3.1, table 3-1, page 12 |
+| `contacts` | 4.3 A for 1 pin of KiCad's 2.54 mm pin headers | Samtec's TSW page, the least of its row for 2 pins powered |
+| `volts_unstated` | 500 V, across a resistor on a net whose voltage no file states | ECSS-Q-ST-70-12C Rev.1, 13.8.2l, page 119 |
+
+A hole between 2 rows takes the lower row. A hole over 16 mil carries 1.1 A at the least and in proportion
+to its size at the most; a path that needs more than the least is not judged. A header of another maker may
+carry less than Samtec's: state it under `contacts` in the project's `power.json`, under "current-paths".
+
+The project's part of `power.json` holds `currents` (a pin or a part: `amps` and `source`), `contacts` (a
+connector: what 1 contact carries) and `sources` (a connector a supply comes in by). A way in that the file's
+part "input-protection" names under `entries`, and a cell that "battery-safety" names under `cells`, is a
+source here too, and an entry's `carries` is its contact's rating: each is stated 1 time. 2 different
+numbers for 1 connector are refused.

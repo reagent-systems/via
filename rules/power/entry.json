@@ -1,0 +1,179 @@
+{
+  "rules": "power-entry",
+  "title": "Every place power enters a board: reverse connection, over-current, surge",
+  "documents": {
+    "ti-slva139": {
+      "title": "Reverse Current/Battery Protection Circuits",
+      "number": "SLVA139",
+      "revision": "June 2003",
+      "url": "https://www.ti.com/lit/an/slva139/slva139.pdf",
+      "sha256": "06819555e3c189b07f4539f569cd80d35ea64f41c18e26cd99ade408b33125ff",
+      "read": "2026-12-10",
+      "maker": "Texas Instruments"
+    },
+    "ti-slvae57b": {
+      "title": "Basics of Ideal Diodes",
+      "number": "SLVAE57B",
+      "revision": "February 2021, revised October 2021",
+      "url": "https://www.ti.com/lit/pdf/slvae57",
+      "sha256": "6c323736a0126b548af02db3f911aa085c283c181384a7a348f40126a12addb3",
+      "read": "2026-12-24",
+      "maker": "Texas Instruments"
+    },
+    "ti-slva862a": {
+      "title": "Basics of eFuses",
+      "number": "SLVA862A",
+      "revision": "December 2016, revised April 2018",
+      "url": "https://www.ti.com/lit/pdf/slva862",
+      "sha256": "b1c39936e4d9a02e7d2ed26f7d4ebd1faee1b2f8a2105012a4b5e4ea02a9eb7e",
+      "read": "2026-12-24",
+      "maker": "Texas Instruments"
+    },
+    "ti-sluaal8": {
+      "title": "How to Solve Voltage Overshoot While Hot Plugging",
+      "number": "SLUAAL8",
+      "revision": "May 2023",
+      "url": "https://www.ti.com/lit/pdf/sluaal8",
+      "sha256": "05ba68c6736a8a34174ea6ea6614814b4a3d3a9ddec3ade2de6f93ea615d56a9",
+      "read": "2026-12-24",
+      "maker": "Texas Instruments"
+    },
+    "ti-slvae37": {
+      "title": "How to select a Surge Diode",
+      "number": "SLVAE37",
+      "revision": "January 2019",
+      "url": "https://www.ti.com/lit/pdf/slvae37",
+      "sha256": "645afae02a10dbf387ccce2f89ea5561d4277244d5ad3d8e7873dd87b62c149d",
+      "read": "2026-12-24",
+      "maker": "Texas Instruments"
+    },
+    "usb-20": {
+      "title": "Universal Serial Bus Specification",
+      "number": "usb_20.pdf in usb_20_20250603.zip",
+      "revision": "2.0, April 27, 2000, as the zip of 2025-06-03 holds it",
+      "url": "https://www.usb.org/sites/default/files/usb_20_20250603.zip",
+      "sha256": "d39698a33486c399124af92bd02e4f978fd9a836b5cf4e52e6e4633eb1d89f61",
+      "read": "2026-11-17",
+      "maker": "USB Implementers Forum",
+      "zip_sha256": "5fe9c53c04033818af396e8852b3acbca5c3a76ba92fab549fd81cd0ea7b3692"
+    },
+    "vishay-20035": {
+      "title": "D/CRCW e3 Standard Thick Film Chip Resistors",
+      "number": "20035",
+      "revision": "14-Apr-2026",
+      "url": "https://www.vishay.com/docs/20035/dcrcwe3.pdf",
+      "sha256": "a818e89ce6054c61f8047ba8c25328d95871daf37d60aaca16a5b8c25ea967db",
+      "read": "2026-11-17",
+      "maker": "Vishay"
+    },
+    "vishay-28747": {
+      "title": "MFU Series Thin Film Chip Fuses",
+      "number": "28747",
+      "revision": "11-Mar-13",
+      "url": "https://www.vishay.com/docs/28747/mfuserie.pdf",
+      "sha256": "9030e042634b653a61d52732524856f53e7ba5e4a8b5a7f6453e4c35dab0ea74",
+      "read": "2026-12-10",
+      "maker": "Vishay Beyschlag"
+    }
+  },
+  "families": {
+    "usb": {
+      "match": "Connector:USB_|Connector_USB:|USB[_-]?(C|A|B|Mini|Micro)\\b.*(Receptacle|Plug)",
+      "says": "a USB connector"
+    },
+    "jack": {
+      "match": "Barrel_?Jack|Connector_BarrelJack",
+      "says": "a barrel jack"
+    },
+    "battery": {
+      "match": "Device:Battery|(^|\\s)Battery:|Battery_?Holder",
+      "says": "a battery holder"
+    },
+    "terminal": {
+      "match": "TerminalBlock|Screw_?Terminal",
+      "says": "a terminal block"
+    },
+    "wire": {
+      "match": "Connector_Wire:|Solder_?Wire",
+      "says": "a wire pad"
+    }
+  },
+  "either_way": {
+    "match": "TerminalBlock|Screw_?Terminal|Connector_Wire:|Solder_?Wire|PinHeader_|PinSocket_|TestPoint",
+    "says": "its footprint takes a wire or a plug either way round"
+  },
+  "reverse": {
+    "doc": "ti-slva139",
+    "where": "page 1: a reverse current and a reverse bias voltage must be low enough to prevent damage, by a connector that takes 1 direction or by a diode or a transistor",
+    "diode": {
+      "doc": "ti-slva139",
+      "where": "figure 1, page 1: a diode in series, its anode at the source"
+    },
+    "pmos": {
+      "doc": "ti-slva139",
+      "where": "figure 3, page 2: a P-channel transistor in the power path, its body diode in the direction of the normal current, its gate at the return"
+    },
+    "nmos": {
+      "doc": "ti-slvae57b",
+      "where": "section 4.4, figure 4-8, page 7: an N-channel transistor in the ground return, its gate at the input"
+    },
+    "controller": {
+      "doc": "ti-slvae57b",
+      "where": "section 6, page 9: an N-channel transistor driven by an ideal diode controller"
+    },
+    "crowbar": {
+      "doc": "ti-slva862a",
+      "where": "section 3.8, figure 14(c), page 9: a fuse and a clamp diode, the fuse blows on a reversed input"
+    },
+    "usb": {
+      "doc": "usb-20",
+      "where": "section 6.2, page 85: the keyed connector protocol"
+    }
+  },
+  "current": {
+    "doc": "ti-slva862a",
+    "where": "section 1, page 2: fuses, PTC resistors and active circuits protect against an overload or a short circuit",
+    "usb": {
+      "doc": "usb-20",
+      "amps": 5.0,
+      "where": "section 7.2.1.2.1, page 173: the host and each self-powered hub implement over-current protection, preset at 5.0 A at the most"
+    },
+    "resistor": {
+      "doc": "vishay-20035",
+      "where": "technical specifications, P70, page 1",
+      "watts": {
+        "0402": 0.1,
+        "0603": 0.125,
+        "0805": 0.25,
+        "1206": 0.25,
+        "1210": 0.5,
+        "1218": 1.0,
+        "2010": 0.75,
+        "2512": 1.0
+      }
+    }
+  },
+  "surge": {
+    "doc": "ti-sluaal8",
+    "where": "section 1, page 2: hot-plugging an adapter of over 5 V or a battery of several cells gives voltage spikes; sections 3 and 4, pages 4 and 5: an RC snubber, a TVS or a zener diode holds them",
+    "over_volts": 5.5,
+    "over_where": "USB 2.0 ECN VBUS Max Limit, table 7-7, page 4: a 5 V port supplies up to 5.50 V, so a source over it is over 5 V",
+    "over_doc": "usb-20",
+    "vehicle": {
+      "doc": "ti-slvae57b",
+      "where": "section 2, page 3: a vehicle's 12 V or 24 V supply carries electrical transients (ISO 7637-2, ISO 16750-2)"
+    },
+    "standoff": {
+      "doc": "ti-slvae37",
+      "where": "section 2.1, page 3: VRWM is above the greatest operating voltage"
+    },
+    "usb": {
+      "doc": "usb-20",
+      "farads": 1e-06,
+      "where": "section 7.3.2, table 7-7, page 179: CRPB, an upstream facing port's bypass capacitance from VBUS to ground, is 1.0 uF at the least; section 7.2.4.2, page 178, recommends it against the cable's flyback"
+    }
+  },
+  "copper": {
+    "pack": "ecss-q-st-70-12c-rev1"
+  }
+}

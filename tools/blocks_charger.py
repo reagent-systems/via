@@ -521,8 +521,11 @@ def charger(  # noqa: PLR0912, PLR0913, PLR0915
           nets={cp[name]: net for name, net in chip_nets.items()})  # fmt: skip
     two(refs["iset"], "Device:R", iset[0], (10.16, 17.78), (3.0, 5.0), n_iset, gnd)
     two(refs["ts"], "Device:R", ts[0], (2.54, 17.78), (6.0, 5.0), n_ts, gnd)
-    two(refs["input"], "Device:C", c_in[0], (0, 2.54), (1.0, 0), vin_net, gnd)
-    two(refs["output"], "Device:C", c_out[0], (45.72, 2.54), (11.0, 0), bat, gnd)
+    # Each capacitor stands on the side of its pin: VIN and GND are on the right of the SOT-23-6, OUT on the
+    # left, and the output's capacitor turns its rail pad to the pin (tools/decoupling.py holds the way).
+    two(refs["input"], "Device:C", c_in[0], (0, 2.54), (11.0, 0), vin_net, gnd)
+    d.add(refs["output"], "Device:C", c_out[0].value, c_out[0].footprint, sch_at=(sx + 45.72, sy + 2.54),
+          pcb_at=(px + 1.0, py), pcb_rot=180.0, nets={"1": bat, "2": gnd})  # fmt: skip
     guard_nets = {"BAT": n_bat, "VSS": neg, "V-": n_vm, "COUT": n_cout, "DOUT": n_dout}
     d.add(p2, guard["symbol"], guard["value"], guard["footprint"], sch_at=(sx + 76.2, sy + 2.54),
           pcb_at=(px + 17.0, py + 6.0), nets={gp[name]: net for name, net in guard_nets.items()})  # fmt: skip

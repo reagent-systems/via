@@ -1,0 +1,4 @@
+Value,Footprint,Qty,Manufacturer,MPN,Supplier,SKU,Pack,Breaks
+SN74LVC1G17,Package_TO_SOT_SMD:SOT-23-5,2,Texas Instruments,SN74LVC1G17DBVR,,,,
+100n,Capacitor_SMD:C_0603_1608Metric,2,Vishay,VJ0603Y104KXJAC,,,,
+100k,Resistor_SMD:R_0603_1608Metric,1,Vishay,CRCW0603100KFKEA,,,,

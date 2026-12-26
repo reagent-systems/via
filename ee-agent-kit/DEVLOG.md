@@ -39,6 +39,84 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-26 — 9 battery fixtures held an older KiCad's words for 1 transistor
+
+The full gate on the pull request of `release/0.2.30-train` ran in the image, which has KiCad 10.0.9. 7608
+tests passed and 9 failed. Each of the 9 compares a battery fixture's schematic with what its design file
+writes, and each differed by 1 line: the keywords of the transistor CSD17313Q2 in KiCad's library. The
+fixtures were written on a machine with 10.0.8, where they passed. The 9 files now hold the image's line.
+On a machine with 10.0.8 the same 9 tests fail by that line, as 2 older ones do, and `AGENTS.md` names
+all 11. No other symbol or footprint in the boards this branch wrote changed between the 2 releases.
+
+Evidence: CI's `full` job on fe635e1, run 51896131394; GitLab's compare of KiCad's symbols and footprints
+between the tags 10.0.8 and 10.0.9; M441 with P4 step 32.
+
+## 2026-12-26 — A review of the train of v0.2.30 found 1 false line, and it is gone
+
+A reviewer read the branch `release/0.2.30-train` and called it not ready for 1 line. On Rosetta v0.1
+`power-sequence` asked how fast Q1 switches 12 capacitors onto VSYS. Q1 is a P-channel transistor with its
+drain on the cell and its source on VSYS, so the diode inside it feeds VSYS whatever its gate does. No rise
+time answers that line. `tools/powerseq.py` now reads the channel from the symbol or its library's words,
+and a transistor with the supply on the end its diode conducts from passes the supply on as a diode does.
+A new fixture, `pass-power-path`, failed with the old code and passes `--strict` with the new. Rosetta's
+shown run lost that line and nothing else; Herald's run printed what it printed before.
+
+The review named 3 smaller things. The 1.0 uF a USB port needs on VBUS was cited to a sentence that only
+recommends it; the limit stands in table 7-7 of USB 2.0, page 179, and the rule names that page now. The
+generator's 4 lines that keep a net tie's pad groups have a test again. The caption under Herald's run on
+the site, and the prose round Rosetta's run, still speak of DRC lines the runs no longer reach: those are
+the owner's words, and they wait for the owner.
+
+Evidence: `tests/test_powerseq.py`, `tests/test_powerentry.py` and `tests/test_battery.py` with KiCad
+10.0.8, 184 passed; `tests/test_kicadgen.py::test_a_net_tie_keeps_its_pad_groups` fails with the 4 lines
+out; `python3 site/examples.py --check` exit 0; M440 with P38 step 6.
+
+## 2026-12-26 — 4 of the 6 power checks ride 1 pull request as 4 releases, and 2 wait on their branches
+
+The 6 checks of a board's power were joined on a branch cut from the `main` of before the release trains
+(the entry "6 checks of a board's power that need nothing declared", below). The branch
+`release/0.2.30-train` merges that group into `main` at a2379f5, which holds 20 other checks, and cuts 1
+release for each check that is in it: v0.2.30 input-protection, v0.2.31 battery-safety, v0.2.32
+power-sequence, v0.2.33 current-paths.
+
+2 checks are taken out again, each merge reverted here and each check left on its branch.
+`regulator-layout` held every maker's switching regulator to ROHM's note 60AN066E, and 1 of its rules to
+the LMR33630's datasheet. On the examples it gave those reasons for an LNK3205, for 14 power stages and
+for a module with its inductor inside, and nobody had read their own documents. That is the fault of M427
+and M429, and a table by part is its own piece of work. `ground-structure`'s 2 passing boards fail 2 of
+`main`'s checks: each header's ground pin is joined solid to its pour, and U1's capacitor stands 14.03 mm
+from its pin along the copper.
+
+The 4 that stay were read line by line on the 2 runs the site shows and on the newest version of each
+example. 3 rules said more than a file shows, and each is narrowed with a test. `battery-safety` failed a
+board for a cell nobody had stated, with a clause of NASA's standard for crewed spacecraft beside it: it is
+`not judged` now, and names no clause. The same check said on Rosetta v0.1 that USB charges the cell
+through Q1. Q1's gate sits on VBUS, so it is off while USB is there; the check had taken a divider to a
+pin of the microcontroller for firmware driving that gate. `current-paths` named the neck of
+`fail-copper-neck` a 2nd time; a net that `copper.json` names is `workcenter copper`'s. `input-protection`
+refused a terminal block stated as fed by another board of the product, which no file contradicts.
+
+`main`'s boards met the 4 checks, and the group's boards met `main`'s 20. The switch of the
+power-sequence board had its enable on a header alone, which its own datasheet forbids: it has a
+pull-down, and the buffer's input beside it too. The swapped-signals board had no capacitor on VBUS: it
+has 1 uF. 99 boards state what feeds their header, what the source starts into and what each load takes,
+as each fixture's own requirement.
+
+The site shows Herald and Rosetta v0.1 as the gates print them now. Both stop at ERC, where they went on
+to DRC before: Herald's USB port charges 51.7 uF through D3, and Rosetta's 28.5 uF, over USB 2.0's 10 uF.
+The words round the 2 runs are not changed, and they still speak of the DRC lines the runs no longer
+reach. No board of `examples/` is changed.
+
+What is not done: P38 step 6 over KiCad's installed libraries, for the 4. The lines `battery-safety` asks
+a cell's limits with still name NASA JSC-20793 beside the request. The Samtec header's 4.3 A a pin is
+taken for every 2.54 mm header. The slips of the train are M437 to M439.
+
+Evidence: branch release/0.2.30-train; `CHANGELOG.md`, `[0.2.30]` to `[0.2.33]`; `make verify-site` GREEN
+on ee38a4f, 6125 passed; the 45 tests the whole gate failed on the merge commit, run again with 5 more
+files: 242 passed, and the 2 that fail hold KiCad 10.0.9's keyword line where this machine has 10.0.8;
+`tests/test_docs.py`, `tests/test_made.py` and `tests/test_battery.py` with engines, 125 passed; the whole
+health gate, `make verify`, on a24c951 with KiCad 10.0.8: 7581 passed, 72 skipped, and the same 2 failed.
+
 ## 2026-12-25 — The home page says what the example boards are and what is not written
 
 An audit of the example boards listed sentences on the site that are not true. The owner allowed those
@@ -53,7 +131,124 @@ The home page no longer gives a count of parts for 3 boards, since the count inc
 The pages made from the examples' READMEs still hold untrue sentences. They change when the READMEs do.
 
 Evidence: `site/index.html`; `examples/universal-controller/v0.1/TIMELINE.md`; `tests/test_docs.py`;
-M419 with P5 step 8; `ee-agent-kit/changes/2026-12-25-site-claims.md`.
+M442 with P5 step 8; `ee-agent-kit/changes/2026-12-25-site-claims.md`.
+
+## 2026-12-25 — A reason on a line now comes from the part's own document, or the line says none is read
+
+A second reader held each line of the 7 checks on the 2 site pages to the part's datasheet, and 7 gave a
+false reason. The pull request of v0.2.23 to v0.2.29 was held. No pass or fail was wrong.
+
+5 of the 7 came from the floating-inputs check. It said of every microcontroller's port pin what TI's
+guide says of the MSP430FR57xx. The RP2040 pulls its pins down in reset. The check now looks a pin up in a
+table by its part: 13 parts and families, each row read in its own document, with the page. A part with no
+row gets a line that says so, and no cause or cure. A gate behind such a pin is `not judged` where it
+failed before, since that pin may hold it. The same table takes the 6 open pins of Herald's modem off the
+page: Quectel says to keep them open, and the line had said to wire them to a rail.
+
+The other 2 came from the logic levels. 4 Espressif entries carried a typical current as the load of a
+level measured with no load. Every other row of the table was read again beside its page, and holds. The
+check now takes the direction of a translator's pins from what stands on its 2 sides.
+
+The decoupling check used `nearest` in 2 senses and gave 1 capacitor 2 owners. It has 1 of each now. The
+WS2812B-2020's own datasheet asks for no capacitor, so a general note no longer fails it.
+
+What stays owed is as below: P38 step 6 over KiCad's own libraries, and the ESP32 family's pins in reset.
+
+Evidence: branch release/0.2.23-train; the 9 test files of the group, 589 tests; `workcenter erc` and
+`workcenter drc` on the newest version of each example; M429 and P38 step 4.
+
+## 2026-12-25 — A review of the train found 4 lines no document bears out, and 3 wrong counts and names
+
+An independent reviewer read the branch of v0.2.23 to v0.2.29 and called it not ready. The home page
+showed a line that said a level translator's pin is high-impedance in reset, with a microcontroller's
+guide as its document. The translator's own datasheet gives that pin a pull-up of 10 kohm. The levels
+table already held the pull-up, and the floating-inputs check did not read it.
+
+The check reads it now. The line is gone from Herald's run, and the count on the page went from 2 to 1.
+A bidirectional pin with no port's name is called bidirectional, and no reset is claimed for it.
+
+The decoupling check gave a shared capacitor to the part the netlist names first. It now gives it to
+the part it stands nearest to, as long as no part loses its only capacitor for it. On the controller's
+first version the line names D3 where it named D4. The check no longer holds a stick's potentiometer to
+a logic device's distance: that line is `not judged`. The lamp driver's 3 pins on the mains bus are
+stated from their 2 datasheets in the driver's `pins.json`: neither asks a capacitor at that pin. The
+tool itself still holds any other supply pin of a board that states nothing to the 7.62 mm.
+
+The changelog and STATUS.md said 23 parts where the levels table holds 27. 3 texts named files the join
+had replaced by `pins.json`. A test of `workcenter check` compares the order of the stages again. I
+made the first edit of the round with a replace script, against the brief: M428.
+
+What stays owed: P38 step 6. Nobody ran the 7 checks over KiCad's installed libraries, and 6 of the 7
+have fewer than 10 failing lines in the examples to read. The checks are not called sound until then.
+
+Evidence: branch release/0.2.23-train; `tests/test_floating_inputs.py` 82 passed and
+`tests/test_decoupling.py` 81 passed; `workcenter erc examples/fire-alarm-communicator/v0.1` and
+`workcenter drc examples/universal-controller/v0.1` print the lines the 2 pages show; M427 and M428.
+
+## 2026-12-25 — The 7 checks of the pins ride 1 pull request as 7 releases, on top of the 13 before them
+
+The 7 checks of the entry below were cut from the `main` of before the release trains. The branch
+`release/0.2.23-train` merges them into `release/0.2.16-train` at f4dc50d, which holds the 6 checks of the
+layout and the 7 mechanical ones, and cuts 1 release for each: v0.2.23 decoupling, v0.2.24 floating
+inputs, v0.2.25 the state at power-up, v0.2.26 swapped signals, v0.2.27 bus addresses, v0.2.28 logic
+levels, v0.2.29 the way in for a programmer and a probe.
+
+The 2 sides had built the same thing 2 times: a table of checks for each gate. They are 1 table now, 6
+checks in ERC and 13 in DRC, and a line not judged is a warning in a plain run and a failure with
+`--strict` for all of them. The references index holds 226 documents; 11 that both sides had added keep
+1 entry, and 1 datasheet that stood under 2 ids has 1.
+
+Each side's boards met the other side's checks for the first time. The group's block fixtures joined
+their pours solid, which the solderability check fails: they keep their thermal relief, the buck's input
+capacitor stands on end beside VIN, and the charger's 2 capacitors stand each on the side of its pin. The
+base's 2 ESP32 boards could not be programmed and had no capacitor at their reset pin: each has a
+capacitor by its supply pin, 1 at EN and 3 bare test pads now. The return path board's oscillator has
+its own capacitor. The debug boards ran a debug clock over a back full of tracks: they have 4 layers.
+The buffers' inputs on a header have a pull-down.
+
+The known gap of the group was that 6 of its 7 boards that hold were red with `--strict`. 3 hold both
+gates with `--strict` now, under all 20 checks. We read 4 datasheets for the levels table: STM32G030,
+STM32G031, PCA9685 and the ESP32 of the WROOM-32D. 4 boards keep a line: the signals board 4 (2
+datasheets fetched and not read, 2 that their makers' sites refused), the bus board 1, the floating board
+1 where 2 datasheets leave a level open, and the debug board 1 for a part number nobody wrote.
+
+What was not done: the 7 checks were not run over KiCad's own libraries, which P38 step 6 asks before a
+release. `pass-footprint` fails ERC on its regulator's open enable. The whole health gate was not run.
+
+Evidence: branch release/0.2.23-train; `CHANGELOG.md`, `[0.2.23]` to `[0.2.29]`; `workcenter references
+rules`: 368 documents named in 71 files, 368 in the index; 24 test files with KiCad 10.0.8, 1443 passed
+and 1 failed, which was put right; M425 and M426.
+
+## 2026-12-25 — 7 checks of what nobody declares, joined on 1 branch: the pins of a schematic and its board
+
+A reader found a fault on a published board that every gate had passed. The owner asked what else a
+beginner would not get wrong and Via does not check. 7 helpers each built 1 check from main: decoupling,
+floating inputs, the state of reset and enable pins at power-up, crossed signals, bus addresses, logic
+levels, and a way in for a programmer and a probe. This entry is their joining on 1 branch.
+
+Joined, the 7 did not fit. They read 7 files of a project and asked 1 fact up to 3 times. 1 fault came out
+as 2 lines of 2 checks. The index held 15 documents under 2 ids each. Each check's fixtures printed the
+others' lines: 274 on 49 boards, 36 of them failures. 3 rules failed boards that no document says are
+wrong.
+
+Now a project states what its files cannot say in 1 file, `pins.json`, 1 part for each check. The pull
+inside a part is stated 1 time and serves 2 checks; a stated pull-up serves 3. A reset or an enable is the
+power-up check's line alone, and an open-drain line with no pull-up the logic check's alone. The 5 checks
+of ERC read 1 export of the netlist. Every line starts with its check's id, and a check with nothing to
+say adds nothing to a gate's line. A signal from a lower supply into a part of unknown levels is `not
+judged`, not a failure. A card socket is held to a capacitor and to no distance. 17 fixtures were written
+again, and the pack gained the STM32G0's reset pin and the TLV755P's enable levels, each read on its page.
+
+What stands open: with `--strict`, 6 of the 7 boards that hold for their own check are red on another
+check's `not judged` lines, because their real parts have no levels entry or a header drives a buffer.
+`tests/test_pins_group.py` counts each such line. 3 debug fixtures also fail the decoupling check. The
+site's page and the examples' pages print gate runs that the new lines change; this branch does not touch
+them.
+
+Evidence: branch `checks/group-schematic`; 564 tests in 9 files, 118 through KiCad; a project from
+`workcenter new` is GREEN on `gates --strict` with all 7 on; the sweep of 99 fixture projects and the 17
+boards of the examples' newest versions, in the branch's report; MISTAKES.md M419 to M424 here, numbered
+M377 to M382 on that branch.
 
 ## 2026-12-25 — A review of the 7 releases found a false alarm the site would have shown
 
@@ -324,6 +519,40 @@ board fails it too, and so do 3 more of our examples; their fixes are not part o
 README needs a check that can fail.
 
 Evidence: branch fix/hole-isolation-checks; tests/test_holes.py; M377.
+## 2026-12-25 — 6 checks of a board's power that need nothing declared, joined on 1 branch
+
+A reader opened a published example and found a fault every gate had passed. The owner asked what else a
+beginner would see that Via does not check. 6 helpers each built 1 check of a board's power: where power
+enters, the order at switch-on, the cell, the grounds, the regulator's layout, and the copper under each
+load. This entry is the round that joined them.
+
+Each check worked alone and they did not fit together. They read 6 files of the project, and 1 connector
+was described in 4 of them. A cell with no fuse was reported 3 times. Each check's own passing fixture
+failed the others. Now 1 file, `power.json`, holds 1 part for each check under the check's id, a fact
+stated in 1 part is read by the others, every line starts with its check's id, and the 3 checks of ERC read
+1 netlist. Every pass fixture of the 6 passes both gates with `--strict` and all 6 on.
+
+The sweep over the newest version of each of the 7 examples found true faults on boards that were GREEN: 3
+USB ports that meet more than 10 uF, 3 lithium cells with no cut-off on the board and no stated pack, and
+regulators whose input capacitor stands far from its pin or behind a via on 4 boards. The examples were not
+changed: the list goes to their owners.
+
+A second reading, with the cited pages open, took 14 lines back. The sweep had called 14 ground pins that
+return through another part's pad true faults. Every one went through a capacitor's, a resistor's or a
+switch's pad, most through the part's own decoupling capacitor, and the cited section of TI SZZA009 speaks
+of active components in a chain. The rule now fails a return through the pad of another part with a power
+pin, and a pour 2 such parts share on 1 via. The same reading found a clamp taken for a way of the supply
+on the guard block's board, and a connector's rating asked for by 1 check and known to another.
+
+Not shown here: a whole `gates` run. The machine's engine lock had 20 to 25 runs waiting, so ERC and DRC ran
+alone on every fixture and every example, and the tests that run `gates` are left to CI. A new project's
+board (`tests/boards/pass-first-design`, the template's own design) passes `erc --strict` and `drc --strict`
+with no line of the 6.
+
+Evidence: branch `checks/group-power`; 318 tests of the 6 checks' files passed, 45 of them on kicad-cli
+10.0.8; the sweep of 123 projects (106 fixtures and the 17 boards of the 7 examples) with `workcenter erc` and `drc`,
+and the 17 boards again after the second reading; MISTAKES.md M430 to M436 here, numbered M377 to M383 on
+that branch.
 
 ## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
 

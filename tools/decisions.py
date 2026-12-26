@@ -159,6 +159,14 @@ def added(part) -> None:
 
 
 @_note
+def moved(part) -> None:
+    """The tool that added this part moved it before it returned (a block that stands 1 part beside the
+    courtyard of another): the place is still that tool's, not a move of the design file's."""
+    if id(part) in LOG.added:
+        LOG.added[id(part)] = (*LOG.added[id(part)][:2], part.pcb_at)
+
+
+@_note
 def block(made) -> None:
     """A block is made (blocks.Block): its sums and rows, and the parts added for it before it."""
     LOG.blocks.append((made.name, list(made.sums), list(made.rows), LOG.waiting))

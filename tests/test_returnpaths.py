@@ -76,7 +76,7 @@ def test_the_board_with_whole_ground_holds_and_its_clock_is_found_by_its_part_al
             "via",
             [
                 "at (118.00, 105.50) mm it goes from F.Cu over In1.Cu to B.Cu over In2.Cu with no ground via "
-                "beside it that joins the 2 planes: the nearest is 14.88 mm away; limit 5.08 mm [SPRAAR7J, "
+                "beside it that joins the 2 planes: the nearest is 13.48 mm away; limit 5.08 mm [SPRAAR7J, "
                 "section 2.4, page 8]"
             ],
         ),

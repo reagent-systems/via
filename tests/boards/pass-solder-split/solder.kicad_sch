@@ -1202,6 +1202,113 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector:TestPoint"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0.762)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(property "Reference" "TP"
+				(at 0 6.858 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "TestPoint"
+				(at 0 5.08 0)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 5.08 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 5.08 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "test point"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "test point tp"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Pin* Test*"
+				(at 0 0 0)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "TestPoint_0_1"
+				(circle
+					(center 0 3.302)
+					(radius 0.762)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "TestPoint_1_1"
+				(pin passive line
+					(at 0 0 90)
+					(length 2.54)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "power:+3V3"
 			(power global)
 			(pin_numbers
@@ -2121,13 +2228,159 @@
 		)
 		(uuid "ae7e08f0-53af-53f5-85e4-17674a9ed6a2")
 	)
-	(no_connect
-		(at 111.76 63.5)
-		(uuid "18f1e35d-5ec2-5550-af24-6ac1e5b126c7")
+	(wire
+		(pts
+			(xy 111.76 63.5)
+			(xy 109.22 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "849612e4-5acc-5a7b-99e9-78e189976939")
 	)
-	(no_connect
-		(at 111.76 66.04)
-		(uuid "ef1d7d23-7ce7-5424-b8e3-fbfe2c0ffe9a")
+	(symbol
+		(lib_id "power:GND")
+		(at 109.22 63.5 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "80c8c274-e7fb-542a-af16-196d847c6303")
+		(property "Reference" "#PWR05"
+			(at 110.49 62.23 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 110.49 64.77 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 109.22 63.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 109.22 63.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 109.22 63.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "724049b0-a8b8-5836-a436-6edc209d0eb0")
+		)
+		(instances
+			(project "solder"
+				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
+					(reference "#PWR05")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 111.76 66.04)
+			(xy 109.22 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e568732b-9177-561e-901a-45fee7514ab1")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 109.22 66.04 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "ec3b1f6e-5019-5f2d-af8c-35be7ad7a7c8")
+		(property "Reference" "#PWR06"
+			(at 110.49 64.77 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 110.49 67.31 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 109.22 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 109.22 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 109.22 66.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "80610487-5f4b-5086-b2a6-2f3ffd5d43b8")
+		)
+		(instances
+			(project "solder"
+				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
+					(reference "#PWR06")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(no_connect
 		(at 142.24 114.3)
@@ -2201,9 +2454,26 @@
 		(at 142.24 63.5)
 		(uuid "6bee071e-f0a4-53f4-8f22-76051ad7e846")
 	)
-	(no_connect
-		(at 142.24 58.42)
-		(uuid "6c62ea38-d456-5caa-8577-a7dae1902ef6")
+	(wire
+		(pts
+			(xy 142.24 58.42)
+			(xy 144.78 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "700f3a6d-f2ac-5457-8f6b-24491d1e4cff")
+	)
+	(label "BOOT"
+		(at 144.78 58.42 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "dfc0af80-7c85-52e0-a5b3-b288e9eb9f17")
 	)
 	(no_connect
 		(at 142.24 68.58)
@@ -2233,13 +2503,47 @@
 		(at 142.24 93.98)
 		(uuid "6ece290b-744c-54dc-ac60-9b70cb574c4f")
 	)
-	(no_connect
-		(at 142.24 66.04)
-		(uuid "44eefaa3-2d14-5791-8314-7d5fb5210058")
+	(wire
+		(pts
+			(xy 142.24 66.04)
+			(xy 144.78 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "44769ed1-c073-5cee-b045-d359bb99ac7c")
 	)
-	(no_connect
-		(at 142.24 60.96)
-		(uuid "83b81861-fec8-5e4a-97b9-be33d649cebc")
+	(label "RXD0"
+		(at 144.78 66.04 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "84262867-416b-5221-ad2f-2048ba4cc4ad")
+	)
+	(wire
+		(pts
+			(xy 142.24 60.96)
+			(xy 144.78 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2fcaafeb-1246-57ab-ace9-4a45531929e2")
+	)
+	(label "TXD0"
+		(at 144.78 60.96 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "44566112-8e29-5f8c-84f1-f8e87059a18e")
 	)
 	(no_connect
 		(at 142.24 96.52)
@@ -2338,7 +2642,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "3a388842-1510-5756-97fc-b6469f412c39")
-		(property "Reference" "#PWR05"
+		(property "Reference" "#PWR07"
 			(at 77.47 43.18 0)
 			(effects
 				(font
@@ -2389,7 +2693,7 @@
 		(instances
 			(project "solder"
 				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
-					(reference "#PWR05")
+					(reference "#PWR07")
 					(unit 1)
 				)
 			)
@@ -2415,7 +2719,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "af183dd1-53de-5ea8-b0bd-55cb623dbf3e")
-		(property "Reference" "#PWR06"
+		(property "Reference" "#PWR08"
 			(at 77.47 55.88 0)
 			(effects
 				(font
@@ -2466,7 +2770,7 @@
 		(instances
 			(project "solder"
 				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
-					(reference "#PWR06")
+					(reference "#PWR08")
 					(unit 1)
 				)
 			)
@@ -2561,7 +2865,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "65fddc6c-2ff9-5ed1-97d2-673dd426ff03")
-		(property "Reference" "#PWR07"
+		(property "Reference" "#PWR09"
 			(at 90.17 43.18 0)
 			(effects
 				(font
@@ -2612,7 +2916,7 @@
 		(instances
 			(project "solder"
 				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
-					(reference "#PWR07")
+					(reference "#PWR09")
 					(unit 1)
 				)
 			)
@@ -2638,6 +2942,657 @@
 			(justify right bottom)
 		)
 		(uuid "d319121d-759a-50d9-9283-a89c0a27ac54")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 63.5 50.8 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "edce7e7d-6273-5654-8390-e27b65f112c3")
+		(property "Reference" "C2"
+			(at 64.77 49.53 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100n"
+			(at 64.77 52.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 63.5 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 63.5 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 63.5 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "08dda338-d423-5665-ba97-06a378c07fa0")
+		)
+		(pin "2"
+			(uuid "a604b182-4ad8-54cb-8e75-afca4741bd43")
+		)
+		(instances
+			(project "solder"
+				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
+					(reference "C2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 63.5 46.99)
+			(xy 63.5 44.45)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "817e669e-8fca-5de6-8690-11a8bb368cac")
+	)
+	(symbol
+		(lib_id "power:+3V3")
+		(at 63.5 44.45 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "8b526cb8-7f73-50d2-8ae6-d85eeec27454")
+		(property "Reference" "#PWR10"
+			(at 64.77 43.18 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+3V3"
+			(at 64.77 45.72 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 63.5 44.45 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 63.5 44.45 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 63.5 44.45 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "b5412a49-800b-58b1-b15f-c8b34cd10138")
+		)
+		(instances
+			(project "solder"
+				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
+					(reference "#PWR10")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 63.5 54.61)
+			(xy 63.5 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "389a2bce-1a03-576e-bd15-88116acbb6a8")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 63.5 57.15 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "0665b6fc-588e-581a-b9d0-4a4f2d516119")
+		(property "Reference" "#PWR11"
+			(at 64.77 55.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 64.77 58.42 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 63.5 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 63.5 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 63.5 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "14c3eecf-cd54-5765-80a9-be1753005d9c")
+		)
+		(instances
+			(project "solder"
+				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
+					(reference "#PWR11")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 101.6 50.8 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "4d016396-9ecf-55fe-a935-ddcf270e4f2e")
+		(property "Reference" "C3"
+			(at 102.87 49.53 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1u"
+			(at 102.87 52.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 101.6 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 101.6 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 101.6 50.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "4ba29dc1-a07c-5ad2-b1d3-7c7925e1e859")
+		)
+		(pin "2"
+			(uuid "94e41c4a-1edc-5e62-9159-b2534952fda2")
+		)
+		(instances
+			(project "solder"
+				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
+					(reference "C3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 101.6 46.99)
+			(xy 101.6 44.45)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cadba512-a962-537d-8369-5aa6743e59ed")
+	)
+	(label "EN"
+		(at 101.6 44.45 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "b79a2836-47dc-519d-9477-72c74ca0d9ec")
+	)
+	(wire
+		(pts
+			(xy 101.6 54.61)
+			(xy 101.6 57.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b47be27b-a222-5f86-9673-d21548e4850e")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 101.6 57.15 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "393f2c98-a638-54f8-a85e-ee5fdb270b88")
+		(property "Reference" "#PWR12"
+			(at 102.87 55.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 102.87 58.42 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 101.6 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 101.6 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 101.6 57.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "25ae22ff-088d-592c-820c-5f7008e1b6bf")
+		)
+		(instances
+			(project "solder"
+				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
+					(reference "#PWR12")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 177.8 63.5 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "c3ec3ad1-0c71-532d-87e3-089cd9c558d0")
+		(property "Reference" "TP1"
+			(at 179.07 62.23 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "TXD0"
+			(at 179.07 64.77 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+			(at 177.8 63.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 177.8 63.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 177.8 63.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "33598452-972f-5f3d-9689-844988f4825b")
+		)
+		(instances
+			(project "solder"
+				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
+					(reference "TP1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 177.8 63.5)
+			(xy 177.8 66.04)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "68052f7f-633c-5c64-86c9-c5d0875f91d3")
+	)
+	(label "TXD0"
+		(at 177.8 66.04 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "ca4aa100-ca38-593f-9096-5488a3eb92ac")
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 177.8 76.2 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "0888a75f-c391-5ca2-84db-843dc8a8008a")
+		(property "Reference" "TP2"
+			(at 179.07 74.93 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "RXD0"
+			(at 179.07 77.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+			(at 177.8 76.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 177.8 76.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 177.8 76.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "a810e7e3-3199-513c-96f5-18fde6b7d3cb")
+		)
+		(instances
+			(project "solder"
+				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
+					(reference "TP2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 177.8 76.2)
+			(xy 177.8 78.74)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f9df507f-11fd-5339-8383-2b0418b7f3b4")
+	)
+	(label "RXD0"
+		(at 177.8 78.74 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "413c7720-0a69-55db-8c45-b0ea12aff4b3")
+	)
+	(symbol
+		(lib_id "Connector:TestPoint")
+		(at 177.8 88.9 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "200bf316-f9ae-567f-b390-0b69f2a31ed5")
+		(property "Reference" "TP3"
+			(at 179.07 87.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "BOOT"
+			(at 179.07 90.17 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "TestPoint:TestPoint_Pad_D1.0mm"
+			(at 177.8 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 177.8 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 177.8 88.9 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "aed2b142-23a1-5533-a088-f193fd51f259")
+		)
+		(instances
+			(project "solder"
+				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
+					(reference "TP3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 177.8 88.9)
+			(xy 177.8 91.44)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fc3369da-3b91-58aa-8c01-cfe24868b0b0")
+	)
+	(label "BOOT"
+		(at 177.8 91.44 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "34873179-2630-53c5-97ee-e85c0de39529")
 	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
@@ -2725,7 +3680,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "2654533a-9d85-515f-971e-f63d2c41cbdb")
-		(property "Reference" "#PWR08"
+		(property "Reference" "#PWR13"
 			(at 21.59 21.59 0)
 			(effects
 				(font
@@ -2776,7 +3731,7 @@
 		(instances
 			(project "solder"
 				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
-					(reference "#PWR08")
+					(reference "#PWR13")
 					(unit 1)
 				)
 			)
@@ -2868,7 +3823,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "c95c8d96-519f-5dd0-a775-aba74b03f9ec")
-		(property "Reference" "#PWR09"
+		(property "Reference" "#PWR14"
 			(at 34.29 21.59 0)
 			(effects
 				(font
@@ -2919,7 +3874,7 @@
 		(instances
 			(project "solder"
 				(path "/c638e749-a716-5a3a-be88-297ffbedd4d9"
-					(reference "#PWR09")
+					(reference "#PWR14")
 					(unit 1)
 				)
 			)

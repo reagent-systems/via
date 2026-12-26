@@ -1,0 +1,26 @@
+{
+  "swapped-signals": {
+    "pins": {
+      "U1.GPIO16": {
+        "as": "USB_D+",
+        "software": true,
+        "from": "this fixture's firmware: USB on the RP2040's PIO, D+ on GPIO16"
+      },
+      "U1.GPIO17": {
+        "as": "USB_D-",
+        "software": true,
+        "from": "this fixture's firmware: USB on the RP2040's PIO, D+ on GPIO16"
+      }
+    }
+  },
+  "floating-inputs": {
+    "pins": {
+      "U1.24": {
+        "held": "up",
+        "part": "RP2040",
+        "source": "RP2040 Datasheet, release 14, table 639",
+        "page": 590
+      }
+    }
+  }
+}

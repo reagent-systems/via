@@ -1,0 +1,100 @@
+{
+  "title": "The order supplies come up in, and the charge a source and a switch give at switch-on",
+  "documents": {
+    "usb20": {
+      "title": "Universal Serial Bus Specification",
+      "maker": "USB Implementers Forum",
+      "number": "usb_20.pdf in usb_20_20250603.zip",
+      "revision": "2.0, April 27, 2000, as the zip of 2025-06-03 holds it",
+      "url": "https://www.usb.org/sites/default/files/usb_20_20250603.zip",
+      "sha256": "d39698a33486c399124af92bd02e4f978fd9a836b5cf4e52e6e4633eb1d89f61",
+      "zip_sha256": "5fe9c53c04033818af396e8852b3acbca5c3a76ba92fab549fd81cd0ea7b3692",
+      "read": "2026-12-24"
+    },
+    "slva670a": {
+      "title": "Managing Inrush Current",
+      "maker": "Texas Instruments",
+      "number": "SLVA670A",
+      "revision": "August 2014, revised May 2015",
+      "url": "https://www.ti.com/lit/an/slva670a/slva670a.pdf",
+      "sha256": "7df2de0e653eab39bd6d0bd91ea1ae83d08a26d2d76c1ceadf13bdb2e3ecae28",
+      "read": "2026-12-24"
+    },
+    "tps22917": {
+      "title": "TPS22917x 1 V-5.5-V, 2-A, 80-mohm Ultra-Low Leakage Load Switch",
+      "maker": "Texas Instruments",
+      "number": "SLVSDW8B",
+      "revision": "September 2017, revised December 2021",
+      "url": "https://www.ti.com/lit/ds/symlink/tps22917.pdf",
+      "sha256": "9e428109074d48937f40f0d93237440cfaef04f8fa2d7852ae61d8fa7728ddf3",
+      "read": "2026-12-24"
+    },
+    "tps2051c": {
+      "title": "TPS20xxC and TPS20xxC-2 Current Limited, Power-Distribution Switches",
+      "maker": "Texas Instruments",
+      "number": "SLVSAU6I",
+      "revision": "June 2011, revised May 2026",
+      "url": "https://www.ti.com/lit/ds/symlink/tps2051c.pdf",
+      "sha256": "734f3265de6d4c489488e5c93f7d7203481c60c1892df0f835929ec97835d078",
+      "read": "2026-12-24"
+    },
+    "txs0104e": {
+      "title": "TXS0104E 4-Bit Bidirectional Voltage-Level Translator for Open-Drain and Push-Pull Applications",
+      "maker": "Texas Instruments",
+      "number": "SCES651K",
+      "revision": "June 2006, revised October 2023",
+      "url": "https://www.ti.com/lit/ds/symlink/txs0104e.pdf",
+      "sha256": "88295316d8d520f1b967af2ce9c7dc4b7491c1e647968728b9690c6514fb7b41",
+      "read": "2026-12-24"
+    },
+    "hd3ss3220": {
+      "title": "HD3SS3220 USB Type-C DRP Port Controller with SuperSpeed 2:1 MUX",
+      "maker": "Texas Instruments",
+      "number": "SLLSES1E",
+      "revision": "December 2015, revised July 2025",
+      "url": "https://www.ti.com/lit/ds/symlink/hd3ss3220.pdf",
+      "sha256": "44ad645ff24f1bf27915a491df9af6d71812663cb14936a87b1e814ce8eeb108",
+      "read": "2026-12-24"
+    }
+  },
+  "usb": {
+    "farads_max": 10e-6,
+    "volts_max": 5.25,
+    "load_ohms": 44,
+    "doc": "usb20",
+    "where": "section 7.2.4.1, page 177: 10 uF in parallel with 44 ohm at the most, or surge current limiting that matches it; 5.25 V: table 7-7, page 178"
+  },
+  "parts": [
+    {
+      "match": ["TXS0104E*"],
+      "any_order": true,
+      "doc": "txs0104e",
+      "where": "page 1 and section 8.3.3, page 20: no power-supply sequencing required, VCCA or VCCB can be ramped first"
+    },
+    {
+      "match": ["HD3SS3220*"],
+      "first_then": [["VDD5", "VCC33"]],
+      "unless_pulled_to_first": ["PORT", "ADDR", "SDA/OUT1", "SCL/OUT2", "INT_N/OUT3", "VCONN_FAULT_N", "DIR"],
+      "doc": "hd3ss3220",
+      "where": "section 6.3.12, page 18: with a non-failsafe pin pulled to a supply other than VDD5, VDD5 is powered up before VCC33"
+    },
+    {
+      "match": ["TPS22917*"],
+      "switch": {
+        "out": "VOUT",
+        "slew_volts_per_second": 72000,
+        "ct": {"pin": "CT", "slew_farads": 2.3e-6, "farads_min": 100e-12},
+        "volts": 5.0,
+        "amps_max": 2.5
+      },
+      "doc": "tps22917",
+      "where": "section 7.6, page 7: SRON at 5.0 V, 72 mV/us with CT open and 2300 (mV/us)*pF from 100 pF; section 7.1, page 5: IPLS, 2.5 A pulsed; section 10.2.2.1, page 18: IPLS is not to be violated"
+    },
+    {
+      "match": ["TPS2041C*", "TPS2051C*", "TPS2061C*", "TPS2065C*", "TPS2000C*", "TPS2001C*", "TPS2068C*", "TPS2069C*"],
+      "switch": {"out": "OUT", "limits_itself": true},
+      "doc": "tps2051c",
+      "where": "section 7.3.4, page 15: the switch holds the charging current to its own current limit"
+    }
+  ]
+}

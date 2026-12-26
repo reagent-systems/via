@@ -201,7 +201,7 @@ classes.
    kept apart or protected names the gate, the deck or the test that
    holds it. Where nothing does, add the check, or write that nothing
    holds it. A default a KiCad rule is happy with is not evidence for the
-   sentence (M377).
+   sentence (M430).
 8. Give each fast net (a clock, a USB or serial pair, a switching node, a
    flash chip's lines) a ground plane on the next layer before the route:
    `workcenter drc` prints `return path gap` for one that has none (M391).
@@ -341,7 +341,8 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     ends there (M393).
 22. Run `workcenter drc <fixture> --strict` on each fixture board written
     again, before its commit: 0 fail of 1 check's own sweep is not the DRC
-    gate's (M397). Run it before any test reads that board too: a test
+    gate's (M397), and a board routed before its design file's last change
+    is another board (M421). Run it before any test reads that board too: a test
     run that waits behind a route starts only when `design` exited 0 and
     that `drc` passed (M401).
 23. Before the first part is placed, state in `mechanical.json` what the
@@ -363,7 +364,46 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     lines give, 1 fixture at a time or by a list of names, never by a
     loop over every folder a pattern matches. `git status --short
     tests/boards` after the run shows no file a fixture did not hold
-    before (M416).
+    before (M416). A list of names is read against `git ls-files` first:
+    a fixture that holds a schematic and no board is written with its
+    board, which is then taken out by name before anything is staged
+    (M425).
+27. Before the route, run `workcenter erc <project>`: it costs seconds
+    and names each crossed signal, each input nothing holds and each pin
+    with no state at power-up. A crossing found after the route is a new
+    route (M419).
+28. Before the route, each supply pin has its own capacitor beside it: the
+    same rail, the part's own ground, the rail pad turned to the pin, a
+    via or the pour at the ground pad. A debug header or test pads go
+    down with the microcontroller. After the route, read the DRC gate's
+    `decoupling` and `debug-access` lines: a capacitor beside its pin can
+    be 50 mm of track from it, because the router joins a net and does
+    not know which pin a capacitor is for. Turn or move the capacitor, or
+    draw the track with `d.track`, and route again (M419, M421).
+29. A switching regulator is placed in this order: input capacitor at the
+    input pin, on the regulator's face; diode; inductor; output capacitor
+    behind the inductor; feedback divider at its pin, away from the
+    inductor. Its input loop and its sense line, from the output
+    capacitor's pad, are drawn by hand before the router runs (M431).
+30. Each net that carries a load has a net class whose width carries it
+    (`rules/copper/README.md`: 1 A asks 0.31 mm of 35 um on an outer
+    layer and 0.79 mm on an inner one), and each load's current stands
+    in its part's facts or in `power.json` under "current-paths" with its
+    datasheet's page. The router draws every other net at the board's
+    default (M431).
+31. A board with 2 grounds has 1 joint, placed before the route, and every
+    track that crosses the split is drawn between the joint's pads. Each
+    IC's and connector's ground pad has a via of its own where the pour
+    is on another layer (M430).
+32. Before a fixture written on this machine is committed, a new one too,
+    compare `kicad-cli version` here with the `kicad-cli` line of doctor
+    in CI's last `full` job. Where the 2 differ, look up each symbol and
+    footprint the fixture embeds in what the libraries changed between
+    the 2 releases (P6 step 4), and give the changed lines the image's
+    text. A byte test that passes here compares this machine's libraries
+    with themselves and shows nothing of the image's. Name each test that
+    now fails here in the row "KiCad's libraries in a fixture" of
+    `AGENTS.md` (M441).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
@@ -400,7 +440,7 @@ README, devlog, status line, or PR body.
    under it and the text beside it against the new run, in the same
    commit. Each count, verdict and cause they name is in the run. A
    sentence that needs the owner's word before it changes is named in
-   the report (M419).
+   the report (M442).
 
 Done when: every name in the document resolves on the remote at the time
 of the push, and the words beside each replaced run say what that run
@@ -546,7 +586,10 @@ When: every shell command.
    `set -e; false; echo went on` must print nothing. Where it prints
    `went on`, join with `&&`, or run the lines in a child shell
    (`bash -e -c '...'`). A hash goes into a command from `git rev-parse`,
-   never from the keyboard (M159).
+   never from the keyboard (M159). A pipe between the check and the `&&`
+   breaks the join: `make lint | tail -1 && git commit` commits on
+   `tail`'s exit code. Send the check's output to a file, and join on
+   the check itself (M438).
 7. In a repository that is read-only for the task, read with
    `git --no-optional-locks`: a plain `git status` rewrites that
    repository's index file (M161).
@@ -609,7 +652,14 @@ Edit tool.
    `>`, `tee`, `sed -i`, `printf` into a file, `write_text`, `open(`
    with `w`. When the path is in the repository and the text is your
    own, not a command's of Via, the write is the Edit or the
-   Write tool's, with a hook loaded or without one (M183).
+   Write tool's, with a hook loaded or without one (M183). Where a
+   brief asks for the Edit tool alone, a table goes in by hand too, or
+   the exception is asked for before the script runs (M426). The same
+   statement for 99 boards is still 99 files of the repository: where
+   nobody can be asked, the report says which files a script or `cp`
+   wrote, before anything else (M439). Read the
+   brief's rules for edits again before the first write of a round
+   (M428).
 6. Inside a quoted heredoc (`<<'EOF'`) the shell passes text through as
    written. Write no backslash escapes in it at all: `chr(10)` for a line
    break, real line breaks inside a triple-quoted string.
@@ -944,6 +994,14 @@ reason you caused, or you had to redo work.
 4. If the cause is the environment (a tool, a proxy, a runner), add a row
    to the landmine map in `AGENTS.md` too.
 5. Say it in the report to the human: the mistake, the cost, the process.
+6. When the mistake is a fault a gate passed, ask what an entry-level
+   engineer would have seen on the board. A thing everybody knows is
+   checked on every board with no word in the design file, in a gate: a
+   check that is off until a design asks for it judges only the boards
+   whose author knew of it. 1 fixture gets the thing wrong and fails. The
+   project states only what no file of it holds, 1 time, and a missing
+   statement is `not judged`, never a pass and never a failure of a plain
+   run (M419, M420, M430).
 
 Done when: `make verify` is green with the entry, and the process it
 names has a "Done when" line.
@@ -1147,7 +1205,28 @@ When: choosing or changing which MCU pin carries which signal.
    no resistor to a rail (or, for a gate, to its own source). Add the pull,
    or name the net in `defined_nets` with the reason: the datasheet line
    for an internal pull and the firmware line that sets it, or the part on
-   the other board of a joint.
+   the other board of a joint. ERC judges the same on the netlist with no
+   word in the design file (`floating-inputs`), and also a driver whose
+   supply is off, a pull that is not fitted and a line from a connector.
+   A pull inside a part is stated 1 time, with its page, in `pins.json`.
+6. Before a part's nets are drawn, read its datasheet's strapping table,
+   its enable pin and its reset pin. Each such pin has a level with no
+   program running: a strap at the level that starts the program, an
+   enable tied or pulled, a reset as the datasheet draws it. A part
+   `rules/power-up.json` lacks gets a family there, with the page (M419).
+7. Give each I2C part an address of its own by its address pins, and each
+   SPI part a select of its own. Read each signal between 2 chips against
+   both datasheets: the driver's VOH at its least and VOL at its greatest,
+   at its supply and the net's load, and the receiver's VIH and VIL at
+   its own supply. A 1.8 V output into a 3.3 V CMOS input never reads
+   high. An open-drain line takes a pull-up to the supply of the part
+   that reads it (M419).
+8. For each part on 2 supplies or more, read the power-up section of its
+   datasheet and write which supply comes first. For each connector that
+   feeds the board, add up the capacitance that charges at plug-in: a USB
+   port takes 10 uF at the most. Run `workcenter erc <project> --strict`
+   before the layout, and state in `power.json` only what a document says
+   (M430).
 
 Done when: the README's pin table names the function of every used pin,
 the shared-resource checks are written next to it, the firmware that
@@ -1280,6 +1359,11 @@ chamfered rectangles, paste-only apertures).
    `build/route/<name>.dsn` (`Pad_custom_...`, a polygon) and check that
    no other pad of the footprint lies inside it. The KiCad DRC reads the
    real shapes and cannot see what the router file made of them (M140).
+6. The first time a kind of library footprint is used (a net tie, a
+   solder jumper, an antenna), list the top-level items of its
+   `.kicad_mod` against what the generator writes, and run DRC on a board
+   that holds 1: the generator drops what it does not know without a
+   word (M432).
 
 Done when: the unrouted board's DRC shows no clearance inside any
 footprint, no custom pad's padstack covers another pad, and the tests for
@@ -1945,6 +2029,25 @@ a task.
 20. A helper stops a run by the process id it started it with, never by a
     pattern (`pkill -f <a board's name>`): on a shared machine the pattern
     matches the other helpers' runs of the same fixture (M411).
+21. Checks built apart are joined before they land. Every fixture of each
+    runs through `erc` and `drc` with all of them on: a fail fixture
+    fails on its own check's lines, and each line another check prints on
+    a fixture is read until its cause is the board's or the check's. A
+    line that stays is written, word for word by its check, in the test
+    that holds every line of the group (`tests/test_pins_group.py`). 1
+    fact has 1 place in the project's files, 1 fault is 1 line, a
+    document has 1 entry in the index, and a board that holds adds
+    nothing to a gate's line. A fixture whose statement is the thing
+    under test (a line that must stay `not judged`) is named before any
+    statement is added to the fixtures (M423, M434, M435).
+22. A helper's check is read again with its documents open before its
+    sweep is reported. For each kind of failing line, read the cited
+    page against 1 board that fails: the sentence must say that this
+    board is wrong, not only stand on the page. A line the sentence does
+    not cover is a false alarm: the rule is narrowed to what the sentence
+    says, or the line becomes `not judged`. A board that must pass and
+    prints a warning is read until the cause is the board's or the
+    check's; it is never recorded as left (M424, M436).
 
 Done when: every report is read, each helper's changes are merged or
 removed, and `git worktree list` shows only what is still in use.
@@ -2205,7 +2308,10 @@ schematic for a fault no project declares (a row of `DRC_CHECKS` or
    (M412). Before a group of checks is merged into a branch that holds
    other checks, run the gate of the merged tree on every fail fixture
    of both sides, and read each fixture's lines for 2 that name 1 fault
-   (M414).
+   (M414). A group joined on a branch cut before other checks landed is
+   not joined yet: merge the default branch into it first and sweep
+   there, so that each side's boards meet the other side's checks
+   before the group is handed on (M437).
 2. A fact 2 checks need is read by 1 function: what a connector is and
    which side its plug comes from (`tools/access.py`), where a part's body
    is and which plugs a document sizes (`tools/mechfile.py`). A fact a
@@ -2221,7 +2327,19 @@ schematic for a fault no project declares (a row of `DRC_CHECKS` or
 4. Each line names the part, the place, the measure, the limit with its
    document, and the step. `tools/guide.py` has a hint for the start of
    every line, and the hint's heading exists in a skill. A line that asks
-   for a statement shows the whole of what to write.
+   for a statement shows the whole of what to write. A reason or a
+   number on a line comes from a document that speaks of that kind of
+   part: read the sentence, and where it speaks of another kind (a
+   microcontroller's reset for a translator's pin, a logic device's VCC
+   pin for a potentiometer's end) the line says only what the files show,
+   or it is `not judged`. Before a default reason is kept, read the
+   part's own entry in the tables the other checks hold (M427). Kind is
+   not enough: 1 family's guide says nothing of another family (an
+   MSP430's reset for an RP2040). What a part does is looked up in a table
+   by the part, each row with its own document and page. A part with no
+   row prints that no word of it is read, with no cause and no cure. A
+   test hands the check a made-up part of the same kind and asserts that
+   its line names no document (M429).
 5. A declaration the project lacks is `not judged`: a warning, and a
    failure with `--strict`. A fault read from the files alone fails
    without it. A board that holds adds nothing to the gate's line.
@@ -2230,6 +2348,11 @@ schematic for a fault no project declares (a row of `DRC_CHECKS` or
    pass fixture has no line of any check, and a fail fixture has its own
    check's lines alone, or its row in `tests/boards/README.md` says which
    other lines it has and why. Each false alarm gets a test (M412).
+   A `not judged` line is read against the board as a failing line is:
+   it asks the board's owner for a statement, so ask first whether the
+   part can do what the line says of it. A transistor whose body diode
+   passes its supply switches nothing, and no rise time answers the
+   line (M440).
    A rule that reads pads or holes also runs over every footprint of
    KiCad's libraries (`/usr/share/kicad/footprints`), before its
    release: read each footprint it fails, and put the rule right with a
