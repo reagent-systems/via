@@ -82,7 +82,8 @@ taken for every 2.54 mm header. The slips of the train are M437 to M439.
 Evidence: branch release/0.2.30-train; `CHANGELOG.md`, `[0.2.30]` to `[0.2.33]`; `make verify-site` GREEN
 on ee38a4f, 6125 passed; the 45 tests the whole gate failed on the merge commit, run again with 5 more
 files: 242 passed, and the 2 that fail hold KiCad 10.0.9's keyword line where this machine has 10.0.8;
-`tests/test_docs.py`, `tests/test_made.py` and `tests/test_battery.py` with engines, 125 passed.
+`tests/test_docs.py`, `tests/test_made.py` and `tests/test_battery.py` with engines, 125 passed; the whole
+health gate, `make verify`, on a24c951 with KiCad 10.0.8: 7581 passed, 72 skipped, and the same 2 failed.
 
 ## 2026-12-25 — A reason on a line now comes from the part's own document, or the line says none is read
 
