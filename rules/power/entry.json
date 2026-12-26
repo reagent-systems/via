@@ -170,7 +170,7 @@
     "usb": {
       "doc": "usb-20",
       "farads": 1e-06,
-      "where": "section 7.2.4.2, page 178: 1.0 uF at the least across VBUS, against the cable's flyback"
+      "where": "section 7.3.2, table 7-7, page 179: CRPB, an upstream facing port's bypass capacitance from VBUS to ground, is 1.0 uF at the least; section 7.2.4.2, page 178, recommends it against the cable's flyback"
     }
   },
   "copper": {

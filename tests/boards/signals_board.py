@@ -89,7 +89,7 @@ def build(fault: str = "") -> kicadgen.Design:
 
     add("J1", "Connector:USB_B_Micro", "USB", (38.1, 50.8), {
         "1": "+5V", "2": "USB_D-", "3": "USB_D+", "5": "GND", "SH": "GND"})  # fmt: skip
-    # 1.0 uF at the least across VBUS on the device's end of the cable (USB 2.0, section 7.2.4.2, page 178),
+    # 1.0 uF at the least across VBUS on the device's end of the cable (USB 2.0, table 7-7, CRPB, page 179),
     # which the ERC gate's input-protection asks of a USB port.
     add("C3", "Device:C", "1u", (50.8, 76.2), {"1": "+5V", "2": "GND"})
     add("R2", "Device:R", "27", (63.5, 50.8), {"1": "USB_D+", "2": "UART_D+"})
