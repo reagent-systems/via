@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.35] - 2026-12-26
+### Added
+- `d.no_fastener("J4", "<why>")` says in a design which holes a screw would pass take none: a connector's pegs, a window, a tooling hole. `@x,y` names 1 hole of any sort by its centre, in a design and in `mounting.json`.
+- The hole check reads a pad's countersink or counterbore: the copper of each layer keeps its distance from the cone as wide as it is there.
+- `volts` beside a barrier's distance, which a README's sentence may then name; `bore_mm` beside a fastener's own `diameter_mm`.
+- The generator keeps pours, tracks and vias off every bare hole, plated hole on no net, cutout and board edge by the hole check's own distances, on every layer and without being asked: where the project's KiCad rules ask less, `workcenter design` writes a rule area, and both routers get it. `mounting_hole(room=)` widens a mounting hole's room and refuses a smaller one.
+- The placer puts no part in a mounting hole's room, `workcenter design` names a fixed pad that lies in one, and refuses a mounting hole placed before `fab`, `copper_layers` or `rules` was set when its room is then too small. `autoroute --apply` keeps out of the holes a hand-drawn board's `mounting.json` names.
+- `workcenter render --views isolation` (drawn by default) and `pictures` draw 1 sheet a copper layer with each hole, the metal that bears on it, the distance copper keeps and the short copper in red. `gates --report` writes a table of the holes.
+- EXPORT writes `fab/hole-drawing.pdf`, which marks each mounting hole as plated or not and bonded or isolated.
+### Changed
+- EXPORT writes the plated and the unplated holes as 2 drill files (`<name>-PTH.drl`, `<name>-NPTH.drl`) where it wrote 1 merged file, reads them back, and fails when a hole is in the file of the other plating, in no file, of another size or not on the board. A panel's drill files are read back too.
+
 ## [0.2.34] - 2026-12-26
 ### Added
 - `barriers` in `mounting.json` states 2 groups of nets, or a group and the chassis, that must stay apart, each with its least clearance and, where a standard asks, creepage and a distance through the laminate, each with its document. The DRC gate measures the copper between them on every layer, from layer to layer, round the board's edge, through a hole with no plating and by way of any conductor of neither group (`tools/isolation.py`, M379).
