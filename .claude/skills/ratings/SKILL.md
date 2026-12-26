@@ -431,8 +431,7 @@ ratings the facts hold, and no more.
 
 The gates hold some of these with nothing declared (the board-gates skill,
 "What nobody declares"): ERC holds the order the supplies come up in
-(`power-sequence`), and DRC holds the current in a track (`current-paths`)
-and a switching regulator's capacitor at its pin (`regulator-layout`). A
+(`power-sequence`), and DRC holds the current in a track (`current-paths`). A
 pin's `abs` in a part's facts also decides `power-sequence: backfeed`: a
 greatest voltage that follows the part's supply fails when another supply
 holds the pin up.

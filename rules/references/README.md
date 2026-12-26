@@ -243,7 +243,6 @@ An entry is 1 of 3 sorts:
 | `ti-slva670a` | application note | SLVA670A (Managing Inrush Current) | August 2014, revised May 2015 |
 | `nasa-jsc-20793d` | standard | JSC-20793 Rev D (crewed space vehicle battery safety) | Revision D, March 2017 |
 | `microchip-ds20001984h` | datasheet | DS20001984H (MCP73831/2) | H, 2020 |
-| `rohm-60an066e` | application note | 60AN066E Rev.004 (buck converter layout) | Rev.004, January 2024 |
 | `pcbway-trace-width` | web page | PCBWay, PCB Trace Width Calculator | 3 values read on 2026-12-24 |
 | `ti-slva959b` | application note | SLVA959B (the current of a via) | November 2018, revised October 2021 |
 | `samtec-tsw` | datasheet | TSW/HTSW catalog page (2.54 mm pin headers) | the PDF of November 2025 |

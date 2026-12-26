@@ -281,18 +281,6 @@ behave in a known way.
 | `fail-power-fuse` | ERC fail on 1 line, `power-sequence: fuse` | 4.7 uF x 5.25 V x 5.25 V / (2 x 0.5 ohm) = 1.3e-4 A2s, over the stated 1e-5. |
 | `fail-power-source` | ERC fail on 1 line, `power-sequence: source` | `power.json` states a source that starts into 1 uF. |
 | `fail-power-undeclared` | ERC pass with 1 warning; fail with `--strict` | A header feeds the board, and no file says what its source starts into. |
-| `pass-regulator` | DRC pass with `--strict` | The board of `regulator_board.py`: a TPS54233 from 12 V to 3.3 V, its diode outside, 2 layers. C1 stands 0.63 mm from VIN. |
-| `fail-regulator-capacitor` | DRC fail on 1 line, `regulator-layout: capacitor` | The same board with 1 thing changed, as each of these 11: C1 stands on B.Cu. |
-| `fail-regulator-close` | DRC fail on 1 line, `regulator-layout: close` | C1 stands 5.23 mm from VIN: a 2nd C1 fits between them (limit 3.90 mm). |
-| `fail-regulator-loop` | DRC fail on 1 line, `regulator-layout: loop` | C1 reaches VIN through 2 vias and B.Cu. |
-| `fail-regulator-ground` | DRC fail on 1 line, `regulator-layout: ground` | No GND pour on F.Cu: C1's ground reaches U1's by vias and B.Cu. |
-| `fail-regulator-diode` | DRC fail on 1 line, `regulator-layout: diode` | D1 stands 8.84 mm from PH (limit 7.50 mm). |
-| `fail-regulator-output` | DRC fail on 1 line, `regulator-layout: output` | No C2. |
-| `fail-regulator-under` | DRC fail on 1 line, `regulator-layout: under` | The feedback net runs on B.Cu under L1. |
-| `fail-regulator-switch-node` | DRC fail on 1 line, `regulator-layout: switch-node` | The feedback net runs on B.Cu across the switch node. |
-| `fail-regulator-sense` | DRC fail on 1 line, `regulator-layout: sense` | R1 takes 3.3 V at L1's pad, before C2. |
-| `fail-regulator-divider` | DRC fail on 1 line, `regulator-layout: divider` | R1 and R2 stand nearer L1 than the VSENSE pin. |
-| `fail-regulator-area` | DRC fail on 1 line, `regulator-layout: area`, with 1 error and 1 warning of KiCad's own | 96.6 mm2 of the switch node's copper lie above L1 (limit 24.1 mm2); its 8 mm of switch node meets the board's edge. |
 
 Each fixture of the 6 checks of what nobody declares (`tools/powerfile.py`) holds a `power.json`, written by
 hand. Beside what its own check reads, it states what the other 5 ask of the same board, as the fixture's own

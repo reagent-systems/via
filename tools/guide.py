@@ -186,7 +186,7 @@ HINTS: list[tuple[str, str, str]] = [
         f'{RATINGS}, "A part\'s facts"',
     ),
     (r"^ratings: ", "Read build/ratings/report.md and act on its first line.", f"{RATINGS}"),
-    # The checks of what nobody declares (tools/powerfile.py names the 6), by each line's id.
+    # The checks of what nobody declares (tools/powerfile.py names the 5), by each line's id.
     (
         r"^(erc|drc): power\.json: ",
         "Correct power.json at the place the line names: 1 part for each check, under the check's id.",
@@ -521,17 +521,6 @@ HINTS: list[tuple[str, str, str]] = [
         "In the design file, add the capacitor the line asks for, or move it beside its pin. Then route "
         "the board again. Never state a distance no datasheet gives.",
         PINS,
-    ),
-    (  # regulator-layout
-        r"^drc: regulator-layout: not judged: ",
-        "Write power.json beside the board, as the line says. "
-        "It names the regulator's pins, or says why the inductor is none.",
-        "rules/regulators/README.md",
-    ),
-    (
-        r"^drc: regulator-layout: ",
-        "Move the part or the copper the line names in the design file, then route the board again.",
-        "rules/regulators/README.md",
     ),
     (  # ground-structure (tools/groundstructure.py)
         r"^drc: ground-structure: not run: ",

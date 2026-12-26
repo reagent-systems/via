@@ -533,8 +533,8 @@ def buck(  # noqa: PLR0913, PLR0915
     px, py = pcb_at
     p = chip["pins"]
     value = chip["value"]
-    # regulator-layout: the input capacitor over the VIN pin, the switch pin towards the inductor, the output
-    # capacitors behind it and the divider under the FB pin, away from both (tools/reglayout.py).
+    # The input capacitor over the VIN pin, the switch pin towards the inductor, the output capacitors
+    # behind it and the divider under the FB pin, away from both.
     d.add(u, chip["symbol"], value, chip["footprint"], sch_at=(sx + 25.4, sy), pcb_at=(px + 6.0, py + 2.0),
           pcb_rot=180,
           nets={p["VIN"]: vin_net, p["EN"]: vin_net, p["GND"]: gnd, p["SW"]: sw, p["FB"]: fb})  # fmt: skip

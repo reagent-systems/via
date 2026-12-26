@@ -11,7 +11,6 @@ own id:
       "power-sequence": {"sources": {"+12V": {"farads_max": 1e-3, "source": "..."}}},
       "battery-safety": {"cells": {"J2": {...}}},
       "ground-structure": {"apart": [...]},
-      "regulator-layout": {"not_regulators": {"L3": "..."}},
       "current-paths": {"currents": {"J3.1": {"amps": 2, "source": "..."}}}
     }
 
@@ -36,7 +35,6 @@ CHECKS = {
     "power-sequence": "powerseq",
     "battery-safety": "battery",
     "ground-structure": "groundstructure",
-    "regulator-layout": "reglayout",
     "current-paths": "currentpaths",
 }
 

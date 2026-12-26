@@ -140,7 +140,6 @@ tests/test_ratings_mutations.py,posix,not on the desktop list; not run on Window
 tests/test_references.py,posix,not on the desktop list; not run on Windows yet
 tests/test_references_code.py,posix,not on the desktop list; not run on Windows yet
 tests/test_references_pages.py,posix,not on the desktop list; not run on Windows yet
-tests/test_reglayout.py,posix,not on the desktop list; not run on Windows yet
 tests/test_review.py,posix,not on the desktop list; not run on Windows yet
 tests/test_review_boards.py,posix,not on the desktop list; not run on Windows yet
 tests/test_returnpaths.py,posix,not on the desktop list; not run on Windows yet

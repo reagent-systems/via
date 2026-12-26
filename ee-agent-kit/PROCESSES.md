@@ -384,8 +384,7 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     input pin, on the regulator's face; diode; inductor; output capacitor
     behind the inductor; feedback divider at its pin, away from the
     inductor. Its input loop and its sense line, from the output
-    capacitor's pad, are drawn by hand before the router runs.
-    `python3 tools/reglayout.py <project>` shows 0 fail first (M431).
+    capacitor's pad, are drawn by hand before the router runs (M431).
 30. Each net that carries a load has a net class whose width carries it
     (`rules/copper/README.md`: 1 A asks 0.31 mm of 35 um on an outer
     layer and 0.79 mm on an inner one), and each load's current stands

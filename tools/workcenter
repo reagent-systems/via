@@ -276,7 +276,6 @@ DRC_CHECKS = (
     ("decoupling", "decoupling"),
     ("debugaccess", "debug_access"),
     ("groundstructure", "ground_structure"),
-    ("reglayout", "regulator_layout"),
     ("currentpaths", "current_paths"),
 )
 

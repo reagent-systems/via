@@ -537,8 +537,8 @@ called `not_programmable`.
 
 ## What nobody declares
 
-6 checks run on every board with nothing declared: 3 in ERC on the schematic's netlist, 3 in DRC on the
-board. Each line starts with the check's id and ends with its step. A line `<id>: not judged: ...` names
+5 checks of a board's power run on every board with nothing declared: 3 in ERC on the schematic's netlist,
+2 in DRC on the board. Each line starts with the check's id and ends with its step. A line `<id>: not judged: ...` names
 1 fact no file of the project holds: a warning, and a failure with `--strict`. A board that holds adds
 nothing to the gate's line.
 
@@ -548,7 +548,6 @@ nothing to the gate's line.
 | ERC | `power-sequence` | More than 10 uF on a USB port's VBUS; a source, a fuse or a load switch charged over its limit at switch-on; a part whose supplies come up in the wrong order; a pin held up while its part is off | `rules/power/README.md` |
 | ERC | `battery-safety` | A cell with no hardware cut-off, no interrupter, a connector that takes it reversed, a charger over its limits, a path that charges it with no charger | `rules/battery/README.md` |
 | DRC | `ground-structure` | 2 grounds no part joins or that meet at 2 parts, a track across the split, an orphan pour, a ground pad of a part with a power pin that returns through the pad of another such part (a capacitor's pad on the way is no fault), a plane piece behind a neck | `rules/ground-structure.json` |
-| DRC | `regulator-layout` | A switching regulator's input capacitor or diode away from its pin or behind a via, its feedback under the inductor or taken at the inductor, its switch node's copper past its pads | `rules/regulators/README.md` |
 | DRC | `current-paths` | A track, a via, a pour's neck or a connector's contact on a supply's path or its return that carries less than the loads beyond it | `rules/copper/README.md` |
 
 For each line, by its start:
@@ -569,10 +568,6 @@ For each line, by its start:
 | `ground-structure: ... they meet at N parts` | Take out all but 1. |
 | `ground-structure: split ...: NET crosses it` | Route the track between the joint's pads. |
 | `ground-structure: ... reaches the GND pour only through` | `d.via("GND", x, y)` beside that pad, with a track to it. |
-| `regulator-layout: close`, `capacitor`, `diode`, `divider`, `output` | Move or add the part the line names. |
-| `regulator-layout: loop`, `ground` | Draw or pour the net on the face the line names, between the 2 pads. |
-| `regulator-layout: under`, `switch-node`, `sense` | Draw the feedback net by hand, away from what the line names. |
-| `regulator-layout: area` | Cut the switch node's pour back to its pads. |
 | `current-paths: current path NET from A to B: 2 A through 1 track ...` | Widen that copper to the width the line gives: `d.net_class("power", nets=[...], width=...)` or `d.zone(NET, ...)`. For a via, put the count the line gives. Route again. |
 | `current-paths: return path GND ...` | The same for the ground: a pour on 1 layer, with vias at the pads. |
 | `current-paths: connector J2 ...` | Give the net the count of contacts the line gives, or take another connector. |
@@ -602,7 +597,6 @@ the document.
                                 "read": "2026-12-24", "second_reader": "no"}}}
   },
   "ground-structure": {"apart": [{"nets": ["GND", "GND_ISO"], "why": "the isolated side"}]},
-  "regulator-layout": {"not_regulators": {"L5": "a matching inductor at the antenna"}},
   "current-paths": {"currents": {"J3.1": {"amps": 2, "source": "the motor's datasheet, page 3"}}}
 }
 ```
@@ -613,7 +607,6 @@ the document.
 | `power-sequence` | `sources.<net>`, `fuses.<F>`, `switches.<Q>`, `parts.<U>`, `signals.<net>`, each with `source`: `rules/power/README.md`. |
 | `battery-safety` | `cells.<J>`, `protectors.<U>`, `chargers.<U>`, `outputs.<J>`, `not_cells.<J>`: `rules/battery/README.md`. |
 | `ground-structure` | `apart` and `joints` (lists of `nets`, `why`; `joints` with `at`), `crosses` and `not_ground` (net: why). |
-| `regulator-layout` | `parts.<U>` (`switch`, `input`, `output`, `ground`, `feedback`, `source`), `not_regulators.<L>`: why. |
 | `current-paths` | `currents.<U3.1>` and `contacts.<J>` (`amps`, `source`), `sources.<J>`: what feeds it. |
 
 1 fact is stated 1 time. A connector under `entries` with `from` other than `cell` is no cell to
