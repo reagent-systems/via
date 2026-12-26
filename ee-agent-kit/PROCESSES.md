@@ -218,7 +218,7 @@ classes.
     so. Write it as a barrier in `mounting.json` (`d.isolation`), draw the
     strip bare on every copper layer, and name each part that crosses it
     with its rating. A board with nothing to keep apart has no barrier,
-    and its README then does not speak of isolation (M443). A sentence
+    and its README then does not speak of isolation (M444). A sentence
     that does names the barrier in `claims.json`.
 12. A distance a check holds is one the generator keeps by itself, from the
     same table, and the routers and the placer are handed the same number.
@@ -226,7 +226,7 @@ classes.
     board hold it, and with a test that turns the project's own rule down
     to 0 and finds the board still held. What a hole is (plated or not) is
     read back from the file the fab drills by, not from the board alone
-    (M446).
+    (M447).
 
 Done when: ERC 0/0 and DRC shows only unconnected items before the first
 route, `workcenter design` reports no via problem, the via-free areas
@@ -1345,7 +1345,13 @@ charger, or any other load from a battery.
    stalled or the tool judged it wrong. A wrong judgement that leaves a
    trace (a waiting line) fails at once (M376). A count of what a
    process printed is waited for, with a limit, and never read after a
-   fixed sleep (M388).
+   fixed sleep (M388). Where the code under test judges by a clock (a
+   watch's window, a rate), a test that it lets a healthy run pass drives
+   that clock and waits after each step until the code has read it: beside
+   the real clock a late machine is a true stall, and the code is right to
+   cut it. After a repair of this kind, read the test file for every
+   fixed sleep and repair the ones of the same shape in the same PR
+   (M443).
 
 Done when: the host tests cover steps 1, 2, 3 and 5, the mutation run
 catches every mutation after the last firmware change, and the cut-off
@@ -1846,7 +1852,7 @@ inspect resistance` run it came from, and the report to the user gives the
 command's last line, the counts of PASS, FAIL and OPEN, and each withdrawn
 requirement.
 
-**The README (M448).** This part binds every project, with a package or
+**The README (M449).** This part binds every project, with a package or
 without one: each time a README or a document it links gains or changes a
 sentence.
 

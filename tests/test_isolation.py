@@ -3,7 +3,7 @@ copper; and copper at the board's edge and bare under a metal shell. What a READ
 by tests/test_claims.py.
 
 A published example said its panel's 0 V was tied to nothing, with every gate GREEN and no check behind the
-sentence (M443). The fixtures of tests/boards/barrier_board.py hold a barrier breached on an inner layer, a
+sentence (M444). The fixtures of tests/boards/barrier_board.py hold a barrier breached on an inner layer, a
 bridge nobody named, a plane at the edge and copper bare under a shell; KiCad finds 0 errors on each. The
 judgment itself is held on copper drawn here, with no engine.
 """

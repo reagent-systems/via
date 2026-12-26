@@ -50,7 +50,7 @@ it wrote for the boards it listed are gone. The boards themselves are not repair
 `fix/example-claims`, whose 17 boards are RED under today's checks too.
 
 3 more things changed. A mounting hole with no entry in `mounting.json` fails the DRC gate again, as on
-`main`; the branch had made it a warning, and that is the owner's to decide (M458). 2 sentences of the home
+`main`; the branch had made it a warning, and that is the owner's to decide (M459). 2 sentences of the home
 page that the builder wrote by hand are `main`'s text again, and both are older than the run beside them:
 they say 4/4 outputs and "all four" where the run prints 7/7. `workcenter claims` no longer reads `screw
 terminals` as a screw, or `tested on the host` as a board on a bench.
@@ -84,7 +84,7 @@ today's checks and described again in its README, and that was not done here. It
 The merge found 1 fault with 2 lines. The branch's isolation check failed copper nearer the board's edge
 than the fab's distance, and so does `edge-hole copper-edge`, which `main` took in v0.2.17.
 `edge-hole` keeps the failure; the isolation check keeps the distance in `inspect isolation` and prints
-no line of its own (M455). 5 of the branch's commits were signed; each is rebuilt here with the same tree
+no line of its own (M456). 5 of the branch's commits were signed; each is rebuilt here with the same tree
 and no signature.
 
 The branch's boards met `main`'s 25 checks, and `main`'s boards the branch's. 3 barrier boards and the
@@ -104,13 +104,28 @@ holes counted as `not judged`, most because no project says what goes through th
 a barrier.
 
 What is not done: the examples (above). Nobody who did not write the branch's repairs has attacked them
-(P14 step 6). The slips of the train are M454 to M456.
+(P14 step 6). The slips of the train are M455 to M457.
 
 Evidence: branch release/0.2.34-train; `CHANGELOG.md`, `[0.2.34]` to `[0.2.36]`; the whole health gate on
 the merge commit 68fe0ec failed 16 tests beside the 11 that hold KiCad 10.0.9's keyword line, and those
 16 with the files they touch pass on 7e32ee2 (683 and 113 passed, with engines); the whole health gate,
 `make verify`, on 4ee3c58 with KiCad 10.0.8: 7974 passed, 72 skipped, 2 xfailed, and the same 11 failed;
 `make verify-site` GREEN on 4ee3c58, 6454 passed.
+
+## 2026-12-26 — A test of the installer's download watch failed once because the runner was slow
+
+The installer watches a big download and ends a pass that is too slow to finish. A test proves the watch
+does not end a pass whose file apt removed and fetched again. It failed once in CI and passed when the same
+commit ran again. We made the test 0.2 s late on purpose and got CI's line word for word. The watch was
+right: the stand-in for apt had sent nothing for a whole window, and the file was still there. The test slept
+0.8 s of real time inside a window of 1 s, so a slow machine turned a short pause into a true stall.
+
+The stand-in now moves the watch's clock itself and waits at each step until the watch has looked. How fast
+the machine is no longer matters. 4 more tests of the same file leaned on real time in the same way, 1 of
+them failed under load here, and they are repaired too. `install.sh` did not change.
+
+Evidence: `tests/test_install_apt.py`; the repaired test passed 100 of 100 runs alone and 30 of 30 with 16
+busy loops on 4 processors; M443 with P18.
 
 ## 2026-12-26 — 9 battery fixtures held an older KiCad's words for 1 transistor
 
@@ -644,7 +659,7 @@ case. Its ground plane stands 0.251 mm from the wall of all 4 holes, on 3 layers
 We ran the checks over the newest version of each example. 2 boards of 7 fail on their copper. Every README
 has sentences with no check named for them, from 35 to 146. Those are the next piece of work.
 
-Evidence: branch fix/hole-isolation-checks; tests/test_holes.py, tests/test_claims.py; M450.
+Evidence: branch fix/hole-isolation-checks; tests/test_holes.py, tests/test_claims.py; M451.
 
 ## 2026-12-25 — A project can now say which circuits must stay apart, and the gates measure it
 
@@ -663,7 +678,7 @@ none of the 4 faults. 3 of our own examples' READMEs fail the new rule on their 
 A measured distance is not a safety approval. The choice of the standard and of the working voltage is still
 a person's.
 
-Evidence: branch fix/isolation-barriers; tests/test_isolation.py; M443.
+Evidence: branch fix/isolation-barriers; tests/test_isolation.py; M444.
 
 ## 2026-12-24 — The generator keeps copper off every hole by itself, and the drill files are read back
 
@@ -680,7 +695,7 @@ While doing this we found that we gave the fab 1 drill file with plated and bare
 by a comment, and that no check read it. There are 2 files now. The export fails when a hole is in the wrong
 one.
 
-Evidence: branch fix/isolation-generator; tests/test_holeroom.py, tests/test_holesheet.py; M446.
+Evidence: branch fix/isolation-generator; tests/test_holeroom.py, tests/test_holesheet.py; M447.
 
 ## 2026-12-24 — A README's promises now need a check that runs
 
@@ -697,7 +712,7 @@ until it found them. The command still does not understand a sentence, so a pers
 beside its evidence. On the fire alarm page it found 74 sentences with no evidence named. Filling them in
 is not part of this change.
 
-Evidence: branch fix/claims-evidence; tests/test_claims.py; M448.
+Evidence: branch fix/claims-evidence; tests/test_claims.py; M449.
 
 ## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
 
