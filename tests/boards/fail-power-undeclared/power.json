@@ -1,0 +1,23 @@
+{
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "board",
+        "why": "J1 stands for the board that feeds this one, which the fixture does not hold"
+      }
+    }
+  },
+  "power-sequence": {
+    "parts": {
+      "U3": {
+        "first_then": [
+          [
+            "VCCA",
+            "VCCB"
+          ]
+        ],
+        "source": "VCCA first, this fixture's own requirement"
+      }
+    }
+  }
+}

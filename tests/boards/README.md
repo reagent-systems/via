@@ -86,6 +86,14 @@ behave in a known way.
 | `fail-fiducials-unstated` | DRC pass with 1 warning; `--strict` fails on it | `fail-fiducials-none` with no `mechanical.json`: nothing says who places R1 and R2. |
 
 | `pass-ratings-node` | `workcenter ratings --strict` prints `RATINGS HELD` | The board of `ratings_node.py`, schematic only: a TLV62569 buck regulator from 5 V to 3.3 V, 2 logic buffers in a row and a 1.1 A load on a header. 453k over 100k under the regulator's 0.588 to 0.612 V puts the output at 3.199 to 3.440 V. Its `ratings.json` states the 5 V rail, the signal and the load; `parts.csv` names each part's number. |
+| `pass-power-entry` | ERC pass with `--strict`: its record names J1 and what holds each protection | The board of `power_entry.py`: 12 V from an adapter on the terminal block J1, F1 of 500 mA, Q1, a P-channel transistor with its drain at F1 and its gate on ground through R1, D1, a SMAJ15A from the supply to ground, and U1, a 5 V regulator. `power.json` states 10.8 to 13.2 V and the 2 A the terminal carries; both are made up. Its board is drawn whole in `power_entry.py`, GND poured on both faces: `drc --strict` passes with 0 unconnected. |
+| `fail-power-entry-bare` | ERC fail on 3 lines, 1 for each protection | J1 goes straight to U1. Schematic only, as each `fail-power-entry-*` but `-size`. |
+| `fail-power-entry-turned` | ERC fail on 1 line, reverse connection | Q1 has its source at F1: its body diode conducts a reversed supply. |
+| `fail-power-entry-fuse` | ERC fail on 1 line, over-current | F1 is left out. |
+| `fail-power-entry-clamp` | ERC fail on 1 line, surge | D1 is left out: 13.2 V is over the 5.5 V of a 5 V source. |
+| `fail-power-entry-size` | ERC fail on 2 lines, over-current | F1 is 3 A. J1 carries 2 A, and the 0.25 mm track to F1 carries 1.88 A at a rise of 100 C (ECSS-Q-ST-70-12C Rev.1, annex D). Its board is `pass-power-entry`'s, which holds that track. |
+| `fail-power-entry-header` | ERC pass with 1 warning, fail with `--strict` | J1 is a pin header and `power.json` does not say what feeds it. |
+| `fail-power-entry-usb` | ERC fail on 1 line, surge | A USB-C sink with no capacitor on VBUS: under the 1.0 uF of USB 2.0, section 7.3.2, table 7-7 (CRPB), page 179. |
 | `fail-stock-short` | `workcenter stock --judge` says `STOCK NOT HELD (1 short, 1 not judged)` within 7 days of 2026-12-10T01:00 UTC, and `NOTHING JUDGED` after | The divider's schematic, a parts file and a `stock.json` for 100 boards with JLCPCB as assembler. The record is of no live run: `stock.collect` and `stock.record_of` wrote it from the invented answers of `tests/samples/stock`, with a key for Mouser and LCSC only. Every number in it is an invented one of those files, and a test holds that. C1: 1234 at Mouser and 0 at LCSC, a buy-in. R1 and R2: 200 needed, Mouser has 0 and LCSC 12; `--judge --boards 5` holds them. J1: Mouser timed out and LCSC answered HTTP 503, so the line is not judged. `tests/test_stock.py` reads a copy with the clock set. |
 | `fail-ratings-pin` | `ratings` fails on 1 line, `pin.voltage` | U3 and its capacitor stand on +5V. Its output puts the rail's 5.25 V on U2's input, which takes 4.6 V. |
 | `fail-ratings-load` | `ratings` fails on 1 line, `output.current.linear` | The schematic of `pass-ratings-node`. Its `ratings.json` states 1.9 A for the load: 0.95 of the 2 A the regulator gives, and the pack allows a plastic linear part 0.70. |
@@ -159,6 +167,12 @@ behave in a known way.
 | `fail-firmware-drive` | ERC fail on 1 line of `firmware pins`, 0 of KiCad's own | The firmware sets the button's pin as an output, on the net U2's output drives. |
 | `fail-firmware-unnamed` | ERC fail on 1 line of `firmware pins`, 0 of KiCad's own | The header leaves the LED out, and net LED is wired to U1 pin 12. |
 | `fail-firmware-none` | ERC pass with 1 warning, fail with `--strict` | A microcontroller with no `firmware/` and no `firmware-pins.json` that says why: not judged. |
+| `pass-current-paths` | `drc --strict` passes, and `current-paths` adds nothing to the gate's line | The board of `current_paths.py`: 2 A from J1 through the fuse F1, 1.5 mm of F.Cu, 4 vias, a pour on B.Cu, 4 vias and 1.5 mm to J2, and back on 1.5 mm of GND. No file names a net of it. |
+| `fail-current-track` | DRC fail on 1 line, `current path`, 0 of KiCad's own | The fuse's output leaves on 0.3 mm of track, which carries 0.999 A; 2 A asks 0.79 mm. |
+| `fail-current-via` | DRC fail on 1 line, `current path`, 0 of KiCad's own | 1 via of 0.3 mm takes the 2 A down to the pour: 0.84 A by TI SLVA959B's table 3-1; 3 are asked. |
+| `fail-current-neck` | DRC fail on 1 line, `current path`, 0 of KiCad's own | The pour is 0.4 mm wide for 4 mm, which carries 1.23 A. |
+| `fail-current-return` | DRC fail on 1 line, `return path`, 0 of KiCad's own | The supply is whole and GND comes back on 0.3 mm. |
+| `fail-current-contact` | DRC fail on 2 lines, `connector J2`, 0 of KiCad's own | `power.json` says 1 contact of J2 carries 1 A; the 2 A go out by 1 and back by 1. |
 | `fail-legend` | `workcenter legend` fails on 3 lines, 1 rule each: `overlap`, `size`, `hidden` | A board file alone, written by hand, 40 x 20 mm, no fab named: held to 0.8 mm high (PCBWay) and 0.0762 mm stroke (OSH Park). "AB" and "CD" share 1.26 x 0.65 mm; "EF" is 0.6 mm high; U1's designator is at its centre, inside its courtyard. R1's designator keeps every rule. `tests/test_legend.py` works out each box. |
 | `pass-part-clearance` | DRC pass with 1 warning, `footprint-drawing: not judged: C1, J1, J2: no part number`; `--strict` fails on that line alone | The board of `clearance_board.py`, 40 x 30 mm, 2 mounting holes placed with `mounting_hole()` (M2, a pan head on the front, a plastic spacer on the back), as the hole check asks: a USB4125 receptacle whose drawn `PCB Edge` is the board's edge, a side-entry JST SH header behind the right edge, a header, an electrolytic capacitor 7.7 mm high under the 9 mm its `mechanical.json` states under `part-clearance`. Each board of `clearance_board.py` states who assembles it, as `fiducials-tooling` asks. `tests/test_partclearance.py`. |
 | `fail-part-clearance-overhang` | DRC fail on `part-clearance overhang` alone | The same board with C1's body 1.5 mm over the top edge, its pads on the board: KiCad's DRC warns of the silkscreen alone. |
@@ -198,6 +212,17 @@ behave in a known way.
 | `fail-polarity-wrong-pin` | DRC fail on 1 `polarity wrong pin` line, D1 | The same board; the LED's silkscreen is closed at pad 2, its anode. |
 | `fail-polarity-zero` | DRC fail on 1 `polarity zero` line, U1 | The same board; U1's footprint is drawn with pin 1 upper right at rotation 0, marked. |
 | `fail-polarity-levels` | DRC fail on 1 `polarity levels` line, U1 | The same board; U1's footprint is drawn with pin 1 lower left at rotation 0, marked, and Q1's has it upper left. |
+| `pass-battery` | ERC pass with `--strict`: the record's `battery` names the cell on J1, and the gate's line is KiCad's alone | The board of `battery_board.py`, schematic only: a made-up cell of 2.5 V to 4.3 V on a JST PH connector, a BQ21040 charger at 0.27 A at the most with its TS on the cell's NTC, and a BQ29700 with 2 CSD17313Q2 in the cell's minus. `power.json` states the cell's limits and what J3 is. |
+| `fail-battery-unprotected` | ERC fail on 1 line of battery-safety, 0 of KiCad's own | No protector: the cell's minus is GND. |
+| `fail-battery-short` | the same | An ER14505 primary cell feeds a load with no fuse. |
+| `fail-battery-bypass` | the same | R9, 0 ohm, joins the cell's minus to GND round the 2 transistors. |
+| `fail-battery-swapped` | the same | The discharge transistor's source and drain are changed over: its body diode carries the discharge. |
+| `fail-battery-firmware` | the same | A buffer reaches the discharge transistor's gate through 100 ohm and can hold it on. |
+| `fail-battery-reverse` | the same | The cell's connector is a pin header, and nothing blocks a reversed cell. |
+| `fail-battery-backfeed` | the same | D1 leads from +5V to the cell round the charger. |
+| `fail-battery-overcharge` | the same | RISET is 1k: 590 / 1000 = 0.59 A into a cell that takes 0.5 A. |
+| `fail-battery-temperature` | the same | TS holds a fixed 10k, and the cell's maker asks for a temperature sense. |
+| `fail-battery-primary` | the same | The charger charges a CR2032. |
 | `pass-highspeed` | `workcenter highspeed` prints `HIGHSPEED HELD: 14 held, 6 not judged` (TI's single-ended impedance, stubs, test points, 50 mil to a clock, 90 mil from the plane's edge and 1.5 W from its voids, which the command does not judge; `--strict` fails on them); KiCad's DRC with the rules it writes passes | The board of `highspeed_pair.py`: a USB 2.0 pair on F.Cu between 2 headers, 0.31 mm wide and 0.2 mm apart, 30.1136 mm a track, over a ground plane on In1.Cu. Its `interfaces.json` names `ti-am57xx-usb2`. |
 | `fail-highspeed-width` | `highspeed` fails on `width` alone, 2 lines | Both tracks are 0.2 mm wide, their centres 0.51 mm apart: a 0.31 mm gap, the gap its `interfaces.json` gives. The solver gives 0.2971 to 0.4368 mm for 81 to 99 ohm at that gap. |
 | `fail-highspeed-skew` | `highspeed` fails on `skew` and `gap`, 1 line each | USB_D_N steps 1 mm aside and back: 32.1136 mm against 30.1136 mm, 2 mm of skew against 1.27 mm (50 mil). The 1 mm of the step runs 1.2 mm apart, not the 0.2 mm its `interfaces.json` gives: a gap that fails. Its 2 legs, 1 mm each, have no partner: coupling not judged. |
@@ -237,6 +262,24 @@ behave in a known way.
 | `fail-signals-pullup-two` | ERC fail on 1 `swapped-signals` line | R6, 10k, beside R4, 4.7k, on SDA. |
 | `fail-signals-pullup-weak` | ERC fail on 1 `swapped-signals` line | R4 is 100k: 2 pins of 10 pF rise in 1000 ns only up to 1000 ns / (0.8473 x 20 pF) = 59011 ohm. |
 | `fail-signals-unstated` | ERC pass with 1 warning; fail with `--strict` | The pass board with no `pins.json`: nothing names what GPIO16 and GPIO17 do on D+ and D-. |
+| `pass-power-sequence` | ERC pass with `--strict`; the record's `power_sequence` lists what holds | The board of `power_board.py`, schematic only: USB-C, 4.7 uF, a 3.3 V regulator, a TPS22917 with 1 nF on CT into 47 uF, a level translator that asks VCCA first, 2 buffers. `power.json` states the translator's order. |
+| `pass-power-path` | ERC pass with `--strict`; no `power-sequence: switch` line names Q1 | The same board with VBUS on the port, D1 (SS14) from VBUS to +5V and a second supply on J3 behind Q1 (AO3401A, P-channel): drain on J3, source on +5V, gate on VBUS with 100k to ground. Q1's body diode conducts from J3 to +5V, so its gate sets no charging rate: J3 charges C1, 4.7 uF, under the 10 uF `power.json` states for its source, and the port charges 1 uF and through D1 the 4.7 uF, 5.7 uF. |
+| `fail-power-usb` | ERC fail on 1 line, `power-sequence: usb` | C1 is 22 uF. |
+| `fail-power-switch` | ERC fail on 1 line, `power-sequence: switch` | CT is open: 47 uF x 72 mV/us = 3.38 A, over 2.5 A. |
+| `fail-power-order` | ERC fail on 1 line, `power-sequence: order` | The supply asked for first stands behind the load switch. |
+| `fail-power-order-none` | ERC fail on 1 line, `power-sequence: order` | 2 regulators start together, and nothing makes 1 wait. |
+| `fail-power-backfeed` | ERC fail on 1 line, `power-sequence: backfeed` | A buffer on +3V3 drives an MSP430 whose supply a load switch holds off. |
+| `fail-power-fuse` | ERC fail on 1 line, `power-sequence: fuse` | 4.7 uF x 5.25 V x 5.25 V / (2 x 0.5 ohm) = 1.3e-4 A2s, over the stated 1e-5. |
+| `fail-power-source` | ERC fail on 1 line, `power-sequence: source` | `power.json` states a source that starts into 1 uF. |
+| `fail-power-undeclared` | ERC pass with 1 warning; fail with `--strict` | A header feeds the board, and no file says what its source starts into. |
+
+Each fixture of the 6 checks of what nobody declares (`tools/powerfile.py`) holds a `power.json`, written by
+hand. Beside what its own check reads, it states what the other 5 ask of the same board, as the fixture's own
+made-up requirement: what feeds its header, what its source starts into, what its loads take. So each pass
+board passes `erc --strict` and `drc --strict` with all 6 on, and each fail board fails on its own line alone.
+2 fixtures leave 1 thing unstated on purpose: `fail-power-entry-header` and `fail-power-undeclared`.
+`pass-block-guard` states its cell's header and its 0.5 A: its fuse is held to the 4.3 A of a 2.54 mm pin, the table
+`current-paths` holds the same header to, and its gate clamp D2 is no way for the supply.
 
 Symbols and footprints are embedded in the files, so no library tables are
 needed to run them. `build/` output is ignored by git.
@@ -253,6 +296,10 @@ from it, and a test compares. To write them again, and no board with them:
 
 and copy the 2 files in. The boards are not routed and not built: `ratings`
 reads the schematic alone.
+
+The 11 battery fixtures are 1 design, `battery_board.py`, with 1 fault planted in each of 10. The folders
+hold no board: battery-safety reads the schematic. `power.json` is written by hand, and a test compares
+each `cell.kicad_sch` with what the design writes.
 
 `pass-sim-bus` is `sim_bus.py`; its `bus.kicad_sch` and `bus.kicad_pro` are
 what `workcenter design` writes from it, with no board, and a test compares.
@@ -281,6 +328,19 @@ The 6 bus fixtures are 1 design, `bus_board.py`, with 1 fault planted in each of
 The 2 copper fixtures are 1 design, `copper_strip.py`, with the neck planted in 1. Their tracks are
 drawn in the design, not routed; `workcenter design tests/boards/<fixture>/design.py` writes all 3
 KiCad files again, and a test compares them.
+
+The 6 current-path fixtures are 1 design, `current_paths.py`, with 1 fault planted in each of 5. Every
+track is drawn there. `power.json` beside each is written by hand: the load on J2.1 and what 1
+contact of J1 and J2 carries.
+
+The copper of `pass-block-charger` and `pass-block-usbc` is drawn, not routed: `drawn_tracks.py` reads each
+one's `tracks.csv`, the router's tracks that the design file does not draw itself. 0.25 mm carries
+0.875 A, and the loads are 1 A and 1.5 A: `pass-block-usbc` holds its VBUS tracks made wider and returns its
+load over a GND pour on B.Cu, and `pass-block-charger/design.py` draws the cell's 1 A to J3 by hand, 0.31 mm
+wide on the back. The 2 buck fixtures are drawn in `block_buck.py` (`_draw_the_rest`), round the placement
+`blocks.buck` gives its input capacitor and its divider: the supply and the output are 0.5 mm wide, and GND
+is poured on both faces.
+`workcenter design <fixture>/design.py`, with no `--route`, writes each of the 4.
 
 The 4 high-speed fixtures are 1 design, `highspeed_pair.py`, with 1 fault planted in each of 3. Every
 track is drawn in the design; the boards are written, not routed:

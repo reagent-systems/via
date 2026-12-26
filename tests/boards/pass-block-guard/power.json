@@ -1,0 +1,22 @@
+{
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "cell",
+        "why": "J1 takes the cell the guard stands in front of: 3.0 V to 4.2 V, tests/boards/block_battery.py",
+        "volts": [
+          3.0,
+          4.2
+        ]
+      }
+    }
+  },
+  "current-paths": {
+    "currents": {
+      "J2.1": {
+        "amps": 0.5,
+        "source": "the block's load in tests/boards/block_battery.py, 0.5 A, this fixture's own requirement"
+      }
+    }
+  }
+}

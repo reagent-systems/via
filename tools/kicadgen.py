@@ -3687,6 +3687,10 @@ class Design:
         out.append(["sheetfile", Q(f"{self.name}.kicad_sch")])
         attr = child(fpn, "attr")
         out.append(attr if attr else ["attr", "smd"])
+        # Without the groups a net tie's own copper is a short of its 2 nets to KiCad.
+        tie = child(fpn, "net_tie_pad_groups")
+        if tie:
+            out.append(tie)
         if part.zone_connect is not None:
             out.append(["zone_connect", str(part.zone_connect)])
         shape_i = 0

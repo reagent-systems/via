@@ -1,0 +1,65 @@
+{
+  "documents": {
+    "pcbway-trace-width": {
+      "maker": "PCBWay",
+      "title": "PCB Trace Width Calculator",
+      "url": "https://www.pcbway.com/pcb_prototype/trace-width-calculator.html",
+      "read": "2026-12-24"
+    },
+    "ti-slva959b": {
+      "maker": "Texas Instruments",
+      "number": "SLVA959B",
+      "title": "Best Practices for Board Layout of Motor Drivers",
+      "revision": "November 2018, revised October 2021",
+      "url": "https://www.ti.com/lit/an/slva959b/slva959b.pdf",
+      "sha256": "89adbce11092779a4c024ea5832c3b3f62ff9c2a153646530dc8847f89c45eb9",
+      "read": "2026-12-24"
+    },
+    "samtec-tsw": {
+      "maker": "Samtec",
+      "number": "TSW/HTSW catalog page",
+      "title": "TSW, HTSW Series, .025 in square post headers, .100 in pitch",
+      "revision": "the PDF of November 2025",
+      "url": "https://suddendocs.samtec.com/catalog_english/tsw_th.pdf",
+      "sha256": "3a5770b11668f4e5a11ba9ceeb4817a23f467b8507e3592f55fb6bd8f96e71bc",
+      "read": "2026-12-24"
+    },
+    "ecss-q-st-70-12c-rev1": {
+      "issuer": "European Cooperation for Space Standardization (ECSS)",
+      "number": "ECSS-Q-ST-70-12C Rev.1",
+      "title": "Space product assurance - Design rules for printed circuit boards",
+      "revision": "30 April 2025",
+      "url": "https://ecss.nl/wp-content/uploads/2025/05/ECSS-Q-ST-70-12C-Rev.1(30April2025).pdf",
+      "sha256": "c3063bf2145ec866e9d59a7b6580c2dc1a635c7289d0a57c456c21c92c7a2f7d",
+      "read": "2026-11-17"
+    }
+  },
+  "copper": {
+    "k_outer": 0.048,
+    "k_inner": 0.024,
+    "b": 0.44,
+    "c": 0.725,
+    "rise_c": 10,
+    "document": "pcbway-trace-width",
+    "where": "FORMULA and Common values: external layers k = 0.048, internal k = 0.024, b = 0.44, c = 0.725, 10 C of rise"
+  },
+  "via": {
+    "rows": [[6, 0.2], [8, 0.55], [10, 0.81], [12, 0.84], [16, 1.1]],
+    "unit": "[via diameter in mil, amps]",
+    "document": "ti-slva959b",
+    "where": "section 3.1, table 3-1, page 12: 1 via for 10 C of rise"
+  },
+  "contacts": [
+    {
+      "footprint": "Connector_PinHeader_2.54mm:*",
+      "amps": 4.3,
+      "document": "samtec-tsw",
+      "where": "page 1, CURRENT RATING (PER PIN), 2 positions powered: 4.3 A, the least of the 7 sockets named"
+    }
+  ],
+  "volts_unstated": {
+    "most": 500,
+    "document": "ecss-q-st-70-12c-rev1",
+    "where": "13.8.2l, page 119: above 500 V a board's design is qualified on its own; taken across a resistor on a net whose voltage no file states"
+  }
+}

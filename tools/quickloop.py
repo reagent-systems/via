@@ -202,7 +202,7 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
     return {
         "erc": fingerprint(
             of("*.kicad_sch", "*.kicad_pro", "sym-lib-table")
-            + of("pins.json", "ratings.json", "parts.csv")
+            + of("pins.json", "power.json", "ratings.json", "parts.csv")
             + (walk(facts) if facts else [])
             + levels,
             via,
@@ -214,7 +214,8 @@ def judgment_keys(cli, folder: Path, via: str) -> dict[str, str | None]:
             + mechfile.files(folder)
             + landpattern.reads(folder)
             + packs
-            + of("pins.json", "parts.csv")  # tools/decoupling.py and tools/debugaccess.py
+            # tools/decoupling.py and tools/debugaccess.py; the 3 checks of the supplies read power.json
+            + of("pins.json", "power.json", "parts.csv")
             + (walk(facts) if facts else []),
             via,
         ),

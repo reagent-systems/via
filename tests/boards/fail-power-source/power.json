@@ -1,0 +1,29 @@
+{
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "board",
+        "why": "J1 stands for the board that feeds this one, which the fixture does not hold"
+      }
+    }
+  },
+  "power-sequence": {
+    "parts": {
+      "U3": {
+        "first_then": [
+          [
+            "VCCA",
+            "VCCB"
+          ]
+        ],
+        "source": "VCCA first, this fixture's own requirement"
+      }
+    },
+    "sources": {
+      "+5V": {
+        "farads_max": 1e-06,
+        "source": "the supply on J1 starts into 1 uF at the most, this fixture's own requirement"
+      }
+    }
+  }
+}

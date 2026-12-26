@@ -1,0 +1,7 @@
+{
+  "floating-inputs": {
+    "pins": {
+      "U1.1": {"held": "up", "part": "BQ21040", "source": "TI BQ21040, SLUSCE2D, section 8.4.6: with the thermistor removed the TS terminal goes high, and the charger is in its termination and timer disable mode", "page": 14}
+    }
+  }
+}

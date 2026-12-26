@@ -28,7 +28,9 @@
     "rules/signals/*.json",
     "rules/buses/*.json",
     "rules/logic/*.json",
-    "rules/debug-access.json"
+    "rules/debug-access.json",
+    "rules/power/*.json",
+    "rules/battery/*.json"
   ],
   "code": ["tools/*.py", "tools/workcenter", "tests/*.py", "tests/boards/*.py", "ee-agent-kit/lead/*.py"],
   "numbers": [
@@ -3324,6 +3326,142 @@
         {"says": "pull GPIO9 high or leave it floating to make sure that the chip or module enters SPI Boot mode", "for": "rules/debug-access.json, esp32c6: the boot pin"},
         {"says": "It is recommended that the user retains control of the strapping pins", "for": "rules/debug-access.json, esp32c6: the boot pin beside USB"}
       ]
+    },
+    {
+      "id": "ti-slva862a",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLVA862A",
+      "names": [
+        "SLVA862A"
+      ],
+      "title": "Basics of eFuses",
+      "revision": "December 2016, revised April 2018",
+      "url": "https://www.ti.com/lit/pdf/slva862",
+      "sha256": "b1c39936e4d9a02e7d2ed26f7d4ebd1faee1b2f8a2105012a4b5e4ea02a9eb7e",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvae57b",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLVAE57B",
+      "names": [
+        "SLVAE57B"
+      ],
+      "title": "Basics of Ideal Diodes",
+      "revision": "February 2021, revised October 2021",
+      "url": "https://www.ti.com/lit/pdf/slvae57",
+      "sha256": "6c323736a0126b548af02db3f911aa085c283c181384a7a348f40126a12addb3",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slvae37",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLVAE37",
+      "names": [
+        "SLVAE37"
+      ],
+      "title": "How to select a Surge Diode",
+      "revision": "January 2019",
+      "url": "https://www.ti.com/lit/pdf/slvae37",
+      "sha256": "645afae02a10dbf387ccce2f89ea5561d4277244d5ad3d8e7873dd87b62c149d",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-sluaal8",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLUAAL8",
+      "names": [
+        "SLUAAL8"
+      ],
+      "title": "How to Solve Voltage Overshoot While Hot Plugging",
+      "revision": "May 2023",
+      "url": "https://www.ti.com/lit/pdf/sluaal8",
+      "sha256": "05ba68c6736a8a34174ea6ea6614814b4a3d3a9ddec3ade2de6f93ea615d56a9",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "ti-slva670a",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLVA670A",
+      "names": [
+        "SLVA670A"
+      ],
+      "title": "Managing Inrush Current",
+      "revision": "August 2014, revised May 2015",
+      "url": "https://www.ti.com/lit/an/slva670a/slva670a.pdf",
+      "sha256": "7df2de0e653eab39bd6d0bd91ea1ae83d08a26d2d76c1ceadf13bdb2e3ecae28",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "nasa-jsc-20793d",
+      "kind": "standard",
+      "issuer": "NASA, Lyndon B. Johnson Space Center",
+      "number": "JSC-20793 Rev D",
+      "names": [
+        "JSC-20793"
+      ],
+      "title": "Crewed Space Vehicle Battery Safety Requirements",
+      "revision": "Revision D, March 2017",
+      "url": "https://ntrs.nasa.gov/api/citations/20170009182/downloads/20170009182.pdf",
+      "sha256": "b5a74e1f79658f62719244a544661a638121d9d3a775c493cc570f5170018714",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "microchip-ds20001984h",
+      "kind": "datasheet",
+      "maker": "Microchip Technology",
+      "number": "DS20001984H",
+      "names": [
+        "DS20001984H"
+      ],
+      "title": "MCP73831/2 Miniature Single-Cell, Fully Integrated Li-Ion, Li-Polymer Charge Management Controllers",
+      "revision": "H, 2020",
+      "url": "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP73831-Family-Data-Sheet-DS20001984H.pdf",
+      "sha256": "75297f2a5235599368381adfb63df2652cc22d757f171f388147b2ab3d32776f",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "pcbway-trace-width",
+      "kind": "web page",
+      "maker": "PCBWay",
+      "title": "PCB Trace Width Calculator",
+      "url": "https://www.pcbway.com/pcb_prototype/trace-width-calculator.html",
+      "read": "2026-12-24",
+      "values": [
+        {"says": "For IPC-2221 internal layers: k = 0.024, b = 0.44, c = 0.725", "for": "current-paths: k_inner 0.024, b 0.44, c 0.725"},
+        {"says": "For IPC-2221 external layers: k = 0.048, b = 0.44, c = 0.725", "for": "current-paths: k_outer 0.048, b 0.44, c 0.725"},
+        {"says": "Temp rise: 10 °C", "for": "current-paths: rise_c 10"}
+      ]
+    },
+    {
+      "id": "ti-slva959b",
+      "kind": "application note",
+      "maker": "Texas Instruments",
+      "number": "SLVA959B",
+      "names": [
+        "SLVA959B"
+      ],
+      "title": "Best Practices for Board Layout of Motor Drivers",
+      "revision": "November 2018, revised October 2021",
+      "url": "https://www.ti.com/lit/an/slva959b/slva959b.pdf",
+      "sha256": "89adbce11092779a4c024ea5832c3b3f62ff9c2a153646530dc8847f89c45eb9",
+      "read": "2026-12-24"
+    },
+    {
+      "id": "samtec-tsw",
+      "kind": "datasheet",
+      "maker": "Samtec",
+      "number": "TSW/HTSW catalog page",
+      "title": "TSW, HTSW Series, .025 in square post headers, .100 in pitch",
+      "revision": "the PDF of November 2025",
+      "url": "https://suddendocs.samtec.com/catalog_english/tsw_th.pdf",
+      "sha256": "3a5770b11668f4e5a11ba9ceeb4817a23f467b8507e3592f55fb6bd8f96e71bc",
+      "read": "2026-12-24"
     }
   ]
 }

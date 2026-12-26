@@ -1,0 +1,40 @@
+{
+  "input-protection": {
+    "entries": {
+      "J2": {
+        "from": "board",
+        "why": "J2 stands for the board that feeds this one, which the fixture does not hold"
+      }
+    }
+  },
+  "power-sequence": {
+    "sources": {
+      "+5V": {
+        "farads_max": 0.0001,
+        "source": "the supply on the header starts into 100 uF at the most, this fixture's own requirement"
+      }
+    }
+  },
+  "battery-safety": {
+    "cells": {
+      "J1": {
+        "chemistry": "lithium-ion",
+        "volts": [
+          2.5,
+          4.3
+        ],
+        "charge_volts": 4.25,
+        "charge_amps": 0.5,
+        "thermistor": "asked",
+        "source": {
+          "document": "no datasheet: a cell made up for the fixtures of tests/boards",
+          "read": "2026-12-24",
+          "second_reader": "no"
+        }
+      }
+    },
+    "outputs": {
+      "J3": "the load: a lamp, which gives no current"
+    }
+  }
+}

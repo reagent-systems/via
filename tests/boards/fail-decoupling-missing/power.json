@@ -1,0 +1,10 @@
+{
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "board",
+        "why": "J1 stands for the board the buffers are used on, which holds the way in; the fixture holds the buffers alone"
+      }
+    }
+  }
+}

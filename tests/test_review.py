@@ -215,7 +215,8 @@ def test_accept_writes_what_was_confirmed_and_names_what_was_left_out(drawn):
     rules = files["board-rules.json"]
     assert (rules["ground"], rules["inside"]) == (["GND"], ["J2"])
     assert list(rules["connectors"]) == ["J1"] and list(rules["protectors"]) == ["D1"]
-    assert sorted(f.name for f in project.dir.iterdir() if f.suffix == ".json") == []
+    # the folder's own power.json, what it states of its supply, is the only JSON file: accept wrote none
+    assert sorted(f.name for f in project.dir.iterdir() if f.suffix == ".json") == ["power.json"]
 
 
 def test_a_false_is_left_out_and_an_entry_of_the_project_is_kept(drawn):

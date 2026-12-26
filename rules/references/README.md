@@ -4,6 +4,7 @@
 (`rules/ratings/*.json`) and of the board rule pack (`rules/board/*.json`), the documents of the
 constants of `workcenter copper` (`rules/copper/*.json`, the copper-defects check's
 `rules/copper-defects.json`, a table `documents: {id: {...}}`), the
+documents of the supplies' order and inrush (`rules/power/*.json`, the same table), the
 documents of the fast interfaces (`rules/interfaces/*.json`, the same table), those of the solderability
 rules (`rules/solderability.json`, the same table), the fab pages of the fab
 rule files (`rules/*.kicad_dru`), the datasheets of the fixtures' facts (`tests/boards/**/facts/*.json`),
@@ -104,6 +105,10 @@ An entry is 1 of 3 sorts:
 | `ti-slvsdw8b` | datasheet | SLVSDW8B (TPS22917, the switch block) | September 2017, revised December 2021 |
 | `ti-snosd82d` | datasheet | SNOSD82D (TMP117, the sensor block) | June 2018, revised September 2022 |
 | `ti-slva139` | application note | SLVA139 (reverse current and battery protection) | June 2003 |
+| `ti-slva862a` | application note | SLVA862A (the power entry rules: eFuses) | December 2016, revised April 2018 |
+| `ti-slvae57b` | application note | SLVAE57B (the power entry rules: reverse polarity) | February 2021, revised October 2021 |
+| `ti-slvae37` | application note | SLVAE37 (the power entry rules: a surge diode's choice) | January 2019 |
+| `ti-sluaal8` | application note | SLUAAL8 (the power entry rules: hot plugging) | May 2023 |
 | `vishay-28747` | datasheet | 28747 (MFU thin film chip fuses) | 11-Mar-13 |
 | `vishay-28372` | datasheet | 28372 (the values of E3 to E192) | 22-Aug-12 |
 | `vishay-29056` | datasheet | 29056 (NTCS0603E3 NTC thermistors) | 29-Sep-2026 |
@@ -235,6 +240,12 @@ An entry is 1 of 3 sorts:
 | `microchip-ds21298` | datasheet | DS21298E (MCP3204/3208 2.7V 4-Channel/8-Channel 12-Bit A/D Converters with SPI Serial Interface, the logic levels) | E, 2008 |
 | `worldsemi-ws2812b-2020` | datasheet | WS2812B-2020 (the addressable LED, no external capacitor asked; Adafruit's copy of the maker's PDF) | V1.3, 2020-06-30 |
 | `winbond-w25q128jv` | datasheet | W25Q128JV (W25Q128JV 3V 128M-bit Serial Flash Memory with Dual/Quad SPI, the logic levels) | Revision M, December 24, 2024 |
+| `ti-slva670a` | application note | SLVA670A (Managing Inrush Current) | August 2014, revised May 2015 |
+| `nasa-jsc-20793d` | standard | JSC-20793 Rev D (crewed space vehicle battery safety) | Revision D, March 2017 |
+| `microchip-ds20001984h` | datasheet | DS20001984H (MCP73831/2) | H, 2020 |
+| `pcbway-trace-width` | web page | PCBWay, PCB Trace Width Calculator | 3 values read on 2026-12-24 |
+| `ti-slva959b` | application note | SLVA959B (the current of a via) | November 2018, revised October 2021 |
+| `samtec-tsw` | datasheet | TSW/HTSW catalog page (2.54 mm pin headers) | the PDF of November 2025 |
 
 The 8 entries from `iso-7045-1994` to `keystone-m65-p76` joined on 2026-12-24 with `rules/holes.json`, the
 diameters of the metal round a mounting hole; each copy was fetched that day under Via's own name, and

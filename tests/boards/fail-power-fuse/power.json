@@ -1,0 +1,36 @@
+{
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "cable",
+        "why": "a USB host on a cable",
+        "carries": {
+          "amps": 3.0,
+          "document": "the fixture's receptacle, made up",
+          "where": "page 1"
+        }
+      }
+    }
+  },
+  "power-sequence": {
+    "parts": {
+      "U3": {
+        "first_then": [
+          [
+            "VCCA",
+            "VCCB"
+          ]
+        ],
+        "source": "VCCA first, this fixture's own requirement"
+      }
+    },
+    "fuses": {
+      "F1": {
+        "volts": 5.25,
+        "ohms_min": 0.5,
+        "melting_a2s": 1e-05,
+        "source": "a made-up fuse of 0.5 ohm that melts at 1e-5 A2s, this fixture's own requirement"
+      }
+    }
+  }
+}

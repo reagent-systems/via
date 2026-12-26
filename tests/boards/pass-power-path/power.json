@@ -1,0 +1,21 @@
+{
+  "power-sequence": {
+    "parts": {
+      "U3": {
+        "first_then": [
+          [
+            "VCCA",
+            "VCCB"
+          ]
+        ],
+        "source": "VCCA first, this fixture's own requirement"
+      }
+    },
+    "sources": {
+      "AUX": {
+        "farads_max": 1e-05,
+        "source": "the supply on J3 starts into 10 uF at the most, this fixture's own requirement"
+      }
+    }
+  }
+}
