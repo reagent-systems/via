@@ -627,6 +627,7 @@ def test_a_file_the_gate_refuses_fails_the_gate(tmp_path):
 
 def test_the_fixtures_are_what_their_design_files_write():
     sys.path.insert(0, str(BOARDS))
+    sys.dont_write_bytecode = True  # no __pycache__ beside power_board.py: a test lists the folders there
     import kicadgen
     import power_board
 
