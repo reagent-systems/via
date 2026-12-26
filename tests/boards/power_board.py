@@ -114,4 +114,9 @@ def build(fault: str = "") -> kicadgen.Design:
     d.add("J2", "Connector_Generic:Conn_01x05", "SIGNALS", HEADER.format(5), sch_at=(50.8, 177.8),
           pcb_at=(104.0, 130.0),
           nets={"1": "SW_ON", "2": "SIG_IN", "3": "OUT", "4": "OUT2", "5": "GND"})  # fmt: skip
+    # With J2 unplugged nothing drives its 2 inputs: each is held low, the switch off and the buffer's input
+    # at a level (the power-up-state and floating-inputs checks of ERC).
+    for ref, net, at, place in (("R3", "SW_ON", (203.2, 101.6), (134.0, 114.0)),
+                                ("R4", "SIG_IN", (101.6, 177.8), (108.0, 136.0))):  # fmt: skip
+        d.add(ref, "Device:R", "100k", R_0603, sch_at=at, pcb_at=place, nets={"1": net, "2": "GND"})
     return d

@@ -1,0 +1,86 @@
+{
+  "note": "The logic levels of the translator on the power-sequence fixtures (tests/boards/power_board.py), read from TI's datasheet: the inputs' levels from its recommended operating conditions, the outputs' from its electrical characteristics, each at the supply of its own side.",
+  "documents": {
+    "ti-sces515": {
+      "document": "SCES515N datasheet",
+      "revision": "December 2003, revised June 2024",
+      "url": "https://www.ti.com/lit/ds/symlink/sn74lvc1t45.pdf",
+      "sha256": "e6fbd8400161399554fe905326e73236e74bb3af0b546ea1942deed14310536e",
+      "read": "2026-12-26",
+      "second_reader": "no"
+    }
+  },
+  "parts": [
+    {
+      "mpns": ["SN74LVC1T45*"],
+      "values": ["SN74LVC1T45*"],
+      "source": "ti-sces515",
+      "channels": [["A", "B"]],
+      "pins": [
+        {
+          "names": ["DIR"],
+          "role": "input",
+          "supply": "VCCA",
+          "in": [
+            {"supply": [1.65, 1.95], "vih": {"times": 0.65}, "vil": {"times": 0.35}},
+            {"supply": [2.3, 2.7], "vih": 1.7, "vil": 0.7},
+            {"supply": [3, 3.6], "vih": 2, "vil": 0.8},
+            {"supply": [4.5, 5.5], "vih": {"times": 0.7}, "vil": {"times": 0.3}}
+          ],
+          "leak": 2e-06,
+          "page": [4, 5, 6]
+        },
+        {
+          "names": ["A"],
+          "role": "io",
+          "supply": "VCCA",
+          "in": [
+            {"supply": [1.65, 1.95], "vih": {"times": 0.65}, "vil": {"times": 0.35}},
+            {"supply": [2.3, 2.7], "vih": 1.7, "vil": 0.7},
+            {"supply": [3, 3.6], "vih": 2, "vil": 0.8},
+            {"supply": [4.5, 5.5], "vih": {"times": 0.7}, "vil": {"times": 0.3}}
+          ],
+          "out": [
+            {"supply": [1.65, 4.5], "amps": 0.0001, "voh": {"times": 1, "plus": -0.1}},
+            {"supply": 1.65, "amps": 0.004, "voh": 1.2},
+            {"supply": 2.3, "amps": 0.008, "voh": 1.9},
+            {"supply": 3, "amps": 0.024, "voh": 2.4},
+            {"supply": 4.5, "amps": 0.032, "voh": 3.8},
+            {"supply": [1.65, 4.5], "amps": 0.0001, "vol": 0.1},
+            {"supply": 1.65, "amps": 0.004, "vol": 0.45},
+            {"supply": 2.3, "amps": 0.008, "vol": 0.3},
+            {"supply": 3, "amps": 0.024, "vol": 0.55},
+            {"supply": 4.5, "amps": 0.032, "vol": 0.55}
+          ],
+          "leak": 2e-06,
+          "page": [4, 6]
+        },
+        {
+          "names": ["B"],
+          "role": "io",
+          "supply": "VCCB",
+          "in": [
+            {"supply": [1.65, 1.95], "vih": {"times": 0.65}, "vil": {"times": 0.35}},
+            {"supply": [2.3, 2.7], "vih": 1.7, "vil": 0.7},
+            {"supply": [3, 3.6], "vih": 2, "vil": 0.8},
+            {"supply": [4.5, 5.5], "vih": {"times": 0.7}, "vil": {"times": 0.3}}
+          ],
+          "out": [
+            {"supply": [1.65, 4.5], "amps": 0.0001, "voh": {"times": 1, "plus": -0.1}},
+            {"supply": 1.65, "amps": 0.004, "voh": 1.2},
+            {"supply": 2.3, "amps": 0.008, "voh": 1.9},
+            {"supply": 3, "amps": 0.024, "voh": 2.4},
+            {"supply": 4.5, "amps": 0.032, "voh": 3.8},
+            {"supply": [1.65, 4.5], "amps": 0.0001, "vol": 0.1},
+            {"supply": 1.65, "amps": 0.004, "vol": 0.45},
+            {"supply": 2.3, "amps": 0.008, "vol": 0.3},
+            {"supply": 3, "amps": 0.024, "vol": 0.55},
+            {"supply": 4.5, "amps": 0.032, "vol": 0.55}
+          ],
+          "leak": 2e-06,
+          "page": [4, 6]
+        }
+      ]
+    }
+  ]
+}

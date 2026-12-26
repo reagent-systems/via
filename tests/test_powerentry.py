@@ -300,10 +300,13 @@ def test_a_bare_header_is_not_judged_until_the_project_states_what_feeds_it():
 
 def test_a_statement_that_lies_is_caught():
     board = pe.Stated(entries={"J1": {"from": "board", "why": "the host board"}})
-    # a terminal block takes wires, a battery holder a cell: no board of the product
-    for sort in (TERMINAL, ("Device:Battery_Cell", "Battery:BatteryHolder_Keystone_3034_1x20mm")):
+    # a battery holder takes a cell: no board of the product
+    for sort in (("Device:Battery_Cell", "Battery:BatteryHolder_Keystone_3034_1x20mm"),):
         lines = bad(BOARD_3V3 | {"J1": (sort, "IN", BOARD_3V3["J1"][2])}, board)
         assert len(lines) == 1 and "says a board of the product feeds it, and it is" in lines[0]
+    # a terminal block takes wires, and those of another board of the product too: nothing on the board
+    # contradicts the statement, so it is taken as stated (tests/boards/pass-review)
+    assert not bad(BOARD_3V3 | {"J1": (TERMINAL, "IN", BOARD_3V3["J1"][2])}, board)
     # `leaves` on the net power enters by: then nothing feeds U1
     (line,) = bad(BOARD_3V3, pe.Stated(leaves={"J1": "a fan"}))
     assert "says power leaves there, and no part of the board drives +3V3" in line

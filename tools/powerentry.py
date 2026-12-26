@@ -1240,7 +1240,10 @@ def judge(  # noqa: PLR0913
             out.append(Finding("fail", text))
             continue
         if e.stated.get("from") == "board" and (said := _from_board(e, feeder)) is not None:
-            if e.family in ("usb", "jack", "battery", "terminal"):
+            # A USB port, a barrel jack and a battery holder take a cable, a plug and a cell: the statement
+            # contradicts the part. A terminal block takes wires, and the wires of another board of the
+            # product as well as any: no file contradicts that statement, so it stands (pass-review).
+            if e.family in ("usb", "jack", "battery"):
                 kind = rules.data["families"][e.family]["says"]
                 text = (
                     f"{at}: {PROJECT_FILE} says a board of the product feeds it, and it is "

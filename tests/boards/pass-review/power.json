@@ -1,0 +1,40 @@
+{
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "board",
+        "why": "the terminal block takes 5 V from the product's main board, which holds the way in with its fuse; this board is the sensor alone"
+      }
+    }
+  },
+  "power-sequence": {
+    "sources": {
+      "+5V": {
+        "farads_max": 2.2e-05,
+        "source": "the main board's 5 V starts into 22 uF at the most, this fixture's own requirement"
+      }
+    }
+  },
+  "current-paths": {
+    "contacts": {
+      "J1": {
+        "amps": 2,
+        "source": "this fixture's own figure for 1 contact of its terminal block"
+      }
+    },
+    "currents": {
+      "U1.1": {
+        "amps": 0.2,
+        "source": "the regulator's input: 0.2 A at the most, this fixture's own requirement"
+      },
+      "U2.5": {
+        "amps": 0.05,
+        "source": "the buffer's supply: 0.05 A at the most, this fixture's own requirement"
+      },
+      "J2.1": {
+        "amps": 0.05,
+        "source": "the logic on J2: 0.05 A at the most, this fixture's own requirement"
+      }
+    }
+  }
+}

@@ -5367,6 +5367,340 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:R")
+		(at 203.2 101.6 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "90af6305-21ae-5de5-acdb-b00339070639")
+		(property "Reference" "R3"
+			(at 204.47 100.33 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 204.47 102.87 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 203.2 101.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 203.2 101.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 203.2 101.6 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "419405ad-a4a3-5809-b7d6-a8dd2fe64d6c")
+		)
+		(pin "2"
+			(uuid "37332664-68e8-5fd9-bdad-82fa195f6e51")
+		)
+		(instances
+			(project "power"
+				(path "/4e3230e3-dac7-5b35-9bdd-f2a2a57d80ee"
+					(reference "R3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 203.2 97.79)
+			(xy 203.2 95.25)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0c0baafe-7268-5dc7-be51-134f6bcc1bfb")
+	)
+	(label "SW_ON"
+		(at 203.2 95.25 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "d03997ea-d059-5bb3-8289-aa46e78241bf")
+	)
+	(wire
+		(pts
+			(xy 203.2 105.41)
+			(xy 203.2 107.95)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d2202d07-5faa-5f0f-abbc-4abcccb930c9")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 203.2 107.95 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "19a894b2-e519-5dd8-a30f-17edbb8227e4")
+		(property "Reference" "#PWR24"
+			(at 204.47 106.68 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 204.47 109.22 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 203.2 107.95 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 203.2 107.95 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 203.2 107.95 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "17a9c8f5-9947-5ea0-a464-aacbb2fae171")
+		)
+		(instances
+			(project "power"
+				(path "/4e3230e3-dac7-5b35-9bdd-f2a2a57d80ee"
+					(reference "#PWR24")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 101.6 177.8 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "f54c1fe4-6cb1-5dcd-bc5c-8df76e024e3f")
+		(property "Reference" "R4"
+			(at 102.87 176.53 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100k"
+			(at 102.87 179.07 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 101.6 177.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 101.6 177.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 101.6 177.8 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "ff849f7a-e1d5-5e00-980c-447c18e03b96")
+		)
+		(pin "2"
+			(uuid "4d3c3cb4-980a-5540-ab7e-4eedc09cc63f")
+		)
+		(instances
+			(project "power"
+				(path "/4e3230e3-dac7-5b35-9bdd-f2a2a57d80ee"
+					(reference "R4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 101.6 173.99)
+			(xy 101.6 171.45)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f97b5da5-6b83-50c5-854c-363cf27c54bb")
+	)
+	(label "SIG_IN"
+		(at 101.6 171.45 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "495db05e-55ca-5c35-9f5f-ea796ab6c228")
+	)
+	(wire
+		(pts
+			(xy 101.6 181.61)
+			(xy 101.6 184.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "63aa2ced-2375-5998-ba96-d530816f89e2")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 101.6 184.15 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "905142c5-c4d1-5607-97dd-9638f0a530a5")
+		(property "Reference" "#PWR25"
+			(at 102.87 182.88 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 102.87 185.42 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 101.6 184.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 101.6 184.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 101.6 184.15 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "ab24cad3-24d9-57c6-9232-3fa5b1088627")
+		)
+		(instances
+			(project "power"
+				(path "/4e3230e3-dac7-5b35-9bdd-f2a2a57d80ee"
+					(reference "#PWR25")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:PWR_FLAG")
 		(at 20.32 20.32 0)
 		(unit 1)
@@ -5452,7 +5786,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "89b5d426-aae4-557a-ab34-2be40a65601e")
-		(property "Reference" "#PWR24"
+		(property "Reference" "#PWR26"
 			(at 21.59 21.59 0)
 			(effects
 				(font
@@ -5503,7 +5837,7 @@
 		(instances
 			(project "power"
 				(path "/4e3230e3-dac7-5b35-9bdd-f2a2a57d80ee"
-					(reference "#PWR24")
+					(reference "#PWR26")
 					(unit 1)
 				)
 			)
@@ -5595,7 +5929,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "4a518464-bbcf-5402-b226-ce0fe5e3959a")
-		(property "Reference" "#PWR25"
+		(property "Reference" "#PWR27"
 			(at 34.29 21.59 0)
 			(effects
 				(font
@@ -5646,7 +5980,7 @@
 		(instances
 			(project "power"
 				(path "/4e3230e3-dac7-5b35-9bdd-f2a2a57d80ee"
-					(reference "#PWR25")
+					(reference "#PWR27")
 					(unit 1)
 				)
 			)

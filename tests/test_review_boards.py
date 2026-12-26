@@ -74,9 +74,11 @@ def test_each_planted_fault_is_named_with_its_rule_source_value_and_place(tmp_pa
     assert "ratings.json beside the schematic" in first and "esd" not in first
     # The ERC gate's checks of the pins add 1 error and 1 line not judged: U1's open EN is the power-up
     # check's too, and U2's input comes from J1, open while nothing is plugged in.
-    assert "REVIEW FOUND FAULTS (5 errors, 0 warnings, 11 not confirmed, 5 not judged)" in first
+    # The DRC gate's current-paths adds 1 line not judged: it cannot follow +3V3, the net the board's
+    # copper leaves open, to its loads (KiCad's `unconnected_items` is the failure of that fault).
+    assert "REVIEW FOUND FAULTS (5 errors, 0 warnings, 11 not confirmed, 6 not judged)" in first
     code, text = say(tmp_path / "lock", project)
-    assert code == 1 and "REVIEW FOUND FAULTS (7 errors, 0 warnings, 6 not judged)" in text, text
+    assert code == 1 and "REVIEW FOUND FAULTS (7 errors, 0 warnings, 7 not judged)" in text, text
     record = json.loads((project / "build" / "review" / "review.json").read_text(encoding="utf-8"))
     found = {f["rule"]: f for f in record["findings"]}
     assert set(found) == {

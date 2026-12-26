@@ -609,10 +609,12 @@ class Check:
             )
             where = f"on {', '.join(joints)}" if joints else "on no connector or pad"
             denied = [j for j in joints if j in self.stated["not_cells"]]
-            self.fail(
+            # A statement the board contradicts fails. A cell nobody stated is a fact no file holds: the
+            # line says only that, with no clause of a standard beside it (PROCESSES.md P38 steps 4 and 5).
+            (self.fail if denied else self.open)(
                 f"{ref} ({b.parts[ref].value}) {sort} a cell on {', '.join(nets) or 'no net'}, {where}, "
                 f"and no part is named as that cell{', and ' + FILE + ' denies it' if denied else ''}",
-                "hardware",
+                "hardware" if denied else "",
                 f"state the cell in {FILE}, cells, under the part it is joined at",
             )
             for j in joints:
@@ -678,6 +680,21 @@ class Check:
         ]
         if not mine and not pack:
             absent = f" ({', '.join(b.net.absent)} not fitted)" if b.net.absent else ""
+            fix = (
+                "add blocks.protect to design.py, or state the pack's own cut-offs from its "
+                f"datasheet in {FILE}, cells, {cell.ref}, protected"
+            )
+            if not cell.stated:
+                # Nobody stated this cell: whether its pack holds a protection board is a fact no file
+                # holds. The line says what the board shows and asks, and cites no standard (P38 step 4).
+                self.open(
+                    f"{cell.at(b, cell.plus)}: no protector IC stands between the cell and the board"
+                    f"{absent}, and {FILE} states no cell there: nothing says whether its pack holds "
+                    "its own cut-offs",
+                    "",
+                    fix,
+                )
+                return {"told": True}
             self.fail(
                 f"{cell.at(b, cell.plus)}: the cell has no hardware against overcharge, over-discharge or a "
                 f"short: no protector IC stands between it and the board{absent}, and {FILE} states no "

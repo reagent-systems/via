@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """currentpaths — every power path's copper, vias, connector contacts and return held to its current.
 
-`workcenter copper` and the ECSS pack judge the nets a project names. This check finds the paths itself:
+`workcenter copper` and the ECSS pack judge the nets a project names. A supply on a net copper.json names
+is left to `workcenter copper`, which holds that net's real copper: 1 fault prints 1 line, and that check
+owns it (tests/boards/fail-copper-neck). On every other net this check finds the paths itself:
 it reads the board's nets, the electrical type and name of each pad's pin, the parts between 2 nets that
 pass a current (a fuse, a ferrite, an inductor, a diode, a transistor's channel, a resistor under 1 ohm),
 and the parts' facts, and follows each supply from its source to every load and back over the ground.
@@ -417,6 +419,9 @@ class Stated:
     # and makes no supply of a connector's other nets.
     ways_in: dict[str, str] = field(default_factory=dict)
     volts: dict[str, ratings.Span] = field(default_factory=dict)
+    # The nets copper.json names: `workcenter copper` holds their real copper to a voltage drop and a
+    # current density, so a supply on one of them is that check's, and this one says nothing of it.
+    elsewhere: set[str] = field(default_factory=set)
 
 
 def read_stated(folder: Path, board: boardrules.Board, comps: dict[str, Comp]) -> Stated:
@@ -426,6 +431,9 @@ def read_stated(folder: Path, board: boardrules.Board, comps: dict[str, Comp]) -
     if (folder / "ratings.json").is_file():
         project = ratings.read_project(folder / "ratings.json", boardrules.netlist(board))
         out.amps, out.volts = dict(project.amps), dict(project.nets)
+    if (folder / "copper.json").is_file():
+        named = ratings._json(folder / "copper.json").get("nets")
+        out.elsewhere = set(named) if isinstance(named, dict) else set()
     whole = powerfile.read(folder)
     data = ratings._keys(PROJECT_FILE, whole.get(CHECK, {}), (), ("currents", "contacts", "sources"))
 
@@ -1282,7 +1290,7 @@ class Paths:
 
     def judge(self) -> list[Finding]:
         for system in sorted(self.systems.values(), key=lambda s: s.name):
-            if system.sources or system.loads:
+            if (system.sources or system.loads) and not system.nets & self.stated.elsewhere:
                 self.supply(system)
         self.low_ends()
         self.returns()

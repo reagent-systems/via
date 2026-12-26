@@ -6967,6 +6967,229 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C")
+		(at 50.8 76.2 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "5ab06920-34c7-5271-a2c2-d77f219a66ae")
+		(property "Reference" "C3"
+			(at 52.07 74.93 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1u"
+			(at 52.07 77.47 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 50.8 76.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 50.8 76.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 50.8 76.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "a33da030-01f0-54fb-83a3-eb9edac46e22")
+		)
+		(pin "2"
+			(uuid "10dac32d-d355-5a4c-af85-6c5939f4217e")
+		)
+		(instances
+			(project "signals"
+				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
+					(reference "C3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 50.8 72.39)
+			(xy 50.8 69.85)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "03f1e7fa-b7eb-52d5-bf72-b2b9ace34618")
+	)
+	(symbol
+		(lib_id "power:+5V")
+		(at 50.8 69.85 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "53bf202b-f04e-5499-9642-03a14f62a6fc")
+		(property "Reference" "#PWR15"
+			(at 52.07 68.58 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "+5V"
+			(at 52.07 71.12 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 50.8 69.85 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 50.8 69.85 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 50.8 69.85 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "fcd08e5e-54de-540f-8b23-6eadc1492cf3")
+		)
+		(instances
+			(project "signals"
+				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
+					(reference "#PWR15")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 50.8 80.01)
+			(xy 50.8 82.55)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "34cc26d1-0b1b-5517-9949-e7bbe4627c63")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 50.8 82.55 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board no)
+		(dnp no)
+		(uuid "bd9d5b6e-9d70-5083-bcb4-e5244ce9cef9")
+		(property "Reference" "#PWR16"
+			(at 52.07 81.28 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Value" "GND"
+			(at 52.07 83.82 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Footprint" ""
+			(at 50.8 82.55 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 50.8 82.55 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 50.8 82.55 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "be214bf6-e2dc-5145-9216-17c1cd56c54d")
+		)
+		(instances
+			(project "signals"
+				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
+					(reference "#PWR16")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "Device:R")
 		(at 63.5 50.8 0)
 		(unit 1)
@@ -7344,7 +7567,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "a874dd87-ce50-564f-ace5-3352fb789838")
-		(property "Reference" "#PWR15"
+		(property "Reference" "#PWR17"
 			(at 105.41 44.45 0)
 			(effects
 				(font
@@ -7395,7 +7618,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR15")
+					(reference "#PWR17")
 					(unit 1)
 				)
 			)
@@ -7442,7 +7665,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "7b44c8f1-e7b8-50b9-94b5-a9f51fef1563")
-		(property "Reference" "#PWR16"
+		(property "Reference" "#PWR18"
 			(at 102.87 80.01 0)
 			(effects
 				(font
@@ -7493,7 +7716,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR16")
+					(reference "#PWR18")
 					(unit 1)
 				)
 			)
@@ -7519,7 +7742,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "902cb678-74f4-5f73-87a9-0c0d0a93ad81")
-		(property "Reference" "#PWR17"
+		(property "Reference" "#PWR19"
 			(at 120.65 59.69 0)
 			(effects
 				(font
@@ -7570,7 +7793,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR17")
+					(reference "#PWR19")
 					(unit 1)
 				)
 			)
@@ -7646,7 +7869,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "633879a1-8929-53b5-ae2a-793b63b761bd")
-		(property "Reference" "#PWR18"
+		(property "Reference" "#PWR20"
 			(at 85.09 67.31 0)
 			(effects
 				(font
@@ -7697,7 +7920,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR18")
+					(reference "#PWR20")
 					(unit 1)
 				)
 			)
@@ -7723,7 +7946,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "fb65817c-6a4f-5831-a567-e91a3775209d")
-		(property "Reference" "#PWR19"
+		(property "Reference" "#PWR21"
 			(at 100.33 44.45 0)
 			(effects
 				(font
@@ -7774,7 +7997,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR19")
+					(reference "#PWR21")
 					(unit 1)
 				)
 			)
@@ -7899,7 +8122,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ffe49df4-687c-580a-96de-4ed2c7f872ae")
-		(property "Reference" "#PWR20"
+		(property "Reference" "#PWR22"
 			(at 267.97 72.39 0)
 			(effects
 				(font
@@ -7950,7 +8173,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR20")
+					(reference "#PWR22")
 					(unit 1)
 				)
 			)
@@ -8060,7 +8283,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "43909f4c-3d7b-5e3f-b3ac-63b1f02dcce3")
-		(property "Reference" "#PWR21"
+		(property "Reference" "#PWR23"
 			(at 267.97 49.53 0)
 			(effects
 				(font
@@ -8111,7 +8334,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR21")
+					(reference "#PWR23")
 					(unit 1)
 				)
 			)
@@ -8137,7 +8360,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "916412a4-5398-567d-83c8-b0ec96c72f81")
-		(property "Reference" "#PWR22"
+		(property "Reference" "#PWR24"
 			(at 270.51 72.39 0)
 			(effects
 				(font
@@ -8188,7 +8411,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR22")
+					(reference "#PWR24")
 					(unit 1)
 				)
 			)
@@ -8214,7 +8437,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cc1fb695-2639-53eb-b726-e57334aeabf0")
-		(property "Reference" "#PWR23"
+		(property "Reference" "#PWR25"
 			(at 270.51 49.53 0)
 			(effects
 				(font
@@ -8265,7 +8488,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR23")
+					(reference "#PWR25")
 					(unit 1)
 				)
 			)
@@ -8424,7 +8647,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "fea9a2fd-93d2-5ad3-a1c1-c47d10b1e10b")
-		(property "Reference" "#PWR24"
+		(property "Reference" "#PWR26"
 			(at 267.97 138.43 0)
 			(effects
 				(font
@@ -8475,7 +8698,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR24")
+					(reference "#PWR26")
 					(unit 1)
 				)
 			)
@@ -8547,7 +8770,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "ffb5f752-151d-5d8d-939f-3729733c030b")
-		(property "Reference" "#PWR25"
+		(property "Reference" "#PWR27"
 			(at 267.97 113.03 0)
 			(effects
 				(font
@@ -8598,7 +8821,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR25")
+					(reference "#PWR27")
 					(unit 1)
 				)
 			)
@@ -8804,7 +9027,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "118598c5-2e2a-5fd7-87ef-41929ac5fda1")
-		(property "Reference" "#PWR26"
+		(property "Reference" "#PWR28"
 			(at 217.17 93.98 0)
 			(effects
 				(font
@@ -8855,7 +9078,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR26")
+					(reference "#PWR28")
 					(unit 1)
 				)
 			)
@@ -8980,7 +9203,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "cbb1f246-1bca-57e3-ac50-15cfe9475d57")
-		(property "Reference" "#PWR27"
+		(property "Reference" "#PWR29"
 			(at 267.97 176.53 0)
 			(effects
 				(font
@@ -9031,7 +9254,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR27")
+					(reference "#PWR29")
 					(unit 1)
 				)
 			)
@@ -9057,7 +9280,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "74fba1af-138d-566d-a7c6-974224686a2a")
-		(property "Reference" "#PWR28"
+		(property "Reference" "#PWR30"
 			(at 267.97 201.93 0)
 			(effects
 				(font
@@ -9108,7 +9331,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR28")
+					(reference "#PWR30")
 					(unit 1)
 				)
 			)
@@ -9395,7 +9618,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "132e33ee-6b8f-556d-9911-e58aef02b663")
-		(property "Reference" "#PWR29"
+		(property "Reference" "#PWR31"
 			(at 344.17 171.45 0)
 			(effects
 				(font
@@ -9446,7 +9669,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR29")
+					(reference "#PWR31")
 					(unit 1)
 				)
 			)
@@ -9518,7 +9741,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "1ffb7e2f-0429-5804-9511-e00aaca4fe28")
-		(property "Reference" "#PWR30"
+		(property "Reference" "#PWR32"
 			(at 344.17 207.01 0)
 			(effects
 				(font
@@ -9569,7 +9792,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR30")
+					(reference "#PWR32")
 					(unit 1)
 				)
 			)
@@ -9599,7 +9822,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "b59a87f8-0954-5906-acff-86e5c8557792")
-		(property "Reference" "#PWR31"
+		(property "Reference" "#PWR33"
 			(at 328.93 191.77 0)
 			(effects
 				(font
@@ -9650,7 +9873,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR31")
+					(reference "#PWR33")
 					(unit 1)
 				)
 			)
@@ -9676,7 +9899,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "998b29d2-a9c3-54d2-be7f-0edcf635f02a")
-		(property "Reference" "#PWR32"
+		(property "Reference" "#PWR34"
 			(at 328.93 196.85 0)
 			(effects
 				(font
@@ -9727,7 +9950,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR32")
+					(reference "#PWR34")
 					(unit 1)
 				)
 			)
@@ -9867,7 +10090,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "aa305cfc-9486-5283-8d80-667f9723333b")
-		(property "Reference" "#PWR33"
+		(property "Reference" "#PWR35"
 			(at 39.37 138.43 0)
 			(effects
 				(font
@@ -9918,7 +10141,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR33")
+					(reference "#PWR35")
 					(unit 1)
 				)
 			)
@@ -9944,7 +10167,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "b605de0d-4736-5483-baae-3f2c75c755f7")
-		(property "Reference" "#PWR34"
+		(property "Reference" "#PWR36"
 			(at 57.15 97.79 0)
 			(effects
 				(font
@@ -9995,7 +10218,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR34")
+					(reference "#PWR36")
 					(unit 1)
 				)
 			)
@@ -10121,7 +10344,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "e0019a92-5b00-5c3e-a634-a293a5c721b4")
-		(property "Reference" "#PWR35"
+		(property "Reference" "#PWR37"
 			(at 31.75 138.43 0)
 			(effects
 				(font
@@ -10172,7 +10395,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR35")
+					(reference "#PWR37")
 					(unit 1)
 				)
 			)
@@ -10489,7 +10712,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "634c0288-0438-5cc7-8e32-4ca4bc7b2fb6")
-		(property "Reference" "#PWR36"
+		(property "Reference" "#PWR38"
 			(at 140.97 43.18 0)
 			(effects
 				(font
@@ -10540,7 +10763,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR36")
+					(reference "#PWR38")
 					(unit 1)
 				)
 			)
@@ -10656,7 +10879,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "e2cb6f13-39cd-59ef-94b5-589c75941a6b")
-		(property "Reference" "#PWR37"
+		(property "Reference" "#PWR39"
 			(at 229.87 43.18 0)
 			(effects
 				(font
@@ -10707,7 +10930,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR37")
+					(reference "#PWR39")
 					(unit 1)
 				)
 			)
@@ -10844,7 +11067,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "634f35cf-b20e-5cae-a75e-f55dc7a53ee3")
-		(property "Reference" "#PWR38"
+		(property "Reference" "#PWR40"
 			(at 229.87 208.28 0)
 			(effects
 				(font
@@ -10895,7 +11118,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR38")
+					(reference "#PWR40")
 					(unit 1)
 				)
 			)
@@ -10987,7 +11210,7 @@
 		(on_board no)
 		(dnp no)
 		(uuid "7e5266bb-5c95-5501-9b8e-2e071f47f263")
-		(property "Reference" "#PWR39"
+		(property "Reference" "#PWR41"
 			(at 21.59 21.59 0)
 			(effects
 				(font
@@ -11038,7 +11261,7 @@
 		(instances
 			(project "signals"
 				(path "/837b3cd4-60c7-59c2-8f6f-939217d57617"
-					(reference "#PWR39")
+					(reference "#PWR41")
 					(unit 1)
 				)
 			)

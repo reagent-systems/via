@@ -369,6 +369,20 @@ def test_a_pours_neck_is_measured_exact_and_a_slant_one_never_too_narrow():
         assert whole and least <= sum(w[2] for w in cuts[0].pieces) <= most, turn
 
 
+def test_a_supply_copper_json_names_is_left_to_the_copper_check(tmp_path):
+    """1 fault prints 1 line. fail-copper-neck carries 1 A through 0.3 mm of track for 4 mm, and its
+    copper.json names +5V: `workcenter copper` owns that neck (`+5V current density`), and this check says
+    nothing of the net. The same board with no copper.json has nobody else to hold the neck: it fails here."""
+    board = BOARDS / "fail-copper-neck"
+    assert "+5V" in json.loads((board / "copper.json").read_text(encoding="utf-8"))["nets"]
+    assert not [line for line in lines(board) if "+5V" in line]
+    alone = tmp_path / "strip"
+    shutil.copytree(board, alone, ignore=shutil.ignore_patterns("copper.json", "build"))
+    found = [line for line in lines(alone) if "+5V" in line]
+    assert len(found) == 1, found
+    assert found[0].startswith("fail current path +5V from J1.1 to J2.1: 1 A through 1 track")
+
+
 # ---------------------------------------------------------------- the gate itself
 
 

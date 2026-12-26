@@ -577,6 +577,7 @@ def _right_of(d, left: float, refs: list[str]) -> float:
     for part in (q for q in d.parts if q.ref in refs):
         box = d.courtyard_box(part)
         part.pcb_at = (round(part.pcb_at[0] + left - box[0], 4), part.pcb_at[1])
+        decisions.moved(part)
         right = max(right, left + box[2] - box[0])
     return right + 0.2
 

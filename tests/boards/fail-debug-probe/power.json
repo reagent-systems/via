@@ -1,0 +1,30 @@
+{
+  "input-protection": {
+    "entries": {
+      "J1": {
+        "from": "board",
+        "why": "J1 stands for the board the microcontroller is used on, which holds the way in; the fixture holds the microcontroller alone"
+      }
+    }
+  },
+  "power-sequence": {
+    "sources": {
+      "VIN": {
+        "farads_max": 2.2e-05,
+        "source": "the supply on the header starts into 22 uF at the most, this fixture's own requirement"
+      }
+    }
+  },
+  "current-paths": {
+    "currents": {
+      "U2.5": {
+        "amps": 0.1,
+        "source": "the microcontroller's supply: 0.1 A at the most, this fixture's own requirement"
+      },
+      "U1.6": {
+        "amps": 0.15,
+        "source": "the regulator's input: 0.15 A at the most, this fixture's own requirement"
+      }
+    }
+  }
+}

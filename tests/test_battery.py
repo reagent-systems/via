@@ -335,7 +335,9 @@ def renamed(parts: dict, nets: dict[str, str]) -> dict:
 
 
 def test_plain_net_names_and_a_house_library_hide_no_cell():
-    """J1 is `POWER` on N1 and N2, and every symbol is the house's own: the charger still has a cell."""
+    """J1 is `POWER` on N1 and N2, and every symbol is the house's own: the charger still has a cell. No
+    file states that cell, so the line is not judged, and it names no clause of a standard: the charger
+    alone says no more of the cell than that there is one."""
     parts = renamed(good(), {"CELL+": "N1", "CELL-": "N2", "NTC": "N3"})
     low = {
         r: (v[0], "House:" + r, *v[2:4])
@@ -343,10 +345,11 @@ def test_plain_net_names_and_a_house_library_hide_no_cell():
         if r not in ("U2", "R4", "R5", "Q1", "Q2", "C3")
     }
     low["J1"] = ("POWER", *low["J1"][1:])
-    fails, _ = judged(low)
-    assert any(
-        "U1 (BQ21040) charges a cell on N1, on J1, J3" in f and "no part is named" in f for f in fails
-    ), fails
+    fails, left = judged(low)
+    said = "U1 (BQ21040) charges a cell on N1, on J1, J3"
+    asked = [f for f in left if said in f and "no part is named" in f]
+    assert len(asked) == 1 and "JSC-20793" not in asked[0], left
+    assert not [f for f in fails if "no part is named" in f], fails
 
 
 def test_a_cell_by_its_nets_name_alone_is_asked_for_and_never_passed_over():
@@ -369,8 +372,11 @@ def test_a_joint_of_8_pins_named_cell_is_asked_for_and_1_of_2_pins_is_a_cell():
     fails, left = judged(parts)
     assert fails == [] and len(left) == 1 and left[0].startswith("J1 carries VBAT")
     parts["J1"] = ("CELL", "Connector_Generic:Conn_01x02", "Ring:Joint", {"1": "VBAT", "2": "GND"})
-    fails, _ = judged(parts)
-    assert any("no hardware against overcharge" in f for f in fails), fails
+    fails, left = judged(parts)
+    # nobody stated the cell: that no protector stands on the board is asked about, with no standard cited
+    asked = [f for f in left if "no protector IC stands between the cell and the board" in f]
+    assert len(asked) == 1 and "JSC-20793" not in asked[0], left
+    assert not [f for f in fails if "no hardware against overcharge" in f], fails
 
 
 def test_a_cell_on_wire_pads_or_excused_as_an_output_alone_is_asked_for(tmp_path):

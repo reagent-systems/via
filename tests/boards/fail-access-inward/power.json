@@ -1,0 +1,20 @@
+{
+  "current-paths": {
+    "currents": {
+      "J2.1": {
+        "amps": 0.3,
+        "source": "the load on J2: 0.3 A at the most, this fixture's own requirement"
+      }
+    },
+    "contacts": {
+      "J1": {
+        "amps": 1.25,
+        "source": "this fixture's own figure for 1 VBUS contact of its receptacle"
+      },
+      "J2": {
+        "amps": 1,
+        "source": "this fixture's own figure for 1 contact of its connector"
+      }
+    }
+  }
+}
