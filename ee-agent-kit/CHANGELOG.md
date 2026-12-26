@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.33] - 2026-12-26
+### Added
+- `workcenter drc`, and so `gates`, finds each supply's path itself (`current-paths`, `tools/currentpaths.py`), from its source through fuses, inductors, diodes, transistors and shunts to every load, and back over the ground, and fails the track, via, pour neck or connector contact that does not carry the current. A load's current comes from its part's facts, `ratings.json` or `power.json` under "current-paths"; a path with a load no file states is `not judged`, and fails with `--strict`. The limits are PCBWay's trace width formula, TI SLVA959B's table of vias and Samtec's table of 2.54 mm pins (`rules/copper/current-paths.json`).
+### Fixed
+- `current-paths` leaves a supply on a net that `copper.json` names to `workcenter copper`, which holds that net's real copper to a voltage drop and a current density. 1 neck printed 2 lines, 1 of each check.
+- `current-paths` took a Zener or a TVS for a way of the supply, so the gate resistor behind a reverse-polarity transistor's clamp was a load no copper reached, and the guard block's board was `not judged`. A clamp (a part whose facts say `diode.clamp`, or KiCad's `D_Zener` and `D_TVS` symbols) passes no supply current now.
+- `input-protection` asked for `carries` on a connector `current-paths` already held to its maker's table. Both read 1 row of `rules/copper/current-paths.json` now: a 2.54 mm pin header with no `carries` is held to Samtec's 4.3 A a pin, and a fuse over it fails with that page.
+
 ## [0.2.32] - 2026-12-26
 ### Added
 - The ERC gate holds the order a board's supplies come up in and the charge at switch-on (`power-sequence`, `tools/powerseq.py`, `rules/power/`): the capacitance on a USB port against USB 2.0's 10 uF, a stated source's, a fuse's and a load switch's charge against their limits, a part's supply order against its datasheet, and a pin driven while its part is off. What it cannot read is `not judged` and fails under `--strict`; the project states it in `power.json`, under "power-sequence". A connector that `input-protection` reads as a way out is asked for no source.

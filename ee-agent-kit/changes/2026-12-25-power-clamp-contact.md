@@ -1,3 +1,0 @@
-### Fixed
-- `current-paths` took a Zener or a TVS for a way of the supply, so the gate resistor behind a reverse-polarity transistor's clamp was a load no copper reached, and the guard block's board was `not judged`. A clamp (a part whose facts say `diode.clamp`, or KiCad's `D_Zener` and `D_TVS` symbols) passes no supply current now.
-- `input-protection` asked for `carries` on a connector `current-paths` already held to its maker's table. Both read 1 row of `rules/copper/current-paths.json` now: a 2.54 mm pin header with no `carries` is held to Samtec's 4.3 A a pin, and a fuse over it fails with that page.
