@@ -2649,3 +2649,9 @@ What happened: On the train of v0.2.30 the 4 power checks' failing lines on the 
 Cost: 1 false line on a pushed branch and on 1 page the site would have shown, found by the reviewer before the merge; 1 citation that said more than its sentence; 4 lines of the generator with no test for 1 round.
 Root cause: A line that fails nothing was taken to need no reading. `tools/powerseq.py` took every transistor between 2 supplies whose gate something drives for a switch, and never asked which way its body diode points.
 Process: P38
+
+## M441 — 2026-12-26 — 9 new fixtures were written with KiCad 10.0.8's library text, the fault of M364 again
+What happened: CI's `full` job on fe635e1, in the image with KiCad 10.0.9, failed `test_each_fixtures_schematic_is_the_one_its_design_file_writes` in `tests/test_battery.py` for 9 of its 11 fixtures. The whole difference was 1 line in each, `ki_keywords` of `Transistor_FET:CSD17313Q2`: the files said `"NexFET Power MOSFET N-MOS"`, the image writes `"Texas Instruments TI N-MOS Single"`. The battery fixtures are new on the branch and were written on a machine with 10.0.8, where the 9 tests passed.
+Cost: 1 red `full` job on the release's pull request, and 1 more run of it.
+Root cause: M364's rule, P6 step 4, starts from a red CI: it speaks to someone who changes an engine, not to someone who writes a fixture. The landmine row named the symbol, and nobody read it against the symbols the new fixtures place. A byte test on the machine that wrote the file compares that machine's libraries with themselves, so its green said nothing. All 58 schematics and boards the branch changed were read against GitLab's compare of the tags 10.0.8 and 10.0.9 (218 symbol files, 8 footprints): CSD17313Q2 is the only symbol they embed that changed, and no footprint they embed did.
+Process: P4

@@ -39,6 +39,18 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-26 — 9 battery fixtures held an older KiCad's words for 1 transistor
+
+The full gate on the pull request of `release/0.2.30-train` ran in the image, which has KiCad 10.0.9. 7608
+tests passed and 9 failed. Each of the 9 compares a battery fixture's schematic with what its design file
+writes, and each differed by 1 line: the keywords of the transistor CSD17313Q2 in KiCad's library. The
+fixtures were written on a machine with 10.0.8, where they passed. The 9 files now hold the image's line.
+On a machine with 10.0.8 the same 9 tests fail by that line, as 2 older ones do, and `AGENTS.md` names
+all 11. No other symbol or footprint in the boards this branch wrote changed between the 2 releases.
+
+Evidence: CI's `full` job on fe635e1, run 51896131394; GitLab's compare of KiCad's symbols and footprints
+between the tags 10.0.8 and 10.0.9; M441 with P4 step 32.
+
 ## 2026-12-26 — A review of the train of v0.2.30 found 1 false line, and it is gone
 
 A reviewer read the branch `release/0.2.30-train` and called it not ready for 1 line. On Rosetta v0.1

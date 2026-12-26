@@ -664,6 +664,8 @@ def test_a_board_that_states_nothing_passes_with_warnings_and_fails_strict(tmp_p
 @needs_libs
 @pytest.mark.parametrize("name", FIXTURES)
 def test_each_fixtures_schematic_is_the_one_its_design_file_writes(name):
+    """The files hold the text of the image's KiCad, 10.0.9. With 10.0.8's libraries the 9 fixtures that
+    place CSD17313Q2 differ by its `ki_keywords` line and nothing else (AGENTS.md, M441)."""
     spec = importlib.util.spec_from_file_location("battery_fixture", BOARDS / name / "design.py")
     module = importlib.util.module_from_spec(spec)
     sys.dont_write_bytecode = True  # no __pycache__ beside battery_board.py: a test lists the folders there

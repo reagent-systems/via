@@ -395,6 +395,15 @@ When: about to run `workcenter design --route` or `workcenter autoroute`.
     track that crosses the split is drawn between the joint's pads. Each
     IC's and connector's ground pad has a via of its own where the pour
     is on another layer (M430).
+32. Before a fixture written on this machine is committed, a new one too,
+    compare `kicad-cli version` here with the `kicad-cli` line of doctor
+    in CI's last `full` job. Where the 2 differ, look up each symbol and
+    footprint the fixture embeds in what the libraries changed between
+    the 2 releases (P6 step 4), and give the changed lines the image's
+    text. A byte test that passes here compares this machine's libraries
+    with themselves and shows nothing of the image's. Name each test that
+    now fails here in the row "KiCad's libraries in a fixture" of
+    `AGENTS.md` (M441).
 
 Done when: the DRC after the route lists 0 errors, or every remaining
 error is named in the next design change.
