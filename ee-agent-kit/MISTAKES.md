@@ -2727,3 +2727,21 @@ What happened: Most edits of tools/, rules/, the skills, the tests and the fixtu
 Cost: 1 fixture written 2 times, and 2 entries.
 Root cause: Many places in many files were taken for a change the Edit tool cannot hold. A generator that learns to prevent a fault takes it out of every script that relied on it, and no test runs the script and then the gate; the script now draws that board with a design that has no such areas, as holes_board.py does. The draft was written before the runs it described (P9 step 10).
 Process: P9
+
+## M454 — 2026-12-26 — The merge commit of the train of v0.2.34 was made with `make lint` red, through a pipe again
+What happened: The merge of fix/hole-isolation-checks into release/0.2.34-train was committed by `make lint 2>&1 | tail -3 && git commit ...`, the slip of M438. `make lint` failed on 2 lines of 111 and 112 characters that the merge's own edits had written (tests/test_isolation.py, tools/isolation.py); `tail` ended with 0 and the commit followed.
+Cost: 1 commit amended before any push; nothing red was pushed.
+Root cause: M438's entry was read before the work and its command was typed anyway. The check and the commit are now 2 calls, and the commit is typed only after `lint=0` is read.
+Process: P8
+
+## M455 — 2026-12-26 — 2 checks failed copper at the board's edge, each on a line of its own
+What happened: fix/hole-isolation-checks was cut from the `main` of before the release trains. Its isolation check failed copper nearer the outline than the fab's distance as `edge <layer>: copper of <net> ...`. `main` had since taken `edge-hole copper-edge` (v0.2.17), which fails the same copper with the fab's sentence. Merged, `workcenter drc tests/boards/fail-barrier-edge` printed both lines for 1 pour on In2.Cu.
+Cost: none outside the train: the merge was not pushed. The isolation check's failure and its line for a pad of an edge connector's type are taken out, with the hint of `next` and the rows of the skill; the distance stays in `inspect isolation`.
+Root cause: 2 pieces of work held 1 property from 2 tables (`rules/holes.json` and `rules/edge-hole-parts.json`), and neither branch could see the other's check. P38 asks that 1 fault print 1 line; the question has to be put again at every merge of a branch cut before a check landed.
+Process: P38
+
+## M456 — 2026-12-26 — The merge's conflict blocks were resolved by scripts that take a side or lines of each side
+What happened: 35 files conflicted when fix/hole-isolation-checks met `main`. Their blocks were resolved with small scripts that take 1 side, both sides in an order, or numbered lines of each side of a block, and 1 row of STATUS.md was taken from the branch by a script that checked the old row stood once. The brief asked for the Edit tool (P9). Every edit after the blocks were closed went in with the Edit tool.
+Cost: 1 duplicated block: `tools/guide.py` held the hole check's 4 hints of `main` and the branch's 6 after the merge, both sides having added them at different places with no conflict, and the older 4 answered first; tests/test_holes.py found it.
+Root cause: A conflict block was taken for something the Edit tool cannot hold, because its lines are long. A side taken whole is also not read line by line: the duplicate was outside any block and no script would have shown it.
+Process: P9

@@ -240,7 +240,7 @@ Notes that save a round:
 | DRC | `courtyards_overlap` | Move the footprint. |
 | DRC | `silk_over_copper` | Move the silkscreen text. |
 | DRC | `hole H1: ...` | "Mounting holes" below. |
-| DRC | `isolation ...`, `edge ...`, `shell ...` | "Isolation" below. |
+| DRC | `isolation ...`, `shell ...` | "Isolation" below. |
 | SIM | bound failed | The circuit misses the spec. Change values in the schematic, then update the deck. |
 | SIM | bound failed `at <corner>` | The circuit holds as written and fails at that temperature or tolerance. Change the circuit; the `simulate` skill, "Corners". |
 | SIM | `no sim/corners.json` | Write the file: the temperature range and each part's tolerance, each with its source. |
@@ -701,8 +701,9 @@ KiCad's DRC holds 1 clearance between any 2 nets. It does not know which
 nets must stay apart: mains and logic, a panel's 0 V and the cabinet, a
 battery pack and a connector a hand touches. A project says so under
 `barriers` in `mounting.json`, and the DRC gate (`tools/isolation.py`)
-measures it. 2 more checks need no declaration: copper at the board's
-edge, and copper bare of solder mask under a metal shell.
+measures it. 1 more check needs no declaration: copper bare of solder
+mask under a metal shell. Copper at the board's edge is `edge-hole
+copper-edge`'s to fail; `workcenter inspect isolation` prints its distance.
 
 1. Before the placement, take each barrier from the requirement: the 2
    groups, the voltage between them, the standard and its table. Read the
@@ -759,9 +760,7 @@ edge, and copper bare of solder mask under a metal shell.
    | `not judged: <net>: in neither group, and <part> joins it to group a` | After 1 resistor the line is still the line. Put the net in the group. |
    | `group <x> ... holds no copper and no metal` | Name the fasteners, the `edges` or the `shells` that are the chassis. |
    | `left out as a pin's way out from under its own metal shell` | No failure: the tracks the shell's own pins need. A track that runs on under the shell fails; take it to another layer. |
-   | `edge <layer>: copper of <net> ...` | Draw the pour further in: `d.outline_polygon(<mm>)`. |
    | `shell <part>: ... bare of solder mask ...` | Close the mask there, or move the copper. |
-   | `edge: pad ... stands ... not held to the fab's distance` | No failure: a pad whose type is an edge connector's. Read that it is 1. |
    | `not judged: ...` | Fill the zones, or do what the line says. |
 
    Never state a smaller distance, and never name a bridge, to pass.
@@ -791,7 +790,7 @@ known to be wrong is red at once:
 | A mounting hole with no entry, and no copper near it; any other hole from 2.0 mm with none | 1 warning a footprint, by name | RED |
 | A mounting hole with no entry, and copper under the least metal its screw can have | RED | RED |
 | A README with a sentence that no check is named for | 1 warning, the missing file and the first 5 sentences | RED |
-| A mounting hole with an entry it breaks; a barrier crossed; copper at the edge or bare under a shell | RED | RED |
+| A mounting hole with an entry it breaks; a barrier crossed; copper bare under a shell | RED | RED |
 
 The least metal: the largest screw of `rules/holes.json` that passes the
 hole, under the smallest head, washer or standoff the table has for it. No

@@ -103,6 +103,7 @@ FAIL   erc        0 errors, 0 warnings, firmware pins: 0 names, 0 fail, 2 not ju
        - warning: battery-safety: not judged: U11 (MCP73831) charges the cell on J9 with up to 4.232 V, and power.json under "battery-safety" states no `charge_volts` for the cell [NASA JSC-20793 Rev D, 5.1.2.1 c, page 34: the charger is designed for the type of battery it charges]. Fix: write the cell's limit from its datasheet in power.json under "battery-safety", cells, J9, charge_volts
        - warning: battery-safety: not judged: U11 (MCP73831) charges the cell on J9 with up to 0.55 A, and power.json under "battery-safety" states no `charge_amps` for the cell [NASA JSC-20793 Rev D, 5.1.2.1 c, page 34: the charger is designed for the type of battery it charges]. Fix: write the cell's limit from its datasheet in power.json under "battery-safety", cells, J9, charge_amps
        - warning: battery-safety: not judged: U11 (MCP73831): power.json under "battery-safety" does not say whether the maker of the cell on J9 asks for a temperature sense in charge [NASA JSC-20793 Rev D, 6.4.2, page 61: charging below the maker's temperature limit deposits lithium dendrites]. Fix: write thermistor, `asked` or `not asked`, in power.json under "battery-safety", cells, J9
+CLAIMS not judged: a gate did not pass (workcenter claims examples/universal-controller/v0.1)
 RATINGS not asked for: no ratings.json beside the schematic
 RED: rosetta  report examples/universal-controller/v0.1/build/gates.json
 ```

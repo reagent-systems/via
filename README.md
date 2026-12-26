@@ -38,13 +38,13 @@ PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab
 PASS   sim        1 decks, 46 corner runs, 0 failures  [0.83s]
 PASS   export     8/8 outputs, 23 gerber files, 6 files read back  [2.1s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
-thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (6 parts; 5 with no facts entry, which `workcenter ratings` names)
+thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (6 parts; 3 with no facts entry, which `workcenter ratings` names)
 RATINGS not asked for: no ratings.json beside the schematic
 GREEN: divider  report /home/user/via/tests/boards/pass-first-design/build/gates.json
 
 $ workcenter gates tests/boards/fail-drc-clearance
 PASS   erc        0 errors, 0 warnings  [0.28s]
-FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged  [0.84s]
+FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, copper defects (no fab named: held to the least of the 4 fabs Via knows): 1 fail, 0 not judged  [1.0s]
        - error: clearance: Clearance violation ( clearance 0.2000 mm; actual 0.0500 mm)
        - warning: track_dangling: Track has unconnected end
        - copper stub: net /GND, F.Cu, at (116.500, 112.650) mm: a track 2.500 mm long ends on nothing [Sierra Circuits, The Designer's Handbook for DFM, page 67: "Stubs in copper layers", connected on 1 side and unterminated on the other]: end the track on a pad, a via or a track of its net, or take it out
@@ -305,7 +305,7 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 50 commands</summary>
+<summary>The 51 commands</summary>
 
 | Command | What |
 |---|---|
@@ -491,7 +491,7 @@ images are drawn.
 | `tools/polarity.py` | The orientation marks: every part that fits its pads 2 ways round shows pin 1, its + or its cathode on the silkscreen or the assembly drawing, at the right pad, and its rotation 0 is one an assembler states. The DRC gate's `polarity` lines; alone, `python3 tools/polarity.py <project>`. Standard library only. |
 | `tools/fiducials.py` | The DRC gate's and EXPORT's assembly lines: the fiducial marks, edge rails and tooling holes of a board or its panel, held to what the assembler named in `mechanical.json` publishes (`rules/assembly/`). Standard library only. |
 | `tools/documents.py` | Whether a `source` names a document of `rules/references/index.json` or of the project's `library/sources.csv`: asked by the hole check, the isolation check and `workcenter claims`. Standard library only. |
-| `tools/isolation.py` | The isolation check: the DRC gate's `isolation`, `edge` and `shell` lines and `workcenter inspect isolation`. The barriers of `mounting.json` measured on every copper layer and each part across them named; copper at the board's edge; copper bare under a metal shell. Standard library only; `tools/kicadchild.py` reads the board. |
+| `tools/isolation.py` | The isolation check: the DRC gate's `isolation` and `shell` lines and `workcenter inspect isolation`. The barriers of `mounting.json` measured on every copper layer and each part across them named; copper bare under a metal shell. Standard library only; `tools/kicadchild.py` reads the board. |
 | `tools/holesheet.py` | A board's holes drawn: the isolation sheets of `render` and `pictures`, and `fab/hole-drawing.pdf`, which EXPORT writes and reads back. Standard library only; `tools/kicadchild.py` gives the shapes. |
 | `tools/claims.py` | `workcenter claims`: the sentences and numbers of a project's README and linked documents, found by the words of `rules/claims.json`, each held to the evidence `claims.json` names. Standard library only. |
 | `tools/placer.py` | Parts placed by rules in a design file (`placer.place(d, rules)`): fixed parts, edges, sides, groups, `near` and decoupling rules, parts keep-outs; no courtyard overlap, the shortest airwire, the same board on every run, and 1 `place:` line from `workcenter design` for each rule that does not hold. Standard library only. |

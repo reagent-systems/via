@@ -5,13 +5,16 @@
 between them on every layer, and an optocoupler across it. 2 M3 holes that join no net, and the enclosure
 bears on the left edge. mounting.json states 2 barriers: line to logic, and the line side's 0 V to the
 chassis, each with the distances of MIL-HDBK-454C's table 69-I. KiCad's DRC finds 0 errors on each board:
-what is wrong is wrong to tools/isolation.py alone.
+what is wrong is wrong to tools/isolation.py alone, but for `edge`. The 3 boards with holes state in
+mechanical.json that they are mounted in nothing. With --strict each board with the optocoupler is red on
+3 lines of other checks: KiCad's symbol Isolator:PC817 names no pin (`return path`, `decoupling`), and no
+drawing of its package is held (`footprint-drawing`).
 
 pass:   both barriers hold on every layer, and the optocoupler is named as a bridge.
 inner:  the PGND plane of In1.Cu alone runs 5 mm into the strip, 1 mm from the GND plane.
 bridge: a capacitor joins PGND to GND across the strip, and nothing names it.
 edge:   no barrier; a GND plane on In2.Cu that runs to the board's edge: the project's own edge clearance
-        is 0.
+        is 0. `edge-hole copper-edge` fails it (tools/edgeparts.py); `inspect isolation` prints the distance.
 shell:  no barrier; a USB-A socket whose shell is on GND, and a window in the solder mask over a track of
         /SIG under it.
 
@@ -21,6 +24,7 @@ shell:  no barrier; a USB-A socket whose shell is on GND, and a window in the so
 
 from __future__ import annotations
 
+import json
 import sys
 import uuid
 from pathlib import Path
@@ -152,6 +156,9 @@ def build(variant: str) -> kicadgen.Design:
             "GND", layers=(layer,), polygon=[(133.0, 101.0), (159.0, 101.0), (159.0, 139.0), (133.0, 139.0)]
         )
     d.isolation = {"barriers": BARRIERS}
+    # A board with a mounting hole is mounted in something: part-clearance asks what space that leaves.
+    stated = {"part-clearance": {"enclosure": {"none": "a fixture of the gates: it is mounted in nothing"}}}
+    d.files["mechanical.json"] = json.dumps(stated, indent=2) + "\n"
     return d
 
 

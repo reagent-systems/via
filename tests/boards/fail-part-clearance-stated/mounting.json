@@ -4,13 +4,15 @@
       "fastener": "M2",
       "front": "pan head",
       "back": "insulated",
-      "bond": "none"
+      "bond": "none",
+      "why": "the board lies on plastic spacers"
     },
     "H2": {
       "fastener": "M2",
       "front": "pan head",
       "back": "insulated",
-      "bond": "none"
+      "bond": "none",
+      "why": "the board lies on plastic spacers"
     }
   }
 }

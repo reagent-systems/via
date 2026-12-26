@@ -409,31 +409,6 @@ HINTS: list[tuple[str, str, str]] = [
         "`d.zone` of the design file. A track the router drew: route again, or draw that link by hand.",
         f'{GATES}, "Common violations"',
     ),
-    (
-        r"^drc: hole (\S+|cutout \S+): \S+ is a mounting hole and the project does not say",
-        "Place the hole with `d.mounting_hole()` in the design file: it writes the entry and keeps copper "
-        "off it. A board with no design file: write the entry in mounting.json.",
-        MOUNTING,
-    ),
-    (
-        r"^drc: hole .*(is not filled, so its distance|check not run)",
-        "Fill the zones: run `workcenter design` on the design file, or press B in KiCad and save. For a "
-        "check that did not run, follow its line, then `workcenter doctor`.",
-        MOUNTING,
-    ),
-    (
-        r"^drc: hole mounting\.json",
-        "Correct mounting.json at the entry the line names. In a design, correct the call "
-        "`d.mounting_hole()` and write the board again.",
-        MOUNTING,
-    ),
-    (
-        r"^drc: hole ",
-        "Keep the copper the line names off the hole. In a design, place a mounting hole with "
-        "`d.mounting_hole()`, or draw a `d.keepout(..., pours=True)` round another hole. Never name a "
-        "smaller fastener than the one that is used.",
-        MOUNTING,
-    ),
     # The mechanical checks of the DRC gate (tools/mechfile.py names their part of mechanical.json). A line
     # that asks for a statement, then the line of each check that names a fault.
     (
@@ -615,12 +590,6 @@ HINTS: list[tuple[str, str, str]] = [
         "Move the copper the line names away from the barrier. Draw the zone's polygon further back, or "
         "a `d.keepout(..., pours=True)` over the strip on every layer. Never state a smaller distance "
         "than the document gives.",
-        ISOLATION,
-    ),
-    (
-        r"^drc: edge ",
-        "Draw the pour or the track further in. `d.outline_polygon(<mm>)` gives a zone's polygon that far "
-        "from the edge.",
         ISOLATION,
     ),
     (

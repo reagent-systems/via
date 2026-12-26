@@ -473,7 +473,8 @@ FAULTS = {
         "name it",
         "warning: isolation 0 V to chassis not judged: GND: in neither group, and C1 joins it to group a",
     ],
-    "edge": ["edge In2.Cu: copper of GND (the pour) is 0.0"],
+    # Copper at the outline is edge-hole's to fail (tools/edgeparts.py): the isolation check adds no line.
+    "edge": ["edge-hole copper-edge: pour of net GND on In2.Cu near "],
     "shell": [
         "shell J5: F.Cu: copper of SIG (track at (115.00, 120.00)) is bare of solder mask at (130.00, "
         "120.00), under the metal body of J5, which is on GND"
@@ -491,9 +492,15 @@ def test_the_fixtures_distances_are_the_table_s():
 
 @needs_kicad
 def test_pass_barrier_holds_both_barriers(tmp_path):
-    code, text = say("drc", BOARDS / "pass-barrier", "--out", tmp_path, "--strict")
+    code, text = say("drc", BOARDS / "pass-barrier", "--out", tmp_path)
     assert code == 0, text
     assert "isolation: 2 barriers, 0 fail, 0 not judged" in text
+    # With --strict the board is red on 3 lines of other checks, each about U1: KiCad's Isolator:PC817
+    # names no pin, and no drawing of the package is held. None is a line of the isolation check.
+    warned = [ln.strip()[2:] for ln in text.splitlines() if ln.startswith("       - ")]
+    heads = ("warning: return path not judged: ", "warning: footprint-drawing: ", "warning: decoupling: ")
+    assert len(warned) == 3, warned
+    assert all(w.startswith(h) and "U1" in w for w, h in zip(warned, heads, strict=True)), warned
     lines = [ln.strip() for ln in text.splitlines() if ln.strip().startswith("isolation ")]
     assert lines[0].startswith("isolation line to logic: held: LINE, PGND against GND, SIG: F.Cu ")
     chassis = next(ln for ln in lines if ln.startswith("isolation 0 V to chassis: held"))
@@ -507,7 +514,11 @@ def test_each_faulty_board_fails_and_kicad_finds_nothing(variant, tmp_path):
     code, text = say("drc", BOARDS / f"fail-barrier-{variant}", "--out", tmp_path)
     assert code == 1, text
     assert "0 errors, 0 warnings (0 unconnected, 0 parity)" in text
+    # The lines of the isolation check, and edge-hole's for copper at the outline. The checks that ask for
+    # a part number or a pin's name (footprint-drawing, return path, decoupling) warn of U1 and J5 too.
+    own = ("isolation ", "shell ", "warning: isolation ", "warning: shell ", "edge-hole copper-edge")
     fails = [ln.strip()[2:] for ln in text.splitlines() if ln.startswith("       - ")]
+    fails = [ln for ln in fails if ln.startswith(own)]
     assert len(fails) == len(FAULTS[variant]), fails
     for got, asked in zip(fails, FAULTS[variant], strict=True):
         assert got.startswith(asked)
@@ -528,16 +539,25 @@ def test_the_fixtures_are_what_their_script_writes(tmp_path):
 @needs_kicad
 def test_an_unfilled_pour_reaches_the_gate_and_fails_strict(tmp_path):
     folder = tmp_path / "b"
-    shutil.copytree(BOARDS / "fail-barrier-edge", folder, ignore=shutil.ignore_patterns("build"))
+    shutil.copytree(BOARDS / "pass-barrier", folder, ignore=shutil.ignore_patterns("build"))
     pcb = folder / "barrier.kicad_pcb"
     root = kicadgen.parse(pcb.read_text(encoding="utf-8"))
     for zone in kicadgen.children(root, "zone"):
         kicadgen.remove_children(zone, {"filled_polygon"})
     pcb.write_text(kicadgen.dumps(root), encoding="utf-8")
     got = isolation.gate(project(folder), False, None)
-    assert not got["red"] and got["failures"] == []
-    assert len(got["warnings"]) == 1 and "the pour of GND on In2.Cu is not filled" in got["warnings"][0]
+    unfilled = [w for w in got["warnings"] if "is not filled, so its distance to a barrier is not known" in w]
+    assert len(unfilled) == 8, got["warnings"]  # PGND and GND, each on 4 layers
     assert isolation.gate(project(folder), True, None)["red"]
+    # A board with no barrier has nothing the fill could change here: copper at its edge is edge-hole's.
+    bare = tmp_path / "e"
+    shutil.copytree(BOARDS / "fail-barrier-edge", bare, ignore=shutil.ignore_patterns("build"))
+    pcb = bare / "barrier.kicad_pcb"
+    root = kicadgen.parse(pcb.read_text(encoding="utf-8"))
+    for zone in kicadgen.children(root, "zone"):
+        kicadgen.remove_children(zone, {"filled_polygon"})
+    pcb.write_text(kicadgen.dumps(root), encoding="utf-8")
+    assert isolation.gate(project(bare), True, None)["warnings"] == []
 
 
 @needs_kicad
@@ -617,14 +637,14 @@ def test_an_isolation_check_that_does_not_run_is_red(monkeypatch):
 @needs_kicad
 def test_inspect_isolation_prints_the_same_lines():
     code, text = say("inspect", "isolation", BOARDS / "fail-barrier-edge")
-    assert code == 1 and FAULTS["edge"][0] in text and "edge: In2.Cu 0.0" in text
+    assert code == 0 and "edge: In2.Cu 0.0" in text and "isolation: 0 barriers, 0 fail" in text
     code, text = say("inspect", "isolation", BOARDS / "pass-barrier", "--json")
     assert code == 0 and [b["name"] for b in json.loads(text)["barriers"]] == list(barrier_board.BARRIERS)
 
 
 def test_next_answers_each_line_of_the_check():
-    for lines in FAULTS.values():
-        for line in lines:
+    for variant, lines in FAULTS.items():
+        for line in lines if variant != "edge" else ():
             assert '"Isolation"' in guide.hint("drc", line.removeprefix("warning: "))[1], line
     assert "`bridges`" in guide.hint("drc", FAULTS["bridge"][0])[0]
     assert "put a net" in guide.hint("drc", FAULTS["bridge"][1].removeprefix("warning: "))[0].lower()
@@ -639,7 +659,6 @@ def test_next_answers_each_line_of_the_check():
         in guide.hint("drc", "isolation x: clearance not judged: the source 'x' names no document")[0]
     )
     assert "Fill the zones" in guide.hint("drc", "isolation not judged: the pour of GND")[0]
-    assert "at the entry" not in guide.hint("drc", "edge In1.Cu: copper of GND")[0]
 
 
 @needs_libs

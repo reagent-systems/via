@@ -402,8 +402,9 @@ measures the copper between them on every layer, through the laminate, round
 the edge and through the holes, and fails a part that joins them and is not
 named, and a group with no metal in it. A net of neither group that a part joins
 to 1, and a `source` that names no document of `rules/references/index.json` or
-of the project's `library/sources.csv`, is not judged. On every board it holds copper to the fab's distance from the edge, and
-fails copper of another net bare of solder mask under a metal shell. A README's
+of the project's `library/sources.csv`, is not judged. On every board it
+fails copper of another net bare of solder mask under a metal shell; copper at
+the board's edge is `edge-hole copper-edge`'s to fail, below. A README's
 sentence of isolation names its barrier in `claims.json` (`workcenter claims`).
 `workcenter inspect isolation <project>` prints the same without the gate. The
 `board-gates` skill, "Isolation", is the procedure.

@@ -753,7 +753,7 @@ Every hole a screw passes is asked for, from 2.0 mm to the widest metal of `rule
 | `bridges` | object, reference: `why`, `rating`, `source`, and `pads` | none | Each part with a pad in both groups, and each fastener or shell that ties a net of the other group to the chassis. `pads`: the distance its own pads keep; with none, the barrier's. |
 | `bodies` | object, reference: `source`, and `pads` | none | A part with a metal body its footprint does not show by a pad `SH` nor its facts by `shell`; `pads` are its shell's. |
 
-Copper to the board's edge is held to `cutout` of `rules/holes.json`, or to `edge_clearance` of a rule file of the project's own, on every board.
+Copper to the board's edge is printed by `inspect isolation` beside `cutout` of `rules/holes.json`, or `edge_clearance` of a rule file of the project's own; the DRC gate fails it as `edge-hole copper-edge`.
 
 ## `claims.json` (beside a project's README, for `workcenter claims` and `gates`)
 
