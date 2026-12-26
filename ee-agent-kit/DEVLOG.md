@@ -39,6 +39,49 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-26 — The hole, barrier and claims checks ride 1 pull request as 3 releases, and the corrected examples wait
+
+2 pieces of work were cut from the `main` of before the release trains. The first is the rest of the hole
+check: every hole a screw passes asked for by its width, barriers a project declares, copper bare under a
+metal shell, the generator's hole rooms and the 2 drill files, and `workcenter claims`. The second is the
+audit of the 7 example series. The branch `release/0.2.34-train` merges the first into `main` at fb410be,
+which holds releases 0.2.1 to 0.2.33, and cuts v0.2.34 (the checks), v0.2.35 (the generator's calls and
+the drill files) and v0.2.36 (the claims check).
+
+The second piece is not in this branch, and v0.2.37 is not cut. Its boards were generated and routed
+under the checks of before the trains. Each has to be written again by today's generator, judged by
+today's checks and described again in its README, and that was not done here. It waits on
+`fix/example-claims` at c252749.
+
+The merge found 1 fault with 2 lines. The branch's isolation check failed copper nearer the board's edge
+than the fab's distance, and so does `edge-hole copper-edge`, which `main` took in v0.2.17.
+`edge-hole` keeps the failure; the isolation check keeps the distance in `inspect isolation` and prints
+no line of its own (M455). 5 of the branch's commits were signed; each is rebuilt here with the same tree
+and no signature.
+
+The branch's boards met `main`'s 25 checks, and `main`'s boards the branch's. 3 barrier boards and the
+unnamed-hole board state that they are mounted in nothing. The 9 part-clearance boards say why their back
+is insulated, which the hole check now asks. `pass-barrier` holds both barriers and is not GREEN with
+`--strict`: 3 checks ask for the pin names and the package drawing of its optocoupler, and KiCad's
+symbol has no pin names. Its test and its row say so.
+
+The site shows the runs as the gates print them now: Herald's and Rosetta v0.1's end with a line that
+says the claims were not judged because a gate did not pass, and the test circuit's export reads back 5
+files and writes 23 Gerber files. 2 hand-written places beside that run said 4/4 outputs and "all four";
+the run prints 7/7, and they name the 7.
+
+The lines the new checks print on the newest version of each example were read: 12 failures at Herald's
+4 holes (ground copper 0.251 mm from each wall on 3 layers), 10 on Hush's 5 small bare holes, and 42
+holes counted as `not judged`, most because no project says what goes through them. No example declares
+a barrier.
+
+What is not done: the examples (above). Nobody who did not write the branch's repairs has attacked them
+(P14 step 6). The slips of the train are M454 to M456.
+
+Evidence: branch release/0.2.34-train; `CHANGELOG.md`, `[0.2.34]` to `[0.2.36]`; the whole health gate on
+the merge commit 68fe0ec failed 16 tests beside the 11 that hold KiCad 10.0.9's keyword line, and those
+16 with the files they touch pass on 7e32ee2 (683 and 113 passed, with engines).
+
 ## 2026-12-26 — 9 battery fixtures held an older KiCad's words for 1 transistor
 
 The full gate on the pull request of `release/0.2.30-train` ran in the image, which has KiCad 10.0.9. 7608
