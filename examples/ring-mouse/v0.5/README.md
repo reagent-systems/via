@@ -18,7 +18,7 @@ each tile's `design.py` is its board, and the `.kicad_*` files beside each are w
 | Tiles | radio 13.2 x 12 mm; touch and motion 10.016 x 12 mm; clicks, charge, cell, rail and gauge 6.831 x 12 mm (since v0.5). Every tile 4 layers, ground only on In1: both faces black (since v0.2). Every part on a tile's outer face; only flat pads on the inner faces |
 | Joints | each tile soldered to its 2 neighbours by a row of 8 plated pads, 1.0 mm across the edge and 0.8 mm along it (0.5 mm of mask between 2, since v0.3), 1.3 mm apart, 0.3 mm from the edge on both boards: the fillet fills the V the 2 boards open outside. A pad no signal needs is ground |
 | Schematics | each tile drawn with wires; ERC 0 errors and 0 warnings on all 8; no parity warning |
-| Gates | all 8 tiles GREEN; the radio with 2 legend warnings, the module's outline over its antenna edge ([`docs/gates.md`](docs/gates.md)) |
+| Gates | all 8 tiles RED on 2026-12-26, each at DRC, so SIM and EXPORT did not run: polarity marks and solderability on every tile, the legend on all but the touch tile, the antenna check on the radio ([`docs/gates.md`](docs/gates.md)). On 2026-11-17, under the checks of that day, all 8 were GREEN; the radio with 2 legend warnings, the module's outline over its antenna edge |
 | Simulation | 1 deck on the gauge tile, the cell's gauge: its ratio, its drain on the cell and its top voltage at 52 corner runs (`gauge/sim/`) |
 | Firmware | the scroll strip's decoder (`firmware/src/strip.c`, 8 host tests) and the air mouse (`firmware/src/air.c`, 7 host tests, since v0.2): `make -C firmware test`; not yet run on a ring |
 

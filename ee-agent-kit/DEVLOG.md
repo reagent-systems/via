@@ -39,6 +39,79 @@ Evidence: <commit / tag / gate run / screenshot>
 
 ---
 
+## 2026-12-26 — A review called the train of v0.2.34 not ready, and the examples now say RED
+
+A reviewer ran `workcenter gates` on the 17 boards of the 7 newest example versions. Each printed RED, on
+this branch and on `main`, while 7 READMEs, 5 gates reports, 5 example pages and the gallery said GREEN.
+The reports are written again by today's gate, the READMEs say RED with the check that fails and keep
+the dated GREEN run, and the site's 2 generators wrote the pages again. The gallery lists a board whose
+report says GREEN, so it lists none today, and its own sentence names the 7 as not here yet. The 5 pages
+it wrote for the boards it listed are gone. The boards themselves are not repaired: that work waits on
+`fix/example-claims`, whose 17 boards are RED under today's checks too.
+
+3 more things changed. A mounting hole with no entry in `mounting.json` fails the DRC gate again, as on
+`main`; the branch had made it a warning, and that is the owner's to decide (M459). 2 sentences of the home
+page that the builder wrote by hand are `main`'s text again, and both are older than the run beside them:
+they say 4/4 outputs and "all four" where the run prints 7/7. `workcenter claims` no longer reads `screw
+terminals` as a screw, or `tested on the host` as a board on a bench.
+
+What is left for the owner: whether those 2 sentences follow the run; whether a drill's position belongs
+on top of a fab's hole-to-copper distance on an inner layer, which `main` already asks of a hole with an
+entry and which fails Herald by 2.5 um; and 4 asks of `workcenter claims` on plain prose (a maker's
+certified module, a heading, a parts keep-out, a mask's opacity), which follow the rule that every such
+word and every number with a unit needs an entry. Nobody ran the branch's checks over KiCad's library
+footprints (P38 step 6).
+
+Evidence: commits 95d5e35, a88d0da, 63b5f6b, 539c104; the whole health gate, `make verify`, on 539c104
+with KiCad 10.0.8: 7975 passed, 72 skipped, 2 xfailed, 12 failed: the 11 that hold KiCad 10.0.9's keyword
+line, and the count of `tests/test_claims.py` in STATUS.md, 253 where pytest collects 255, put right in
+the commit that holds this entry.
+
+## 2026-12-26 — The hole, barrier and claims checks ride 1 pull request as 3 releases, and the corrected examples wait
+
+2 pieces of work were cut from the `main` of before the release trains. The first is the rest of the hole
+check: every hole a screw passes asked for by its width, barriers a project declares, copper bare under a
+metal shell, the generator's hole rooms and the 2 drill files, and `workcenter claims`. The second is the
+audit of the 7 example series. The branch `release/0.2.34-train` merges the first into `main` at fb410be,
+which holds releases 0.2.1 to 0.2.33, and cuts v0.2.34 (the checks), v0.2.35 (the generator's calls and
+the drill files) and v0.2.36 (the claims check).
+
+The second piece is not in this branch, and v0.2.37 is not cut. Its boards were generated and routed
+under the checks of before the trains. Each has to be written again by today's generator, judged by
+today's checks and described again in its README, and that was not done here. It waits on
+`fix/example-claims` at c252749.
+
+The merge found 1 fault with 2 lines. The branch's isolation check failed copper nearer the board's edge
+than the fab's distance, and so does `edge-hole copper-edge`, which `main` took in v0.2.17.
+`edge-hole` keeps the failure; the isolation check keeps the distance in `inspect isolation` and prints
+no line of its own (M456). 5 of the branch's commits were signed; each is rebuilt here with the same tree
+and no signature.
+
+The branch's boards met `main`'s 25 checks, and `main`'s boards the branch's. 3 barrier boards and the
+unnamed-hole board state that they are mounted in nothing. The 9 part-clearance boards say why their back
+is insulated, which the hole check now asks. `pass-barrier` holds both barriers and is not GREEN with
+`--strict`: 3 checks ask for the pin names and the package drawing of its optocoupler, and KiCad's
+symbol has no pin names. Its test and its row say so.
+
+The site shows the runs as the gates print them now: Herald's and Rosetta v0.1's end with a line that
+says the claims were not judged because a gate did not pass, and the test circuit's export reads back 5
+files and writes 23 Gerber files. 2 hand-written places beside that run said 4/4 outputs and "all four";
+the run prints 7/7, and they name the 7.
+
+The lines the new checks print on the newest version of each example were read: 12 failures at Herald's
+4 holes (ground copper 0.251 mm from each wall on 3 layers), 10 on Hush's 5 small bare holes, and 42
+holes counted as `not judged`, most because no project says what goes through them. No example declares
+a barrier.
+
+What is not done: the examples (above). Nobody who did not write the branch's repairs has attacked them
+(P14 step 6). The slips of the train are M455 to M457.
+
+Evidence: branch release/0.2.34-train; `CHANGELOG.md`, `[0.2.34]` to `[0.2.36]`; the whole health gate on
+the merge commit 68fe0ec failed 16 tests beside the 11 that hold KiCad 10.0.9's keyword line, and those
+16 with the files they touch pass on 7e32ee2 (683 and 113 passed, with engines); the whole health gate,
+`make verify`, on 4ee3c58 with KiCad 10.0.8: 7974 passed, 72 skipped, 2 xfailed, and the same 11 failed;
+`make verify-site` GREEN on 4ee3c58, 6454 passed.
+
 ## 2026-12-26 — A test of the installer's download watch failed once because the runner was slow
 
 The installer watches a big download and ends a pass that is too slow to finish. A test proves the watch
@@ -571,6 +644,75 @@ Evidence: branch `checks/group-power`; 318 tests of the 6 checks' files passed, 
 10.0.8; the sweep of 123 projects (106 fixtures and the 17 boards of the 7 examples) with `workcenter erc` and `drc`,
 and the 17 boards again after the second reading; MISTAKES.md M430 to M436 here, numbered M377 to M383 on
 that branch.
+
+## 2026-12-25 — The new checks are 1 thing now, and an older project hears what it lacks
+
+The checks of holes, of circuits that must stay apart and of what a README says were built side by side.
+They are together now, and nothing is asked for in 2 places. A sentence such as "the inputs are isolated"
+names the measured barrier in 1 file, `claims.json`, and the gates read that file alone.
+
+An older project has none of these files. Its plain run stays as it was and prints a warning for each thing
+it does not say. It is not called done until it says them. 1 case is red at once: a mounting hole with
+copper so near that any screw that fits would sit on it. The fire alarm board that started this work is that
+case. Its ground plane stands 0.251 mm from the wall of all 4 holes, on 3 layers.
+
+We ran the checks over the newest version of each example. 2 boards of 7 fail on their copper. Every README
+has sentences with no check named for them, from 35 to 146. Those are the next piece of work.
+
+Evidence: branch fix/hole-isolation-checks; tests/test_holes.py, tests/test_claims.py; M451.
+
+## 2026-12-25 — A project can now say which circuits must stay apart, and the gates measure it
+
+The hole check of the day before asks what a screw touches. A wider question had no answer: which circuits on
+a board must never meet, how far apart they must be, and who says so. A KiCad project has no place to write
+that, so our gates could not ask.
+
+A small file beside the board now holds it: 2 groups, the least distances, and the document each distance
+comes from. The gates measure the copper between the groups on every layer, through the board, round its edge
+and through its holes. A part that joins the 2 groups must be named with its reason and its rating, or the
+board fails. On every board the gates now also measure copper to the board's edge, and look for bare copper
+under a connector's metal shell. A README that says a board is isolated fails when the project declares
+nothing to measure. 4 small boards with 1 fault each were made for it, and the gates before this change found
+none of the 4 faults. 3 of our own examples' READMEs fail the new rule on their words.
+
+A measured distance is not a safety approval. The choice of the standard and of the working voltage is still
+a person's.
+
+Evidence: branch fix/isolation-barriers; tests/test_isolation.py; M444.
+
+## 2026-12-24 — The generator keeps copper off every hole by itself, and the drill files are read back
+
+The new hole check says when copper is too near a hole. Now the generator does not draw it there. It works
+out the distance from the same table the check reads, and where the board's own rules ask for less it adds an
+area that no copper may enter. Both routers and the part placer get the same areas. A design can ask for more
+room round a hole. It cannot ask for less.
+
+What the check measures can be seen: 1 picture for each copper layer shows every hole, the metal that sits on
+it and the distance copper must keep, with copper that is too near in red. The fab gets a drawing that says
+of each mounting hole whether it is plated and what it is tied to.
+
+While doing this we found that we gave the fab 1 drill file with plated and bare holes mixed, told apart only
+by a comment, and that no check read it. There are 2 files now. The export fails when a hole is in the wrong
+one.
+
+Evidence: branch fix/isolation-generator; tests/test_holeroom.py, tests/test_holesheet.py; M447.
+
+## 2026-12-24 — A README's promises now need a check that runs
+
+The sentence a reader caught, "nothing ties GND to them", had no check behind it. We made the gates read
+the page. A new command finds each sentence that promises something, such as isolated, protected or
+tested, and each number with a unit. Each one must name its evidence in a small file beside the page: a
+simulation, a hole the gate measured, a datasheet with its page. The evidence runs again every time. If a
+sentence has none, it must say that it is not verified, and the report lists it. A page may not say a
+board was built or measured unless a record of that board is there. A new project starts with a page that
+says it has not been built.
+
+Rewording does not help much: we wrote about 40 other ways to say the same things, and widened the list
+until it found them. The command still does not understand a sentence, so a person must read each one
+beside its evidence. On the fire alarm page it found 74 sentences with no evidence named. Filling them in
+is not part of this change.
+
+Evidence: branch fix/claims-evidence; tests/test_claims.py; M449.
 
 ## 2026-12-21 — A lock test failed on Windows because a chain of programs was slow, not because the lock erred
 

@@ -201,7 +201,7 @@ classes.
    kept apart or protected names the gate, the deck or the test that
    holds it. Where nothing does, add the check, or write that nothing
    holds it. A default a KiCad rule is happy with is not evidence for the
-   sentence (M430).
+   sentence (M377).
 8. Give each fast net (a clock, a USB or serial pair, a switching node, a
    flash chip's lines) a ground plane on the next layer before the route:
    `workcenter drc` prints `return path gap` for one that has none (M391).
@@ -213,11 +213,25 @@ classes.
 10. A check that needs a declaration has a second half that finds what
     should have been declared and was not. A project that says nothing
     gets a fail or a `not judged` line, never silence (M391).
+11. Name what must stay apart before the placement: which nets, from which
+    others or from the chassis, by how much, and the document that says
+    so. Write it as a barrier in `mounting.json` (`d.isolation`), draw the
+    strip bare on every copper layer, and name each part that crosses it
+    with its rating. A board with nothing to keep apart has no barrier,
+    and its README then does not speak of isolation (M444). A sentence
+    that does names the barrier in `claims.json`.
+12. A distance a check holds is one the generator keeps by itself, from the
+    same table, and the routers and the placer are handed the same number.
+    A new check of the board's copper lands with what makes a generated
+    board hold it, and with a test that turns the project's own rule down
+    to 0 and finds the board still held. What a hole is (plated or not) is
+    read back from the file the fab drills by, not from the board alone
+    (M447).
 
 Done when: ERC 0/0 and DRC shows only unconnected items before the first
 route, `workcenter design` reports no via problem, the via-free areas
 are named in a comment in the design file, and `workcenter inspect holes`
-fails no hole.
+and `workcenter inspect isolation` fail nothing.
 
 ## P4 — Before every route
 
@@ -1837,6 +1851,21 @@ and its proposed fix, each track resistance in a deck names the `workcenter
 inspect resistance` run it came from, and the report to the user gives the
 command's last line, the counts of PASS, FAIL and OPEN, and each withdrawn
 requirement.
+
+**The README (M449).** This part binds every project, with a package or
+without one: each time a README or a document it links gains or changes a
+sentence.
+
+1. Say in the first section that the board is a design that has not been
+   built, and what stands behind the page.
+2. For each sentence that promises something, ask which check fails when
+   the sentence is false. Name that check in `claims.json`. If there is
+   none, write in the sentence that it is not verified.
+3. Run `workcenter claims <project> --strict` after the last edit of the
+   text.
+
+Done when: the last line starts with `CLAIMS HELD`, and a reader who did
+not write the page has read each printed sentence beside its evidence.
 
 ## P29 — Placing a part on a routed board
 

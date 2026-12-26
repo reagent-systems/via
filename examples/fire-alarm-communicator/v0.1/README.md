@@ -125,10 +125,12 @@ workcenter gates .                     # ERC, DRC, SIM, EXPORT
 make -C firmware test                  # the inputs, the hook, DTMF and Contact ID on the host
 ```
 
-- **The gates.** `GREEN with 7 warnings`: ERC 0 errors and 0 warnings; DRC 0 errors and 0
-  unconnected, the 7 warnings the silkscreen of the 5 terminal blocks and the USB receptacle
-  (2 lines) reaching the edge they face; SIM 8 decks, 573 corner runs; EXPORT 4 of 4 outputs,
-  24 gerber files in `build/fab/`.
+- **The gates.** `RED` on 2026-12-26: ERC fails on the power-sequence check (J6's VBUS charges
+  51.7 uF at plug-in, C1 and C2, and USB 2.0 allows 10 uF), so DRC, SIM and EXPORT did not run.
+  Under the checks of the day it was routed the run was `GREEN with 7 warnings`: ERC 0 errors and
+  0 warnings; DRC 0 errors and 0 unconnected, the 7 warnings the silkscreen of the 5 terminal
+  blocks and the USB receptacle (2 lines) reaching the edge they face; SIM 8 decks, 573 corner
+  runs; EXPORT 4 of 4 outputs, 24 gerber files in `build/fab/`.
 - **The route.** FreeRouting joins every net but 3, drawn by hand. It found no way for K1's NO
   contact past the strip that keeps tracks off the terminals' names, and took the C contact round
   the relay's label: both run on the front straight down to a via clear of the legend, then on

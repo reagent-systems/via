@@ -5,6 +5,54 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.2.36] - 2026-12-26
+### Added
+- `workcenter claims <project>` holds what a README says to a check. Each sentence of `README.md`, and of each `docs/*.md` it links, that promises something (isolated, protected, cannot, tested, an absent connection however it is said) and each number with a unit needs an entry in `claims.json`, whose evidence runs again: a deck's measure at every corner, a mounting hole, a gate, the ratings, a datasheet's fact with its page, a requirement, the firmware's tests (`tools/claims.py`, `rules/claims.json`; M384).
+- A README that says a board was built, measured or certified needs `build-record.json`. Without one its first section says that the board is a design that has not been built, and what stands behind its claims.
+- `workcenter claims --init` writes an entry to fill for each sentence that has none, and `--text` reads the words without running anything.
+- `gates --report` writes the claims that no check stands behind under a heading of their own.
+### Changed
+- `workcenter claims` takes a hole or a barrier for a sentence that keeps copper off a screw, a cabinet or a ground, whatever `kind` its entry has, and each hole the sentence speaks of. A bound typed in an entry holds a number only when the deck's own `.expect.json` has the same, facts come from `library/facts` alone, and a value with a unit is held by a value of the same sort.
+- `workcenter claims` reads a README by any spelling, each document it links and the texts printed on the board, and says so when a project has no README or a sentence is not in English.
+- `gates` prints each sentence of the README beside the check taken for it, and `gates --report` writes them as a table, with the documents of the project that nothing read.
+- A README's sentence that says isolated, galvanic, earth fault, floating, creepage, clearance, SELV, mains, reinforced and the like needs an entry in `claims.json`, and a barrier of `mounting.json` is evidence for it: `{"barrier": "<its name>"}` holds while the DRC gate holds the barrier.
+- `workcenter claims` reads the README of a version folder (`v0.1/README.md`) for each board under it (`v0.1/driver/`); each entry of the `claims.json` beside it names its `board`.
+- `workcenter ratings` lists KiCad's mounting hole symbols in a note and no longer as parts not judged, so a board with a mounting hole and a `ratings.json` can be GREEN with `--strict`.
+- `workcenter gates --strict` is `RED (claims not held)` for a project whose `README.md` says something no check of the run stands behind; without `--strict` it is 1 warning. A project with a README and no `claims.json` starts with `workcenter claims <project> --init`. A project with no README is not asked.
+- `workcenter new` writes a `README.md` with the status paragraph, and an empty `claims.json`.
+- `workcenter next` names the first claim that is not held.
+- `workcenter claims` asks for no hole behind the words `screw terminals`, and reads `tested on the host` as the host's tests, which need an entry and no build record.
+
+## [0.2.35] - 2026-12-26
+### Added
+- `d.no_fastener("J4", "<why>")` says in a design which holes a screw would pass take none: a connector's pegs, a window, a tooling hole. `@x,y` names 1 hole of any sort by its centre, in a design and in `mounting.json`.
+- The hole check reads a pad's countersink or counterbore: the copper of each layer keeps its distance from the cone as wide as it is there.
+- `volts` beside a barrier's distance, which a README's sentence may then name; `bore_mm` beside a fastener's own `diameter_mm`.
+- The generator keeps pours, tracks and vias off every bare hole, plated hole on no net, cutout and board edge by the hole check's own distances, on every layer and without being asked: where the project's KiCad rules ask less, `workcenter design` writes a rule area, and both routers get it. `mounting_hole(room=)` widens a mounting hole's room and refuses a smaller one.
+- The placer puts no part in a mounting hole's room, `workcenter design` names a fixed pad that lies in one, and refuses a mounting hole placed before `fab`, `copper_layers` or `rules` was set when its room is then too small. `autoroute --apply` keeps out of the holes a hand-drawn board's `mounting.json` names.
+- `workcenter render --views isolation` (drawn by default) and `pictures` draw 1 sheet a copper layer with each hole, the metal that bears on it, the distance copper keeps and the short copper in red. `gates --report` writes a table of the holes.
+- EXPORT writes `fab/hole-drawing.pdf`, which marks each mounting hole as plated or not and bonded or isolated.
+### Changed
+- EXPORT writes the plated and the unplated holes as 2 drill files (`<name>-PTH.drl`, `<name>-NPTH.drl`) where it wrote 1 merged file, reads them back, and fails when a hole is in the file of the other plating, in no file, of another size or not on the board. A panel's drill files are read back too.
+
+## [0.2.34] - 2026-12-26
+### Added
+- `barriers` in `mounting.json` states 2 groups of nets, or a group and the chassis, that must stay apart, each with its least clearance and, where a standard asks, creepage and a distance through the laminate, each with its document. The DRC gate measures the copper between them on every layer, from layer to layer, round the board's edge, through a hole with no plating and by way of any conductor of neither group (`tools/isolation.py`, M379).
+- A part with a pad in both groups of a barrier fails the DRC gate until `bridges` names it with its reason, its rating and the rating's document. So does a fastener or a connector shell on the other group's net, and a net of neither group with a part to each.
+- The DRC gate fails copper of another net bare of solder mask under a metal shell, on every board. `workcenter inspect isolation` prints the least distance of copper to the board's edge on every layer, planes included; the failure for it stays `edge-hole copper-edge`'s. PCBWay's 0.25 mm to a routed edge is in `rules/holes.json`.
+- `Design.isolation` writes `barriers` and `bodies` into `mounting.json`; a connector's facts take `shell`, the pads of its metal shell; `workcenter inspect isolation <project>` prints the same reading without the gate.
+### Changed
+- The DRC gate asks what goes through every hole a screw passes, from 2.0 mm, a pad's on any net, a via, a cutout and a slot open to the board's edge, whatever its footprint is called (M453). Such a hole with no entry in `mounting.json` is a warning, and red with `--strict`; a mounting hole with no entry fails as before.
+- A washer slides on its screw: the distance copper keeps from an M3 hole under a washer is 2.241 mm, not 2.051. Metal that slips into its hole fails; a screw smaller than its hole takes and an `insulated` face ask for `why`.
+- A barrier fails when 1 of its groups holds no metal, and does not judge a net a part joins to a group until it is in one. Tracks under a connector's own metal shell are let out by the shortest way alone.
+- A `source` in `mounting.json` names a document of `rules/references/index.json` or of the project's `library/sources.csv`, or it is not judged.
+### Fixed
+- The 9 `battery-safety` fixtures that place a CSD17313Q2 hold KiCad 10.0.9's library text for it, so their byte-for-byte tests pass in the image. On a machine with KiCad 10.0.8 these 9 tests differ by that 1 line, as the charger's and the protect block's do.
+- `input-protection`'s line for a USB port with under 1.0 uF on VBUS names the page that sets the limit: USB 2.0, section 7.3.2, table 7-7, page 179, where CRPB is 1.0 uF at the least. It named section 7.2.4.2, page 178, which only recommends that value. The limit and the verdict are as they were.
+- `power-sequence` no longer asks how fast a transistor switches a rail that its own body diode feeds: a MOSFET with the supply on the end its diode conducts from (an N-channel's source, a P-channel's drain) passes the supply on whatever its gate does, so it is no load switch and what stands behind it charges with the supply's own capacitors. On Rosetta v0.1 the line `Q1 (AO3401A) switches C5 10u ... onto VSYS, and nothing says how fast` is gone. The channel is read from the symbol's name or its library's description; where neither says, the transistor is asked for its rise as before. `tests/boards/pass-power-path` holds it.
+- The hole check and the barriers see a footprint's Reference and Value on copper, a pad with no number, 2 footprints with the same reference, `GND` beside `/GND`, the ring of an unplated hole, and a pour with 1 layer left unfilled.
+- The home page says that Herald, Hush, Lark, Signet and Rosetta are designs that are not built, and names the firmware that is not written. The caption under Herald's gates run gives that run's verdict and the gate that fails, and the heading and the paragraph over Rosetta v0.1's run say that it is RED at ERC and why.
+
 ## [0.2.33] - 2026-12-26
 ### Added
 - `workcenter drc`, and so `gates`, finds each supply's path itself (`current-paths`, `tools/currentpaths.py`), from its source through fuses, inductors, diodes, transistors and shunts to every load, and back over the ground, and fails the track, via, pour neck or connector contact that does not carry the current. A load's current comes from its part's facts, `ratings.json` or `power.json` under "current-paths"; a path with a load no file states is `not judged`, and fails with `--strict`. The limits are PCBWay's trace width formula, TI SLVA959B's table of vias and Samtec's table of 2.54 mm pins (`rules/copper/current-paths.json`).

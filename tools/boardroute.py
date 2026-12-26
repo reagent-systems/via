@@ -169,6 +169,21 @@ def _project_rules(d: BoardDesign, pro: Path) -> None:
         }
 
 
+def _hold_mounting(d: BoardDesign, pcb: Path) -> None:
+    """The room of each mounting hole that mounting.json, beside the board, describes: the router keeps out
+    of it as the DRC gate's hole check asks (tools/holes.py). An entry that cannot be read is the gate's
+    to name."""
+    import holes
+    import legend
+
+    d.hole_fab = legend.fab_named(pcb.parent, pcb.stem) or ""
+    entries, _ = holes.read_project(pcb.parent)
+    for part in d.parts:
+        entry = entries.get(part.ref)
+        if entry and entry.fastener != holes.NONE and d._bore(part):
+            d.hold_mounting(part, entry)
+
+
 def _project(pro: Path) -> dict | None:
     """The .kicad_pro as a JSON object, or None when there is none. A file that is no JSON object is
     refused by its name."""
@@ -324,6 +339,7 @@ def read_board(pcb: Path) -> tuple[BoardDesign, list[str]]:
     dru = pcb.with_suffix(".kicad_dru")
     if dru.is_file():
         d.fab = str(dru)
+    _hold_mounting(d, pcb)
 
     held = kicadgen.board_copper(pcb)
     ids = d.net_ids()

@@ -33,6 +33,7 @@ above it, each on its own line.
 | `RED` | A gate failed, or an engine stopped with an error. | 1 |
 | `RED (ratings not held)` | `--strict`: every gate passed, and the project's `ratings.json` is not held by its ratings record. | 1 |
 | `RED (stock not held)` | `--strict`: every gate passed, and the project's `stock.json` does not say `STOCK HELD`. A plain run counts it as 1 warning. | 1 |
+| `RED (claims not held)` | `--strict`: every gate passed, and `README.md` says something that no check of this run stands behind (`workcenter claims`). A plain run counts it as 1 warning. | 1 |
 | `SKIPPED (GATE: engine missing)` | A gate did not run because its engine is absent. A run with an absent engine is never GREEN. | 2 |
 | `SKIPPED` | No gate had anything to run. | 2 |
 
@@ -106,7 +107,7 @@ honestly passes it.
 | Review | this repo | `workcenter review <project> [--fab NAME] [--strict] [--accept] [--propose]` (`tools/review.py`, `tools/reviewintake.py`): a KiCad project drawn by hand, with no design file, held to every gate. Writes `build/review/`: `proposal.json` (the facts the board does not state, for the engineer to correct), `review.md` and `review.json` (each finding with its rule, source and page, measured value, limit, part, net, layer, x and y in mm). `--accept` writes the corrected proposal into `ratings.json` and `board-rules.json` and runs no gate. Exit 0 with no error, 1 with an error, 2 with an engine missing. | the checkout |
 | scene | this repo | `tools/scene.py`: assembly scenes a project's script builds, run by `workcenter pictures` | the checkout; KiCad's `pcbnew` and FFmpeg by `install.sh` |
 | kistack | `641ade9` | `.claude/skills/kistack/SKILL.md` routes to `third_party/kistack/skills/`; `workcenter placement <check> <board> [args]` runs its placement checks | the checkout (vendored, `third_party/kistack/VENDORED.md`); shapely, numpy and pygerber by `install.sh` (PyPI) |
-| Board inspection | this repo | `workcenter inspect <view> <board> ...`, the views `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`, `holes` (KiCad's `pcbnew` and Pillow under the venv); `python3 tools/stretch.py <design.py> --cut X --grow G` | `install.sh` (part of the checkout; Pillow from PyPI) |
+| Board inspection | this repo | `workcenter inspect <view> <board> ...`, the views `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`, `holes`, `isolation` (KiCad's `pcbnew` and Pillow under the venv); `python3 tools/stretch.py <design.py> --cut X --grow G` | `install.sh` (part of the checkout; Pillow from PyPI) |
 | Corners, frequency plan and junctions | this repo | `sim/corners.json`, `sim/frequency-plan.json` and `sim/thermal.json`, read by `workcenter sim` (`tools/simcorners.py`, `tools/freqplan.py`, `tools/thermal.py`); `workcenter sim --bundle <dir>` for a deck that runs on any machine | the checkout; ngspice by `install.sh` |
 | Next step | this repo | `workcenter next <project>` (`tools/guide.py`; `tools/chipguide.py` for a chip project) | the checkout |
 | Chip projects | this repo | `workcenter chip init <dir> --top NAME`, `workcenter chip gates <project>` (`tools/chipflow.py`, `tools/chipfront.py`, `tools/chipback.py`, a process table in `pdks/`); all 10 gates run and tests hold each; the acceptance processor (760 cells, a 40 ns clock, the sky130A process) is GREEN with `--strict` | the checkout; the engines in `<root>/chip` (`sudo ./install.sh --chip`) |
@@ -173,9 +174,9 @@ file: it needs nothing else.
 | Gate | Command | Pass condition | Runs before |
 |---|---|---|---|
 | ERC | `workcenter erc <project>` | 0 errors in the ERC report, and 0 failures of the 8 checks of what nobody declares on the schematic: `floating-inputs`, `power-up-state`, `swapped-signals`, `bus-addresses`, `logic-levels`, `input-protection`, `battery-safety`, `power-sequence` | layout |
-| DRC | `workcenter drc <project>` | 0 errors, 0 unconnected items, 0 parity errors, 0 legend failures, 0 hole failures (every hole's distance to copper on every layer, and each mounting hole held to its entry in `mounting.json`), 0 failures of the 7 mechanical checks, 0 failures of the 2 checks of the pins on the board (`decoupling`, `debug-access`), 0 failures of the check of the supplies on the board (`current-paths`); with the project's fab rules (`<name>.kicad_dru`) when its design names a fab | export |
+| DRC | `workcenter drc <project>` | 0 errors, 0 unconnected items, 0 parity errors, 0 legend failures, 0 hole failures (every hole's distance to copper on every layer, and each mounting hole held to its entry in `mounting.json`), 0 isolation and shell failures, 0 failures of the 7 mechanical checks, 0 failures of the 2 checks of the pins on the board (`decoupling`, `debug-access`), 0 failures of the check of the supplies on the board (`current-paths`); with the project's fab rules (`<name>.kicad_dru`) when its design names a fab | export |
 | SIM | `workcenter sim <project>` | every `sim/*.cir` runs clean with no analysis aborted, every `*.expect.json` bound holds as written and at every corner of `sim/corners.json`, every overlap `sim/frequency-plan.json` shows is answered, every part `sim/thermal.json` names keeps its junction under its pack's derated limit at every run, every part of the board whose facts carry a thermal figure is named in `sim/thermal.json` (a warning; a failure with --strict), and every library model a deck includes is unchanged since its `sources.csv` row, and every I2C line with a pull-up and every regulator with a load stated in ratings.json has a deck that names it (a warning; a failure with --strict) | export |
-| EXPORT | `workcenter export <project>` | gerbers, drill, BOM, schematic PDF, placement file (each part at its place and rotation), an assembly page per side that holds a part (DNP parts hidden; each designator of that side drawn, read from the page's text), IPC-2581 produced, and each of the last 3 read back against the board; with `panel.json`, a KiKit panel of rows x cols boards in a closed outline at least their size, and its Gerbers | hand-off to fabrication |
+| EXPORT | `workcenter export <project>` | gerbers, drill, BOM, schematic PDF, placement file (each part at its place and rotation), an assembly page per side that holds a part (DNP parts hidden; each designator of that side drawn, read from the page's text), IPC-2581 and, for a board with a mounting hole or a bare hole, a hole drawing produced, and the drill files (plated and unplated holes apart) and each from the placement file on read back against the board; with `panel.json`, a KiKit panel of rows x cols boards in a closed outline at least their size, and its Gerbers | hand-off to fabrication |
 | ALL | `workcenter gates <project>` | the 4 gates above in order, none red, none skipped for a missing engine | a board is called done |
 
 `workcenter design` also lists every control input that can float while the
@@ -376,17 +377,45 @@ Every board's holes are judged with the DRC too (`tools/holes.py`): each bare
 hole, plated hole on no net and cutout, by the least distance from its wall to
 copper of any net on every copper layer, the filled pours included, against
 the fab's published hole to copper (`rules/holes.json`; the least of the 4 fabs
-for a board that names none). A mounting hole needs an entry in `mounting.json`
-beside the board: the fastener, the metal that bears on each face, and the net
-it is bonded to or `none`. No copper of another net may lie under that metal
-with the screw pushed against the hole's wall and the drill as far off as the
-fab allows; the solder mask is not counted as insulation. A mounting hole with
-no entry fails. The gate prints 1 line a hole, and the summary ends `holes
+for a board that names none). A countersink is wall as wide as it is at each
+layer. Any hole a screw passes, from 2.0 mm, a pad's on any net, a via, a cutout
+or a slot open to the edge, needs an entry in `mounting.json` beside the board,
+whatever its footprint is called: the fastener, the metal that bears on each
+face, and the net it is bonded to or `none`; or that no fastener goes through
+it, with why. No copper of another net may lie under that metal with the screw
+pushed against the hole's wall, a washer slid on the screw and the drill as far
+off as the fab allows; the solder mask is not counted as insulation. A hole with
+no entry is not judged, a warning that fails with `--strict`; one whose
+footprint says it is a mounting hole fails with no entry, and so does copper
+that the least metal of the largest screw that passes it would stand on. The gate prints 1 line a hole, and the summary ends `holes
 (<fab>): N measured, M fail, K not judged` on a board that has one;
 `workcenter inspect holes <project>` prints the same without the gate. A design
 places a mounting hole with `d.mounting_hole()`, which writes the entry and the
-keep-outs; `workcenter design` refuses one placed with `d.add()`. The
+keep-outs, and says with `d.no_fastener()` which other holes take none;
+`workcenter design` refuses a mounting hole placed with `d.add()`. The
 `board-gates` skill, "Mounting holes", is the procedure.
+
+Isolation is judged with the DRC as well (`tools/isolation.py`). A project
+that must keep 2 groups of nets apart, or a group from the chassis, states it
+under `barriers` in `mounting.json`, each distance with its document. The gate
+measures the copper between them on every layer, through the laminate, round
+the edge and through the holes, and fails a part that joins them and is not
+named, and a group with no metal in it. A net of neither group that a part joins
+to 1, and a `source` that names no document of `rules/references/index.json` or
+of the project's `library/sources.csv`, is not judged. On every board it
+fails copper of another net bare of solder mask under a metal shell; copper at
+the board's edge is `edge-hole copper-edge`'s to fail, below. A README's
+sentence of isolation names its barrier in `claims.json` (`workcenter claims`).
+`workcenter inspect isolation <project>` prints the same without the gate. The
+`board-gates` skill, "Isolation", is the procedure.
+
+The generator holds the distances to a hole and to the edge without being
+asked: where a project's own KiCad rules would let a pour, a track or a via
+nearer a hole, a cutout or the edge, `workcenter design` writes a rule area
+there, and both routers and the placer are handed it. `workcenter render --views isolation` draws what the
+check measured, 1 sheet a copper layer, with short copper in red;
+`gates --report` writes it as a table; EXPORT writes `fab/hole-drawing.pdf` and
+fails when a hole is in the drill file of the other plating.
 
 Every board is judged with the DRC for what its build asks, by 7 mechanical checks that read the board, the schematic and `parts.csv` and start no engine. `footprint-drawing` (`tools/landpattern.py`) holds each part's pads to its maker's package drawing. `polarity` (`tools/polarity.py`) holds each part that fits 2 ways round to a mark of pin 1, the + or the cathode, seen on the built board or on the assembly drawing, at the pad the symbol names. `part-clearance` (`tools/partclearance.py`) holds each body: off the board or over its edge, in another body, a lead into a body on the other side, a part in a plug's way, a plug against the board or the next plug, a height against the stated space. `access` (`tools/access.py`) holds each port, card slot, terminal block, button, light and display to where its user reaches it. `edge-hole` (`tools/edgeparts.py`) holds copper and parts to the fab's distance from the edge, a V-cut and a mouse bite (copper to a hole is the hole check's, above), and ceramic capacitors to the makers' distance from a break line and a screw hole. `solderability` (`tools/solderability.py`) holds thermal relief on plated pins (a thermal via in an exposed pad, or between its lands, is no pin), equal copper on a chip's 2 pads, the stencil's openings and no open via in a soldered pad (the solder mask's web is `copper mask`, of the copper-defects check). `assembly` (`tools/fiducials.py`) holds fiducial marks, free edges, the size and tooling holes to what the stated assembler publishes; EXPORT holds a panel to the same. Each limit names its document (`rules/footprint-drawing.json`, `rules/polarity-marks.json`, `rules/part-clearance.json`, `rules/edge-hole-parts.json`, `rules/solderability.json`, `rules/assembly/assemblers.json`); a rule with no document holds a property and no number. 1 fault has 1 line: a body over the edge is `part-clearance`'s, and the side a plug comes from is read 1 way for every check. A line starts with the check's word. A board that holds adds nothing to the DRC line; `gates.json` holds each check's counts under `footprint_drawing`, `polarity`, `part_clearance`, `access`, `edge_hole`, `solderability` and `assembly`. What the board does not show and the project does not state is `not judged`: a warning that counts in `GREEN with N warnings`, and a failure with `--strict`. What a project states goes into `mechanical.json` beside the board, 1 part for each check under its id (`tools/mechfile.py`; the `board-gates` skill, "The mechanical checks"). A new project from `workcenter new` states who assembles its board and reaches `gates --strict` GREEN with the 7 checks on.
 
@@ -437,7 +466,7 @@ layer with the outline, bottom layers seen from below) with an overview sheet,
 the 3D board turning once round (`--spin-frames`, `--spin-tilt`, `--spin-zoom`,
 `--spin-pivot`;
 a minute or two of frames). `--views` takes any of schematic, 2d, 3d, layers,
-spin, or all. The 3D views and the GIF are drawn in the board stackup's
+isolation, spin, or all. The 3D views and the GIF are drawn in the board stackup's
 colours (its masks, silkscreens and finish). Its summary names every part the 3D views draw without a body
 (a footprint naming a model that is not on disk); `--strict` fails on one.
 A finished board version shows its layer sheets and a turning
@@ -791,7 +820,9 @@ Not a gate: `workcenter new <dir>` starts a board project
 (`tools/newboard.py`). It writes `design.py` from
 `templates/project/design.py` under the folder's name with a namespace of
 its own, `.gitignore`, `.gitattributes` (`* -text`, so Git converts no
-line end of the project), `parts.csv` with the header `procure` reads, and
+line end of the project), a `README.md` whose first section says that the
+board is a design that has not been built, `claims.json` with no entry yet
+(`workcenter claims`), `parts.csv` with the header `procure` reads, and
 `library/sources.csv` with the header `fetch --row` appends to; a
 `library/sources.csv` above, found as `fetch --row` finds it (it stops
 at the project's own `.git`), serves instead. A file that is there is
@@ -1279,6 +1310,37 @@ statement that opens a file (`.include`, `.lib`, `source`, `load`,
 file of the naming file's folder or of the folder the deck runs in. `verify --fresh`
 starts ngspice for every run. `gates`, `sim` and `measure` never take a run: they keep theirs.
 
+Not a gate: `workcenter claims <project> [--strict] [--text | --init]`
+holds what the README (by any spelling, in the project's folder, `.github/` or
+`docs/`), each document of the project it links and the texts on the board say
+to a check (`tools/claims.py`). Each sentence with a word of `rules/claims.json`
+(isolated, protected, cannot, tested, an absent connection however it is
+said, ...) and each number with a unit needs an entry of `claims.json`: the
+quote, its kind, and its evidence, which runs again now. It fails on a
+sentence with no entry, a quote the document no longer says, evidence that
+is not there or does not hold, a number of the quote that its evidence does
+not hold, a word such as built, measured or certified with no
+`build-record.json`, a sentence in another language than English, and a first section that does not say the board is a
+design that has not been built and what stands behind its claims. A claim
+entered as `none: not verified` is printed at every run; with `--strict` it
+fails unless its sentence says that it is not verified. `gates` judges the
+same against its own results once its 4 gates pass: the line `CLAIMS held:
+...` or `CLAIMS not held: N open` stands above the ratings line, 1 warning of
+a plain run and `RED (claims not held)` with `--strict`; `--report` writes the
+claims no check stands behind under `## Said and not verified: <name>`, then each
+other sentence beside its check and what that said, and the documents not read.
+A
+README with no `claims.json` beside it is 1 line that says so, with the first
+5 sentences. The README of a version folder speaks for each board under it
+(`v0.1/driver/`), and each entry then names its `board`. A project with no
+README is not asked, and `gates --strict` prints `CLAIMS not asked: ...`. It writes
+`build/claims.json`, which
+`next` reads; `--text` reads the words alone and `--init` adds an entry to
+fill for each sentence that has none, and neither starts an engine. The
+command does not understand a sentence: that the evidence is about what the
+sentence says is for its author and a reviewer. The `verification` skill,
+"What the README says", is the procedure.
+
 The owner's decisions are part of the package. A requirement the owner
 withdrew moves to the requirements' Withdrawn table (`| ID | Date |
 Decision | By |`): `verify` names each withdrawn ID in its summary, leaves
@@ -1474,8 +1536,12 @@ Not a gate: `workcenter image [--rev REV] [--json]` prints the content tag of th
   `pack` needs `ratings.json`
 - With a mounting hole: `mounting.json` beside the board, `{"holes": {"H1":
   {"fastener": "M3", "front": "washer", "back": "standoff", "bond":
-  "none"}}}`; the DRC gate fails a mounting hole with no entry.
-  `d.mounting_hole()` writes it for a design
+  "none"}}}`; a mounting hole with no entry fails, and any other hole from
+  2.0 mm with none fails `--strict`.
+  `d.mounting_hole()` and `d.no_fastener()` write it for a design
+- With a `README.md`: `claims.json` beside it, `{"claims": [{"quote": "...",
+  "kind": "...", "evidence": {...}}]}`, for `workcenter claims`; and, once a
+  board was built, `build-record.json`
 - Optional: `product.json` beside the board, `{"kind": "<kind>"}`, for
   `workcenter standards`
 - Optional, a project kept as version folders (`v0.1/`, `v0.2/`, ... at the

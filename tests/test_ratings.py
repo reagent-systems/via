@@ -654,6 +654,34 @@ def test_a_part_with_no_facts_is_not_judged_and_is_named_with_its_part_number(tm
     assert found(report, "not judged") == ["not judged C1 10u: no facts for C-16V"]
 
 
+def test_a_mounting_hole_has_no_rating_and_puts_nothing_on_its_net(tmp_path):
+    """Design.mounting_hole() puts KiCad's hole symbols on the sheet: 1 with no pin, and 1 whose pin is the
+    pad a bonded fastener meets. Neither is a part with a datasheet. A pin more, or another symbol, is."""
+    net, mpns = circuit(
+        C1=("10u", "C-16V", {"1": "TAP", "2": "GND"}),
+        R1=("10k", "R-0402", {"1": "V5", "2": "TAP"}),
+        R2=("10k", "R-0402", {"1": "TAP", "2": "GND"}),
+        H1=("M3", "", {}),
+        H2=("M3", "", {"1": "TAP"}),
+        H3=("M3", "", {"1": "GND", "2": "V5"}),
+        J1=("M3", "", {"1": "GND"}),
+    )
+    net.parts["H3"].symbol = "Mechanical:MountingHole_Pad"
+    net.parts["H1"].symbol = "Mechanical:MountingHole"
+    net.parts["H2"].symbol = "Mechanical:MountingHole_Pad"
+    net.parts["J1"].symbol = "Mechanical:Housing_Pad"
+    facts = library(tmp_path, ceramic("C-16V", 16), chip_resistor())
+    report = ratings.judge(net, mpns, facts, project({"V5": (4.5, 5.5), **GND}), NASA)
+    assert found(report, "not judged") == [
+        "not judged H3 M3: no facts for a part with no part number (Mechanical:MountingHole_Pad)",
+        "not judged J1 M3: no facts for a part with no part number (Mechanical:Housing_Pad)",
+    ]
+    assert any("C1" in line for line in found(report, "hold"))  # H2 is no source: TAP keeps its span
+    assert [n for n in report.notes if "H1" in n] == [
+        "H1, H2: mounting holes, which carry no rating; the DRC gate holds them to mounting.json"
+    ]
+
+
 def test_a_capacitor_whose_rating_nothing_states_is_1_line_and_holds_no_net_back(tmp_path):
     """A capacitor with no datasheet to be had is entered with its kind alone. The command then knows
     it passes no steady current: the tap of the divider beside it keeps its span, the 2 resistors are

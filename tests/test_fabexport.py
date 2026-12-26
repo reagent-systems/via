@@ -91,7 +91,8 @@ def test_export_writes_a_placement_file_ipc2581_and_an_assembly_drawing_that_agr
     # no part on the back, so no page for it
     assert not (fab / "assembly-bottom.pdf").exists()
     assert result["details"]["failures"] == []
-    assert "3 files read back" in result["summary"], result["summary"]
+    # The placement file, the assembly page, IPC-2581, the 2 drill files and the hole drawing.
+    assert "8/8 outputs" in result["summary"] and "6 files read back" in result["summary"], result["summary"]
 
 
 @needs_kicad

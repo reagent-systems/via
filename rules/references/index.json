@@ -550,7 +550,7 @@
         {"says": "Impedance Tolerance ±10%", "for": "antennas/parts.json: the tolerance a built feed line is held to (read 2026-12-24)"},
         {"says": "Soldermask bridge 0.10mm", "for": "copper-defects: mask web 0.10 mm, read 2026-12-24"},
         {"says": "Min. pad spacing: 0.13 mm (black, white)", "for": "copper-defects: mask web in black and white 0.13 mm, read 2026-12-24"},
-        {"says": "Dimension tolerance for routed board edges: ±0.2 mm (regular precision)", "for": "part-clearance: a body or an edge line within 0.2 mm of the board's edge is on it (read 2026-12-24)"},
+        {"says": "Dimension tolerance for routed board edges: ±0.2 mm (regular precision)", "for": "part-clearance: a body or an edge line within 0.2 mm of the board's edge is on it (read 2026-12-24); rules/holes.json jlcpcb-2layer: the place of a cutout's wall, 0.2 mm (read 2026-12-25)"},
         {"says": "Copper clearance from V-cut board edges: ≧0.4 mm", "for": "edge-hole-parts: copper to a V-cut 0.4 mm"},
         {
           "says": "Recommended diameter of mouse bite is 0.5mm-0.8mm; Recommended distance between the two mouse-bites is 0.2-0.3mm.",
@@ -603,6 +603,14 @@
         {
           "says": "variegated or black oil≥4.5mil",
           "for": "copper-defects: mask web 4.5 mil in other colours, read 2026-12-24"
+        },
+        {
+          "says": "Line to board edge distance CNC milling 0.25mm",
+          "for": "rules/holes.json pcbway-standard: copper to a routed edge, 0.25 mm"
+        },
+        {
+          "says": "±0.2mm for CNC routing",
+          "for": "rules/holes.json pcbway-standard: the place of a cutout's wall, 0.2 mm (read 2026-12-25)"
         }
       ]
     },
@@ -3462,6 +3470,17 @@
       "url": "https://suddendocs.samtec.com/catalog_english/tsw_th.pdf",
       "sha256": "3a5770b11668f4e5a11ba9ceeb4817a23f467b8507e3592f55fb6bd8f96e71bc",
       "read": "2026-12-24"
+    },
+    {
+      "id": "sharp-op18002en",
+      "kind": "datasheet",
+      "maker": "Sharp",
+      "number": "OP18002EN",
+      "title": "PC817XxNSZ1B Series, DIP 4pin Photocoupler",
+      "revision": "Jan.15.2018",
+      "url": "https://global.sharp/products/device/lineup/data/pdf/datasheet/PC817XxNSZ1B_e.pdf",
+      "sha256": "04c5dfe12e1140687ec47236af43378758d2b84e2195cdf498cba06646b672f2",
+      "read": "2026-12-25"
     }
   ]
 }

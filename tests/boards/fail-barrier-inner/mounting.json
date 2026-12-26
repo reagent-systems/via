@@ -1,0 +1,68 @@
+{
+  "holes": {
+    "H1": {
+      "fastener": "M3",
+      "front": "washer",
+      "back": "standoff",
+      "bond": "none"
+    },
+    "H2": {
+      "fastener": "M3",
+      "front": "washer",
+      "back": "standoff",
+      "bond": "none"
+    }
+  },
+  "barriers": {
+    "line to logic": {
+      "a": {
+        "nets": [
+          "/LINE",
+          "PGND"
+        ]
+      },
+      "b": {
+        "nets": [
+          "*"
+        ]
+      },
+      "clearance": {
+        "mm": 3.0,
+        "source": "MIL-HDBK-454C, guideline 69, table 69-I, page 69-2: 150 to 300 V, condition B, enclosure I"
+      },
+      "creepage": {
+        "mm": 3.0,
+        "source": "MIL-HDBK-454C, guideline 69, table 69-I, page 69-2: 150 to 300 V, condition B, enclosure I"
+      },
+      "bridges": {
+        "U1": {
+          "why": "carries the line's state to the logic by light",
+          "rating": "5000 V RMS for 1 minute",
+          "source": "PC817XxNSZ1B Series, OP18002EN, page 4: Viso(rms) 5 kV, AC for 1 minute"
+        }
+      }
+    },
+    "0 V to chassis": {
+      "a": {
+        "nets": [
+          "/LINE",
+          "PGND"
+        ]
+      },
+      "b": {
+        "chassis": true,
+        "edges": {
+          "left": 0
+        }
+      },
+      "clearance": {
+        "mm": 1.5,
+        "source": "MIL-HDBK-454C, guideline 69, table 69-I, page 69-2: 0 to 150 V, condition A, enclosure I"
+      },
+      "creepage": {
+        "mm": 1.5,
+        "source": "MIL-HDBK-454C, guideline 69, table 69-I, page 69-2: 0 to 150 V, condition A, enclosure I"
+      }
+    }
+  }
+}

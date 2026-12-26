@@ -52,7 +52,9 @@ VERIFICATION = ".claude/skills/verification/SKILL.md"
 RATINGS = ".claude/skills/ratings/SKILL.md"
 PROCUREMENT = ".claude/skills/procurement/SKILL.md"
 LEGEND = ".claude/skills/legend/SKILL.md"
+CLAIMS = f'{VERIFICATION}, "What the README says"'
 MOUNTING = f'{GATES}, "Mounting holes"'
+ISOLATION = f'{GATES}, "Isolation"'
 HIGHSPEED = ".claude/skills/highspeed/SKILL.md"
 FABRICATION = ".claude/skills/fabrication/SKILL.md"
 PINS = f'{GATES}, "pins.json"'  # what a project states for the checks of what nobody declares
@@ -407,31 +409,6 @@ HINTS: list[tuple[str, str, str]] = [
         "`d.zone` of the design file. A track the router drew: route again, or draw that link by hand.",
         f'{GATES}, "Common violations"',
     ),
-    (
-        r"^drc: hole (\S+|cutout \S+): \S+ is a mounting hole and the project does not say",
-        "Place the hole with `d.mounting_hole()` in the design file: it writes the entry and keeps copper "
-        "off it. A board with no design file: write the entry in mounting.json.",
-        MOUNTING,
-    ),
-    (
-        r"^drc: hole .*(is not filled, so its distance|check not run)",
-        "Fill the zones: run `workcenter design` on the design file, or press B in KiCad and save. For a "
-        "check that did not run, follow its line, then `workcenter doctor`.",
-        MOUNTING,
-    ),
-    (
-        r"^drc: hole mounting\.json",
-        "Correct mounting.json at the entry the line names. In a design, correct the call "
-        "`d.mounting_hole()` and write the board again.",
-        MOUNTING,
-    ),
-    (
-        r"^drc: hole ",
-        "Keep the copper the line names off the hole. In a design, place a mounting hole with "
-        "`d.mounting_hole()`, or draw a `d.keepout(..., pours=True)` round another hole. Never name a "
-        "smaller fastener than the one that is used.",
-        MOUNTING,
-    ),
     # The mechanical checks of the DRC gate (tools/mechfile.py names their part of mechanical.json). A line
     # that asks for a statement, then the line of each check that names a fault.
     (
@@ -538,6 +515,89 @@ HINTS: list[tuple[str, str, str]] = [
         "Widen the track, add the vias or take the connector the line names, in the design file. Then "
         "route the board again.",
         "rules/copper/README.md",
+    ),
+    (
+        r"^drc: hole (\S+|cutout \S+): \S+ is a mounting hole and the project does not say",
+        "Place the hole with `d.mounting_hole()` in the design file: it writes the entry and keeps copper "
+        "off it. A board with no design file: write the entry in mounting.json.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: hole .*(is not filled, so its distance|check not run)",
+        "Fill the zones: run `workcenter design` on the design file, or press B in KiCad and save. For a "
+        "check that did not run, follow its line, then `workcenter doctor`.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: hole .* screw passes it.* and the project does not say what goes through it",
+        "Say what the hole is for. In a design, a screw's hole is `d.mounting_hole()`. A connector's peg, "
+        "a window or a tooling hole is `d.no_fastener(<reference>, <why>)`. A board with no design file: "
+        "write the entry in mounting.json.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: hole .*(say `why` in its entry|: the source .* names no document)",
+        "Write what the line asks into the hole's entry: `why`, or a `source`. A `source` names a document "
+        "of the index or of library/sources.csv. In a design, both are arguments of `d.mounting_hole()`.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: hole mounting\.json",
+        "Correct mounting.json at the entry the line names. In a design, correct the call "
+        "`d.mounting_hole()` and write the board again.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: hole ",
+        "Keep the copper the line names off the hole. In a design, place a mounting hole with "
+        "`d.mounting_hole()`, or draw a `d.keepout(..., pours=True)` round another hole. Never name a "
+        "smaller fastener than the one that is used.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: isolation .*: the source .* names no document",
+        "Name the document the distance or the rating was read from. Use its number when "
+        "rules/references/index.json holds it. Else fetch it with `workcenter fetch`, which adds its row "
+        "to library/sources.csv.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: isolation .*(holds no copper and no metal|whether a screw of the chassis)",
+        "Say what the chassis is. Write the entry of each screw's hole under `holes`, and the barrier's "
+        "`edges` and `shells`. A group with no metal was not measured.",
+        MOUNTING,
+    ),
+    (
+        r"^drc: isolation .*(`bridges` does not name it|joins nothing across|in neither group)",
+        "Take the part off the barrier, or name it under the barrier's `bridges`. There, give its reason, "
+        "its rating and the rating's document. Put a net of neither group in the group it belongs to.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: isolation (mounting\.json|.*(is no net of the board|in both groups|has no metal shell))",
+        "Correct the entry of mounting.json the line names. In a design file, correct `d.isolation` and "
+        "write the board again.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: isolation (not judged|check not run)",
+        "Fill the zones: run `workcenter design` on the design file, or press B in KiCad and save. For a "
+        "check that did not run, follow its line, then `workcenter doctor`.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: isolation ",
+        "Move the copper the line names away from the barrier. Draw the zone's polygon further back, or "
+        "a `d.keepout(..., pours=True)` over the strip on every layer. Never state a smaller distance "
+        "than the document gives.",
+        ISOLATION,
+    ),
+    (
+        r"^drc: shell ",
+        "Close the solder mask over the copper under the metal body, or move the copper out from under it. "
+        "Correct `bodies` when the line names a pad the footprint lacks. Draw the body on the footprint's "
+        "Fab layer when the line says it has none.",
+        ISOLATION,
     ),
     (
         r"^sim: no sim/corners\.json",
@@ -814,6 +874,31 @@ HINTS: list[tuple[str, str, str]] = [
         "A requirement is not met. FAIL: change the design. OPEN: produce the evidence the row names. "
         "No corners: write sim/corners.json.",
         f"{VERIFICATION}",
+    ),
+    (
+        r"^claims: .*has no entry in claims\.json",
+        "Give the sentence an entry in claims.json with the check that shows it. `workcenter claims "
+        "<project> --init` writes each entry to fill. With no check, take the sentence out, or write in it "
+        "that it is not verified.",
+        CLAIMS,
+    ),
+    (
+        r"^claims: .*says a board was built, measured or certified",
+        "Name the check that was run (the gate, the deck) in the sentence. When a board was built, write "
+        "build-record.json with who, when and each reading.",
+        CLAIMS,
+    ),
+    (
+        r"^claims: .*first section",
+        "Write the status paragraph at the top of README.md. It says that the board is a design that has "
+        "not been built. It names what stands behind the claims.",
+        CLAIMS,
+    ),
+    (
+        r"^claims: ",
+        "Correct the sentence or its entry in claims.json as the line says. Evidence that fails means the "
+        "sentence is wrong. Never loosen a bound to keep a sentence.",
+        CLAIMS,
     ),
     (r"^verify: ", "Correct the verification package as the line says.", f"{VERIFICATION}"),
     # check bom-consistency: EXPORT's lines about the parts list (tools/bomcheck.py)
@@ -1410,6 +1495,18 @@ def next_step(cli, target: str, run_check=True) -> Step:
             f"STOCK not held: {stocked.why}",
             f'{PROCUREMENT}, "Stock before routing"',
             "the last line is STOCK HELD",
+        )
+    import claims
+
+    left, why = claims.state(project)
+    if left:
+        do, read = hint("claims", why) if left == "open" else ("Hold the README to its checks.", CLAIMS)
+        return Step(
+            do,
+            f"{wc} claims {quoted} --strict",
+            f"CLAIMS not held: {why}" if left == "open" else why,
+            read,
+            "the last line starts with CLAIMS HELD",
         )
     package = project.dir / "verification"
     if package.is_dir():

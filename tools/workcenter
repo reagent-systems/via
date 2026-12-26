@@ -74,8 +74,8 @@ NGSPICE = find_program(NGSPICE_CANDIDATES)
 EXIT_PASS, EXIT_FAIL, EXIT_SKIP = 0, 1, 2
 GATE_ORDER = ("erc", "drc", "sim", "export")
 # What `render` can draw; the turning GIF takes a minute or two, so it is drawn only when asked for.
-RENDER_VIEWS = ("schematic", "2d", "3d", "layers", "spin")
-DEFAULT_VIEWS = ("schematic", "2d", "3d", "layers")
+RENDER_VIEWS = ("schematic", "2d", "3d", "layers", "isolation", "spin")
+DEFAULT_VIEWS = ("schematic", "2d", "3d", "layers", "isolation")
 # Technical layers drawn one per image after the copper, front before back.
 LAYER_IMAGES = (
     "F.Silkscreen",
@@ -445,6 +445,12 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
 
     bored = holes.gate(project, strict, fab)
     red = red or bored["red"]
+    # The barriers mounting.json states, copper at the board's edge and under a metal shell, and a README's
+    # words of isolation: tools/isolation.py. KiCad knows of no group of nets that must stay apart.
+    import isolation
+
+    apart = isolation.gate(project, strict, fab)
+    red = red or apart["red"]
     found = undeclared_checks(project, out, strict, DRC_CHECKS, fab=fab)
     red = red or found["red"]
     return Result(
@@ -457,6 +463,8 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
         + f", {text['summary']}"
         # A board with no hole to judge says nothing of holes.
         + (f", {bored['summary']}" if bored["lines"] or bored["failures"] else "")
+        # Nor one with no barrier and nothing at fault of isolation.
+        + (f", {apart['summary']}" if apart["lines"] or apart["failures"] else "")
         + found["summary"],
         {
             "fab": Path(fab).stem if fab else None,
@@ -467,15 +475,18 @@ def gate_drc(project: Project, out: Path, strict: bool = False, fab: str | None 
             **({"board_rules": rules} if rules else {}),
             "legend": text,
             "holes": bored,
+            "isolation": apart,
             **found["parts"],
             "undeclared_warnings": len(found["warnings"]),
             "failures": (rules["failures"] if rules else [])
             + text["failures"]
             + bored["failures"]
+            + apart["failures"]
             + found["failures"],
             "warnings": (rules["warnings"] if rules else [])
             + text["warnings"]
             + bored["warnings"]
+            + apart["warnings"]
             + found["warnings"],
         },
         [str(report)],
@@ -2674,7 +2685,7 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
     gerbers.mkdir(exist_ok=True)
     jobs: list[tuple[str, list[str], Path]] = [
         ("gerbers", [KICAD_CLI, "pcb", "export", "gerbers", "--output", f"{gerbers}/", project.pcb], gerbers),
-        ("drill", [KICAD_CLI, "pcb", "export", "drill", "--output", f"{gerbers}/", project.pcb], gerbers),
+        ("drill", drill_command(gerbers, project.pcb), gerbers),
     ]
     if project.sch:
         jobs.append(
@@ -2718,10 +2729,25 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
         else:
             failures.append(name)
             lines.append(f"{name}: {Path(str(cmd[0])).name} exit {proc.returncode}, wrote no {expect.name}")
+    # The hole drawing needs no engine: tools/holesheet.py writes it, and it is read back against the
+    # drill files. A board whose every hole is a pad's or a via's has none.
+    import holesheet
+
+    drawing = fab / "hole-drawing.pdf"
+    drawing.unlink(missing_ok=True)
+    drew = int(bool(holesheet.drawn_holes(facts)))
+    if drew:
+        entries = holesheet.write_drawing(project, facts, drawing)
+        hits, _ = fabfiles().drill_hits(drill_files(gerbers), facts)
+        lines += holesheet.check_drawing(drawing.read_bytes(), facts, entries, hits, drawing.name)
+        artifacts.append(str(drawing))
     gerber_files = sorted(p.name for p in gerbers.iterdir()) if gerbers.is_dir() else []
     details["gerber_files"] = gerber_files
-    read = sum(1 for name, _, _ in jobs if name in READ_BACK and name not in failures)
-    summary = f"{len(jobs) - len(failures)}/{len(jobs)} outputs, {len(gerber_files)} gerber files"
+    read = sum(1 for name, _, _ in jobs if name in READ_BACK and name not in failures) + drew
+    read += len(drill_files(gerbers)) if "drill" not in failures else 0
+    summary = (
+        f"{len(jobs) - len(failures) + drew}/{len(jobs) + drew} outputs, {len(gerber_files)} gerber files"
+    )
     summary += f", {read} files read back"
     not_judged = ""
     if (project.dir / "panel.json").is_file():
@@ -2750,6 +2776,19 @@ def gate_export(project: Project, out: Path, strict: bool = False, step: bool = 
     if not_judged:
         summary += f"; panel not judged: {not_judged}"
     return Result("export", status, summary, details, artifacts)
+
+
+def drill_command(gerbers: Path, pcb: Path) -> list:
+    """kicad-cli's drill files, the plated holes and the holes with no plating in 1 file each: in KiCad's
+    1 merged file only a comment tells them apart. An earlier run's drill files are taken away first, or a
+    merged one would stay beside the 2."""
+    for old in gerbers.glob("*.drl"):
+        old.unlink()
+    return [KICAD_CLI, "pcb", "export", "drill", "--excellon-separate-th", "--output", f"{gerbers}/", pcb]
+
+
+def drill_files(gerbers: Path) -> dict[str, str]:
+    return {p.name: p.read_text(encoding="utf-8") for p in sorted(gerbers.glob("*.drl"))}
 
 
 def fabfiles():
@@ -2817,6 +2856,8 @@ def read_back(name: str, path: Path, facts: dict) -> list[str]:
         return ff.check_assembly(path.read_bytes(), facts, name.removeprefix("assembly-"), path.name)
     if name == "ipc2581":
         return ff.check_ipc2581(path.read_text(encoding="utf-8"), facts, path.name)
+    if name == "drill":
+        return ff.check_drill(drill_files(path), facts)
     return []
 
 
@@ -2867,10 +2908,16 @@ def export_panel(project: Project, fab: Path, facts: dict) -> tuple[dict, list[s
     import edgeparts
 
     lines += edgeparts.panel_lines(board, project.dir, project.name)
-    for name, sub in (("gerbers", "gerbers"), ("drill", "drill")):
-        made = run([KICAD_CLI, "pcb", "export", sub, "--output", f"{gerbers}/", board], cwd=folder)
+    for name, cmd in (
+        ("gerbers", [KICAD_CLI, "pcb", "export", "gerbers", "--output", f"{gerbers}/", board]),
+        ("drill", drill_command(gerbers, board)),
+    ):
+        made = run(cmd, cwd=folder)
         if made.returncode != 0:
             lines.append(f"panel {name}: kicad-cli exit {made.returncode}")
+        elif name == "drill":
+            whole = fabfiles().board_facts(board.read_text(encoding="utf-8"))
+            lines += fabfiles().check_drill(drill_files(gerbers), whole)
     details = {"python": py, "file": str(board), "rows": layout["rows"], "cols": layout["cols"], **info}
     details["gerber_files"] = sorted(p.name for p in gerbers.iterdir())
     return details, lines, ""
@@ -3176,9 +3223,9 @@ def png_size(png: Path) -> tuple[int, int]:
     return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
 
 
-def layer_sheet(plotted: list[tuple[str, Path]], rdir: Path) -> tuple[Path, int]:
+def layer_sheet(plotted: list[tuple[str, Path]], rdir: Path, folder: str = "layers") -> tuple[Path, int]:
     """An SVG that lays the layer images out in a grid, each under its name, for rsvg-convert to flatten.
-    The images are referenced from `layers/`, below the sheet, which librsvg allows."""
+    The images are referenced from `folder`, below the sheet, which librsvg allows."""
     w0, h0 = png_size(plotted[0][1])
     cols = max(1, min(len(plotted), round(math.sqrt(len(plotted) * 1.6 * h0 / w0))))
     cell_w = 600 if w0 >= h0 else 250
@@ -3202,9 +3249,9 @@ def layer_sheet(plotted: list[tuple[str, Path]], rdir: Path) -> tuple[Path, int]
         )
         parts.append(
             f'<image x="{x}" y="{y + label}" width="{cell_w}" height="{round(cell_w * h / w)}" '
-            f'xlink:href="layers/{png.name}"/>'
+            f'xlink:href="{folder}/{png.name}"/>'
         )
-    sheet = rdir / "layers.svg"
+    sheet = rdir / f"{folder}.svg"
     sheet.write_text("\n".join([*parts, "</svg>"]) + "\n", encoding="utf-8")
     return sheet, width
 
@@ -3368,6 +3415,31 @@ def gate_render(
         if plotted:
             sheet, sheet_w = layer_sheet(plotted, rdir)
             to_png(sheet, rdir / "layers.png", sheet_w, LAYER_BACKGROUND)
+            sheet.unlink()
+    if project.pcb and "isolation" in views:
+        # What the DRC gate's hole check measured, drawn: tools/holesheet.py. A board with no hole to judge
+        # has no sheet, and a check that could not run is the DRC gate's to fail: here it is a skip.
+        import holesheet
+
+        idir = rdir / "isolation"
+        shutil.rmtree(idir, ignore_errors=True)
+        (rdir / "isolation.png").unlink(missing_ok=True)
+        try:
+            sheets, _ = holesheet.isolation(project)
+        except (ValueError, OSError, RuntimeError, holesheet.kicadchild.Missing) as exc:
+            sheets = {}
+            skipped.append(f"isolation: {exc}")
+        plotted = []
+        for layer, drawn_svg in sheets.items():
+            idir.mkdir(exist_ok=True)
+            svg, png = (idir / f"{layer.replace('.', '-')}{ext}" for ext in (".svg", ".png"))
+            svg.write_text(drawn_svg, encoding="utf-8")
+            if to_png(svg, png, width, LAYER_BACKGROUND):
+                plotted.append((layer, png))
+            svg.unlink()
+        if plotted:
+            sheet, sheet_w = layer_sheet(plotted, rdir, "isolation")
+            to_png(sheet, rdir / "isolation.png", sheet_w, LAYER_BACKGROUND)
             sheet.unlink()
     if project.pcb and "spin" in views:
         ffmpeg = shutil.which("ffmpeg")
@@ -6682,7 +6754,7 @@ def cmd_placement(args) -> int:
 
 
 INSPECT_SCRIPT = SRC_DIR / "tools" / "inspect_board.py"
-INSPECT_VIEWS = ("map", "list", "probe", "net", "islands", "resistance", "crossed", "holes")
+INSPECT_VIEWS = ("map", "list", "probe", "net", "islands", "resistance", "crossed", "holes", "isolation")
 
 
 def point(value: str) -> tuple[float, float]:
@@ -6717,14 +6789,16 @@ def board_file(path: str) -> str:
 
 def cmd_inspect(args) -> int:
     """Read a board with KiCad's own geometry: tools/inspect_board.py under the venv's Python, which
-    sees pcbnew and Pillow; it writes only map's images, into --out. `holes` is the DRC gate's own reading
-    (tools/holes.py), without the gate."""
-    if args.view == "holes":
+    sees pcbnew and Pillow; it writes only map's images, into --out. `holes` and `isolation` are the DRC
+    gate's own readings (tools/holes.py, tools/isolation.py), without the gate."""
+    if args.view in ("holes", "isolation"):
         board_file(args.board)  # a folder with no board is refused as for every view
         sys.path.insert(0, str(SRC_DIR / "tools"))
         import holes
+        import isolation
 
-        return holes.inspect(find_project(args.board), args.json or args.inspect_json)
+        view = {"holes": holes, "isolation": isolation}[args.view]
+        return view.inspect(find_project(args.board), args.json or args.inspect_json)
     spec: dict = {"what": args.view, "board": board_file(args.board), "json": args.json or args.inspect_json}
     if getattr(args, "box", None):
         x0, x1, y0, y1 = args.box
@@ -7675,6 +7749,7 @@ def gates_verdict(
     strict: bool = False,
     stock_open: bool = False,
     stock_expired: bool = False,
+    claims_open: bool = False,
 ) -> tuple[str, int]:
     """A run's verdict and its exit code. GREEN says every gate that had something to run passed. It
     names the count of warnings beside the word, never behind it, and the gates that had nothing to
@@ -7685,7 +7760,9 @@ def gates_verdict(
     warning of a GREEN run, and a strict run is `RED (ratings not held)`. `stock_open`: the project has a
     stock.json that does not say STOCK HELD (stock.state): 1 warning too, and `RED (stock not held)`
     for a strict run. `stock_expired`: the record said STOCK HELD and is only too old; that is 1
-    warning and never RED. A record that was not held stays `stock_open` at any age."""
+    warning and never RED. A record that was not held stays `stock_open` at any age. `claims_open`: the
+    README says something no check of this run stands behind (claims.judge): 1 warning too, and
+    `RED (claims not held)` for a strict run."""
     statuses = {r.status for r in results}
     absent = [r.gate.upper() for r in results if r.status == "skip" and r.details.get("engine_missing")]
     if statuses & {"fail", "error"}:
@@ -7698,7 +7775,9 @@ def gates_verdict(
         return "RED (ratings not held)", EXIT_FAIL
     if stock_open and strict and not stock_expired:
         return "RED (stock not held)", EXIT_FAIL
-    warnings = sum(warning_count(r) for r in results) + int(ratings_open) + int(stock_open)
+    if claims_open and strict:
+        return "RED (claims not held)", EXIT_FAIL
+    warnings = sum(warning_count(r) for r in results) + int(ratings_open) + int(stock_open) + int(claims_open)
     idle = [r.gate for r in results if r.status == "skip"]
     said = "GREEN" + (f" with {warnings} warning{'' if warnings == 1 else 's'}" if warnings else "")
     return said + (f" (nothing to run for: {', '.join(idle)})" if idle else ""), EXIT_PASS
@@ -7738,8 +7817,9 @@ def emit(results: list[Result], args, out: Path | None = None, note: bool = True
             print(f"{r.status.upper():6} {r.gate:10} {r.summary}  [{r.seconds}s]")
             for v in r.details.get("first", [])[:5]:
                 print(f"       - {v.get('severity')}: {v.get('type')}: {v.get('description')}")
-            for line in r.details.get("holes", {}).get("lines", []) if r.gate == "drc" else []:
-                print(f"       {line}")
+            for part in ("holes", "isolation") if r.gate == "drc" else ():
+                for line in r.details.get(part, {}).get("lines", []):
+                    print(f"       {line}")
             failures = r.details.get("failures", [])
             for f in failures:
                 print(f"       - {f}")
@@ -7806,12 +7886,23 @@ def cmd_gates(args) -> int:
         rated = guide().ratings_state(sys.modules[__name__], project)
     # The same for a project with a stock.json: the gates read the record, and ask no source.
     stocked = stock().state(sys.modules[__name__], project)
+    # What the README says is held to this run's own results, and to evidence run now: no record is read.
+    # A gate that did not pass leaves nothing to stand behind a sentence.
+    said_so = claims().judge
+    ran = gates_verdict(results)[0].startswith("GREEN")
+    with timings.stage("claims") if claims().home(project) else contextlib.nullcontext():
+        told = said_so(project, out, sys.modules[__name__], args.strict, results, run=ran)
+    if told.asked and ran:
+        claims().write(told, out)
+    elif told.asked:
+        (out / claims().FILE).unlink(missing_ok=True)
     said, code = gates_verdict(
         results,
         rated.asked and not rated.held,
         args.strict,
         stocked.asked and not stocked.held,
         stocked.expired,
+        told.asked and ran and not told.held,
     )
     named = hostos.shell_word(str(args.project))
     emit(results, args, out)
@@ -7822,6 +7913,15 @@ def cmd_gates(args) -> int:
             if result.gate == "sim":
                 for line in thermal().lines(result.details):
                     print(line)
+        if ran:
+            for line in claims().pairs(told):
+                print(f"       claims: {line}")
+            for line in told.not_verified:
+                print(f"       not verified: {line}")
+            for line in told.lines:
+                print(f"       - claims: {line}")
+        if args.strict and not told.asked:  # done is said on this run: nothing the project says was read
+            print(claims().not_asked(project))
     if args.report:
         # The one file a gate run writes outside `out`: named by the user, only between its markers.
         with timings.stage("report"):
@@ -7832,6 +7932,7 @@ def cmd_gates(args) -> int:
                 sys.modules[__name__],
                 verdict=said,
                 ratings=rated.line(named),
+                claims=claims().report(told) if told.asked and ran else "",
             )
         if not args.json:
             print(f"wrote {', '.join(blocks)} into {args.report}")
@@ -7839,6 +7940,14 @@ def cmd_gates(args) -> int:
     # With --json, stdout holds the gates' records alone, and the 2 lines go to stderr.
     last = (rated.line(named), f"{said}: {project.name}  report {out / 'gates.json'}")
     # A project with no stock.json gets no line for it: the line above the verdict stays the ratings'.
+    # Nor a project with no README for its claims.
+    if told.asked:
+        how = (
+            f"{'held' if told.held else 'not held'}: {told.said}"
+            if ran
+            else "not judged: a gate did not pass"
+        )
+        last = (f"CLAIMS {how}" + ("" if told.held and ran else f" (workcenter claims {named})"), *last)
     for line in ((stocked.line(named),) if stocked.asked else ()) + last:
         print(line, file=sys.stderr if args.json else sys.stdout)
     return code
@@ -7872,6 +7981,14 @@ def guide():
     """tools/guide.py: `next`, the one next step for a project."""
     sys.path.insert(0, str(SRC_DIR / "tools"))
     import guide as module
+
+    return module
+
+
+def claims():
+    """tools/claims.py: `claims`, what the README says held to the check behind each sentence."""
+    sys.path.insert(0, str(SRC_DIR / "tools"))
+    import claims as module
 
     return module
 
@@ -8325,6 +8442,11 @@ def command(argv: list[str] | None = None) -> int:
         "each hole that joins no net and each mounting hole: its drill, its fastener and bond from "
         "mounting.json, and its distance to copper on each layer beside the limit; exit 1 on a failure",
     )
+    add_view(
+        "isolation",
+        "each barrier of mounting.json: the least distance between its 2 groups on each layer and the parts "
+        "that bridge it; copper at the board's edge and bare under a metal shell; exit 1 on a failure",
+    )
     q = add_view("map", "one PNG per copper layer of a window, written to --out", box=True)
     q.add_argument("--layers", nargs="+", help="copper layers to draw (default every one), e.g. F.Cu In2.Cu")
     q.add_argument("--scale", type=float, default=60.0, help="pixels per mm (default 60)")
@@ -8393,6 +8515,7 @@ def command(argv: list[str] | None = None) -> int:
     guide().register(sub, sys.modules[__name__])
     chipflow().register(sub, sys.modules[__name__])
     ratings().register(sub, sys.modules[__name__])
+    claims().register(sub, sys.modules[__name__])
     stock().register(sub, sys.modules[__name__])
     references().register(sub, sys.modules[__name__])
     routebench().register(sub, sys.modules[__name__])

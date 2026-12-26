@@ -41,6 +41,7 @@ tests/test_ci_nightly_issue.py,linux,"the nightly's issue, written by an Ubuntu 
 tests/test_ci_notjudged.py,linux,CI.md's table against a collection made as on GitHub's Ubuntu runner
 tests/test_ci_scope.py,linux,"CI's scope of a change, run in bash as the Ubuntu job runs it"
 tests/test_ci_tag_release.py,linux,"the releases' tags, put on by an Ubuntu job; its steps run in bash"
+tests/test_claims.py,posix,not on the desktop list; not run on Windows yet
 tests/test_clock.py,posix,not on the desktop list; not run on Windows yet
 tests/test_copper.py,posix,not on the desktop list; not run on Windows yet
 tests/test_copperdefects.py,posix,not on the desktop list; not run on Windows yet
@@ -89,10 +90,13 @@ tests/test_guide_ratings.py,posix,not on the desktop list; not run on Windows ye
 tests/test_harvest.py,posix,not on the desktop list; not run on Windows yet
 tests/test_highspeed.py,posix,not on the desktop list; not run on Windows yet
 tests/test_highspeed_drc.py,posix,not on the desktop list; not run on Windows yet
+tests/test_holeroom.py,posix,not on the desktop list; not run on Windows yet
 tests/test_holes.py,posix,not on the desktop list; not run on Windows yet
+tests/test_holesheet.py,posix,not on the desktop list; not run on Windows yet
 tests/test_hostos.py,desktop,"the platform layer: every difference between Linux, macOS and Windows; not proved off Linux: kill_tree's end of a grandchild (/proc) and the match with today's code"
 tests/test_image.py,linux,the Linux container image
 tests/test_inspect.py,posix,not on the desktop list; not run on Windows yet
+tests/test_isolation.py,posix,not on the desktop list; not run on Windows yet
 tests/test_install_apt.py,linux,install.sh's apt step on Ubuntu
 tests/test_install_doc.py,posix,not on the desktop list; not run on Windows yet
 tests/test_install_macos.py,posix,"it runs install-macos.sh in bash with stand-in programs that it writes by hand"

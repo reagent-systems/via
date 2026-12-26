@@ -1146,6 +1146,10 @@ class Part:
         return f"unconnected-({self.ref}-{pin.name.replace('/', '{slash}')}-Pad{pin.number})"
 
 
+# A drilled pad's kind as the hole check names it (tools/holes.py).
+HOLE_KINDS = {"np_thru_hole": "bare", "thru_hole": "plated"}
+
+
 @dataclass
 class PadBox:
     """A placed pad's copper on one layer, in board coordinates."""
@@ -1245,6 +1249,14 @@ class Design:
     keepouts: list[dict] = field(default_factory=list)  # areas no track, via or part enters, see keepout()
     # Each mounting hole's entry of mounting.json, by its reference (mounting_hole()); write() writes the file.
     mounting: dict[str, dict] = field(default_factory=dict)
+    # The other keys of mounting.json, as the file takes them: `barriers` and `bodies`
+    # (tools/isolation.py). write() puts them beside the holes; the DRC gate measures them.
+    isolation: dict[str, dict] = field(default_factory=dict)
+    # What hold_mounting() worked out for each: its room by layer, the room the design asked, its entry.
+    mounting_room: dict[str, dict] = field(default_factory=dict)
+    # The fab the hole check holds the board to where that is not `fab`: a board read from its file, whose
+    # rule file is a copy of a fab's (tools/boardroute.py).
+    hole_fab: str = ""
     islands: list[list[str]] = field(default_factory=list)  # pads cut off from their pour, set by write()
     filled: dict = field(default_factory=dict)  # the DRC report of the last zone fill write() ran
     # Nets taken as held at a level though nothing on this board holds them, each with the reason: an
@@ -1270,6 +1282,7 @@ class Design:
     # parts.csv (tools/blocks.py). A design that names none writes what it wrote before.
     files: dict[str, str] = field(default_factory=dict)
     _holes_cache: tuple | None = field(default=None, repr=False)
+    _fab_cache: tuple | None = field(default=None, repr=False)
     _symcache: dict[str, Symbol] = field(default_factory=dict, repr=False)
     _fpcache: dict[str, Footprint] = field(default_factory=dict, repr=False)
 
@@ -1959,6 +1972,8 @@ class Design:
         # larger rule (M79).
         holes = self.hole_clearances()
         hole_max = max(holes.values()) - 1e-6
+        fab = self._hole_fab()
+        bare = {ly: fab.copper("bare", ly, self.copper_layers).mm for ly in holes}
 
         def clear(other: str) -> float:
             return max(mine, self.class_of(other)["clearance"]) - 1e-6
@@ -1977,7 +1992,7 @@ class Design:
                     - (pad.x2 - pad.x1) / 2,
                 )
             if pad.kind == "np_thru_hole":
-                if gap < max(r + self.edge_clearance, drill / 2 + 0.25):
+                if gap < max(r + bare[pad.layer] - 1e-6, r + self.edge_clearance, drill / 2 + 0.25):
                     out.append(f"too near {pad.ref}'s non-plated hole")
             elif (
                 pad.drill
@@ -2335,6 +2350,7 @@ class Design:
         sch_at: tuple[float, float],
         footprint: str = "",
         why: str = "",
+        room: float = 0.0,
     ) -> Part:
         """A hole a fastener goes through, at `at` on the board: the part, its entry in the project's
         mounting.json, and the room round it, so that the DRC gate's hole check (tools/holes.py) holds.
@@ -2348,7 +2364,8 @@ class Design:
         enters. A bonded hole is plated, with a pad of its net on both faces; its pad asks other nets'
         copper the same distance, and its own net's pour joins it. The footprint is KiCad's clearance hole
         for the fastener, or `footprint`; the distances come from rules/holes.json and the design's fab, so
-        set `fab`, `copper_layers` and `rules` before the call."""
+        set `fab`, `copper_layers` and `rules` before the call. `room` asks for more, in mm from the hole's
+        wall on every layer; under the greatest distance the check asks it is refused."""
         import holes  # tools/holes.py: the table, the entry's rules and the distances the gate asks
 
         pack = holes.read_pack()
@@ -2375,10 +2392,8 @@ class Design:
         )
         self.no_sim(ref, "a mounting hole")
         assert part.footprint
-        holed = [p for p in part.footprint.pads if p.drill]
-        bore = max(holed, key=lambda p: p.drill, default=None)
-        kinds = {"np_thru_hole": "bare", "thru_hole": "plated"}
-        if bore is None or (tied and kinds[bore.kind] != "plated"):
+        bore = self._bore(part)
+        if bore is None or (tied and HOLE_KINDS[bore.kind] != "plated"):
             self.parts.remove(part)
             raise ValueError(
                 f"mounting_hole {ref}: {name} has no {'plated ' if tied else ''}hole"
@@ -2390,43 +2405,271 @@ class Design:
                 f"mounting_hole {ref}: a {fastener} screw, {fmt(entry.screw)} mm, does not pass the "
                 f"{fmt(bore.drill)} mm hole of {name}"
             )
+        if room:
+            limits = [
+                holes.keep_out(entry, HOLE_KINDS[bore.kind], ly, self.copper_layers, self._hole_fab())
+                for ly in self.copper_names()
+            ]
+            least = max(limits, key=lambda limit: limit.mm)
+            if room < least.mm:
+                self.parts.remove(part)
+                raise ValueError(
+                    f"mounting_hole {ref}: room {fmt(room)} mm is under the {fmt(round(least.mm, 4))} mm the "
+                    f"DRC gate asks ({least.why}): a room is widened, never narrowed"
+                )
         self.mounting[ref] = said
-        copper = self.copper_names()
-        fab = holes.fab_of(self.fab or None, copper)
-        room = {
+        self.hold_mounting(part, entry, room)
+        return part
+
+    def no_fastener(self, hole: str, why: str) -> None:
+        """Say that no fastener goes through a hole a screw would pass: a connector's pegs, the slots of its
+        shell, a window for a display, a tooling hole. `hole` is the reference of a part already added, for
+        all of its holes, or `@x,y` for 1 hole by its centre on the board; `why` is what it is for. The DRC
+        gate's hole check asks for the entry of each such hole, whatever its footprint is called."""
+        import holes
+
+        said = {"fastener": holes.NONE, "why": why}
+        holes.read_entry(f"no_fastener {hole}", said)
+        if not holes.CUTOUT_RE.match(hole) and all(part.ref != hole for part in self.parts):
+            raise ValueError(f"no_fastener {hole}: no part of the design; add it first, or write @x,y")
+        self.mounting[hole] = said
+
+    @staticmethod
+    def _bore(part: Part) -> Pad | None:
+        """The hole of a mounting hole's footprint the fastener goes through: its widest."""
+        assert part.footprint
+        return max((p for p in part.footprint.pads if p.drill), key=lambda p: p.drill, default=None)
+
+    def _hole_fab(self):
+        """The fab whose distances the hole check holds this board to (tools/holes.py Fab)."""
+        import holes
+
+        key = (self.hole_fab or self.fab or None, self.copper_layers)
+        if self._fab_cache is None or self._fab_cache[0] != key:
+            self._fab_cache = (key, holes.fab_of(key[0], self.copper_names()))
+        return self._fab_cache[1]
+
+    def _mounting_rooms(self, part: Part, entry, asked: float) -> dict[str, float]:
+        """How far from a mounting hole's wall other nets' copper stays on each layer: the hole check's
+        limit for its entry, what KiCad's own rules ask, and what the design asked, whichever is most."""
+        import holes
+
+        bore = self._bore(part)
+        assert bore
+        tied = entry.bond != holes.NONE
+        held = self.hole_clearances()
+        return {
             layer: max(
-                holes.keep_out(entry, kinds[bore.kind], layer, len(copper), fab).mm,
-                self.hole_clearances()[layer],
+                holes.keep_out(entry, HOLE_KINDS[bore.kind], layer, self.copper_layers, self._hole_fab()).mm,
+                held[layer],
                 0.0 if tied else self.edge_clearance,  # KiCad takes a bare hole for board edge (M33)
+                asked,
             )
-            for layer in copper
+            for layer in self.copper_names()
         }
-        if tied:
+
+    def hold_mounting(self, part: Part, entry, asked: float = 0.0) -> None:
+        """Keep copper off a mounting hole as its entry (tools/holes.py Entry) asks: rule areas round a
+        hole that joins no net, the pad's own clearance round a bonded one."""
+        import holes
+
+        bore = self._bore(part)
+        assert bore and part.footprint
+        room = self._mounting_rooms(part, entry, asked)
+        self.mounting_room[part.ref] = {"room": room, "asked": asked, "entry": entry}
+        if entry.bond != holes.NONE:
             # A rule area would keep the hole's own net out as well: the pad's own clearance does not.
             # It takes the place of the net's own clearance, so a smaller one is not written.
-            asked = round(max(room.values()) + bore.drill / 2 - max(bore.w, bore.h) / 2, 4)
-            part.pad_room = (
-                asked if asked > self.class_of(self.pcb_net_name(entry.bond))["clearance"] else 0.0
-            )
-            return part
-        sides = 32
-        for mm in sorted(set(room.values()), reverse=True):
-            # The polygon stands outside the circle: its sides touch it, and 0.01 mm more.
-            r = (max(bore.w, bore.h, bore.drill) / 2 + mm + 0.01) / math.cos(math.pi / sides)
+            need = round(max(room.values()) + bore.drill / 2 - max(bore.w, bore.h) / 2, 4)
+            part.pad_room = need if need > self.class_of(self.pcb_net_name(entry.bond))["clearance"] else 0.0
+            return
+        for polygon, layers, mm in self._rings(part, bore, room):
             self.keepout(
-                Design.circle(at[0], at[1], r, sides),
-                layers=tuple(layer for layer in copper if room[layer] == mm),
-                name=f"{ref} {fastener} keep-out {fmt(round(mm, 3))}",
+                polygon,
+                layers=layers,
+                name=f"{part.ref} {entry.fastener} keep-out {fmt(round(mm, 3))}",
                 pours=True,
             )
-        return part
+
+    @staticmethod
+    def _pad_center(part: Part, pad: Pad) -> tuple[float, float]:
+        """A pad's centre on the board."""
+        assert part.pcb_at
+        fx, fy = pad.x, -pad.y if part.pcb_layer == "B.Cu" else pad.y
+        th = math.radians(part.pcb_rot)
+        return (
+            part.pcb_at[0] + fx * math.cos(th) + fy * math.sin(th),
+            part.pcb_at[1] - fx * math.sin(th) + fy * math.cos(th),
+        )
+
+    def _rings(
+        self, part: Part, pad: Pad, room: dict[str, float]
+    ) -> list[tuple[list[tuple[float, float]], tuple[str, ...], float]]:
+        """(polygon, layers, mm) for each distance of `room` round a pad's hole, the widest first. A slot
+        gets the shape of a slot. The polygon stands outside the true shape: its sides touch it, and
+        0.01 mm more."""
+        sides = 32
+        x, y = self._pad_center(part, pad)
+        w, h = (pad.w, pad.h) if pad.kind == "np_thru_hole" else (pad.drill, pad.drill)
+        if pad.kind == "thru_hole" and pad.shape == "oval":  # a slot, with an even ring round it
+            w, h = pad.drill, max(pad.drill, pad.h - (pad.w - pad.drill))
+        w, h = max(w, pad.drill), max(h, pad.drill)
+        turn = math.radians(part.pcb_rot + (-pad.angle if part.pcb_layer == "B.Cu" else pad.angle))
+        half = abs(w - h) / 2
+        # The long axis on the board (y down, an angle turns counter-clockwise).
+        ax, ay = (math.cos(turn), -math.sin(turn)) if w >= h else (math.sin(turn), math.cos(turn))
+        out = []
+        for mm in sorted(set(room.values()), reverse=True):
+            r = (min(w, h) / 2 + mm + 0.01) / math.cos(math.pi / sides)
+            if half < 1e-6:
+                polygon = Design.circle(x, y, r, sides)
+            else:
+                base = math.atan2(ay, ax)
+                polygon = []
+                for end in (1, -1):
+                    for i in range(sides // 2 + 1):
+                        a = base + (0 if end > 0 else math.pi) - math.pi / 2 + 2 * math.pi * i / sides
+                        px = x + end * half * ax + r * math.cos(a)
+                        py = y + end * half * ay + r * math.sin(a)
+                        polygon.append((round(px, 4), round(py, 4)))
+            out.append((polygon, tuple(ly for ly in self.copper_names() if room.get(ly) == mm), mm))
+        return out
+
+    def bare_rooms(self) -> dict[str, float]:
+        """How far copper stays from a hole without copper, by layer: KiCad's hole clearance and at least
+        0.25 mm, the edge clearance (KiCad takes the hole for board edge, M33), and the distance the hole
+        check asks of it (tools/holes.py). Both routers and the via checks are handed this 1 number."""
+        held = self.hole_clearances()
+        fab = self._hole_fab()
+        return {
+            ly: max(0.25, self.edge_clearance, held[ly], fab.copper("bare", ly, self.copper_layers).mm)
+            for ly in self.copper_names()
+        }
+
+    def _own_rule_file(self, constraint: str) -> bool:
+        """Whether the design writes a KiCad rule file of its own with a rule of `constraint`: KiCad takes
+        such a rule in place of the board's minimum, so the minimum holds nothing (M377)."""
+        return f"(constraint {constraint}" in self.files.get(f"{self.name}.kicad_dru", "")
+
+    def pullbacks(self) -> list[dict]:
+        """The areas board() adds where KiCad's own rules would let a pour, a track or a via nearer a
+        hole, a cutout or the edge than the hole check allows, as keepouts: a rule turned down, a fab
+        that asks more of a plated hole on no net than the board's minimum. Empty on a board whose rules
+        already hold every distance. A mounting hole placed with mounting_hole() has areas of its own."""
+        fab, copper, n = self._hole_fab(), self.copper_names(), self.copper_layers
+        loose = self._own_rule_file("hole_clearance")
+        held = dict.fromkeys(copper, 0.0) if loose else self.hole_clearances()
+        out: list[dict] = []
+
+        def add(polygon, layers, name: str, pours_only: bool = False) -> None:
+            out.append(
+                {
+                    "polygon": polygon,
+                    "layers": layers,
+                    "name": name,
+                    "parts": False,
+                    "copper": not pours_only,
+                    "pours": True,
+                }
+            )
+
+        open_nets = self.unconnected_nets()
+        for part in self.parts:
+            if not (part.on_board and part.footprint and part.pcb_at) or part.ref in self.mounting_room:
+                continue
+            for i, pad in enumerate(part.footprint.pads):
+                if not pad.drill or pad.kind not in HOLE_KINDS:
+                    continue
+                kind, ring = HOLE_KINDS[pad.kind], 0.0
+                if kind == "plated":
+                    if part.nets.get(pad.number) or (part.ref, pad.number) in open_nets:
+                        continue  # a hole of a net: KiCad's clearances are its rule
+                    if not self._own_rule_file("clearance") and pad.shape != "custom":
+                        ring = (min(pad.w, pad.h) - pad.drill) / 2 + self.clearance
+                room = {
+                    ly: mm for ly in copper if (mm := fab.copper(kind, ly, n).mm) > max(held[ly], ring) + 1e-6
+                }
+                for polygon, layers, mm in self._rings(part, pad, room):
+                    add(polygon, layers, f"{part.ref} hole {i} keep-out {fmt(round(mm, 4))}")
+        edge = 0.0 if self._own_rule_file("edge_clearance") else self._edge_rule()
+
+        def short(need: dict[str, float]) -> list[tuple[float, tuple[str, ...]]]:
+            """(mm, layers) for each distance the edge rule is under."""
+            under = {ly: mm for ly, mm in need.items() if mm > edge + 1e-6}
+            return [(mm, tuple(ly for ly in under if under[ly] == mm)) for mm in sorted(set(under.values()))]
+
+        for i, (x1, y1, x2, y2) in enumerate(self.cutouts):
+            for mm, layers in short({ly: fab.copper("cutout", ly, n).mm for ly in copper}):
+                g = mm + 0.01
+                box = [(x1 - g, y1 - g), (x2 + g, y1 - g), (x2 + g, y2 + g), (x1 - g, y2 + g)]
+                add(box, layers, f"cutout {i} keep-out {fmt(mm)}")
+        # The board's edge, and the holes of an outline the design draws itself: a strip along each side
+        # that no pour enters. A pad may stand there (a card's fingers, a half hole), so its track may too.
+        rings = [self.outline_polygon(), *(list(h) for h in getattr(self, "hole_polygons", list)())]
+        sides = [side for ring in rings for side in zip(ring, ring[1:] + ring[:1], strict=True)]
+        for mm, layers in short({ly: fab.edge(ly, n).mm for ly in copper}):
+            for i, (a, b) in enumerate(sides):
+                long = math.hypot(b[0] - a[0], b[1] - a[1])
+                if long < 1e-6:
+                    continue
+                g = mm + 0.01
+                ux, uy = (b[0] - a[0]) / long * g, (b[1] - a[1]) / long * g
+                (sx, sy), (ex, ey) = (a[0] - ux, a[1] - uy), (b[0] + ux, b[1] + uy)
+                strip = [(sx - uy, sy + ux), (ex - uy, ey + ux), (ex + uy, ey - ux), (sx + uy, sy - ux)]
+                corners = [(round(px, 4), round(py, 4)) for px, py in strip]
+                add(corners, layers, f"edge {i} keep-out {fmt(mm)}", pours_only=True)
+        return out
+
+    def _edge_rule(self) -> float:
+        """How far KiCad's DRC and its fill keep copper from the board's edge."""
+        return float(self.board_rules()["min_copper_edge_clearance"])
+
+    def edge_room(self) -> float:
+        """How far copper stays from the board's edge and its cutouts: the board's rule, and at least the
+        distance the DRC gate asks on any layer."""
+        fab, n = self._hole_fab(), self.copper_layers
+        need = (max(fab.edge(ly, n).mm, fab.copper("cutout", ly, n).mm) for ly in self.copper_names())
+        return max(self.edge_clearance, *need)
+
+    def metal_areas(self) -> list[dict]:
+        """The room of each mounting hole, for what places parts: {ref, net, polygon, layers}. No pad of a
+        net other than `net` ("" for none) may enter it."""
+        import holes
+
+        out = []
+        for part in self.parts:
+            said = self.mounting_room.get(part.ref)
+            bore = self._bore(part) if said and part.footprint else None
+            if said is None or bore is None:
+                continue
+            tied = said["entry"].bond != holes.NONE
+            room = said["room"]
+            if tied:  # its pad's clearance is 1 number for every layer
+                room = dict.fromkeys(room, max(room.values()))
+            net = self.pcb_net_name(said["entry"].bond) if tied else ""
+            for polygon, layers, _ in self._rings(part, bore, room):
+                out.append({"ref": part.ref, "net": net, "polygon": polygon, "layers": layers})
+        return out
 
     def check_mounting(self) -> list[str]:
         """1 line for the mounting holes placed as plain parts: nothing says what goes through them, and
-        nothing keeps a pour off the screw's head (tools/holes.py)."""
+        nothing keeps a pour off the screw's head (tools/holes.py). And 1 for each whose room was worked
+        out from another fab, layer count or rule than the design ended with."""
         import holes
 
         pack = holes.read_pack()
+        stale = []
+        for part in self.parts:
+            said = self.mounting_room.get(part.ref)
+            if said is None or part.footprint is None:
+                continue
+            now = self._mounting_rooms(part, said["entry"], said["asked"])
+            less = [ly for ly, mm in now.items() if mm > said["room"].get(ly, 0.0) + 1e-6]
+            if less:
+                stale.append(
+                    f"{part.ref}: its room was worked out before `fab`, `copper_layers` or `rules` was set, and "
+                    f"is too small on {', '.join(less)}: set them before d.mounting_hole()"
+                )
         old = []
         for part in self.parts:
             if part.ref in self.mounting or part.footprint is None:
@@ -2438,8 +2681,8 @@ class Design:
             ):
                 old.append(part.ref)
         if not old:
-            return []
-        return [
+            return stale
+        return stale + [
             f"{', '.join(old)}: placed with d.add(), which says nothing of the fastener and keeps no copper off "
             f'it: write d.mounting_hole("{old[0]}", at=(x, y), fastener="M3", front="washer", back="standoff", '
             'bond="none", sch_at=(x, y))'
@@ -2465,6 +2708,22 @@ class Design:
         pads: dict[str, list[PadBox]] = {}
         for b in self.pad_boxes():
             pads.setdefault(b.ref, []).append(b)
+        # A pad in a mounting hole's room is copper under the screw's metal: the hole check fails it.
+        for area in self.metal_areas():
+            for ref, boxes in pads.items():
+                if ref == area["ref"]:
+                    continue
+                for b in boxes:
+                    if b.kind == "np_thru_hole" or b.layer not in area["layers"]:
+                        continue
+                    if area["net"] and b.net == area["net"]:
+                        continue
+                    if _polygon_meets_box(area["polygon"], (b.x1, b.y1, b.x2, b.y2)):
+                        out.append(
+                            f"{ref} pad {b.number} ({b.net.removeprefix('/') or 'no net'}, {b.layer}) lies in the "
+                            f"room of mounting hole {area['ref']}, where the DRC gate lets no copper of another "
+                            f"net: move {ref} or the hole"
+                        )
         for part in self.parts:
             boxes = pads.get(part.ref, [])
             if not boxes or any(b.x1 < x2 and b.x2 > x1 and b.y1 < y2 and b.y2 > y1 for b in boxes):
@@ -4032,7 +4291,7 @@ class Design:
                     ["polygon", ["pts", *[["xy", fmt(px), fmt(py)] for px, py in z["polygon"]]]],
                 ]
             )
-        for i, k in enumerate(self.keepouts):
+        for i, k in enumerate([*self.keepouts, *self.pullbacks()]):
             pcb.append(
                 [
                     "zone",
@@ -4306,6 +4565,7 @@ class Design:
         # hole clearance - clearance` round its centre; with the smallest clearance any net uses, every
         # pair keeps at least the hole clearance from the hole.
         holes = self.hole_clearances()
+        bare = self.bare_rooms()
         c_min = min([self.clearance, *(s["clearance"] for s in self.net_classes.values())])
 
         def padstack_for(pad: Pad, part_rot: float, reach: dict[str, float] | None = None) -> str:
@@ -4394,13 +4654,9 @@ class Design:
                             pad.drill + margin,
                             ["*.Cu"],
                         )
-                        # The hole clearance of each layer counts as well (Sierra's inner 13 mil, M79).
-                        keep = {
-                            layer: pad.drill / 2
-                            + max(0.25, self.edge_clearance, holes[layer])
-                            - self.clearance
-                            for layer in routing
-                        }
+                        # The hole clearance of each layer counts as well (Sierra's inner 13 mil, M79), and
+                        # the hole check's own distance (bare_rooms).
+                        keep = {layer: pad.drill / 2 + bare[layer] - self.clearance for layer in routing}
                         pins.append(
                             f'      (pin {padstack_for(hole, part.pcb_rot, keep)} "{hole.number}" {c(pad.x)} {c(-pad.y)})'
                         )
@@ -4483,8 +4739,9 @@ class Design:
         ]
         for _net, _at, size, drill in [*self.vias, *seed["vias"]]:
             vias.setdefault(via_name(size, drill), (size, drill))
-        # The router keeps `clearance` from the boundary; the DRC wants edge_clearance. Shrink the boundary.
-        e = max(0.0, self.edge_clearance - self.clearance)
+        # The router keeps `clearance` from the boundary; the DRC wants edge_clearance, and the pours stand
+        # off the edge by edge_room() at least. Shrink the boundary.
+        e = max(0.0, self.edge_room() - self.clearance)
         via_ps = [
             f'    (padstack "{n}"\n'
             + "".join(
@@ -4513,7 +4770,7 @@ class Design:
             f"(polygon {layer if layer in routing else routing[0]} 0 "
             + " ".join(f"{c(px)} {c(-py)}" for px, py in k["polygon"])
             + "))"
-            for k in self.keepouts
+            for k in [*self.keepouts, *self.pullbacks()]
             if k.get("copper", True)  # the router moves no part: a parts-only area is not its business
             for layer in k["layers"]
         ]
@@ -4971,8 +5228,9 @@ class Design:
         copper there. KiCad counts such a hole as board edge (`edge_clearance`, and at least the 0.25 mm
         hole clearance and each layer's own, as dsn() grows it, M33 and M79); Tracewright 0.1.1 keeps
         only the track's own clearance from it, and KiCad's DRC then counts a track beside a peg hole
-        as `copper_edge_clearance`. The design's own board never holds these areas."""
-        keep = max(0.25, self.edge_clearance, *self.hole_clearances().values())
+        as `copper_edge_clearance`. The distance is bare_rooms(), so it is never under the one the pours
+        keep. The design's own board never holds these areas."""
+        keep = max(self.bare_rooms().values())
         sides = 24
         out = []
         for part in self.parts:
@@ -5099,6 +5357,10 @@ class Design:
         project = json.loads(self.project())
         rules = project["board"]["design_settings"]["rules"]
         rules["min_hole_clearance"] = max(rules["min_hole_clearance"], *self.hole_clearances().values())
+        # A limit of the pours the board's own rule is under: the router keeps it too (bare_rooms, edge_room).
+        asked = (self._hole_fab().copper("bare", ly, self.copper_layers).mm for ly in self.copper_names())
+        rules["min_hole_clearance"] = max(rules["min_hole_clearance"], *asked)
+        rules["min_copper_edge_clearance"] = max(rules["min_copper_edge_clearance"], self.edge_room())
         raised = self.router_class_clearances()
         for c in project["net_settings"]["classes"]:
             if c["name"] in raised:
@@ -5173,10 +5435,13 @@ class Design:
         for rel, text in self.files.items():
             (out_dir / rel).parent.mkdir(parents=True, exist_ok=True)
             files[out_dir / rel] = text
-        if self.mounting:
+        if self.mounting or self.isolation:
             if out_dir / "mounting.json" in files:
                 raise ValueError("Design.files: mounting.json is the file mounting_hole() writes")
-            files[out_dir / "mounting.json"] = json.dumps({"holes": self.mounting}, indent=2) + "\n"
+            if "holes" in self.isolation:
+                raise ValueError("Design.isolation: `holes` is what mounting_hole() writes")
+            said = {**({"holes": self.mounting} if self.mounting else {}), **self.isolation}
+            files[out_dir / "mounting.json"] = json.dumps(said, indent=2) + "\n"
         for p, text in files.items():
             hostos.write_text(p, text)  # LF on Windows too: `design --check` compares bytes
         self.stitches = []
@@ -5246,7 +5511,7 @@ def _blocker_data(design: Design, boxes: list[PadBox], legend: list[dict] | None
     return {
         "keepouts": [
             {"name": k["name"], "polygon": [list(p) for p in k["polygon"]], "copper": k.get("copper", True)}
-            for k in (*design.keepouts, *legend)
+            for k in (*design.keepouts, *design.pullbacks(), *legend)
         ],
         "segments": [[n, list(a), list(b), w, ly] for n, a, b, w, ly in design.segments],
         "boxes": [

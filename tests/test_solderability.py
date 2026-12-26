@@ -317,7 +317,8 @@ def test_check_runs_drc_again_when_the_statement_changes(tmp_path):
     """`workcenter check` skips a judgment whose files are the ones its last pass read."""
     cli = types.SimpleNamespace(
         find_sources=lambda folder: None,
-        ratings=lambda: types.SimpleNamespace(find_facts=lambda folder: None),
+        # DRC's judgment also reads the facts that name a metal shell (tools/isolation.py): none here
+        ratings=lambda: types.SimpleNamespace(find_facts=lambda folder: None, shell_facts=lambda facts: []),
         simreuse=lambda: None,
         # ERC's judgment also reads the logic levels' files (tools/logiclevels.py): none in this folder
         logiclevels=lambda: types.SimpleNamespace(files=lambda folder: []),

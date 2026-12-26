@@ -1,5 +1,5 @@
 {
-  "about": "What a board's holes are held to (tools/holes.py, the DRC gate): the copper each fab keeps off a hole, how far its drill may miss, and the greatest diameter of the metal that bears on a board at a mounting hole. Every number is a document's, in mm, converted from the document's own unit where it gives another. A row a fab does not publish is absent, never filled in.",
+  "about": "What a board's holes are held to (tools/holes.py, the DRC gate): the copper each fab keeps off a hole and off a routed edge (`cutout`, which tools/isolation.py asks of the board's outline too), how far its drill (`position`) and its router (`route`) may miss, and the greatest diameter of the metal that bears on a board at a mounting hole. Every number is a document's, in mm, converted from the document's own unit where it gives another. A row a fab does not publish is absent, never filled in.",
   "fabs": {
     "jlcpcb-2layer": {
       "document": "jlcpcb-pcb-capabilities",
@@ -8,7 +8,8 @@
       "outer_plated": {"mm": 0.28, "says": "PTH to Track 0.28mm"},
       "inner_plated": {"mm": 0.3, "says": "Inner layer PTH pad hole to copper clearance 0.3mm"},
       "cutout": {"mm": 0.2, "says": "Copper clearance from routed board edges: ≧0.2 mm"},
-      "position": {"mm": 0.075, "says": "Hole Position Tolerance ±0.075 mm"}
+      "position": {"mm": 0.075, "says": "Hole Position Tolerance ±0.075 mm"},
+      "route": {"mm": 0.2, "says": "Dimension tolerance for routed board edges: ±0.2 mm (regular precision)"}
     },
     "oshpark-2layer": {
       "document": "oshpark-two-layer",
@@ -21,7 +22,9 @@
         "by_layers": {"4": 0.1778, "6": 0.2032, "8": 0.2286, "10": 0.254},
         "says": "The distance between minimum hole in Inner layer and circuit (before compensation) 4L ≥7MIL, 6L ≥8MIL, 8L ≥9MIL, ≥10L ≥10MIL, the column Normal process"
       },
-      "position": {"mm": 0.075, "says": "Hole position tolerances ±0.075mm, the column Normal process"}
+      "cutout": {"mm": 0.25, "says": "Line to board edge distance CNC milling 0.25mm, the column Normal process"},
+      "position": {"mm": 0.075, "says": "Hole position tolerances ±0.075mm, the column Normal process"},
+      "route": {"mm": 0.2, "says": "±0.2mm for CNC routing"}
     },
     "sierra-circuits-web": {
       "document": "sierra-web-pcb-order",
@@ -41,8 +44,8 @@
       "inch": {"document": "boltport-asme-b18.3-socket", "where": "the dimensions table, Head Diameter, A, Max"}
     },
     "washer": {
-      "metric": {"document": "westfield-iso-7089", "where": "table 1, the outside diameter d2, nom, its greatest"},
-      "inch": {"document": "brighton-best-sae-washers", "where": "table 1.0, Outside Diameter, Max"}
+      "metric": {"document": "westfield-iso-7089", "where": "table 1, the outside diameter d2, nom, its greatest; the bore (washer_bore), the clearance hole d1, max"},
+      "inch": {"document": "brighton-best-sae-washers", "where": "table 1.0, Outside Diameter, Max; the bore (washer_bore), Inside Diameter, Max"}
     },
     "standoff": {
       "metric": {
@@ -61,6 +64,7 @@
       "pan head": 4.0,
       "socket head": 3.98,
       "washer": 5.0,
+      "washer_bore": 2.34,
       "footprint": "MountingHole_2.2mm_M2"
     },
     "M2.5": {
@@ -68,6 +72,7 @@
       "pan head": 5.0,
       "socket head": 4.68,
       "washer": 6.0,
+      "washer_bore": 2.84,
       "standoff_hex": 4.5,
       "footprint": "MountingHole_2.7mm_M2.5"
     },
@@ -76,6 +81,7 @@
       "pan head": 5.6,
       "socket head": 5.68,
       "washer": 7.0,
+      "washer_bore": 3.38,
       "standoff_hex": 5.5,
       "footprint": "MountingHole_3.2mm_M3"
     },
@@ -84,6 +90,7 @@
       "pan head": 8.0,
       "socket head": 7.22,
       "washer": 9.0,
+      "washer_bore": 4.48,
       "standoff_hex": 6.0,
       "footprint": "MountingHole_4.3mm_M4"
     },
@@ -92,6 +99,7 @@
       "pan head": 9.5,
       "socket head": 8.72,
       "washer": 10.0,
+      "washer_bore": 5.48,
       "footprint": "MountingHole_5.3mm_M5"
     },
     "M6": {
@@ -99,6 +107,7 @@
       "pan head": 12.0,
       "socket head": 10.22,
       "washer": 12.0,
+      "washer_bore": 6.62,
       "footprint": "MountingHole_6.4mm_M6"
     },
     "#2": {
@@ -106,6 +115,7 @@
       "pan head": 4.2418,
       "socket head": 3.556,
       "washer": 6.35,
+      "washer_bore": 2.3876,
       "standoff_hex": 3.9624,
       "footprint": "MountingHole_2.5mm"
     },
@@ -114,6 +124,7 @@
       "pan head": 5.5626,
       "socket head": 4.6482,
       "washer": 8.128,
+      "washer_bore": 3.3782,
       "standoff_hex": 6.35,
       "footprint": "MountingHole_3.2mm_M3"
     },
@@ -122,6 +133,7 @@
       "pan head": 6.858,
       "socket head": 5.7404,
       "washer": 9.906,
+      "washer_bore": 4.1656,
       "standoff_hex": 6.35,
       "footprint": "MountingHole_3.7mm"
     },
@@ -130,6 +142,7 @@
       "pan head": 8.1788,
       "socket head": 6.858,
       "washer": 11.5062,
+      "washer_bore": 4.9784,
       "standoff_hex": 6.35,
       "footprint": "MountingHole_4.5mm"
     },
@@ -138,6 +151,7 @@
       "pan head": 9.4742,
       "socket head": 7.9248,
       "washer": 13.081,
+      "washer_bore": 5.7658,
       "standoff_hex": 7.9248,
       "footprint": "MountingHole_5.3mm_M5"
     }

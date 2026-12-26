@@ -650,6 +650,34 @@ def test_sim_runs_again_when_the_parts_file_the_facts_a_pack_or_a_model_a_deck_n
         assert bench.calls == [], path
 
 
+def test_drc_runs_again_when_facts_that_name_a_shell_or_a_barrier_changes(bench, tmp_path):
+    """The DRC gate reads mounting.json, and the facts and the parts file of a project whose facts name a
+    connector's metal shell (tools/isolation.py). A README is not its to read: `claims` holds it."""
+    facts = tmp_path / "library" / "facts" / "usb.json"
+    facts.parent.mkdir(parents=True)
+    facts.write_text('{"parts": []}\n', encoding="utf-8")
+    parts = bench.folder / "parts.csv"
+    parts.write_text("Value,Footprint,MPN\nUSB,USB_A,X1\n", encoding="utf-8")
+    bench.check()
+    bench.check()
+    assert bench.calls == []
+    for path, text in (
+        (facts, '{"parts": [{"shell": {"pads": ["5"], "page": 2}}]}\n'),
+        (facts, '{"parts": [{"shell": {"pads": ["6"], "page": 2}}]}\n'),
+        (parts, "Value,Footprint,MPN\nUSB,USB_A,X2\n"),
+        (facts, '{"parts": []}\n'),
+        (bench.folder / "mounting.json", '{"barriers": {}}\n'),
+    ):
+        path.write_text(text, encoding="utf-8")
+        bench.check()
+        assert "drc" in bench.calls, (path, text)
+        bench.check()
+        assert bench.calls == [], (path, text)
+    (bench.folder / "README.md").write_text("The input is isolated.\n", encoding="utf-8")
+    bench.check()
+    assert "drc" not in bench.calls
+
+
 @pytest.mark.parametrize(
     "line", ["V1 in 0 DC 5 trnoise(0.5 1n 0 0)", ".include nowhere.lib", "source $d/meas.sp"]
 )

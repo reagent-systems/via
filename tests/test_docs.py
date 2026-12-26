@@ -502,7 +502,7 @@ QUICK_START = {
         "^FAIL   sim        2 decks, 32 corner runs, 2 failures, 1 warnings",
     ),
     "workcenter sim tests/boards/fail-freq-overlap": (1, "       - frequency plan: load's harmonic 3 "),
-    "workcenter new ~/divider": (0, "new: 5 files written, 0 kept. Next: edit "),
+    "workcenter new ~/divider": (0, "new: 7 files written, 0 kept. Next: edit "),
     "workcenter next ~/divider": (1, "^NEXT       Generate the KiCad project from its design file."),
     "workcenter design ~/divider/design.py --route": (0, "  routed: "),
     # The template names no part number: EXPORT's parts list does not judge its 3 lines, 1 warning. The
@@ -767,7 +767,12 @@ def test_the_gallery_is_what_site_made_writes_and_lists_only_green_boards():
     assert run.returncode == 0, run.stderr
     text = (SITE / "made.html").read_text(encoding="utf-8")
     led = re.findall(r'<h2><a href="/b/([a-z0-9-]+)">', text)
-    assert len(led) >= 3
+    # Every example whose gates report says GREEN is listed, and no other: none on 2026-12-26, when
+    # each newest version is RED under today's checks, and the page names all 7 as not here yet.
+    found = site_module("examples").examples()
+    assert led == [ex.slug for ex in found if ex.verdict.startswith("GREEN")]
+    later = re.search(r"<p>The first boards here are ours\.(.*?)</p>", text).group(1)
+    assert len(found) == 7 and all(ex.name in later for ex in found if ex.slug not in led), later
     # Each card leads to the board's own page here, which made.py writes, and that page to its story.
     for slug in led:
         page = (SITE / "made" / f"{slug}.html").read_text(encoding="utf-8")
@@ -799,7 +804,8 @@ def test_the_gallery_is_what_site_made_writes_and_lists_only_green_boards():
         assert data["likes"] == "0" and data["id"].startswith("ex-"), data
     for key in ("likes", "fresh", "parts", "layers", "area"):
         assert f'data-sort="{key}"' in text, key
-        assert f'"{key}"' in json.dumps(re.findall(r"data-(\w+)=", " ".join(cards)))
+        # A gallery that lists no board has no card to carry the key.
+        assert not cards or f'"{key}"' in json.dumps(re.findall(r"data-(\w+)=", " ".join(cards)))
     for word in ("Sign in", "Upload", "Remove ads", "Become a Supporter"):
         assert word not in text, f"the gallery draws {word}, which it does not have"
     # Log In is a profile icon in the bar (the owner's word, 2026-11-27), shown once the API says.
@@ -837,6 +843,8 @@ def test_the_gallery_is_what_site_made_writes_and_lists_only_green_boards():
     assert 'export const GALLERY = "made.via.computer";' in middleware
     assert 'export const config = { matcher: ["/", "/b/:path*", "/u/:path*"] };' in middleware
     if shutil.which("node") and (SITE / "node_modules" / "@vercel" / "functions").is_dir():
+        # An example's page is served only while the gallery lists it.
+        hush = "https://made.via.computer/made/hush" if "hush" in led else "next"
         script = (
             "const { default: mw } = await import(process.argv[1]);"
             "const asked = [['made.via.computer', '/'], ['via.computer', '/'], ['MADE.via.computer', '/'],"
@@ -858,7 +866,7 @@ def test_the_gallery_is_what_site_made_writes_and_lists_only_green_boards():
             "made.via.computer/ https://made.via.computer/made",
             "via.computer/ next",
             "MADE.via.computer/ https://made.via.computer/made",
-            "made.via.computer/b/hush https://made.via.computer/made/hush",
+            f"made.via.computer/b/hush {hush}",
             "made.via.computer/b/0a1b2c3d4e5f https://made.via.computer/made/board",
             "made.via.computer/b/..%2Fx next",
             "made.via.computer/b/Hush next",
@@ -928,7 +936,9 @@ def test_each_board_has_a_page_with_an_order_menu_from_the_fabs_own_pages():
     raw = "https://raw.githubusercontent.com/reagent-systems/via/main/"
     # Each example's page: not the 1 page of the boards people add, nor the 1 page of a profile.
     pages = sorted(p for p in (SITE / "made").glob("*.html") if p.name not in ("board.html", "profile.html"))
-    assert len(pages) >= 3
+    # 1 page for each example the gallery lists, and none for an example whose gates say RED.
+    green = {ex.slug for ex in site_module("examples").examples() if ex.verdict.startswith("GREEN")}
+    assert {p.stem for p in pages} == green
     for page in pages:
         text = page.read_text(encoding="utf-8")
         slug = page.stem
@@ -1306,11 +1316,12 @@ def test_the_example_pages_are_what_site_examples_writes():
     # Wyvern's steps are its README's "What changed" sections, oldest first; its verdict is its report's.
     wyvern = found["wyvern"]
     assert [entry.stage for entry in wyvern.timeline] == ["v0.1", "v0.2"]
-    assert wyvern.verdict.startswith("GREEN")
-    assert [gate for gate, _, _ in wyvern.checks] == ["ERC", "DRC", "SIM", "EXPORT"]
+    # RED at ERC on 2026-12-26: the report's rows of the 3 gates that did not run are not on the page.
+    assert wyvern.verdict == "RED"
+    assert [(gate, status) for gate, status, _ in wyvern.checks] == [("ERC", "fail")]
     # Signet is 8 boards since v0.5: 1 verdict each, and no board drawing.
     signet = found["signet"]
-    assert signet.board is None and len(signet.per_board) == 8 and signet.verdict == "GREEN on all 8 boards"
+    assert signet.board is None and len(signet.per_board) == 8 and signet.verdict == "RED on 8 of 8 boards"
     # The page follows its sources: a step's title, changed, changes the page.
     rosetta.timeline[0].title = "A title no step has"
     assert "A title no step has" in examples.example_page(rosetta, board, set())

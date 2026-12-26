@@ -31,20 +31,20 @@ fixture board with a clearance error on purpose.
 
 ```text
 $ workcenter gates tests/boards/pass-first-design
-PASS   erc        0 errors, 0 warnings  [0.25s]
-PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, holes (no fab named): 2 measured, 0 fail, 0 not judged  [0.76s]
-       hole H1: held: 3.2 mm bare hole, M3, washer on the front, standoff on the back, bond none, F.Cu nothing within 3.1 (least 2.051), B.Cu nothing within 3.1 (least 1.726)
-       hole H2: held: 3.2 mm bare hole, M3, washer on the front, standoff on the back, bond none, F.Cu nothing within 3.1 (least 2.051), B.Cu nothing within 3.1 (least 1.726)
-PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
-PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.09s]
+PASS   erc        0 errors, 0 warnings  [0.3s]
+PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, holes (no fab named): 2 measured, 0 fail, 0 not judged  [1.02s]
+       hole H1: held: 3.2 mm bare hole, M3, washer on the front, standoff on the back, bond none, F.Cu nothing within 3.4 (least 2.241), B.Cu nothing within 3.4 (least 1.726)
+       hole H2: held: 3.2 mm bare hole, M3, washer on the front, standoff on the back, bond none, F.Cu nothing within 3.4 (least 2.241), B.Cu nothing within 3.4 (least 1.726)
+PASS   sim        1 decks, 46 corner runs, 0 failures  [0.83s]
+PASS   export     8/8 outputs, 23 gerber files, 6 files read back  [2.1s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
 thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (6 parts; 3 with no facts entry, which `workcenter ratings` names)
 RATINGS not asked for: no ratings.json beside the schematic
 GREEN: divider  report /home/user/via/tests/boards/pass-first-design/build/gates.json
 
 $ workcenter gates tests/boards/fail-drc-clearance
-PASS   erc        0 errors, 0 warnings  [0.3s]
-FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, copper defects (no fab named: held to the least of the 4 fabs Via knows): 1 fail, 0 not judged  [0.77s]
+PASS   erc        0 errors, 0 warnings  [0.28s]
+FAIL   drc        1 errors, 1 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged, copper defects (no fab named: held to the least of the 4 fabs Via knows): 1 fail, 0 not judged  [1.0s]
        - error: clearance: Clearance violation ( clearance 0.2000 mm; actual 0.0500 mm)
        - warning: track_dangling: Track has unconnected end
        - copper stub: net /GND, F.Cu, at (116.500, 112.650) mm: a track 2.500 mm long ends on nothing [Sierra Circuits, The Designer's Handbook for DFM, page 67: "Stubs in copper layers", connected on 1 side and unterminated on the other]: end the track on a pad, a via or a track of its net, or take it out
@@ -280,7 +280,7 @@ Output goes to `<project>/build/`: `erc.json`, `drc.json`, `sim/`,
 A first board starts in a folder of its own outside this checkout:
 
 ```sh
-workcenter new ~/divider                         # design.py from the template, .gitignore, .gitattributes, parts.csv, library/sources.csv
+workcenter new ~/divider                         # design.py from the template, .gitignore, .gitattributes, README.md, claims.json, parts.csv, library/sources.csv
 workcenter next ~/divider                        # the one next step: here, the design
 workcenter design ~/divider/design.py --route    # the KiCad project, routed (router: auto took FreeRouting 1.9.0 first: ...)
 workcenter gates ~/divider                       # GREEN with 1 warning: no part has its maker's number yet, and SIM has no deck to run
@@ -305,13 +305,13 @@ has the procedure from a spec to a GREEN board.
 has every flag.
 
 <details>
-<summary>The 50 commands</summary>
+<summary>The 51 commands</summary>
 
 | Command | What |
 |---|---|
 | `doctor` | Report each engine's status. |
 | `next` | Name the one next step for a project. |
-| `new` | Start a board project in a folder: the template's design file under the folder's name, `.gitignore`, `.gitattributes` (`* -text`), `parts.csv` and `library/sources.csv` with their headers. Refuses a folder that holds a design. `--empty` makes the folder alone; `--deck <template>` copies a template deck and its bounds into `sim/`. |
+| `new` | Start a board project in a folder: the template's design file under the folder's name, `.gitignore`, `.gitattributes` (`* -text`), a `README.md` that says the board has not been built, `claims.json`, `parts.csv` and `library/sources.csv` with their headers. Refuses a folder that holds a design. `--empty` makes the folder alone; `--deck <template>` copies a template deck and its bounds into `sim/`. |
 | `chip` | A chip project, from RTL to a GDSII layout: `chip init`, `chip gates`, 1 command for each of its 10 gates, and `chip render` for a picture of the layout. Tests hold all 10 gates. The acceptance design, an 8-bit processor of 760 cells on the sky130A process, is GREEN with `--strict` in under 4 minutes. |
 | `design` | Build a design file into a KiCad project; `--route` routes it (`--router auto`, the default, picks the router by the board and says why, and a route that leaves the board worse than it was is not kept); `--check` compares; `--rules-only` writes the copied fab rule file again and nothing else. |
 | `lock` | Keep the places of parts, and nets' copper, as the board file holds them now, a board edited by hand in KiCad too, in `design.lock.json` beside the design file; every later `design` holds them, or stops and says why. A place that breaks a DRC rule is refused with the rule. |
@@ -323,6 +323,7 @@ has every flag.
 | `check` | The quick loop between 2 gate runs, and no gate: generate the project from its design file, route it, and run ERC, DRC with the legend, and SIM as written with no corner. A stage runs only when a file it reads changed since its last pass. 1 line per stage, and a failed stage's first problems with the net or the part and the place. Its last line says that only `gates` gives a verdict. |
 | `finish` | What a finished version needs, on a board whose gates pass: `gates --report`, `costs`, `pictures`, `sources`, `verify`, then `docs`, the steps of 2 boards at once and the steps of 1 board one after the other. 1 table of what ran, its seconds and what failed, and a list of what a person must still do. A step the project is not set up for is named `not set up`. |
 | `verify` | Check a verification package against a fresh run; say whether the requirements are met. |
+| `claims` | Hold what a project's README says to a check: each sentence that promises something (isolated, protected, tested) and each number with a unit needs an entry of `claims.json`, whose evidence runs again. `gates --strict` is red while 1 is open. |
 | `ratings` | Hold a schematic to its parts' ratings: each pin's voltage limits, each part's derating by a named standard, each regulator's output, load and support parts. Every limit names its document, and a pack's rule and a pin's limit their page. |
 | `references` | The index of the standards, notes, datasheets, reports, web pages, papers and books the rules and the code cite, each held by the SHA256 of its copy, a web page by the values read from it: `fetch` gets each once under Via's own name into a folder outside the repository, `check` judges a file a person downloaded, `rules` fails a rule or a tool's `CITES` whose document the index lacks. |
 | `measure` | Write the plan of measurements for a built board: for each sim bound the pad to probe, the reference pad, the instrument, the span the reading must fall in and the predicted value, as written and over the corners. |
@@ -341,7 +342,7 @@ has every flag.
 | `fields` | Simulate the critical nets `fields.json` names with openEMS, from the board file, and hold impedance, loss and coupling to their limits. |
 | `bench` | Route design files with each router and compare: time, share joined, DRC errors, commands, bytes read. |
 | `autoroute` | Route a hand-drawn board headless with `--apply`: the `.kicad_pcb` is read, routed by FreeRouting and written in place, then checked by DRC. Without `--apply`, write FreeRouting's session file for a DSN exported from KiCad. |
-| `inspect` | Read a routed board: `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`, `holes`. |
+| `inspect` | Read a routed board: `map`, `list`, `probe`, `net`, `islands`, `resistance`, `crossed`, `holes`, `isolation`. |
 | `placement` | Run a kistack placement check on a board. |
 | `render`, `pictures` | Images of the schematic, the board, every layer; turning GIFs; assembly scenes. |
 | `procure`, `costs` | Price a board's parts; price every board of every version. |
@@ -481,7 +482,7 @@ images are drawn.
 | `tools/powerup.py` | The level each reset, boot-mode, strapping and enable pin takes while the board powers up, from the netlist, held to its part's document (`rules/power-up.json`): the ERC gate's `power-up-state` lines. Standard library only. |
 | `tools/legend.py` | The legend check and the designator placer: `workcenter legend`, the DRC gate's legend lines, `Design.place_designators`. Standard library only. |
 | `tools/boarddiff.py` | `workcenter diff`: 2 states of a board compared by meaning, from the board files alone, and the picture of what changed. Standard library only. |
-| `tools/holes.py` | The hole check: the DRC gate's `hole` lines and `workcenter inspect holes`, every hole's distance to copper on each layer against `rules/holes.json`, and each mounting hole against the project's `mounting.json`. Standard library only; `tools/kicadchild.py` reads the board. |
+| `tools/holes.py` | The hole check: the DRC gate's `hole` lines and `workcenter inspect holes`, every hole's distance to copper on each layer against `rules/holes.json`, and each hole a screw goes through against the project's `mounting.json`. Standard library only; `tools/kicadchild.py` reads the board. |
 | `tools/edgeparts.py` | The DRC gate's `edge-hole` lines, and EXPORT's of the panel: copper and parts too near the board's edge, a V-cut or a mouse bite, and a ceramic capacitor near a screw hole, by the limits of `rules/edge-hole-parts.json`. A body over the edge is `tools/partclearance.py`'s. Standard library only. |
 | `tools/solderability.py` | Whether each pad can be soldered: thermal relief on plated pins, equal copper on a chip's 2 pads, the stencil's openings, no open via in a soldered pad. Read by the DRC gate. Rule data in `rules/solderability.json`. Standard library only. |
 | `tools/partclearance.py` | The DRC gate's `part-clearance` lines: a body over the edge, in another body or in a plug's way, a lead under a part on the other side, and heights against the space `mechanical.json` states. It reads a connector and its mating side as `tools/access.py` does. Standard library only. |
@@ -489,6 +490,10 @@ images are drawn.
 | `tools/mechfile.py` | `mechanical.json`, the 1 file a project states in what its board cannot say of its build, 1 part for each mechanical check of the DRC gate under the check's id; the 1 parse of the board those checks share, the 1 reading of a part's body and the 1 table of documented plugs. Standard library only. |
 | `tools/polarity.py` | The orientation marks: every part that fits its pads 2 ways round shows pin 1, its + or its cathode on the silkscreen or the assembly drawing, at the right pad, and its rotation 0 is one an assembler states. The DRC gate's `polarity` lines; alone, `python3 tools/polarity.py <project>`. Standard library only. |
 | `tools/fiducials.py` | The DRC gate's and EXPORT's assembly lines: the fiducial marks, edge rails and tooling holes of a board or its panel, held to what the assembler named in `mechanical.json` publishes (`rules/assembly/`). Standard library only. |
+| `tools/documents.py` | Whether a `source` names a document of `rules/references/index.json` or of the project's `library/sources.csv`: asked by the hole check, the isolation check and `workcenter claims`. Standard library only. |
+| `tools/isolation.py` | The isolation check: the DRC gate's `isolation` and `shell` lines and `workcenter inspect isolation`. The barriers of `mounting.json` measured on every copper layer and each part across them named; copper bare under a metal shell. Standard library only; `tools/kicadchild.py` reads the board. |
+| `tools/holesheet.py` | A board's holes drawn: the isolation sheets of `render` and `pictures`, and `fab/hole-drawing.pdf`, which EXPORT writes and reads back. Standard library only; `tools/kicadchild.py` gives the shapes. |
+| `tools/claims.py` | `workcenter claims`: the sentences and numbers of a project's README and linked documents, found by the words of `rules/claims.json`, each held to the evidence `claims.json` names. Standard library only. |
 | `tools/placer.py` | Parts placed by rules in a design file (`placer.place(d, rules)`): fixed parts, edges, sides, groups, `near` and decoupling rules, parts keep-outs; no courtyard overlap, the shortest airwire, the same board on every run, and 1 `place:` line from `workcenter design` for each rule that does not hold. Standard library only. |
 | `tools/layoutlock.py` | The layout locks: `workcenter lock` and `unlock`, the hooks in `Design.add`, `kicadgen.load_design` and `placer.place`, and the judge of a lock a design can no longer keep. Standard library only. |
 | `tools/image.py` | `workcenter image` and the image's own command line: the content tag of the toolchain's files, where CI's `full` job runs (`decide`), the record the Dockerfile writes (`record`), the check inside CI (`check`). Standard library only. |

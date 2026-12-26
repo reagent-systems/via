@@ -84,6 +84,7 @@ def build(variant: str) -> kicadgen.Design:
     for ref, at in (("H1", (104.0, 104.0)), ("H2", (136.0, 126.0))):
         n = len(d.parts)
         d.mounting_hole(ref, at, fastener="M2", front="pan head", back="insulated", bond="none",
+                        why="the board lies on plastic spacers",
                         sch_at=(50.8 + 50.8 * (n % 5), 50.8 + 63.5 * (n // 5)))  # fmt: skip
     if variant == "plugs":
         usb("J4", 121.0, 126.6, "VBUS2")

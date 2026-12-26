@@ -445,6 +445,7 @@
        - warning: input-protection: not judged: J1 pin 1 (VFACP) at (110, 158.8) mm on F.Cu: over-current: F1 is 0.75 A, and nothing says what J1 carries: state `carries` in power.json under "input-protection" from its datasheet
        - warning: power-sequence: source: not judged: J1 pin 1 (VFACP) charges 51.7 uF at switch-on (C1 47u 50V, C2 4.7u 50V), and nothing says what its source gives. State it in power.json under "power-sequence", as "sources": {"VFACP": {"farads_max": ..., "source": "..."}}
        - warning: power-sequence: fuse: not judged: F1 charges C1 47u 50V, C2 4.7u 50V at switch-on, and nothing says what it takes. State under "fuses" in power.json under "power-sequence", from its datasheet, volts, ohms_min and melting_a2s (for a resettable fuse its trip current squared times its time to trip)
+CLAIMS not judged: a gate did not pass (workcenter claims examples/fire-alarm-communicator/v0.1)
 RATINGS not asked for: no ratings.json beside the schematic</span>
 <span class="verdict">RED: herald  report /home/user/via/examples/fire-alarm-communicator/v0.1/build/gates.json</span></pre>
             </div>
@@ -664,7 +665,7 @@ DONE WHEN  the last line starts with GREEN</span></pre>
 <span class="out">PASS   erc        0 errors, 0 warnings  [0.3s]
 PASS   drc        0 errors, 0 warnings (0 unconnected, 0 parity), legend (no fab named: held to the least of the 4 fabs Via knows (height pcbway-standard, stroke oshpark-2layer)): 0 fail, 0 not judged  [0.68s]
 PASS   sim        1 decks, 46 corner runs, 0 failures  [0.16s]
-PASS   export     7/7 outputs, 22 gerber files, 3 files read back  [2.18s]
+PASS   export     7/7 outputs, 23 gerber files, 5 files read back  [2.04s]
 thermal: no part's junction is judged: sim/thermal.json is not there (the simulate skill, A part's temperature, step 3)
 thermal: no part of the board carries a thermal figure in its facts, so no junction is asked for (4 parts; 1 with no facts entry, which `workcenter ratings` names)
 RATINGS not asked for: no ratings.json beside the schematic</span>

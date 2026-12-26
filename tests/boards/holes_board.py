@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The board of the hole fixtures: `pass-holes` and the 5 `fail-holes-*`.
+"""The board of the hole fixtures: `pass-holes` and the 6 `fail-holes-*`.
 
 40 x 30 mm, 4 layers, a GND pour on some of them, 2 pins on GND and 2 on SIG joined by 1 track. The holes are
 M3. KiCad's DRC finds 0 errors on each: what is wrong is wrong to tools/holes.py alone.
@@ -11,15 +11,20 @@ washer: H1 isolated under a washer, and the outer GND pour at KiCad's 0.25 mm: t
 bond:   H1 said to be bonded to GND in a hole with no plating.
 unsaid: H1 with no mounting.json.
 slot:   a slot of 1.5 x 8 mm cut through a GND pour whose clearance to the edge is 0.
+unnamed: the pass board's 2 isolated and bonded holes, and 2 more no name gives away: SCR1, a bare 3.2 mm
+        hole in a footprint called Screw_M3 with the inner GND planes at KiCad's 0.25 mm, and a GND via of 3.2
+        mm. It fails with --strict alone: nobody has said what goes through them.
 
-The faulty boards place H1 with add(), which `workcenter design` refuses, so this script writes them all:
+The faulty boards place H1 with add(), which `workcenter design` refuses, and are written without the areas
+the generator adds round a hole (Design.pullbacks), so this script writes them all:
 
-    python3 tests/boards/holes_board.py            # write the 6 fixtures
+    python3 tests/boards/holes_board.py            # write the 7 fixtures
     python3 tests/boards/holes_board.py <variant> <folder>
 """
 
 from __future__ import annotations
 
+import copy
 import json
 import sys
 import uuid
@@ -33,12 +38,33 @@ PIN = "Connector_PinHeader_2.54mm:PinHeader_1x01_P2.54mm_Vertical"
 BARE = "MountingHole:MountingHole_3.2mm_M3"
 ALL = ("F.Cu", "In1.Cu", "In2.Cu", "B.Cu")
 ISOLATED = {"fastener": "M3", "front": "washer", "back": "standoff", "bond": "none"}
-NO_METAL = {"fastener": "M3", "front": "insulated", "back": "insulated", "bond": "none"}
-VARIANTS = ("pass", "plane", "washer", "bond", "unsaid", "slot")
+NO_METAL = {
+    "fastener": "M3",
+    "front": "insulated",
+    "back": "insulated",
+    "bond": "none",
+    "why": "a nylon screw between 2 nylon spacers",
+}
+VARIANTS = ("pass", "plane", "washer", "bond", "unsaid", "slot", "unnamed")
 # The layers the GND pour is on, the project's own rules, and what mounting.json says of H1.
-POUR = {"pass": ALL, "plane": ("In1.Cu",), "washer": ("F.Cu",), "bond": ("In1.Cu",), "unsaid": ("In1.Cu",)}
+POUR = {
+    "pass": ALL,
+    "unnamed": ALL,
+    "plane": ("In1.Cu",),
+    "washer": ("F.Cu",),
+    "bond": ("In1.Cu",),
+    "unsaid": ("In1.Cu",),
+}
 RULES = {"plane": {"min_hole_clearance": 0.0}, "slot": {"min_copper_edge_clearance": 0.0}}
 SAYS = {"plane": NO_METAL, "washer": ISOLATED, "bond": {**NO_METAL, "bond": "GND"}}
+
+
+class Unheld(kicadgen.Design):
+    """A design as the generator wrote it before it kept copper off a hole by itself: the faulty boards
+    hold what a board drawn by hand still can."""
+
+    def pullbacks(self) -> list[dict]:
+        return []
 
 
 def folder(variant: str) -> Path:
@@ -46,7 +72,7 @@ def folder(variant: str) -> Path:
 
 
 def build(variant: str) -> kicadgen.Design:
-    d = kicadgen.Design(
+    d = (kicadgen.Design if variant in ("pass", "unnamed") else Unheld)(
         name="holes",
         namespace=uuid.uuid5(uuid.UUID("0b9c7a52-6d1e-4f38-9a47-3e5d8c2f1b60"), variant),
         outline=(100.0, 100.0, 140.0, 130.0),
@@ -65,9 +91,17 @@ def build(variant: str) -> kicadgen.Design:
         at = (50.8 + 25.4 * k, 50.8)
         d.add(ref, "Connector_Generic:Conn_01x01", net, PIN, sch_at=at, pcb_at=(x, y), nets={"1": net})
     d.track("SIG", [(114.0, 115.0), (126.0, 115.0)], layer="In2.Cu")
-    if variant == "pass":
+    if variant in ("pass", "unnamed"):
         for ref, at, bond in (("H1", (106.0, 106.0), "none"), ("H2", (134.0, 124.0), "GND")):
             d.mounting_hole(ref, at, **{**ISOLATED, "bond": bond}, sch_at=(at[0], 101.6))
+        if variant == "unnamed":
+            screw = d.add(
+                "SCR1", "Mechanical:MountingHole", "M3", BARE, sch_at=(165.1, 101.6), nets={},
+                pcb_at=(134.0, 106.0),
+            )  # fmt: skip
+            screw.footprint = copy.deepcopy(screw.footprint)
+            screw.footprint.lib, screw.footprint.name = "Own", "Screw_M3"
+            d.via("GND", 106.0, 124.0, size=6.0, drill=3.2)
     elif variant == "slot":
         d.cutouts = [(130.0, 111.0, 131.5, 119.0)]
     else:

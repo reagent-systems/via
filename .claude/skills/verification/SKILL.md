@@ -146,6 +146,83 @@ not only as the deck is written.
    as written only: its deck rc_divider ran no corner (<the reason>)`.
    Give the deck its corners, or prove the requirement another way.
 
+## What the README says
+
+A README promises more than a requirements table holds: "isolated",
+"protected", "tested", a voltage. `workcenter claims <project>` holds each
+such sentence of the README, of each document of the project it links, and
+of the texts printed on the board, to a check that runs again now. It names
+each document it did not read. It reads English alone. `gates` runs it too, and `gates --strict` is `RED
+(claims not held)` while 1 is open. A project needs no package for it.
+
+1. Write the status paragraph first, above the first `##` heading: "This
+   board is a design that has not been built", and what stands behind the
+   page (the gates, simulation, datasheets). `workcenter new` writes it.
+2. Run `workcenter claims <project> --init`. It adds an entry to
+   `claims.json` for each sentence that has none, with `"evidence":
+   "fill"`. `--text` reads the words alone, in under 1 second.
+3. For each entry, take the sentence out, or name the check that shows it:
+
+   ```json
+   {"claims": [
+     {"quote": "The output is 2.5 V.", "kind": "number",
+      "evidence": {"deck": "divider", "measure": "vout", "min": 2.45, "max": 2.55}},
+     {"quote": "Nothing ties GND to the mounting holes.", "kind": "isolation",
+      "evidence": {"hole": ["H1", "H2"]}},
+     {"quote": "What a surge does to it is not verified.", "kind": "protection",
+      "evidence": "none: not verified"}]}
+   ```
+
+   | Evidence | Held when |
+   |---|---|
+   | `{"deck", "measure", "min", "max"}` | The measure lies in the bound as written and at every corner. A bound holds a number of the sentence only when the deck's `.expect.json` has the same, and never what the board withstands. |
+   | `{"hole": ["H1", ...]}` | The DRC gate holds each hole, and `mounting.json` bonds it to `none`. The entry names each hole the sentence speaks of: "the holes", "the screws" and "any screw" mean all of them, and a count is the board's. A sentence that ties a hole to a net on purpose is a `status`, names the net, and `mounting.json` bonds the hole to it. |
+   | `{"barrier": "<name>"}` | The DRC gate measured the barrier `mounting.json` declares under that name, and it holds (the `board-gates` skill, "Isolation"). Each net the sentence names is in 1 of its groups, and it has the chassis when the sentence speaks of a screw or a cabinet. Its `volts` hold a voltage. |
+   | `{"gate", "check", "line"}` | The gate passes. With `check`, that part of it (`board_rules`, or any part that keeps a record) has no failure, and `line` is text of 1 of its lines. |
+   | `{"ratings": "R1"}` | Every finding on the part is `hold`. |
+   | `{"facts", "mpn", "at"}` | `library/facts/<file>` holds the value at `pins.VIN.abs` with its document and page, the index or `library/sources.csv` holds that document, and `parts.csv` names the part. A sentence of isolation names the part. |
+   | `{"net": "VIN"}` | `ratings.json` states the net's voltage with its source, and no part of the ratings fails. |
+   | `{"part": ["R1"]}`, `{"board": ["width", "height", "thickness", "layers"]}` | The schematic or the board has that value. |
+   | `{"stated": "<file>.json", "at": "<place>"}` | The file holds the value with a `source`, and a check of Via reads that file (`sim/corners.json`, `ratings.json`, ...). |
+   | `{"requirement": "REQ-OUT-01"}` | `verify` runs and the requirement is PASS. |
+   | `{"firmware": "<folder>", "says": "<text>"}` | `make -k test` passes in a copy of the folder and prints the text. |
+   | `{"record": "built"}`, or a reading's `what`, or a certificate's `standard` | `build-record.json` holds it. |
+
+   A list of these holds when each does. Every number of the quote must be
+   a value its evidence holds. A clean ERC shows no isolation: each kind
+   takes its own evidence (`rules/claims.json`), and a sentence that keeps
+   copper off a screw, a cabinet or a ground takes a hole or a barrier
+   whatever kind its entry gives. A text on the board is quoted with `"in":
+   "the board"`.
+
+   A version of several boards (`v0.1/driver/`, `v0.1/brain/`) has 1
+   README over them, with `claims.json` beside it. Each entry there names
+   the `board` whose run holds it: `"board": "driver"`, or a list. The
+   run of each board reads the whole README and runs its own entries. A
+   project with no README makes no claim, and is not asked.
+4. Ask of each entry: does this check fail when the sentence is false? The
+   command cannot ask it for you. If no check does, the sentence says "not
+   verified" of that claim, not of another thing in the same sentence, and
+   its evidence is `"none: not verified"`. Such sentences are printed at
+   every run and stand under a heading of their own in `docs/gates.md`,
+   above a table of every other sentence beside its check. Read that table:
+   no program judged that the 2 speak of the same thing.
+5. "Built", "measured", "tested on the bench" and "certified" need
+   `build-record.json` beside the README. Never write one for a board
+   nobody built. A check you ran is named in the sentence ("verified in
+   ngspice").
+
+   ```json
+   {"built": "2027-01-10", "units": 2, "by": "<who>",
+    "measurements": [{"what": "vout", "value": "2.51 V", "instrument": "<which>", "date": "2027-01-11"}],
+    "certificates": [{"standard": "<which>", "body": "<who>", "number": "<no.>", "date": "2027-03-01"}]}
+   ```
+
+6. Run `workcenter claims <project> --strict` until it says `CLAIMS HELD`.
+   Never reword a sentence to get past the word list: a promise in other
+   words is the same promise. A word the list lacks is a fault of
+   `rules/claims.json`; add it there with its reason and an example.
+
 ## Citation rules
 
 - Each equation names its source next to it: "(SLUSCE2D 7.5, KISET)",

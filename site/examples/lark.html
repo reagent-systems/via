@@ -82,7 +82,7 @@
             <h1 class="display" id="ex-title">Lark</h1>
             <p class="ex-tagline">A ceiling-fan bulb you talk to</p>
             <p class="lede">Lark is an A19 light bulb for a ceiling fan's light kit. It screws into the fan's E26 socket, hangs base-up, and takes 120 V mains like any bulb. Its light is 16 LEDs in 2 strings, warm (2700 K) and cool (5000 K), each driven with a steady current, so the light shows no 120 Hz ripple and no PWM: under a fan's turning blades a ripple shows as a strobe. It is built to be talked to: 2 microphones at the dome's tip face the room, and an ESP32-S3 with 8 MB of PSRAM runs Espressif's ESP-SR wake word and command models inside the bulb, with no hub, no app and no network. A 3-place slider on the neck sets what else it joins: Alexa (Zigbee 3.0, to an Echo with a Zigbee hub in it), nothing (voice only), or Apple Home (HomeKit over Thread, to a HomePod or an Apple TV). An ESP32-C6 module runs that radio and the light.</p>
-            <ul class="chips" aria-label="The board"><li>v0.1</li><li>4 boards</li><li class="ok">GREEN on all 4 boards</li></ul>
+            <ul class="chips" aria-label="The board"><li>v0.1</li><li>4 boards</li><li>RED on 4 of 4 boards</li></ul>
           </div>
           <div class="turntable" data-turntable data-frames="36" data-columns="6" tabindex="0" role="img" aria-label="Lark in 3D, turning; drag or use the arrow keys to turn it">
             <div class="tt-frames" style="aspect-ratio:616 / 368;background-image:url(lark/spin.webp)"></div>
@@ -194,9 +194,9 @@
           <div class="head" data-reveal data-stagger>
             <p class="eyebrow">Checks</p>
             <h2 class="title" id="checks-title">The four checks on Lark v0.1</h2>
-            <p class="lede">The verdict of the last run, as <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/fan-bulb/v0.1/docs/gates.md">its gates report</a> records it: <b>GREEN on all 4 boards</b>.</p>
+            <p class="lede">The verdict of the last run, as <a class="link" href="https://github.com/reagent-systems/via/blob/main/examples/fan-bulb/v0.1/docs/gates.md">its gates report</a> records it: <b>RED on 4 of 4 boards</b>.</p>
           </div>
-          <div class="checks-run" data-reveal><ul class="checks"><li><span>driver</span><b>GREEN with 5 warnings</b></li><li><span>light</span><b>GREEN</b></li><li><span>brain</span><b>GREEN with 5 warnings</b></li><li><span>ear</span><b>GREEN with 2 warnings</b></li></ul></div>
+          <div class="checks-run" data-reveal><ul class="checks"><li><span>driver</span><b>RED</b></li><li><span>light</span><b>RED</b></li><li><span>brain</span><b>RED</b></li><li><span>ear</span><b>RED</b></li></ul></div>
         </div>
       </section>
 
