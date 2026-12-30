@@ -141,6 +141,13 @@ or any step that downloads, installs, or runs for more than a minute.
     before the step is called done. A write made with a workflow's token
     starts no other workflow by a push: the workflow does itself what the
     others would have done (M389).
+18. A value whose size grows with a board (a drawing, a report, a log)
+    goes from step to step and from job to job in a file or an artifact,
+    never in `env:` or a job's output. Linux starts no program with 1
+    variable or argument over 128 KiB, so the step stops before its first
+    line. A test runs the step's own text on a value over that size. A
+    workflow on a schedule has its red runs read: no pull request shows
+    them (M460).
 
 Done when: the run is green, its log shows progress lines in every long
 step, no step used more than half its limit, and no step depended on a

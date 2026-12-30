@@ -5,8 +5,8 @@ JSON for .github/workflows/made-check.yml.
 
 It reads the gates' report (`workcenter gates --report`) and draws the board from its .kicad_pcb with
 site/examples.py's draw_board, then prints {"green", "verdict", "report", "facts", "kicad", "picture"}:
-`picture` is the drawing gzipped and in base64, left out when it is bigger than the workflow's outputs
-take; `kicad` is each board file's path in the folder, for OSH Park's link. With --bundle DIR it also
+`picture` is the drawing gzipped and in base64, left out when it is bigger than PICTURE_MOST;
+`kicad` is each board file's path in the folder, for OSH Park's link. With --bundle DIR it also
 writes DIR/gerbers.zip: the Gerbers and drill files the gates' EXPORT wrote (build/fab/gerbers/), 1
 folder in the zip for each board when there are several, for JLCPCB and PCBWay. A GREEN is green
 only as board-gates.yml judges it: the report's GREEN line, and ERC, DRC and EXPORT each with a row
@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 REPORT_MOST = 20000
-PICTURE_MOST = 600_000  # base64 characters: GitHub keeps 1 MB of a job's outputs
+PICTURE_MOST = 600_000  # base64 characters; the site takes a picture under 1,400,000 (_made.js)
 
 
 def inside(path: Path, folder: Path) -> bool:
@@ -119,7 +119,9 @@ def bundle(folder: Path, dest: Path) -> Path | None:
             prefix = f"{pcb.stem}/" if len(found) > 1 else ""
             for f in files:
                 z.write(f, prefix + f.name)
-    if out.stat().st_size > ZIP_MOST:
+    size = out.stat().st_size
+    if size > ZIP_MOST:
+        print(f"gerbers.zip is {size} bytes, over the {ZIP_MOST} the site keeps: left out", file=sys.stderr)
         out.unlink()
         return None
     return out

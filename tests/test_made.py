@@ -34,6 +34,7 @@ const { pathToFileURL } = await import("node:url");
 const { generateKeyPairSync, createSign } = await import("node:crypto");
 const { gzipSync } = await import("node:zlib");
 const m = await import(pathToFileURL(process.env.MADE_API + "/_made.js").href);
+const { EXAMPLES: m_examples } = await import(pathToFileURL(process.env.MADE_API + "/_examples.js").href);
 
 // A store in memory with the 6 functions of _store.js.
 const files = new Map();
@@ -265,6 +266,19 @@ await step("result_example", () => call("made", "POST", "/api/made?do=result", {
 await step("board_example", () => call("made", "GET", `/api/made?do=board&id=${ex}`));
 await step("file", () => call("made", "GET", `/api/made?do=file&id=${ex}&kind=gerbers`));
 await step("queue_next_example", () => call("made", "GET", "/api/made?do=queue", { bearer: token(good) }));
+// An example whose run made no Gerbers: not the next run's again, and asked for again after a day.
+const failing = out.queue_next_example.data.board.id;
+await step("result_failed_example", () => call("made", "POST", "/api/made?do=result", { bearer: token(good), body: { id: failing, result: { green: false, verdict: "x" } } }));
+await step("queue_after_failure", () => call("made", "GET", "/api/made?do=queue", { bearer: token(good) }));
+const later = new Date(now.getTime() + 25 * 60 * 60 * 1000);
+const laterToken = token({ ...good, exp: s + 26 * 60 * 60, nbf: s });
+const asked = [];
+for (let i = 0; i < m_examples.length; i++) {
+  const r = await m.made(new Request("https://made.via.computer/api/made?do=queue", { headers: { authorization: `Bearer ${laterToken}` } }), { ...ctx, now: later });
+  asked.push((await r.json()).board?.id);
+}
+out.queue_a_day_later = asked;
+out.failing = failing;
 await step("hide", () => call("made", "POST", "/api/made?do=edit", { as: "a", body: { id, hidden: true } }));
 await step("boards_hidden", () => call("made", "GET", "/api/made?do=boards"));
 await step("show", () => call("made", "POST", "/api/made?do=edit", { as: "a", body: { id, hidden: false } }));
@@ -567,6 +581,72 @@ def test_the_workflow_makes_each_examples_gerbers_and_the_page_offers_them(run):
     assert run["queue_next_example"]["data"]["board"]["id"] not in (first, ex), (
         "an example with its Gerbers is not taken again"
     )
+
+
+@needs_node
+def test_an_example_that_made_no_gerbers_waits_a_day(run):
+    assert run["result_failed_example"]["data"] == {"board": run["failing"], "files": []}
+    after = run["queue_after_failure"]["data"]["board"]
+    assert after is None or after["id"] != run["failing"], (
+        "1 failing example was every run's (run 52857195085)"
+    )
+    assert run["failing"] in run["queue_a_day_later"], "a later version of the tools may make them"
+
+
+def report_step() -> str:
+    yaml = pytest.importorskip("yaml")
+    flow = yaml.safe_load((ROOT / ".github" / "workflows" / "made-check.yml").read_text(encoding="utf-8"))
+    step = next(s for s in flow["jobs"]["report"]["steps"] if s["name"] == "Tell the site")
+    assert "RESULT" not in step["env"], "a result in a variable stops bash from starting on a large board"
+    return step["run"]
+
+
+@pytest.mark.parametrize("case", ["large", "missing", "broken", "link"])
+def test_the_report_step_sends_a_result_of_any_size(tmp_path, case):
+    """The step's own text, with a stand-in for curl that keeps what it is sent and 1 for jq, which reads the token. Each run from 2026-11-28
+    to 2026-12-30 ended in `Argument list too long`: Basalt's drawing is over 128 KiB."""
+    script = report_step()
+    files = tmp_path / "files"
+    files.mkdir()
+    result = {"green": False, "verdict": "RED", "picture": "A" * 500_000}
+    if case == "large":
+        (files / "result.json").write_text(json.dumps(result), encoding="utf-8")
+    elif case == "broken":
+        (files / "result.json").write_text("[1", encoding="utf-8")
+    elif case == "link":
+        (tmp_path / "other.json").write_text(json.dumps(result), encoding="utf-8")
+        (files / "result.json").symlink_to(tmp_path / "other.json")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    curl = bin_dir / "curl"
+    curl.write_text(
+        '#!/bin/bash\ncase "$*" in *do=result*) cp told.json "$SENT" ;; *) echo \'{"value":"t"}\' ;; esac\n',
+        encoding="utf-8",
+    )
+    curl.chmod(0o755)
+    jq = bin_dir / "jq"
+    jq.write_text("#!/bin/bash\ncat > /dev/null; echo t\n", encoding="utf-8")
+    jq.chmod(0o755)
+    sent = tmp_path / "sent.json"
+    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "SENT": str(sent)}
+    env |= {"ID": "ex-basalt", "RUN": "https://example.test/1"}
+    env |= {"ACTIONS_ID_TOKEN_REQUEST_TOKEN": "x", "ACTIONS_ID_TOKEN_REQUEST_URL": "https://example.test/?a"}
+    proc = subprocess.run(
+        ["bash", "-e", "-c", script],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    got = json.loads(sent.read_text(encoding="utf-8"))
+    assert got == {
+        "id": "ex-basalt",
+        "run": "https://example.test/1",
+        "result": result if case == "large" else None,
+    }
 
 
 @needs_node

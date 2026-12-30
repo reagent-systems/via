@@ -2667,3 +2667,9 @@ What happened: CI failed `tests/test_install_apt.py::test_a_file_removed_and_fet
 Cost: 1 red CI job and its re-run.
 Root cause: the slip of M388 again: a fixed sleep held against a fixed window measures the machine. M388's repair changed 1 test and its rule spoke of counts of printed lines only, so nobody read the other test files for a sleep beside a clock.
 Process: P18
+
+## M460 — 2026-12-30 — A board's drawing went to a job in an environment variable, and every run failed for a month
+What happened: `.github/workflows/made-check.yml` handed the check's result, which holds the board's drawing, to the step `Tell the site` in the variable `RESULT`. On Basalt v0.3 the step ended before its first line: `An error occurred trying to start process '/usr/bin/bash' ... Argument list too long` (run 52857195085). The site never got the result, so it gave Basalt to the workflow again and again. Behind it stood 2 more faults: Basalt's EXPORT is red and its run hands over no Gerber zip, so with the result delivered the site would have asked for it on every run.
+Cost: every run of the workflow from 2026-11-28 18:15 UTC to 2026-12-30 red.
+Root cause: `made_check.py` held the drawing to 600,000 characters, GitHub's limit for a job's outputs. The next step put it in a variable, whose limit on Linux is 128 KiB, and no test ran that step on a large result. The workflow runs on a schedule alone, so no pull request showed it red.
+Process: P2

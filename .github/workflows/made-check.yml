@@ -8,8 +8,9 @@
 #           it runs no code of the board's.
 #   check   clones the board and runs `workcenter gates` on it in Via's image with no network
 #           (permissions: {}, no token), then draws it, reads the report and zips the Gerbers in a
-#           second container, also with no network; the result goes out as a job output and the zip
-#           as an artifact. The board's processes end with its container, before any action runs.
+#           second container, also with no network; the result and the zip go out as 1 artifact, `made`
+#           (a result holds the board's drawing, and Linux starts no program with a variable over
+#           128 KiB). The board's processes end with its container, before any action runs.
 #   report  posts the zip and the result to the site with a new OIDC token; it runs no code of the
 #           board's.
 # The site takes a token only from this file on main of reagent-systems/via, and only for this
@@ -62,8 +63,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions: {}
-    outputs:
-      result: ${{ steps.result.outputs.result }}
     steps:
       - name: Via's tools, at main
         run: git clone --quiet --depth 1 https://github.com/reagent-systems/via.git .via
@@ -142,15 +141,15 @@ jobs:
             result='{"green":false,"verdict":"The check stopped before it could judge the board.","report":"","facts":null}'
           fi
           printf '%s' "$result" | jq -r '.verdict'
-          echo "result=$(printf '%s' "$result" | jq -c .)" >> "$GITHUB_OUTPUT"
-      - name: The Gerbers, for the report job
-        if: hashFiles('files/gerbers.zip') != ''
+          rm -rf files/result.json
+          printf '%s' "$result" | jq -c . > files/result.json
+      - name: The result and the Gerbers, for the report job
         uses: actions/upload-artifact@v4
         with:
-          name: gerbers
-          path: files/gerbers.zip
+          name: made
+          path: files/
           retention-days: 1
-          if-no-files-found: ignore
+          if-no-files-found: error
 
   report:
     needs: [take, check]
@@ -160,19 +159,31 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - name: The Gerbers the check made
+      - name: The result and the Gerbers the check made
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: gerbers
+          name: made
           path: files
       - name: Tell the site
         env:
           ID: ${{ needs.take.outputs.id }}
-          RESULT: ${{ needs.check.outputs.result }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if ! printf '%s' "$RESULT" | jq -e 'type == "object"' > /dev/null 2>&1; then RESULT=null; fi
+          # The result stays in its file: in a variable, a large board's drawing stops bash from starting.
+          # A result that is not there, is a link or is no JSON object goes as null.
+          python3 -I - > told.json <<'EOF'
+          import json, os
+          path, result = "files/result.json", None
+          try:
+              if not os.path.islink(path):
+                  with open(path, encoding="utf-8") as f:
+                      result = json.load(f)
+          except (OSError, ValueError):
+              pass
+          told = {"id": os.environ["ID"], "run": os.environ["RUN"], "result": result if isinstance(result, dict) else None}
+          print(json.dumps(told))
+          EOF
           token=$(curl -fsS --max-time 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=made.via.computer" | jq -r .value)
           if [ -f files/gerbers.zip ] && [ ! -L files/gerbers.zip ]; then
@@ -180,6 +191,5 @@ jobs:
               --data-binary @files/gerbers.zip "https://made.via.computer/api/made?do=upload&id=$ID&kind=gerbers" || true
             echo
           fi
-          printf '%s' "$RESULT" | jq -c --arg id "$ID" --arg run "$RUN" '{id: $id, run: $run, result: .}' |
-            curl -fsS --max-time 60 -X POST -H "Authorization: Bearer $token" -H "content-type: application/json" \
-              --data-binary @- "https://made.via.computer/api/made?do=result"
+          curl -fsS --max-time 60 -X POST -H "Authorization: Bearer $token" -H "content-type: application/json" \
+            --data-binary @told.json "https://made.via.computer/api/made?do=result"

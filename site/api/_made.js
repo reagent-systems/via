@@ -673,6 +673,9 @@ async function checks(request, ctx, step) {
   if (!claims) return refuse(401, "Only Via's check workflow can do that.");
   // A board or an example left taken for 2 hours lost its run: it waits again.
   const stale = now.getTime() - 2 * 60 * 60 * 1000;
+  // An example whose run made no Gerbers waits a day: asked for again at once, it would be every run's
+  // example, and those after it in the list would never be taken.
+  const retry = now.getTime() - DAY * 1000;
   if (step === "queue") {
     const boards = await allBoards(store);
     const next = boards
@@ -687,6 +690,7 @@ async function checks(request, ctx, step) {
       const meta = (await store.get(`made/files/${id}/meta.json`)) || {};
       const made = meta.version === SOURCES[id].version && (await filesOf(store, id)).length === KINDS.length;
       if (made || (meta.taken && Date.parse(meta.taken) >= stale)) continue;
+      if (meta.failed === SOURCES[id].version && Date.parse(meta.checked || 0) >= retry) continue;
       await store.put(`made/files/${id}/meta.json`, { ...meta, taken: now.toISOString() });
       return json({ board: { id, repo: "reagent-systems/via", ref: "main", path: SOURCES[id].path, example: true } });
     }
@@ -713,6 +717,7 @@ async function checks(request, ctx, step) {
     const files = await filesOf(store, id);
     await store.put(`made/files/${id}/meta.json`, {
       version: files.length === KINDS.length ? SOURCES[id].version : meta.version || "",
+      failed: files.length === KINDS.length ? "" : SOURCES[id].version,
       verdict: text(data.result?.verdict, MOST.verdict),
       run: RUN.test(data.run || "") ? data.run : "",
       checked: now.toISOString(),
