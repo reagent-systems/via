@@ -601,10 +601,9 @@ def report_step() -> str:
     return step["run"]
 
 
-@pytest.mark.skipif(not (shutil.which("bash") and shutil.which("jq")), reason="the step runs bash and jq")
 @pytest.mark.parametrize("case", ["large", "missing", "broken", "link"])
 def test_the_report_step_sends_a_result_of_any_size(tmp_path, case):
-    """The step's own text, with a stand-in for curl that keeps what it is sent. Each run from 2026-11-28
+    """The step's own text, with a stand-in for curl that keeps what it is sent and 1 for jq, which reads the token. Each run from 2026-11-28
     to 2026-12-30 ended in `Argument list too long`: Basalt's drawing is over 128 KiB."""
     script = report_step()
     files = tmp_path / "files"
@@ -621,10 +620,13 @@ def test_the_report_step_sends_a_result_of_any_size(tmp_path, case):
     bin_dir.mkdir()
     curl = bin_dir / "curl"
     curl.write_text(
-        '#!/bin/bash\ncase "$*" in *do=result*) cat > "$SENT" ;; *) echo \'{"value":"t"}\' ;; esac\n',
+        '#!/bin/bash\ncase "$*" in *do=result*) cp told.json "$SENT" ;; *) echo \'{"value":"t"}\' ;; esac\n',
         encoding="utf-8",
     )
     curl.chmod(0o755)
+    jq = bin_dir / "jq"
+    jq.write_text("#!/bin/bash\ncat > /dev/null; echo t\n", encoding="utf-8")
+    jq.chmod(0o755)
     sent = tmp_path / "sent.json"
     env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "SENT": str(sent)}
     env |= {"ID": "ex-basalt", "RUN": "https://example.test/1"}

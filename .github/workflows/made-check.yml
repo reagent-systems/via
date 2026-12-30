@@ -171,11 +171,19 @@ jobs:
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           # The result stays in its file: in a variable, a large board's drawing stops bash from starting.
-          result=files/result.json
-          if [ -L "$result" ] || ! jq -e 'type == "object"' "$result" > /dev/null 2>&1; then
-            result=no-result.json
-            echo null > "$result"
-          fi
+          # A result that is not there, is a link or is no JSON object goes as null.
+          python3 -I - > told.json <<'EOF'
+          import json, os
+          path, result = "files/result.json", None
+          try:
+              if not os.path.islink(path):
+                  with open(path, encoding="utf-8") as f:
+                      result = json.load(f)
+          except (OSError, ValueError):
+              pass
+          told = {"id": os.environ["ID"], "run": os.environ["RUN"], "result": result if isinstance(result, dict) else None}
+          print(json.dumps(told))
+          EOF
           token=$(curl -fsS --max-time 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=made.via.computer" | jq -r .value)
           if [ -f files/gerbers.zip ] && [ ! -L files/gerbers.zip ]; then
@@ -183,6 +191,5 @@ jobs:
               --data-binary @files/gerbers.zip "https://made.via.computer/api/made?do=upload&id=$ID&kind=gerbers" || true
             echo
           fi
-          jq -c --arg id "$ID" --arg run "$RUN" '{id: $id, run: $run, result: .}' "$result" |
-            curl -fsS --max-time 60 -X POST -H "Authorization: Bearer $token" -H "content-type: application/json" \
-              --data-binary @- "https://made.via.computer/api/made?do=result"
+          curl -fsS --max-time 60 -X POST -H "Authorization: Bearer $token" -H "content-type: application/json" \
+            --data-binary @told.json "https://made.via.computer/api/made?do=result"
