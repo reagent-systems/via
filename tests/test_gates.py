@@ -412,6 +412,21 @@ def with_models(tmp_path: Path, monkeypatch) -> Path:
     return project
 
 
+def test_a_copy_of_a_fixture_leaves_kicads_lock_files_out(tmp_path, monkeypatch):
+    """Another shard's kicad-cli makes and removes `~rc_divider.kicad_pro.lck` in the fixture's folder."""
+    import conftest
+
+    monkeypatch.setattr(conftest, "FIXTURE_BOARDS", tmp_path / "boards")
+    board = tmp_path / "boards" / "b"
+    board.mkdir(parents=True)
+    for name in ("b.kicad_pcb", "~b.kicad_pro.lck", "notes.txt"):
+        (board / name).write_text("x", encoding="utf-8")
+    shutil.copytree(board, tmp_path / "all")
+    assert sorted(p.name for p in (tmp_path / "all").iterdir()) == ["b.kicad_pcb", "notes.txt"]
+    shutil.copytree(board, tmp_path / "some", ignore=shutil.ignore_patterns("*.txt"))
+    assert [p.name for p in (tmp_path / "some").iterdir()] == ["b.kicad_pcb"]
+
+
 def test_parts_without_body_names_only_the_parts_drawn_bare(tmp_path, monkeypatch):
     cli = load_cli_module()
     project = cli.find_project(str(with_models(tmp_path, monkeypatch)))

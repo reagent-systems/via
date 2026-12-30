@@ -253,6 +253,26 @@ def no_home(script, *args, env: dict | None = None, **kwargs) -> subprocess.Comp
     return subprocess.run(cmd, env=bare, capture_output=True, text=True, check=False, **kwargs)
 
 
+_copytree = shutil.copytree
+FIXTURE_BOARDS = Path(__file__).resolve().parent / "boards"
+
+
+def copy_without_locks(src, dst, symlinks=False, ignore=None, *args, **kwargs):
+    """shutil.copytree, which leaves KiCad's lock files (`~<name>.lck`) out of a copy of a fixture board:
+    kicad-cli makes and removes them there while another shard copies the folder, and a copy that listed
+    one and then found it gone failed the test (run 51973469141)."""
+    if Path(src).resolve().is_relative_to(FIXTURE_BOARDS):
+        asked, locks = ignore, shutil.ignore_patterns("~*.lck")
+
+        def ignore(folder, names):
+            return set(locks(folder, names)) | set(asked(folder, names) if asked else ())
+
+    return _copytree(src, dst, symlinks, ignore, *args, **kwargs)
+
+
+shutil.copytree = copy_without_locks
+
+
 def pytest_configure(config):
     engine_marker.pytest_configure(config)
     # A test's run times nothing about a board: no command of the session writes a timing log
